@@ -821,26 +821,3 @@ fn abilities_that_correctly_differ_are_not_compared() {
         );
     }
 }
-
-#[test]
-fn zz_temporary_sweep() {
-    let mut failures = Vec::new();
-    let mut pairs = [0; 2];
-    for &def in CARDS.cards() {
-        if !abilities(def).any(|a| takes(def, a, Variant::Source) || takes(def, a, Variant::Event))
-        {
-            continue;
-        }
-        let report = compare(def, derive::of_card(def));
-        for (v, _) in report.compared {
-            match v {
-                Variant::Source => pairs[0] += 1,
-                Variant::Event => pairs[1] += 1,
-                _ => {}
-            }
-        }
-        failures.extend(report.failures);
-    }
-    println!("sweep pairs {pairs:?}, {} failures", failures.len());
-    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
-}

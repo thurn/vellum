@@ -717,7 +717,8 @@ pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
         return parts.iter().all(reads_characteristics);
     }
     if let Filter::Whose(players) = filter {
-        return !matches!(players, vellum_card::Players::Chosen);
+        let _ = players;
+        return false;
     }
     matches!(
         filter,
