@@ -6,7 +6,7 @@
 //! Whenever one or more tokens you control attack a player, exile the top card of your library.
 //! During any turn you attacked with a token, you may play that card.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Declared;
