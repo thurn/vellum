@@ -297,14 +297,6 @@
     "hash": "a72ab9f3a080",
     "unsupported": "unsupported: copy mark"
   },
-  "cards/copy/CryptoplasmTest.java::testTransform": {
-    "hash": "be8adc5a27f5",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
-  },
-  "cards/copy/CryptoplasmTest.java::testTransformMultipleTime": {
-    "hash": "9b3bd34cd229",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
-  },
   "cards/copy/DeceiverOfFormTest.java::testCopyEndsEndOfTurn": {
     "hash": "a18eb8d0d7a0",
     "unsupported": "unsupported: comparison scope"

@@ -469,3 +469,14 @@ fn another_players_card_that_may_be_cast_is_playable() {
     record["stop"] = json!({"turn": 1, "step": "End"});
     agrees(record);
 }
+
+#[test]
+fn the_first_turns_upkeep_triggers() {
+    let life = timed("life", 0, json!({"value": 21}));
+    let mut record = record(&[], &[], &[life]);
+    record["setup"].as_array_mut().expect("a setup").push(json!(
+        {"player": "A", "zone": "battlefield", "card": "Fountain of Renewal", "count": 1,
+         "tapped": false}
+    ));
+    agrees(record);
+}

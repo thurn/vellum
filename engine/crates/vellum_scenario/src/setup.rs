@@ -18,7 +18,7 @@ use vellum_engine::state::CounterKind;
 use vellum_engine::table::{Capability, TableError};
 use vellum_engine::{
     CardId, CardTable, Choice, DecisionKind, Format, GameTable, Layout, Opt, Profile, Replay,
-    Scratch, Seat, State, Step, Zone, apply, next,
+    Scratch, Seat, State, Step, TurnStep, Zone, apply, next,
 };
 use vellum_scenario_types::{FILLER_LIBRARY, GameFormat, PlayerSetup};
 
@@ -392,6 +392,24 @@ fn decks(cards: &'static CardTable, scenario: &Scenario) -> Vec<Vec<(u8, &'stati
         .collect()
 }
 
+/// Puts the game where the setup starts it, past the start of the game.
+fn begin<L: Layout>(t: &GameTable, s: &mut State<L>, scenario: &Scenario) -> Result<(), Failure> {
+    let setup = &scenario.setup;
+    if setup.step == TurnStep::Untap {
+        // No player gets priority in an untap step, so the game starts before the turn and
+        // the engine begins it, with its untap and what triggers in its upkeep. It plans the
+        // turn then, too.
+        s.board().begin_before_turn(setup.turn, setup.active);
+        return Ok(());
+    }
+    s.board().begin_at(setup.turn, setup.active, setup.step);
+    if t.can(Capability::TurnStructure) {
+        s.plan_from_current_step(t)
+            .map_err(|_| setup_failure(scenario, "the initial turn plan is full".to_string()))?;
+    }
+    Ok(())
+}
+
 /// The setup's position: every card starts in its owner's library and moves to its zone.
 fn arrange<L: Layout>(
     t: &GameTable,
@@ -405,12 +423,7 @@ fn arrange<L: Layout>(
     slots.apply(&mut s);
     s.stack_attraction_decks(t);
     if setup.turn > 0 {
-        s.board().begin_at(setup.turn, setup.active, setup.step);
-        if t.can(vellum_engine::table::Capability::TurnStructure) {
-            s.plan_from_current_step(t).map_err(|_| {
-                setup_failure(scenario, "the initial turn plan is full".to_string())
-            })?;
-        }
+        begin(t, &mut s, scenario)?;
     }
     let full = |_| setup_failure(scenario, "a zone is full".to_string());
     for (p, player) in setup.seated() {

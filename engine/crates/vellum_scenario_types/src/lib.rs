@@ -70,7 +70,9 @@ pub struct Setup {
     pub turn: u16,
     pub active: Seat,
     /// The step the game starts in, with the active player holding priority and the step's
-    /// turn-based actions already done.
+    /// turn-based actions already done. [`TurnStep::Untap`], where no player gets priority,
+    /// starts the game before the turn begins instead, so the turn untaps and what triggers
+    /// in its upkeep triggers.
     pub step: TurnStep,
     /// How many players the game seats, from 2 to [`Seat::MAX`]: the first `seats` entries of
     /// `players` ([`Setup::players`]).
@@ -575,7 +577,7 @@ impl Scenario {
         self
     }
 
-    /// Starts at `step` of turn `turn`, with `active` the active player.
+    /// Starts at `step` of turn `turn`, with `active` the active player ([`Setup::step`]).
     #[must_use]
     pub const fn at(mut self, turn: u16, active: Seat, step: TurnStep) -> Scenario {
         self.seat(active);

@@ -1,7 +1,7 @@
 {
   "cards/single/_40k/AbaddonTheDespoilerTest.java::cascadeWorks": {
     "hash": "eecec64133f9",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/_40k/AnrakyrTheTravellerTest.java::testEverflowingChaliceMultikicker1_ShouldCast": {
     "hash": "6e5302cc8816",
@@ -180,10 +180,6 @@
       "Hope of Ghirapur stops the damaged player from casting a Shock until its controller's next turn"
     ]
   },
-  "cards/single/aer/HopeOfGhirapurTest.java::testWhenHopeOfGhirapurWasRemovedAndReturnedBack": {
-    "hash": "a02623e1cc90",
-    "passes": true
-  },
   "cards/single/afc/BeltOfGiantStrengthTest.java::testWithManaAvailable": {
     "hash": "03d603ee1c5c",
     "unsupported": "unsupported: lambda"
@@ -222,17 +218,9 @@
       "Share the Spoils lets a player cast Tana from among the exiled cards"
     ]
   },
-  "cards/single/afc/ShareTheSpoilsTest.java::cannotCastWhenNotYourTurn": {
-    "hash": "8c961dd7d7b5",
-    "passes": true
-  },
   "cards/single/afc/ShareTheSpoilsTest.java::checkDifferentCardPools": {
     "hash": "a54e3b84ea02",
     "unsupported": "no card with the ability Play Exotic Orchard"
-  },
-  "cards/single/afc/ShareTheSpoilsTest.java::checkDifficultCards": {
-    "hash": "8c2325fb91a6",
-    "passes": true
   },
   "cards/single/afc/ShareTheSpoilsTest.java::checkExileFromCorrectDeck": {
     "hash": "6efbea92d157",
@@ -270,10 +258,6 @@
   },
   "cards/single/afc/ShareTheSpoilsTest.java::playLandOnOwnTurn": {
     "hash": "7fd870b2065c",
-    "passes": true
-  },
-  "cards/single/afc/ShareTheSpoilsTest.java::tryToCastOrPlayASecondCard": {
-    "hash": "369352314e4d",
     "passes": true
   },
   "cards/single/afr/BruenorBattlehammerTest.java::testHauberk": {
@@ -332,29 +316,13 @@
     "hash": "108d5e180a2d",
     "unsupported": "unsupported: call setDieRollResult"
   },
-  "cards/single/afr/XanatharGuildKingpinTest.java::test_CastFromTopWithAnyColorAfterPlayLand": {
-    "hash": "a3b08be70ebc",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
-  },
   "cards/single/afr/XanatharGuildKingpinTest.java::test_CastFromTopWithAnyColorOnNextTurn": {
     "hash": "6db085904dd5",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+    "unsupported": "the game never stops at turn 3 BeginningOfCombat"
   },
   "cards/single/afr/XanatharGuildKingpinTest.java::test_CastLastCardOfLibraryWithAnyColor": {
     "hash": "801fd1891e1b",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
-  },
-  "cards/single/afr/XanatharGuildKingpinTest.java::test_CastSeveralFromTopWithAnyColor": {
-    "hash": "8193e962e79f",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
-  },
-  "cards/single/afr/XanatharGuildKingpinTest.java::test_Play": {
-    "hash": "b71a32503be3",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
-  },
-  "cards/single/afr/XanatharGuildKingpinTest.java::test_PlayLand": {
-    "hash": "3892bc868efc",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+    "passes": true
   },
   "cards/single/akh/AnnointedProcessionTest.java::createDoubleTokenOnEmbalm": {
     "hash": "d00bf72cc6a6",
@@ -586,10 +554,6 @@
     "hash": "cc9970b43ed8",
     "unsupported": "unsupported: branch"
   },
-  "cards/single/arb/SenTripletsTest.java::testCastSpell": {
-    "hash": "0d8d4d01c02a",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
-  },
   "cards/single/atq/TawnossCoffinTest.java::test_ReturnTappedWithCountersAndAuras": {
     "hash": "8c3026d702a9",
     "unsupported": "unsupported: custom card, call addCounters"
@@ -621,10 +585,6 @@
   "cards/single/avr/CavernOfSoulsTest.java::testConditionlManaWorksIfCavernIsReplayed": {
     "hash": "e69ef0cca4dd",
     "harness": "Every check holds, and Vellum does not ask a question that the test answers or act on an illegal block it scripts."
-  },
-  "cards/single/avr/CavernOfSoulsTest.java::testDrakeCanBeCountered": {
-    "hash": "58c2ec4f926f",
-    "passes": true
   },
   "cards/single/avr/CavernOfSoulsTest.java::testDrakeCantBeCountered": {
     "hash": "ce6941b0e50f",
@@ -688,10 +648,6 @@
     "hash": "7958221414e2",
     "harness": "The game ends when the opponent loses, and Vellum then reads no permanents for the checks."
   },
-  "cards/single/avr/GiselaBladeOfGoldnightTest.java::testCard": {
-    "hash": "a5f73c4f7f10",
-    "passes": true
-  },
   "cards/single/avr/GiselaBladeOfGoldnightTest.java::test_DamageToCreature_PreventableWithGisela": {
     "hash": "6be25d6a2440",
     "passes": true
@@ -751,10 +707,6 @@
     "scenario": [
       "Outwit counters a Lightning Bolt that targets a player"
     ]
-  },
-  "cards/single/avr/StolenGoodsTest.java::castDualFaceCard": {
-    "hash": "4319a046ca9a",
-    "passes": true
   },
   "cards/single/bbd/ComboAttackTest.java::test_IllegalFirst": {
     "hash": "63f4251fb4ba",
@@ -849,10 +801,6 @@
     "scenario": [
       "Alania copies the first Otter spell of a turn when Coruscation Mage is cast"
     ]
-  },
-  "cards/single/blb/AlaniaDivergentStormTest.java::test_TwoOttersNextTurn": {
-    "hash": "4f847c33286e",
-    "passes": true
   },
   "cards/single/blb/AlaniaDivergentStormTest.java::test_TwoOttersOpponentsHexproof": {
     "hash": "0f7d0a5e3e8e",
@@ -968,21 +916,9 @@
     "hash": "d8b674b1c167",
     "passes": true
   },
-  "cards/single/blb/StarseerMentorTest.java::test_Trigger_CanDiscard_AndDiscard": {
-    "hash": "d7a31ea3a374",
-    "passes": true
-  },
-  "cards/single/blb/StarseerMentorTest.java::test_Trigger_CanDiscard_AndDontDiscard": {
-    "hash": "1011d4558328",
-    "passes": true
-  },
   "cards/single/blb/StarseerMentorTest.java::test_Trigger_CanSacrificeOrDiscard_AndDiscard": {
     "hash": "94050cedcd69",
     "harness": "Every check holds, and Vellum does not ask a question that the test answers or act on an illegal block it scripts."
-  },
-  "cards/single/blb/StarseerMentorTest.java::test_Trigger_CanSacrificeOrDiscard_AndDontPay": {
-    "hash": "dbe7c704cd50",
-    "passes": true
   },
   "cards/single/blb/StarseerMentorTest.java::test_Trigger_CanSacrificeOrDiscard_AndSacrifice": {
     "hash": "fcf10f51b7e7",
@@ -1102,7 +1038,7 @@
   },
   "cards/single/brc/KaylasMusicBoxTest.java::testEffect": {
     "hash": "bd0e4b6a9be3",
-    "unsupported": "unmatched_ability: {W}, {T}"
+    "passes": true
   },
   "cards/single/brc/RootpathPurifierTest.java::testChangeSupertypeInLibrary": {
     "hash": "899c048d9600",
@@ -1119,10 +1055,6 @@
   "cards/single/brc/RootpathPurifierTest.java::testSearchToHand": {
     "hash": "b389cb52fa1b",
     "unsupported": "unsupported: lambda, loop"
-  },
-  "cards/single/bro/HurkylMasterWizardTest.java::test_TakeCardForEachCastType": {
-    "hash": "39fdd4ed72a1",
-    "passes": true
   },
   "cards/single/bro/HurkylMasterWizardTest.java::test_TakeCardOfCastType": {
     "hash": "0fe487c69b7f",
@@ -2301,10 +2233,6 @@
     "hash": "d5eed0e5654b",
     "unsupported": "unknown card Spirit Token"
   },
-  "cards/single/dtk/LivingLoreTest.java::testCastSpell": {
-    "hash": "0f46f05819e5",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/dtk/QarsiDeceiverTest.java::testCostReduction": {
     "hash": "cf9179efb580",
     "unsupported": "unsupported: unresolved value"
@@ -2432,10 +2360,6 @@
   "cards/single/emn/SoulSeparatorTest.java::testExileTreeOfPerdition": {
     "hash": "055279052030",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
-  },
-  "cards/single/emn/SpellQuellerTest.java::testExileSpellAndDiesAllowsFreeCast": {
-    "hash": "f4d0f53cffb1",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstAbilityTargetOpponentCreature": {
     "hash": "4aae9e550d11",
@@ -3409,7 +3333,7 @@
   },
   "cards/single/isd/HomicidalBruteTest.java::testCardNotTransform": {
     "hash": "9e3c61f1958d",
-    "unsupported": "no permanents to read: the game is over (Win(P0))"
+    "passes": true
   },
   "cards/single/isd/HomicidalBruteTest.java::testCardTransform": {
     "hash": "205a315efafb",
@@ -3543,7 +3467,7 @@
   },
   "cards/single/khm/CosimaGodOfTheVoyageTest.java::test_ExileAndReturnWithCounters": {
     "hash": "ca8490c66c30",
-    "harness": "XMage fires upkeep triggers in the first turn's upkeep and the player starts after them, so Cosima is exiled two turns late"
+    "passes": true
   },
   "cards/single/khm/CripplingFearTest.java::testChooseCat": {
     "hash": "2ffec4d06779",
@@ -3868,10 +3792,6 @@
   "cards/single/lci/BarracksOfTheThousandTest.java::trigger_simple": {
     "hash": "a50b5cfee146",
     "unsupported": "unknown card Gnome Soldier Token"
-  },
-  "cards/single/lci/CuratorOfSunsCreationTest.java::test_trigger": {
-    "hash": "0decbfcd19ce",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/lci/DeeprootPilgrimageTest.java::test_batch_tapped": {
     "hash": "3788f51a876d",
@@ -4393,10 +4313,6 @@
     "hash": "ba455a077611",
     "unsupported": "unknown card Mizzium Mortars with overload"
   },
-  "cards/single/m14/JacesMindseekerTest.java::testJacesMindseeker": {
-    "hash": "12418d8ec67d",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/m14/PyromancersGauntletTest.java::opponentsPyromancersGauntletAppliedToOwnPlaneswalkerTest": {
     "hash": "6d1bfab6caca",
     "unsupported": "unmatched_ability: -2:"
@@ -4893,15 +4809,11 @@
   },
   "cards/single/mbs/GalvanothTest.java::test_Creature_NotCastable": {
     "hash": "c743e0d74030",
-    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
-  },
-  "cards/single/mbs/GalvanothTest.java::test_Divination_Cast": {
-    "hash": "2ac6dec1f2f2",
-    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+    "passes": true
   },
   "cards/single/mbs/GalvanothTest.java::test_Divination_No_Cast": {
     "hash": "fdf046266945",
-    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+    "passes": true
   },
   "cards/single/mbs/KnowledgePoolTest.java::testKnowledgePool": {
     "hash": "f6ed2321b855",
@@ -4944,10 +4856,6 @@
     "scenario": [
       "Unbound Flourishing doubles the X of Wan Shi Tong, Librarian"
     ]
-  },
-  "cards/single/mh1/UnboundFlourishingTest.java::testDiscoverWanShiTong": {
-    "hash": "130f5d4cd750",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/mh2/AeveProgenitorOozeTest.java::testAeve": {
     "hash": "cf950676c32e",
@@ -5838,15 +5746,15 @@
   },
   "cards/single/mir/SunDropletTest.java::test_NoTrigger_OtherPlayer": {
     "hash": "847444f8f222",
-    "passes": true
+    "unsupported": "unanswered: YesNo"
   },
   "cards/single/mir/SunDropletTest.java::test_Trigger_Combat": {
     "hash": "c58cf4bfa10f",
-    "passes": true
+    "unsupported": "unanswered: YesNo"
   },
   "cards/single/mir/SunDropletTest.java::test_Trigger_NonCombat": {
     "hash": "358379cc46d8",
-    "passes": true
+    "unsupported": "unanswered: YesNo"
   },
   "cards/single/mir/TeferisImpTest.java::test_Phasing_triggers": {
     "hash": "85081be13b3c",
@@ -5928,15 +5836,15 @@
   },
   "cards/single/mkc/UnshakableTailTest.java::test_CreatureCardsFromHand_NoTrigger": {
     "hash": "aeabbceb684c",
-    "unsupported": "unknown card Clue Token"
+    "unsupported": "unanswered: ChooseUpTo"
   },
   "cards/single/mkc/UnshakableTailTest.java::test_CreatureCardsMilled_OneTrigger": {
     "hash": "43d1a1a7149a",
-    "unsupported": "unknown card Clue Token"
+    "unsupported": "unanswered: ChooseUpTo"
   },
   "cards/single/mkc/VeiledAscensionTest.java::testCloakTheTopCardOfYourLibrary": {
     "hash": "5a3960777acd",
-    "harness": "the player starts in the first upkeep with the step already begun, so turn 1's upkeep triggers do not happen"
+    "passes": true
   },
   "cards/single/mkc/VeiledAscensionTest.java::testFaceDownCreatureEnterWithFlyingCounter": {
     "hash": "4702fc068738",
@@ -6186,10 +6094,6 @@
     "hash": "8f71c7202b21",
     "unsupported": "unmatched_ability: Sacrifice"
   },
-  "cards/single/mom/InvasionOfFioraTest.java::testSiege": {
-    "hash": "6a79c22d4622",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/mom/JinGitaxiasTest.java::test_SimplePlay": {
     "hash": "cdc56eb7487c",
     "unsupported": "unanswered: ChooseObject"
@@ -6230,7 +6134,7 @@
   },
   "cards/single/mrd/CullingScalesTest.java::testCullingScalesBasic": {
     "hash": "b4162ca91b12",
-    "harness": "the player starts in the first upkeep with the step already begun, so turn 1's upkeep triggers do not happen"
+    "passes": true
   },
   "cards/single/mrd/CullingScalesTest.java::testCullingScalesFizzleByMakingLowerCostedPermanent": {
     "hash": "8ee1fea30ca3",
@@ -6490,11 +6394,7 @@
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Instant_LowerManaValue_CastFree": {
     "hash": "2569cc76d56e",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_ManaValueOfSpellWithX": {
-    "hash": "9c579d03e0fb",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_NoNonlandCard_NoDamage": {
     "hash": "867af24f7d58",
@@ -6502,19 +6402,11 @@
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SameManaValue_NoDamage": {
     "hash": "636870b2f29e",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_SecondSpellEachTurn_NoTrigger": {
     "hash": "603da2a259db",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_Sorcery_HigherManaValue_DeclineCast": {
-    "hash": "dd7b591570de",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/msc/LadyLokiAgentOfChaosTest.java::test_VillainCreatureSpell_AfterNonVillainCreature": {
-    "hash": "69277ae5e26b",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/msc/LokiTheDeceiverTest.java::test_CantTargetItself": {
     "hash": "3b8a09269262",
@@ -6896,10 +6788,6 @@
     "hash": "f4d03c70da36",
     "unsupported": "unanswered: ChooseUpTo"
   },
-  "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testCast": {
-    "hash": "e0ccd1cdd52f",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testDamageTrigger": {
     "hash": "b63068b04585",
     "unsupported": "unknown card Spirit Token"
@@ -7100,6 +6988,10 @@
     "hash": "c679b0b6ef2f",
     "passes": true
   },
+  "cards/single/ons/GratuitousViolenceTest.java::testIgnoresNonCreatures": {
+    "hash": "f84a1dc21c58",
+    "passes": true
+  },
   "cards/single/ons/TephradermTest.java::test_Bolt": {
     "hash": "e7ff334f16eb",
     "unsupported": "unsupported: call assertDamageReceived"
@@ -7171,10 +7063,6 @@
   "cards/single/otc/HeartlessConscriptionTest.java::test_Simple": {
     "hash": "d89093096b51",
     "passes": true
-  },
-  "cards/single/otc/SmolderingStagecoachTest.java::test_Cascade_Into_Cascade": {
-    "hash": "0d32cd27d67d",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/otc/VihaanGoldwakerTest.java::test_Simple": {
     "hash": "bca2f9301bea",
@@ -7288,13 +7176,9 @@
     "hash": "802bb7736de8",
     "unsupported": "unknown card Goblin Token"
   },
-  "cards/single/otj/TinybonesThePickpocketTest.java::test_CastPermanent_WithOtherType": {
-    "hash": "e7e74544a308",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/otj/TinybonesThePickpocketTest.java::test_NoToCast": {
     "hash": "3d4775cf2176",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/pc2/FracturedPowerstoneTest.java::testIchorElixir": {
     "hash": "f232bb585ce8",
@@ -7311,6 +7195,10 @@
   "cards/single/pc2/FracturedPowerstoneTest.java::test_FracturedPowerstone_Single": {
     "hash": "76244a6ac07b",
     "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call addPlane, call setDieRollResult"
+  },
+  "cards/single/pip/BloatflySwarmTest.java::test_Bolt": {
+    "hash": "1afeeb177ba9",
+    "passes": true
   },
   "cards/single/pip/BloatflySwarmTest.java::test_Combat": {
     "hash": "a36d01990116",
@@ -7590,7 +7478,7 @@
   },
   "cards/single/scg/LethalVaporsTest.java::testPlayerADestroys": {
     "hash": "c5d40bcf416a",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+    "passes": true
   },
   "cards/single/scg/LethalVaporsTest.java::testPlayerBDestroys": {
     "hash": "9eb12c5d12d5",
@@ -7615,14 +7503,6 @@
   "cards/single/shm/ElsewhereFlaskTest.java::testElsewhereFlask2": {
     "hash": "1a2aeb0d41dd",
     "passes": true
-  },
-  "cards/single/shm/MemoryPlunderTest.java::test_Divination_Cast": {
-    "hash": "1514efecb45c",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/shm/MemoryPlunderTest.java::test_Divination_No_Cast": {
-    "hash": "ec8f777387de",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/shm/RiverKelpieTest.java::test_Panharmonicon_TriggersAdditionalTime": {
     "hash": "a417d87c3e45",
@@ -7745,7 +7625,7 @@
   },
   "cards/single/soi/AsylumVisitorTest.java::testNoCardsInOwnHand": {
     "hash": "32153e00abea",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+    "passes": true
   },
   "cards/single/soi/BriarbridgePatrolTest.java::dealtDamageToCreatureInvestigate": {
     "hash": "642810493b53",
@@ -7823,6 +7703,10 @@
     "hash": "46830881e26f",
     "unsupported": "unsupported: branch, assert before execute"
   },
+  "cards/single/soi/NightSideCMCTest.java::insectileAbberationEngeeredExplosivesSunburstIs1Test": {
+    "hash": "e76035fb8a62",
+    "unsupported": "unanswered: YesNo"
+  },
   "cards/single/soi/NightSideCMCTest.java::insectileAbberationRepealXis1Test": {
     "hash": "77001c2b44d7",
     "harness": "XMage asks for X, which Vellum takes from the chosen target."
@@ -7837,10 +7721,6 @@
   },
   "cards/single/soi/SageOfAncientLoreTest.java::testBackFacePowerToughness": {
     "hash": "5e74fb1fba17",
-    "passes": true
-  },
-  "cards/single/soi/SageOfAncientLoreTest.java::testFrontFacePowerToughness": {
-    "hash": "572d7758c409",
     "passes": true
   },
   "cards/single/soi/SilverfurPartisanTest.java::opponentTargetsSilverfurTest": {
@@ -8187,10 +8067,6 @@
     "hash": "6ab0337b9e0b",
     "unsupported": "unanswered: ChooseUpTo"
   },
-  "cards/single/stx/MageDuelTest.java::testCopiedCardCast": {
-    "hash": "cbcb87deabd5",
-    "unsupported": "unanswered: CastOffer"
-  },
   "cards/single/stx/MageDuelTest.java::testCostReductionNotAlwaysOn": {
     "hash": "818fa23bddd8",
     "unsupported": "no card with the ability CastMage Duel"
@@ -8205,7 +8081,7 @@
   },
   "cards/single/stx/RadiantScrollwielderTest.java::testExileCastExile": {
     "hash": "441f667ae578",
-    "harness": "A scenario starts in a step that has begun, so the first turn upkeep triggers nothing (CR 503.1a)."
+    "passes": true
   },
   "cards/single/stx/ShowOfConfidenceTest.java::test_SpellsCastWatcher": {
     "hash": "7099784d9048",
@@ -8270,14 +8146,6 @@
   "cards/single/tdm/TaigamMasterOpportunistTest.java::testCardWithSpellOption": {
     "hash": "046ccbbd7cb7",
     "unsupported": "unsupported: call checkCardCounters"
-  },
-  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC": {
-    "hash": "d19cc4aa3f28",
-    "unsupported": "unanswered: CastOffer"
-  },
-  "cards/single/tdm/TaigamMasterOpportunistTest.java::testMDFC2": {
-    "hash": "3a7b5345292e",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/thb/AshiokSculptorOfFearsTest.java::test_Minus11": {
     "hash": "ce80b870c47a",
@@ -8390,10 +8258,6 @@
   "cards/single/tle/FireLordOzaiTest.java::test_PlayLandThenOthersNotPlayable": {
     "hash": "daf050dad190",
     "unsupported": "unmatched_ability: {6}: Exile"
-  },
-  "cards/single/tle/StormOfMemoriesTest.java::test_StormCopyCastsAndOriginalDeclines": {
-    "hash": "b1096931a06f",
-    "unsupported": "unanswered: CastOffer"
   },
   "cards/single/tmc/CaseyAndRaphHotheadsTest.java::testBothModesDifferentPlayers": {
     "hash": "631501b8a674",
@@ -8517,7 +8381,7 @@
   },
   "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_CollectedCompany": {
     "hash": "39b61620b9bf",
-    "unsupported": "no permanents to read: the game is over (Win(P0))"
+    "unsupported": "unanswered: ChooseUpTo"
   },
   "cards/single/trk/KiraNerysFirebrandTest.java::test_EnterAttacking_HanweirGarrison": {
     "hash": "d60a57446393",
@@ -8754,6 +8618,10 @@
   "cards/single/vow/SaviorOfOllenbockTest.java::test_ExilePermanent": {
     "hash": "266c734635a2",
     "passes": true
+  },
+  "cards/single/war/GodEternalKefnetTest.java::test_Reduce_Split": {
+    "hash": "1162d1da31a6",
+    "unsupported": "unanswered: Target"
   },
   "cards/single/war/KioraTest.java::kioraUntapLand": {
     "hash": "59afe5916d1f",
@@ -9061,6 +8929,14 @@
   },
   "cards/single/wth/ErtaisFamiliarTest.java::test_activate_cant_phaseout": {
     "hash": "ac5ef4eb35d6",
+    "passes": true
+  },
+  "cards/single/wth/ErtaisFamiliarTest.java::test_activate_cant_phaseout_other_effect": {
+    "hash": "d00682338134",
+    "passes": true
+  },
+  "cards/single/wth/ErtaisFamiliarTest.java::test_activate_cant_phaseout_then_blink": {
+    "hash": "3d44d3da8094",
     "passes": true
   },
   "cards/single/wth/ErtaisFamiliarTest.java::test_phaseout": {
