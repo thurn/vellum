@@ -216,6 +216,10 @@ pub(super) fn entering<L: Layout>(
             continue;
         }
         // What it enters with beside its counters, which are counted below as if they were alone.
+        #[allow(
+            clippy::wildcard_enum_match_arm,
+            reason = "every other rewrite is read as it is"
+        )]
         let rewrite = match replacement.rewrite {
             Rewrite::EntersWithCountersAnd(kind, n, keywords) => {
                 entry.otherwise = entry.otherwise.union(keywords);
