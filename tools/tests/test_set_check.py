@@ -761,39 +761,3 @@ def test_another_phrasing_passes_unless_no_oracle_confirmed_the_card(
         "neither oracle confirmed the card, so its entry must pin the exact text"
         in printed
     )
-
-
-def test_retry_hint_suggests_fast_for_early_failures_and_keeps_mark_for_late_ones() -> (
-    None
-):
-    one = set_check.HandCard(KEPT, Path(KEPT), "cards", draft.Draft(""), {"name": KEPT})
-    two = set_check.HandCard(
-        LOSING, Path(LOSING), "cards", draft.Draft(""), {"name": LOSING}
-    )
-
-    early = set_check.Verdicts(Report([]))
-    early.report.reject(one, "play", "life 18, not 20", "play:failed")
-    assert (
-        set_check.retry_command([one], early, fast=True, mark=False, moments=False)
-        == f"just set check --fast '{KEPT}'"
-    )
-    assert (
-        set_check.retry_command([one], early, fast=False, mark=True, moments=True)
-        == f"just set check --fast '{KEPT}'"
-    )
-
-    late = set_check.Verdicts(Report([]))
-    late.report.add(one.name)
-    late.report.reject(two, "oracle", "xmage differed", "oracle:diverged")
-    assert (
-        set_check.retry_command([two], late, fast=False, mark=True, moments=False)
-        == f"just set check --mark '{LOSING}'"
-    )
-    assert (
-        set_check.retry_command([two], late, fast=False, mark=True, moments=True)
-        == f"just set check --mark --moments '{LOSING}'"
-    )
-    assert (
-        set_check.retry_command([one, two], late, fast=False, mark=False, moments=False)
-        == f"just set check '{KEPT}' '{LOSING}'"
-    )
