@@ -227,6 +227,11 @@ impl Sessions {
         if state.phase != MatchPhase::Sideboarding {
             return Err(SideboardError::NotSideboarding);
         }
+        // On resume the worker still has to publish the terminal board before
+        // a readiness update can be drawn or a second lock can replace it.
+        if live.boards.is_none() {
+            return Err(SideboardError::Unavailable);
+        }
         let seat = seat.unwrap_or(state.opening.humans[0]);
         if !state.opening.humans.contains(&seat) {
             return Err(SideboardError::Unavailable);
