@@ -215,18 +215,21 @@ impl Ctx {
             Objects::Target(crate::index::SpecIx::new(0)),
             Objects::Target(crate::index::SpecIx::new(1)),
         );
-        let counter = |on| Effect::AddCounters {
-            objects: on,
-            kind: CounterKind::MinusOne,
-            count: Amount::Fixed(1),
+        let counters = |effect: &Effect, on: Objects| {
+            matches!(*effect, Effect::AddCounters {
+                objects,
+                kind: CounterKind::MinusOne,
+                count: Amount::Fixed(1),
+            } if objects == on)
         };
         // Each branch puts the counter on the creature that it doesn't sacrifice.
         if whose != BOTH
             || among != BOTH
             || prompt.most != 1
             || *chosen != one
-            || (*lost, *countered) != (one, counter(other))
-            || (*lost_else, *countered_else) != (other, counter(one))
+            || (*lost, *lost_else) != (one, other)
+            || !counters(countered, other)
+            || !counters(countered_else, one)
         {
             return None;
         }
