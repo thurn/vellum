@@ -1,5 +1,12 @@
 //! A build pack that needs 41.8 GB, on a container with 15 GB free.
 
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::io::{Read as _, Write as _};
+use std::net::{TcpListener, TcpStream};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::thread;
+
 use super::*;
 
 const DIRS: [&str; 2] = ["target", "engine/target"];
@@ -13,6 +20,18 @@ const PARTS: [(&str, u64); 3] = [
     ("engine/target/clippy", 52),
 ];
 
+/// A megabyte that does not compress.
+fn noise() -> Vec<u8> {
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let words = (0..1 << 17).flat_map(|_| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state.to_le_bytes()
+    });
+    words.collect()
+}
+
 /// A pack whose release binary is a hard link to the unit it was linked from, as Cargo leaves it
 /// when two folders share a build directory. `parts` are the manifest's, in tenths of a gigabyte.
 fn oversized(name: &str, parts: &[(&str, u64)], with_client: bool) -> Fixture {
@@ -21,6 +40,9 @@ fn oversized(name: &str, parts: &[(&str, u64)], with_client: bool) -> Fixture {
     let unit = donor.join("target/release/build/app/0123/out/app");
     write(&unit, "release");
     write(&donor.join("target/debug/libkept.rlib"), "lib");
+    // Without this the whole pack is one compressed block, and no part of it arrives after the
+    // manifest does.
+    fs::write(donor.join("target/debug/noise"), noise()).unwrap();
     write(&donor.join("engine/target/debug/app"), "debug");
     write(&donor.join("engine/target/clippy/debug/kept.rmeta"), "meta");
     let binary = donor.join("engine/target/release/app");
@@ -84,8 +106,16 @@ fn unpack_with_15_gb(f: &Fixture) -> Outcome {
 }
 
 fn unpack_with_free(f: &Fixture, free: &dyn Fn(&Path) -> Option<u64>) -> Outcome {
+    unpack_from(f, &format!("file://{}", f.mirror.display()), free).unwrap()
+}
+
+fn unpack_from(
+    f: &Fixture,
+    url: &str,
+    free: &dyn Fn(&Path) -> Option<u64>,
+) -> Result<Outcome, String> {
     unpack(&Pack {
-        url: &format!("file://{}", f.mirror.display()),
+        url,
         checkout: &f.clone,
         dirs: &DIRS.map(str::to_owned),
         rustc: RUSTC,
@@ -97,7 +127,6 @@ fn unpack_with_free(f: &Fixture, free: &dyn Fn(&Path) -> Option<u64>) -> Outcome
         free,
         fallback: None,
     })
-    .unwrap()
 }
 
 #[test]
@@ -290,4 +319,220 @@ fn startup_leaves_room_for_debug_and_a_later_gate_can_restore_clippy() {
     let result = unpack_in(&pack, &found, Some(clippy), &stage, || Ok(())).unwrap();
     assert!(matches!(result, Outcome::Unpacked { .. }), "{result:?}");
     assert!(f.clone.join(clippy).join("debug/kept.rmeta").is_file());
+}
+
+/// How the mirror answers one request for a part, in place of sending the whole of it.
+#[derive(Clone, Copy)]
+enum Reply {
+    /// Sends this many bytes and closes, without having said how long the part is. `curl` calls
+    /// that a success.
+    Short(usize),
+    /// Sends this many bytes after promising the whole part, which `curl` calls a failure.
+    Broken(usize),
+    /// Sends half of the part and then nothing until the client closes the connection.
+    Stall,
+}
+
+/// An HTTP server of a fixture's mirror that answers the first requests for some parts badly.
+struct Mirror {
+    url: String,
+    /// Every part requested, by its number, in order.
+    requests: Arc<Mutex<Vec<String>>>,
+    /// The most parts that were in the staging directory when a request arrived.
+    on_disk: Arc<Mutex<usize>>,
+    /// Hears of each stalled reply when it stalls, and again when its client is gone.
+    stalled: Receiver<()>,
+}
+
+/// What each connection's thread needs.
+#[derive(Clone)]
+struct Served {
+    dir: PathBuf,
+    staging: PathBuf,
+    replies: Arc<Mutex<HashMap<String, VecDeque<Reply>>>>,
+    requests: Arc<Mutex<Vec<String>>>,
+    on_disk: Arc<Mutex<usize>>,
+    stalled: Sender<()>,
+}
+
+impl Mirror {
+    fn serve(f: &Fixture, replies: &[(&str, &[Reply])]) -> Mirror {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let (sender, stalled) = channel();
+        let replies = replies
+            .iter()
+            .map(|(part, replies)| ((*part).to_owned(), replies.iter().copied().collect()));
+        let served = Served {
+            dir: f.mirror.clone(),
+            staging: staging(&f.clone),
+            replies: Arc::new(Mutex::new(replies.collect())),
+            requests: Arc::default(),
+            on_disk: Arc::default(),
+            stalled: sender,
+        };
+        let (requests, on_disk) = (Arc::clone(&served.requests), Arc::clone(&served.on_disk));
+        thread::spawn(move || {
+            for client in listener.incoming() {
+                let (served, client) = (served.clone(), client.unwrap());
+                thread::spawn(move || served.answer(client));
+            }
+        });
+        Mirror {
+            url,
+            requests,
+            on_disk,
+            stalled,
+        }
+    }
+
+    /// How many times each part was requested, for the parts requested more than once.
+    fn repeated(&self) -> Vec<(String, usize)> {
+        let requests = self.requests.lock().unwrap();
+        let parts: HashSet<&String> = requests.iter().collect();
+        let mut repeated: Vec<_> = parts
+            .into_iter()
+            .map(|part| (part.clone(), requests.iter().filter(|r| *r == part).count()))
+            .filter(|(_, times)| *times > 1)
+            .collect();
+        repeated.sort();
+        repeated
+    }
+}
+
+impl Served {
+    fn answer(&self, mut client: TcpStream) {
+        let mut request = Vec::new();
+        let mut byte = [0];
+        while !request.ends_with(b"\r\n\r\n") && client.read(&mut byte).is_ok_and(|n| n == 1) {
+            request.push(byte[0]);
+        }
+        let request = String::from_utf8(request).unwrap();
+        let Some(path) = request.split(' ').nth(1) else {
+            return;
+        };
+        let Ok(body) = fs::read(self.dir.join(path.trim_start_matches('/'))) else {
+            let _ = client.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+            return;
+        };
+        let mut reply = None;
+        if let Some((_, part)) = path.split_once(".part-") {
+            let held = fs::read_dir(&self.staging).map_or(0, |entries| {
+                let names = entries.flatten().map(|entry| entry.file_name());
+                names
+                    .filter(|name| name.to_string_lossy().contains(".part-"))
+                    .count()
+            });
+            let mut on_disk = self.on_disk.lock().unwrap();
+            *on_disk = held.max(*on_disk);
+            self.requests.lock().unwrap().push(part.to_owned());
+            let mut replies = self.replies.lock().unwrap();
+            reply = replies.get_mut(part).and_then(VecDeque::pop_front);
+        }
+        let (length, sent) = match reply {
+            None => (Some(body.len()), body.len()),
+            Some(Reply::Short(sent)) => (None, sent),
+            Some(Reply::Broken(sent)) => (Some(body.len()), sent),
+            Some(Reply::Stall) => (Some(body.len()), body.len() / 2),
+        };
+        let length = length.map_or(String::new(), |n| format!("Content-Length: {n}\r\n"));
+        let head = format!("HTTP/1.1 200 OK\r\nConnection: close\r\n{length}\r\n");
+        // A client that was killed closes its end at any point, which is no fault here.
+        let _ = client
+            .write_all(head.as_bytes())
+            .and_then(|()| client.write_all(&body[..sent]));
+        if matches!(reply, Some(Reply::Stall)) {
+            let _ = self.stalled.send(());
+            let _ = client.read(&mut byte);
+            let _ = self.stalled.send(());
+        }
+    }
+}
+
+#[test]
+fn only_the_parts_that_arrive_short_are_downloaded_again() {
+    let f = oversized("short-parts", &PARTS, false);
+    let mirror = Mirror::serve(
+        &f,
+        &[
+            ("00", &[Reply::Short(100)]),
+            ("03", &[Reply::Broken(2000), Reply::Short(0)]),
+            ("17", &[Reply::Short(3000)]),
+        ],
+    );
+    let outcome = unpack_from(&f, &mirror.url, &|_| None).unwrap();
+    let Outcome::Unpacked { bytes, .. } = outcome else {
+        panic!("{outcome:?}");
+    };
+    // Each part counts once, and its failed attempts not at all.
+    let parts = fs::read_dir(&f.mirror).unwrap().flatten();
+    let whole: u64 = parts
+        .filter(|entry| entry.file_name().to_string_lossy().contains(".part-"))
+        .map(|entry| entry.metadata().unwrap().len())
+        .sum();
+    assert_eq!(bytes, whole);
+    for (path, content) in [
+        ("target/debug/noise", noise()),
+        ("target/debug/libkept.rlib", b"lib".to_vec()),
+        ("target/release/build/app/0123/out/app", b"release".to_vec()),
+        ("engine/target/debug/app", b"debug".to_vec()),
+        ("engine/target/clippy/debug/kept.rmeta", b"meta".to_vec()),
+        ("engine/target/release/app", b"release".to_vec()),
+    ] {
+        assert!(fs::read(f.clone.join(path)).unwrap() == content, "{path}");
+    }
+    let again = [("00", 2), ("03", 3), ("17", 2)].map(|(part, n)| (part.to_owned(), n));
+    assert_eq!(mirror.repeated(), again);
+    let on_disk = *mirror.on_disk.lock().unwrap();
+    assert!(on_disk <= 8, "{on_disk} parts were on disk at once");
+    assert!(!staging(&f.clone).exists());
+}
+
+/// Part 0 holds the manifest, and part 12 arrives while the files are extracted.
+#[test]
+fn a_part_that_always_arrives_short_ends_the_download_without_repeating_the_others() {
+    for part in ["00", "12"] {
+        let f = oversized(&format!("always-short-{part}"), &PARTS, false);
+        let short = [Reply::Short(1234), Reply::Short(1865), Reply::Short(0)];
+        let mirror = Mirror::serve(&f, &[(part, &short.repeat(4))]);
+        let error = unpack_from(&f, &mirror.url, &|_| None).unwrap_err();
+        assert!(
+            error.contains(&format!("part-{part} is 0 bytes, not ")),
+            "{error}"
+        );
+        assert!(error.contains("on the last of 3 attempts"), "{error}");
+        assert_eq!(mirror.repeated(), [(part.to_owned(), 3)]);
+        assert!(!staging(&f.clone).exists());
+        assert!(!f.clone.join("target").exists());
+    }
+}
+
+/// The stop arrives while a retried part is half downloaded and the parts after it are in the
+/// window.
+#[test]
+fn a_cancelled_unpack_ends_its_downloads() {
+    for part in ["00", "12"] {
+        let f = oversized(&format!("cancelled-{part}"), &PARTS, false);
+        let mirror = Mirror::serve(&f, &[(part, &[Reply::Short(10), Reply::Stall])]);
+        let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
+        let work = steps.begin(
+            crate::steps::Kind::Verb("start".to_owned()),
+            crate::steps::Work::default(),
+        );
+        let error = thread::scope(|scope| {
+            let unpacking = scope.spawn(|| {
+                let _entered = work.enter();
+                unpack_from(&f, &mirror.url, &|_| None).unwrap_err()
+            });
+            mirror.stalled.recv().unwrap();
+            work.request_stop().unwrap();
+            unpacking.join().unwrap()
+        });
+        assert!(error.contains("the unpack was stopped"), "{error}");
+        // The stalled reply ends only when the `curl` that asked for it is gone.
+        mirror.stalled.recv().unwrap();
+        assert_eq!(mirror.repeated(), [(part.to_owned(), 2)]);
+        assert!(!staging(&f.clone).exists());
+        assert!(!f.clone.join("target").exists());
+    }
 }

@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use super::super::Trees;
 use super::fit::{Fit, NoRoom, Shortfall, Space, download_space, fit, fit_wanted, split};
 use super::lookup::{ANCESTORS, find, recent};
-use super::stream::{Stream, twice};
+use super::stream::{Failure, Stream, twice};
 use super::{
     Fetch, Found, MANIFEST, Manifest, Outcome, Outside, Pack, cargo_home, clear, fetch, free_bytes,
     home, outermost, place_outside, read_manifest, rustc_version, staging, times, unpack_in,
@@ -239,7 +239,7 @@ fn unpack_outside_in(
     found: &super::Found,
     family: &str,
     staging: &Path,
-) -> Result<Outcome, String> {
+) -> Result<Outcome, Failure> {
     let space = match download_space(&found.parts, (pack.free)(staging), pack.reserve) {
         Ok(space) => space,
         Err(short) => return Ok(Outcome::NoRoom(short)),
