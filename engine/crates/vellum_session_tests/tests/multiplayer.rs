@@ -258,3 +258,45 @@ fn a_default_request_resolves_to_its_opponent_by_seat_count() {
         vellum_search::Effort::Steps(DEEP_WORK)
     );
 }
+
+#[test]
+fn best_of_three_worker_request_keeps_single_games_and_larger_tables_separate() {
+    use vellum_protocol::MatchLength;
+    use vellum_session::{Sessions, StartRequest};
+
+    let sessions = Sessions::new(&CARDS, None, |_| {}).on_calling_thread();
+    let mut request = StartRequest {
+        mode: None,
+        match_length: MatchLength::BestOfThree,
+        format: None,
+        opponents: Some(1),
+        agent: "greedy".to_owned(),
+        seed: Some(1),
+        fair: false,
+        deck: vellum_protocol::RANDOM_DECK.to_owned(),
+        opponent_deck: None,
+        work: None,
+        ante: false,
+    };
+    let first = sessions.start(&request).unwrap();
+    let opening = sessions.current_replay().unwrap();
+    assert_eq!(opening.decks[0], opening.decks[1]);
+    assert_eq!(
+        sessions
+            .current()
+            .unwrap()
+            .view
+            .match_view
+            .unwrap()
+            .game_number,
+        1
+    );
+    request.opponents = Some(2);
+    assert!(sessions.start(&request).is_err());
+    assert_eq!(sessions.current().unwrap().session, first);
+    request.match_length = MatchLength::One;
+    sessions.start(&request).unwrap();
+    let table = sessions.current().unwrap().view;
+    assert_eq!(table.players.seats.len(), 3);
+    assert!(table.match_view.is_none());
+}

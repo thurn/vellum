@@ -4,7 +4,7 @@
 //! both drive games through it.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde_json::json;
 use vellum_engine::{CardTable, Seat};
@@ -17,11 +17,14 @@ use crate::ipc::ChooseRequest;
 use crate::ledger::Ledger;
 use crate::perturb::Deal;
 use crate::prompt::{ClickReply, ClickRequest};
-use crate::protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
+use crate::protocol::{CandidateIndex, DecisionId, SessionId, Status, StopsSetting};
 use crate::replay::ReplayFile;
 use crate::session::{GameSession, Retired};
 use vellum_protocol::MatchLength;
 mod control;
+mod launch;
+mod matches;
+pub(crate) use matches::LiveMatch;
 mod deck_choice;
 pub(crate) mod inspect;
 mod resume;
@@ -76,6 +79,7 @@ pub struct Sessions {
     /// Where the views of each human seat after the first go ([`Sessions::set_seat_views`]).
     seat_views: Mutex<Option<Arc<SeatEmit>>>,
     ids: SessionIds,
+    checkpoint: Option<Arc<matches::Checkpoint>>,
     /// Shared with each game thread, which holds it weakly, so that a game whose thread
     /// panicked can forget itself ([`Sessions::forget`]).
     current: Arc<Mutex<Current>>,
@@ -111,6 +115,7 @@ pub(crate) type LatestReplay = Arc<Mutex<Option<ReplayFile>>>;
 
 #[derive(Default)]
 struct Current {
+    series: Option<LiveMatch>,
     game: Option<(SessionId, GameSession)>,
     /// The replay of the game in progress, if it was dealt from a seed: a prepared game has
     /// none that could reproduce it.
@@ -126,6 +131,13 @@ struct Current {
 }
 
 impl Current {
+    fn session(&self) -> Option<SessionId> {
+        self.game
+            .as_ref()
+            .map(|(id, _)| *id)
+            .or_else(|| self.series.as_ref().map(LiveMatch::session))
+    }
+
     /// Forgets the game of `session` if it is the current one; see [`Sessions::forget`].
     fn forget(&mut self, session: SessionId) -> bool {
         if self.game.as_ref().is_some_and(|(s, _)| *s == session) {
@@ -140,6 +152,13 @@ impl Current {
     /// Lets the game in progress go, keeping its thread for [`Sessions::close`] to join, and
     /// lets go of the threads of games retired before that have ended.
     fn retire(&mut self) {
+        if let Some(series) = self.series.take() {
+            series.detach();
+        }
+        self.retire_game();
+    }
+
+    fn retire_game(&mut self) {
         self.retired.retain(|thread| !thread.is_finished());
         if let Some((_, game)) = self.game.take() {
             *CURRENT_REPLAY
@@ -177,6 +196,7 @@ impl Sessions {
             across: None,
             seat_views: Mutex::default(),
             ids: SessionIds::default(),
+            checkpoint: None,
             current: Arc::default(),
             stopped: None,
             on_moves: None,
@@ -312,14 +332,11 @@ impl Sessions {
     /// A fair deal is searched for before the game in progress is replaced, which takes up to
     /// about 6 s on the Mac.
     pub fn start(&self, request: &StartRequest) -> Result<SessionId, SessionError> {
-        if request.match_length == MatchLength::BestOfThree {
-            return Err(Self::match_unavailable());
-        }
         let mut start = deck_choice::requested_game(request)?;
         if request.fair {
             start.seed = fair::fair_seed(self.cards, &start, Fairness::THIS_DEVICE)?;
         }
-        self.start_game(&start, None)
+        self.start_seeded(&start, request.match_length, None, None, |_| Ok(()))
     }
 
     /// Starts `start`, replacing any game in progress. A `stand_in` agent answers the human's
@@ -329,7 +346,7 @@ impl Sessions {
         start: &StartGame,
         stand_in: Option<&str>,
     ) -> Result<SessionId, SessionError> {
-        self.start_seeded(start, stand_in, None, |_| Ok(()))
+        self.start_seeded(start, MatchLength::One, stand_in, None, |_| Ok(()))
     }
 
     /// Starts `start` as [`Sessions::start_game`] does, with a `stand_in` agent answering the
@@ -341,37 +358,12 @@ impl Sessions {
         stand_in: &str,
         hand_over: HandOver,
     ) -> Result<SessionId, SessionError> {
-        self.start_seeded(start, Some(stand_in), Some(hand_over), |_| Ok(()))
-    }
-
-    fn start_seeded(
-        &self,
-        start: &StartGame,
-        stand_in: Option<&str>,
-        hand_over: Option<HandOver>,
-        prepare: impl FnOnce(&mut Game) -> Result<(), SessionError>,
-    ) -> Result<SessionId, SessionError> {
-        let replay = self.replay_path(start.seed);
-        let about = json!({
-            "seed": start.seed,
-            "agents": start.agents.iter().map(|(seat, name)| (seat.get(), name)).collect::<Vec<_>>(),
-            "humans": start.humans.iter().map(|seat| seat.get()).collect::<Vec<_>>(),
-            "standIn": stand_in,
-            "replay": replay,
-        });
-        self.launch(
-            |session| {
-                let mut game = Game::with_budget(self.cards, start, session, self.budget)?;
-                prepare(&mut game)?;
-                if let Some(hand_over) = hand_over {
-                    game.hand_over_when(hand_over);
-                }
-                Ok((game, None))
-            },
-            stand_in,
-            replay,
-            true,
-            about,
+        self.start_seeded(
+            start,
+            MatchLength::One,
+            Some(stand_in),
+            Some(hand_over),
+            |_| Ok(()),
         )
     }
 
@@ -479,133 +471,17 @@ impl Sessions {
         )
     }
 
-    /// Starts a game, writing its replay file to `replay`, if given, and emitting first the
-    /// view the game was built with, if any (a resumed game's). A `seeded` game keeps its
-    /// latest replay for a bug report and records this build in it; a prepared game has none
-    /// that would reproduce it.
-    fn launch(
-        &self,
-        game: impl FnOnce(SessionId) -> Result<(Game, Option<PlayerView>), SessionError>,
-        stand_in: Option<&str>,
-        replay: Option<PathBuf>,
-        seeded: bool,
-        mut about: serde_json::Value,
-    ) -> Result<SessionId, SessionError> {
-        let mut current = self.lock();
-        let session = self.ids.allocate();
-        about["session"] = json!(session.0);
-        let started = game(session).and_then(|(mut game, first)| {
-            game.keep_shortcuts(self.shortcuts);
-            if !self.checks_engine {
-                game.leave_engine_unchecked();
-            }
-            about["shortcuts"] = json!(game.shortcuts().len());
-            self.watch_seats(&mut game, session);
-            if let Some(name) = stand_in {
-                game.set_stand_in_with_budget(name, self.budget)?;
-            }
-            if seeded {
-                game.set_commit(build_commit().to_owned());
-            }
-            Ok((game, first))
-        });
-        let (game, first) = match started {
-            Ok(game) => game,
-            Err(e) => {
-                about["error"] = json!(e.to_string());
-                journal::warn("session", "game failed to start", about);
-                return Err(e);
-            }
-        };
-        // Keep the old game until setup succeeds, then stop it before the new one can emit.
-        if let Some((old, _)) = &current.game {
-            journal::info("session", "game replaced", json!({ "session": old.0 }));
-        }
-        current.retire();
-        current.replay = None;
-        current.moves = None;
-        current.forgotten = None;
-        journal::info("session", "game started", about);
-        let moves = game.agent_moves();
-        if let Some(on_moves) = self.on_moves.clone() {
-            (moves.lock().unwrap_or_else(PoisonError::into_inner))
-                .tell(Box::new(move |m| on_moves(session, m)));
-        }
-        let latest_replay = seeded.then(|| Arc::new(Mutex::new(Some(game.replay().clone()))));
-        let emit = Arc::clone(&self.emit);
-        let latest = Arc::clone(&self.latest);
-        let ledger = if seeded && stand_in.is_none() && (first.is_none() || replay.is_some()) {
-            self.ledger.clone()
-        } else {
-            None
-        };
-        // Weak, so that dropping these sessions still drops the game and stops its thread.
-        let forget = Arc::downgrade(&self.current);
-        let stopped = self.stopped.clone();
-        let finished = match (&self.finished, &replay) {
-            (Some(finished), Some(_)) if seeded && stand_in.is_none() => {
-                let finished = Arc::clone(finished);
-                Some(Box::new(move |path: &Path| finished(path)) as crate::session::Finished)
-            }
-            _ => None,
-        };
-        if let Some(on_started) = &self.on_started {
-            on_started(session, replay.as_deref(), first.is_some());
-        }
-        CURRENT_REPLAY
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone_from(&replay);
-        let game = GameSession::start(
-            game,
-            first,
-            replay,
-            latest_replay.clone(),
-            ledger,
-            finished,
-            Box::new(move |session| {
-                // The game may have been replaced while the panic handler waited for the lock.
-                let forgotten = Weak::upgrade(&forget).is_some_and(|current| {
-                    current
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .forget(session)
-                });
-                if forgotten && let Some(stopped) = stopped {
-                    stopped(session);
-                }
-            }),
-            Arc::clone(&self.status),
-            self.inline,
-            move |view| {
-                let update = GameUpdate { session, view };
-                {
-                    let mut latest = latest.lock().unwrap_or_else(PoisonError::into_inner);
-                    // A replaced game's thread may emit once more as the next one starts.
-                    if latest.as_ref().is_none_or(|l| l.session <= session) {
-                        *latest = Some(update.clone());
-                    }
-                }
-                emit(update);
-            },
-        );
-        current.game = Some((session, game));
-        current.replay = latest_replay;
-        current.moves = Some(moves);
-        Ok(session)
-    }
-
     /// The latest view of the game in progress, or of the one that ended last: what a UI that
     /// lost its views (a page reload) shows to take up the game where it is. None before the
     /// game's first view, or with no game.
     pub fn current(&self) -> Option<GameUpdate> {
         let current = self.lock();
-        let (session, _) = current.game.as_ref()?;
+        let session = current.session()?;
         self.latest
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
-            .filter(|u| u.session == *session)
+            .filter(|u| u.session == session)
     }
 
     /// The replay of the game in progress, or of the one that ended last, as of its latest
@@ -642,7 +518,7 @@ impl Sessions {
     pub fn close(&self) {
         let retired = {
             let mut current = self.lock();
-            let session = current.game.as_ref().map(|(session, _)| *session);
+            let session = current.session();
             current.retire();
             current.forgotten = session.or(current.forgotten);
             std::mem::take(&mut current.retired)
@@ -751,7 +627,14 @@ impl Sessions {
     }
 
     fn lock(&self) -> MutexGuard<'_, Current> {
-        self.current.lock().unwrap_or_else(PoisonError::into_inner)
+        let mut current = self.current.lock().unwrap_or_else(PoisonError::into_inner);
+        // The inline driver already holds this lock while publishing. Both drivers hand
+        // the thread back here, before the next caller can send any more game commands.
+        if current.game.is_some() && current.series.as_ref().is_some_and(LiveMatch::over) {
+            current.forgotten = current.session();
+            current.retire_game();
+        }
+        current
     }
 
     /// Where a game's replay goes: the replay directory, by start time and seed.

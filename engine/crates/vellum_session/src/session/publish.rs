@@ -94,17 +94,7 @@ pub(super) fn publish_view(
     let thread_state = if shared.inline {
         ThreadState::Inline
     } else {
-        match &view.status {
-            Status::Thinking => ThreadState::Thinking,
-            // A shortcut proposal waits for a human: the one asked to answer it, or the
-            // others the proposer waits on.
-            Status::Deciding { .. }
-            | Status::WaitingForHuman
-            | Status::Proposed { .. }
-            | Status::AwaitingResponses { .. } => ThreadState::WaitingForHuman,
-            Status::Stopped | Status::Over { .. } => ThreadState::Stopped,
-            Status::Idle | Status::Playing => ThreadState::Playing,
-        }
+        thread_state(&view.status)
     };
     shared.status.on_view(
         game.session(),
@@ -139,8 +129,12 @@ pub(super) fn publish_view(
         return shared.conceded.load(Ordering::Relaxed) == 0;
     }
     game.publish_review(&view);
-    game.publish_seats();
-    emit(view);
+    if let Some(series) = &shared.series {
+        series.publish(game, view);
+    } else {
+        game.publish_seats();
+        emit(view);
+    }
     false
 }
 
@@ -199,6 +193,20 @@ pub(super) fn refused(e: &SessionError) {
         format!("the game refused a command: {e}"),
         json!(e),
     );
+}
+
+fn thread_state(status: &Status) -> ThreadState {
+    match status {
+        Status::Thinking => ThreadState::Thinking,
+        // A shortcut proposal waits for a human: the one asked to answer it, or the
+        // others the proposer waits on.
+        Status::Deciding { .. }
+        | Status::WaitingForHuman
+        | Status::Proposed { .. }
+        | Status::AwaitingResponses { .. } => ThreadState::WaitingForHuman,
+        Status::Stopped | Status::Over { .. } => ThreadState::Stopped,
+        Status::Idle | Status::Playing => ThreadState::Playing,
+    }
 }
 
 fn view_kind(view: &PlayerView) -> &'static str {

@@ -28,14 +28,26 @@ impl GameResult {
                 Side::OPPONENT
             }
         };
-        self.transfers
+        let mut changes: Vec<_> = self
+            .transfers
             .iter()
             .map(|transfer| MatchChange::OwnershipTransfer {
                 name: transfer.name.clone(),
                 from: side(transfer.from),
                 to: side(transfer.to),
             })
-            .collect()
+            .collect();
+        if let Some(cards) = self
+            .basic_additions
+            .get(viewer.index())
+            .filter(|cards| !cards.is_empty())
+        {
+            changes.push(MatchChange::BasicLandsAdded {
+                side: Side::YOU,
+                cards: cards.clone(),
+            });
+        }
+        changes
     }
 }
 

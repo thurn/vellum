@@ -176,14 +176,17 @@ impl Sessions {
     pub fn abandon(&self, timeout: Duration) -> AbandonOutcome {
         let (session, retired) = {
             let mut current = self.lock();
-            let Some((session, game)) = current.game.take() else {
+            let Some(session) = current.session() else {
                 return AbandonOutcome::NoGame;
             };
+            if let Some(series) = current.series.take() {
+                series.abandon();
+            }
             current.replay = None;
             current.moves = None;
             current.forgotten = Some(session);
             self.status.on_abandon(session);
-            let retired = game.abandon();
+            let retired = current.game.take().and_then(|(_, game)| game.abandon());
             (session, retired)
         };
         journal::warn("session", "game abandoned", json!({ "session": session.0 }));

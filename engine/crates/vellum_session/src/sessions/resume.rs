@@ -186,13 +186,19 @@ impl Sessions {
 
     /// The search of [`Sessions::resume_latest`], resuming the game it finds if `resume`.
     fn latest(&self, resume: bool) -> Resumed {
-        if let Some((session, _)) = &self.lock().game {
+        let current = self.lock();
+        if let Some(session) = current.session() {
+            let finished = current
+                .series
+                .as_ref()
+                .is_some_and(super::LiveMatch::finished);
             return Resumed {
-                session: Some(*session),
-                unfinished: true,
+                session: (!finished).then_some(session),
+                unfinished: !finished,
                 moved_aside: 0,
             };
         }
+        drop(current);
         let mut resumed = Resumed::default();
         let Some(dir) = self.replays.as_deref() else {
             return resumed;

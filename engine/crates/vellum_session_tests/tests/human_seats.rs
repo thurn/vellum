@@ -400,3 +400,349 @@ fn a_human_seat_handed_to_the_agent_and_taken_back_replays() {
     assert_eq!(view.status, end, "the replay plays back to the same end");
     assert_eq!(replayed.replay().log, file.log);
 }
+
+mod matches {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use vellum_protocol::match_play::{MatchPhase, MatchView, MatchWins, SideboardError};
+    use vellum_session::ipc::SubmitSideboardRequest;
+    use vellum_session::protocol::OutcomeView;
+
+    fn duel() -> StartGame {
+        let mut opening = islands_and_swamps();
+        for deck in &mut opening.decks {
+            deck[0].0 = 60;
+        }
+        opening.sideboards = vec![vec![(1, ISLAND.to_owned())], vec![(2, SWAMP.to_owned())]];
+        opening
+    }
+
+    fn info(view: &PlayerView) -> &MatchView {
+        view.match_view.as_ref().unwrap()
+    }
+
+    fn done(view: &PlayerView) -> SubmitSideboardRequest {
+        let state = info(view);
+        SubmitSideboardRequest {
+            match_id: state.match_id,
+            completed_game: state.game_number,
+            main: state.sideboard.as_ref().unwrap().opening.main.clone(),
+            basic_additions: Vec::new(),
+        }
+    }
+
+    fn latest(seats: &Seats, viewer: usize) -> &PlayerView {
+        seats.views[viewer].last().unwrap()
+    }
+
+    fn lock_local(
+        sessions: &Sessions,
+        seats: &mut Seats,
+        first: vellum_session::SessionId,
+        mine: &mut SubmitSideboardRequest,
+    ) {
+        let original = mine.clone();
+        mine.main[0].0 += 1;
+        let accepted = sessions.submit_sideboard(mine).unwrap();
+        assert_eq!(sessions.submit_sideboard(mine).unwrap(), accepted);
+        assert_eq!(
+            sessions.submit_sideboard(&original),
+            Err(SideboardError::AlreadySubmitted)
+        );
+        seats.take();
+        let local = latest(seats, 0);
+        let guest = latest(seats, 1);
+        assert_eq!(
+            info(local).sideboard.as_ref().unwrap().locked.as_ref(),
+            Some(&accepted.locked)
+        );
+        assert!(info(guest).readiness.opponent);
+        assert!(!info(guest).readiness.you);
+        assert!(info(guest).sideboard.as_ref().unwrap().locked.is_none());
+        assert!(guest.events.is_empty() && guest.script.is_none());
+        assert_eq!(sessions.current().unwrap().session, first);
+        assert_eq!(sessions.resume_latest().session, Some(first));
+    }
+
+    #[test]
+    fn best_of_three_worker_private_splits_and_two_one() {
+        let mut opening = duel();
+        opening.humans.reverse();
+        let (sessions, mut seats) = Seats::new(&opening, None);
+        let (id, first) = sessions.start_match(&opening).unwrap();
+        seats.take();
+        let (decider, stale) = seats.decider().unwrap();
+        assert_eq!(info(latest(&seats, 0)).match_id, id);
+        sessions.concede_as(Seat::P0, first).unwrap();
+        seats.take();
+        let local = latest(&seats, 0);
+        let guest = latest(&seats, 1);
+        assert_eq!(
+            info(local).wins,
+            MatchWins {
+                you: 1,
+                opponent: 0
+            }
+        );
+        assert_eq!(
+            info(guest).wins,
+            MatchWins {
+                you: 0,
+                opponent: 1
+            }
+        );
+        assert_eq!(info(local).phase, MatchPhase::Sideboarding);
+        assert!(
+            matches!(&local.status, Status::Over { outcome } if Some(outcome) == info(local).last_result.as_ref())
+        );
+        assert_eq!(sessions.current().unwrap().view, *local);
+        assert_eq!(
+            sessions.choose_as(decider, answer(stale)),
+            Err(SessionError::Ended)
+        );
+        assert_eq!(sessions.concede(first), Err(SessionError::Ended));
+        let mut mine = done(local);
+        let mut theirs = done(guest);
+        assert_eq!(mine.main, opening.decks[1]);
+        assert_eq!(theirs.main, opening.decks[0]);
+        lock_local(&sessions, &mut seats, first, &mut mine);
+        theirs.main[0].0 += 1;
+        sessions.submit_sideboard_as(Seat::P0, &theirs).unwrap();
+        seats.take();
+        let second = sessions.current().unwrap().session;
+        assert_ne!(first, second);
+        assert_eq!(seats.decider().unwrap().1.session, second);
+        let replay = sessions.current_replay().unwrap();
+        assert_eq!(replay.decks, [theirs.main.clone(), mine.main]);
+        assert_eq!(replay.seed, opening.seed + 1);
+        assert_eq!(replay.chooser, Some(Seat::P0.get()));
+        assert_eq!(
+            sessions.submit_sideboard_as(Seat::P0, &theirs),
+            Err(SideboardError::StaleGame)
+        );
+        assert!(sessions.choose_as(decider, answer(stale)).is_err());
+        let playing = info(latest(&seats, 0));
+        assert_eq!(
+            (playing.match_id, playing.game_number, playing.phase),
+            (id, 2, MatchPhase::Playing)
+        );
+        assert!(matches!(
+            playing.last_result,
+            Some(OutcomeView::Win {
+                winner: Side::YOU,
+                ..
+            })
+        ));
+        sessions.concede(second).unwrap();
+        seats.take();
+        let local = done(latest(&seats, 0));
+        let guest = done(latest(&seats, 1));
+        assert_eq!(local.main, replay.decks[1]);
+        sessions.submit_sideboard_as(Seat::P0, &guest).unwrap();
+        sessions.submit_sideboard(&local).unwrap();
+        seats.take();
+        let third = sessions.current().unwrap().session;
+        assert!(third > second);
+        sessions.concede_as(Seat::P0, third).unwrap();
+        seats.take();
+        let end = info(latest(&seats, 0));
+        assert_eq!(end.phase, MatchPhase::Finished);
+        assert_eq!(end.game_number, 3);
+        assert_eq!(
+            end.wins,
+            MatchWins {
+                you: 2,
+                opponent: 1
+            }
+        );
+        assert!(end.sideboard.is_none());
+        assert!(!sessions.find_latest().unfinished);
+        assert_eq!(
+            info(latest(&seats, 1)).wins,
+            MatchWins {
+                you: 1,
+                opponent: 2
+            }
+        );
+    }
+
+    #[test]
+    fn best_of_three_worker_ai_is_ready_before_the_first_view_of_the_break() {
+        let mut opening = duel();
+        opening.humans = vec![Seat::P0];
+        opening.agents = StartGame::others(2, &opening.humans, "greedy");
+        let (sessions, mut seats) = Seats::new(&opening, None);
+        let (_, first) = sessions.start_match(&opening).unwrap();
+        sessions.concede(first).unwrap();
+        seats.take();
+        let view = latest(&seats, 0);
+        let state = info(view);
+        assert!(state.readiness.opponent && !state.readiness.you);
+        let request = done(view);
+        assert_eq!(
+            sessions.submit_sideboard_as(Seat::P1, &request),
+            Err(SideboardError::Unavailable)
+        );
+        sessions.submit_sideboard(&request).unwrap();
+        seats.take();
+        let second = seats.decider().unwrap().1.session;
+        assert_ne!(first, second);
+        sessions.concede(second).unwrap();
+        seats.take();
+        let end = info(latest(&seats, 0));
+        assert_eq!(end.phase, MatchPhase::Finished);
+        assert_eq!(
+            end.wins,
+            MatchWins {
+                you: 0,
+                opponent: 2
+            }
+        );
+        assert!(end.sideboard.is_none());
+        assert!(!sessions.find_latest().unfinished);
+    }
+
+    #[test]
+    fn best_of_three_worker_failed_launch_preserves_the_first_lock() {
+        let opening = duel();
+        let (sessions, mut seats) = Seats::new(&opening, None);
+        let fail = AtomicBool::new(true);
+        let sessions = sessions.with_match_checkpoint(move |state, _, _| {
+            if state.game_number == 2 && fail.swap(false, Ordering::Relaxed) {
+                return Err(SessionError::Ended);
+            }
+            Ok(())
+        });
+        let (_, first) = sessions.start_match(&opening).unwrap();
+        sessions.concede(first).unwrap();
+        seats.take();
+        let mine = done(latest(&seats, 0));
+        let theirs = done(latest(&seats, 1));
+        sessions.submit_sideboard(&mine).unwrap();
+        let locked = sessions.current().unwrap();
+        assert_eq!(
+            sessions.submit_sideboard_as(Seat::P1, &theirs),
+            Err(SideboardError::Session {
+                error: SessionError::Ended
+            })
+        );
+        assert_eq!(sessions.current().unwrap().view, locked.view);
+        sessions.submit_sideboard_as(Seat::P1, &theirs).unwrap();
+        assert_eq!(info(&sessions.current().unwrap().view).game_number, 2);
+    }
+
+    #[test]
+    fn best_of_three_worker_abandon_and_exit_never_score() {
+        let opening = duel();
+        let (sessions, _seats) = Seats::new(&opening, None);
+        let (send, records) = channel();
+        let sessions = sessions.with_match_checkpoint(move |state, _, abandoned| {
+            send.send((state.wins, abandoned)).unwrap();
+            Ok(())
+        });
+        let (_, game) = sessions.start_match(&opening).unwrap();
+        sessions.abandon(Duration::from_secs(1));
+        assert!(sessions.current().is_none());
+        assert!(sessions.concede(game).is_err());
+        sessions.start_match(&opening).unwrap();
+        sessions.close();
+        assert_eq!(
+            records.try_iter().collect::<Vec<_>>(),
+            [([0, 0], false), ([0, 0], true), ([0, 0], false)]
+        );
+    }
+    #[test]
+    fn best_of_three_worker_concurrent_done_launches_once_and_abandon_ends_the_break() {
+        let opening = duel();
+        let (send, views) = channel();
+        let (guest_send, guest_views) = channel();
+        let sessions = Sessions::new(&CARDS, None, move |u| send.send(u).unwrap());
+        sessions.set_seat_views(Box::new(move |_, u| guest_send.send(u).unwrap()));
+        let (_, first) = sessions.start_match(&opening).unwrap();
+        let receive = |rx: &Receiver<GameUpdate>, phase| loop {
+            let update = rx.recv_timeout(Duration::from_secs(30)).unwrap();
+            if info(&update.view).phase == phase {
+                break update;
+            }
+        };
+        sessions.concede(first).unwrap();
+        let local = done(&receive(&views, MatchPhase::Sideboarding).view);
+        let guest = done(&receive(&guest_views, MatchPhase::Sideboarding).view);
+        std::thread::scope(|scope| {
+            let other = scope.spawn(|| sessions.submit_sideboard_as(Seat::P1, &guest));
+            sessions.submit_sideboard(&local).unwrap();
+            other.join().unwrap().unwrap();
+        });
+        let next = receive(&views, MatchPhase::Playing);
+        assert_eq!(info(&next.view).game_number, 2);
+        assert_eq!(
+            sessions.submit_sideboard(&local),
+            Err(SideboardError::StaleGame)
+        );
+        sessions.concede(next.session).unwrap();
+        let editor = receive(&views, MatchPhase::Finished);
+        assert_eq!(
+            info(&editor.view).wins,
+            MatchWins {
+                you: 0,
+                opponent: 2
+            }
+        );
+        let (_, replacement) = sessions.start_match(&opening).unwrap();
+        sessions.concede(replacement).unwrap();
+        let pending = done(&receive(&views, MatchPhase::Sideboarding).view);
+        assert_eq!(
+            sessions.submit_sideboard(&local),
+            Err(SideboardError::StaleMatch)
+        );
+        sessions.abandon(Duration::from_secs(1));
+        assert!(sessions.current().is_none());
+        assert!(sessions.submit_sideboard(&pending).is_err());
+        sessions.close();
+    }
+
+    #[test]
+    fn best_of_three_worker_settles_ante_before_showing_the_editor() {
+        use vellum_protocol::match_play::MatchChange;
+
+        let mut opening = duel();
+        opening.ante = true;
+        opening.sideboards.clear();
+        let (sessions, mut seats) = Seats::new(&opening, None);
+        let (_, game) = sessions.start_match(&opening).unwrap();
+        seats.take();
+        play(&sessions, &mut seats, 3);
+        sessions.concede(game).unwrap();
+        seats.take();
+        let local = latest(&seats, 0);
+        let guest = latest(&seats, 1);
+        let lost = info(local).sideboard.as_ref().unwrap();
+        assert_eq!(lost.constraints.basic_land_deficit, 1);
+        assert_eq!(lost.opening.main, [(59, ISLAND.to_owned())]);
+        assert_eq!(
+            info(guest).sideboard.as_ref().unwrap().opening.sideboard,
+            [(1, ISLAND.to_owned())]
+        );
+        let mut mine = done(local);
+        let theirs = done(guest);
+        assert_eq!(
+            sessions.submit_sideboard(&mine),
+            Err(SideboardError::InvalidBasicLands { required: 1 })
+        );
+        mine.basic_additions = vec![(1, ISLAND.to_owned())];
+        mine.main[0].0 += 1;
+        sessions.submit_sideboard(&mine).unwrap();
+        seats.take();
+        assert!(
+            matches!(info(latest(&seats, 0)).changes.last(), Some(MatchChange::BasicLandsAdded { cards, .. }) if *cards == mine.basic_additions)
+        );
+        assert!(matches!(
+            &info(latest(&seats, 1)).changes[..],
+            [MatchChange::OwnershipTransfer { .. }]
+        ));
+        sessions.submit_sideboard_as(Seat::P1, &theirs).unwrap();
+        let replay = sessions.current_replay().unwrap();
+        assert!(replay.ante);
+        assert_eq!(replay.decks[0], opening.decks[0]);
+    }
+}
