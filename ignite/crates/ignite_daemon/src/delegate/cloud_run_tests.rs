@@ -1,11 +1,14 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use ignite_core::fakes::FakeClock;
+use ignite_core::ids::{CloudSessionId, TicketId};
 use ignite_core::protocol::delegation::{
     DelegationFile, DelegationResult, DelegationState, encode,
 };
 use ignite_core::time::Timestamp;
+use ignite_hub::delegations::{Delegations, NotTaken, RUN_SILENT_FOR_S, Read};
 
 use super::*;
 
@@ -68,6 +71,7 @@ impl RunHub for FakeFleet<'_> {
                 state: DelegationState::Running,
                 machine: Some("jarvis".to_owned()),
                 progress: Some(format!("batch {} of 9", (*reads).min(9))),
+                last_report_ms: None,
             }));
         }
         Ok(Poll::Done(encode(&self.result.0, &self.result.1)))
@@ -98,6 +102,96 @@ fn args(text: &str) -> Vec<String> {
 
 fn clock() -> FakeClock {
     FakeClock::new(Timestamp::parse("2026-12-19T00:00:00Z").unwrap())
+}
+
+/// Drive the hub's real attempt and expiry logic without a network or a sleeping worker.
+struct Compile<'a> {
+    clock: &'a FakeClock,
+    hub: Delegations,
+    session: CloudSessionId,
+    polls: RefCell<usize>,
+}
+
+impl RunHub for Compile<'_> {
+    fn save_head(&self) -> std::result::Result<Commit, String> {
+        unreachable!("waiting must not submit another run")
+    }
+
+    fn submit(&self, _: &DelegationRequest) -> Result<String> {
+        unreachable!("waiting must not submit another run")
+    }
+
+    fn read(&self, id: &str) -> Result<Poll> {
+        let mut polls = self.polls.borrow_mut();
+        *polls += 1;
+        // Poll twice per runner beat, then lose the runner after more than ten minutes.
+        self.clock.advance(30.0);
+        let now = self.clock.now();
+        if *polls <= 24 && (*polls).is_multiple_of(2) {
+            self.hub
+                .progress(id, "mac", "compiling 3 cards", now)
+                .unwrap();
+        }
+        Ok(
+            match self.hub.read(id, &self.session, Duration::ZERO, now) {
+                Read::Pending(pending) => Poll::Pending(pending),
+                Read::Done(body) => Poll::Done(body),
+                Read::Unknown => panic!("lost the attempt"),
+            },
+        )
+    }
+
+    fn beat(&self) {}
+}
+
+#[test]
+fn only_fresh_runner_reports_keep_a_quiet_compile_visible() {
+    let clock = clock();
+    let fleet = Compile {
+        clock: &clock,
+        hub: Delegations::default(),
+        session: CloudSessionId::new("cse_aaaaaaaaaaaaaaaaaaaa").unwrap(),
+        polls: RefCell::new(0),
+    };
+    let request = DelegationRequest {
+        name: RUN_DELEGATE.to_owned(),
+        args: args("make ingest"),
+        run: Some(FleetRun {
+            commit: Commit::new("a".repeat(40)).unwrap(),
+            class: "batch".to_owned(),
+            hang_limit_s: 6 * 3600,
+            keep: vec![],
+        }),
+    };
+    let ticket = TicketId::new("T1.2").unwrap();
+    let hub = &fleet.hub;
+    let names = [RUN_DELEGATE.to_owned()];
+    let started = clock.now();
+    let id = hub
+        .submit(&ticket, &fleet.session, &request, &[], None, started)
+        .unwrap();
+    assert_eq!(hub.take(&names, "mac", started).unwrap().id, id);
+    let mut said = Vec::new();
+    let reply = wait(&fleet, Path::new("."), &id, &clock, &mut |line| {
+        said.push(line.to_owned());
+    });
+    assert_eq!(
+        said.iter()
+            .filter(|line| line.contains("compiling 3 cards"))
+            .count(),
+        12
+    );
+    assert_eq!(clock.now().seconds_since(started), 720.0 + RUN_SILENT_FOR_S);
+    assert!(
+        reply.text.contains("no result or progress"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(
+        hub.finish(&id, "mac", vec![], clock.now()),
+        Err(NotTaken::Unknown)
+    );
+    assert!(hub.take(&names, "mac", clock.now()).is_none());
 }
 
 #[test]
