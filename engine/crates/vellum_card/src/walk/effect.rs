@@ -316,7 +316,9 @@ impl Effect {
         }
     }
 
-    pub fn walk(&self, visit: Visit) {
+    /// Visits the counter kinds the instruction places, and the others of the source that
+    /// "sacrifices another creature" names.
+    fn walk_placed(&self, visit: Visit) {
         // "Sacrifices another creature": the others of the source.
         if let Effect::SacrificeChosen { other: true, .. } = self {
             visit(Node::Objects(&Objects::Other(&Objects::This)));
@@ -346,6 +348,10 @@ impl Effect {
                 visit(Node::PlacedCounter(kind));
             }
         }
+    }
+
+    pub fn walk(&self, visit: Visit) {
+        self.walk_placed(visit);
         if let &Effect::Choice(crate::ChoiceEffect::Counters(
             crate::CounterChoice::PutCounterSacrificeRest { kind, .. },
         )) = self
