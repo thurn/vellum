@@ -18,7 +18,10 @@ impl Ctx {
                 TriggerEvent::Leaves
             )
         );
-        let this = matches!((first.subject, second.subject), (Subject::This, Subject::This));
+        let this = matches!(
+            (first.subject, second.subject),
+            (Subject::This, Subject::This)
+        );
         (control && this && events.next().is_none())
             .then(|| format!("when you lose control of {}", self.this))
     }
