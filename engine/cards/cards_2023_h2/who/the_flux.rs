@@ -7,6 +7,7 @@
 //! II, III, IV, V — Exile the top card of your library. You may play that card this turn.
 //! VI — Add six {R}.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
