@@ -411,6 +411,7 @@ impl Ctx {
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
                 | Modification::GrantEscapeFor(_)
+                | Modification::GrantEscapeAt { .. }
                 | Modification::GrantBeamMeUp { .. }
                 | Modification::GrantMiracle(_)
                 | Modification::GrantMiracleReduced(_)
@@ -545,6 +546,7 @@ impl Ctx {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantEscapeFor(_)
+            | Modification::GrantEscapeAt { .. }
             | Modification::GrantEncoreForManaValue
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)

@@ -26,6 +26,7 @@ mod modifications;
 mod other_event;
 mod priced;
 mod protections;
+mod rewrites;
 mod same;
 mod small;
 mod spells;
@@ -464,13 +465,13 @@ pub(super) fn replacements(
                 }),
         );
     }
-    modifications::counter_rewrites(replacement, &mut out);
-    modifications::copy_rewrites(replacement, &mut out);
-    modifications::form_rewrites(replacement, &mut out);
-    modifications::chosen_permanents(replacement, &mut out);
-    modifications::other_rewrites(replacement, &mut out);
-    modifications::bottomed(replacement, &mut out);
-    modifications::entering_changes(replacement, &mut out);
+    rewrites::counter_rewrites(replacement, &mut out);
+    rewrites::copy_rewrites(replacement, &mut out);
+    rewrites::form_rewrites(replacement, &mut out);
+    rewrites::chosen_permanents(replacement, &mut out);
+    rewrites::other_rewrites(replacement, &mut out);
+    rewrites::bottomed(replacement, &mut out);
+    rewrites::entering_changes(replacement, &mut out);
     if let Rewrite::ToZone(zone) = replacement.rewrite {
         out.extend(operands::zones(zone).into_iter().map(|(name, zone)| {
             (

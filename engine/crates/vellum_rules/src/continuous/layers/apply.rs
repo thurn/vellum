@@ -425,6 +425,7 @@ fn read<L: Layout>(
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
         | Modification::GrantEscapeFor(_)
+        | Modification::GrantEscapeAt { .. }
         | Modification::GrantBeamMeUp { .. }
         | Modification::GrantMiracle(_)
         | Modification::GrantMiracleReduced(_)

@@ -203,8 +203,8 @@ pub mod prelude {
     };
     pub use crate::phrases::{
         COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,
-        PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER, YOUR_COMMANDER,
-        a_player_cast_at_least_last_turn, amass, another_owned_creature_dies,
+        NONLAND_REVEALED_COUNT, PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,
+        YOUR_COMMANDER, a_player_cast_at_least_last_turn, amass, another_owned_creature_dies,
         assigns_combat_damage, attack_despite_defender, backup, backup_effects, battalion,
         blocked_by, bolster, clash_with_an_opponent, connives, connives_n, creature_you_control,
         crews_with, damage_at_least, damage_plus, damage_times, drain_each_opponent,

@@ -182,6 +182,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::PhaseOutUnchosen { .. }
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
+        | ChoiceEffect::ForEachVote { .. }
         | ChoiceEffect::JoinMana { .. }
         | ChoiceEffect::KeepSharingWithChosen => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),

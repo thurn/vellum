@@ -47,6 +47,9 @@ fn card_flags(object: &SceneObject, shown: &ObjectView) -> u32 {
         shown.owner == vellum_protocol::protocol::Side::YOU || shown.zone == ZoneName::Battlefield;
     state |= u32::from(shown.hidden_pick && seen) * PICKED;
     state |= u32::from(object.overlapped) * OVERLAPPED;
+    // The card itself is here only while parley holds it before the draws (`Table::reveal_pose`).
+    // The Revealed Cards pile draws faces of its own.
+    state |= u32::from(object.place == Place::Revealed) * StateBits::PAUSED;
     state
 }
 

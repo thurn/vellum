@@ -37,6 +37,16 @@ impl Ctx {
         said_in_turn(sentences)
     }
 
+    /// "For each money vote, choose a permanent owned by the voter and gain control of it."
+    pub(super) fn for_each_vote(&mut self, option: u8, then: &Effect) -> String {
+        let vote = self.vote_for(option);
+        let done = self.effect(then).join(" and ");
+        format!(
+            "for each {vote}, {}",
+            done.replace(" they own", " owned by the voter")
+        )
+    }
+
     /// "Each player secretly votes for truth or consequences, then those votes are revealed. [What
     /// the votes do]."
     pub(super) fn secret_votes(&mut self, options: &[&str], then: &Effect) -> String {

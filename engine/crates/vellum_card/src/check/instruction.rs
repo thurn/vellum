@@ -576,6 +576,13 @@ impl Scope<'_> {
             Effect::Choice(choice @ crate::ChoiceEffect::ChooseUnchosenCardCopy(_)) => {
                 super::choices::copies_unchosen(self.ability, choice)
             }
+            Effect::Choice(crate::ChoiceEffect::ForEachVote { option, .. })
+                if *option as usize >= self.vote_options =>
+            {
+                Err(Malformed::NotYet(
+                    "ChoiceEffect::ForEachVote of no option of a vote that the instruction is part of",
+                ))
+            }
             Effect::Choice(choice) => super::choices::choice(choice),
             Effect::Sequence(_)
             | Effect::CreateTokensWithCounters(_)

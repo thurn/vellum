@@ -66,3 +66,16 @@ fn only_the_end_of_a_vote_names_the_players_who_voted_with_you() {
     }
     assert_eq!(with(&FINISHED, &THAT_PLAYER), Err(Malformed::ThatPlayer));
 }
+
+/// "For each vote" is of an option of the vote it is part of.
+#[test]
+fn for_each_vote_names_an_option_of_its_own_vote() {
+    static FIRST: Effect = Effect::for_each_vote(1, &ONE);
+    static MISSING: Effect = Effect::for_each_vote(2, &ONE);
+    static WITHIN: [Ability; 1] = [Ability::spell().effect(&Effect::vote(WORDS, &FIRST))];
+    static NO_OPTION: [Ability; 1] = [Ability::spell().effect(&Effect::vote(WORDS, &MISSING))];
+    static NO_VOTE: [Ability; 1] = [Ability::spell().effect(&FIRST)];
+    assert_eq!(checked(&WITHIN), Ok(()));
+    assert!(matches!(checked(&NO_OPTION), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(&NO_VOTE), Err(Malformed::NotYet(_))));
+}

@@ -392,6 +392,12 @@ pub enum Modification {
     ///
     /// [CR 702.138a]: https://yawgatog.com/resources/magic-rules/#R702138a
     GrantEscapeFor(u8),
+    /// "Gains 'Escape—{3}{B}, Exile four other cards from your graveyard'": as
+    /// [`Modification::GrantEscapeFor`], for this mana. The Grim Captain's Locker.
+    GrantEscapeAt {
+        mana: crate::mana::ManaCost,
+        exile: u8,
+    },
     /// Layer 6: "has all activated abilities of all [cards]" ([CR 613.1f]): lends abilities
     /// from cards in another zone to the affected permanents, as Agatha's Soul Cauldron and
     /// Necrotic Ooze do.

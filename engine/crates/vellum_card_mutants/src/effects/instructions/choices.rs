@@ -90,6 +90,12 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectCondition, name, Effect::result_table(rows));
             }
         }
+        // For the votes for another option. The first two are there in every vote.
+        ChoiceEffect::ForEachVote { option, then } => add(
+            Kind::Amount,
+            "for each vote for another option".to_owned(),
+            Effect::for_each_vote(u8::from(option == 0), then),
+        ),
         // It has no field to change.
         ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses

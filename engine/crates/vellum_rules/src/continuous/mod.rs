@@ -262,8 +262,10 @@ pub(crate) fn instruction<L: Layout>(
     if modifications == [Modification::GrantJumpStart] {
         return Ok(grants::start_jump_start(run, objects, duration)?);
     }
-    if let &[Modification::GrantEscapeFor(exiles)] = modifications {
-        return Ok(grants::start_escape(run, objects, exiles, duration)?);
+    if let [modification] = modifications
+        && let Some(escape) = vellum_card::KeyedGrant::of_escape(modification)
+    {
+        return Ok(grants::start_escape(run, objects, escape, duration)?);
     }
     let mut permanents = run.permanents(objects);
     // A duration that never begins: the effect does nothing (see CR 611.2b at
@@ -396,6 +398,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantEscapeFor(_)
+            | Modification::GrantEscapeAt { .. }
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
             | Modification::GrantMiracleReduced(_)

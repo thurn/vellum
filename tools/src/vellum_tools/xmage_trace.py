@@ -13,8 +13,8 @@ from .card_facts import ESCAPE, Cards, Json, Unsupported
 from .trace_answers import xmage_as_their_own, xmage_decider
 from . import xmage_commander, xmage_pool
 from .xmage_automatic import AutomaticTake
-from .casting_facts import GRANTED_HARMONIZE, escape_threshold
-from .given_costs import given_keyed
+from .casting_facts import GRANTED_HARMONIZE
+from .given_costs import escape_threshold, given_keyed
 from .payment_trace import mana_taps, paying_position
 from .xmage_combat import Combat as Combat
 from .xmage_java import REPEATED, java_string
@@ -150,7 +150,7 @@ class Position:
             and (given is None or given[0] == "Escape")
             and self.graveyard_cards is not None
             and self.graveyard_cards[cast(int, action["player"])]
-            < escape_threshold(costs)
+            < escape_threshold(cards, costs)
         ):
             # The granted escape ability counts its other cards before payment.
             raise Unsupported(

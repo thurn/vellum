@@ -63,8 +63,8 @@ pub(super) struct Ways {
     /// With the jump-start an effect grants an instant or sorcery card in a graveyard
     /// ([`vellum_card::KeyedGrant::JUMP_START`]).
     pub(super) granted_jump_start: bool,
-    /// The keyed grant of the escape a resolved effect gives the card.
-    pub(super) resolved_escape: Option<u8>,
+    /// The keyed grants of the escapes resolved effects give the card, a bit for each number.
+    pub(super) resolved_escapes: u8,
     /// With the beam me up an effect grants an instant or sorcery card in a graveyard, by its
     /// number among the game's grants ([`vellum_card::KeyedGrant::beam_me_up`]).
     pub(super) granted_beam_me_up: Option<u8>,
@@ -131,7 +131,7 @@ impl Ways {
                 let resolved_grant = || {
                     s.has_card_ability_effects()
                         && (t.keyed_grants().jump_start().is_some()
-                            || t.keyed_grants().escapes().next().is_some())
+                            || t.keyed_grants().gives_escape())
                 };
                 (!s.reaches_elsewhere()
                     && !t.can_any(ELSEWHERE)
@@ -157,7 +157,7 @@ impl Ways {
             granted_escape: false,
             granted_retrace: false,
             granted_jump_start: false,
-            resolved_escape: None,
+            resolved_escapes: 0,
             granted_beam_me_up: None,
             granted_mayhem: false,
             granted_harmonize: false,
@@ -201,10 +201,13 @@ impl Ways {
                 let granted_jump_start = (s.reaches_elsewhere() || s.has_card_ability_effects())
                     && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::JumpStart);
-                let resolved_escape = (s.has_card_ability_effects()
-                    && rule_change::plays_as_held(s, t, player, slot))
-                .then(|| granted::resolved_escape(s, t, slot))
-                .flatten();
+                let resolved_escapes = if s.has_card_ability_effects()
+                    && rule_change::plays_as_held(s, t, player, slot)
+                {
+                    granted::resolved_escapes(s, t, slot)
+                } else {
+                    0
+                };
                 // See CR 702.196a: so does beam me up.
                 let granted_beam_me_up = (s.reaches_elsewhere()
                     && rule_change::plays_as_held(s, t, player, slot))
@@ -253,7 +256,7 @@ impl Ways {
                         && (!(granted_escape
                             || granted_retrace
                             || granted_jump_start
-                            || resolved_escape.is_some()
+                            || resolved_escapes != 0
                             || granted_beam_me_up.is_some()
                             || granted_mayhem
                             || granted_harmonize
@@ -269,7 +272,7 @@ impl Ways {
                     granted_escape,
                     granted_retrace,
                     granted_jump_start,
-                    resolved_escape,
+                    resolved_escapes,
                     granted_beam_me_up,
                     granted_mayhem,
                     granted_harmonize,
@@ -349,10 +352,11 @@ impl Ways {
     /// applies: escape, flashback, retrace, mayhem, harmonize or disturb.
     #[inline]
     pub(super) fn casts_from_graveyard(self) -> bool {
+        let resolved_escape = self.resolved_escapes != 0;
         self.granted_escape
             | self.granted_retrace
             | self.granted_jump_start
-            | self.resolved_escape.is_some()
+            | resolved_escape
             | self.granted_beam_me_up.is_some()
             | self.granted_mayhem
             | self.granted_harmonize
@@ -465,9 +469,15 @@ impl Ways {
                     .map(move |costs| costs.with_keyed(number))
             });
         // Escape is an alternative cost (see CR 702.138a), so no other joins it.
-        let escape_for = (self.resolved_escape.filter(|_| face.has_mana_cost)).map(|number| {
-            option_sets::<false>(face, true, || false, |_| false)
-                .map(move |costs| costs.with_keyed(number))
+        let escapes = (self.resolved_escapes != 0).then(|| {
+            let given = (grants.iter()).filter(move |&(number, grant)| {
+                self.resolved_escapes >> number & 1 != 0
+                    && (face.has_mana_cost || !grant.is_printed_mana_cost())
+            });
+            given.flat_map(|(number, _)| {
+                option_sets::<false>(face, true, || false, |_| false)
+                    .map(move |costs| costs.with_keyed(number))
+            })
         });
         // Beam me up is an alternative cost (see CR 702.196a), so no other joins it.
         let beam_me_up = (self.granted_beam_me_up)
@@ -503,7 +513,7 @@ impl Ways {
             .flatten()
             .chain(retrace.into_iter().flatten())
             .chain(jump_start.into_iter().flatten())
-            .chain(escape_for.into_iter().flatten())
+            .chain(escapes.into_iter().flatten())
             .chain(beam_me_up.into_iter().flatten())
             .chain(for_mana_cost.into_iter().flatten())
             .chain(flashbacks.into_iter().flatten())
@@ -836,7 +846,7 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
         .cast_permissions()
         .any(|p| rule_change::may_use(s, t, player, &p) && p.card.slot == slot)
         || granted(Granted::Escape)
-        || granted::resolved_escape(s, t, slot).is_some()
+        || granted::resolved_escapes(s, t, slot) != 0
         || granted(Granted::Retrace)
         || granted(Granted::JumpStart)
         || granted(Granted::BeamMeUp)

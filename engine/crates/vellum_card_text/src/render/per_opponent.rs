@@ -110,6 +110,13 @@ impl Ctx {
         else {
             unreachable!("a choice for each owner");
         };
+        // "Choose a permanent owned by the voter", for the player an instruction is done for.
+        if owners == Players::ThatPlayer {
+            let kind = Kind::Permanent;
+            let permanent = self.noun(filter, kind).indefinite(kind);
+            self.plural = false;
+            return format!("choose {permanent} they own");
+        }
         let who = if owners == Players::EachOpponent {
             "opponent"
         } else {

@@ -255,6 +255,8 @@ impl StateBits {
     pub const BLOCKED: u32 = 1 << 22;
     /// A compact table card that takes a press in its visible area at its smaller size.
     pub const SMALL_TARGET: u32 = 1 << 25;
+    /// A card that an animation holds still for a moment between two moves, over whatever is there.
+    pub const PAUSED: u32 = 1 << 26;
 
     /// Whether every bit of `bits` is set.
     #[must_use]

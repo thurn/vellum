@@ -8,12 +8,13 @@ from vellum_tools import forge, forge_casting, xmage_cast_choices, xmage_java
 from vellum_tools.additional_costs import add_cost_picks, replicate_taps
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.casting_facts import (
+    ESCAPE,
     GIVEN_COST,
     GIVEN_COST_FROM,
     GRANTED_RETRACE,
     KEYED,
 )
-from vellum_tools.given_costs import given_keyed
+from vellum_tools.given_costs import escape_threshold, given_keyed
 
 FIVE = "{W}{U}{B}{R}{G}"
 
@@ -206,3 +207,18 @@ def test_a_given_flashback_is_named_with_its_mana() -> None:
     # The code of a keyword cost names no flashback.
     with pytest.raises(Unsupported):
         _ = given_keyed(given, "Spell", KEYED)
+
+
+def test_an_escape_given_for_its_own_mana_says_that_mana_and_its_exiles() -> None:
+    cost = {"keyword": "Escape", "mana": "{3}{B}", "exiles": 4}
+    faces: dict[str, object] = {
+        "Giver": {"faces": [{"name": "Giver", "gives_keyed": [cost]}]},
+        "Spell": {"faces": [{"name": "Spell"}]},
+    }
+    escape = Cards(faces, {})
+    step = forge_casting.cast_cost(escape, "Spell", GIVEN_COST_FROM, "Escape")
+    assert step == {"cost": "Escape", "given_mana": "{3}{B}"}
+    # The card cast is in the graveyard too.
+    assert escape_threshold(escape, GIVEN_COST_FROM) == 5
+    # Any other escape that an effect gives exiles three.
+    assert escape_threshold(escape, ESCAPE) == 4

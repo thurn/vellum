@@ -167,8 +167,8 @@ impl RuleChanges {
                 KeyedGrant::JUMP_START
             } else if let Modification::GrantBeamMeUp { exclude_source } = modification {
                 KeyedGrant::beam_me_up(*exclude_source)
-            } else if let Modification::GrantEscapeFor(n) = modification {
-                KeyedGrant::escape_for(*n)
+            } else if let Some(escape) = KeyedGrant::of_escape(modification) {
+                escape
             } else if let Modification::GrantFlashback {
                 cost: FlashbackCost::Mana(cost),
             } = modification
@@ -203,17 +203,18 @@ impl RuleChanges {
             add(&Modification::GrantJumpStart)?;
         }
         for effect in ability.data_effects() {
-            let exiles = core::cell::Cell::new(None);
+            let escapes = core::cell::RefCell::new(Vec::new());
             effect.any(&|e| {
                 if let Effect::Modify { modifications, .. } = e
-                    && let [Modification::GrantEscapeFor(n)] = modifications
+                    && let [modification] = modifications
+                    && KeyedGrant::of_escape(modification).is_some()
                 {
-                    exiles.set(Some(*n));
+                    escapes.borrow_mut().push(modification);
                 }
-                exiles.get().is_some()
+                false
             });
-            if let Some(n) = exiles.get() {
-                add(&Modification::GrantEscapeFor(n))?;
+            for modification in escapes.into_inner() {
+                add(modification)?;
             }
             let flashbacks = core::cell::RefCell::new(Vec::new());
             effect.any(&|e| {

@@ -99,12 +99,13 @@ impl<L: Layout> State<L> {
         })
     }
 
-    /// How many other cards the escape that a resolved effect gives the card in `slot` exiles now,
-    /// the fewest where two give one (see CR 702.138a).
+    /// The escapes that resolved effects give the card in `slot` now (see CR 702.138a), as a set of
+    /// bits: the bit at a place stands for the grant with that number among the game's
+    /// ([`vellum_card::KeyedGrants`]). Where several give one, the player chooses which to pay.
     #[inline]
-    pub fn resolved_escape(&self, t: &GameTable, slot: L::Slot) -> Option<u8> {
+    pub fn resolved_escapes(&self, t: &GameTable, slot: L::Slot) -> u8 {
         if !self.has_card_ability_effects() {
-            return None;
+            return 0;
         }
         let cut = if self.reaches_elsewhere() {
             self.last_graveyard_ability_loss(t, slot).map(|(_, ts)| ts)
@@ -113,13 +114,13 @@ impl<L: Layout> State<L> {
         };
         (self.effects.of(Kinds::CARD_ABILITY).iter())
             .filter_map(|e| {
-                let Payload::CardEscape(n) = e.payload else {
+                let Payload::CardEscape(number) = e.payload else {
                     return None;
                 };
                 let of_card = e.affected.as_object().is_some_and(|of| of.slot == slot);
-                (of_card && cut.is_none_or(|ts| e.timestamp > ts)).then_some(n)
+                (of_card && cut.is_none_or(|ts| e.timestamp > ts)).then_some(1 << number)
             })
-            .min()
+            .fold(0, |given, one: u8| given | one)
     }
 
     /// The cards of `among` that have such an ability.

@@ -377,6 +377,9 @@ impl Effect {
                     acc.merge(effect.tone_acc(target, kind))
                 })
             }
+            Effect::Choice(choice) if let Some(then) = choice.after_votes() => {
+                then.tone_acc(target, kind)
+            }
             Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => {
                 (outcomes.iter()).fold(ToneAcc::None, |acc, effect| {
                     acc.merge(effect.tone_acc(target, kind))
@@ -428,13 +431,7 @@ impl Effect {
             | Effect::ForEachTarget { effect, .. }
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
-            | Effect::Choice(
-                crate::ChoiceEffect::Vote { then: effect, .. }
-                | crate::ChoiceEffect::SecretVote { then: effect, .. }
-                | crate::ChoiceEffect::VoteForCards { then: effect, .. }
-                | crate::ChoiceEffect::JoinMana { then: effect }
-                | crate::ChoiceEffect::ExilePiles { then: effect, .. },
-            )
+            | Effect::Choice(crate::ChoiceEffect::ExilePiles { then: effect, .. })
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => effect.tone_acc(target, kind),
