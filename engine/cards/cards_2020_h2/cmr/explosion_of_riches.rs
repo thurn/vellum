@@ -6,6 +6,7 @@
 //! Explosion of Riches deals 5 damage to target opponent chosen at random from among your
 //! opponents.
 // End of the generated card header.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

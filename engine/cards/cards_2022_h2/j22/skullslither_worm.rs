@@ -5,6 +5,7 @@
 //! When this creature enters, each opponent discards a card. For each opponent who can't, put two
 //! +1/+1 counters on this creature.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
