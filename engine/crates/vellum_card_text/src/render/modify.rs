@@ -618,6 +618,9 @@ impl Ctx {
                 format!("{} {}", verb("has", "have"), self.base_power(*power))
             }
             Modification::SetBaseToughness(toughness) => {
+                if let Some(clause) = self.base_becomes_read_from_target(objects, modification) {
+                    return Said::Clause(clause);
+                }
                 format!(
                     "{} {}",
                     verb("has", "have"),
@@ -731,6 +734,9 @@ impl Ctx {
                 super::chosen::becomes(verb("becomes", "become"), plural, (kind, set), earlier)
             }
             Modification::SetBasePt(power, toughness) => {
+                if let Some(clause) = self.base_becomes_read_from_target(objects, modification) {
+                    return Said::Clause(clause);
+                }
                 format!(
                     "{} {}",
                     verb("has", "have"),

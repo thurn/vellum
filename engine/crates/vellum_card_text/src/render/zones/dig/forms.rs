@@ -139,6 +139,14 @@ impl Ctx {
             };
             return vec![looks, puts, others];
         }
+        // "Target player looks at the top three cards of their library, puts one of them back on
+        // top of their library, then exiles the rest."
+        if top > 0 && !top_optional && player != Players::You && rest == LibraryRest::Exile {
+            return vec![format!(
+                "{looks}, puts {} of them back on top of their library, then exiles the rest",
+                number(top)
+            )];
+        }
         if top == 0 && rest == LibraryRest::Exile {
             let exiles = self.clause(player, ("exile", "exiles"), |_| "them".to_owned());
             return vec![looks, exiles];
