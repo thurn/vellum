@@ -13,6 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::manifest::{Adapter, Family};
+use ignite_core::protocol::client::{Exit, Reply};
 
 use super::verbs::matches;
 use super::{Checks, OpenTree};
@@ -130,6 +131,116 @@ pub(super) fn family_packages(
         .collect()
 }
 
+/// The packages of `own`, the `family`'s, that could hold a check `word` names: none when the
+/// word names no package that exists and no test could have its name, and `None` when that
+/// cannot be told.
+fn holders(
+    tree: &OpenTree,
+    family: &str,
+    own: &BTreeSet<String>,
+    testing: &mut Option<Testing>,
+    word: &str,
+) -> Option<BTreeSet<String>> {
+    let body = word
+        .split_once(':')
+        .filter(|(prefix, _)| *prefix == family)
+        .map(|(_, rest)| rest);
+    if let Some(body) = body
+        && let Some(head) = body.split(['*', '?']).next().filter(|h| !h.is_empty())
+    {
+        // The match starts where the package's name does.
+        return Some(match head.split_once(':') {
+            Some((package, _)) => own.iter().filter(|p| *p == package).cloned().collect(),
+            None => own
+                .iter()
+                .filter(|p| p.starts_with(head))
+                .cloned()
+                .collect(),
+        });
+    }
+    let pieces: Vec<&str> = body
+        .unwrap_or(word)
+        .split(['*', '?', ':'])
+        .filter(|piece| !piece.is_empty())
+        .collect();
+    let identifiers = pieces
+        .iter()
+        .all(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+    // A word without the prefix may match the family's own name, and so every check.
+    if pieces.is_empty()
+        || !identifiers
+        || body.is_none() && pieces.iter().any(|p| family.contains(p))
+    {
+        return None;
+    }
+    if testing.is_none() {
+        *testing = Some(Testing::read(tree, own)?);
+    }
+    let testing = testing.as_ref()?;
+    let mut held = own.clone();
+    let mut mentioned = own.clone();
+    for piece in pieces {
+        let (defining, mentioning) = testing.defining(tree, piece)?;
+        held.retain(|p| defining.contains(p));
+        mentioned.retain(|p| mentioning.contains(p));
+    }
+    Some(if held.is_empty() { mentioned } else { held })
+}
+
+/// The refusal of the words with a family's prefix that no package of the family could hold,
+/// before the family is listed. Listing it whole to find that nothing matches builds every test
+/// program: in the 24 hours to 12:35 PM Pacific on 2026-12-30, such words (a test of another
+/// workspace, a card's name) each made a build of every card crate.
+pub(super) fn refusal(checks: &Checks, tree: &OpenTree, words: &[&str]) -> Option<Reply> {
+    let mut nowhere = Vec::new();
+    for (name, family) in checks.families() {
+        if !Checks::lists_packages(family) {
+            continue;
+        }
+        let prefixed: Vec<&str> = words
+            .iter()
+            .copied()
+            .filter(|w| {
+                w.split_once(':')
+                    .is_some_and(|(p, rest)| p == name && !rest.is_empty())
+            })
+            .collect();
+        if prefixed.is_empty() {
+            continue;
+        }
+        let newest = checks.latest_listing(name);
+        let mut own = None;
+        let mut testing = None;
+        for word in prefixed {
+            if newest
+                .as_ref()
+                .is_some_and(|l| l.checks.iter().any(|c| matches(word, c.check.as_str())))
+            {
+                continue;
+            }
+            let own = own.get_or_insert_with(|| {
+                let every = tree.graph.packages.iter().map(|p| p.name.clone()).collect();
+                family_packages(checks, tree, &[(name, family)], &every)
+                    .remove(name)
+                    .unwrap_or_default()
+            });
+            if holders(tree, name, own, &mut testing, word).is_some_and(|h| h.is_empty()) {
+                nowhere.push(word);
+            }
+        }
+    }
+    (!nowhere.is_empty()).then(|| {
+        Reply::text(
+            Exit::Usage,
+            format!(
+                "no check matches {}\nno package of its family has a test or a file of tests \
+                 that holds that name, so nothing was built; `<family>:` lists the whole family",
+                nowhere.join(", ")
+            ),
+        )
+    })
+}
+
 /// The packages to list the `nextest` family `name` for when `words` name checks of it by its
 /// prefix (`<family>:*<name>*`), or `None` when it must be listed whole.
 ///
@@ -187,53 +298,7 @@ pub(super) fn named_scope(
             }
             _ => None,
         };
-        if let Some(body) = body
-            && let Some(head) = body.split(['*', '?']).next().filter(|h| !h.is_empty())
-        {
-            // The match starts where the package's name does.
-            let named: BTreeSet<String> = match head.split_once(':') {
-                Some((package, _)) => own.iter().filter(|p| *p == package).cloned().collect(),
-                None => own
-                    .iter()
-                    .filter(|p| p.starts_with(head))
-                    .cloned()
-                    .collect(),
-            };
-            if named.is_empty() {
-                return None;
-            }
-            scope.extend(named);
-            continue;
-        }
-        let pieces: Vec<&str> = body
-            .unwrap_or(word)
-            .split(['*', '?', ':'])
-            .filter(|piece| !piece.is_empty())
-            .collect();
-        let identifiers = pieces
-            .iter()
-            .all(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
-        // A word without the prefix may match the family's own name, and so every check.
-        if pieces.is_empty()
-            || !identifiers
-            || body.is_none() && pieces.iter().any(|p| name.contains(p))
-        {
-            return None;
-        }
-        if testing.is_none() {
-            testing = Some(Testing::read(tree, &own)?);
-        }
-        let testing = testing.as_ref()?;
-        let mut held = own.clone();
-        let mut mentioned = own.clone();
-        for piece in pieces {
-            let (defining, mentioning) = testing.defining(tree, piece)?;
-            held.retain(|p| defining.contains(p));
-            mentioned.retain(|p| mentioning.contains(p));
-        }
-        if held.is_empty() {
-            held = mentioned;
-        }
+        let held = holders(tree, name, &own, &mut testing, word)?;
         if held.is_empty() && body.is_some() {
             return None;
         }

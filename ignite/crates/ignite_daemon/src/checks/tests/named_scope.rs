@@ -560,3 +560,30 @@ fn a_missing_prefixed_name_on_a_cold_tree_builds_nothing_for_other_families() {
         "{requests:?}"
     );
 }
+
+/// A name that no package of the family could hold is refused before anything is listed: listing
+/// the family whole to find that out built every test program.
+#[test]
+fn a_prefixed_name_no_package_holds_builds_nothing() {
+    // A test of another workspace, and a package that does not exist.
+    for word in ["rs:*no_such_test*", "rs:absent_tests::all::*"] {
+        let (world, checks) = tested_world();
+        gate_listing(&world, &checks);
+        change_both(&world, "#[test]\nfn a() {}\n");
+        let built = world.builds.requests().len();
+        let listed = list_commands(&world).len();
+        let verb = TestVerb {
+            checks,
+            express: None,
+        };
+        let reply = verb.run(&world.ctx, &test_request(&world, &[word]));
+        assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+        assert!(
+            reply.text.contains(&format!("no check matches {word}")),
+            "{}",
+            reply.text
+        );
+        assert_eq!(world.builds.requests().len(), built);
+        assert_eq!(list_commands(&world).len(), listed);
+    }
+}

@@ -297,6 +297,9 @@ pub(crate) fn test_families<'a>(
     all_matches: bool,
     run: &mut CheckRun,
 ) -> Result<TestFamilies<'a>, Reply> {
+    if let Some(reply) = located::refusal(checks, tree, words) {
+        return Err(reply);
+    }
     let prefixed = |w: &str| family_named(checks, w);
     let mut families: Vec<&str> = words.iter().filter_map(|w| prefixed(w)).collect();
     let bare: Vec<&str> = words
