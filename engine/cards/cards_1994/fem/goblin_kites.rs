@@ -5,6 +5,7 @@
 //! {R}: Target creature you control with toughness 2 or less gains flying until end of turn. Flip a
 //! coin at the beginning of the next end step. If you lose the flip, sacrifice that creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

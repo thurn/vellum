@@ -6,6 +6,7 @@
 //! enchantment unless you discard a card. (Damage dealt to you causes you to lose life.)
 //! {B}{B}: Draw a card.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

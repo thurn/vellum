@@ -7,6 +7,7 @@
 //! At the beginning of each player's upkeep, this enchantment deals damage to that player equal to
 //! the number of snow lands they control.
 // End of the generated card header.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -33,5 +34,26 @@ pub static CARD: CardDef = Printed::ColdSnap
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "each player takes damage for their own snow lands in their own upkeep",
+    )
+    .at(2, P0, TurnStep::End)
+    .battlefield(
+        P0,
+        &[
+            Card::ColdSnap,
+            Card::SnowCoveredPlains,
+            Card::SnowCoveredPlains,
+            Card::SnowCoveredPlains,
+        ],
+    )
+    .battlefield(P1, &[Card::SnowCoveredForest, Card::Forest])
+    .library(P0, &[Card::Island; 8])
+    .library(P1, &[Card::Island; 8])
+    .actions(&[
+        advance_to(3, TurnStep::Upkeep),
+        Resolve,
+        ME.life(20),
+        THEM.life(19),
+    ])];
 }

@@ -7,6 +7,7 @@
 //! When this enchantment leaves the battlefield, return the exiled card to the battlefield under
 //! its owner's control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

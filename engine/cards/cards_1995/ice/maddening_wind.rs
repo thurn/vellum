@@ -8,6 +8,7 @@
 //! At the beginning of the upkeep of enchanted creature's controller, this Aura deals 2 damage to
 //! that player.
 // End of the generated card header.
+// Provisional (no-oracle, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,3 +23,30 @@ pub static CARD: CardDef = Printed::MaddeningWind
         .effect(&deal_damage_to(that_player(), 2)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const WIND: Card = Card::MaddeningWind;
+    const BEAR: &str = Prop::GreenCreature;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "the enchanted creature's controller takes 2 in their own upkeep",
+    )
+    .at(2, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+    .battlefield(P1, &[BEAR])
+    .hand(P0, &[WIND])
+    .library(P0, &[Card::Island; 8])
+    .library(P1, &[Card::Island; 8])
+    .actions(&[
+        ME.casts(WIND),
+        ME.targets(BEAR),
+        Resolve,
+        advance_to(3, TurnStep::Upkeep),
+        Resolve,
+        ME.life(20),
+        THEM.life(18),
+    ])];
+}

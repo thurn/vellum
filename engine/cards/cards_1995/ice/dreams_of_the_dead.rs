@@ -8,6 +8,7 @@
 //! puts an age counter on it, then sacrifices it unless they pay its upkeep cost for each age
 //! counter on it.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

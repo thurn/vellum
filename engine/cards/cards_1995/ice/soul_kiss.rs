@@ -6,6 +6,7 @@
 //! {B}, Pay 1 life: Enchanted creature gets +2/+2 until end of turn. Activate no more than three
 //! times each turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

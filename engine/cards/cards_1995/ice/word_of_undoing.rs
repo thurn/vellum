@@ -4,6 +4,7 @@
 //!
 //! Return target creature and all white Auras you own attached to it to their owners' hands.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
