@@ -55,6 +55,9 @@ impl ResultCache {
         }
     }
 
+    /// A wait's family names the verb that waited, and its class says whose time that was:
+    /// `test:build-slot` in the landing class is a run that verifies a staging failure, which a
+    /// landing waits for.
     pub(crate) fn record_waits_and_disk(&self, waited: &FinishedVerb, ignite: &str) {
         use ignite_core::protocol::hub::DiskObservation;
 
