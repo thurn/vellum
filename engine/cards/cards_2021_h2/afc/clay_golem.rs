@@ -6,7 +6,7 @@
 //! +1/+1 counters on it and it becomes monstrous.)
 //! Berserk — When this creature becomes monstrous, destroy target permanent.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
