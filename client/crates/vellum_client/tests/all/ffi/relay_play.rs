@@ -218,6 +218,113 @@ fn a_whole_game_is_played_through_a_relay_of_32_kilobytes_a_second() {
     whole_game(TestRelay::throttled(32 * 1024));
 }
 
+#[test]
+fn best_of_three_relay_stories_play_the_next_game_and_open_new_game() {
+    use vellum_client::ffi::VELLUM_POINTER_MOUSE;
+
+    let _hook = crate::write_failures::hook_lock();
+    let mut pair = Pair::start(TestRelay::start());
+    open_multiplayer(&mut pair.host);
+    pair.host.click("Host game");
+    pair.host
+        .wait_for("the match settings", |app| app.can_press("Best of 3"));
+    pair.host.click("Best of 3");
+    pair.host.click("Constructed");
+    pair.host
+        .wait_for("the room's invite", |app| app.can_press("Copy invite link"));
+    let invite = pair.host.copy_invite();
+    join(&mut pair.guest, &invite);
+    wait_joined(&mut pair.guest);
+    assert!(pair.guest.shows("Best of 3") && pair.guest.shows("Ante off"));
+    pick_lands(&mut pair.host);
+    pick_lands(&mut pair.guest);
+    start_game(&mut pair);
+    keep_opening_hands(&mut pair);
+
+    concede(&mut pair.host);
+    for app in [&mut pair.host, &mut pair.guest] {
+        app.wait_for("the first sideboard break", |app| app.can_press("Done"));
+        assert!(!app.shows("New Game"));
+    }
+    pair.guest.click("View Battlefield");
+    pair.guest.wait_for("the game-one battlefield", |app| {
+        app.can_press("Return to Sideboard")
+    });
+    pair.guest.click("Return to Sideboard");
+    pair.guest
+        .wait_for("the guest's sideboard", |app| app.can_press("Done"));
+    pair.guest.drag_copy(
+        "sideboard",
+        "Disruptor Flute",
+        "main deck",
+        VELLUM_POINTER_MOUSE,
+    );
+    assert!(pair.guest.shows("Main deck 62/60") && pair.guest.shows("Sideboard 14/15"));
+    pair.guest.click("Done");
+    pair.guest.wait_for("the guest's locked draft", |app| {
+        app.shows("Waiting on Your Opponent")
+    });
+    assert!(pair.host.shows("Main deck 61/60") && pair.host.shows("Sideboard 15/15"));
+    pair.host.click("Done");
+    pair.host
+        .wait_for("the next game's play or draw choice", |app| {
+            app.shows("Play or draw?") && app.can_press("Play")
+        });
+    assert!(!pair.host.shows("sideboard editor"));
+    pair.host.click("Play");
+    keep_opening_hands(&mut pair);
+
+    concede(&mut pair.host);
+    pair.host.wait_for("the match result", |app| {
+        app.shows("Match Defeat") && app.can_press("New Game")
+    });
+    pair.guest.wait_for("the guest's match result", |app| {
+        app.shows("Match Victory") && app.can_press("New Game")
+    });
+    assert!(pair.host.shows("0–2") && pair.guest.shows("2–0"));
+    pair.guest.click("New Game");
+    pair.guest
+        .wait_for("the guest's room after New Game", |app| {
+            app.shows("start") && app.shows("Room") && !app.at_table()
+        });
+    pair.guest.close(pair.guest_dir.path());
+    pair.host.close(pair.host_dir.path());
+}
+
+/// Let both seats keep their opening hands before conceding a game.
+fn keep_opening_hands(pair: &mut Pair) {
+    let deadline = Instant::now() + super::app::WAIT;
+    let (mut host_kept, mut guest_kept) = (false, false);
+    while !host_kept || !guest_kept {
+        for (app, kept) in [
+            (&mut pair.host, &mut host_kept),
+            (&mut pair.guest, &mut guest_kept),
+        ] {
+            app.frame();
+            if app.can_press("Play") {
+                app.click("Play");
+            }
+            if !*kept && app.can_press("Keep 7") {
+                app.click("Keep 7");
+                *kept = true;
+            }
+        }
+        assert!(
+            Instant::now() < deadline,
+            "opening hands stalled: host {:?}, guest {:?}",
+            pair.host.names(),
+            pair.guest.names()
+        );
+        std::thread::yield_now();
+    }
+}
+
+fn pick_lands(app: &mut TestApp) {
+    app.click("YOUR DECK");
+    app.wait_for("the Lands deck", |app| app.can_press("Lands"));
+    app.click("Lands");
+}
+
 fn whole_game(relay: TestRelay) {
     let mut pair = Pair::start(relay);
     open_multiplayer(&mut pair.host);
