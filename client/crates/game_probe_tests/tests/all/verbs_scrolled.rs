@@ -738,3 +738,62 @@ fn scrolling_a_row_into_a_vanish_keeps_the_extended_end() {
         assert_eq!(rest_equals_placement(record), Vec::new());
     }
 }
+
+/// A spell that resolves into the graveyard and may be cast from there is drawn in the hand row
+/// as its vanish ends, where the exiled card it pushes out of the row lay. The exiled card
+/// stayed drawn over it until the step's slides ended, so a press could not reach it.
+#[test]
+fn a_card_a_resolved_spell_pushes_out_of_the_hand_row_is_hidden_as_the_spell_arrives() {
+    let mut view = ViewBuilder::new();
+    for name in ["Plains", "Wetland Sambar", "Oust", "Opt"] {
+        view.card(ZoneName::Hand, Side::YOU, name);
+    }
+    let exiled = view.card(ZoneName::Exile, Side::YOU, "Island");
+    exiled.castable_from_exile = true;
+    let exiled = exiled.slot;
+    let spell = view.card(ZoneName::Stack, Side::YOU, "Lidless Gaze").slot;
+    view.script(ScriptBuilder::reset().build());
+    let before = view.update();
+    let mut buried = before.view.objects[usize::from(spell.0)].clone();
+    buried.zone = ZoneName::Graveyard;
+    buried.castable_from_graveyard = true;
+    let resolve = Act::Vanish {
+        subject: Subject::Object { slot: spell },
+        from: ZoneName::Stack,
+        why: Why::Resolve,
+        object: Some(buried.clone()),
+        at: None,
+    };
+    let after = scripted(&before, vec![resolve], |view| {
+        view.stack.clear();
+        view.players.you_mut().graveyard.push(spell);
+        view.objects[usize::from(spell.0)] = buried;
+    });
+
+    let window = compact_window(375.0, 647.0);
+    let mut show = Show::new(Table::new(crate::test_data::data(), window));
+    let mut scratch = empty_frame();
+    show.push(Box::new(before.clone()), Vec::new());
+    frame(&mut show, &mut scratch, 0);
+    let script = after.view.script.as_ref().expect("a script");
+    let timings = time_script(script, &Played::of(&before.view));
+    show.push(Box::new(after), timings);
+    for at in (10..3000).step_by(10) {
+        let drawn = frame(&mut show, &mut scratch, at * MS);
+        assert_eq!(
+            card_faults(&drawn, window, reachable),
+            Vec::<String>::new(),
+            "at {at} ms"
+        );
+    }
+    let last = frame(&mut show, &mut scratch, 3000 * MS);
+    let shown: Vec<u64> = (last.resolved.iter())
+        .filter(|element| element.role == Role::Card && element.opacity > 0.0)
+        .map(|element| element.object)
+        .collect();
+    assert!(shown.contains(&u64::from(spell.0)), "the spell is offered");
+    assert!(
+        !shown.contains(&u64::from(exiled.0)),
+        "the hand row is too full to show the exiled card"
+    );
+}
