@@ -5,6 +5,7 @@
 //! {T}, Sacrifice up to three permanents: If there were three or more card types among the
 //! sacrificed permanents, each opponent loses 3 life, you gain 3 life, and you draw three cards.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
