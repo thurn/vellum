@@ -280,7 +280,7 @@ pub(crate) fn for_each<L: Layout>(
         if left.is_empty() || taken >= limit {
             break;
         }
-        if let EntryAction::ExileOneFromAnyGraveyard
+        let d = if let EntryAction::ExileOneFromAnyGraveyard
         | EntryAction::ExileOneFromYourGraveyard
         | EntryAction::Process(_) = action
         {
@@ -292,16 +292,7 @@ pub(crate) fn for_each<L: Layout>(
                 collapse(s, left)
             };
             let prompt = prompt.most(u16::from(most));
-            let d =
-                Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about);
-            let choice = answer(s, sink, &d)?;
-            match answered::object(s, sink, &d, choice)? {
-                Some(p) => {
-                    order.push(p)?;
-                    picked.insert(p);
-                }
-                None => break,
-            }
+            Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about)
         } else {
             let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
             options.push(Opt::Done)?;
@@ -310,17 +301,15 @@ pub(crate) fn for_each<L: Layout>(
             })?;
             let most = s.each_token(left).count().min((limit - taken).into());
             let most = u16::try_from(most).unwrap_or(u16::MAX);
-            let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
-                .about(about);
-            let choice = answer(s, sink, &d)?;
-            match answered::object(s, sink, &d, choice)? {
-                Some(p) => {
-                    order.push(p)?;
-                    picked.insert(p);
-                }
-                None => break,
-            }
-        }
+            Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
+                .about(about)
+        };
+        let choice = answer(s, sink, &d)?;
+        let Some(one) = answered::object(s, sink, &d, choice)? else {
+            break;
+        };
+        order.push(one)?;
+        picked.insert(one);
     }
     let sizes = matches!(action, EntryAction::SacrificeForSize);
     if order.is_empty() && !sizes {
