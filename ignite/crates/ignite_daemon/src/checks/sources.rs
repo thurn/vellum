@@ -617,7 +617,7 @@ mod tests {
             family: "replay".to_owned(),
             family_rate: 0.05,
             runs: Some(4_800_000),
-            checks: (0..30_000)
+            checks: (0..2)
                 .map(|i| CheckStats {
                     last_result: None,
                     check: format!("replay:scenario-{i}/answer/you/852x393@3")
@@ -633,8 +633,10 @@ mod tests {
             startup_billions: None,
             startup_cpu_s: None,
         };
-        let body = serde_json::to_string(&reply).unwrap();
-        assert!(body.len() > 10 * 1024 * 1024);
+        // The regression was the HTTP client's 10 MiB body limit. JSON whitespace
+        // puts the two check rows past that limit.
+        let mut body = " ".repeat(10 * 1024 * 1024);
+        body.push_str(&serde_json::to_string(&reply).unwrap());
         let hub = FakeHttpHub::start(move |_, _, _| (200, body.clone()));
         let history = HubHistory {
             base: format!("http://127.0.0.1:{}/test/api", hub.port),

@@ -31,39 +31,22 @@ slow-timeout = { period = "60s", terminate-after = 10 }
 filter = "binary_id(ignite_daemon) & test(=idle::tests::about_one_hit_in_two_hundred_is_sampled_and_audited_in_idle_time)"
 slow-timeout = { period = "60s", terminate-after = 10 }
 
-# The express lane leaves out the tests that took over 3 s each. On 2026-11-19, at a load average
-# of about 20, the workspace's 1638 tests took 257 s on one thread, and these ten took 121 s of
-# it; the build through the wrapper alone took 51 s. With them, the test run took 90 to 96 s on 3
-# or 12 threads, at least as long as the slowest; without them, 14 to 17 s on 12. Tip verification runs all of them across
-# `ignite` and `ignite-integration`. A new slow test belongs here too.
+# The first group matches the `ignite-integration` listing in ignite/checks/rest.toml.
+# Both release paths leave these CLI, worktree, contention and retry fixtures to tip
+# verification and its daily sweep. Keep the group in sync with that listing.
 #
-# The `express` filter below names tests relative to their binary: the `integration` binary of
-# `ignite_cli` is `binary_id(ignite_cli::integration)`, so its restart test is `restart::...` here and
-# `ignite_cli::integration::restart::...` in the `ignite-integration` listing.
-#
-# Later on 2026-11-19, at a load average of 46 to 62, the express run took 26 to 61 s, and three
-# more tests were always the slowest: the two `supervise::grants` tests that drive a Cargo
-# stand-in through a growing and shrinking grant (20 to 58 s each) and the install handoff test
-# (13 to 25 s, although it takes under a second alone, because it waits for macOS to check the
-# new script it runs behind every other test's new executables). Without them the run took 18 to
-# 19 s at a load average of 32 to 40, and 36 s at 46.
+# Tip verification also runs the two longstanding express exceptions in the `ignite` family.
+# The install handoff waited up to 25 s for macOS to check its new script under load. The
+# idle audit makes 8,000 hub calls and takes about 65 s alone on Windows.
 [profile.express]
 default-filter = """
 not (
-  (binary_id(ignite_cli::integration) & (
-    test(/^wrap::/)
-    | test(/^end_to_end::/)
-    | test(/^cloud::/)
-    | test(=adopt::a_command_in_a_tree_reset_at_start_is_ended_and_not_taken_over)
-    | test(=supervise::a_command_past_its_hang_limit_is_ended_and_reads_as_hung)
-    | test(=restart::a_restart_under_load_ends_no_command_and_runs_nothing_twice)
-    | test(=supervise::grants::a_cargo_build_takes_job_slots_as_its_grant_grows_and_shrinks_for_a_landing)
-    | test(=supervise::grants::cargo_inside_a_script_takes_job_slots_as_the_grant_grows)
-  ))
-  | (binary_id(ignite_daemon) & (
-    test(=trees::tests::the_main_checkout_is_left_alone_while_it_has_a_local_change)
-    | test(=trees::tests::setup_frees_a_landing_tree_left_landing_by_a_stopped_daemon)
-    | test(=update::install::tests::the_process_handoff_runs_install_in_the_stored_build)
+  (
+    binary_id(=ignite_cli::integration)
+    | (binary_id(=ignite_daemon) & test(/^(trees::(tests|seed_pack)|build::tests::(waits|room)|checks::tests::cloud_room|idle::tests::preempt::nightly_progress::retry)::|^doctor::tests::(an_unreachable_hub_and_a_missing_tree_each_get_a_line_with_a_fix|doctor_does_not_probe_a_hub_it_cannot_reach)$/))
+  )
+  | (binary_id(=ignite_daemon) & (
+    test(=update::install::tests::the_process_handoff_runs_install_in_the_stored_build)
     | test(=idle::tests::about_one_hit_in_two_hundred_is_sampled_and_audited_in_idle_time)
   ))
 )
