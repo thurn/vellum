@@ -326,8 +326,8 @@ fn alternative_event(
     (Some(fallback), false)
 }
 
-/// A delayed departure can watch only its own source. A defending player or a
-/// declaration of multiple attackers can also be relative to an attached creature.
+/// A delayed departure can watch only its own source. A declaration of multiple
+/// attackers can also be relative to an attached creature.
 pub(super) fn subject_change(
     ability: &Ability,
     trigger: &Trigger,
@@ -353,7 +353,7 @@ pub(super) fn subject_change(
             | Malformed::FlankingGrant
             | Malformed::FirstTime,
         ) => None,
-        Err(Malformed::DefendingPlayer | Malformed::AttacksWithFilter) => Some(Subject::AttachedTo),
+        Err(Malformed::AttacksWithFilter) => Some(Subject::AttachedTo),
         _ => Some(subject),
     }
 }
