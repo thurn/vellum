@@ -18,3 +18,23 @@ pub static CARD: CardDef = Printed::TarielReckonerOfSouls
             put_onto_battlefield(&onto_battlefield_under(those(), you())),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TARIEL: Card = Card::TarielReckonerOfSouls;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Tariel takes the only creature card from an opponent's graveyard",
+    )
+    .battlefield(P0, &[TARIEL])
+    .graveyard(P1, &[Prop::Flier, Prop::Instant])
+    .actions(&[
+        ME.activates(TARIEL, 0),
+        Resolve,
+        ME.has(Zone::Battlefield, Prop::Flier, 1),
+        THEM.has(Zone::Graveyard, Prop::Instant, 1),
+        THEM.has(Zone::Graveyard, Prop::Flier, 0),
+    ])];
+}
