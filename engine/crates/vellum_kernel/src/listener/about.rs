@@ -4,7 +4,8 @@
 //! Implements: none. Classifies the triggers that the engine can match.
 
 use super::Unmatched;
-use super::classify::{AttackTrigger, ClassifiedTrigger, DamageTrigger, EntersTrigger, Toward};
+use super::classified::ClassifiedTrigger;
+use super::classify::{AttackTrigger, DamageTrigger, EntersTrigger, Toward};
 use vellum_card::{Act, Acts, DamageTaker, Subject, Trigger, ZoneSet};
 
 /// What a kind of event is about, as the engine matches it.
