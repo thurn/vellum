@@ -364,10 +364,10 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\ba permanent you controlled left the battlefield this turn\b",
         "a permanent left the battlefield under your control this turn",
     ),
-    # "If you do" after exiling up to one target asks whether a card was exiled. Only the
+    # "If you do" after exiling up to one target card asks whether a card was exiled. Only the
     # sentence right after that exile is matched, so that a changed condition still differs.
     (
-        r"(\bexile up to one target [^.]*\. )if you exiled a card this way\b",
+        r"(\bexile up to one target [^.]*\bcard\b[^.]*\. )if you exiled a card this way\b",
         r"\1if you do",
     ),
     # One player attacks, so "a player attacks with three or more creatures" (Aurelia) and

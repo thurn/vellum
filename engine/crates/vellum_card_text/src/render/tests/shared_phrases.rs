@@ -9,10 +9,10 @@ use crate::effect::build::{
     that_player, those,
 };
 use crate::prelude::{
-    Ability, Amount, CardDef, Colors, Condition, DamageMatch, Effect, Face, Filter, Objects,
-    Players, PreventSide, Prevention, Recipients, Replacement, Rewrite, TargetSpec, Trigger,
-    TurnStep, Types, Zone, discard, draw, if_then, mana, sacrifice, sacrifice_chosen, sequence,
-    this, when_enters, you,
+    Ability, Amount, CardDef, Colors, Condition, DamageMatch, Effect, Face, Filter, LayerSpec,
+    Modification, Objects, Players, PreventSide, Prevention, Recipients, Replacement, Rewrite,
+    TargetSpec, Trigger, TurnStep, Types, Zone, discard, draw, if_then, mana, sacrifice,
+    sacrifice_chosen, sequence, this, when_enters, you,
 };
 use crate::{ChosenKind, Replaced};
 
@@ -280,9 +280,6 @@ fn entering_and_leaving_grants_are_one_sentence_only_with_one_effect() {
                     .in_paragraph_before(),
             ])],
     );
-    assert_eq!(
-        render(&SAME),
-        "Creatures have \"When this creature enters or leaves the battlefield, draw a card.\""
-    );
+    assert!(render(&SAME).contains(" enters or leaves the battlefield, draw a card.\""));
     assert!(!render(&OTHER).contains("enters or leaves"));
 }

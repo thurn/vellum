@@ -1401,6 +1401,12 @@ def test_damage_a_player_may_take_to_stop_an_instruction() -> None:
             "this way, draw a card.",
             False,
         ),
+        (
+            # A token exiled this way is no card.
+            "Exile up to one target creature. If you do, draw a card.",
+            "Exile up to one target creature. If you exiled a card this way, draw a card.",
+            False,
+        ),
     ],
 )
 def test_departures_and_optional_exiles(oracle: str, rendered: str, same: bool) -> None:

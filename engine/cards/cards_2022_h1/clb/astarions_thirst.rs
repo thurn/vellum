@@ -42,30 +42,31 @@ pub mod scenarios {
     const MOUNTAIN: &str = Card::Mountain;
     const TREASON: &str = Card::ActOfTreason;
     const RAGAVAN: &str = Card::RagavanNimblePilferer;
-    const BEARS: &str = Card::GrizzlyBears;
+    const GIANT: &str = Card::HillGiant;
     const ISAMARU: &str = Card::IsamaruHoundOfKonda;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Astarion's Thirst can put its counters on a commander you have stolen",
-    )
-    .interaction(&[TREASON, RAGAVAN])
-    .format(GameFormat::Commander)
-    .at(1, P0, TurnStep::PrecombatMain)
-    .command_zone(P0, &[ISAMARU])
-    .commander(P1, RAGAVAN)
-    .battlefield(P1, &[RAGAVAN, BEARS])
-    .battlefield(
-        P0,
-        &[SWAMP, SWAMP, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN, MOUNTAIN],
-    )
-    .hand(P0, &[TREASON, THIRST])
-    .actions(&[
-        ME.casts(TREASON),
-        ME.targets(RAGAVAN),
-        Resolve,
-        ME.casts(THIRST),
-        ME.targets(BEARS),
-        Resolve,
-        ME.counters(RAGAVAN, CounterKind::PlusOne, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Astarion's Thirst can put its counters on a commander you have stolen")
+                .interaction(&[TREASON, RAGAVAN])
+                .format(GameFormat::Commander)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .command_zone(P0, &[ISAMARU])
+                .commander(P1, RAGAVAN)
+                .battlefield(P1, &[RAGAVAN, GIANT])
+                .battlefield(
+                    P0,
+                    &[SWAMP, SWAMP, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+                )
+                .hand(P0, &[TREASON, THIRST])
+                .actions(&[
+                    ME.casts(TREASON),
+                    ME.targets(RAGAVAN),
+                    Resolve,
+                    ME.casts(THIRST),
+                    ME.targets(GIANT),
+                    Resolve,
+                    ME.counters(RAGAVAN, CounterKind::PlusOne, 3),
+                ]),
+        ];
 }

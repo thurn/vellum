@@ -152,7 +152,11 @@ impl Ctx {
     pub(super) fn counters_then_untap_them(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             add @ Effect::AddCounters {
-                objects: countered @ Objects::All { .. },
+                objects:
+                    countered @ Objects::All {
+                        filter: Filter::All(filters),
+                        ..
+                    },
                 ..
             },
             Effect::Untap(untapped),
@@ -160,7 +164,8 @@ impl Ctx {
         else {
             return None;
         };
-        if countered != untapped {
+        // Only a set of tapped permanents: "Untap those creatures" is another card's wording.
+        if countered != untapped || !filters.contains(&Filter::Tapped) {
             return None;
         }
         let said = self.effect(add);

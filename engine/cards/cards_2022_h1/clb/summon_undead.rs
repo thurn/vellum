@@ -33,15 +33,16 @@ pub mod scenarios {
     const UNDEAD: &str = Card::SummonUndead;
     const SWAMP: &str = Card::Swamp;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Summon Undead with an empty graveyard and library returns nothing",
-    )
-    .at(1, P0, TurnStep::PrecombatMain)
-    .battlefield(P0, &[SWAMP; 5])
-    .hand(P0, &[UNDEAD])
-    .actions(&[
-        ME.casts(UNDEAD),
-        Resolve,
-        ME.has(Zone::Graveyard, UNDEAD, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Summon Undead with an empty graveyard and library returns nothing")
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[SWAMP; 5])
+                .hand(P0, &[UNDEAD])
+                .actions(&[
+                    ME.casts(UNDEAD),
+                    Resolve,
+                    ME.has(Zone::Graveyard, UNDEAD, 1),
+                ]),
+        ];
 }
