@@ -34,9 +34,9 @@ impl Ctx {
     /// turn", as Titania's Song says.
     pub(super) fn lingering(&mut self, ability: &Ability) -> Vec<String> {
         let mut clauses = self.static_clauses(ability);
-        if let Some(last) = clauses.last_mut() {
-            last.push_str(&format!(
-                ". If {} leaves the battlefield, this effect continues until end of turn",
+        if let Some(effect) = clauses.pop() {
+            clauses.push(format!(
+                "{effect}. If {} leaves the battlefield, this effect continues until end of turn",
                 self.this_word()
             ));
         }
