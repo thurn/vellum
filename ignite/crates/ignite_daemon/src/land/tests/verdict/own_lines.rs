@@ -2,6 +2,7 @@
 
 use ignite_core::protocol::client::{Exit, Reply};
 
+use super::super::repo::edits;
 use super::{World, in_verdict_mode, world};
 
 /// Lands a change to `a.txt` whose check `unit:a`, of the build family `unit`, reports a
@@ -9,7 +10,13 @@ use super::{World, in_verdict_mode, world};
 fn land_with_warning(line: u32, source: &str) -> (World, Reply) {
     let world = in_verdict_mode(world());
     world.gate.builds.lock().unwrap().push("unit");
-    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine\n  let x = 1;")]);
+    let change = [("a.txt", "mine\n  let x = 1;")];
+    // The fake repository holds only object IDs, so give it the text of the change's blob.
+    for blob in edits(&change).into_values() {
+        let mut texts = world.git.texts.lock().unwrap();
+        texts.insert(blob, change[0].1.to_owned());
+    }
+    world.hold("tree-01", "t.1", "local_a", &change);
     world.gate.failing.lock().unwrap().insert("unit:a".to_owned());
     *world.gate.diagnostic.lock().unwrap() = Some(format!(
         "warning: unused variable: `x`\n --> a.txt:{line}:7\n  |\n{line} | {source}\n  |   ^"
