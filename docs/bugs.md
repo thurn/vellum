@@ -85,6 +85,7 @@ was not found and fixed in the same session. Newest first.
   `special_actions_from_hand` in `casting/legal/activation/options.rs` now
   offers them in both cases. Guard: the scenario "split second does not stop the
   discard" in the file of `Circling Vultures`.
+
 - A creature that prevents damage and removes that many counters from itself
   triggered "when one or more counters are removed this way" even while an
   effect said that its counters can't be removed. `change_each` in
