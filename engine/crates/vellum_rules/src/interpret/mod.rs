@@ -51,7 +51,7 @@ use crate::table::GameTable;
 
 pub(crate) use apart::{instead_of_drawing, resolve_apart};
 pub(crate) use guess_or_pile::note_guess_or_pile;
-pub(crate) use keyword::protect_next_spell;
+pub(crate) use keyword::{end_next_spell_payment_grants, protect_next_spell};
 pub(crate) use may::agrees;
 pub(crate) use outside_resolution::{
     ability_of, amount_aimed, amount_for, amount_for_chosen, amount_of_trigger, amount_through,
