@@ -100,6 +100,15 @@
     ],
     "extra": []
   },
+  "Grizzled Wolverine": {
+    "reason": "wording",
+    "note": "\"At least one creature is blocking this creature\" and \"there is a creature blocking it\" are the same test, joined to the same step and once-a-turn limits.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
@@ -191,6 +200,14 @@
     ],
     "extra": []
   },
+  "Mind Whip": {
+    "reason": "wording",
+    "note": "\"You tap that creature\" and the instruction \"tap enchanted creature\" both have the ability's controller tap it.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
@@ -225,6 +242,14 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Seizures": {
+    "reason": "wording",
+    "note": "\"Its controller\" is the controller of the enchanted creature that became tapped, who takes the damage and may pay.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   },
   "Swift Reconfiguration": {
     "reason": "wording",
@@ -25444,15 +25469,6 @@
       "enchant",
       "other"
     ]
-  },
-  "Infinite Hourglass": {
-    "reason": "wording",
-    "note": "The renderer puts the permission and the timing restriction in two sentences, and both still hold.",
-    "missing": [
-      "but"
-    ],
-    "extra": [],
-    "order": "activate -> activate, activate"
   },
   "Obelisk of Undoing": {
     "reason": "wording",

@@ -131,6 +131,7 @@ impl Ctx {
         let once_in_turn = matches!(ability.timing(), Timing::YourTurn | Timing::YourUpkeep)
             && ability.zones() != ZoneSet::EXILE
             && ability.condition().is_none()
+            && !ability.is_for_opponents()
             && !super::paid::and_only_once(ability.limit()).is_empty();
         match ability.timing() {
             _ if ability.is_for_opponents() => {}

@@ -10,16 +10,20 @@
 
 use crate::prelude::*;
 
-/// Offered to one opponent, who picks among your creatures.
+/// "An opponent may gain control of a creature you control of their choice": you choose which
+/// opponent, and that player may choose one.
 const TAKE_ONE: Effect = sequence(&[
-    choose(
-        that_player(),
-        permanents(creature_you_control()),
-        Prompt::new(Purpose::Choose).most(1),
-    ),
+    choose_player_among(you(), &Filter::Whose(&Players::EachOpponent)),
+    Effect::Choose {
+        player: Players::Chosen,
+        among: permanents(creature_you_control()),
+        prompt: Prompt::new(Purpose::Choose).most(1),
+        optional: true,
+        hidden: false,
+    },
     modify(
         those(),
-        &[Modification::ControlBy(&Players::ThatPlayer)],
+        &[Modification::ControlBy(&Players::Chosen)],
         Duration::WhileSource(SourceBound::REMAINS),
     ),
 ]);
@@ -37,7 +41,7 @@ pub static CARD: CardDef = Printed::InfernalDenizen
                 ),
                 &sequence(&[
                     Effect::Tap(this()),
-                    Effect::FirstWilling(Players::EachOpponent, &TAKE_ONE, &sequence(&[])),
+                    TAKE_ONE,
                 ]),
             ),
         ])),

@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::choose::{own_cards, typed};
 use crate::effect::{Amount, Effect, Objects, Players, Recipients};
-use crate::{Cost, Duration, Modification, Zone};
+use crate::{ChosenKind, Cost, Duration, Filter, Modification, Zone};
 
 impl Ctx {
     /// "Exile a creature card from your graveyard. Create a token that's a copy of it": the
@@ -119,37 +119,31 @@ impl Ctx {
     }
 
     /// "An opponent may gain control of a creature you control of their choice for as long as
-    /// this creature remains on the battlefield": the first opponent to accept chooses the
-    /// creature.
-    fn opponent_takes_one(
-        &mut self,
-        players: Players,
-        accept: &Effect,
-        decline: &Effect,
-    ) -> Option<String> {
-        let (
-            Players::EachOpponent,
-            &Effect::Sequence(
-                &[
-                    Effect::Choose {
-                        player: Players::ThatPlayer,
-                        among:
-                            Objects::All {
-                                zone: Zone::Battlefield,
-                                filter,
-                            },
-                        optional: false,
-                        ..
+    /// this creature remains on the battlefield": you choose the opponent, and that player may
+    /// choose the creature.
+    pub(super) fn opponent_takes_one(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::ChooseValue {
+                player: Players::You,
+                kind: ChosenKind::Player,
+                among: Some(&Filter::Whose(&Players::EachOpponent)),
+            },
+            Effect::Choose {
+                player: Players::Chosen,
+                among:
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
                     },
-                    Effect::Modify {
-                        objects: Objects::Those,
-                        modifications: &[Modification::ControlBy(&Players::ThatPlayer)],
-                        duration: Duration::WhileSource(bound),
-                    },
-                ],
-            ),
-            &Effect::Sequence(&[]),
-        ) = (players, accept, decline)
+                optional: true,
+                ..
+            },
+            Effect::Modify {
+                objects: Objects::Those,
+                modifications: &[Modification::ControlBy(&Players::Chosen)],
+                duration: Duration::WhileSource(bound),
+            },
+        ] = effects
         else {
             return None;
         };
@@ -157,9 +151,9 @@ impl Ctx {
             .noun(filter, Kind::Permanent)
             .indefinite(Kind::Permanent);
         let lasting = super::super::words::source_bound(bound, &self.this);
-        Some(format!(
+        Some(vec![format!(
             "an opponent may gain control of {one} of their choice {lasting}"
-        ))
+        )])
     }
 
     /// An [`Effect::FirstWilling`]: "any opponent may [accept]. If a player does, [rest]. Otherwise, [decline]".
@@ -191,9 +185,6 @@ impl Ctx {
                 );
             }
             return clauses;
-        }
-        if let Some(clause) = self.opponent_takes_one(players, accept, decline) {
-            return vec![clause];
         }
         let who = match players {
             Players::EachOpponent => "any opponent".to_owned(),
