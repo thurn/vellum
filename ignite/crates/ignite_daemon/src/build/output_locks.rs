@@ -161,6 +161,13 @@ impl OutputLocks {
         }
     }
 
+    /// Stops holding every directory but `directories`, which the command still uses as `how`
+    /// says.
+    pub(crate) fn keep_only(&mut self, directories: &[String], how: &Use) {
+        let kept = how.locks(directories);
+        self.directories.retain(|name, _| kept.contains_key(name));
+    }
+
     /// Holds what `other` holds too.
     pub(crate) fn join(&mut self, other: Self) {
         self.directories.extend(other.directories);

@@ -75,7 +75,7 @@ mod prepare;
 mod prepass;
 mod products;
 #[cfg(test)]
-pub(crate) use holds::{cargo_runner, program_reader};
+pub(crate) use holds::{adapter, cargo_runner, program_reader};
 pub(crate) mod reach;
 mod regression;
 mod rekeyed;
