@@ -33,6 +33,7 @@ was not found and fixed in the same session. Newest first.
   a double-faced card with a costlier back face was. Guard: none for the class,
   since a filter on the cards a cast may choose among is often right. The limit
   belongs in `CastTerms::spell` or `free_below`.
+
 - A target limited to what a target player's opponents control offered one
   target for each player, so only one of two attackers could be chosen.
   `restricted::most` in `casting/targets/restricted.rs` counts by player for any
@@ -337,6 +338,7 @@ was not found and fixed in the same session. Newest first.
   the two kinds of decision apart, since one `Decision` holds either. Guard: the
   tests in `multiplayer::secret_choices` in `vellum_rules_tests` and Negan's
   scenarios in `library/votes.rs`, which both oracles play too.
+
 - A copy of a spell that creatures had convoked treated no creature as having
   convoked it, so a copied Lethal Scheme had no creature connive. `put_copy`
   copied the choices made for the original and left out the objects that paid

@@ -35,6 +35,9 @@ def test_a_card_that_only_its_file_or_proof_fails_skips_the_costly_steps(
     printed = capsys.readouterr().out
     assert "marker:edited draft" in printed and "play:unproven" in printed
     assert f"having failed first: {KEPT}, {WEAK}." in printed
+    # The edited draft shares the eligible cards' render and play, so its faults there show too.
+    [played] = [a for a in tree.ran if a[:2] == [*build.COMMAND_RUN, "check"]]
+    assert {KEPT, WEAK, OLD} <= set(played)
     [oracle] = [args for args in tree.ran if "oracle" in args]
     assert OLD in oracle and KEPT not in oracle and WEAK not in oracle
     both = f"'{KEPT}' '{WEAK}'"
@@ -46,6 +49,26 @@ def test_a_card_that_only_its_file_or_proof_fails_skips_the_costly_steps(
     assert check(sources, KEPT, WEAK) == 1
     assert build.COMMAND not in tree.ran
     assert not any("oracle" in args for args in tree.ran)
+
+
+def test_a_batch_of_only_edited_drafts_runs_no_step_and_marks_nothing(
+    sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edited = {name: tree.path(name) for name in (KEPT, OLD)}
+    for path in edited.values():
+        path.write_text(marker.stamp(path.read_text()) + "// edited\n")
+    before = {name: path.read_text() for name, path in edited.items()}
+    assert check(sources, KEPT, OLD, mark=True) == 1
+    assert tree.ran == [], "nothing was built, rendered or played"
+    printed = capsys.readouterr().out
+    for name in edited:
+        assert f"FAIL  {name}\n      marker:edited draft" in printed
+        assert f"just set read '{name}'" in printed
+        assert edited[name].read_text() == before[name], "not marked"
+    assert f"having failed first: {KEPT}, {OLD}." in printed
+    both = f"'{KEPT}' '{OLD}'"
+    assert f"just set check --fast {both}\n" in printed
+    assert f"Then, once that passes: just set check --mark {both}" in printed
 
 
 def test_retry_hint_suggests_fast_for_early_failures_and_keeps_mark_for_late_ones() -> (

@@ -5790,5 +5790,10 @@
     "label": "Module boundary checks could run out of scratch space because a dependency edit or core adaptation checked out the entire landing base a second time. A sparse checkout reduced the tracked files from 266 MB to 8.7 MB for a dependency comparison and 0.72 MB for a core adaptation that changed one card file. Both retained the complete module and registry trees.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` no longer builds, renders or plays a batch in which every card was edited without being read, which the files alone show. In a fixture of two such cards, a run makes no card command instead of a build, a render and a play, with the same failures and retry commands. Mixed batches run as before.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
