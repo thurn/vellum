@@ -16891,7 +16891,11 @@
   },
   "Jace, Multiverse Architect": {
     "reason": "wording",
+<<<<<<< data/card-text-allowlist.json (ours)
     "note": "\"They\" and \"that player\" both refer to the opponent whose turn it is.",
+=======
+    "note": "\"They\" is the opponent whose turn it is, whom the renderer calls that player.",
+>>>>>>> data/card-text-allowlist.json (theirs)
     "missing": [],
     "extra": [
       "player"

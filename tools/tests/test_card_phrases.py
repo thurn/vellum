@@ -133,6 +133,12 @@ class Phrases(unittest.TestCase):
             "draw two cards . choose two cards from among your hand . put them on the"
             " bottom of their owners' libraries .",
         )
+        self.assert_same_words(
+            "put a card from your hand on the bottom of your library , then put a card"
+            " from your hand on the bottom of your library .",
+            "put a card from your hand on the bottom of your library . choose a card from"
+            " among your hand . put it on the bottom of its owner's library .",
+        )
 
     def test_each_of_x_targets_lists_its_types(self) -> None:
         for count in ("x", "up to x"):

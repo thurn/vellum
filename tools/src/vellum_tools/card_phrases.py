@@ -232,9 +232,9 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
     # A card put from your hand on the bottom of a library goes to yours, which you own
     # (CR 400.3). The renderer chooses the cards, then moves them.
     (
-        r"(?:, then| ?\.) choose (a|two) cards? from among your hand ?\. put (?:it|them) on"
+        r"(?:, then| ?\.) choose (a|two) (cards?) from among your hand ?\. put (?:it|them) on"
         r" the bottom of (?:its|their) owners? librar(?:y|ies)\b",
-        r", then put \1 cards from your hand on the bottom of your library",
+        r", then put \1 \2 from your hand on the bottom of your library",
     ),
 ]
 
