@@ -53,4 +53,11 @@ disallowed-methods = [
   { path = "std::collections::HashMap::into_values", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
   { path = "std::collections::HashSet::iter", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
   { path = "std::collections::HashSet::drain", reason = "the order changes from run to run, so a seeded search or a rules decision would too; keep a `BTreeMap` or sort, or allow this with the reason the order cannot matter" },
+  { path = "vellum_kernel::bitboard::Bitboard::count", reason = "BARESLOT" },
+  { path = "vellum_kernel::bitboard::Bitboard::several", reason = "BARESLOT" },
+  { path = "vellum_kernel::bitboard::Bitboard::at_least", reason = "BARESLOT" },
+  { path = "vellum_kernel::bitboard::Bitboard::sole", reason = "BARESLOT" },
+  { path = "vellum_kernel::bitboard::Bitboard::sum", reason = "BARESLOT" },
+  { path = "vellum_kernel::bitboard::Bitboard::fold", reason = "BARESLOT" },
+  { path = "vellum_kernel::bitboard::Bitboard::sorted", reason = "BARESLOT" },
 ]
