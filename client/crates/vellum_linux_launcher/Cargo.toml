@@ -9,6 +9,13 @@ publish = false
 [lints]
 workspace = true
 
+# The binary holds no test, so it is not also built and checked as a test or a bench.
+[[bin]]
+name = "vellum_linux_launcher"
+path = "src/main.rs"
+test = false
+bench = false
+
 [features]
 test-hooks = ["vellum_update/test-hooks"]
 
