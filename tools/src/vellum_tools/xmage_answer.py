@@ -539,7 +539,11 @@ def queue_answer(
     elif (card is not None and kind == "ChooseObject") and (
         taker := taking_card(exporter.cards, resolving)
     ):
-        take(exporter, who, taker, card)
+        # XMage's library look takes the hand cards as one target list, also for a
+        # triggered ability, which no cast or activation has announced.
+        looks = xmage_classes.uses(taker, "new LookLibraryAndPickControllerEffect(")
+        remaining = p.hand_picks_remaining if looks else None
+        take(exporter, who, taker, card, remaining)
     elif (
         kind == "ChooseObject"
         and card is not None

@@ -1472,9 +1472,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return true;
             }
             if (game.getTurnStepType() == null
-                    && (source instanceof OpeningHandAction || source instanceof DevourAbility)) {
+                    && (source instanceof OpeningHandAction || source instanceof DevourAbility
+                        || (message != null && message.endsWith(" becomes tapped)")))) {
                 // Opening hands and setup permanents already reflect pregame and entry choices.
-                // An XMage setup replacement must leave the first live choice in the queue.
+                // An XMage setup replacement must leave the first live choice in the queue, as
+                // Fortified Village's "reveal or enter tapped" does. `untapAtStart` puts the
+                // permanent where the scenario has it.
                 return false;
             }
             if (source != null && source.getModes().size() > 1

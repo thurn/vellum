@@ -333,6 +333,9 @@ def test_xmage_setup_and_game_end_preserve_scripted_actions(
             'addCard(Zone.BATTLEFIELD, playerA, "Icatian Store", 1, false);',
             'untapAtStart(playerA, playerA, PhaseStep.PRECOMBAT_MAIN, "Icatian Store");',
             'addCard(Zone.HAND, playerA, "Godless Shrine");',
+            # Its "reveal or enter tapped" question in setup takes no scripted answer.
+            'addCard(Zone.BATTLEFIELD, playerA, "Fortified Village", 1, false);',
+            'untapAtStart(playerA, playerA, PhaseStep.PRECOMBAT_MAIN, "Fortified Village");',
             "setStrictChooseMode(true);",
             'playLand(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Godless Shrine\\tHAND");',
             "setChoice(playerA, true);",
