@@ -142,10 +142,25 @@ def _forget_recordings() -> None:
     client_build.recordings_selection.cache_clear()
 
 
+def _record_through_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Send the recorder to the test's `subprocess.run` stand-in: `pack.record` starts it with
+    `Popen` to pass its stderr through, which that stand-in does not replace."""
+
+    def record(binary: Path, *selection: str) -> Path:
+        done = subprocess.run(
+            [str(binary), *selection], capture_output=True, text=True, check=False
+        )
+        done.check_returncode()
+        return Path(done.stdout.strip().splitlines()[-1])
+
+    monkeypatch.setattr(pack, "record", record)
+
+
 @pytest.fixture
 def recorder(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     """Start each command with an empty lookup cache and leave the real packs alone."""
     monkeypatch.setattr(cache_prune, "prune_hourly", lambda: None)
+    _record_through_run(monkeypatch)
     _forget_recordings()
     try:
         yield str(system.exe(autoplay.BINARY.parent / "record"))
@@ -217,6 +232,7 @@ def _completion_env(
     monkeypatch.setattr(cache_prune, "prune_hourly", lambda: None)
     monkeypatch.setattr(client_paths, "cache", lambda: cache_dir)
     monkeypatch.setattr(autoplay, "BINARY", binary)
+    _record_through_run(monkeypatch)
     _forget_recordings()
     return cache_dir, pack, binary, rec
 
