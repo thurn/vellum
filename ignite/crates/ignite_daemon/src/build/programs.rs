@@ -44,6 +44,7 @@ use ignite_os::Native;
 use ignite_os::clones::Clones as _;
 
 use super::Plan;
+use super::growth::FlightKey;
 
 /// The environment variable that lists the snapshots a check's command holds, separated as in
 /// `PATH`. The command runs `<snapshot>/<the program's path in the tree>`.
@@ -382,7 +383,7 @@ pub(super) struct TestProgram {
 }
 
 impl TestProgram {
-    pub(super) fn key(&self) -> super::growth::FlightKey {
+    pub(super) fn key(&self) -> FlightKey {
         (self.plan.request.clone(), self.plan.hash.clone())
     }
 }
@@ -491,7 +492,10 @@ impl super::BuildManager {
     ///
     /// A landing shares only into a landing tree. In a ticket's tree, a worker's tools may run
     /// the program Cargo left in the output directory, which sharing does not replace.
-    pub(super) fn shares_programs(&self, plan: &Plan) -> bool {
+    ///
+    /// `own` is the caller's flight for this build, which stands aside while it asks. Any other
+    /// flight of the same request may be writing the tree's programs, and refuses the copy.
+    pub(super) fn shares_programs(&self, plan: &Plan, own: Option<&FlightKey>) -> bool {
         if plan.product.program_scope != ProgramScope::Machine
             || plan.measurement.is_some()
             || !match crate::steps::class() {
@@ -516,7 +520,7 @@ impl super::BuildManager {
         };
         if let Some((product, hash)) = &plan.program_source
             && self
-                .share_from(plan, &plan.path, product, hash)
+                .share_from(plan, &plan.path, product, hash, own)
                 .unwrap_or(false)
         {
             return true;
@@ -525,7 +529,7 @@ impl super::BuildManager {
             self.trees.path(tree).is_some_and(|path| {
                 path != plan.path
                     && self
-                        .share_from(plan, &path, &request.product, &plan.hash)
+                        .share_from(plan, &path, &request.product, &plan.hash, own)
                         .unwrap_or(false)
             })
         })
@@ -537,6 +541,7 @@ impl super::BuildManager {
         donor: &Path,
         product: &str,
         hash: &InputHash,
+        own: Option<&FlightKey>,
     ) -> io::Result<bool> {
         let programs = directory(donor).join(product);
         // Most trees have no snapshot at these inputs, and no lock is taken for them.
@@ -565,7 +570,8 @@ impl super::BuildManager {
         if state.held.get(request) == Some(&plan.hash) {
             return Ok(true);
         }
-        if state.flights.keys().any(|(other, _)| other == request) {
+        let mut flights = state.flights.keys();
+        if flights.any(|key| key.0 == *request && Some(key) != own) {
             return Ok(false);
         }
         // Both snapshots are immutable. Hard links keep this operation short while the build

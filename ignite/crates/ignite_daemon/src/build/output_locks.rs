@@ -523,15 +523,25 @@ impl BuildManager {
         Err(self.stopped_waiting(plan, Some("published products")))
     }
 
+    /// Whether another tree has the programs of `plan`, which this tree then takes.
+    fn made_in_another_tree(&self, plan: &Plan, guard: &FlightGuard<'_>) -> bool {
+        let held = lock(&self.state).held_elsewhere(plan);
+        held && self.shares_programs(plan, Some(&guard.key()))
+    }
+
     /// Whether a build that went first while the flight of `guard` stood aside made the product
     /// of `plan`. `Self::build` asks the same after it waits for another build's outputs, but a
     /// build that has a flight of its own is past that. It used to take the outputs, a build
     /// slot, disk space and cores for a command that had nothing left to compile. The tree is
     /// read only after another build has succeeded there.
+    ///
+    /// Another tree may also have built the same programs meanwhile. This build used to look for
+    /// them only before it queued, and then compiled the same inputs a second time.
     pub(super) fn made_while_aside(&self, plan: &Plan, guard: &FlightGuard<'_>) -> bool {
-        guard.flight.take_passed()
-            && plan.measurement.is_none()
-            && (self.is_current(plan) || self.covered_by_other_product(plan))
+        let passed = guard.flight.take_passed();
+        plan.measurement.is_none()
+            && (passed && (self.is_current(plan) || self.covered_by_other_product(plan))
+                || self.made_in_another_tree(plan, guard))
     }
 }
 
