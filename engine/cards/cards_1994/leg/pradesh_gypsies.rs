@@ -4,6 +4,7 @@
 //!
 //! {1}{G}, {T}: Target creature gets -2/-0 until end of turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
