@@ -101,11 +101,17 @@ def request(
     output: float = 0.0,
     context: int = 0,
     prefix: int = 0,
+    read: int = 0,
+    read_dollars: float = 0.0,
+    new: int = 0,
 ) -> None:
+    """A request whose context was read from the cache up to `read` tokens and written to
+    it beyond them, for `dollars` in all."""
     db.execute(
         "INSERT INTO requests (host, provider, transcript, message, time, dollars, "
-        "output_dollars, context_tokens, prefix_tokens, bead) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "output_dollars, context_tokens, prefix_tokens, bead, cache_read_tokens, "
+        "cache_read_dollars, cache_write_tokens, cache_write_dollars, new_tokens) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             HOST,
             PROVIDER,
@@ -117,6 +123,11 @@ def request(
             context,
             prefix,
             bead_id,
+            read,
+            read_dollars,
+            context - read,
+            dollars - output - read_dollars,
+            new,
         ),
     )
 
@@ -191,13 +202,14 @@ def test_fixed_prefix_is_measured_against_the_role_s_10th_percentile(
     db: sqlite3.Connection,
 ) -> None:
     bead(db, "by-a", "role:executor")
-    # Each request's input-side dollars are 0.8 over 4,000 tokens of context.
-    request(db, "t1", "m1", at(10, 10), 1.0, "by-a", 0.2, 4000, 1000)
-    request(db, "t2", "m2", at(10, 11), 1.0, "by-a", 0.2, 4000, 2000)
-    # The 10th percentile of prefixes 1,000 and 2,000 is 1,100. t2's prefix costs
-    # 0.8 * 2000 / 4000 = 0.40, and at 1,100 tokens 0.40 * 1100 / 2000 = 0.22. t1's
-    # prefix is below the reference and saves nothing.
-    assert measured(db, "fixed-prefix") == pytest.approx(0.40 - 0.22)
+    # Each request reads 3,000 tokens for 0.2 and writes 1,000 for 0.6.
+    request(db, "t1", "m1", at(10, 10), 1.0, "by-a", 0.2, 4000, 1000, 3000, 0.2)
+    request(db, "t2", "m2", at(10, 11), 1.0, "by-a", 0.2, 4000, 2000, 3000, 0.2)
+    # The 10th percentile of prefixes 1,000 and 2,000 is 1,100. t2's prefix is all read
+    # from the cache, so it costs 0.2 * 2000 / 3000, and at 1,100 tokens 1100 / 2000 of
+    # that. t1's prefix is below the reference and saves nothing.
+    spent = 0.2 * 2000 / 3000
+    assert measured(db, "fixed-prefix") == pytest.approx(spent * (1 - 1100 / 2000))
 
 
 def test_one_prefix_per_role_saves_nothing(db: sqlite3.Connection) -> None:
@@ -222,23 +234,46 @@ def test_small_logs_are_not_carried_logs(db: sqlite3.Connection) -> None:
     assert "carried-logs" not in run(db)
 
 
+def test_carried_logs_include_the_write_of_each_result(db: sqlite3.Connection) -> None:
+    bead(db, "by-a")
+    call(db, "t1", "c1", at(10, 10), at(10, 11), "rust tests", "by-a", 8000, 0.8)
+    # The first request after the result writes 10,000 new tokens for 1.0 and reads the
+    # rest, so the result's 8,000 cost 0.8 to write.
+    request(
+        db,
+        "t1",
+        "m1",
+        at(10, 12),
+        1.1,
+        "by-a",
+        0.0,
+        40_000,
+        20_000,
+        30_000,
+        0.1,
+        10_000,
+    )
+    assert measured(db, "carried-logs") == pytest.approx(1.6 - 1.6 * 2000 / 8000)
+
+
 def reads(db: sqlite3.Connection, count: int) -> None:
     """`count` requests whose only tool call reads, then one that runs tests."""
     bead(db, "by-a")
     for n in range(count):
         moment = at(10, 10, n)
-        request(db, "t1", f"m{n}", moment, 0.1 * (n + 1), "by-a")
+        cached = 0.01 * (n + 1)
+        request(db, "t1", f"m{n}", moment, 0.1 * (n + 1), "by-a", read_dollars=cached)
         call(db, "t1", f"c{n}", moment, moment, "read and search", "by-a")
     moment = at(10, 10, count)
     request(db, "t1", "last", moment, 1.0, "by-a")
     call(db, "t1", "tests", moment, moment, "rust tests", "by-a")
 
 
-def test_a_run_of_three_reads_costs_all_but_its_last_request(
+def test_a_run_of_three_reads_saves_the_cache_reads_of_all_but_its_first(
     db: sqlite3.Connection,
 ) -> None:
     reads(db, 3)
-    assert measured(db, "small-reads") == pytest.approx(0.1 + 0.2 + 0.3 - 0.3)
+    assert measured(db, "small-reads") == pytest.approx(0.02 + 0.03)
 
 
 def test_two_reads_are_not_a_run(db: sqlite3.Connection) -> None:

@@ -13,6 +13,11 @@ costs to carry (docs/efficiency-dashboard.md, "Token accounting").
   request, in proportion to their results' bytes, else to "user". Carried content is divided
   among everything added since the last compaction (by tool kind, "user", "compaction" and
   the model's own output) in proportion to how much each added.
+- Price of each part: the cache holds the start of the context, so cache-read tokens fill
+  the fixed prefix first, then the carried content, then the new content. Cache-write and
+  uncached input tokens fill what is left, in the same order, and a part that gets both has
+  them in the request's proportion. A part's dollars are its tokens of each class times
+  that class's price, with the 5-minute and 1-hour writes spread evenly over the writes.
 - Carrying cost: a tool call's added tokens times the cache-read price of every later request
   in its transcript up to the next compaction.
 
@@ -29,6 +34,7 @@ import hashlib
 import json
 import sqlite3
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,7 +46,7 @@ WAIT_KINDS: frozenset[str] = frozenset({"orchestration wait", "slow CI wait"})
 COMPACTION = 0.5
 # Raised whenever a change to this file changes stored figures, so that the next ingest
 # accounts every transcript again, as it does when the price table changes.
-VERSION = 2
+VERSION = 3
 MILLION = 1_000_000.0
 
 
@@ -176,6 +182,29 @@ def class_dollars(price: Price | None, r: Request) -> dict[str, float] | None:
     }
 
 
+def part_dollars(
+    parts: Sequence[float],
+    read_tokens: float,
+    read_dollars: float,
+    other_tokens: float,
+    other_dollars: float,
+) -> list[float]:
+    """The input-side dollars of each part of one request's context, given in the order
+    the parts lie in it. The cache-read tokens fill the first parts; the "other" tokens,
+    which are the cache writes and the uncached input together, fill the rest. So a part
+    that gets some of the rest has writes and uncached input in the request's proportion.
+    """
+    read_rate = read_dollars / read_tokens if read_tokens else 0.0
+    other_rate = other_dollars / other_tokens if other_tokens else 0.0
+    unfilled = float(read_tokens)
+    found: list[float] = []
+    for size in parts:
+        read = min(float(size), unfilled)
+        unfilled -= read
+        found.append(read * read_rate + (size - read) * other_rate)
+    return found
+
+
 def requests_of(db: sqlite3.Connection, key: tuple[str, str, str]) -> list[Request]:
     found: list[Request] = []
     for r in db.execute(
@@ -287,17 +316,24 @@ def account_transcript(
             for name, value in found.items():
                 tokens = getattr(r, name)
                 add(totals, "class", name, tokens, value)
-            input_side = dollars - found["output"]
-            per_token = input_side / r.context if r.context else 0.0
-            add(totals, "source", "fixed prefix", fixed, fixed * per_token)
+            prefix_cost, carried_cost, new_cost = part_dollars(
+                (fixed, carried, new),
+                r.cache_read,
+                found["cache_read"],
+                r.input + r.cache_write,
+                found["input"] + found["cache_write"],
+            )
+            add(totals, "source", "fixed prefix", fixed, prefix_cost)
             for name, tokens in sources.items():
-                add(totals, "source", f"new: {name}", tokens, tokens * per_token)
+                cost = new_cost * tokens / new if new else 0.0
+                add(totals, "source", f"new: {name}", tokens, cost)
             held: float = sum(pool.values())
             for name, tokens in pool.items() if held and carried else []:
                 share = float(carried) * tokens / held
-                add(totals, "source", f"carried: {name}", share, share * per_token)
+                cost = carried_cost * share / carried
+                add(totals, "source", f"carried: {name}", share, cost)
             if carried and not held:
-                add(totals, "source", "carried: unknown", carried, carried * per_token)
+                add(totals, "source", "carried: unknown", carried, carried_cost)
             add(totals, "source", "output", r.output, found["output"])
             waits = [kind_of.get(c) in WAIT_KINDS for c in r.calls]
             purpose = "wake-up" if waits and all(waits) else "working"
