@@ -36,5 +36,28 @@ pub static CARD: CardDef = Printed::AngusMackenzie
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const ANGUS: &str = Card::AngusMackenzie;
+    const KNIGHT: &str = Card::WhiteKnight;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("It can't be activated in either combat damage step")
+                .interaction(&[Card::WhiteKnight])
+                .battlefield(
+                    P0,
+                    &[ANGUS, KNIGHT, Card::Forest, Card::Plains, Card::Island],
+                )
+                .actions(&[
+                    ME.passes(),
+                    ME.passes(),
+                    ME.attacks_with(KNIGHT),
+                    ME.done_attacking(),
+                    advance_to(1, TurnStep::DeclareBlockers),
+                    ME.can_activate(ANGUS, true),
+                    advance_to(1, TurnStep::FirstStrikeDamage),
+                    ME.can_activate(ANGUS, false),
+                    advance_to(1, TurnStep::CombatDamage),
+                    ME.can_activate(ANGUS, false),
+                ]),
+        ];
 }

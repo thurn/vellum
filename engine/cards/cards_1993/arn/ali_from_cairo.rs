@@ -16,5 +16,33 @@ pub static CARD: CardDef = Printed::AliFromCairo
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const ALI: &str = Card::AliFromCairo;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Lethal damage to you and to it at once still leaves you at 1 life")
+                .interaction(&[Card::Earthquake])
+                .life(P0, 3)
+                .battlefield(
+                    P0,
+                    &[
+                        ALI,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::Earthquake])
+                .actions(&[
+                    ME.casts(Card::Earthquake),
+                    ME.x(5),
+                    Resolve,
+                    ME.life(1),
+                    THEM.life(15),
+                    ME.has(Zone::Graveyard, ALI, 1),
+                ]),
+        ];
 }
