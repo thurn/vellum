@@ -263,10 +263,10 @@ impl CommandRoom {
                 (needed, peer)
             };
             let free = free.unwrap_or_default();
-            if free < START_BYTES {
-                if self.reclaim_idle(&trees, tree, &path, family, required_outputs, free) > free {
-                    continue;
-                }
+            if free < START_BYTES
+                && self.reclaim_idle(&trees, tree, &path, family, required_outputs, free) > free
+            {
+                continue;
             }
             let blocker = if let Some(peer) = peer.as_ref().filter(|_| free >= START_BYTES) {
                 // A compiling check holds the tree against incremental cleanup. Recheck
