@@ -171,6 +171,13 @@ impl Amount {
             | Amount::CreatureTypesOf(objects)
             | Amount::GenericInCost(objects)
             | Amount::TypeWordCount(objects) => objects.needs_a_resolution(),
+            Amount::NameStickers { on, metric } => match on {
+                Some(objects) => {
+                    objects.needs_a_resolution()
+                        || matches!(metric, crate::NameMetric::BeginsChosen)
+                }
+                None => true,
+            },
         }
     }
 }

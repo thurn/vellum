@@ -292,6 +292,24 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Has the name sticker `id` on the object in `slot` go after the first `after` words of its name
+    /// (see CR 123.6b), as that object's controller chooses while it is placed. The layer results
+    /// are stale from here.
+    pub fn set_sticker_position(&mut self, slot: L::Slot, id: StickerId, after: u16) {
+        for e in self.effects.entries.as_mut_slice() {
+            if is_on(e, slot)
+                && let Payload::Sticker {
+                    id: other,
+                    after: position,
+                } = &mut e.payload
+                && *other == id
+            {
+                *position = after;
+            }
+        }
+        self.flags.derived_dirty = true;
+    }
+
     fn set_sticker_timestamp(&mut self, slot: L::Slot, id: StickerId, timestamp: u16) {
         for e in self.effects.entries.as_mut_slice() {
             if is_on(e, slot)

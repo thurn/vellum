@@ -1140,6 +1140,14 @@
         "value": 12,
         "note": "Between one catalog entry and the next: `.stage-entries ul`'s row `gap`."
       },
+      "LETTER_PITCH": {
+        "value": 60,
+        "note": "The width of a one-letter button that a finger can press, with the gap after it: as many letters go in a row as fit."
+      },
+      "NAME_ENTRY_WIDTH": {
+        "value": 350,
+        "note": "The most width of a button with a whole card name, which is longer than what other buttons say."
+      },
       "LOG_RADIUS": {
         "value": 10,
         "note": "The game log's corners: `.game-log-list`'s `border-radius`."

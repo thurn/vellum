@@ -190,6 +190,16 @@ impl Purpose {
         })
     }
 
+    /// The letter that option `place` of [`Purpose::ChooseLetter`] offers, counted from 0 for A.
+    ///
+    /// # Panics
+    ///
+    /// From 26.
+    pub fn letter(place: u8) -> &'static str {
+        let place = usize::from(place);
+        &"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[place..=place]
+    }
+
     /// The options of [`Purpose::SearchZone`].
     pub const SEARCH_LIBRARY: u8 = 0;
     pub const SEARCH_GRAVEYARD: u8 = 1;

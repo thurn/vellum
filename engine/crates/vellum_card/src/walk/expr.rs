@@ -413,6 +413,11 @@ impl Amount {
             | Amount::GenericInCost(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _) => objects.walk(visit),
+            Amount::NameStickers { on, .. } => {
+                if let Some(objects) = on {
+                    objects.walk(visit);
+                }
+            }
         }
     }
 }

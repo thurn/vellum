@@ -660,6 +660,18 @@ impl Scope<'_> {
             Amount::TotalToxic(objects @ Objects::Those) if matches!(self.those, Those::Chosen) => {
                 both(self.kept(objects), self.objects(objects))
             }
+            Amount::NameStickers { on: None, .. } if self.nothing_ran => {
+                Err(Malformed::UncountedThatMany)
+            }
+            Amount::NameStickers { on: None, .. } => Ok(()),
+            // The stickers on a source that has left are on another object (see CR 123.5).
+            Amount::NameStickers {
+                on: Some(objects @ (Objects::This | Objects::Target(_))),
+                ..
+            } => self.objects(objects),
+            Amount::NameStickers { .. } => Err(Malformed::NotYet(
+                "Amount::NameStickers of anything but this object, a target and a placement",
+            )),
             Amount::TypeWordCount(_) => Err(Malformed::NotYet(
                 "Amount::TypeWordCount of anything but a target and Objects::This",
             )),

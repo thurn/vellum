@@ -163,6 +163,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "choose-keyword",
         "vote",
         "choose-number",
+        "choose-letter",
         "read-ahead",
         "pay-up-to",
         "sector",
@@ -173,7 +174,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     ):
         # Forge asks learn's one card, whether to forage, which token to create or card to
         # copy, an entering permanent's anchor word, form or starting chapter, the door to
-        # unlock or lock, which instruction to follow, which counter or keyword to grant,
+        # unlock or lock, which instruction to follow, a letter, which counter or keyword to grant,
         # the sector an ability acts on, which roll to ignore, change or
         # make again, the life to pay, or each player's bid or vote while the
         # spell or ability resolves.

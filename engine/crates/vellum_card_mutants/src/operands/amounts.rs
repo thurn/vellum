@@ -359,6 +359,22 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             ),
             ("X alone".to_owned(), Amount::TriggeringX),
         ],
+        // Another count of the same stickers.
+        Amount::NameStickers { on, metric } => {
+            use vellum_card::NameMetric;
+            let others: &[NameMetric] = match metric {
+                NameMetric::UniqueVowels => &[NameMetric::Letter(b'A'), NameMetric::Count],
+                NameMetric::Letter(b'E') => &[NameMetric::Letter(b'A')],
+                NameMetric::Letter(_) => &[NameMetric::Letter(b'E'), NameMetric::UniqueVowels],
+                NameMetric::BeginsChosen | NameMetric::AtLeast(_) | NameMetric::AtMost(_) => {
+                    &[NameMetric::Count]
+                }
+                NameMetric::Count => &[NameMetric::UniqueVowels],
+            };
+            (others.iter())
+                .map(|&metric| (format!("{metric:?}"), Amount::NameStickers { on, metric }))
+                .collect()
+        }
         Amount::Devoured(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::Devoured(which)))

@@ -100,8 +100,9 @@ fn token_name(subtypes: &[Subtype]) -> String {
 }
 
 /// `name` for as long as the process runs. Every name in the engine is a static string, and there
-/// are only as many of these as combinations of subtypes that text changes give tokens.
-fn kept(name: String) -> &'static str {
+/// are only as many of these as combinations of subtypes that text changes give tokens, and as
+/// names that a game's few name stickers make.
+pub(crate) fn kept(name: String) -> &'static str {
     static NAMES: Mutex<BTreeMap<String, &'static str>> = Mutex::new(BTreeMap::new());
     let mut names = NAMES.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(&kept) = names.get(&name) {

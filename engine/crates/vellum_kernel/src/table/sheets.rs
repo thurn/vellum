@@ -4,7 +4,7 @@
 
 use vellum_card::SheetId;
 
-use super::GameTable;
+use super::{Capability, GameTable};
 use crate::ids::Seat;
 
 impl GameTable {
@@ -13,6 +13,10 @@ impl GameTable {
     /// CR 123.2a and see CR 123.2b). A sheet listed twice is two sheets.
     pub fn register_sheets(&mut self, player: Seat, sheets: &[SheetId]) {
         self.sheets[player.index()] = sheets.to_vec();
+        // Every sheet has name stickers, whose words the queries of names must read.
+        if !sheets.is_empty() {
+            self.capabilities |= Capability::SetsNames.bit();
+        }
     }
 
     /// The sheets `player` brought, of which the rules choose three as the game begins if there are

@@ -164,6 +164,10 @@ impl Amount {
             | Amount::CreatureTypesOf(objects)
             | Amount::GenericInCost(objects)
             | Amount::TypeWordCount(objects) => objects.names_paid(),
+            Amount::NameStickers { on, .. } => match on {
+                Some(objects) => objects.names_paid(),
+                None => false,
+            },
         }
     }
 }

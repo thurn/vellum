@@ -348,6 +348,17 @@ impl Player {
         self.answers(DecisionKind::Mode, Pick::Number { n })
     }
 
+    /// Puts a name sticker's words after the first `words` words of the object's name.
+    pub const fn puts_words_after(self, words: u8) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Number { n: words as u64 })
+    }
+
+    /// Chooses a letter, as `b'A'`.
+    pub const fn chooses_letter(self, letter: u8) -> Action {
+        let n = (letter - b'A') as u64;
+        self.answers(DecisionKind::Mode, Pick::Number { n })
+    }
+
     /// Chooses the value of X.
     pub const fn x(self, n: u8) -> Action {
         self.answers(DecisionKind::X, Pick::Number { n: n as u64 })

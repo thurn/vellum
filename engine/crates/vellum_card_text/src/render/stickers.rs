@@ -4,7 +4,9 @@
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::{number, with_article};
-use vellum_card::{Effect, Filter, Objects, StickerKind, StickerSpec, Subject, Trigger};
+use vellum_card::{
+    Effect, Filter, NameMetric, Objects, StickerKind, StickerSpec, Subject, Trigger,
+};
 
 /// "Name sticker", "art sticker", or "sticker" for one of any kind.
 pub(super) fn sticker(kind: Option<StickerKind>) -> &'static str {
@@ -40,6 +42,11 @@ impl Ctx {
         let object = if let Objects::All { zone, filter } = on {
             let kind = Kind::of_zone(zone);
             self.noun(filter, kind).indefinite(kind)
+        } else if on == Objects::This
+            && (self.trigger).is_some_and(|trigger| matches!(trigger.subject, Subject::This))
+        {
+            // "When this creature enters, you may put a name sticker on it."
+            "it".to_owned()
         } else {
             self.objects(on)
         };
@@ -53,6 +60,75 @@ impl Ctx {
         let mut said = vec![format!("you may put {what}{cap} on {object}{free}")];
         said.extend(then.iter().flat_map(|effect| self.effect(effect)));
         said.join(". ")
+    }
+
+    /// "Choose a letter. This creature gets +1/+1 until end of turn for each ...": what follows says
+    /// the duration before what it counts.
+    pub(super) fn choose_letter(&mut self, then: &'static [Effect]) -> String {
+        const DURATION: &str = " until end of turn";
+        let mut said = vec!["choose a letter".to_owned()];
+        for clause in then.iter().flat_map(|effect| self.effect(effect)) {
+            let split = (clause.strip_suffix(DURATION)).and_then(|c| c.split_once(" for each "));
+            said.push(match split {
+                Some((change, each)) => format!("{change}{DURATION} for each {each}"),
+                None => clause,
+            });
+        }
+        said.join(". ")
+    }
+
+    /// One of what `metric` counts: "unique vowel on that sticker", "name sticker on it that begins
+    /// with the chosen letter". With `named`, the sentence has named this object just before.
+    pub(super) fn each_on_stickers(
+        &mut self,
+        on: Option<&'static Objects>,
+        metric: NameMetric,
+        named: bool,
+    ) -> String {
+        let place = on.map(|on| match on {
+            Objects::This if named => "it".to_owned(),
+            on => self.objects(*on),
+        });
+        let on = |what: &str| match &place {
+            Some(object) => format!("{what} on {object}"),
+            None => format!("{what} placed this way"),
+        };
+        let read = match &place {
+            Some(object) => format!("name stickers on {object}"),
+            None => "that sticker".to_owned(),
+        };
+        match metric {
+            NameMetric::UniqueVowels => format!("unique vowel on {read}"),
+            NameMetric::Letter(letter) => {
+                format!("{} on {read}", char::from(letter.to_ascii_lowercase()))
+            }
+            NameMetric::BeginsChosen => {
+                format!("{} that begins with the chosen letter", on("name sticker"))
+            }
+            NameMetric::AtLeast(n) => format!("{} with {n} or more letters", on("name sticker")),
+            NameMetric::AtMost(n) => format!("{} with {n} or fewer letters", on("name sticker")),
+            NameMetric::Count => on("name sticker"),
+        }
+    }
+
+    /// "The number of u's in name stickers on this enchantment".
+    pub(super) fn number_on_stickers(
+        &mut self,
+        on: Option<&'static Objects>,
+        metric: NameMetric,
+    ) -> String {
+        let one = self.each_on_stickers(on, metric, false);
+        let many = match metric {
+            NameMetric::UniqueVowels => one.replacen("vowel", "vowels", 1),
+            NameMetric::Letter(_) => one.replacen(" on ", "'s in ", 1),
+            NameMetric::BeginsChosen => one
+                .replacen("name sticker", "name stickers", 1)
+                .replacen("begins", "begin", 1),
+            NameMetric::AtLeast(_) | NameMetric::AtMost(_) | NameMetric::Count => {
+                one.replacen("name sticker", "name stickers", 1)
+            }
+        };
+        format!("the number of {many}")
     }
 
     /// "Whenever you put an art sticker on a creature", or "whenever you place a sticker" for one on

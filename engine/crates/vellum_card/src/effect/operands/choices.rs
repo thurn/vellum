@@ -251,6 +251,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         },
         ChoiceEffect::TemptWithTokens { count, .. }
         | ChoiceEffect::OfferTokensTogether { count, .. } => Operands::NONE.amount(count),
+        ChoiceEffect::ChooseLetter(_) => Operands::NONE,
         ChoiceEffect::WithOpponent { eligible, .. } => Operands::of_players(eligible),
         ChoiceEffect::Joint(joint) => joint_held(joint),
         ChoiceEffect::Counters(CounterChoice::PutUpTo { objects, most, .. }) => {

@@ -384,6 +384,11 @@ impl Ctx {
             let whose = self.objects_possessive(objects);
             return format!("+1/+1 for each of {whose} creature types");
         }
+        if let Amount::NameStickers { on, metric } = power
+            && power == toughness
+        {
+            return format!("+1/+1 for each {}", self.each_on_stickers(on, metric, true));
+        }
         if let Amount::TypeWordCount(_) = power
             && power == toughness
         {

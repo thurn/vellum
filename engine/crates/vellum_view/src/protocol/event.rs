@@ -552,6 +552,10 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player: side(player),
             value: super::build::chosen_name(t, obs, value),
         },
+        Event::WordsChosen { player, words } => GameEvent::ValueChosen {
+            player: side(player),
+            value: words.to_owned(),
+        },
         Event::PileChosen { player, first } => GameEvent::ValueChosen {
             player: side(player),
             value: crate::english().format(&crate::prompt::wording::pile_option(u8::from(!first))),

@@ -51,6 +51,7 @@ impl Ctx {
                 | CounterChoice::SubstituteEachKind { .. },
             )) => self.later_choice(c),
             ChoiceEffect::Joint(joint) => self.joint(joint),
+            ChoiceEffect::ChooseLetter(then) => self.choose_letter(then),
             ChoiceEffect::PlaceSticker { on, spec, then, .. } => {
                 self.place_sticker(*on, spec, then)
             }

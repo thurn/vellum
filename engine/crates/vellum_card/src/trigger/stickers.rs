@@ -22,4 +22,7 @@ impl Trigger {
         };
         Trigger::of(TriggerEvent::Acts(acts), subject).whose(whose)
     }
+
+    /// "Whenever you put a sticker on this": [`Trigger::puts_sticker`] of any kind.
+    pub const STICKERED: Trigger = Trigger::puts_sticker(Players::You, None, Subject::This);
 }

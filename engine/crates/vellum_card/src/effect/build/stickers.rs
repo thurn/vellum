@@ -41,6 +41,11 @@ pub const fn may_put_stickers(
     })
 }
 
+/// [`ChoiceEffect::ChooseLetter`]: "choose a letter. [effects]".
+pub const fn choose_letter(then: &'static [Effect]) -> Effect {
+    Effect::Choice(ChoiceEffect::ChooseLetter(then))
+}
+
 /// "A nonland permanent you own", whoever controls it, for an instruction to put a sticker on one.
 pub const fn nonland_permanent_you_own() -> Objects {
     const NONLAND: Filter = Filter::All(&[

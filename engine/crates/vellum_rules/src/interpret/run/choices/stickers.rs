@@ -1,6 +1,9 @@
 //! "You may put a sticker on a nonland permanent you own"
 //! ([`vellum_card::ChoiceEffect::PlaceSticker`], see [CR 123.3]).
 //!
+//! A name sticker's place in the name is another question, for the controller of the object (see
+//! CR 123.6b).
+//!
 //! Implements: CR 123.3, CR 107.17a
 //!
 //! [CR 123.3]: https://yawgatog.com/resources/magic-rules/#R1233
@@ -13,12 +16,16 @@ use vellum_card::{
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::casting::parts::pay_player_counter_count;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
+use crate::resolution::Resolution;
 use crate::stack::trigger;
+use crate::state::ObjectRef;
 use crate::zones::tokens::stack::split_one;
+use vellum_kernel::event::Event;
 
 /// The player may choose an object among `on` that they own, then a sticker for it, as many times
 /// as `spec` allows. Then `then` runs, with the objects stickered and their number. The game asks
@@ -133,9 +140,68 @@ fn place_one<L: Layout>(
     let source = resolution.entry.card();
     game.state.put_sticker(source, object, id, 0)?;
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    if matches!(sticker.face, StickerFace::Name(_)) {
+        choose_position(game, resolution, object, id)?;
+    }
     if game.table.listens_anywhere().hears(EventKind::Acted) {
         let kind = sticker.face.kind();
         trigger::sticker_placed(game.state, game.table, player, object, kind)?;
     }
     Ok(Some(slot))
+}
+
+/// Has the controller of `object`, who may be another player than the one who places the name sticker
+/// `id` on it, choose where its words go, then tells its new name (see [CR 123.6b]): "that object’s
+/// controller chooses a position in that object’s name for the word in the name sticker to be
+/// added, then announces that object’s new name."
+///
+/// The sticker is on the object already, before every word, so that the options are read from it.
+///
+/// [CR 123.6b]: https://yawgatog.com/resources/magic-rules/#R1236b
+fn choose_position<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    object: ObjectRef<L>,
+    id: StickerId,
+) -> Result<(), Stop> {
+    let controller = game.state.controller(object.slot);
+    let names = game.state.names_with_new_sticker(game.table, object).len();
+    let positions = 0..u8::try_from(names).unwrap_or(u8::MAX);
+    let after = choices::mode_about(
+        game,
+        resolution,
+        controller,
+        positions,
+        Prompt::new(Purpose::NamePosition),
+        Bitboard::single(object.slot),
+    )?;
+    if after > 0 {
+        (game.state).set_sticker_position(object.slot, id, u16::from(after));
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    }
+    if let Some(words) = game.state.stickered_name(game.table, object.slot) {
+        game.sink.note(Event::WordsChosen {
+            player: controller,
+            words,
+        });
+    }
+    Ok(())
+}
+
+/// The controller chooses a letter, then `then` runs with it ([`vellum_card::NameMetric::BeginsChosen`]).
+pub(super) fn choose_letter<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    then: &'static [Effect],
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.chooser(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::ChooseLetter);
+    let place = choices::mode_about(game, resolution, player, 0..26, prompt, Bitboard::EMPTY)?;
+    let words = Purpose::letter(place);
+    game.sink.note(Event::WordsChosen { player, words });
+    run.registers.letter = Some(words.as_bytes()[0]);
+    let before = run.registers.outcome;
+    run.carry_out_sequence_after(before, then)
 }

@@ -531,6 +531,14 @@ pub enum Amount {
     ///
     /// [CR 107.4b]: https://yawgatog.com/resources/magic-rules/#R1074b
     GenericInCost(Objects),
+    /// What `metric` counts on the name stickers on the objects `on` names, or with `None`, on
+    /// those that the instruction just before placed
+    /// ([`crate::ChoiceEffect::PlaceSticker`]): zero for a placement that was declined. It reads
+    /// what is printed on each sticker, never the object's whole name.
+    NameStickers {
+        on: Option<&'static Objects>,
+        metric: crate::NameMetric,
+    },
     /// "[amount], to a maximum of [n]": the amount, or `n` when the amount is larger. Diligent
     /// Zookeeper's "for each of its creature types, to a maximum of 10" reads it.
     AtMost(u8, &'static Amount),

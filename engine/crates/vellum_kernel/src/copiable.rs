@@ -18,7 +18,7 @@ mod loyalty;
 mod mana_cost;
 mod meld;
 mod name;
-mod reading;
+pub(crate) mod reading;
 mod rules_text;
 mod split;
 mod subtypes;

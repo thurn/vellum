@@ -564,6 +564,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::NotedTypes(_)
+        | Amount::NameStickers { .. }
         | Amount::TypeWordCount(_)
         | Amount::GenericInCost(_)
         | Amount::Counters(..)

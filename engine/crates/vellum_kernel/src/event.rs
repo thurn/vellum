@@ -116,6 +116,12 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         value: ChosenValue<L>,
     },
+    /// A player chose words while applying an effect: a letter, or an object's new name, which they
+    /// announce (see CR 123.6b).
+    WordsChosen {
+        player: Seat,
+        words: &'static str,
+    },
     /// A resolving effect chose this permanent or changed its stats, or a cost beheld it. The
     /// event tag names the cause.
     PermanentAffected {

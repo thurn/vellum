@@ -27,7 +27,8 @@ impl Effect {
             ) => Branches::Sequence(effects),
             Effect::Choice(
                 super::ChoiceEffect::RollGroup(super::GroupRoll { then, .. })
-                | super::ChoiceEffect::PlaceSticker { then, .. },
+                | super::ChoiceEffect::PlaceSticker { then, .. }
+                | super::ChoiceEffect::ChooseLetter(then),
             ) => Branches::Sequence(then),
             Effect::Choice(super::ChoiceEffect::ResultTable(results)) => {
                 Branches::Table(&[], results)

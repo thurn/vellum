@@ -535,6 +535,7 @@ pub(super) fn instruction<L: Layout>(
             multi_player::tempt_with_tokens(run, token, count)
         }
         ChoiceEffect::Joint(choice) => joint::instruction(run, choice),
+        ChoiceEffect::ChooseLetter(then) => stickers::choose_letter(run, then),
         ChoiceEffect::PlaceSticker {
             player,
             on,
