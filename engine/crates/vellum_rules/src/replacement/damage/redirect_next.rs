@@ -55,8 +55,8 @@ pub(super) fn instruction<L: Layout>(
         one @ (Objects::This | Objects::Target(_) | Objects::AttachedTo),
     )) = matching.to
     {
-        let one = run.permanents(one).slots();
-        let one = run.state().each_token(one).sole();
+        // "This" may still name a stack here, and the effect then keeps the whole slot.
+        let one = run.permanents(one).slots().one_per_stack().sole();
         let Some(this) = one else {
             return Ok(Outcome::NOTHING);
         };
@@ -107,10 +107,8 @@ fn has_left<L: Layout>(run: &Run<'_, '_, L>, named: Subject<L>) -> bool {
 /// The one permanent or player that `to` names now, if there is one.
 pub(super) fn named<L: Layout>(run: &mut Run<'_, '_, L>, to: Recipients) -> Option<Subject<L>> {
     let operands = to.operands();
-    let object = (operands.objects).and_then(|&objects| {
-        let named = run.scene().objects(objects);
-        run.state().each_token(named).sole()
-    });
+    let object =
+        (operands.objects).and_then(|&objects| run.scene().objects(objects).one_per_stack().sole());
     let player =
         (operands.players).and_then(|&players| run.scene().players(players).in_seat_order().next());
     match (object, player) {
