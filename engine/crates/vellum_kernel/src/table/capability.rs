@@ -520,7 +520,7 @@ with_first_capabilities! {
     /// A card asks which permanents were tapped this turn to pay for its source's abilities
     /// ([`vellum_card::Filter::TappedToPayForThis`]), so each permanent tapped for the cost of an
     /// activated ability remembers that ability's source ([`crate::Memo::TappedToPayFor`]).
-    ReadsTappedToPay = 438,
+    ReadsTappedToPay = 429,
     /// A card asks whether a permanent attacked during a player's last turn
     /// ([`vellum_card::Filter::AttackedDuringYourLastTurn`]), so each attacker remembers the turn
     /// ([`crate::Memo::TurnsAttacked`]).
