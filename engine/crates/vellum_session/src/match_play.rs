@@ -1,5 +1,8 @@
 //! State kept across game sessions of a two-seat match.
 
+mod ownership;
+pub use ownership::{OwnershipTransfer, SettledPools};
+
 mod sideboards;
 pub use sideboards::MatchSideboards;
 
@@ -26,6 +29,8 @@ pub struct MatchState {
     pub wins: [u8; 2],
     /// Completed games in order, including draws.
     pub results: Vec<GameResult>,
+    /// Both drafts from the latest completed game, before either seat makes edits.
+    pub settled: Option<SettledPools>,
     pub committed: [DeckSplit; 2],
     pub submitted: [Option<DeckSplit>; 2],
 }
