@@ -172,6 +172,24 @@ impl TargetSpec {
         }
     }
 
+    /// The same spec for "with equal toughness": all targets must share this value as chosen
+    /// ([CR 601.2c]): "The player announces their choice of an appropriate object or player for
+    /// each target the spell requires", and as the spell or ability resolves ([CR 608.2b]):
+    /// V.A.T.S.'s ruling, "In the rare case where the legal targets no longer all have equal
+    /// toughness ... when V.A.T.S. tries to resolve, it won't resolve." One target alone has
+    /// nothing to differ from. The load check takes any number of permanents.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn same_value(self, stat: Stat) -> TargetSpec {
+        assert!(!stat.is_of_a_filter_alone(), "no reader compares it");
+        TargetSpec {
+            same_value: Some(stat),
+            ..self
+        }
+    }
+
     /// Require a shared creature type within this target group.
     #[must_use]
     pub const fn sharing_creature_type(self) -> TargetSpec {

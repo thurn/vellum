@@ -1,5 +1,6 @@
 //! Targets of one instance of the word "target" that are compared with each other: "that
-//! share a creature type" ([`TargetSpec::sharing`]), "that share no creature types"
+//! share a creature type" ([`TargetSpec::sharing`]), "with equal toughness"
+//! ([`TargetSpec::same_value`]), "that share no creature types"
 //! ([`TargetSpec::sharing_no_creature_type`], [`super::unshared`]) and "with total mana value X or
 //! less" ([`TargetSpec::total_at_most`]).
 //!
@@ -28,7 +29,10 @@ use super::TargetSet;
 /// Whether the targets of `spec` are compared with each other.
 #[inline]
 pub(super) const fn compared(spec: &TargetSpec) -> bool {
-    spec.sharing.is_some() || spec.total.is_some() || spec.no_shared_type
+    spec.sharing.is_some()
+        || spec.same_value.is_some()
+        || spec.total.is_some()
+        || spec.no_shared_type
 }
 
 /// Whether `need` of `objects` share `quality` (a creature type or a controller), so that the
@@ -56,6 +60,54 @@ pub(super) fn most_sharing<L: Layout>(
     each_sharing_group(s, t, quality, objects, std::iter::empty(), |group| {
         most = most.max(s.count_objects(group));
     });
+    most
+}
+
+/// Calls `found` with the members of `objects` that have the same `stat` as every one of
+/// `chosen`, one value at a time.
+fn each_equal_group<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    stat: Stat,
+    objects: Bitboard<L::Slot>,
+    chosen: impl Iterator<Item = ObjectRef<L>>,
+    mut found: impl FnMut(Bitboard<L::Slot>),
+) {
+    let mut values: Vec<i64> = chosen
+        .filter(|&object| s.is_current(object))
+        .map(|object| s.filter_stat(t, object.slot, stat))
+        .collect();
+    let any_chosen = !values.is_empty();
+    if !any_chosen {
+        let slots = objects.sorted(|slot| slot);
+        values = (slots.into_iter())
+            .map(|slot| s.filter_stat(t, slot, stat))
+            .collect();
+    }
+    vellum_kernel::sorting::sort(&mut values);
+    values.dedup();
+    // Chosen targets whose values have come apart leave nothing that fits beside them.
+    if any_chosen && values.len() > 1 {
+        return;
+    }
+    for value in values {
+        found(objects.filter(|slot| s.filter_stat(t, slot, stat) == value));
+    }
+}
+
+/// The most of `objects` that have the same `stat`.
+pub(super) fn most_equal<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    stat: Stat,
+    objects: Bitboard<L::Slot>,
+) -> u64 {
+    let mut most = 0;
+    for slot in objects.sorted(|slot| slot) {
+        let value = s.filter_stat(t, slot, stat);
+        let group = objects.filter(|other| s.filter_stat(t, other, stat) == value);
+        most = most.max(s.count_objects(group));
+    }
     most
 }
 
@@ -373,6 +425,16 @@ pub(super) fn announce<L: Layout>(
         let chosen = chosen().filter_map(Target::as_object);
         set.objects = super::unshared::next(s, t, set.objects, chosen);
     }
+    if let Some(stat) = spec.same_value {
+        let mut found = Bitboard::EMPTY;
+        let chosen = chosen().filter_map(Target::as_object);
+        each_equal_group(s, t, stat, set.objects, chosen, |group| {
+            if s.count_objects(group) >= left.into() {
+                found |= group;
+            }
+        });
+        set.objects = found;
+    }
     if let Some((stat, amount)) = spec.total {
         let room = room(s, t, entry, (stat, amount), chosen());
         let after = usize::from(left.saturating_sub(1));
@@ -414,6 +476,12 @@ pub(super) fn change<L: Layout>(
             .filter(move |&(other, target)| other != place && target.spec() == own)
             .map(|(_, target)| target)
     };
+    if let Some(stat) = spec.same_value {
+        let mut found = Bitboard::EMPTY;
+        let others = others().filter_map(Target::as_object);
+        each_equal_group(s, t, stat, set.objects, others, |group| found |= group);
+        set.objects = found;
+    }
     if let Some(quality) = spec.sharing {
         match quality {
             Quality::CreatureType => {
@@ -478,8 +546,20 @@ pub(super) fn still_legal<L: Layout>(
         .is_none_or(|quality| shares_all(s, t, quality, all().filter_map(Target::as_object)));
     let apart = !spec.no_shared_type
         || super::unshared::still_apart(s, t, all().filter_map(Target::as_object));
+    // Only the targets that are otherwise legal are compared.
+    let equal = spec.same_value.is_none_or(|stat| {
+        let legal =
+            super::entry_candidates(s, t, entry, spec, super::Itself::resolving(entry)).objects;
+        let mut values = all()
+            .filter_map(Target::as_object)
+            .filter(|&object| s.is_current(object) && legal.contains(object.slot))
+            .map(|object| s.filter_stat(t, object.slot, stat));
+        let first = values.next();
+        values.all(|value| Some(value) == first)
+    });
     shares
         && apart
+        && equal
         && spec
             .total
             .is_none_or(|total| room(s, t, entry, total, all()) >= 0)
@@ -489,8 +569,8 @@ pub(super) fn still_legal<L: Layout>(
 /// which of those offered can stand beside the ones already picked.
 #[derive(Clone, Debug)]
 pub struct Together<L: Layout> {
-    /// The objects offered that share a creature type, a set for each type, where the targets
-    /// must share one: every pick must be in one set. Where the two targets must share none, a set
+    /// The objects offered that share a creature type or an equal number, a set for each, where
+    /// the targets must: every pick must be in one set. Where the two targets must share none, a set
     /// for each pair that does.
     pub sharing: Option<Vec<Bitboard<L::Slot>>>,
     /// The limit on the total of the targets, where they have one.
@@ -520,7 +600,12 @@ pub fn targets_together<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Togeth
     let objects = super::target_options(s, t, c).objects;
     let chosen = || (entry.targets.iter().copied()).filter(|target| target.spec() == c.spec);
     Some(Together {
-        sharing: if let Some(quality) = spec.sharing {
+        sharing: if let Some(stat) = spec.same_value {
+            let mut groups = Vec::new();
+            let chosen = chosen().filter_map(Target::as_object);
+            each_equal_group(s, t, stat, objects, chosen, |group| groups.push(group));
+            Some(groups)
+        } else if let Some(quality) = spec.sharing {
             let mut groups = Vec::new();
             each_sharing_group(
                 s,

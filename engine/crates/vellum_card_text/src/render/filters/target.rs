@@ -103,7 +103,12 @@ impl Ctx {
             ),
         };
         if let Some(&amount) = spec.up_to_amount {
-            self.x_is = Some(self.amount(amount));
+            // An activated ability says when X is counted (CR 601.2c, CR 602.2b).
+            if self.ability.map(|ability| ability.kind()) == Some(crate::AbilityKind::Activated) {
+                self.announce_x(amount);
+            } else {
+                self.x_is = Some(self.amount(amount));
+            }
         }
         if let Some(whole) = self.whole_phrase(spec) {
             return whole;
@@ -541,6 +546,9 @@ impl Ctx {
         }
         if spec.no_shared_type {
             noun.suffix("that share no creature types".to_owned());
+        }
+        if let Some(stat) = spec.same_value {
+            noun.suffix(format!("with equal {}", stat.name()));
         }
         if let Some((stat, amount)) = spec.total {
             // The number a reflexive ability carries is the X its player just paid.

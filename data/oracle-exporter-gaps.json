@@ -14519,5 +14519,11 @@
     "card": "Share the Spoils",
     "scenario": "Two Share the Spoils each let a player play one of the cards that they exiled",
     "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "V.A.T.S.",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "Vellum chooses zero targets, and the exporter queues TestPlayer.TARGET_SKIP for V.A.T.S.'s target, which XMage leaves unused, so its test player reports one queued target too many. Forge plays the scenario."
   }
 ]

@@ -90,6 +90,9 @@ pub struct TargetSpec {
     /// "That share a creature type": only targets that all have one value of this quality in
     /// common ([`TargetSpec::sharing`]).
     pub sharing: Option<Quality>,
+    /// "With equal toughness": only targets that all have one value of this number
+    /// ([`TargetSpec::same_value`]).
+    pub same_value: Option<Stat>,
     /// "That share no creature types" ([`TargetSpec::sharing_no_creature_type`]).
     pub no_shared_type: bool,
     /// "With total mana value X or less": only targets whose numbers add up to no more than
@@ -162,6 +165,7 @@ impl TargetSpec {
             chosen_by_carried: None,
             chosen_by_opponent: None,
             sharing: None,
+            same_value: None,
             no_shared_type: false,
             total: None,
             exactly_x: false,

@@ -334,6 +334,7 @@ const fn up_to_several_permanents(spec: &TargetSpec) -> bool {
         && spec.different.is_none()
         && spec.sharing.is_none()
         && spec.total.is_none()
+        && spec.same_value.is_none()
 }
 
 /// Whether `spec` asks for exactly one target that is a player or a permanent, whose controller
@@ -390,5 +391,11 @@ const fn together(spec: &TargetSpec) -> bool {
                 && matches!(amount, Amount::Fixed(_) | Amount::X | Amount::Carried)
         }
     };
-    shares && differs && totals
+    let equals = spec.same_value.is_none()
+        || matches!(spec.kind, TargetKind::Permanent)
+            && spec.count > 1
+            && spec.sharing.is_none()
+            && spec.total.is_none()
+            && !spec.no_shared_type;
+    shares && differs && totals && equals
 }

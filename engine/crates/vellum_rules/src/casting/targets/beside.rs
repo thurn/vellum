@@ -143,6 +143,9 @@ pub(super) fn most<L: Layout>(
     if spec.no_shared_type && !super::unshared::any_pair(s, t, set.objects) {
         most = most.min(1);
     }
+    if let Some(stat) = spec.same_value {
+        most = most.min(together::most_equal(s, t, stat, set.objects));
+    }
     if let Some((stat, amount)) = spec.total {
         let limit = together::limit(x, None, amount);
         most = most.min(together::most_within(s, t, limit, stat, set.objects));

@@ -51,6 +51,8 @@ pub(super) fn saying_x(text: &str, x: &str) -> String {
     let said = &text[..end];
     if let Some(changes) = said.strip_suffix(" until end of turn")
         && (changes.contains(" and gains ") || changes.contains(" and gain "))
+        // "Up to X target creatures ... until end of turn, where X is": X counts the targets.
+        && !changes.contains("p to X target ")
     {
         return format!(
             "{changes}, where X is {x} until end of turn{}",
