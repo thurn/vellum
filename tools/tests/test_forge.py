@@ -1900,8 +1900,9 @@ def test_legend_rule_pick_precedes_the_trigger_target() -> None:
         "pick": {"pick": "Player", "player": 1},
     }
     entry["actions"] = [target]
+    ability = {"name": "Jace, Vryn's Prodigy", "spell": False, "controller": 0}
     entry["trace"] = [
-        {"kind": "Target", "stack": [{"spell": False}], "flips": [], "forced": [legend]}
+        {"kind": "Target", "stack": [ability], "flips": [], "forced": [legend]}
     ]
     scenarios, skipped = forge.export([entry], card_store.STORE)
     assert skipped == []
