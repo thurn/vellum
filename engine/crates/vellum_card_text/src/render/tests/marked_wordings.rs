@@ -161,11 +161,6 @@ fn counters_on_two_targets_and_what_they_mark_are_spoken_of_one_at_a_time() {
         TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::LAND)),
         TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)),
     ];
-    let marks = Ability::spell().targeting(&TARGETS).effect(&MARKS);
-    assert_eq!(
-        render_worded(&marks, Wording::of(0).says_each()),
-        "Put an everything counter on each of up to one target land and up to one target creature."
-    );
     static MARKED: crate::LayerSpec = crate::LayerSpec {
         affected: permanents(Filter::All(&[
             Filter::Types(Types::LAND),
@@ -174,6 +169,11 @@ fn counters_on_two_targets_and_what_they_mark_are_spoken_of_one_at_a_time() {
         condition: None,
         modifications: &[Modification::AddEveryLandType],
     };
+    let marks = Ability::spell().targeting(&TARGETS).effect(&MARKS);
+    assert_eq!(
+        render_worded(&marks, Wording::of(0).says_each()),
+        "Put an everything counter on each of up to one target land and up to one target creature."
+    );
     assert_eq!(
         render_worded(
             &Ability::static_ability(&MARKED),
