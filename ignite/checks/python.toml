@@ -92,9 +92,10 @@ inputs = [
 # entry changes the inputs of the tests it belongs to.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.pytest]
-# The gate listing leaves the whole-tree card audits to candidate verification. Ignite
-# hashes the changed paths with the stage listing, so a card-only gate can skip discovery
-# before collecting tests. Mixed landings still include tests that read sample card files.
+# Ignite can skip the adapter for a change under one child of either directory.
+# For changes confined to cards, the card vocabulary and the card-text or oracle-exporter
+# allowlists, the gate adapter skips pytest collection and candidate verification keeps
+# the recorded readers. Mixed changes and required checks still use the gate listing.
 gate_skip_under = ["modules", "engine/cards"]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.

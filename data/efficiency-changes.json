@@ -1,5 +1,10 @@
 [
   {
+    "label": "A landing confined to cards, card vocabulary and the card-text or oracle-exporter allowlists skips pytest collection. On a sample card, characteristics.rs and card-text allowlist diff, listing fell from 7,582 rows and 26.69 seconds to zero rows and under 0.01 seconds.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Ignite builds only the requested integration test binaries when it compares named failures against the landing base and Cargo confirms the workspace features.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
