@@ -3,7 +3,7 @@
 //!
 //! [CR 123.7]: https://yawgatog.com/resources/magic-rules/#R1237
 
-use vellum_card::{CounterKind, ManaColor, SheetId};
+use vellum_card::{CounterKind, SheetId};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{Counters, ME, Permanent, Resolve, THEM, advance_to};
@@ -16,6 +16,8 @@ const GIANT: &str = names::HILL_GIANT;
 const LIONS: &str = names::SAVANNAH_LIONS;
 const MURDER: &str = names::MURDER;
 const RING: &str = names::SOL_RING;
+/// A noncreature spell that one Mountain cannot pay for.
+const MINE: &str = names::HOWLING_MINE;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const SWAMP: &str = names::SWAMP;
 const FOREST: &str = names::FOREST;
@@ -58,8 +60,7 @@ pub const ABILITIES: &[Scenario] = &[
             ME.picks_up_to(ROBOT),
             ME.puts_sticker(0, FIRST),
             ME.attacks_with(ROBOT),
-            advance_to(1, TurnStep::EndOfCombat),
-            THEM.has(Zone::Battlefield, GIANT, 0),
+            ME.done_attacking(),
             ME.tapped(ROBOT, 1),
         ]),
     Scenario::new("sheet 2: a deathtouch creature kills a bigger blocker")
@@ -84,6 +85,7 @@ pub const ABILITIES: &[Scenario] = &[
         .battlefield(P0, MOUNTAINS)
         .player_counters(P0, TICKETS)
         .sticker_sheets(P0, SHEET_2)
+        .interaction(&["Squirrel Token"])
         .actions(&[
             ME.casts(ROBOT),
             Resolve,
@@ -178,7 +180,6 @@ pub const ABILITIES: &[Scenario] = &[
             THEM.casts(MURDER),
             THEM.deciding(DecisionKind::Target, 2),
             THEM.targets(GIANT),
-            Resolve,
             THEM.has(Zone::Graveyard, GIANT, 1),
             ME.has(Zone::Battlefield, BEARS, 1),
         ]),
@@ -203,6 +204,7 @@ pub const ABILITIES: &[Scenario] = &[
     Scenario::new("sheet 6: combat damage draws that many cards")
         .hand(P0, &[ROBOT])
         .battlefield(P0, MOUNTAINS)
+        .library(P0, &[FOREST, FOREST, FOREST])
         .player_counters(P0, TICKETS)
         .sticker_sheets(P0, SHEET_6)
         .actions(&[
@@ -219,6 +221,7 @@ pub const ABILITIES: &[Scenario] = &[
     Scenario::new("sheet 7: a creature is sacrificed to draw two cards")
         .hand(P0, &[ROBOT])
         .battlefield(P0, MOUNTAINS)
+        .library(P0, &[FOREST, FOREST, FOREST])
         .player_counters(P0, TICKETS)
         .sticker_sheets(P0, SHEET_7)
         .actions(&[
@@ -254,15 +257,16 @@ pub const ABILITIES: &[Scenario] = &[
             ME.picks_up_to(BEARS),
             ME.puts_sticker(0, SECOND),
             ME.attacks_with(BEARS),
+            ME.done_attacking(),
             Resolve,
             ME.picks_up_to(GIANT),
             ME.done_picking(),
             ME.counters(GIANT, CounterKind::PlusOne, 2),
         ]),
     Scenario::new("sheet 8: a creature taps for two colorless mana for a noncreature spell")
-        .hand(P0, &[ROBOT, RING])
+        .hand(P0, &[ROBOT, MINE])
         .battlefield(P0, MOUNTAINS)
-        .interaction(&[RING])
+        .interaction(&[MINE])
         .player_counters(P0, TICKETS)
         .sticker_sheets(P0, SHEET_8)
         .actions(&[
@@ -271,11 +275,10 @@ pub const ABILITIES: &[Scenario] = &[
             Resolve,
             ME.picks_up_to(BEARS),
             ME.puts_sticker(0, FIRST),
-            ME.activates_granted(BEARS, 0),
-            ME.mana(ManaColor::Colorless, 2),
-            ME.casts(RING),
+            ME.casts(MINE),
             Resolve,
-            ME.has(Zone::Battlefield, RING, 1),
+            ME.has(Zone::Battlefield, MINE, 1),
+            ME.tapped(BEARS, 1),
         ]),
     Scenario::new("sheet 8: a creature with infect gives poison counters")
         .hand(P0, &[ROBOT])

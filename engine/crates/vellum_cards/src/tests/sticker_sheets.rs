@@ -7,6 +7,9 @@ use vellum_cards::sheet;
 
 /// What a sticker prints, and the same clause as the renderer words it.
 const SAME_WORDS: &[(&str, &str)] = &[
+    // The renderer lists keywords in its own order.
+    ("Vigilance, reach", "reach and vigilance"),
+    ("Deathtouch, lifelink", "deathtouch and lifelink"),
     ("Add {2}", "Add {C}{C}"),
     (
         "Whenever a land enters under your control",
@@ -40,6 +43,12 @@ const SAME_WORDS: &[(&str, &str)] = &[
         "Whenever a creature blocks this creature,",
         "Whenever this creature becomes blocked by a creature,",
     ),
+    // These inserts print the older "whenever" for an event that happens once.
+    (
+        "Whenever this creature leaves the battlefield",
+        "When this creature leaves the battlefield",
+    ),
+    ("Whenever this creature dies", "When this creature dies"),
 ];
 
 /// The printed text in the words that a card's Oracle text uses today, without its ability word,
@@ -65,8 +74,12 @@ fn every_written_sheet_renders_as_its_ability_stickers() {
                 .lines()
                 .map(|line| line.split_once(" (").map_or(line, |(keyword, _)| keyword))
                 .map(|line| line.strip_prefix("This creature has ").unwrap_or(line))
-                .collect::<Vec<_>>()
-                .join(", ");
+                .fold(String::new(), |said, line| match said.chars().last() {
+                    None => line.to_owned(),
+                    // Two sentences follow each other, where keywords are listed.
+                    Some('.') => format!("{said} {line}"),
+                    Some(_) => format!("{said}, {line}"),
+                });
             let printed = current(id.ability_text(slot).unwrap());
             if !text
                 .trim_end_matches('.')
