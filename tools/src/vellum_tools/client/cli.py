@@ -361,10 +361,28 @@ def run_client(
     return run
 
 
+# `corpus` is built in the test profile, which takes minutes, so its `--help` is printed here
+# rather than by the `client` program.
+CORPUS_USAGE = """\
+just client corpus [prefix...]: one name and count for each distinct recording signature
+
+options:
+  --update  write data/client/corpus.txt (scoped to given prefixes, or whole file)
+  --sweep [--crate <crate>]  check all card spec moments, one crate at a time
+
+examples:
+  just client corpus                   list the representatives and counts
+  just client corpus --update island/  update one card's entries in data/client/corpus.txt
+"""
+
+
 def run_shared_client(command: str) -> Callable[[argparse.Namespace], int]:
     """Run the corpus commands in the test profile so they can reuse `cargo-test` artifacts."""
 
     def run(args: argparse.Namespace) -> int:
+        if command == "corpus" and {"-h", "--help"} & set(args.arguments):
+            print(CORPUS_USAGE, end="")
+            return 0
         if command == "corpus" and "--sweep" in args.arguments:
             built = shared_build()
             if built:
