@@ -760,6 +760,7 @@ mod shared_quality;
 mod source_name;
 mod source_quality;
 pub mod stat;
+mod stat_reads;
 mod triggering_power;
 
 pub use builders::*;
