@@ -7,14 +7,14 @@ use vellum_messages::Msg;
 
 use super::super::{CastingCost, WayKeyword, ability_order, name};
 
-use super::{SlotId, candidate, card_arg};
+use super::{candidate, card_arg};
 
 /// An activated ability of an object's own face that is not a mana ability, as an activation
 /// of it would be offered.
 pub struct OwnActivated {
-    /// Its index among the face's abilities, as [`Candidate::Activate`] names it.
+    /// Its index among the face's abilities, as [`super::Candidate::Activate`] names it.
     pub ability: u8,
-    /// [`CandidateView::nth`].
+    /// [`super::CandidateView::nth`].
     pub nth: u8,
     /// The Class level the ability grants, when it is a level bar.
     pub level: Option<u8>,
@@ -65,7 +65,7 @@ pub fn own_activated<L: Layout>(
 /// The front face of a card in hand as a way to cast or play it, whether or not priority
 /// offers it now.
 pub struct HandFace {
-    /// Its face index, as [`Candidate::Cast`] names it.
+    /// Its face index, as [`super::Candidate::Cast`] names it.
     pub face: u8,
     /// What casting or playing it is called.
     pub label: Msg,

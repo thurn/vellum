@@ -7,7 +7,7 @@ use vellum_messages::{Arg, Msg};
 use super::super::WayKeyword;
 use super::super::costs::{cost_text, total_loyalty};
 
-use super::{SlotId, face_ability};
+use super::face_ability;
 
 /// The effective cost of activating the ability in the current position, if the viewer knows
 /// the card.
