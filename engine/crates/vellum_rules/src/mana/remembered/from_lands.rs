@@ -43,9 +43,14 @@ pub(crate) fn is_under_way<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 #[inline(never)]
 fn bound<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Seat> {
     let rule = t.rule_id(&MANA_ONLY_FROM_LANDS)?;
-    s.effects().iter().find_map(|e| match e.affected {
-        Affects::Player(player) if e.payload == Payload::Rule(rule) => Some(player),
-        _ => None,
+    s.effects().iter().find_map(|e| {
+        if let Affects::Player(player) = e.affected
+            && e.payload == Payload::Rule(rule)
+        {
+            Some(player)
+        } else {
+            None
+        }
     })
 }
 

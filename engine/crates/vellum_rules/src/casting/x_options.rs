@@ -267,8 +267,8 @@ pub(super) fn x_options_with<L: Layout>(
         return beside_protection(x_options_under_rules(s, t, c, face, least, can_pay)?);
     }
     if crate::mana::plays_from_lands(s, t, c.player) {
-        let last = least + crate::mana::X_TRIED;
-        return beside_protection(x_options_with_cost_drops::<L>(least, last, can_pay)?);
+        let tried = least + crate::mana::X_TRIED;
+        return beside_protection(x_options_with_cost_drops::<L>(least, tried, can_pay)?);
     }
     beside_protection(affordable_x_options::<L>(least, can_pay)?)
 }

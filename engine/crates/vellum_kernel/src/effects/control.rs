@@ -267,7 +267,7 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Starts control of `controlled` by `controller` for part of a resolution (see [CR 724.2]), as
+    /// Starts control of `player` by `controller` for part of a resolution (see [CR 724.2]), as
     /// [`vellum_card::ControlSpan::WhileSearching`] and [`vellum_card::ControlSpan::ThisResolution`]
     /// do, and shows the controller what that player sees (see [CR 724.4]). It overwrites the
     /// control before it, which is returned so that a nested one can restore it. A player who
@@ -276,7 +276,7 @@ impl<L: Layout> State<L> {
     /// A controller who is controlled by another player at that moment has this choice made for them
     /// too (see [CR 724.5]): "While controlling another player, a player makes all choices and decisions
     /// the controlled player is allowed to make or is told to make by the rules or by any objects."
-    /// So whoever decides for `controller` decides for `controlled`, who may be `controlled`: a
+    /// So whoever decides for `controller` decides for `player`, who may be `player`: a
     /// player made to cast Word of Command on the one who commanded it.
     ///
     /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
@@ -285,21 +285,21 @@ impl<L: Layout> State<L> {
     /// [CR 724.9]: https://yawgatog.com/resources/magic-rules/#R7249
     pub fn begin_scoped_control(
         &mut self,
-        controlled: Seat,
+        player: Seat,
         controller: Seat,
     ) -> Option<(Seat, Seat)> {
         let prev = self.turn.scoped_control;
         let decides = self.decider(controller);
-        if controller == controlled {
+        if controller == player {
             self.turn.scoped_control = None;
             return prev;
         }
-        if decides != controlled {
-            self.turn.scoped_control = Some((controlled, decides));
-        } else if prev.is_some_and(|(other, _)| other == controlled) {
+        if decides != player {
+            self.turn.scoped_control = Some((player, decides));
+        } else if prev.is_some_and(|(other, _)| other == player) {
             self.turn.scoped_control = None;
         }
-        let seen = self.knowledge[controlled.index()];
+        let seen = self.knowledge[player.index()];
         self.knowledge[controller.index()] |= seen;
         self.knowledge[decides.index()] |= seen;
         prev
@@ -331,15 +331,16 @@ impl<L: Layout> State<L> {
         // The entries are in the order they began: the last overwrites the others (see CR 724.1a).
         let last = (self.effects.of(Kinds::CONTROL).iter())
             .filter(|e| e.affected == on)
-            .filter_map(|e| match e.payload {
-                Payload::Control(controller, Controlling::AsItResolves(controlled)) => {
-                    Some((controlled, controller))
+            .filter_map(|e| {
+                if let Payload::Control(by, Controlling::AsItResolves(player)) = e.payload {
+                    Some((player, by))
+                } else {
+                    None
                 }
-                _ => None,
             })
             .last();
-        if let Some((controlled, controller)) = last {
-            self.begin_scoped_control(controlled, controller);
+        if let Some((player, by)) = last {
+            self.begin_scoped_control(player, by);
         }
     }
 

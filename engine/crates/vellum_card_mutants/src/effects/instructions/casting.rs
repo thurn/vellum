@@ -289,6 +289,7 @@ pub(super) fn permit_free_for(effect: &Effect, add: &mut impl FnMut(Kind, String
 
 /// "During your turn", dropped, and waterbending for the mana value replaced by a free cast and
 /// by the mana cost. Mana of any type for the spell becomes mana of its own colors.
+#[allow(clippy::too_many_lines, reason = "one step for each term")]
 fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     let mut out = Vec::new();
     if terms.mandatory {
