@@ -239,3 +239,99 @@ fn a_landing_that_nothing_cut_off_reports_no_lost_time() {
         }
     }
 }
+
+#[test]
+fn a_command_that_exits_during_restart_serves_one_landing() {
+    use std::sync::{Arc, Mutex};
+
+    use ignite_core::traits::Launcher;
+    use ignite_store::local::{open_in_memory, rows, trees};
+
+    use crate::handles::{Handles, Waited};
+    use crate::server::{Registry, Server};
+    use crate::steps::uncovered::INTERRUPTED;
+
+    let world = world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let request = world.request("land", "tree-01", "local_a", &["-m", "the note"]);
+    let conn = open_in_memory().unwrap();
+    let tree = rows::Tree {
+        id: "tree-01".into(),
+        path: request.cwd.display().to_string(),
+        kind: "ticket".into(),
+        ticket: Some("t.1".into()),
+        session: Some("local_a".into()),
+        branch: None,
+        built_commit: None,
+        leased_at: None,
+        last_used: None,
+        owner: None,
+        landing_refused_by_freeze: false,
+        verifies_staging: false,
+        state: "leased".into(),
+    };
+    trees::upsert(&conn, &tree).unwrap();
+    let db = Arc::new(Mutex::new(conn));
+    let first = Handles::open(world.clock.clone(), db.clone()).unwrap();
+    let handle = first.create_for(
+        "land",
+        request.session.as_ref(),
+        Some(&tree.id.parse().unwrap()),
+        Some(&request),
+    );
+    let activity =
+        steps::Steps::new(world.clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+    let saved = activity.waits_so_far(&handle);
+    drop(first);
+
+    world.clock.advance(41.0);
+    let (launcher, command) =
+        crate::adopt::tests::finished_during_adoption(&world.records, &handle, 0);
+    world.queue_hook(move || {
+        let resumed = steps::current().unwrap();
+        resumed.resume_waits(saved);
+        assert_eq!(launcher.run(&command).exit, Some(0));
+        assert_eq!(launcher.waiting(), 0);
+        let waits = resumed.wait_intervals();
+        let gap = &waits[INTERRUPTED];
+        assert_eq!(gap.len(), 1);
+        assert_eq!(gap[0].at.seconds_since(gap[0].started), 41.0);
+    });
+
+    // Reopen the running handle in a new daemon. A further restart must find its
+    // final reply without running the landing a second time.
+    let restart = || {
+        let mut registry = Registry::default();
+        registry.register_resumable(Box::new(super::LandVerb {
+            landing: world.landing.clone(),
+        }));
+        Server::with_steps(
+            world.ctx.clone(),
+            registry,
+            Some(db.clone()),
+            Arc::new(steps::Steps::new(world.clock.clone())),
+        )
+        .unwrap()
+    };
+    let reply = || {
+        let server = restart();
+        let Waited::Done(done) = server.handles().wait(&handle, 60, None) else {
+            panic!("the original handle has no final reply");
+        };
+        assert_eq!(done.exit, Exit::Success, "{}", done.text);
+        done
+    };
+    let landed = reply();
+    assert_eq!(reply(), landed);
+    assert_eq!(gates(&world), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.landings().len(), 1);
+    assert_eq!(world.trees.released.lock().unwrap().len(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+    assert_eq!(
+        std::fs::read_dir(world.records.join("runs"))
+            .unwrap()
+            .count(),
+        1
+    );
+}

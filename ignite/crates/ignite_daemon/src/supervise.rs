@@ -62,6 +62,7 @@ use crate::sched::Scheduler;
 
 mod begin;
 mod cancel;
+mod collect;
 mod grants;
 mod hang;
 mod jobserver;
@@ -324,7 +325,7 @@ impl SupervisedLauncher {
             }
         }
         Ok(Started {
-            run: Run { dir },
+            run: Run::at(dir),
             child,
         })
     }
@@ -339,7 +340,10 @@ impl SupervisedLauncher {
             .filter_map(Result::ok)
             .map(|entry| entry.path())
             .filter(|dir| dir.join(SPEC).is_file() && !dir.join(COLLECTED).exists())
-            .map(|dir| Run { dir })
+            .map(|dir| Run {
+                dir,
+                recovered: Some(Arc::default()),
+            })
             .collect();
         runs.sort_by(|a, b| a.dir.cmp(&b.dir));
         runs
@@ -466,10 +470,21 @@ impl Started {
 }
 
 /// One run directory.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Run {
     dir: PathBuf,
+    /// Only the restart snapshot shares a result. The grant waiter and the command's
+    /// owner can arrive in either order, but only one waits on the supervisor lock.
+    recovered: Option<Arc<std::sync::OnceLock<RunResult>>>,
 }
+
+impl PartialEq for Run {
+    fn eq(&self, other: &Self) -> bool {
+        self.dir == other.dir
+    }
+}
+
+impl Eq for Run {}
 
 impl Run {
     pub(crate) fn output_path(&self) -> PathBuf {
@@ -481,6 +496,13 @@ impl Run {
     }
 
     pub(crate) fn is_running(&self) -> bool {
+        if self
+            .recovered
+            .as_ref()
+            .is_some_and(|result| result.get().is_some())
+        {
+            return false;
+        }
         File::open(self.dir.join(LOCK))
             .is_ok_and(|guard| matches!(guard.try_lock_shared(), Err(fs::TryLockError::WouldBlock)))
     }
@@ -512,55 +534,6 @@ impl Run {
             .parse()
             .map_err(|_| io::Error::other("the group file holds no process group ID"))?;
         signal_group(group, signal)
-    }
-
-    /// Blocks until the run's supervisor has exited, then returns the result it wrote and marks
-    /// the run collected. A supervisor that died without writing one gives a result with no
-    /// exit code, whose output names the supervisor's own log; its command, which nobody
-    /// supervises any more, is killed with everything it started.
-    pub fn wait(&self) -> RunResult {
-        if let Ok(lock) = File::open(self.dir.join(LOCK)) {
-            let _ = lock.lock_shared();
-        }
-        let result = fs::read(self.dir.join(RESULT))
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<ResultFile>(&bytes).ok());
-        let _ = File::create(self.dir.join(COLLECTED));
-        if let Some(file) = result {
-            return RunResult {
-                exit: file.exit,
-                output: file.output,
-                usage: file.usage,
-                hung: file.hung,
-            };
-        }
-        let log = fs::read_to_string(self.dir.join(SUPERVISOR_LOG)).unwrap_or_default();
-        if log.contains(RESULT_NOT_WRITTEN) {
-            // The supervisor was alive and the command had finished, but the result could not
-            // be written. The command's own output is the best answer there is.
-            eprintln!(
-                "ignite: the supervisor of {} could not record its result; the exit code is lost",
-                self.dir.display()
-            );
-            return RunResult {
-                exit: None,
-                output: self.output_path(),
-                usage: Usage::default(),
-                hung: false,
-            };
-        }
-        // The supervisor died without a result, so nothing supervises its command any more.
-        eprintln!(
-            "ignite: the supervisor of {} ended without a result; ending its command",
-            self.dir.display()
-        );
-        let _ = self.kill();
-        RunResult {
-            exit: None,
-            output: self.dir.join(SUPERVISOR_LOG),
-            usage: Usage::default(),
-            hung: false,
-        }
     }
 }
 

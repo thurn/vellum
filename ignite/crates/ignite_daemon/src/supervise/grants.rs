@@ -100,21 +100,23 @@ impl SupervisedLauncher {
     /// Takes over the runs a previous daemon started and nobody collected: each is registered
     /// with the scheduler under the cores and resources it was granted, so they are not handed
     /// out again while the command runs, and released when its supervisor has exited. Each run
-    /// waits on a thread of its own.
-    pub fn adopt_unfinished(&self) {
+    /// waits on a thread of its own. Return the same runs to the resumed verbs and build
+    /// manager so that they share the waiters' results even after collection.
+    pub fn adopt_unfinished(&self) -> Vec<Run> {
         let runs = self.unfinished();
         let Some(scheduler) = &self.scheduler else {
-            for run in runs {
+            for run in &runs {
+                let run = run.clone();
                 thread::spawn(move || run.wait());
             }
-            return;
+            return runs;
         };
         // Every grant is recorded before the scheduler takes its next step, so no grant grows
         // into cores that a run not yet recorded still holds (`Scheduler::adopt_all`).
         let mut adopted = Vec::new();
         let mut adoptions = Vec::new();
         let mut others = Vec::new();
-        for run in runs {
+        for run in &runs {
             match run.spec().and_then(|spec| spec.grant) {
                 Some(file) => {
                     let cores_file = run.dir().join(CORES);
@@ -139,9 +141,9 @@ impl SupervisedLauncher {
                         urgency: file.urgency,
                         run: file.run,
                     });
-                    adopted.push((run, class));
+                    adopted.push((run.clone(), class));
                 }
-                None => others.push(run),
+                None => others.push(run.clone()),
             }
         }
         let grants = scheduler.adopt_all(adoptions);
@@ -166,6 +168,7 @@ impl SupervisedLauncher {
         for run in others {
             thread::spawn(move || run.wait());
         }
+        runs
     }
 }
 

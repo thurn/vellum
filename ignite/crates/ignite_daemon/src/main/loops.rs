@@ -34,7 +34,6 @@ use crate::loop_health::{LoopHealth, LoopTicker};
 use crate::manifests::{DispatchManifest, Reload};
 use crate::sched::Scheduler;
 use crate::server::{Context, Server};
-use crate::supervise::SupervisedLauncher;
 use crate::tip::{CheckTipWork, TipLoop, TipOutcome, TipRoundVerb};
 use crate::trees::Trees;
 use crate::update::Home;
@@ -491,13 +490,6 @@ fn loop_class(name: &str) -> Option<Class> {
         "ignite-idle" => Some(Class::Idle),
         _ => None,
     }
-}
-
-/// Takes over the runs a stopped daemon left: each is registered with the scheduler under the
-/// cores and resources it was granted, so nothing else is granted them while it runs, and
-/// released when its supervisor has exited.
-pub fn collect_unfinished(launcher: &SupervisedLauncher) {
-    launcher.adopt_unfinished();
 }
 
 /// Where the hub listens: the writable listener (`IGNITE_HUB_LISTEN`) and, if set, the read-only
