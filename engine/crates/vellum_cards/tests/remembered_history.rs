@@ -40,6 +40,9 @@ fn runesword_exiles_what_a_creature_damaged_after_that_creature_has_left() {
                 names::PLAINS,
                 names::MOUNTAIN,
                 names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
             ],
         )
         .battlefield(P1, &[WALL])
