@@ -63,12 +63,13 @@ impl Die {
 
 /// The dice a player rolled at one time.
 #[derive(Clone, Debug)]
-pub(super) struct Landed {
+pub(super) struct Landed<L: Layout> {
     player: Seat,
     kept: Kept,
     pub(super) dice: Vec<Die>,
-    /// Who has yet to ignore one of the dice, in order. One player may be named twice.
-    ignoring: Vec<Seat>,
+    /// Who has yet to ignore one of the dice, in order, each with the card whose effect says so.
+    /// One player may be named twice.
+    ignoring: Vec<(Seat, L::Card)>,
 }
 
 /// `player` rolls `count` dice, one or more, with `sides` faces, and one more for each effect that
@@ -79,7 +80,7 @@ pub(super) fn throw<L: Layout>(
     player: Seat,
     (count, sides): (i64, u8),
     kept: Kept,
-) -> Result<Landed, Full> {
+) -> Result<Landed<L>, Full> {
     let lowest = extra_dice_ignore_lowest(game, player)?;
     let ignoring = if may_choose(game.table) {
         who_ignores(game, player)?
@@ -115,7 +116,7 @@ pub(super) fn throw<L: Layout>(
     Ok(landed)
 }
 
-impl Landed {
+impl<L: Layout> Landed<L> {
     /// Puts the dice highest first, unless the order they were rolled in is kept.
     fn order(&mut self) {
         if self.kept != Kept::PairInOrder {
@@ -128,9 +129,9 @@ impl Landed {
     /// same number are options of their own.
     ///
     /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
-    pub(super) fn ignore<L: Layout>(&mut self, game: &mut Game<'_, L>) -> Result<(), Full> {
-        for chooser in std::mem::take(&mut self.ignoring) {
-            let place = self.ignored(game, chooser)?;
+    pub(super) fn ignore(&mut self, game: &mut Game<'_, L>) -> Result<(), Full> {
+        for (chooser, source) in std::mem::take(&mut self.ignoring) {
+            let place = self.ignored(game, chooser, source)?;
             self.dice.remove(place);
         }
         if self.kept == Kept::Highest {
@@ -142,7 +143,12 @@ impl Landed {
     /// The place of the die that `chooser` ignores.
     #[cold]
     #[inline(never)]
-    fn ignored<L: Layout>(&self, game: &mut Game<'_, L>, chooser: Seat) -> Result<usize, Full> {
+    fn ignored(
+        &self,
+        game: &mut Game<'_, L>,
+        chooser: Seat,
+        source: L::Card,
+    ) -> Result<usize, Full> {
         let mut offered = Vec::new();
         for (place, die) in self.dice.iter().enumerate() {
             let shown = |&other: &usize| self.dice[other].natural == die.natural;
@@ -155,7 +161,12 @@ impl Landed {
             options.push(Opt::Number(L::Count::from(self.dice[place].natural)))?;
         }
         let prompt = Prompt::ignore_die(self.player);
-        let d = Decision::options(chooser, DecisionKind::Mode, options, prompt);
+        let mut d = Decision::options(chooser, DecisionKind::Mode, options, prompt);
+        // The prompt points at the permanent that says to ignore a die, if it is still there.
+        let s = game.state();
+        if let Some(&slot) = s.battlefield().iter().find(|&&slot| s.card(slot) == source) {
+            d = d.about(Bitboard::single(slot));
+        }
         let chosen = replacement::answer(game.state, game.sink, &d)?;
         Ok(offered
             .get(usize::from(chosen.index()))
@@ -172,11 +183,7 @@ impl Landed {
     ///
     /// [CR 706.2a]: https://yawgatog.com/resources/magic-rules/#R7062a
     /// [CR 706.2b]: https://yawgatog.com/resources/magic-rules/#R7062b
-    pub(super) fn adjust<L: Layout>(
-        &mut self,
-        game: &mut Game<'_, L>,
-        modifier: i64,
-    ) -> Result<(), Full> {
+    pub(super) fn adjust(&mut self, game: &mut Game<'_, L>, modifier: i64) -> Result<(), Full> {
         if may_choose(game.table) {
             self.adjust_each(game, modifier)?;
         }
@@ -185,11 +192,7 @@ impl Landed {
 
     #[cold]
     #[inline(never)]
-    fn adjust_each<L: Layout>(
-        &mut self,
-        game: &mut Game<'_, L>,
-        modifier: i64,
-    ) -> Result<(), Full> {
+    fn adjust_each(&mut self, game: &mut Game<'_, L>, modifier: i64) -> Result<(), Full> {
         // What has changed which die, and what the player will not use for this roll.
         let mut changed: Vec<(usize, L::Slot, ObjectAbility)> = Vec::new();
         let mut declined: Vec<(L::Slot, ObjectAbility)> = Vec::new();
@@ -232,7 +235,7 @@ impl Landed {
     }
 
     /// The die of `offered` whose result the player pays `with` to change, or none.
-    fn die_to_change<L: Layout>(
+    fn die_to_change(
         &self,
         game: &mut Game<'_, L>,
         with: &Modifier<L>,
@@ -257,7 +260,7 @@ impl Landed {
     }
 
     /// Whether the player raises the result of `die`, or lowers it.
-    fn direction<L: Layout>(
+    fn direction(
         &self,
         game: &mut Game<'_, L>,
         with: &Modifier<L>,
@@ -304,22 +307,26 @@ fn number<L: Layout>(result: i64, raise: u16) -> Result<L::Count, Full> {
 /// [CR 800.4h]: https://yawgatog.com/resources/magic-rules/#R8004h
 #[cold]
 #[inline(never)]
-fn who_ignores<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Vec<Seat>, Full> {
+fn who_ignores<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+) -> Result<Vec<(Seat, L::Card)>, Full> {
     let mut waiting = Vec::new();
     while let Some((source, timestamp, chooser)) =
         lasting::next_roll(game.state(), game.table, player)
     {
         game.state.use_up_lasting_replacement(source, timestamp);
-        waiting.push(if game.state().players().contains(chooser) {
+        let chooser = if game.state().players().contains(chooser) {
             chooser
         } else {
             game.state().next_player(chooser)
-        });
+        };
+        waiting.push((chooser, source));
     }
     let mut ordered = Vec::new();
-    while let Some(&first) = waiting.first() {
+    while let Some(&(first, _)) = waiting.first() {
         let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-        for &chooser in &waiting {
+        for &(chooser, _) in &waiting {
             if !options.as_slice().contains(&Opt::Player(chooser)) {
                 options.push(Opt::Player(chooser))?;
             }
@@ -335,7 +342,7 @@ fn who_ignores<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Vec<Se
                 _ => first,
             }
         };
-        let at = waiting.iter().position(|&chooser| chooser == next);
+        let at = waiting.iter().position(|&(chooser, _)| chooser == next);
         ordered.push(waiting.remove(at.unwrap_or(0)));
     }
     Ok(ordered)
