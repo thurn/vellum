@@ -179,8 +179,8 @@ impl<L: Layout> LastKnown<L> {
         self.standing.says(Standing::TAPPED)
     }
 
-    /// Whether it was modified as it left. Kept only of what a cost sacrificed, in a game
-    /// with a card that asks ([`crate::table::Capability::ReadsModified`]).
+    /// Whether it was modified as it left (see CR 700.9). Kept in a game with a card that asks
+    /// ([`crate::table::Capability::ReadsModified`]).
     #[inline]
     pub fn was_modified(&self) -> bool {
         self.standing.says(Standing::MODIFIED)

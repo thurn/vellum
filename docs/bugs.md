@@ -13594,3 +13594,11 @@ was not found and fixed in the same session. Newest first.
   (`casting::start::limited_free`), and only that cast uses the permission up.
   Guard: the scenario "the monarch casts one spell exiled with Court of
   Locthwain for nothing" in `vellum_cards::library::linked_windows`.
+
+- Ian the Reckless, destroyed with its attack trigger on the stack, dealt no
+  damage and offered no "may". "If it's modified" is asked again at resolution,
+  and only a sacrificed cost recorded whether a departed permanent was modified.
+  Every permanent that leaves in a game that asks now records it
+  (`keep_modified`), and the departed-source condition reads it. Guard:
+  `a_modified_creature_that_left_still_deals_its_last_power` in `vellum_cards`'
+  `departed_modified` tests.

@@ -603,5 +603,6 @@ pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
             | Filter::ColorCount(_)
             | Filter::Token
             | Filter::AttackedThisTurn
+            | Filter::Modified
     )
 }

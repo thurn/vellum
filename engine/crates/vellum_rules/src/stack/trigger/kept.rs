@@ -7,6 +7,7 @@
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::Evaluate as _;
 
 use super::ability;
 use crate::bitboard::Bitboard;
@@ -16,7 +17,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
 use crate::state::{LastKnown, ObjectRef, StackEntry, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
-use vellum_card::{Amount, Condition, Filter, Node, Objects, Players, SpecIx};
+use vellum_card::{Amount, Condition, Filter, Node, Objects, Players, SpecIx, Words};
 
 /// What a card asks of an ability's source that has left which [`keep_marked_sources`] keeps. The
 /// caller of [`keep`] tests these too, so that neither list can miss one that the other has.
@@ -74,7 +75,44 @@ pub(super) fn keep<L: Layout>(
         super::unchosen::keep_sources(s, t, leaving.clone())?;
     }
     if t.can_any(MARKED_SOURCES) {
-        keep_marked_sources(s, t, leaving)?;
+        keep_marked_sources(s, t, leaving.clone())?;
+    }
+    // Last, so that the rows the others made say it too.
+    if t.can(Capability::ReadsModified) {
+        keep_modified(s, t, leaving)?;
+    }
+    Ok(())
+}
+
+/// Says in the row of each departing permanent whether it was modified, and makes that row for a
+/// modified source of an ability waiting or on the stack. "Whenever Ian the Reckless attacks, if
+/// it's modified" is asked again as the ability resolves (see CR 603.4), of the permanent as it
+/// last existed if it has left (see [CR 608.2h]): "the effect uses the object's last known
+/// information." Every permanent of the event is still on the battlefield, so its Auras and
+/// Equipment are still attached to it.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn keep_modified<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        let you = s.controller(slot);
+        let modified = Filter::Modified.matches(s, t, slot, you, &Words::NONE);
+        let source = Some(permanent.into());
+        if modified
+            && (s.stack().iter().any(|entry| entry.source() == source)
+                || (s.triggers().iter()).any(|pending| pending.of.source == source))
+        {
+            s.record_last_known(permanent)?;
+        }
+        s.note_modified(permanent.into(), modified);
     }
     Ok(())
 }
