@@ -6,6 +6,7 @@
 //! Warp Vortex — When this creature enters, flip a coin for each opponent you have. For each flip
 //! you win, draw a card. For each flip you lose, this creature deals 3 damage to that player.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
