@@ -404,7 +404,7 @@ def _tens(dollars: float | None) -> str:
     return NOT_MEASURED if dollars is None else f"${round(dollars / 10) * 10:,}"
 
 
-def _cards(report: Json) -> list[str]:
+def card_lines(report: Json) -> list[str]:
     found: Json | None = report["sprint"]["cards"]
     out: list[str] = []
     if found is None:
@@ -520,7 +520,7 @@ def _money(report: Json) -> list[str]:
     return out
 
 
-def _left(report: Json) -> list[str]:
+def forecast_lines(report: Json) -> list[str]:
     found: Json = report["forecast"]
     work, money, verdict = found["work"], found["money"], found["verdict"]
     less = None if money is None else forecast.FITS * money
@@ -590,13 +590,13 @@ def _today(report: Json) -> list[str]:
 
 def text(report: Json) -> str:
     sections: list[tuple[str, list[str]]] = [
-        ("Cards", _cards(report)),
+        ("Cards", card_lines(report)),
         ("Prices", _prices(report)),
         ("Arena", [_arena(report)]),
         ("Critic", _critic(report)),
         ("Pairs", [_pairs(report)]),
         ("Money", _money(report)),
-        ("Left", _left(report)),
+        ("Left", forecast_lines(report)),
         ("Oracles", [_oracles(report)]),
         ("Today", _today(report)),
     ]
