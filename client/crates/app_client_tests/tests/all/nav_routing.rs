@@ -280,7 +280,8 @@ fn the_edited_field_and_the_catalog_keep_their_keys_until_escape() {
     // The first Escape clears the search and stays in the field, without answering the prompt.
     let lists_island = |client: &mut Client, now| {
         let frame = tick(client, now);
-        (frame.resolved.iter()).any(|element| frame.name(element.name) == "Island")
+        (frame.resolved.iter())
+            .any(|element| element.role == Role::Button && frame.name(element.name) == "Island")
     };
     assert!(!lists_island(&mut client, 5 * MS), "the search hides Island");
     press(&mut client, KeyCode::Escape);
