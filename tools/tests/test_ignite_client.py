@@ -89,9 +89,19 @@ def test_windows_runner_keeps_a_failed_target_before_later_passes(
     monkeypatch.setattr(
         client_windows.windows_cross, "wine_environment", lambda _, env: env
     )
-    recordings = tmp_path / "recordings"
+    recordings: Path = tmp_path / "recordings"
     recordings.write_bytes(b"")
-    monkeypatch.setattr(pack, "record", lambda _: recordings)
+    snapshot = tmp_path / "snapshot"
+    recorder: Path = adapter.exe(snapshot / "client/target/debug/record")
+    recorder.parent.mkdir(parents=True)
+    recorder.touch()
+    monkeypatch.setenv("IGNITE_PROGRAMS", str(snapshot))
+
+    def record(program: Path) -> Path:
+        assert program == recorder
+        return recordings
+
+    monkeypatch.setattr(pack, "record", record)
     monkeypatch.setattr(
         subprocess, "check_output", lambda *args, **kwargs: "recordings\n"
     )
@@ -502,6 +512,8 @@ def test_client_build_products_and_windows_suites_hash_embedded_audio() -> None:
         "client-boundary",
         "client-clippy",
         "client-headless",
+        "client-frames",
+        "client-recorder",
         "client-tests",
         "client-windows-build",
     ):
@@ -551,6 +563,8 @@ def test_checks_run_the_copies_of_the_clients_programs(tmp_path: Path) -> None:
     products = manifest()["product"]
     for product, command, run in (
         ("client-headless", client_build.HEADLESS_BUILD, "client.DEBUG / 'client'"),
+        ("client-recorder", client_build.RECORDER_BUILD, "client.DEBUG / 'record'"),
+        ("client-frames", client_build.FRAME_BUILD, "client.DEBUG / 'gate'"),
         ("client", client_build.shared_build(), "autoplay.BINARY"),
     ):
         linked = {command[i + 1] for i, word in enumerate(command) if word == "--bin"}
@@ -581,7 +595,7 @@ def test_checks_run_the_copies_of_the_clients_programs(tmp_path: Path) -> None:
 
 def test_client_product_links_only_the_binaries_its_consumers_run() -> None:
     """The families that need `[product.client]` run `vellum` and use `record` to find or build a pack.
-    The inspector's `client` and `gate` come from `[product.client-headless]`."""
+    Only the headless families run the inspector and the allocation gate."""
     from vellum_tools.ignite import autoplay
 
     command = client_build.shared_build()
@@ -599,12 +613,54 @@ def test_client_product_links_only_the_binaries_its_consumers_run() -> None:
         "client-completion",
         "client-autoplay-explore",
     }
-    headless = client_build.HEADLESS_BUILD
-    assert {headless[i + 1] for i, word in enumerate(headless) if word == "--bin"} >= {
-        "client",
-        "gate",
-        "record",
-    }
+
+
+def test_headless_products_only_link_the_programs_their_families_run() -> None:
+    config = manifest()
+    for product, programs, consumers in (
+        (
+            "client-recorder",
+            {"record"},
+            {
+                "client-test",
+                "client-test-sweeps",
+                "client-platform-test",
+                "client-recording-pack",
+                "client-windows-test",
+            },
+        ),
+        (
+            "client-headless",
+            {"client", "record"},
+            {
+                "client-validation",
+                "client-interface",
+                "client-interface-nightly",
+                "client-interface-frame-limits",
+                "client-corpus",
+                "client-corpus-coverage",
+            },
+        ),
+        (
+            "client-frames",
+            {"gate", "record"},
+            {"client-gate", "client-frame-counts", "client-frame-trend"},
+        ),
+    ):
+        spec = config["product"][product]
+        verb = str(spec["build"]).split()[-1]
+        command = client_build.HEADLESS_BUILDS[verb]
+        assert {
+            command[i + 1] for i, word in enumerate(command) if word == "--bin"
+        } == programs
+        assert {
+            name
+            for name, family in config["family"].items()
+            if product in cast(list[str], family.get("needs", []))
+        } == consumers
+        # Each program links the inspector library, and each snapshot includes record.
+        assert spec["inputs"] == config["product"]["client-headless"]["inputs"]
+        assert spec["program_scope"] == "machine"
 
 
 def test_client_product_uses_crate_lib_inputs_without_broad_globs() -> None:
@@ -792,7 +848,7 @@ def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:
         }
 
 
-@pytest.mark.parametrize("verb", ["build", "headless"])
+@pytest.mark.parametrize("verb", ["build", "headless", "recorder", "frames"])
 def test_binary_build_and_tuning_leave_the_recorder_idle(
     verb: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -809,12 +865,35 @@ def test_binary_build_and_tuning_leave_the_recorder_idle(
         == "pass"
     )
     build = (
-        client_build.shared_build() if verb == "build" else client_build.HEADLESS_BUILD
+        client_build.shared_build()
+        if verb == "build"
+        else client_build.HEADLESS_BUILDS[verb]
     )
     assert commands == [build, [str(adapter.exe(adapter.DEBUG / "client")), "data"]]
     output = capsys.readouterr()
     assert output.out == ""
     assert "build took" in output.err and "recording pack" not in output.err
+
+
+@pytest.mark.parametrize(
+    ("family", "product"),
+    [("client-gate", "frames"), ("client-interface", "headless")],
+)
+def test_listing_with_only_the_recorder_builds_the_missing_program(
+    family: str, product: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(adapter, "DEBUG", tmp_path)
+    adapter.exe(tmp_path / "record").touch()
+    calls: list[str] = []
+
+    def build(*, product: str, to_stderr: bool) -> int:
+        assert to_stderr
+        calls.append(product)
+        return 2
+
+    monkeypatch.setattr(adapter, "build", build)
+    assert adapter.dispatch([family, "list"]) == 2
+    assert calls == [product]
 
 
 def test_tuning_inputs_cover_the_inspector_readers() -> None:
@@ -1417,7 +1496,7 @@ def test_frame_counts_are_keyed_by_what_a_count_reads() -> None:
     family: list[str] = cast(
         list[str], config["family"]["client-frame-counts"]["inputs"]
     )
-    product: list[str] = cast(list[str], config["product"]["client-headless"]["inputs"])
+    product: list[str] = cast(list[str], config["product"]["client-frames"]["inputs"])
 
     def keyed(path: str) -> bool:
         return any(Path(path).full_match(pattern) for pattern in [*family, *product])

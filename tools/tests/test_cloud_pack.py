@@ -188,6 +188,10 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     assert "profile.dev.debug=0" in rust.clippy_command()
     # A container runs the client families, so the pack holds their builds.
     assert "client" in builds and "client-tests" in builds
+    assert builds["client-headless"].command[-1] == "headless"
+    assert builds["client-recorder"].command[-1] == "recorder"
+    # Only exploration and deferred checks use gate, so it need not be prebuilt.
+    assert "client-frames" not in builds
     assert "build.build-dir='target/boundary'" in builds["client-boundary"].command
     clippy = builds["client-clippy"]
     assert clippy.dir == "client"
@@ -279,6 +283,36 @@ def test_pack_keeps_shared_units_and_both_sets_of_binaries(
     assert members.count("target/debug/deps/shared.rlib") == 1
     assert set(outputs.values()) <= set(members)
     assert not any("incremental/" in name for name in members)
+
+
+@pytest.mark.skipif(not ON_LINUX, reason="the producer runs GNU tar on Linux")
+def test_retry_keeps_the_recorder_linked_to_its_shared_unit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "vellum"
+    unit = root / "target/debug/build/vellum_record/hash/out/record"
+    recorder = root / "client/target/debug/record"
+    boundary = root / "client/target/boundary/debug"
+    for folder in (unit.parent, recorder.parent, boundary, root / "engine/target"):
+        folder.mkdir(parents=True)
+    unit.write_bytes(b"program")
+    recorder.hardlink_to(unit)
+    git(root, "init", "-q")
+    gate = tmp_path / cloud_pack.GATE_PACKED
+    gate.mkdir()
+    monkeypatch.setattr(cloud_pack, "GATE_TARGET", gate)
+    monkeypatch.setattr(cloud_pack, "ZSTD", "gzip")
+    retry = cloud_builds.upload_options(root, cloud_builds.PACKED)[1]
+    cloud_pack.write_manifest(root, "a" * 40, tmp_path, *retry)
+    archive = tmp_path / "retry.tar.gz"
+    cloud_pack.pack(root, archive, retry)
+    unpacked = tmp_path / "unpacked"
+    unpacked.mkdir()
+    subprocess.run(["tar", "-xzf", archive, "-C", unpacked], check=True)
+    assert (unpacked / recorder.relative_to(root)).samefile(
+        unpacked / unit.relative_to(root)
+    )
+    assert not (unpacked / "client/target/boundary").exists()
 
 
 def test_size_reports_only_published_target_packs(
@@ -684,7 +718,7 @@ def test_a_new_toolchain_empties_the_packed_folders_once(
 def test_a_container_with_15_gb_free_can_take_the_pack_without_its_parts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A pack that needs 41.8 GB lists sizes that let a container leave out all but 11 GB."""
+    """A pack that needs 46.8 GB lists sizes that let a container leave out all but 11 GB."""
     root = tmp_path / "vellum"
     # In tenths of a gigabyte.
     built = {
@@ -693,6 +727,8 @@ def test_a_container_with_15_gb_free_can_take_the_pack_without_its_parts(
         "engine/target/debug": 4,
         "engine/target/release": 2,
         "engine/target/clippy": 56,
+        "client/target/boundary": 48,
+        "client/target/debug": 2,
     }
     for folder in built:
         (root / folder).mkdir(parents=True)
@@ -708,11 +744,12 @@ def test_a_container_with_15_gb_free_can_take_the_pack_without_its_parts(
         ),
     )
     (root / "engine").mkdir(exist_ok=True)
-    cloud_pack.write_manifest(root, "a" * 40, tmp_path, "target", "engine/target")
+    cloud_pack.write_manifest(root, "a" * 40, tmp_path, *cloud_builds.PACKED)
     manifest = json.loads((root / cloud_pack.MANIFEST).read_text())
     margin = 40
     needed = sum(size for _, size in manifest["sizes"]) + margin
-    assert needed == 418
+    assert needed == 468
+    assert dict(manifest["parts"])["client/target/boundary"] == 48
     assert needed - sum(size for _, size in manifest["parts"]) <= 150
     # A pack without `engine/target` lists no part of it.
     cloud_pack.write_manifest(root, "a" * 40, tmp_path, "target")
@@ -758,9 +795,9 @@ def test_the_engine_and_client_target_folders_are_packed() -> None:
     assert set(cloud_builds.PACKED) <= set(cloud_pack.TARGETS)
 
 
-@pytest.mark.parametrize("fallback_fails", [False, True])
+@pytest.mark.parametrize("failures", [1, 2, 3])
 def test_failed_upload_retries_with_engine_and_count_gate(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fallback_fails: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failures: int
 ) -> None:
     root = tmp_path / "vellum"
     root.mkdir()
@@ -776,6 +813,8 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
     monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
+    (root / "client/target/boundary").mkdir(parents=True)
+    (root / "client/target/debug").mkdir()
     boundary = cloud_builds.PackedProduct("boundary", ("client/target/boundary",))
     client = cloud_builds.PackedProduct("client", ("target", "client/target/debug"))
     monkeypatch.setattr(
@@ -802,20 +841,41 @@ def test_failed_upload_retries_with_engine_and_count_gate(
 
     def upload(step: str, command: list[str], cwd: Path) -> None:
         uploads.append(command[-1])
-        if len(uploads) == 1 or fallback_fails:
+        if len(uploads) <= failures:
             raise cloud_pack.Failed("upload failed", ["Broken pipe"])
 
     monkeypatch.setattr(cloud_pack, "pack", pack)
     monkeypatch.setattr(cloud_pack, "run", upload)
-    if fallback_fails:
+    if failures == 3:
         with pytest.raises(cloud_pack.Failed, match="upload failed"):
             cloud_pack.build_once()
     else:
         assert cloud_pack.build_once() == cloud_pack.pack_name(commit)
-    assert packs == [cloud_builds.PACKED, ("target", "engine/target")]
-    # The shared units still hold what the client's binaries link.
-    assert contents == [["built", "built"], ["omitted", "partial"]]
-    assert uploads == [cloud_pack.pack_name(commit)] * 2
+    expected = [
+        cloud_builds.PACKED,
+        ("target", "engine/target", "client/target/debug"),
+        ("target", "engine/target"),
+    ]
+    assert packs == expected[: failures + 1]
+    assert (
+        contents
+        == [
+            ["built", "built"],
+            ["omitted", "built"],
+            ["omitted", "partial"],
+        ][: failures + 1]
+    )
+    assert uploads == [cloud_pack.pack_name(commit)] * len(packs)
+
+
+def test_no_redundant_retry_when_only_client_debug_exists(tmp_path: Path) -> None:
+    (tmp_path / "client/target/debug").mkdir(parents=True)
+    other = ("target", "engine/target")
+    assert cloud_builds.upload_options(tmp_path, cloud_builds.PACKED) == [
+        cloud_builds.PACKED,
+        other,
+    ]
+    assert cloud_builds.upload_options(tmp_path, other) == [other]
 
 
 def test_the_hub_budget_holds_two_packs_and_the_oracles() -> None:

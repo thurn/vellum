@@ -37,10 +37,11 @@ def fake_pack_for_replay_commands(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_recording_families_inherit_the_clients_runtime_crate_inputs() -> None:
     checks = manifest()
-    product = cast(list[str], checks["product"]["client-headless"]["inputs"])
     for name in adapter.RECORDING_FAMILIES:
         family = checks["family"][name]
-        assert "client-headless" in cast(list[str], family["needs"]), name
+        build = "client-frames" if name in adapter.FRAME_FAMILIES else "client-headless"
+        product = cast(list[str], checks["product"][build]["inputs"])
+        assert build in cast(list[str], family["needs"]), name
         inputs = cast(list[str], family["inputs"])
         # A raw crate tree overrides the library selector and hashes its integration tests.
         assert not any(
@@ -66,6 +67,7 @@ def test_recording_input_source_check_reports_missing_runtime_build_inputs(
         MANIFEST.read_text()
         .replace('  "crate-lib:vellum_record",\n', "", 1)
         .replace('needs = ["python-env", "client-headless"]', 'needs = ["python-env"]')
+        .replace('needs = ["python-env", "client-frames"]', 'needs = ["python-env"]')
     )
     monkeypatch.setattr(adapter.paths, "REPO", tmp_path)
     (result,) = adapter.source_run(["client-source:recording-inputs"])
@@ -74,7 +76,8 @@ def test_recording_input_source_check_reports_missing_runtime_build_inputs(
         "product.client-headless is missing crate-lib:vellum_record" in result.message
     )
     for name in adapter.RECORDING_FAMILIES:
-        assert f"{name} must need the client-headless product" in result.message
+        build = "client-frames" if name in adapter.FRAME_FAMILIES else "client-headless"
+        assert f"{name} must need the {build} product" in result.message
 
 
 def test_recording_input_source_check_accepts_current_declarations() -> None:

@@ -188,7 +188,7 @@ def run_tests(workspace: Path, checks: list[str]) -> list[Result]:
 
     env = windows_cross.wine_environment(wine, windows_cross.environment())
     env[windows_cross.WINE_RUNNER] = str(wine)
-    recorder = workspace / "target" / "debug" / "record"
+    recorder = paths.built_program(workspace.parent, "client/target/debug/record")
     results: list[Result] = []
     for crate in crates:
         # The shared networking crate is a member of the engine workspace.

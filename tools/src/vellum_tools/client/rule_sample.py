@@ -20,7 +20,7 @@ def run(_args: argparse.Namespace) -> int:
     from ..ignite.interface_matrix import rule_sample
 
     # The `headless` product, which the gate plays the sample with too.
-    built = adapter.build(headless=True)
+    built = adapter.build(product="headless")
     if built != 0:
         return built
     adapter.pack_path()

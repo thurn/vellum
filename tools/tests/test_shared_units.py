@@ -186,9 +186,19 @@ def test_the_unit_graph_reader_names_packages() -> None:
     assert is_shared("path+file:///a/engine/cards/cards_1993#0.1.0")
 
 
-def test_headless_inspection_reuses_shared_units_without_a_native_renderer() -> None:
+@pytest.mark.parametrize(
+    ("command", "extra_bins"),
+    [
+        (client_build.HEADLESS_BUILD, {"client"}),
+        (client_build.FRAME_BUILD, {"gate"}),
+        (client_build.RECORDER_BUILD, set()),
+    ],
+)
+def test_headless_inspection_reuses_shared_units_without_a_native_renderer(
+    command: list[str], extra_bins: set[str]
+) -> None:
     full = unit_graph(client_build.shared_build(), CLIENT_DIR)
-    headless = unit_graph(client_build.HEADLESS_BUILD, CLIENT_DIR)
+    headless = unit_graph(command, CLIENT_DIR)
     names = {package(unit["pkg_id"])[0] for unit in headless}
     assert {"vellum_inspect", "vellum_record"} <= names
     assert not {"vellum_host", "vellum_client", "wgpu", "naga", "metal"} & names
@@ -202,7 +212,7 @@ def test_headless_inspection_reuses_shared_units_without_a_native_renderer() -> 
     extra = {
         (unit["pkg_id"], unit["target"]["name"], settings(unit)) for unit in headless
     } - full_units
-    assert {name for _, name, _ in extra} == {"client", "gate"}
+    assert {name for _, name, _ in extra} == extra_bins
     assert all(package(pkg_id)[0] == "vellum_inspect" for pkg_id, _, _ in extra)
 
 

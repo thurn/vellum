@@ -40,6 +40,8 @@ PARTS: tuple[str, ...] = (
     "target/release",
     "engine/target/release",
     "engine/target/clippy",
+    # Leave out the standalone type check before dropping the client's debug programs.
+    "client/target/boundary",
 )
 TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst")
 TARGET_PACK_INTERVAL: int = 60 * 60
@@ -124,6 +126,21 @@ class PackedProduct:
         else:
             state, reason = "built", ""
         return {"name": self.name, "state": state, "reason": reason}
+
+
+def upload_options(root: Path, folders: tuple[str, ...]) -> list[tuple[str, ...]]:
+    """Keep the shared Cargo units on every retry. The client binaries in debug are
+    mostly hard links to those units, so dropping the independent boundary build saves
+    most of the space without losing the binaries. Keep the last resort for older layouts
+    and packs that still exceed the upload limit."""
+    options = [folders]
+    if "client/target" in folders:
+        other = tuple(f for f in folders if f != "client/target")
+        debug = "client/target/debug"
+        if (root / debug).is_dir() and (root / "client/target/boundary").is_dir():
+            options.append((*other, debug))
+        options.append(other)
+    return options
 
 
 def under_packed(output: str) -> bool:
