@@ -10,11 +10,13 @@ was not found and fixed in the same session. Newest first.
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it
   asks. Guard: the "asks nothing" scenario of Court of Vantress.
+
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference
   named what an instruction put counters on, so both cards asked what had a
   counter put on it this turn. `Objects::GotCounters` names it. Guard: the
   "can't get" scenario in each card file.
+
 - Abstruse Archaic could copy the ability of a blue source, though it says "from
   a colorless source". Targeting an ability on the stack read only whose it was
   and its source's card types, and took every other part of the filter as met.

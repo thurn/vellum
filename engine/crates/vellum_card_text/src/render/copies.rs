@@ -9,7 +9,9 @@ use crate::Rewrite;
 use crate::characteristics::Types;
 use crate::continuous::Duration;
 use crate::cost::CastingOption;
-use crate::effect::{Amount, Arrival, Condition, CopyChange, CopyException, Effect, Objects, Players};
+use crate::effect::{
+    Amount, Arrival, Condition, CopyChange, CopyException, Effect, Objects, Players,
+};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};

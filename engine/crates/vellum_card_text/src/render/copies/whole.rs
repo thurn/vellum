@@ -7,7 +7,11 @@ use crate::render::words;
 impl Ctx {
     /// The exceptions said as one description of the token, where they make one: "it's a 5/5
     /// black Demon", with power, toughness, colors and creature type in one.
-    pub(super) fn whole_exception(&mut self, changes: &[CopyChange], count: Amount) -> Option<String> {
+    pub(super) fn whole_exception(
+        &mut self,
+        changes: &[CopyChange],
+        count: Amount,
+    ) -> Option<String> {
         match changes {
             [
                 CopyChange::WithoutSupertypes(set),
