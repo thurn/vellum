@@ -20,7 +20,7 @@ impl Ctx {
     /// The sentences of a run of instructions that Oracle text words together.
     pub(super) fn chosen_wordings(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.destroyed_may_reattach(effects)
-            .or_else(|| self.hand_swapped_with_top(effects))
+            .or_else(|| Self::hand_swapped_with_top(effects))
             .or_else(|| self.exiled_for_each_target_to_play(effects))
             .or_else(|| self.their_choice_taken(effects))
             .or_else(|| self.draw_then_another(effects))
@@ -70,7 +70,7 @@ impl Ctx {
     }
 
     /// Scroll Rack's exchange of any number of cards in hand for as many from the library.
-    fn hand_swapped_with_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+    fn hand_swapped_with_top(effects: &[Effect]) -> Option<Vec<String>> {
         let &[
             Effect::Choose {
                 player: Players::You,
@@ -244,7 +244,7 @@ impl Ctx {
 
     /// "Each player with fewer cards in hand than the player with the most cards in hand draws
     /// cards equal to the difference."
-    pub(super) fn catch_up_draws(&mut self, count: Amount, body: &Effect) -> Option<Vec<String>> {
+    pub(super) fn catch_up_draws(count: Amount, body: &Effect) -> Option<Vec<String>> {
         const YOUR_HAND: Amount = Amount::Count(&Objects::InZoneOf {
             zone: Zone::Hand,
             players: &Players::You,
