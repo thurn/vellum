@@ -73,6 +73,15 @@ was not found and fixed in the same session. Newest first.
   `an_artifact_sacrificed_for_mana_for_its_own_ability_counts` in
   `vellum_rules_tests`.
 
+<<<<<<< HEAD
+=======
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
+
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
+
+>>>>>>> c36887d218 (style: format)
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
   reports only the cards that left it. The process now stops only at an empty
@@ -14912,6 +14921,7 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
+<<<<<<< HEAD
 - A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
   without the counters it had, while the card was being added. The counters are
   noted on one of its cards, and the return looked for them only when it moved
@@ -14919,6 +14929,9 @@ was not found and fixed in the same session. Newest first.
   what was noted. Guard:
   `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
   `vellum_rules_tests`.
+=======
+
+>>>>>>> c36887d218 (style: format)
 - **A copied ability believed what happened before the copy was made.** With a
   Ferris Wheel ability on the stack, its controller rolled a 2 to visit, so that
   ability did nothing (see CR 610.4c). A copy of it made afterwards did nothing

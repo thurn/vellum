@@ -196,7 +196,9 @@ const RIDES: &[Scenario] = &[
         .interaction(&[FIRE, ORRERY, CUTTER, ENGINE])
         .battlefield(
             P0,
-            &[WHEEL, ORRERY, ENGINE, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP],
+            &[
+                WHEEL, ORRERY, ENGINE, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP,
+            ],
         )
         .hand(P0, &[CUTTER])
         .rolls(&[2])
