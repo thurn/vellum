@@ -2,10 +2,10 @@
 //! Its key includes both the ordinary listing inputs and the selected paths and contents
 //! or test groups.
 //!
-//! A gate's or a named test's partial listing stays in the memory of the process that made it.
-//! A tip round's is also stored on this machine, because each round is a process of its own.
-//! Until it was, every generation of a release train built the family's program and listed the
-//! same edited files again, even after a repair that changed nothing the listing reads.
+//! A tip round or a landing retry can run in another process. Keep deterministic
+//! partial listings on this machine, separate from each family's inventory.
+//! A recheck of a failed check can use an edited-file listing that names it.
+//! It cannot infer that a check is missing from a partial listing.
 use super::super::{OpenTree, RunOptions, named::group_scopes_within, scope::GateChanges};
 use super::{
     Adapter, Arc, BTreeMap, BTreeSet, Checks, Class, Family, HashMap, InputHash, Kept, Listing,
@@ -139,6 +139,10 @@ impl Checks {
 #[derive(Default)]
 pub(in crate::checks) struct GatePaths {
     paths: BTreeMap<String, (String, InputHash)>,
+    /// Lookup only. A miss must still list the family as a named run would.
+    recheck: BTreeMap<String, (String, InputHash)>,
+    /// Only a selection bound to a known base can outlive a landing process.
+    bound: bool,
     /// The candidate listings considered while finding the gate's scope.
     candidate_hashes: HashMap<String, InputHash>,
     /// The families of which a tip round lists nothing, because no file of theirs was edited.
@@ -171,6 +175,101 @@ impl Checks {
             tree.gate_paths
                 .select(among, changes, required, &tree.path, narrow, &never_whole);
         }
+        if options.class == Class::Land {
+            tree.gate_paths.bound = self.bind_gate_paths(ctx, tree, among).is_some();
+        }
+    }
+
+    /// A repair can change the head without changing the files an adapter lists.
+    /// Bind the selection to the merge base and the family declaration instead.
+    fn bind_gate_paths(
+        &self,
+        ctx: &Context,
+        tree: &mut OpenTree,
+        among: &[(&str, &Family)],
+    ) -> Option<()> {
+        if !among
+            .iter()
+            .any(|(name, family)| repairable(family) && tree.gate_paths.get(name).is_some())
+        {
+            return None;
+        }
+        let head = self.trees.head(&tree.path).ok()?;
+        let tip = ctx.git.known_tip(&ctx.config.repository.staging).ok()?;
+        let base = ctx.git.merge_base(&tree.path, &head, &tip).ok()?;
+        for &(name, family) in among {
+            if repairable(family)
+                && let Some((_, contents)) = tree.gate_paths.paths.get_mut(name)
+            {
+                let settings = serde_json::to_string(family).ok()?;
+                *contents = hash::listing_key(contents, base.as_str(), &settings, None, None);
+            }
+        }
+        Some(())
+    }
+
+    /// A failed check may have come from the gate's edited files. Reconstruct that
+    /// selection without narrowing the command that will run if the lookup misses.
+    pub(in crate::checks) fn recheck_paths(
+        &self,
+        ctx: &Context,
+        tree: &mut OpenTree,
+        among: &[(&str, &Family)],
+        changes: &GateChanges<'_>,
+        options: &RunOptions,
+    ) {
+        if options.class != Class::Land
+            || options.rerun
+            || !ctx.config.gate.zero_extra_builds
+            || !changes.deleted.is_empty()
+        {
+            return;
+        }
+        let mut eligible: Vec<_> = among
+            .iter()
+            .copied()
+            .filter(|(_, family)| repairable(family))
+            .collect();
+        if !eligible.is_empty() {
+            self.select_gate_paths(ctx, tree, &mut eligible, changes, &BTreeSet::new(), options);
+            let paths = std::mem::take(&mut tree.gate_paths.paths);
+            if tree.gate_paths.bound {
+                tree.gate_paths.recheck = paths;
+            }
+        }
+    }
+
+    /// Only a positive match can answer a named check. Absence from a partial
+    /// listing proves nothing. Preparation still validates all listed sources
+    /// and keys the requested checks against this attempt's tree.
+    pub(in crate::checks) fn recheck_listing(
+        &self,
+        tree: &OpenTree,
+        key: Option<&ListingKey>,
+        only: Option<&HashSet<CheckName>>,
+    ) -> Option<Listing> {
+        let only = only?;
+        let key = key?;
+        let (paths, contents) = tree.gate_paths.recheck.get(&key.family)?;
+        let mut key = key.clone();
+        key.hash = path_key(&key.hash, paths, contents);
+        let kept = self.read_narrowed(&key)?;
+        let mut wanted: HashSet<_> = only
+            .iter()
+            .filter(|check| check.family() == key.family)
+            .collect();
+        for listed in &kept.checks {
+            wanted.remove(&listed.check);
+        }
+        wanted.is_empty().then(|| Listing {
+            partial: true,
+            checks: kept.checks.clone(),
+            origin: Origin::Kept {
+                key,
+                sources: kept.sources.clone(),
+            },
+            reads: None,
+        })
     }
 
     /// Chooses what a tip round lists of each family in `narrowed`: the files among its paths
@@ -278,9 +377,15 @@ impl Checks {
     }
 }
 
+fn path_key(base: &InputHash, paths: &str, contents: &InputHash) -> InputHash {
+    hash::listing_key(base, "partial gate discovery", paths, Some(contents), None)
+}
+
 impl GatePaths {
     pub(in crate::checks) fn clear(&mut self) {
         self.paths.clear();
+        self.recheck.clear();
+        self.bound = false;
         self.nothing.clear();
         self.groups.clear();
     }
@@ -383,8 +488,7 @@ impl GatePaths {
     pub(in crate::checks) fn key(&self, hashes: &mut HashMap<String, InputHash>) {
         for (name, (paths, contents)) in &self.paths {
             if let Some(base) = hashes.get_mut(name) {
-                *base =
-                    hash::listing_key(base, "partial gate discovery", paths, Some(contents), None);
+                *base = path_key(base, paths, contents);
             }
         }
     }
@@ -416,20 +520,23 @@ impl Checks {
             };
             let scope = scopes.get(name).map(Vec::as_slice);
             let key = Selection::new(family, scope, Some(&base)).map_or(base, |s| s.key);
-            let remembered = {
-                let memory = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
-                memory.get(&key).cloned()
-            };
-            let found = remembered.or_else(|| {
-                let text = self.cache.narrowed_listing(&key)?;
-                let mut stored: Kept = serde_json::from_str(&text).ok()?;
-                stored.checks = self.share_entries(name, stored.checks);
-                Some(Arc::new(stored))
-            });
-            if let Some(found) = found {
+            if let Some(found) = self.read_narrowed(&key) {
                 kept.insert(name.to_owned(), (key, found));
             }
         }
+    }
+
+    fn read_narrowed(&self, key: &ListingKey) -> Option<Arc<Kept>> {
+        let remembered = {
+            let memory = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
+            memory.get(key).cloned()
+        };
+        remembered.or_else(|| {
+            let text = self.cache.narrowed_listing(key)?;
+            let mut stored: Kept = serde_json::from_str(&text).ok()?;
+            stored.checks = self.share_entries(&key.family, stored.checks);
+            Some(Arc::new(stored))
+        })
     }
 
     pub(in crate::checks) fn keep_partial(
@@ -450,9 +557,25 @@ impl Checks {
     }
 }
 
-/// Whether a tip round stores its narrowed listing of the family for later rounds. A `nextest`
+/// A replay reevaluates both sides of a change. A sampled listing depends on
+/// live history. Neither is evidence for a later repair.
+fn repairable(family: &Family) -> bool {
+    family.adapter == Adapter::Jsonl
+        && !family.gate_list_paths.is_empty()
+        && !family.machine_relative
+        && !family.stage_history
+        && !family.gate_inputs_run_on_replay
+}
+
+/// Whether this run stores its narrowed listing locally. A `nextest`
 /// listing depends on the build it was read from, and a machine-relative one on a calibration.
 fn stores_narrowed(tree: &OpenTree, name: &str, family: &Family, options: &RunOptions) -> bool {
+    if options.class == Class::Land {
+        return !options.rerun
+            && tree.gate_paths.bound
+            && tree.gate_paths.get(name).is_some()
+            && repairable(family);
+    }
     let narrowed = tree.gate_paths.get(name).is_some() || tree.gate_paths.names_groups(name);
     options.class == Class::Tip
         && narrowed

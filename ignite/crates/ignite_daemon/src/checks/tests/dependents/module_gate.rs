@@ -387,3 +387,36 @@ fn module_gate_replay_lists_again_only_after_a_module_input_changes() {
     let listed = world.launcher.commands("lister");
     assert!(listed.iter().all(|args| args[1] == "alpha"), "{listed:?}");
 }
+
+#[test]
+fn a_repair_does_not_use_a_module_gate_subset_as_a_replay_inventory() {
+    let mut w = module_workspace(&[ALPHA], &[], false, false);
+    let mut settings = w.checks.settings.clone();
+    settings
+        .manifest
+        .families
+        .get_mut("alpha")
+        .unwrap()
+        .family
+        .gate_list_paths = vec!["modules/alpha/**".into()];
+    w.checks = Arc::new(w.checks.with_settings(settings));
+    assert_landing(&w, &["alpha"], &["alpha"], &["alpha:check"]);
+    let run = RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ticket: Some("tk.7".parse().unwrap()),
+        ..options(false)
+    };
+    let retry = w.checks.run_in_scope(
+        &w.ctx,
+        &TreeId::new("tree-01").unwrap(),
+        &[name("alpha:check")],
+        &run,
+    );
+    assert_eq!(retry.outcomes, [(name("alpha:check"), Outcome::Pass)]);
+    assert_eq!(w.launcher.commands("lister").len(), 2);
+    assert!(replay(&w, ALPHA, BETA, "b").is_empty());
+    assert_eq!(replay(&w, ALPHA, API, "c"), ["alpha:check"]);
+    assert_eq!(w.launcher.commands("lister").len(), 3);
+}

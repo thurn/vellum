@@ -4,6 +4,50 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
+use super::super::ListingBuildFailure;
+use super::{CheckRun, Checks, ListError, Listing, OpenTree};
+
+impl Checks {
+    /// The listing, or `None` after recording in `run` why there is none.
+    pub(in crate::checks) fn listed_or_noted(
+        tree: &OpenTree,
+        name: &str,
+        listed: std::result::Result<Listing, ListError>,
+        run: &mut CheckRun,
+    ) -> Option<Listing> {
+        match listed {
+            Ok(listing) => Some(listing),
+            Err(ListError::Deadline) => None,
+            Err(ListError::Whole) => {
+                run.leave_whole(name);
+                None
+            }
+            // A listing that was ended says nothing about the family.
+            Err(ListError::Build(product, _))
+                if crate::steps::leave::left()
+                    && !run.build_failures.iter().any(|(p, _)| *p == product) =>
+            {
+                None
+            }
+            Err(ListError::Output(_)) if crate::steps::leave::left() => None,
+            Err(ListError::Build(product, output)) => {
+                run.listing_build_failures.push(ListingBuildFailure {
+                    family: name.to_owned(),
+                    product,
+                    output,
+                });
+                None
+            }
+            Err(ListError::Output(output)) => {
+                super::super::gate::drain::listing_failed(tree, name, &output);
+                run.incomplete_families.push((name.to_owned(), output));
+                tree.halt();
+                None
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Attempts(Vec<(bool, Vec<u8>)>);
 

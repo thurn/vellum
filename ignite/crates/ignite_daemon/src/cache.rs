@@ -319,8 +319,7 @@ impl ResultCache {
         let _ = listings::put(&self.conn(), family, UNKEPT, listing, &at);
     }
 
-    /// The listing of some of a family's files or groups that a tip round on this machine stored
-    /// under `key`.
+    /// The listing of selected files or groups that a landing or tip round stored locally.
     pub(crate) fn narrowed_listing(&self, key: &ListingKey) -> Option<String> {
         listings::get(&self.conn(), &narrowed(&key.family), key.hash.as_str())
             .ok()
