@@ -155,15 +155,14 @@ pub(super) fn keep_stack_in_column(layout: &mut Layout, grid: Grid, camera: &Cam
 }
 
 /// The viewer's hand stands at the middle of their region, and keeps inside it when the
-/// region is one of several in the bottom row. It never passes a bound the hand already has,
-/// such as the turn and pass-on buttons.
+/// region is one of several in the bottom row.
 fn your_hand(region: &Region, camera: &Camera) -> crate::table::HandData {
     let mut hand = region.hand;
     let window = camera.window.size;
     let (left, right) = region.screen_edges(camera);
     hand.across = window.ndc(f32::midpoint(left, right), 0.0).x;
     if right < window.width {
-        hand.clear_right = Some(hand.clear_right.map_or(right, |bound| bound.min(right)));
+        hand.clear_right = Some(right);
     }
     hand
 }
