@@ -60,7 +60,6 @@ pub mod scenarios {
     .actions(&[
         advance_to(1, TurnStep::BeginningOfCombat),
         ME.activates(WOLF, 0),
-        ME.targets(DWARF),
         Resolve,
         ME.casts(BOLT),
         ME.targets(DWARF),
