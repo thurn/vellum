@@ -127,7 +127,7 @@ pub(super) fn game_over(state: &State, input: &Inputs) -> Element {
         return dock(input, vec![back]);
     }
     if let Some(editor) = &input.editor {
-        return editor.screen(input, state.sideboard());
+        return editor.screen(input, state);
     }
     let buttons = vec![
         button(&words.format(&Msg::hud_game_over_view_battlefield()))
@@ -280,7 +280,7 @@ fn culprit_size(input: &Inputs) -> (f32, f32) {
 }
 
 /// The card that ended the game, or its ability plate.
-fn culprit_card(
+pub(super) fn culprit_card(
     name: &str,
     face: kit_ui::input::FaceId,
     (width, gap): (f32, f32),

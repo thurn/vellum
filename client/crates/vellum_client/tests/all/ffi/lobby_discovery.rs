@@ -152,9 +152,10 @@ fn best_of_three_room_reopens_in_the_installed_app_and_advertises_its_options() 
 }
 
 #[test]
-fn best_of_three_layout_in_the_installed_guest() {
+fn best_of_three_layout_drag_in_the_installed_guest() {
     use crate::multiplayer_guest::room;
     use game_probe::story::{Body, Story};
+    use vellum_client::ffi::{VELLUM_POINTER_MOUSE, VELLUM_POINTER_TOUCH};
     use vellum_link::Connection;
     use vellum_protocol::multiplayer::{Message, RoomState};
     use vellum_protocol::{GameUpdate, MatchLength, SessionId};
@@ -212,6 +213,10 @@ fn best_of_three_layout_in_the_installed_guest() {
     );
     assert!(!app.can_press("Done"));
     assert!(!app.shows("New Game"));
+    app.drag_copy("sideboard", "Forest", "main deck", VELLUM_POINTER_MOUSE);
+    assert!(app.shows("Main deck 61/60"));
+    app.drag_copy("main deck", "Forest", "sideboard", VELLUM_POINTER_TOUCH);
+    assert!(app.shows("Main deck 60/60"));
     app.click("Serra Angel");
     app.wait_for("a legal split", |app| app.can_press("Done"));
     app.click("View Battlefield");

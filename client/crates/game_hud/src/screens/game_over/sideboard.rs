@@ -26,7 +26,30 @@ pub struct SideboardDraft {
     refusal: Option<SideboardError>,
 }
 
+impl Pile {
+    #[must_use]
+    pub fn region(self) -> &'static str {
+        match self {
+            Self::Main => "main deck",
+            Self::Sideboard => "sideboard",
+        }
+    }
+
+    #[must_use]
+    pub fn other(self) -> Self {
+        match self {
+            Self::Main => Self::Sideboard,
+            Self::Sideboard => Self::Main,
+        }
+    }
+}
+
 impl SideboardDraft {
+    #[must_use]
+    pub(super) fn editable(&self) -> bool {
+        !self.waiting && !self.submitting
+    }
+
     pub(super) fn refresh(current: &mut Option<Self>, view: &MatchView) -> bool {
         let Some(opening) = view
             .sideboard
@@ -100,9 +123,9 @@ impl SideboardDraft {
         self.preview.error.as_ref().or(self.refusal.as_ref())
     }
 
-    pub(super) fn begin_submission(&mut self) -> bool {
+    pub(super) fn begin_submission(&mut self) {
         self.submitting = true;
-        self.refusal.take().is_some()
+        self.refusal = None;
     }
 
     pub(super) fn receive_submission(&mut self, reply: &SideboardReply) -> bool {
@@ -129,7 +152,7 @@ impl SideboardDraft {
     }
 
     pub(super) fn move_copy(&mut self, name: &str, from: Pile) -> bool {
-        if self.waiting {
+        if !self.editable() {
             return false;
         }
         let mut main = self.preview.split.main.clone();
@@ -150,7 +173,7 @@ impl SideboardDraft {
     }
 
     pub(super) fn choose_basic(&mut self, name: &str, add: bool) -> bool {
-        if self.waiting || !MATCH_BASICS.contains(&name) {
+        if !self.editable() || !MATCH_BASICS.contains(&name) {
             return false;
         }
         let mut choices = self.choices.clone();
@@ -183,7 +206,7 @@ impl SideboardDraft {
 
     #[must_use]
     pub fn can_submit(&self) -> bool {
-        !self.waiting && self.preview.error.is_none()
+        self.editable() && self.preview.error.is_none()
     }
 
     pub(super) fn submission(&self) -> Option<SubmitSideboardRequest> {

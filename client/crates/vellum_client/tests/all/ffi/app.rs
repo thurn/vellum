@@ -203,24 +203,60 @@ impl TestApp {
         assert!(marker.exists(), "the desktop client exited cleanly");
     }
 
+    fn pointer(&mut self, kind: u32, phase: u32, x: f32, y: f32) {
+        // SAFETY: `app` is live on this thread.
+        unsafe {
+            vellum_client_pointer(
+                self.app,
+                VellumPointer {
+                    kind,
+                    button: VELLUM_BUTTON_PRIMARY,
+                    phase,
+                    x,
+                    y,
+                    ..VellumPointer::default()
+                },
+            );
+        }
+    }
+
     pub(super) fn click_point(&mut self, x: f32, y: f32) {
         for phase in [VELLUM_PHASE_DOWN, VELLUM_PHASE_UP] {
-            // SAFETY: `app` is live on this thread.
-            unsafe {
-                vellum_client_pointer(
-                    self.app,
-                    VellumPointer {
-                        kind: VELLUM_POINTER_MOUSE,
-                        button: VELLUM_BUTTON_PRIMARY,
-                        phase,
-                        x,
-                        y,
-                        ..VellumPointer::default()
-                    },
-                );
-            }
+            self.pointer(VELLUM_POINTER_MOUSE, phase, x, y);
         }
         self.frame();
+    }
+
+    pub(super) fn drag_copy(&mut self, pile: &str, card: &str, destination: &str, kind: u32) {
+        use vellum_client::ffi::VELLUM_PHASE_MOVE;
+
+        // SAFETY: the app is live and the frame is only read before sending input.
+        let visible = unsafe { last_frame(self.app) }.unwrap();
+        let target = visible
+            .resolved
+            .iter()
+            .find(|e| visible.name(e.name) == destination)
+            .unwrap();
+        let from = self.point_in(pile, card);
+        let to = (target.corners[0] + target.corners[2]) * 0.5;
+        let to = (to.x, to.y);
+        for (phase, (x, y)) in [
+            (VELLUM_PHASE_DOWN, from),
+            (VELLUM_PHASE_MOVE, to),
+            (VELLUM_PHASE_UP, to),
+        ] {
+            self.pointer(kind, phase, x, y);
+            self.frame();
+            if phase == VELLUM_PHASE_DOWN && kind == vellum_client::ffi::VELLUM_POINTER_TOUCH {
+                // Let the pickup delay elapse in a scrollable column.
+                self.frame();
+                self.frame();
+                assert!(self.shows("inspected copy"));
+            }
+            if phase == VELLUM_PHASE_MOVE {
+                assert!(self.shows("carried copy"));
+            }
+        }
     }
 
     pub(crate) fn click(&mut self, name: &str) {
@@ -236,6 +272,11 @@ impl TestApp {
     }
 
     pub(crate) fn click_in(&mut self, parent_name: &str, child_name: &str) {
+        let (x, y) = self.point_in(parent_name, child_name);
+        self.click_point(x, y);
+    }
+
+    fn point_in(&self, parent_name: &str, child_name: &str) -> (f32, f32) {
         // SAFETY: `app` is live on this thread.
         let visible = unsafe { last_frame(self.app) }.expect("frame rendered");
         let parent = visible
@@ -261,7 +302,7 @@ impl TestApp {
                 panic!("no visible element named {child_name:?} inside {parent_name:?}")
             });
         let at = (child.corners[0] + child.corners[2]) * 0.5;
-        self.click_point(at.x, at.y);
+        (at.x, at.y)
     }
 
     pub(super) fn copy_invite(&mut self) -> String {

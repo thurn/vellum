@@ -182,7 +182,7 @@ impl Client {
     /// there does. Returns whether a card was picked up.
     pub(super) fn put_down(&mut self) -> bool {
         let Some(pickup) = self.pickup() else {
-            return self.set_item_down();
+            return self.put_copy_down() || self.set_item_down();
         };
         self.routes.control = Control::None;
         match pickup.kind {
@@ -202,6 +202,13 @@ impl Client {
     /// Cancel while a card is picked up: puts it back where it lay, sending nothing. Returns
     /// whether a card was picked up.
     pub(super) fn put_back(&mut self) -> bool {
+        if matches!(
+            self.routes.control,
+            Control::Sideboard(_) | Control::ReadingCopy
+        ) {
+            self.cancel_interaction();
+            return true;
+        }
         if self.pickup().is_none() {
             return self.put_item_back();
         }
