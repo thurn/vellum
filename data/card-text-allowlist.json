@@ -24189,5 +24189,17 @@
     "extra": [
       "chosen"
     ]
+  },
+  "Mages' Contest": {
+    "reason": "wording",
+    "note": "The high bidder is the player the bidding chose, \"that much\" life is the high bid, and winning the bidding is being that player, so both texts give the same instructions in the same order.",
+    "missing": [
+      "bidder",
+      "win"
+    ],
+    "extra": [
+      "chosen",
+      "much"
+    ]
   }
 }

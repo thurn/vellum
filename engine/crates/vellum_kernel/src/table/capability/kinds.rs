@@ -469,6 +469,10 @@ macro_rules! with_opening_capabilities {
                 /// destruction of a permanent read its shield counters, and a permanent going to a
                 /// graveyard from the battlefield reads its finality counters.
                 CounterReplacements = 107,
+                /// A spell's static ability changes what the spells that target it cost
+                /// ([`vellum_card::Ability::taxes_spells_that_target_it`]), so finding what a spell
+                /// costs reads the spells on the stack too.
+                TaxesFromStack = 409,
                 $($later)*
             }
             numbers below Capabilities::BITS;

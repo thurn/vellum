@@ -72,6 +72,7 @@ mod materials;
 mod mill;
 mod moving;
 mod object_picks;
+mod one_graveyard;
 mod opponent;
 pub(crate) use opponent::payable as life_given_payable;
 mod paid;
@@ -82,7 +83,6 @@ use payable::other_parts_payable;
 pub(super) use payable::{alternative_payable, spell_payable};
 mod random_discard;
 mod substitutes;
-
 use substitutes::substitute_options;
 pub(super) use substitutes::{
     after_free_substitutes, after_tapping_one, payable_with_substitutes, substitute,

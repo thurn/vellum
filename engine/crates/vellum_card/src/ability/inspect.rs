@@ -45,6 +45,24 @@ impl Ability {
             && self.zones().contains(crate::Zone::Stack)
     }
 
+    /// Whether this is a static ability of a spell that changes what other spells cost, as "As
+    /// long as this spell is on the stack, spells that target it cost {2} more to cast." does: it
+    /// works on the stack, and its rule is for the spells that target the object with it. Any
+    /// other on-stack cost ability is about its own spell alone.
+    pub fn taxes_spells_that_target_it(&self) -> bool {
+        self.is_static_on_the_stack()
+            && matches!(
+                self.rule().map(|rule| rule.what),
+                Some(crate::Governed::SpellCosts {
+                    spells: crate::Filter::Targets {
+                        what: &crate::Recipients::Permanents(crate::Objects::This),
+                        ..
+                    },
+                    ..
+                })
+            )
+    }
+
     /// Whether resolving this may ask a player to choose: what its effect data says
     /// ([`Effect::asks`]), or for a Rust body, which nothing can read, what its registration
     /// says ([`super::Says::asks`]).

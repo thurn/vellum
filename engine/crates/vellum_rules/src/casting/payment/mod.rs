@@ -65,6 +65,7 @@ pub(crate) use optional::{
 };
 pub(crate) use together::{Given, choose_consequence};
 use together::{unless_blights, unless_sacrifices};
+pub(crate) use unless_amounts::may_pay_spell_cost;
 use unless_amounts::{unless_counters, unless_generic, unless_life_for};
 
 /// Whether `player` has left the game, so that a cost they would pay is not paid (see

@@ -59,6 +59,20 @@ impl CostPart {
         matches!(self, CostPart::Chosen(CostAction::PutExiledWithThis, _))
     }
 
+    /// "Exile `n` [filter] cards from a single graveyard" ([`CostAction::ExileFromOneGraveyard`]),
+    /// any player's. Night Soil.
+    pub const fn exile_from_one_graveyard(filter: Filter, n: u8) -> CostPart {
+        CostPart::Chosen(
+            CostAction::ExileFromOneGraveyard,
+            Chosen {
+                zone: Zone::Graveyard,
+                filter,
+                other: false,
+                measure: Measure::Count(n),
+            },
+        )
+    }
+
     /// "Exile a [filter] card from a graveyard" (any player's graveyard, see [CR 701.13a]).
     /// Thelon of Havenwood.
     ///

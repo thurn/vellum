@@ -4,7 +4,7 @@ mod rule_conditions;
 
 use crate::{
     Ability, Amount, CastingKind, Comparison, Condition, Filter, Governed, LayerSpec, Modification,
-    Objects, PlayerDesignation, Players, RuleChange, Types, Zone, ZoneSet,
+    Objects, PlayerDesignation, Players, RuleChange, SpellCost, Types, Zone, ZoneSet,
 };
 
 use super::Ctx;
@@ -88,6 +88,17 @@ impl Ctx {
             && ability.zones().contains(Zone::Battlefield)
             && let Some(text) = self.affinity_for_spells(rule)
         {
+            (None, text)
+        } else if ability.taxes_spells_that_target_it()
+            && let Some(rule) = ability.rule()
+            && let Governed::SpellCosts {
+                change: SpellCost::More(n),
+                ..
+            } = rule.what
+        {
+            let text = format!(
+                "as long as ~ is on the stack, spells that target it cost {{{n}}} more to cast"
+            );
             (None, text)
         } else if let Some(rule) = ability.rule() {
             // A spell's own ability, "This spell costs {1} less to cast for each creature on

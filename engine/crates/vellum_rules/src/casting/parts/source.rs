@@ -75,6 +75,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::Process
         | CostAction::PutExiledWithThis
         | CostAction::ExileAny
+        | CostAction::ExileFromOneGraveyard
         | CostAction::BeamUp { .. }
         | CostAction::PutOnTop
         | CostAction::Unattach => false,
@@ -312,7 +313,8 @@ pub(super) fn pay_with_source<L: Layout>(
         | CostAction::PutOnTop
         | CostAction::Process
         | CostAction::PutExiledWithThis
-        | CostAction::ExileAny => {
+        | CostAction::ExileAny
+        | CostAction::ExileFromOneGraveyard => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }

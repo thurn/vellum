@@ -32,6 +32,7 @@ mod chosen;
 mod nth;
 mod own;
 mod raises;
+mod stack;
 pub(super) mod started;
 mod thresholds;
 use casters::is_for_caster;
@@ -182,6 +183,16 @@ impl<L: Layout> SpellCosts<L> {
         let rules = t.rules_of(RuleKind::SpellCost);
         let (mut any, mut active, mut len) = (CostChanges::default(), [None; 8], 0usize);
         let started = s.started_rules_for(player).common(rules);
+        // What a spell on the stack changes is found afresh for each spell it may change.
+        if !rules.is_empty() && stack::rules(s, t, None).next().is_some() {
+            return SpellCosts {
+                any,
+                active,
+                len: 0,
+                started,
+                overflow: true,
+            };
+        }
         if rules.is_empty() || first_spell_has_no_tax(s, t, player, rules) {
             return SpellCosts {
                 any,
@@ -563,6 +574,7 @@ fn unsettled_cost_changes<L: Layout>(
     if !started.is_empty() {
         started::add(s, t, started, player, spell, face, spelled, x, &mut changes);
     }
+    stack::add(s, t, player, spell, face, costs, spelled, x, &mut changes)?;
     if first_spell_has_no_tax(s, t, player, rules) {
         return Ok(changes);
     }

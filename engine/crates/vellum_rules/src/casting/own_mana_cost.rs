@@ -83,6 +83,19 @@ pub(super) fn to_pay<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> O
     (!has_none(s, t, slot)).then(|| of_card(s, t, slot))
 }
 
+/// The mana cost of the spell in `slot`, whose {X} is `x`, for a player to pay (see CR 118.12),
+/// or none where it has no mana cost.
+#[cold]
+#[inline(never)]
+pub(super) fn of_spell<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    x: u64,
+) -> Option<ManaCost> {
+    (!has_none(s, t, slot)).then(|| s.copiable(slot).mana_cost(t).with_x(x))
+}
+
 /// [`of`] in a game that has such an ability. The amounts are read for `source` as it was when the
 /// ability was activated, though it has left since, so that a cost which is partly paid stays as it
 /// is (see CR 601.2f). An amount this layout can't hold is more than 255, the most mana a cost asks

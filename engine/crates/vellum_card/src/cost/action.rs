@@ -80,6 +80,14 @@ pub enum CostAction {
     ///
     /// [CR 701.13a]: https://yawgatog.com/resources/magic-rules/#R70113a
     ExileAny,
+    /// "Exile two creature cards from a single graveyard" as a cost (see [CR 118.3]): "A player
+    /// can't pay a cost without having the necessary resources to pay it fully." As
+    /// [`CostAction::ExileAny`], except that all the cards are in one player's graveyard, so the
+    /// first card chosen fixes it, and the cost can be paid only if one graveyard holds enough.
+    /// Night Soil.
+    ///
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    ExileFromOneGraveyard,
     /// [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a): "To reveal a card,
     /// show that card to all players for a brief time."
     Reveal,
@@ -188,6 +196,17 @@ pub enum CostAction {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     PutExiledWithThis,
+}
+
+impl CostAction {
+    /// Whether the cards it takes may be in any player's graveyard, not the payer's alone.
+    #[inline]
+    pub const fn takes_from_any_graveyard(self) -> bool {
+        matches!(
+            self,
+            CostAction::ExileAny | CostAction::ExileFromOneGraveyard
+        )
+    }
 }
 
 impl CostPart {

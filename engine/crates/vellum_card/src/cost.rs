@@ -265,7 +265,9 @@ pub enum CostPart {
     UnattachFromSource(&'static Filter),
     /// Mana equal to the mana cost of the card with the ability, as "The embalm cost is equal to its
     /// mana cost" ([`crate::Effect::GrantCardAbility`]). An {X} of it is 0 (see CR 107.3g). With no
-    /// mana cost it can't be paid (see CR 118.6). [`Cost::mana`] is empty beside it.
+    /// mana cost it can't be paid (see CR 118.6). [`Cost::mana`] is empty beside it. In an
+    /// [`crate::Effect::FirstToPay`] that counters a spell it is that spell's mana cost, with X as
+    /// announced for it (see CR 202.3e), as Ice Cave's "pay that spell's mana cost" says.
     ItsManaCost,
     /// The mana cost of the card that the other part of this cost exiles from the payer's
     /// graveyard, as "Exile a creature card from your graveyard and pay its mana cost" says. The
@@ -544,6 +546,7 @@ impl Cost {
             CostAction::Untap
             | CostAction::Exile
             | CostAction::ExileAny
+            | CostAction::ExileFromOneGraveyard
             | CostAction::Reveal
             | CostAction::RevealChoice
             | CostAction::RevealChosenOpponent

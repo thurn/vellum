@@ -578,6 +578,7 @@ fn pay_parts<L: Layout>(
         | CostAction::Process
         | CostAction::PutExiledWithThis
         | CostAction::ExileAny
+        | CostAction::ExileFromOneGraveyard
         | CostAction::Bottom
         | CostAction::PutOnTop
         | CostAction::BeamUp { .. }

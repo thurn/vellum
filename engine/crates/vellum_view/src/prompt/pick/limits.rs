@@ -212,8 +212,8 @@ impl Limit {
                         .collect(),
                 )
             }
-            // "Sacrifice three artifact tokens with different names."
-            Purpose::Sacrifice
+            // "Sacrifice three artifact tokens with different names", or discard cards so.
+            Purpose::Sacrifice | Purpose::Discard
                 if vellum_engine::chosen_cost_being_paid(s, table.t).is_some_and(
                     |(_, chosen, _)| matches!(chosen.measure, Measure::DifferentNames(_)),
                 ) =>

@@ -153,6 +153,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::CreateCopiesForControllers { .. }
         // It has no field to change, or only the one player its text names.
         | ChoiceEffect::BidLife
+        | ChoiceEffect::BidLifeBetween { .. }
         | ChoiceEffect::RedistributeLifeTotals
         | ChoiceEffect::LookThenOffer { .. }
         | ChoiceEffect::TemptWithTokens { .. }

@@ -73,7 +73,11 @@ fn x_range_with_costs(
     grants: &KeyedGrants,
     free: bool,
 ) -> Option<u8> {
-    if !face.additional_cost.is_empty() && additional_x(face)
+    // [CR 107.3b](https://yawgatog.com/resources/magic-rules/#R1073b): "If a player is casting a
+    // spell that has an {X} in its mana cost" and pays neither that cost nor an alternative one
+    // that includes X, "then the only legal choice for X is 0." So no X is announced for the
+    // additional cost that takes it, either.
+    if !face.additional_cost.is_empty() && additional_x(face) && !(free && face.cost.x > 0)
         || face.cost.x == 0 && chooses_number(face)
         // An X that the spell's text defines has that value whatever is paid for it.
         || face.defined_x().is_some()

@@ -85,6 +85,10 @@ pub(super) fn choices<L: Layout>(
         }
         return Ok(able);
     }
+    if action == CostAction::ExileFromOneGraveyard {
+        let able = super::one_graveyard::next(s, able, picked, left);
+        return Ok(collapse(s, able));
+    }
     if let Measure::DifferentNames(_) = chosen.measure {
         let able = super::different_names::next(s, t, able, picked, left);
         return Ok(collapse(s, able));
@@ -138,7 +142,7 @@ pub(super) fn choices<L: Layout>(
     }
     Ok(match (chosen.measure, chosen.zone) {
         (Measure::Count(_) | Measure::ExactlyX, Zone::Graveyard)
-            if action != CostAction::ExileAny =>
+            if !action.takes_from_any_graveyard() =>
         {
             let graveyard = s.graveyard(c.player);
             let last = graveyard
@@ -432,6 +436,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::Discard
         | CostAction::Exile
         | CostAction::ExileAny
+        | CostAction::ExileFromOneGraveyard
         | CostAction::Reveal
         | CostAction::RevealChoice
         | CostAction::RevealChosenOpponent

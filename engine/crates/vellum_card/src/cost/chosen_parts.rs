@@ -91,7 +91,8 @@ impl Cost {
                     | CostAction::PutOnTop
                     | CostAction::Process
                     | CostAction::PutExiledWithThis
-                    | CostAction::ExileAny => false,
+                    | CostAction::ExileAny
+                    | CostAction::ExileFromOneGraveyard => false,
                 },
                 CostPart::Materials(_) | CostPart::BeholdAndExile(_) => true,
                 CostPart::OneOf(costs) => Self::some_moves_chosen(costs),
