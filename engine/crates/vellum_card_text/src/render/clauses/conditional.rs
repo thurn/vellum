@@ -8,7 +8,7 @@ use super::conditionals::{
     trails_payment,
 };
 use super::shapes::greatest_power_of_all;
-use super::prefix;
+use super::{plays, prefix};
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{Condition, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
@@ -97,7 +97,7 @@ impl Ctx {
         let cast_trigger = self.trigger.is_some_and(|trigger| trigger.event.is_cast());
         let original = condition;
         let did = matches!(condition, Condition::Did);
-        let or_else = super::words::or_else(condition);
+        let or_else = super::super::words::or_else(condition);
         // After a clause about another player, the outcome of a condition about a card says
         // who acts: "If a card with the chosen name was milled this way, you draw two cards."
         // "If they do, you create a Lander token": another player paid, so "you" is said.
