@@ -119,14 +119,6 @@ class RuleFiles:
         return self._present[pattern]
 
 
-def landing_changes(
-    root: Path, *shared: str, exact_base: str | None = None
-) -> list[str] | None:
-    """Get the landing diff, with an optional exact base for the module classifier.
-
-    The classifier supplies its verified gate commit and handles Git failures itself.
-    File-local checks use the scoped diff and its whole-tree fallback.
-    """
-    if exact_base is not None:
-        return list(git_changes.changed_paths(root, exact_base))
+def landing_changes(root: Path, *shared: str) -> list[str] | None:
+    """The scoped landing diff of file-local checks, or None for the whole tree."""
     return RuleFiles(root).landing(*shared)

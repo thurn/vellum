@@ -14,7 +14,7 @@ from pathlib import Path
 from .. import git_changes, paths
 from ..modules import boundary, commands, graph, manifest, policy, regressions
 from . import Listed, Result, listed, report
-from .rule_files import Incomplete, git, landing_changes
+from .rule_files import Incomplete, git
 
 SHARED: tuple[str, ...] = (
     "Cargo.toml",
@@ -119,7 +119,9 @@ def select(
     return selected
 
 
-def verify(root: Path, base: str, changed: set[str]) -> None:
+def verify(root: Path, base: str, changes: dict[str, str | None]) -> None:
+    """Run the boundary on the listing's own diff, so that Git scans the tree once."""
+    changed = set(changes)
     owned = [p for p in changed if p.startswith("modules/") and p.count("/") >= 2]
     # Only dependency changes and core adaptations need a second checkout.
     if not owned or (
@@ -130,13 +132,13 @@ def verify(root: Path, base: str, changed: set[str]) -> None:
             for p in owned
         )
     ):
-        boundary.check(root, base=base)
+        boundary.check(root, base=base, changes=changes)
         return
     with tempfile.TemporaryDirectory(prefix="module-base-", dir=root.parent) as temp:
         old = Path(temp)
         git(root, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(old))
         git(old, "checkout", "--quiet", "--detach", base)
-        boundary.check(root, old, base=base)
+        boundary.check(root, old, base=base, changes=changes)
 
 
 def listing(root: Path, stage: str) -> list[Listed]:
@@ -156,11 +158,9 @@ def listing(root: Path, stage: str) -> list[Listed]:
         if len(forks) != 1:
             raise Incomplete("expected one common ancestor with staging")
         base = forks[0]
-        diff = landing_changes(root, exact_base=base)
-        if diff is None:
-            raise Incomplete("missing landing diff")
+        diff = git_changes.changed_paths(root, base)
         changed = set(diff)
-        verify(root, base, changed)
+        verify(root, base, diff)
         head = git(root, "rev-parse", "HEAD").strip()
         digest = hashlib.sha256(f"{base}:{head}".encode()).hexdigest()
         if "Cargo.lock" in changed:
