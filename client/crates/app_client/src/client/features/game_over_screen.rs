@@ -18,6 +18,11 @@ impl Mounted for GameOver {
 
     fn command(client: &mut Client, command: Self::Command) {
         match command {
+            game_over::Command::SubmitSideboard(request) => {
+                client
+                    .commands
+                    .push_back(SessionCommand::SubmitSideboard(request));
+            }
             game_over::Command::Leave => {
                 if let Some(session) = client.session {
                     client.commands.push_back(SessionCommand::Concede(session));
