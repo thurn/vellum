@@ -219,8 +219,9 @@ creature on the battlefield generates no event. Having it enter through the
 rules allows its abilities to trigger. A module can ask questions and branch on
 the answers. The author owns the sequence and decides what progress to save. The
 session checks each answer to `Setup::choose` against the offered candidates. A
-caller can supply answers with `Sessions::start_mode_with_choices`. The default
-`Sessions::start_mode` takes the first option. An empty list fails setup. The
+caller can supply human answers with `Sessions::start_mode_with_choices`.
+`Sessions::start_mode` takes the first option for humans. Computer seats use
+the mode's setup policy. An empty list fails setup. The
 replay records the completed operations and answers. It repeats
 `Setup::shuffle_library` from the kernel seed without calling the module.
 
@@ -442,10 +443,11 @@ uses the face that `vellum_assets` composes.
 ## AI
 
 The AI must be able to finish a game and make only legal choices. For a module's
-own questions the author may supply a policy. Both that policy and the generic
-fallback receive only the deciding player's information and legal options. The
-core checks the answer and uses a legal fallback if the policy is absent or
-returns an invalid choice.
+own setup questions the author may set `Mode::policy`. Its `SetupQuestion`
+contains the deciding seat, the sorted names of known cards in that hand, the
+library size, the prompt and the candidates in order. The session chooses the
+first candidate if the policy is absent or returns a number or an invalid index.
+Ordinary decisions during play still go to the usual AI.
 
 Check one decision at a time. Give the policy two positions that differ only in
 an unseen card and check that its inputs agree. Exercise a missing policy, an

@@ -57,8 +57,12 @@ Never copy core code into a module to get around the boundary.
 - In `Mode::prepare`, use `Setup::place` to move a library card directly or
   `Setup::enter` to let entry trigger abilities. Both take the first matching
   card from the top. Branch on the checked answer from `Setup::choose` and use
-  `Setup::shuffle_library` for a fresh shuffle. Use the rules library for all
-  changes during play so triggers and replacement effects see them.
+  `Setup::shuffle_library` for a fresh shuffle. For computer seats, set
+  `Mode::policy` to choose an index from `SetupQuestion::candidates`. Keep the
+  prompt and candidates safe for the deciding seat to see. The first candidate
+  is the default when the policy is absent or gives an invalid answer. Use the
+  rules library for all changes during play so triggers and replacement effects
+  see them.
 - A card in the core's card pool belongs in `engine/cards/`, not here. Modules
   hold what the pool leaves out: un-cards, Alchemy cards, planes, schemes,
   conspiracies and invented cards.
