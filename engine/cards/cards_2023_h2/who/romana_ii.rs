@@ -28,3 +28,24 @@ pub static CARD: CardDef = Printed::RomanaIi
         Ability::commander_keyword(CommanderKeyword::DoctorsCompanion),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("Romana II copies a token created this turn")
+        .interaction(&[Card::RaiseTheAlarm])
+        .hand(P0, &[Card::RaiseTheAlarm])
+        .battlefield(
+            P0,
+            &[Card::RomanaIi, Card::Plains, Card::Plains, Card::Plains],
+        )
+        .actions(&[
+            ME.casts(Card::RaiseTheAlarm),
+            Resolve,
+            ME.activates(Card::RomanaIi, 0),
+            Resolve,
+            ME.controls(Token::SoldierToken.name, 3),
+        ])];
+}
