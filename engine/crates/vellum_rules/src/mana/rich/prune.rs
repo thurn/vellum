@@ -82,7 +82,7 @@ pub(super) fn offers_nothing<L: Layout>(
                 .all(|act| !act.restricted && !act.consumed && !act.rider && act.total_mana() <= 1)
     });
     priced
-        || (plan.sequence.is_none()
+        || (false && plan.sequence.is_none()
             && !sources.counts_for_snow()
             && sources
                 .extras
