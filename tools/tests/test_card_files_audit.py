@@ -1,7 +1,7 @@
 """Whole-repository audits over `engine/cards`.
 
-These tests intentionally scan every card file and set crate under `engine/cards`, so they live
-here instead of beside unit tests that can run on fixtures or single sample files.
+Ignite runs these audits during candidate verification. They scan every card file and
+set crate under `engine/cards`.
 """
 
 from vellum_tools import (

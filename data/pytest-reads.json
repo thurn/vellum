@@ -151,7 +151,6 @@
       "data/card-store.tsv",
       "data/set-groups.json",
       "docs/sample-decks",
-      "engine/cards",
       "engine/crates/vellum_card/src/characteristics.rs",
       "engine/crates/vellum_cards/Cargo.toml"
     ],
@@ -237,7 +236,8 @@
       "ignite/checks",
       "tools/src/vellum_tools/ignite/client.py",
       "tools/src/vellum_tools/ignite/client_profile_digests.py",
-      "tools/src/vellum_tools/ignite/interface_matrix.py"
+      "tools/src/vellum_tools/ignite/interface_matrix.py",
+      "tools/src/vellum_tools/ignite/stage_history.py"
     ],
     "tools/tests/test_cli_build.py": [
       ".cargo/config.toml",

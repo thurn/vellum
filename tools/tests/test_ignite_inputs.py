@@ -1081,7 +1081,7 @@ def test_module_gate_discovery(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         for path in (REPO / "ignite/checks").glob("*.toml")
         for name, family in tomllib.loads(path.read_text()).get("family", {}).items()
     }
-    assert declarations["pytest"]["gate_skip_under"] == ["modules"]
+    assert declarations["pytest"]["gate_skip_under"] == ["modules", "engine/cards"]
     assert declarations["module"]["gate_inputs_run_on_replay"]
     assert "{stage}" in declarations["module"]["list"]
     root: Path = tmp_path / "checkout"

@@ -72,6 +72,8 @@ RESULTS_ENV = "IGNITE_RESULTS"
 # The prefix of a project's node ids in check names, set for the pytest plugin by `run`.
 PREFIX_ENV = "IGNITE_PYTEST_PREFIX"
 TESTS_DIR = "tests"
+CARD_TREE = "engine/cards"
+CARD_AUDIT = "tools/tests/test_card_files_audit.py"
 FAMILIES = ("black", "pyre", "pytest")
 # A run of more tests than this uses pytest-xdist.
 PARALLEL_FROM = 8
@@ -321,6 +323,8 @@ def test_inputs(
         todo = known_modules(todo, files) - modules
     sources = {paths[name] for name in modules if name in paths}
     data = module_reads(record, sources, lambda path: (root / path).exists())
+    if (project / test_file).relative_to(root).as_posix() == CARD_AUDIT:
+        data.add(CARD_TREE)
     return sorted(sources | data)
 
 
@@ -373,8 +377,19 @@ def collect(project: Project, root: Path) -> list[str]:
     ]
 
 
-def list_checks(family: str, root: Path) -> list[dict[str, Any]]:
+def list_checks(family: str, root: Path, stage: str = "") -> list[dict[str, Any]]:
     """The family's checks with the inputs of their own."""
+    history = None
+    if family == "pytest" and stage == "gate":
+        from . import stage_history
+
+        history = stage_history.read()
+    if (
+        history
+        and history.paths
+        and all(path.startswith(f"{CARD_TREE}/") for path in history.paths)
+    ):
+        return []
     out: list[dict[str, Any]] = []
     for project in PROJECTS:
         folder = project.folder
@@ -423,6 +438,16 @@ def list_checks(family: str, root: Path) -> list[dict[str, Any]]:
             )
         else:
             raise ValueError(f"unknown family {family!r}")
+    if history is not None:
+        out = [row for row in out if CARD_AUDIT not in row["inputs"]]
+        # A gate without a change list leaves card readers to the candidate.
+        if not history.supplied_paths:
+            out = [
+                row
+                for row in out
+                if not covers(row["inputs"], CARD_TREE)
+                and not any(path.startswith(f"{CARD_TREE}/") for path in row["inputs"])
+            ]
     return out
 
 
@@ -780,7 +805,7 @@ def main(argv: Sequence[str]) -> int:
         return 1
     verb, family, rest = argv[0], argv[1], list(argv[2:])
     if verb == "list":
-        for line in list_checks(family, root):
+        for line in list_checks(family, root, *rest):
             print(json.dumps(line))
         return 0
     results = os.environ.get(RESULTS_ENV)
