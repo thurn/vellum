@@ -1,7 +1,12 @@
 //! The prompts of the card chooser: a spell's modes, and choices of instructions, rooms,
 //! counters and other alternatives.
 
-use super::*;
+use super::{
+    Choice, Decision, GameTable, Holes, Layout, ModeIx, ModeOption, ModePicks, ModeSelection, Msg,
+    ObjectId, Observation, Opt, PromptView, Purpose, ShapeBody, budget_words, counters_or_tokens,
+    mana_text, mode_subtitle, offers_pass, range_words, spree_words, tiered_words,
+    token_record_key,
+};
 
 /// Unavailable modes keep their rules text, but have no decision index to answer with.
 pub(super) fn show_modes<L: Layout>(
