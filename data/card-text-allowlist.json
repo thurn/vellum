@@ -12573,7 +12573,6 @@
     "reason": "wording",
     "note": "The five anchored token-creation abilities enumerate the five color-and-type choices instead of summarizing them as \"of the chosen color and type\".",
     "missing": [
-      "chosen",
       "color",
       "type"
     ],
@@ -17564,9 +17563,7 @@
       "choice",
       "your"
     ],
-    "extra": [
-      "chosen"
-    ]
+    "extra": []
   },
   "Turtle Tracks": {
     "reason": "wording",
@@ -21205,9 +21202,7 @@
     "missing": [
       "choice"
     ],
-    "extra": [
-      "chosen"
-    ]
+    "extra": []
   },
   "Fell Beast's Shriek": {
     "reason": "wording",
@@ -21573,8 +21568,7 @@
     "note": "A permanent is on the battlefield, and \"that color\" is the color just chosen, so the renderer's \"of the chosen color on the battlefield\" counts the same objects.",
     "missing": [],
     "extra": [
-      "battlefield",
-      "chosen"
+      "battlefield"
     ]
   },
   "Emergent Woodwurm": {
