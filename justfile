@@ -263,9 +263,9 @@ test-rust *args:
     esac; \
     cd engine && cargo nextest run $scope "$@"
 
-# Lint all targets of one engine package using the Clippy gate's prepared dependencies
+# Lint all targets of engine packages using the Clippy gate's prepared dependencies
 [group('test')]
-clippy package:
+clippy +packages:
     uv run --quiet --project tools python -m vellum_tools.ignite.clippy_iteration "$@"
 
 # Write vellum_workspace_hack's manifest, so a build of any one Rust package gives its dependencies the whole workspace's features

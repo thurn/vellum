@@ -720,7 +720,7 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
         return subprocess.CompletedProcess(command, status, "\n".join(output), "")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    assert clippy_iteration.lint(package) == (0 if prepared_result == "pass" else 101)
+    assert clippy_iteration.lint([package]) == (0 if prepared_result == "pass" else 101)
     expected = []
     if prepared_result not in ("no proxy", "registry"):
         expected.append(
@@ -771,23 +771,70 @@ def test_iteration_clippy_reports_every_independent_target_and_passes_on_retry(
     # One job at a time, so that without `--keep-going` Cargo stops at the first failure.
     monkeypatch.setenv("CARGO_BUILD_JOBS", "1")
 
-    assert clippy_iteration.lint("tiny") != 0
+    assert clippy_iteration.lint(["tiny"]) != 0
     errors = capfd.readouterr().err
     assert "tests/first.rs" in errors and "tests/second.rs" in errors
 
     first.write_text("#[test]\nfn t() { assert_eq!(tiny::g(), 1); }\n")
     second.write_text("#[test]\nfn t() { assert_eq!(tiny::g(), 1); }\n")
     (shared / "src/lib.rs").write_text("pub fn f() -> u8 { let unused = 2; 1 }\n")
-    assert clippy_iteration.lint("tiny") != 0
+    assert clippy_iteration.lint(["tiny"]) != 0
     assert "unused variable" in capfd.readouterr().err
     assert not (crate / "target/debug").exists(), "no second target was built"
 
     (shared / "src/lib.rs").write_text("pub fn f() -> u8 { 1 }\n")
-    assert clippy_iteration.lint("tiny") == 0
+    assert clippy_iteration.lint(["tiny"]) == 0
     # The retry still checks every target, so a lint in a test target fails it.
     second.write_text("#[test]\nfn t() { let unused = tiny::g(); }\n")
-    assert clippy_iteration.lint("tiny") != 0
+    assert clippy_iteration.lint(["tiny"]) != 0
     assert "tests/second.rs" in capfd.readouterr().err
+
+    # A test target of the second package is checked only when the call names it too.
+    second.write_text("#[test]\nfn t() { assert_eq!(tiny::g(), 1); }\n")
+    (shared / "tests").mkdir()
+    (shared / "tests/third.rs").write_text('#[test]\nfn t() { let _: u8 = "3"; }\n')
+    assert clippy_iteration.lint(["tiny"]) == 0
+    assert clippy_iteration.lint(["tiny", "shared"]) != 0
+    assert "tests/third.rs" in capfd.readouterr().err
+
+
+@pytest.mark.parametrize("failing", ["check", "clippy", None])
+def test_iteration_clippy_lints_the_card_registry_beside_prepared_packages(
+    failing: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env: dict[str, str] = {"CARGO_HOME": "/pack/cargo"}
+    monkeypatch.setattr(paths, "cargo_env", lambda: env)
+    monkeypatch.setattr(rust, "_clippy_prefix", lambda _: ["cargo", "check"])
+    monkeypatch.setattr(
+        workspace,
+        "side_packages",
+        lambda _: ("vellum_kernel", "vellum_rules", "vellum_cards"),
+    )
+    seen: list[tuple[str, list[str]]] = []
+
+    def fake_run(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        named = [command[i + 1] for i, word in enumerate(command) if word == "-p"]
+        seen.append((command[1], named))
+        status = 101 if command[1] == failing else 0
+        output = BUILD_FINISHED
+        if command[1] == "check" and failing == "check":
+            output = message(
+                "compiler-message",
+                KERNEL,
+                message={"level": "error", "rendered": "error: broken\n"},
+            )
+        return subprocess.CompletedProcess(command, status, output, "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    named = ["vellum_kernel", "vellum_cards", "vellum_rules"]
+    assert clippy_iteration.lint(named) == (0 if failing is None else 101)
+    # Both runs happen although the first fails, so one call lists every error.
+    assert seen == [
+        ("check", ["vellum_kernel", "vellum_rules"]),
+        ("clippy", ["vellum_cards"]),
+    ]
 
 
 # Card scenarios.
