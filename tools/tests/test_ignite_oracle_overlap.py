@@ -22,7 +22,7 @@ def fake_named_dump(
     monkeypatch.setattr(
         oracle.oracle_listing,
         "named_dump",
-        lambda *_: [json.dumps(entry).encode() for entry in entries],
+        lambda *_: ("exporter", [json.dumps(entry).encode() for entry in entries]),
     )
 
 
@@ -159,7 +159,7 @@ def stub_exports(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(oracle_exports.xmage_export, "_export_one", export)
 
 
-def test_forge_selection_does_not_recompile_an_unchanged_xmage_scenario(
+def test_narrowing_either_engine_reuses_unchanged_xmage_classes(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
@@ -180,11 +180,20 @@ def test_forge_selection_does_not_recompile_an_unchanged_xmage_scenario(
 
     def xmage(batch: oracle_exports.Exports, log: Path) -> dict[str, object]:
         src = tmp_path / "src"
-        [name] = oracle_runner.write_xmage_tests(batch.xmage, src)
-        compiled.add(oracle_runner.class_cache_key(src / f"{name}.java", "xmage"))
-        [scenario] = batch.xmage
-        played.append(scenario.scenario)
-        return {"scenarios": [{**shared, "status": "pass"}]}
+        classes = oracle_runner.write_xmage_tests(
+            batch.xmage, src, batch.separate_classes
+        )
+        assert len(classes) == len(batch.xmage)
+        rows = []
+        for name, export in zip(classes, batch.xmage, strict=True):
+            source = src / f"{name}.java"
+            assert f"public void {export.method}()" in source.read_text()
+            compiled.add(oracle_runner.class_cache_key(source, "xmage"))
+            played.append(export.scenario)
+            rows.append(
+                {"card": export.card, "name": export.scenario, "status": "pass"}
+            )
+        return {"scenarios": rows}
 
     def forge(batch: oracle_exports.Exports, *_: object) -> dict[str, object]:
         [scenario] = batch.forge
@@ -195,6 +204,12 @@ def test_forge_selection_does_not_recompile_an_unchanged_xmage_scenario(
     monkeypatch.setattr(oracles, "check_forge", forge)
     x = oracle.check_name("oracle", shared, "xmage")
     results = tmp_path / "results"
+    oracle.run_checks(
+        "oracle", [oracle.check_name("oracle", first, "xmage"), x], tmp_path, results
+    )
+    assert played == ["first", "second"]
+    assert len(compiled) == 2
+    played.clear()
     for entry in [first, shared]:
         f = oracle.check_name("oracle", entry, "forge")
         results.write_text("")
@@ -204,10 +219,10 @@ def test_forge_selection_does_not_recompile_an_unchanged_xmage_scenario(
             {"check": f, "outcome": "fail", "message": "life 18"},
         ]
     assert played == ["second", "first", "second", "second"]
-    assert len(compiled) == 1
+    assert len(compiled) == 2
     shared["body"] = "assertTrue(false);"
     oracle.run_checks("oracle", [x], tmp_path, results)
-    assert len(compiled) == 2
+    assert len(compiled) == 3
 
 
 def test_listing_warms_compatible_paired_batches(
@@ -279,7 +294,10 @@ def test_listing_warms_compatible_paired_batches(
             return {**entry, "status": "fail", "failure": "assertion failed"}
         return {**entry, "status": "pass"}
 
+    methods: list[str] = []
+
     def xmage_run(batch: oracle_exports.Exports, _: Path) -> dict[str, object]:
+        methods.extend(e.method for e in batch.xmage)
         return {
             "scenarios": [
                 outcome({"card": e.card, "name": e.scenario}, e.body[0])
@@ -328,10 +346,18 @@ def test_listing_warms_compatible_paired_batches(
     assert run(first, second) == cold_first
     assert calls == [("forge", "second")]
 
-    # With only the second method requested, XMage numbers it differently.
+    # The second method keeps its number and prepared input even on its own.
     calls.clear()
     assert [line["outcome"] for line in run(second, second)] == ["fail", "fail"]
-    assert calls == [("xmage", "second")]
+    assert calls == []
+    assert methods[-1] == "s02_second"
+
+    # The same label now has a different expected result. A fresh export must
+    # reach both engines even though the request still names only this scenario.
+    second["body"] = "assertTrue(true);"
+    program.write_text("changed second")
+    assert [line["outcome"] for line in run(second, second)] == ["pass", "pass"]
+    assert calls == [("xmage", "second"), ("forge", "second")]
 
     calls.clear()
     first["body"] = "assertTrue(false);"

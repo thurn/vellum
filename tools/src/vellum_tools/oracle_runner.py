@@ -37,10 +37,19 @@ SNAPSHOT_MATCHER_SRC: Path = paths.TOOLS / "oracles" / "SnapshotMatcher.java"
 XMAGE_RUNNER_CLASS = f"{xmage_java.PACKAGE}.VellumXmageRunner"
 
 
+def test_class(export: xmage_java.Export, separate: bool) -> str:
+    """A separate class keeps its compiled code when a retry omits sibling methods."""
+    name = xmage_java.class_name(export.card)
+    if separate:
+        number = export.method.partition("_")[0]
+        return f"{name}_{number}"
+    return name
+
+
 def write_xmage_tests(
-    exports: Sequence[xmage_java.Export], directory: Path
+    exports: Sequence[xmage_java.Export], directory: Path, separate: bool = False
 ) -> list[str]:
-    """Writes the base class and one test class per card with a supported scenario into
+    """Writes the base class and the test classes for the supported scenarios into
     `directory`, which it empties first. Returns the class names.
 
     This lives here, with the code that runs the tests, rather than in `xmage_java` with the
@@ -52,15 +61,13 @@ def write_xmage_tests(
         old.unlink()
     base = xmage_java.BASE
     (directory / base.name).write_text(base.read_text(), newline="\n")
-    by_card: dict[str, list[xmage_java.Export]] = {}
+    by_class: dict[str, list[xmage_java.Export]] = {}
     for export in exports:
-        by_card.setdefault(export.card, []).append(export)
+        if export.unsupported is None:
+            by_class.setdefault(test_class(export, separate), []).append(export)
     classes = []
-    for card, group in by_card.items():
-        if all(e.unsupported is not None for e in group):
-            continue
-        name = xmage_java.class_name(card)
-        text = xmage_java.render_class(card, group)
+    for name, group in by_class.items():
+        text = xmage_java.render_class(group[0].card, group, name=name)
         (directory / f"{name}.java").write_text(text, newline="\n")
         classes.append(name)
     return classes

@@ -160,7 +160,9 @@ def fake_named_dump(
 ) -> None:
     """The scenarios a run of regression checks dumps."""
     lines = [json.dumps(entry).encode() for entry in entries]
-    monkeypatch.setattr(adapter.oracle_listing, "named_dump", lambda *_: lines)
+    monkeypatch.setattr(
+        adapter.oracle_listing, "named_dump", lambda *_: ("exporter", lines)
+    )
 
 
 def test_next_fills_each_source_and_reserves_fresh_seeds(
@@ -770,7 +772,7 @@ def run_with_harness(
         monkeypatch.setattr(oracle_runner.subprocess, "run", javac)
         monkeypatch.setattr(oracles, "check_xmage", check_xmage)
     else:
-        key = (oracles.xmage_java.class_name("Trinket Mage"), "m")
+        key = (oracles.xmage_java.class_name("Trinket Mage") + "_m", "m")
         monkeypatch.setattr(oracle_runner, "write_xmage_tests", lambda *_: [key[0]])
         monkeypatch.setattr(oracle_runner, "run_xmage_tests", lambda *_: {key: failure})
         monkeypatch.setattr(oracles.xmage_java, "xmage_cards", lambda _: {"Island"})
@@ -783,7 +785,9 @@ def run_with_harness(
         adapter.oracle_exports.Exports,
         "prepare",
         classmethod(
-            lambda cls, entries, checkout, **kwargs: SimpleNamespace(xmage=[export])
+            lambda cls, entries, checkout, **kwargs: SimpleNamespace(
+                xmage=[export], separate_classes=False
+            )
         ),
     )
     monkeypatch.setattr(
@@ -854,6 +858,52 @@ def test_the_runner_and_the_adapter_hash_a_side_the_same_way(tmp_path: Path) -> 
     assert adapter.side(tmp_path, "xmage") == oracle_runner.side_hash(
         tmp_path, "xmage", pin
     )
+
+
+def test_repair_keeps_the_full_registry_until_the_paths_or_store_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools import card_files, card_store
+
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    folder = tmp_path / "engine/cards/cards_1/set"
+    folder.mkdir(parents=True)
+    (folder / "alpha.rs").touch()
+    (folder / "fire_ice.rs").touch()
+    (tmp_path / "data").mkdir()
+
+    def store(alpha: str) -> None:
+        card_store.write(
+            tmp_path / "data/card-store.tsv",
+            [
+                card_store.line("card", name, {"name": name, "first_set": "set"})
+                for name in (alpha, "Fire // Ice", "Beta")
+            ],
+        )
+
+    store("Alpha")
+    files = adapter.card_paths(tmp_path)
+    assert set(files) == {"Alpha", "Fire // Ice"}
+
+    def unexpected(*args: object) -> None:
+        pytest.fail("a repeated listing resolved a card name again")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(card_files, "record_of", unexpected)
+        (folder / "alpha.rs").write_text("// repaired")
+        assert adapter.card_paths(tmp_path) == files
+        assert adapter.group_names(tmp_path)["groups"] == [
+            "Alpha",
+            "Fire",
+            "Fire+%2F%2F+Ice",
+            "Generated",
+        ]
+
+    (folder / "fire_ice.rs").unlink()
+    (folder / "beta.rs").touch()
+    assert set(adapter.card_paths(tmp_path)) == {"Alpha", "Beta"}
+    store("Álpha")
+    assert set(adapter.card_paths(tmp_path)) == {"Álpha", "Beta"}
 
 
 def test_gate_cards_handles_aliases_engines_overrides_and_ambiguity(

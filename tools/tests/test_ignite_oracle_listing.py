@@ -361,9 +361,9 @@ def test_run_dumps_only_the_scenarios_its_checks_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake = Fake(tmp_path, monkeypatch, ENTRIES)
-    entries, _ = adapter.selected(
-        "oracle", ["oracle:Trinket+Mage/finds+an+artifact/forge"], fake.repo
-    )
+    entries = adapter.selected(
+        ["oracle:Trinket+Mage/finds+an+artifact/forge"], fake.repo
+    ).entries
     assert entries == ENTRIES[2:]
     args = json.loads(Path(f"{fake.lines}.args").read_text())
     assert "--cards" in args
@@ -378,8 +378,7 @@ def test_selected_keeps_mixed_labels_in_dump_order(
     ]
     pool.extend(ENTRIES)
     fake = Fake(tmp_path, monkeypatch, pool)
-    entries, wanted = adapter.selected(
-        "oracle",
+    selection = adapter.selected(
         [
             adapter.check_name("oracle", ENTRIES[0], "forge"),
             "oracle:Mana+Tithe/missing/xmage",
@@ -388,8 +387,9 @@ def test_selected_keeps_mixed_labels_in_dump_order(
         ],
         fake.repo,
     )
-    assert entries == [pool[0], ENTRIES[0]]
-    assert wanted == {
+    assert selection.entries == [pool[0], ENTRIES[0]]
+    assert selection.indices == [1, 1]
+    assert selection.wanted == {
         "Generated / Generated 2": {"xmage"},
         "Mana Tithe / counters a spell": {"forge", "xmage"},
         "Mana Tithe / missing": {"xmage"},
@@ -628,12 +628,12 @@ def test_selected_skips_generated_seeds_when_not_needed(
 ) -> None:
     fake = Fake(tmp_path, monkeypatch, ENTRIES)
     args_log = Path(f"{fake.lines}.args")
-    assert adapter.selected("oracle", [], fake.repo) == ([], {})
+    assert not adapter.selected([], fake.repo).entries
     assert not args_log.exists()
 
-    entries, _ = adapter.selected(
-        "oracle", ["oracle:Trinket+Mage/finds+an+artifact/forge"], fake.repo
-    )
+    entries = adapter.selected(
+        ["oracle:Trinket+Mage/finds+an+artifact/forge"], fake.repo
+    ).entries
     assert entries == ENTRIES[2:]
     args = json.loads(args_log.read_text().splitlines()[-1])
     assert "--cards" in args
@@ -929,7 +929,7 @@ def test_overlapping_requests_generate_each_card_once_through_edits_and_removals
     # A run of named checks reads what the listings saved.
     generated.clear()
     names = [str(line["check"]) for line in overlapping]
-    entries, _ = adapter.selected("oracle", names, fake.repo)
+    entries = adapter.selected(names, fake.repo).entries
     assert entries == [opt, ENTRIES[2]]
     assert generated == []
 

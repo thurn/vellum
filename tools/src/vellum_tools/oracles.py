@@ -641,7 +641,9 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
     options = {"classify_failures": True} if classify else {}
     with tempfile.TemporaryDirectory(prefix="vellum-xmage-src-") as src_tmp:
         src_dir = Path(src_tmp)
-        classes = oracle_runner.write_xmage_tests(exports, src_dir)
+        classes = oracle_runner.write_xmage_tests(
+            exports, src_dir, prepared.separate_classes
+        )
         outcomes = (
             oracle_runner.run_xmage_tests(
                 java_home(),
@@ -678,7 +680,10 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
             entry["status"] = "unsupported"
             entry["reason"] = export.unsupported
         else:
-            key = (xmage_java.class_name(export.card), export.method)
+            key = (
+                oracle_runner.test_class(export, prepared.separate_classes),
+                export.method,
+            )
             entry["test"] = f"{key[0]}.{key[1]}"
             failure = outcomes.get(key, "no result: the test did not compile or run")
             if classify and failure is not None:

@@ -127,9 +127,12 @@ def exporter_key(repo: Path, pins: Sequence[str]) -> str:
     """A hash of what every export reads besides its line (see the module's docstring)."""
     manifest = tomllib.loads((repo / "ignite" / "checks" / "oracle.toml").read_text())
     declared = cast(list[str], manifest["family"]["oracle"]["digest_inputs"])
+    # The registry glob matches tens of thousands of files. None can be
+    # Python exporters, and the scenario binary already covers their contents.
+    patterns = [p for p in declared if not p.startswith("engine/")]
     modules = [
         p
-        for p in expanded(repo, declared)
+        for p in expanded(repo, patterns)
         if p.startswith("tools/src/vellum_tools/")
         and p.endswith(".py")
         and not p.startswith("tools/src/vellum_tools/ignite/")
@@ -444,10 +447,11 @@ def named_dump(
     generated: int,
     cards: Iterable[str],
     dump: Dump,
-) -> list[bytes]:
-    """The dump's lines for `cards`, shared with the listings that named them."""
-    with Cache.open(path(), exporter_key(repo, pins)) as cache:
-        return list(
+) -> tuple[str, list[bytes]]:
+    """The exporter key and dump lines shared by the listing and playback."""
+    key = exporter_key(repo, pins)
+    with Cache.open(path(), key) as cache:
+        return key, list(
             cache.scoped_dump(binary, repo, generated, sorted(set(cards)), dump)
         )
 
