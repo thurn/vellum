@@ -41,3 +41,35 @@ pub static CARD: CardDef = Printed::ConspicuousSnoop
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const fn lackey_offered(available: bool) -> Action {
+        Action::assert(Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Library,
+            card: Card::GoblinLackey,
+            available,
+        })
+    }
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Conspicuous Snoop casts Goblin Lackey from the top of the library")
+                .interaction(&[Card::GoblinLackey])
+                .battlefield(P0, &[Card::ConspicuousSnoop, Card::Mountain])
+                .library(P0, &[Card::GoblinLackey])
+                .actions(&[
+                    lackey_offered(true),
+                    Action::cast(P0, Card::GoblinLackey),
+                    Resolve,
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::GoblinLackey,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

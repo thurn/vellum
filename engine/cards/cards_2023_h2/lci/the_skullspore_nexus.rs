@@ -52,3 +52,45 @@ pub static CARD: CardDef = Printed::TheSkullsporeNexus
     ])
     .card()
     .creating(&[&FUNGUS_DINOSAUR]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const fn nexus_offered(available: bool) -> Action {
+        Action::assert(Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Exile,
+            card: Card::TheSkullsporeNexus,
+            available,
+        })
+    }
+
+    const SEA: &str = Card::UndergroundSea;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "The Skullspore Nexus exiled by Siphon Insight costs its caster's power less",
+    )
+    .interaction(&[Card::SiphonInsight, SEA])
+    .battlefield(P0, &[Card::GrizzlyBears, SEA, SEA, SEA, SEA, SEA, SEA, SEA])
+    .hand(P0, &[SEA, Card::SiphonInsight])
+    .library(P1, &[Card::TheSkullsporeNexus, Card::Island])
+    .actions(&[
+        Action::cast(P0, Card::SiphonInsight),
+        Action::choose(P0, DecisionKind::ChooseObject, Card::TheSkullsporeNexus),
+        // Five lands are untapped, and Grizzly Bears leaves a cost of six.
+        nexus_offered(false),
+        Action::PlayLand {
+            player: P0,
+            card: SEA,
+        },
+        nexus_offered(true),
+        Action::cast(P0, Card::TheSkullsporeNexus),
+        Resolve,
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::TheSkullsporeNexus,
+            count: 1,
+        }),
+    ])];
+}

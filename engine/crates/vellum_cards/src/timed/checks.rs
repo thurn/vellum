@@ -523,11 +523,25 @@ impl<'g, 'r, L: Layout> Checked<'g, 'r, L> {
             return Some(format!("{wanted} cast available: {}", self.check.not));
         }
         let card = faced.map_or(card, |(card, _)| card);
-        // A permission may offer another player's card, or one in a library.
-        let mut zones: Vec<Zone> = [Zone::Hand, Zone::Graveyard, Zone::Exile, Zone::Library]
-            .into_iter()
-            .filter(|&zone| {
-                self.seats().any(|owner| {
+        let of = |zone, available| Assertion::CastAvailable {
+            player,
+            zone,
+            card,
+            available,
+        };
+        // A permission may offer another player's card, so every player's zones count. A card
+        // exiled face down is counted under no name, so an offer of it counts too.
+        let mut zones: Vec<Zone> = [
+            Zone::Hand,
+            Zone::Graveyard,
+            Zone::Exile,
+            Zone::Library,
+            Zone::Command,
+        ]
+        .into_iter()
+        .filter(|&zone| {
+            self.probe(of(zone, true)).is_none()
+                || self.seats().any(|owner| {
                     let count = Assertion::Count {
                         player: owner,
                         zone,
@@ -536,17 +550,11 @@ impl<'g, 'r, L: Layout> Checked<'g, 'r, L> {
                     };
                     self.probe(count).is_some()
                 })
-            })
-            .collect();
+        })
+        .collect();
         if zones.is_empty() {
             zones.push(Zone::Hand);
         }
-        let of = |zone, available| Assertion::CastAvailable {
-            player,
-            zone,
-            card,
-            available,
-        };
         if faced.is_some() {
             // An assertion asks about the whole card, so only one that agrees with the answer
             // for the face is recorded.
