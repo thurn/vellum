@@ -20,7 +20,7 @@ impl Client {
 
 impl Mounted for GameOver {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let result_intro = features.result_intro.due().is_some();
+        let result_intro = features.result_intro.holds_editor(inputs.view);
         let slot = features.slot::<Self>();
         if let Some(view) = inputs.view.and_then(|v| v.match_view.as_ref()) {
             slot.update(&game_over::Message::Match(Box::new(view.clone())));

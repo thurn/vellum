@@ -289,7 +289,8 @@ fn best_of_three_rejoin_keeps_a_guest_lock_and_expires_only_the_host() {
         original.live.run(SessionCommand::Concede(first)),
         Reply::Done(Ok(()))
     );
-    assert_eq!(host_break(&original).remaining_ms, Some(140_000));
+    let opening = host_break(&original);
+    assert_eq!(opening.remaining_ms, Some(140_000));
     assert_eq!(
         guest_match(&guest, MatchPhase::Sideboarding).1.remaining_ms,
         Some(140_000)
@@ -327,17 +328,162 @@ fn best_of_three_rejoin_keeps_a_guest_lock_and_expires_only_the_host() {
     let (_, locked) = guest_match(&back, MatchPhase::Sideboarding);
     assert!(locked.readiness.you && !locked.readiness.opponent);
     assert_eq!(locked.sideboard.unwrap().locked, Some(accepted.locked));
-    let local = submission(&host_break(&resumed));
+    let waiting = host_break(&resumed);
+    assert!(waiting.readiness.opponent && !waiting.readiness.you);
+    assert_eq!(waiting.sideboard, opening.sideboard);
+    let local = submission(&waiting);
+    drop(back);
+    resumed.room(|room| !room.seats[1].connected);
     clock.store(140, Ordering::SeqCst);
     assert!(matches!(
         resumed.live.run(SessionCommand::SubmitSideboard(local)),
         Reply::Sideboard(Err(_))
     ));
-    let (second, view) = guest_match(&back, MatchPhase::Playing);
+    let again = resumed.dial(1, "Bo");
+    let room = welcomed(&again).1;
+    let (second, view) = guest_match(&again, MatchPhase::Playing);
+    assert_eq!(room.state, RoomState::Playing { session: second });
     assert_eq!(view.game_number, 2);
     assert_eq!(view.remaining_ms, None);
-    let again = resumed.dial(1, "Bo");
-    assert_eq!(welcomed(&again).0, 1);
+    assert!(view.sideboard.is_none());
+    send_split(&again, 2, &request);
+    assert_eq!(
+        split_reply(&again, 2),
+        Err(vellum_protocol::match_play::SideboardError::StaleGame)
+    );
+    one_launch(&resumed, second);
     assert_eq!(guest_plays_on(&mut resumed, &again, first), second);
     resumed.live.end();
+}
+
+// Read the host notifications after the retry has been answered. The host announces
+// each deal before either player gets its first view.
+fn one_launch(host: &Host, expected: SessionId) {
+    let mut launches = Vec::new();
+    for input in host.inputs.try_iter() {
+        match input {
+            Input::GameStarted { session, .. } => launches.push(session),
+            Input::Room(room) => assert_ne!(room.state, RoomState::Over),
+            _ => {}
+        }
+    }
+    assert_eq!(launches, [expected]);
+}
+
+#[test]
+fn best_of_three_network_rejoin_sends_only_the_guest_draft_and_deals_once() {
+    use super::multiplayer_host::{guest_match, host_break, start_pair, submission};
+    use serde_json::json;
+    use vellum_protocol::match_play::{MatchPhase, SideboardError};
+    use vellum_protocol::{MatchLength, MatchOptions};
+
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    let now = Instant::now();
+    host.live = host.live.room_seed(29).room_clock(move || now);
+    let options = MatchOptions {
+        match_length: MatchLength::BestOfThree,
+        ante: false,
+    };
+    let (mut host, guest) = start_pair(host, options, "legacy-doomsday");
+    let (first, _) = guest_match(&guest, MatchPhase::Playing);
+    assert_eq!(
+        host.live.run(SessionCommand::Concede(first)),
+        Reply::Done(Ok(()))
+    );
+    let (_, mut away) = guest_match(&guest, MatchPhase::Sideboarding);
+    let home = host_break(&host);
+    drop(guest);
+    host.room(|room| !room.seats[1].connected);
+    let mut local = submission(&home);
+    local.main.push((1, "Dauthi Voidwalker".into()));
+    let Reply::Sideboard(Ok(accepted)) = host.live.run(SessionCommand::SubmitSideboard(local))
+    else {
+        panic!("the host can lock while the guest is away")
+    };
+    let locked = host_break(&host);
+    assert_eq!(locked.sideboard.unwrap().locked, Some(accepted.locked));
+
+    let guest = rejoin_json(&host);
+    let send = |message: Message| guest.outbox().send(&json!(message)).unwrap();
+    let receive = || {
+        let frame = guest.receive_timeout(WAIT).unwrap().unwrap();
+        assert!(!frame.to_string().contains("Dauthi Voidwalker"));
+        frame
+    };
+    let welcome = receive();
+    let Message::Welcome { seat: 1, room } = serde_json::from_value(welcome).unwrap() else {
+        panic!("the guest returns to the same seat")
+    };
+    assert_eq!(room.state, RoomState::Playing { session: first });
+    away.readiness.opponent = true;
+    assert_eq!(receive()["update"]["view"]["matchView"], json!(away));
+
+    // A reply can arrive on either side of the first update. Inspect both, then
+    // use the duplicate command's reply as a barrier before counting launches.
+    let mut request = submission(&away);
+    request.main.push((1, "Leyline of the Void".into()));
+    for n in [1, 2] {
+        send(Message::Command {
+            n,
+            command: SeatCommand::SubmitSideboard(request.clone()),
+        });
+    }
+    let mut second = None;
+    let mut replies = Vec::new();
+    while second.is_none() || replies.len() < 2 {
+        match serde_json::from_value::<Message>(receive()).unwrap() {
+            Message::Room(room) => assert!(matches!(room.state, RoomState::Playing { .. })),
+            Message::Update(update) => {
+                let view = update.view.match_view.unwrap();
+                assert_eq!(view.match_id, away.match_id);
+                assert_eq!(view.game_number, 2);
+                assert_eq!(view.phase, MatchPhase::Playing);
+                assert!(view.sideboard.is_none() && view.remaining_ms.is_none());
+                assert_eq!(*second.get_or_insert(update.session), update.session);
+            }
+            Message::Reply {
+                n,
+                reply: SeatReply::Sideboard(result),
+            } => replies.push((n, result)),
+            other => panic!("unexpected message {other:?}"),
+        }
+    }
+    assert!(matches!(
+        replies.as_slice(),
+        [(1, Ok(_)), (2, Err(SideboardError::StaleGame))]
+    ));
+    let second = second.unwrap();
+    assert_ne!(first, second);
+    one_launch(&host, second);
+    host.live.end();
+}
+
+fn rejoin_json(host: &Host) -> Connection<serde_json::Value> {
+    use serde_json::{Value, json};
+    use vellum_link::Pings;
+
+    // Read JSON before Message deserialization can discard unknown fields.
+    let (link, peer) = memory::pair();
+    host.links
+        .send(Box::new(peer.with_peer_key([1; 32])))
+        .unwrap();
+    let pings = Pings {
+        ping: |n| json!(Message::Ping { n }),
+        pong: |n| json!(Message::Pong { n }),
+        read: |_| None,
+    };
+    let guest = Connection::<Value>::new(link, pings, WAIT).unwrap();
+    guest
+        .outbox()
+        .send(&json!(Message::Hello {
+            wire: vellum_protocol::WIRE_HASH.into(),
+            name: "Bo".into(),
+            version: None,
+            modules: std::collections::BTreeMap::new(),
+            attempt: "0f3a9c12".into(),
+            relay: None,
+        }))
+        .unwrap();
+    guest
 }
