@@ -26,6 +26,13 @@
 //! [`SETTLE_SECONDS`] (`defer_until`) before a worker may claim it, and [`crate::upkeep::clearing`] closes
 //! it meanwhile if the checks report again.
 //!
+//! Three batches of `client-interface` checks exhausted their retries on shipped commits.
+//! Each time a worker found the fix already on staging. The workers were right. A sweep of
+//! `master` can still be running hours after staging changed, and a verified tip says nothing
+//! about checks it never waited for. Give these batches the sweep's verdict bound to report
+//! again. A persistent fault still reaches a worker, and a later sighting that blocks a tip
+//! shortens the wait to the ordinary hour.
+//!
 //! Build failures have the same problem. Workers took tickets after a later landing fixed the
 //! build, a clean tree built successfully, or the family listed again. New and reopened build
 //! tickets give upkeep an hour to see a new result, listing, or verified tip before workers
@@ -101,6 +108,7 @@ use ignite_core::pins::machine_label;
 use ignite_core::protocol::hub::{IncompleteReason, IncompleteReport, NO_CALIBRATION_DIGEST};
 use ignite_core::protocol::tickets::{TicketFields, TicketType};
 use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::VERDICT_BOUND_HOURS;
 use ignite_store::Result;
 use ignite_store::hub::tips;
 
@@ -156,12 +164,17 @@ pub fn incomplete(
             change: filing::Change::Unchanged,
         });
     }
-    let settle = matches!(
-        reason(report),
-        IncompleteReason::Unreported | IncompleteReason::Hung
-    )
-    .then(|| now.plus_seconds(SETTLE_SECONDS));
-    let (host_pin, os_pin) = pins(reason(report));
+    let reason = reason(report);
+    let settle = match reason {
+        IncompleteReason::Unreported if !report.holds_tip && report.attempts > 1 => {
+            Some(now.plus_seconds(VERDICT_BOUND_HOURS * 3600.0))
+        }
+        IncompleteReason::Unreported | IncompleteReason::Hung => {
+            Some(now.plus_seconds(SETTLE_SECONDS))
+        }
+        _ => None,
+    };
+    let (host_pin, os_pin) = pins(reason);
     let labels: Vec<String> = [LABEL.to_owned(), format!("check:{family}")]
         .into_iter()
         .chain(host_pin.then(|| machine_label(&report.host)))

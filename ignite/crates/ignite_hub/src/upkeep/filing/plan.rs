@@ -83,7 +83,7 @@ pub(super) fn plan(
             (vec![update], Change::Updated)
         }
         Some(open) => (
-            comment(open, filing, family_label.as_ref(), author, now),
+            comment(conn, open, filing, family_label.as_ref(), author, now)?,
             Change::Commented,
         ),
         None => match matches.first().filter(|m| m.closed) {
