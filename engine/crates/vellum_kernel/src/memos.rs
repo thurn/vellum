@@ -667,3 +667,5 @@ mod chosen;
 
 #[cfg(test)]
 mod tests;
+
+const _SCRATCH_PROBE: u8 = 0;

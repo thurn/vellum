@@ -587,3 +587,34 @@ fn a_prefixed_name_no_package_holds_builds_nothing() {
         assert_eq!(list_commands(&world).len(), listed);
     }
 }
+
+/// `rs:<test> rust-format source` used to list and build every changed package: a word for
+/// another family, or a path to another family's check, was also read as a Rust test name. On
+/// 2026-12-30 such a run, naming only tests that need no cards, compiled every card crate.
+#[test]
+fn another_familys_name_or_path_does_not_widen_a_prefixed_name() {
+    for other in ["unit"] {
+        let (world, checks) = tested_world();
+        gate_listing(&world, &checks);
+        change_both(&world, "#[test]\nfn unit() {}\n");
+        *world.launcher.listing.lock().unwrap() =
+            format!("{{\"check\": \"unit:tools/a.py\"}}\n{CARDS_TEST}\n");
+        let before = list_commands(&world).len();
+        let verb = TestVerb {
+            checks: Arc::clone(&checks),
+            express: None,
+        };
+        let request = test_request(&world, &["rs:cards::exiles_it", other]);
+        let reply = verb.run(&world.ctx, &request);
+
+        let lists = list_commands(&world);
+        let listed: Vec<_> = lists[before..]
+            .iter()
+            .filter(|args| args[0] == "cargo")
+            .flat_map(|args| args.windows(2).filter(|pair| pair[0] == "-p"))
+            .map(|pair| pair[1].clone())
+            .collect();
+        assert_eq!(listed, ["cards"], "{other}: {}", reply.text);
+        eprintln!("DBG {} {:?}", reply.text, lists);
+    }
+}
