@@ -42,8 +42,8 @@ pub unsafe extern "C" fn vellum_client_swap_ready(app: *mut VellumClient) -> u32
 /// # Safety
 /// As for `vellum_client_new_with_language`. The host transfers the returned
 /// pointer to the display thread before attaching a native window.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn vellum_client_prepare(
+pub unsafe fn prepare(
+    modes: crate::session::ModeFactory,
     config: *const VellumConfig,
     language: *const c_char,
     width: u32,
@@ -57,7 +57,7 @@ pub unsafe extern "C" fn vellum_client_prepare(
         _ => return std::ptr::null_mut(),
     };
     // SAFETY: The host supplied the same config and strings as for a normal launch.
-    let app = unsafe { new::start_from_config(config, language, true, true, None) };
+    let app = unsafe { new::start_from_config(modes, config, language, true, true, None) };
     // SAFETY: The worker still owns this new client.
     let ready = unsafe {
         with_client(app, false, |app| {

@@ -13,13 +13,15 @@ use vellum_host::Inbox;
 use vellum_shell::Dirs;
 use vellum_telemetry::{Replays, Telemetry};
 
-use super::Live;
+use super::{Live, ModeFactory};
 use crate::multiplayer::connect_iroh;
 
 /// What one app passes to build its `Live`. `Setup::default()` is a session with no data folder,
 /// no telemetry and none of the options, as a test or `SyncSession` wants.
 #[derive(Clone, Default)]
 pub struct Setup {
+    /// Resolve a new game's contributions on the session thread.
+    pub modes: ModeFactory,
     /// The player's folders, where replays, the ledger and bug reports are kept. None keeps
     /// nothing on disk.
     pub data: Option<Dirs>,
@@ -89,6 +91,7 @@ impl Setup {
             .offering(&self.offered)
             .uploading(self.replays.clone())
             .with_recovery_mode(self.recovery);
+        live.modes = self.modes;
         if let Some(path) = &self.resume {
             live = live.resuming(path.clone());
         }

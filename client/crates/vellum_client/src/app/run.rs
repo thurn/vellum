@@ -40,7 +40,14 @@ use crate::session;
 /// When an option's value names nothing, the host cannot start, or the frame log cannot be
 /// written.
 pub fn run(options: &Options) -> Result<Finished, String> {
-    run_in(options, Installed::for_run(options), None)
+    run_with_modes(options, session::ModeFactory::default())
+}
+
+pub(crate) fn run_with_modes(
+    options: &Options,
+    modes: session::ModeFactory,
+) -> Result<Finished, String> {
+    run_in(modes, options, Installed::for_run(options), None)
 }
 
 /// Runs the windowless desktop app with an isolated profile and caller-supplied telemetry.
@@ -57,10 +64,16 @@ pub fn run_windowless_with_telemetry(
     if options.window != Some(Window::None) {
         return Err("this run requires --window none".to_owned());
     }
-    run_in(options, Installed::in_dirs(dirs), Some((dirs, telemetry)))
+    run_in(
+        session::ModeFactory::default(),
+        options,
+        Installed::in_dirs(dirs),
+        Some((dirs, telemetry)),
+    )
 }
 
 fn run_in(
+    modes: session::ModeFactory,
     options: &Options,
     mut installed: Installed,
     isolated: Option<(&Dirs, telemetry::Hooks)>,
@@ -133,12 +146,13 @@ fn run_in(
     };
     // Tools that start the app read this line to check that a smoke asked for no image host.
     println!("{IMAGES_STARTED}{}", options.images.name());
+    let saved = settings.as_ref();
     let hosted = match window {
         Window::None => {
             let host = windowless(options, pause_at);
             #[cfg(feature = "tools")]
             let host = host.driven(drive).with_images(options.images);
-            feed.attach(options, host.inbox(), window, settings.as_ref(), dirs)?;
+            feed.attach(modes, options, host.inbox(), window, saved, dirs)?;
             #[cfg(feature = "tools")]
             let _watch = start_tools(reload, &host.inbox())?;
             host.run(client, Box::new(feed), setup)
@@ -157,11 +171,10 @@ fn run_in(
             not(any(target_os = "ios", target_os = "android"))
         ))]
         _ => {
-            let saved = settings.as_ref();
             let host = winit_host(options, window, saver_present, saved, pause_at)?;
             #[cfg(feature = "tools")]
             let host = host.driven(drive);
-            feed.attach(options, host.inbox(), window, settings.as_ref(), dirs)?;
+            feed.attach(modes, options, host.inbox(), window, saved, dirs)?;
             #[cfg(feature = "tools")]
             let _watch = start_tools(reload, &host.inbox())?;
             host.run(client, Box::new(feed), setup)
@@ -330,6 +343,7 @@ fn finish_run(log: Option<Logged>, hosted: Result<(), String>) -> Result<Finishe
 // Only the recording can fail to start, and only a build with `tools` has one.
 #[cfg_attr(not(feature = "tools"), expect(clippy::unnecessary_wraps))]
 pub(super) fn source(
+    modes: session::ModeFactory,
     options: &Options,
     inbox: Inbox,
     telemetry: &telemetry::Hooks,
@@ -348,6 +362,7 @@ pub(super) fn source(
     journal::report_write_failures(inbox.clone());
     let data_kept = data.is_some();
     let setup = session::Setup {
+        modes,
         data,
         replays: telemetry.replays(),
         // Safe mode is the installed app's, after it crashed. A run from the command line starts
