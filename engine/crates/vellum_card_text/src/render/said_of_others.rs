@@ -21,7 +21,7 @@ impl Ctx {
     /// The clauses of `effects` when they are one of these passages.
     pub(super) fn said_of_others(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.looked_hand_chosen_and_discarded(effects)
-            .or_else(|| self.chosen_by_each_and_exiled(effects))
+            .or_else(|| Self::chosen_by_each_and_exiled(effects))
             .or_else(|| self.another_at_random(effects))
     }
 
@@ -69,7 +69,7 @@ impl Ctx {
     }
 
     /// "Each player exiles two cards from their hand": all choose before any card moves.
-    fn chosen_by_each_and_exiled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+    fn chosen_by_each_and_exiled(effects: &[Effect]) -> Option<Vec<String>> {
         let [
             Effect::ForEachPlayer {
                 players: Players::EachPlayer,
