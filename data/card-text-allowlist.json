@@ -22783,14 +22783,13 @@
   },
   "Jenson Carthalion, Druid Exile": {
     "reason": "wording",
-    "note": "A spell that is a card with exactly five colors is a spell that was all colors.",
+    "note": "A spell that is all colors is one whose number of colors is at least 5.",
     "missing": [
       "was"
     ],
     "extra": [
       "5",
-      "card",
-      "exactly"
+      "least"
     ]
   },
   "Xira, the Golden Sting": {

@@ -21,7 +21,11 @@ pub static CARD: CardDef = Printed::JensonCarthalionDruidExile
             &[
                 scry(you(), 1),
                 if_then(
-                    Condition::Is(Objects::TriggeredOn, Filter::ColorCount(5)),
+                    Condition::Compare(
+                        Amount::ColorsOf(Objects::TriggeredOn),
+                        Comparison::AtLeast,
+                        Amount::Fixed(5),
+                    ),
                     &create_tokens(you(), &ANGEL, 1),
                 ),
             ],
@@ -80,6 +84,31 @@ pub mod scenarios {
                 ME.casts(Card::TransguildCourier),
                 Resolve,
                 ME.done_picking(),
+                ME.controls("Angel Token", 1),
+            ]),
+        Scenario::new("A countered spell of all colors still makes an Angel")
+            .interaction(&[Card::TransguildCourier])
+            .battlefield(
+                P0,
+                &[
+                    Card::JensonCarthalionDruidExile,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .hand(P0, &[Card::TransguildCourier])
+            .library(P0, &[Card::Island, Card::Swamp])
+            .battlefield(P1, &[Card::Island, Card::Island])
+            .hand(P1, &[Card::Counterspell])
+            .actions(&[
+                ME.casts(Card::TransguildCourier),
+                THEM.casts(Card::Counterspell),
+                Resolve,
+                Resolve,
+                ME.done_picking(),
+                ME.has(Zone::Graveyard, Card::TransguildCourier, 1),
                 ME.controls("Angel Token", 1),
             ]),
     ];
