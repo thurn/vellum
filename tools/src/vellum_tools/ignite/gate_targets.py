@@ -11,6 +11,7 @@ in every mode, so each invocation runs one `cargo metadata`, not two.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -71,25 +72,61 @@ def targets(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
     return [word for flag in flags for word in flag] or ["--tests"]
 
 
+def _integration_run_binaries(args: list[str]) -> set[str]:
+    """Read the exact test filters Ignite appends to a nextest run command."""
+    if "--" in args or any(
+        arg.startswith(("-E", "--filterset=")) and arg != "-E" for arg in args
+    ):
+        return set()
+    binaries: set[str] = set()
+    for flag, expression in zip(args, args[1:]):
+        if flag not in ("-E", "--filterset"):
+            continue
+        for term in expression.split(" | "):
+            match = re.fullmatch(
+                r"\(binary_id\(=(ignite_cli::integration|ignite_daemon)\)"
+                r" & test\(=[\w:]+\)\)",
+                term,
+            )
+            if match is None:
+                return set()
+            binaries.add(match[1])
+    return binaries
+
+
 def integration_command(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
-    """Select only the targets that `ignite-integration` runs (`ignite_cli::integration`
-    and `ignite_daemon`'s unit tests), avoiding compiling the other ~60 workspace test binaries.
-    """
+    """Build the CLI integration suite and daemon unit tests needed by this command."""
     subcommand, rest = args[0], args[1:]
+    prebuild = subcommand == "build"
+    if prebuild:
+        subcommand = "run"
+        rest = ["--no-run", *rest]
+
     selected = _selected(rest, packages)
     has_cli = "ignite_cli" in selected
     has_daemon = "ignite_daemon" in selected
     if not has_cli and not has_daemon:
+        if prebuild:
+            return []
         return ["cargo", "nextest", subcommand, "--tests", *rest]
 
     target_flags: list[str] = []
     pkg_flags: list[str] = []
     if has_daemon:
-        target_flags.append("--lib")
         pkg_flags.extend(["-p", "ignite_daemon"])
     if has_cli:
-        target_flags.extend(["--test", "integration"])
         pkg_flags.extend(["-p", "ignite_cli"])
+    # The package scope can widen to the workspace for feature unification.
+    # Keep both packages in that case and narrow only Cargo's test targets.
+    binaries = (
+        _integration_run_binaries(rest)
+        if has_cli and has_daemon and subcommand == "run" and not prebuild
+        else set()
+    )
+    if has_daemon and (not binaries or "ignite_daemon" in binaries):
+        target_flags.append("--lib")
+    if has_cli and (not binaries or "ignite_cli::integration" in binaries):
+        target_flags.extend(["--test", "integration"])
     return [
         "cargo",
         "nextest",
@@ -137,6 +174,8 @@ def main(args: list[str]) -> int:
     by_id = {package["id"]: package for package in metadata["packages"]}
     packages = [by_id[member] for member in metadata["workspace_members"]]
     nextest = command(args, packages)
+    if not nextest:
+        return 0
 
     # Supply the package graph only. Nextest still asks Cargo to build the
     # selected tests so Cargo checks whether all its outputs are current.
