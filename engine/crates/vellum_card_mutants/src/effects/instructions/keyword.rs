@@ -5,12 +5,9 @@ mod given;
 mod helpers;
 mod players;
 
-use vellum_card::{
-    Amount, CardDef, Effect, Filter, KeywordEffect, NextTime, Objects, Players, Zone,
-};
+use vellum_card::{Effect, KeywordEffect, NextTime, Players, Zone};
 
-use super::super::super::operands::{amounts, objects_in, player_count, players, single_in};
-use super::super::super::targets::{Scope, filters_in};
+use super::super::super::operands::{amounts, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
 use face_down::returns_face_down;
 use given::{
