@@ -2,35 +2,33 @@
 //!
 //! Implements: none. Reads the resolved effects stored by [`State::start_layer_on_spell`].
 
-use super::{LayerChange, Layout, State, Zone};
+use super::{LayerChange, Layout, State};
 
 impl<L: Layout> State<L> {
     /// The spell's layer 5 changes in timestamp order (see [CR 613.1e]):
     /// "Color-changing effects are applied."
     ///
     /// [CR 613.1e]: https://yawgatog.com/resources/magic-rules/#R6131e
+    #[cold]
+    #[inline(never)]
     pub(super) fn spell_color_changes(
         &self,
-        (slot, zone): (L::Slot, Zone),
+        slot: L::Slot,
     ) -> impl Iterator<Item = (u16, LayerChange)> {
-        (zone == Zone::Stack && self.keyed.contains(slot) && self.has_layer_effects())
-            .then(|| self.object_ref(slot))
-            .into_iter()
-            .flat_map(move |spell| {
-                self.layer_effects()
-                    .filter_map(move |(effect, on, change)| {
-                        if on != crate::effects::Permanents::One(spell) {
-                            return None;
-                        }
-                        let color = if let LayerChange::SetColors(set) = change {
-                            LayerChange::SetColors(set)
-                        } else if let LayerChange::AddColors(add) = change {
-                            LayerChange::AddColors(add)
-                        } else {
-                            return None;
-                        };
-                        Some((effect.timestamp, color))
-                    })
+        let spell = self.object_ref(slot);
+        self.layer_effects()
+            .filter_map(move |(effect, on, change)| {
+                if on != crate::effects::Permanents::One(spell) {
+                    return None;
+                }
+                let color = if let LayerChange::SetColors(set) = change {
+                    LayerChange::SetColors(set)
+                } else if let LayerChange::AddColors(add) = change {
+                    LayerChange::AddColors(add)
+                } else {
+                    return None;
+                };
+                Some((effect.timestamp, color))
             })
     }
 

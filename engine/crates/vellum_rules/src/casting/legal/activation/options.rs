@@ -134,17 +134,20 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
             !d.types.intersects(types) && activates(slot, d)
         }),
     };
-    let mut other_zones = s.zone(ZoneKey::Of(player, Zone::Hand));
+    // See CR 113.6b: "An ability that states which zones it functions in functions only from
+    // those zones." Leave out cards with only battlefield abilities before collapsing the hand.
+    let hand = s.zone(ZoneKey::Of(player, Zone::Hand));
+    let mut objects =
+        permanents | hand.filter(|slot| t.activates_in(s.definition(slot).key(), Zone::Hand));
     if t.can_either(
         Capability::ActivatesFromGraveyardOrExile,
         Capability::LibraryTop,
     ) {
-        other_zones |= seldom_used_zones(s, t, player);
+        objects |= seldom_used_zones(s, t, player);
         if t.can(Capability::GivesCardAbilities) {
             card_grants::options(s, t, now, prunes, out)?;
         }
     }
-    let objects = permanents | other_zones.filter(|slot| facts(slot).activates());
     let objects = if types.is_none() {
         rule_change::unprohibited(s, t, prohibited, player, objects)
     } else {

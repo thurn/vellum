@@ -5530,5 +5530,10 @@
     "label": "Codex Cloud workers reuse the published Cargo cache and check locked dependencies offline before going online, avoiding one online Cargo fetch in the complete-image setup fixture.",
     "metric": "ignite.worker-wait-percent",
     "expect": "down"
+  },
+  {
+    "label": "The engine skips impossible activations by zone, checks exile permissions once per card and scans spell colors only for spells with possible layer effects.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]
