@@ -248,7 +248,7 @@ pub(crate) fn best(d: &Decision, mut score: impl FnMut(Candidate) -> Option<i32>
         Candidates::Catalog(page) => page
             .numbers()
             .enumerate()
-            .for_each(|(i, n)| consider(i, Candidate::Option(Opt::Number(n)))),
+            .for_each(|(i, n)| consider(i, Candidate::Option(Opt::numbered(n)))),
     }
     Choice(top.0 as u16)
 }
