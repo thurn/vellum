@@ -333,7 +333,7 @@ with_first_capabilities! {
     CountsCommanderCasts = 345,
     /// A commander pays its tax with life
     /// ([`vellum_card::Ability::commander_tax_paid_in_life`]).
-    CommanderTaxInLife = 448,
+    CommanderTaxInLife = 404,
     /// A card asks whom its source attacked in the last combat ([`crate::Memo::RecentAttacks`]).
     RemembersCombats = 346,
     /// A card gives spells sunburst ([`crate::GameTable::remembers_colors_spent`]).
