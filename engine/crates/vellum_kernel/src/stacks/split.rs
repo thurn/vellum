@@ -105,7 +105,7 @@ impl<L: Layout> State<L> {
 
         let (from, to) = (self.object_ref(slot), self.object_ref(new_slot));
         self.copy_split(from, to)?;
-        self.part_batches(from, to, (take, current), resolving)?;
+        if resolving && take == 0 { self.part_batches(from, to, (take, current), resolving)?; }
         debug_assert!(
             self.is_split_alike(from, to),
             "the tokens split off a stack differ from the rest: {:?} and {:?}",
