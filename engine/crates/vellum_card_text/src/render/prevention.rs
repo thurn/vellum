@@ -128,20 +128,6 @@ impl Ctx {
                 self.this_word()
             )];
         }
-        // "Deals X plus 3 damage to you, where X is the number of creatures that died this way",
-        // of the creatures a destruction before it put into a graveyard.
-        if let Amount::Plus(
-            n,
-            &Amount::Count(&Objects::Matching(&Objects::Those, Filter::InZone(Zone::Graveyard))),
-        ) = amount
-            && (self.destroyed_this_way.as_deref()).is_some_and(|noun| noun.ends_with("creature"))
-        {
-            let to = self.recipients(to);
-            return vec![format!(
-                "{} deals X plus {n} damage to {to}, where X is the number of creatures that died this way",
-                self.this_word()
-            )];
-        }
         if let Some(clause) = self.damage_to_target_player_first(to, amount) {
             return vec![clause];
         }
