@@ -17,9 +17,9 @@ pub static CARD: CardDef = Printed::AetherRift
                 Condition::Is(Objects::Discarded, creature()),
                 &unless_any(
                     &return_to_battlefield(matching(
-                    &Objects::Discarded,
-                    Filter::InZone(Zone::Graveyard),
-                )),
+                        &Objects::Discarded,
+                        Filter::InZone(Zone::Graveyard),
+                    )),
                     each_player(),
                     Cost::part(&CostPart::Life(5)),
                 ),

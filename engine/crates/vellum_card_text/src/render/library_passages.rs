@@ -7,6 +7,7 @@ use super::words::number;
 use crate::cost::CostPart;
 use crate::effect::{Amount, Condition, Effect, Found, Objects, Players, Recipients};
 use crate::filter::Filter;
+use crate::trigger::{Dealing, Trigger, TriggerEvent};
 use crate::{Behavior, CastingKind, ChosenKind, Cost, Duration, Governed, TurnStep, When, Zone};
 
 impl Ctx {
@@ -208,7 +209,8 @@ impl Ctx {
         else {
             return None;
         };
-        if shown != from {
+        // One player only: from several hands together, one card would be discarded in all.
+        if shown != from || !matches!(shown, Players::Target(_)) {
             return None;
         }
         let shown = self.effect(reveal).join(", ");
@@ -302,7 +304,12 @@ impl Ctx {
             first,
             kicked @ Effect::If {
                 condition: Condition::Paid(CastingKind::Kicker),
-                then: Effect::Delay { ability, .. },
+                then:
+                    Effect::Delay {
+                        ability,
+                        carrying: None,
+                        ..
+                    },
                 otherwise: None,
             },
         ] = effects
@@ -310,13 +317,25 @@ impl Ctx {
             return None;
         };
         let delayed = self.face?.abilities.get(ability.index())?;
-        if !matches!(
-            delayed.body(),
-            Behavior::Data(Effect::GainLife {
-                player: Players::You,
-                amount: Amount::Carried,
+        let combat_damage = matches!(
+            delayed.trigger(),
+            Some(Trigger {
+                event: TriggerEvent::DealsDamage {
+                    dealing: Dealing::Combat,
+                    ..
+                },
+                ..
             })
-        ) {
+        );
+        if !combat_damage
+            || !matches!(
+                delayed.body(),
+                Behavior::Data(Effect::GainLife {
+                    player: Players::You,
+                    amount: Amount::Carried,
+                })
+            )
+        {
             return None;
         }
         let mut clauses = self.effect(first);
