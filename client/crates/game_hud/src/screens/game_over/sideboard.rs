@@ -1,7 +1,9 @@
 //! The private edits for one sideboard break.
 
 use vellum_protocol::ipc::SubmitSideboardRequest;
-use vellum_protocol::match_play::{CardCounts, DeckSplit, MatchId, MatchPhase, MatchView};
+use vellum_protocol::match_play::{
+    CardCounts, DeckSplit, MatchId, MatchPhase, MatchView, SideboardError, SideboardReply,
+};
 use vellum_protocol::sideboard::{MATCH_BASICS, SideboardCommit, SideboardPool, SideboardPreview};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +22,8 @@ pub struct SideboardDraft {
     choices: Vec<String>,
     waiting: bool,
     locked: Option<DeckSplit>,
+    submitting: bool,
+    refusal: Option<SideboardError>,
 }
 
 impl SideboardDraft {
@@ -38,6 +42,8 @@ impl SideboardDraft {
             let began_waiting = waiting && !draft.waiting;
             draft.waiting |= waiting;
             if draft.locked.is_none() && opening.locked.is_some() {
+                draft.submitting = false;
+                draft.refusal = None;
                 draft.locked.clone_from(&opening.locked);
                 return true;
             }
@@ -59,6 +65,8 @@ impl SideboardDraft {
                 choices: Vec::new(),
                 waiting,
                 locked: opening.locked.clone(),
+                submitting: false,
+                refusal: None,
             })
         })
         .ok();
@@ -88,6 +96,38 @@ impl SideboardDraft {
         self.locked.as_ref()
     }
 
+    pub(super) fn error(&self) -> Option<&SideboardError> {
+        self.preview.error.as_ref().or(self.refusal.as_ref())
+    }
+
+    pub(super) fn begin_submission(&mut self) -> bool {
+        self.submitting = true;
+        self.refusal.take().is_some()
+    }
+
+    pub(super) fn receive_submission(&mut self, reply: &SideboardReply) -> bool {
+        if !self.submitting {
+            return false;
+        }
+        match reply {
+            Ok(accepted)
+                if accepted.match_id == self.match_id
+                    && accepted.completed_game == self.completed_game =>
+            {
+                self.submitting = false;
+                self.waiting = true;
+                self.locked = Some(accepted.locked.clone());
+                true
+            }
+            Err(error) => {
+                self.submitting = false;
+                self.refusal = Some(error.clone());
+                true
+            }
+            Ok(_) => false,
+        }
+    }
+
     pub(super) fn move_copy(&mut self, name: &str, from: Pile) -> bool {
         if self.waiting {
             return false;
@@ -105,6 +145,7 @@ impl SideboardDraft {
             return false;
         };
         self.preview = preview;
+        self.refusal = None;
         true
     }
 
@@ -136,6 +177,7 @@ impl SideboardDraft {
         };
         self.preview = preview;
         self.choices = choices;
+        self.refusal = None;
         true
     }
 

@@ -320,7 +320,7 @@ impl Live {
             };
             view_cards.give(update);
         };
-        let (stops, moves, started) = (inbox.clone(), inbox.clone(), inbox.clone());
+        let (stops, moves, started) = (inbox.clone(), inbox.clone(), cards.clone());
         let quit_marker = dirs.as_ref().map(Dirs::quit_marker);
         let data_dir = dirs.as_ref().map(|d| d.data.clone());
         let stopped_dir = data_dir.clone();
@@ -364,11 +364,7 @@ impl Live {
                 .and_then(|path| path.file_stem())
                 .and_then(|stem| stem.to_str())
                 .map(str::to_owned);
-            started.send(Input::GameStarted {
-                session,
-                game,
-                resumed,
-            });
+            started.started(session, game, resumed);
         });
         hosting.install(&sessions);
         Self {
@@ -537,12 +533,20 @@ impl Live {
         // record as a main deck card does.
         let printings = vellum_session::printings::printings_of(&replay.decks);
         let lists: Vec<_> = replay.decks.into_iter().chain(replay.sideboards).collect();
+        let match_id = replay.match_game.map(|game| game.match_id);
+        // Give every match basic up front so a later catalog cannot reveal which one
+        // the opponent added privately, and the editor can immediately draw any choice.
+        let basics: &[_] = if match_id.is_some() {
+            &vellum_protocol::sideboard::MATCH_BASICS
+        } else {
+            &[]
+        };
         let records = || {
-            let mut records = decklist_records(&lists);
+            let mut records = decklist::decklist_records_including(&lists, basics);
             vellum_session::card_records::add_printings(&mut records, printings);
             records
         };
-        self.cards.decks(lists.clone(), records);
+        self.cards.decks(match_id, lists.clone(), records);
     }
 
     /// Starts the card's playground variant in place of the game in progress (`start_prepared`).
@@ -670,7 +674,11 @@ impl Session for Live {
         let sessions = &self.sessions;
         match command {
             SessionCommand::SubmitSideboard(request) => {
-                Reply::Sideboard(sessions.submit_sideboard(&request))
+                let reply = sessions.submit_sideboard(&request);
+                if reply.is_ok() {
+                    self.give_cards();
+                }
+                Reply::Sideboard(reply)
             }
             SessionCommand::Click(request) => Reply::Click(sessions.click(request)),
             SessionCommand::Start(request) => {

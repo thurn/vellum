@@ -499,6 +499,29 @@ impl Show {
     /// Record this view's draws before the router copies the session's prompt.
     #[must_use]
     pub fn arrange_update(&mut self, mut update: Box<GameUpdate>) -> ArrangedUpdate {
+        if let Some(after) = &update.view.match_view
+            && let Some(previous) = self.latest()
+            && previous.session != update.session
+            && let Some(before) = &previous.view.match_view
+            && before.match_id == after.match_id
+            && before.game_number < after.game_number
+        {
+            // The next game starts with a fresh table, even if a result or readiness
+            // update was still queued when the player submitted their deck.
+            self.shown = None;
+            self.playing = None;
+            self.waiting.clear();
+            self.played = None;
+            self.recompiled = None;
+            self.chain = Chain::default();
+            self.hands = HandOrder::new();
+            self.lit.clear();
+            self.effects.clear();
+            self.notices.clear();
+            self.placed_let_go = None;
+            self.seen_throw = None;
+            self.turn = None;
+        }
         self.hands.arrange(&mut update.view);
         ArrangedUpdate(update)
     }

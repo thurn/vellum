@@ -199,3 +199,103 @@ fn check_console(path: &str, pid: u32) {
     edit("CtrlR");
     assert_eq!(edit("s")["match"], "status");
 }
+
+/// Open the installed client without a network endpoint, retaining its local session for
+/// checking which game the live feed is actually displaying.
+pub(super) fn installed_local(
+    folder: &Path,
+    handoff: &[u8],
+) -> (
+    crate::ffi::app::TestApp,
+    std::sync::Arc<vellum_session::Sessions>,
+) {
+    use std::sync::{Arc, mpsc};
+
+    let (capture, session) = mpsc::channel();
+    let app = crate::ffi::app::TestApp::start_with_handoff(
+        Arc::new(move |live, _| {
+            assert!(capture.send(live.sessions()).is_ok());
+            live
+        }),
+        folder,
+        handoff,
+    );
+    let sessions = session
+        .recv_timeout(crate::ffi::app::WAIT)
+        .expect("the installed app built its session");
+    (app, sessions)
+}
+
+/// The opponent has already locked its split when the local editor opens.
+pub(super) fn concede_to_sideboard(app: &mut crate::ffi::app::TestApp) {
+    app.wait_for("the menu button", |app| app.can_press("Menu"));
+    app.click("Menu");
+    app.wait_for("Concede", |app| app.can_press("Concede"));
+    app.click("Concede");
+    app.wait_for("Confirm Concede", |app| app.shows("Confirm Concede"));
+    app.click_in("menu footer", "Concede");
+    app.wait_for("the private editor", |app| app.shows("sideboard editor"));
+}
+
+#[test]
+fn best_of_three_local_done_retries_a_refused_save_from_the_installed_client() {
+    let _hook = crate::write_failures::hook_lock();
+    let dir = tempfile::tempdir().unwrap();
+    let handoff = br#"{"start":{"deck":"dimir-hogaak","opponentDeck":"dimir-hogaak","fair":false,"seed":"3"}}"#;
+    let (mut app, sessions) = installed_local(dir.path(), handoff);
+    app.wait_for("Best of 3", |app| app.can_press("Best of 3"));
+    app.click("Best of 3");
+    app.click("Start");
+    app.wait_for("the first game's analytics choice", |app| {
+        app.can_press("No Thanks")
+    });
+    app.click("No Thanks");
+    app.wait_for("game one", crate::ffi::app::TestApp::at_table);
+    concede_to_sideboard(&mut app);
+
+    let first = sessions.current().unwrap();
+    let first_match = first.view.match_view.as_ref().unwrap();
+    let draft = first_match.sideboard.as_ref().unwrap();
+    assert!(first_match.readiness.opponent && !first_match.readiness.you);
+    assert!(draft.locked.is_none());
+    assert!(app.can_press("Done"));
+
+    let opening = sessions
+        .current_replay()
+        .unwrap()
+        .match_game
+        .unwrap()
+        .opening;
+    let record = dir
+        .path()
+        .join("replays")
+        .join(opening)
+        .with_extension("match.record");
+    let partial = record.with_extension("partial");
+    std::fs::create_dir(&partial).expect("block only the next match checkpoint");
+    app.click("Done");
+    let record_name = record.file_name().unwrap().to_string_lossy();
+    app.wait_for("the refused checkpoint", |app| {
+        app.names()
+            .iter()
+            .any(|name| name.contains(record_name.as_ref()))
+    });
+    assert!(app.can_press("Done"));
+    assert_eq!(sessions.current().unwrap().session, first.session);
+    std::fs::remove_dir(&partial).unwrap();
+
+    app.click("Done");
+    app.wait_for("the new game on the table", |app| {
+        !app.shows("sideboard editor")
+            && sessions.current().is_some_and(|next| {
+                next.session > first.session
+                    && next
+                        .view
+                        .match_view
+                        .is_some_and(|m| m.match_id == first_match.match_id && m.game_number == 2)
+            })
+    });
+    let next = sessions.current_replay().unwrap();
+    assert_eq!(next.match_game.unwrap().number, 2);
+    app.close(dir.path());
+}

@@ -10,7 +10,17 @@ use vellum_session::card_records::{
 /// every token or emblem those cards make.
 #[must_use]
 pub fn decklist_records(decks: &[Vec<(u8, String)>]) -> CardRecords {
-    let mut names = BTreeSet::new();
+    decklist_records_including(decks, &[])
+}
+
+pub(super) fn decklist_records_including(
+    decks: &[Vec<(u8, String)>],
+    additional_names: &[&str],
+) -> CardRecords {
+    let mut names: BTreeSet<_> = additional_names
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect();
     let tokens_of = |name: &str, names: &mut BTreeSet<String>| {
         let Some(card) = vellum_cards::CARDS.get(name) else {
             return;

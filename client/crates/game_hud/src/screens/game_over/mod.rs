@@ -19,7 +19,7 @@ use kit_ui::element::Element;
 use kit_ui::input::{FaceId, Rect};
 use kit_ui::widgets::screen::ScreenColumn;
 use vellum_protocol::ipc::SubmitSideboardRequest;
-use vellum_protocol::match_play::MatchView;
+use vellum_protocol::match_play::{MatchView, SideboardReply};
 use vellum_protocol::protocol::{AbilityClass, OutcomeView, PlayerView, Status, TransferView};
 
 pub struct GameOver;
@@ -65,6 +65,7 @@ pub enum Message {
         add: bool,
     },
     Done,
+    Submission(SideboardReply),
     Reset,
 }
 
@@ -208,15 +209,19 @@ impl Feature for GameOver {
                 .as_mut()
                 .is_some_and(|draft| draft.choose_basic(name, *add)),
             Message::Done => {
-                if let Some(request) = state
-                    .sideboard
-                    .as_ref()
-                    .and_then(SideboardDraft::submission)
-                {
-                    context.command(Command::SubmitSideboard(request));
-                }
-                false
+                let Some(draft) = &mut state.sideboard else {
+                    return false;
+                };
+                let Some(request) = draft.submission() else {
+                    return false;
+                };
+                context.command(Command::SubmitSideboard(request));
+                draft.begin_submission()
             }
+            Message::Submission(reply) => state
+                .sideboard
+                .as_mut()
+                .is_some_and(|draft| draft.receive_submission(reply)),
             Message::Reset => {
                 state.watching = false;
                 let had_draft = state.sideboard.take().is_some();

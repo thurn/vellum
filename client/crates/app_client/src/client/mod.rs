@@ -230,9 +230,7 @@ impl Client {
                 self.update_dock(&testing::dock::Message::Started(started));
                 self.show_screen();
             }
-            Input::Settings(settings) => {
-                self.apply_all_settings(settings);
-            }
+            Input::Settings(settings) => self.apply_all_settings(settings),
             Input::Calibrated {
                 level,
                 brand,
@@ -277,6 +275,7 @@ impl Client {
             }
             Input::GameStopped(_) => self.handle_game_stopped(),
             Input::Reply(Reply::Started(Err(_))) => self.start_refused(),
+            Input::Reply(Reply::Sideboard(reply)) => self.take_sideboard_reply(reply),
             Input::ConsoleReply(reply) => self.take_console_reply(reply),
             Input::ConsoleHistory(text) => self.take_console_history(&text),
             Input::ConsoleSaves(saves) => self.take_console_saves(saves),

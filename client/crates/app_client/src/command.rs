@@ -120,8 +120,8 @@ pub struct OpenRoom {
     pub name: String,
 }
 
-/// The session's answer to a `SessionCommand`. `Sessions::click` returns the prompt's next
-/// state; every other function returns nothing or an error.
+/// The session's answer to a command, including the next prompt or a locked sideboard split
+/// for commands that return them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reply {
     Sideboard(SideboardReply),

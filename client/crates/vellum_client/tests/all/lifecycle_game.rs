@@ -214,3 +214,112 @@ fn suspend_and_resume_during_opponent_and_player_decisions_play_to_game_over() {
         "the game did not end"
     );
 }
+
+#[test]
+#[cfg(any(unix, windows))]
+fn best_of_three_local_continue_keeps_the_break_and_relaunch_keeps_game_two() {
+    use crate::live::{concede_to_sideboard, installed_local};
+    use vellum_protocol::protocol::ZoneName;
+
+    let _hook = crate::write_failures::hook_lock();
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, sessions) = installed_local(dir.path(), &[]);
+    let mut opening = vellum_session::start_game(vellum_protocol::RANDOM_DECK, "random", 3)
+        .expect("a constructed deal");
+    opening.decks = vec![
+        vec![(60, "Island".to_owned())],
+        vec![(60, "Swamp".to_owned())],
+    ];
+    opening.sideboards.clear();
+    opening.ante = true;
+    let (match_id, game_one) = sessions.start_match(&opening).unwrap();
+
+    app.wait_for("the opening choice", |app| {
+        app.at_table()
+            && sessions
+                .current()
+                .is_some_and(|update| matches!(update.view.status, Status::Deciding { .. }))
+    });
+    let first = sessions.current().unwrap();
+    if !first
+        .view
+        .objects
+        .iter()
+        .any(|card| card.zone == ZoneName::Ante)
+        && let Status::Deciding { decision } = first.view.status
+    {
+        sessions.choose(decision.id, CandidateIndex(0)).unwrap();
+    }
+    app.wait_for("ante on the first board", |app| {
+        app.at_table()
+            && sessions.current().is_some_and(|update| {
+                update
+                    .view
+                    .objects
+                    .iter()
+                    .filter(|card| card.zone == ZoneName::Ante)
+                    .count()
+                    == 2
+            })
+    });
+    concede_to_sideboard(&mut app);
+    app.close(dir.path());
+
+    let (mut app, sessions) = installed_local(dir.path(), &[]);
+    app.wait_for("Continue for the sideboard break", |app| {
+        app.can_press("Continue")
+    });
+    app.click("Continue");
+    app.wait_for("the resumed private editor", |app| {
+        app.shows("sideboard editor")
+    });
+    let current = sessions.current().unwrap();
+    assert_eq!(current.session, game_one);
+    let info = current.view.match_view.unwrap();
+    assert_eq!(info.match_id, match_id);
+    let draft = info.sideboard.unwrap();
+    assert_eq!(draft.constraints.basic_land_deficit, 1);
+    assert_eq!(draft.opening.main, [(59, "Island".to_owned())]);
+    assert!(draft.opening.sideboard.is_empty());
+
+    assert!(!app.can_press("Done"));
+    app.click("Forest");
+    app.wait_for("the legal split", |app| app.can_press("Done"));
+    // The add button and the card are named Forest. The editor adds a third,
+    // text-only Forest label inside the card when its face record is missing.
+    assert_eq!(
+        app.names()
+            .iter()
+            .filter(|name| name.as_str() == "Forest")
+            .count(),
+        2,
+        "the newly added Forest has a card face"
+    );
+
+    app.click("Done");
+    app.wait_for("game two", |app| {
+        !app.shows("sideboard editor")
+            && sessions
+                .current()
+                .is_some_and(|next| next.session > game_one)
+    });
+    let second = sessions.current().unwrap();
+    assert_eq!(
+        sessions.current_replay().unwrap().decks[0],
+        [(1, "Forest".to_owned()), (59, "Island".to_owned())]
+    );
+    app.close(dir.path());
+
+    let (mut app, sessions) = installed_local(dir.path(), &[]);
+    app.wait_for("Continue for game two", |app| app.can_press("Continue"));
+    app.click("Continue");
+    app.wait_for("the resumed game two table", |app| {
+        app.at_table() && !app.shows("sideboard editor")
+    });
+    let current = sessions.current().unwrap();
+    assert_eq!(current.session, second.session);
+    let info = current.view.match_view.unwrap();
+    assert_eq!((info.match_id, info.game_number), (match_id, 2));
+    assert!(info.sideboard.is_none());
+    app.close(dir.path());
+}
