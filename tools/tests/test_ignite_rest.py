@@ -79,10 +79,13 @@ def test_ignite_tip_lists_exactly_the_tests_left_out_of_the_release() -> None:
     tip = families["ignite-integration"]
     assert release["stage"] == "gate"
     assert tip["stage"] == "candidate"
-    for key in ("needs", "platforms", "defer_platforms", "run", "inputs"):
+    for key in ("platforms", "defer_platforms", "scope_dependents"):
         assert tip[key] == release[key]
-    command, selection = tip["list"].split(" -E ")
-    assert release["list"] == f"{command} -E !({selection})"
+    selector = "tools/src/vellum_tools/ignite/gate_targets.py"
+    assert set(release["inputs"]) == {*tip["inputs"], selector}
+    selection = tip["list"].split(" -E ")[1]
+    assert "binary_id(=ignite_cli::integration)" in selection
+    assert release["list"].split(" -E ")[1] == f"!({selection})"
 
 
 def card(name: str) -> str:

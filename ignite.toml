@@ -841,6 +841,9 @@ reclaim.rust-tests = ["engine/target/clippy", "client/target/debug", "engine/tar
 discard_first.ignite-tests = [
   "engine/target/clippy", "client/target/debug", "engine/target/debug", "engine/target/release", "target",
 ]
+discard_first.ignite-integration-tests = [
+  "engine/target/clippy", "client/target/debug", "engine/target/debug", "engine/target/release", "target",
+]
 # Counts uses a separate native Cargo target under the cloud worker's private home. Once
 # idle it can be restored from the build pack or rebuilt when an uncached count next runs.
 outside_reclaim.count-gate = { family = "counts", home = "targets/count-gate", lock = "bench-count.lock" }

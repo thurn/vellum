@@ -14,6 +14,7 @@ rust/engine/Cargo.toml as its manifest.
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tomllib
@@ -22,6 +23,7 @@ from typing import Any
 from unittest.mock import patch
 
 from vellum_tools import paths
+from vellum_tools.ignite import gate_targets
 
 REPO: Path = Path(__file__).resolve().parents[2]
 COMMANDS: tuple[str, ...] = ("list", "run", "next")
@@ -108,12 +110,73 @@ def test_nextest_manifest_paths_resolve_where_the_commands_run() -> None:
             assert manifest_exists(REPO / dir_name, words, REPO), f"{name}.{key}"
 
 
+def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() -> None:
+    products: dict[str, dict[str, Any]] = tables("product")
+    checks = families()
+    gate, tip = checks["ignite"], checks["ignite-integration"]
+    assert gate["needs"] != tip["needs"]
+    assert gate["scope_dependents"] == ["ignite_cli"]
+    selector = "tools/src/vellum_tools/ignite/gate_targets.py"
+    assert selector in products[gate["needs"][0]]["inputs"]
+    for family in (gate, tip):
+        assert "ignite/crates/*/Cargo.toml" in family["inputs"]
+        assert "crate-closure" in family["inputs"]
+
+    def package(name: str, *targets: tuple[str, str]) -> dict[str, Any]:
+        return {
+            "name": name,
+            "targets": [
+                {"kind": [kind], "name": target, "test": True}
+                for kind, target in targets
+            ],
+        }
+
+    metadata = json.dumps(
+        {
+            "packages": [
+                package("ignite_cli", ("bin", "ignite"), ("test", "integration")),
+                package("ignite_daemon", ("lib", "ignite_daemon")),
+                package("ignite_git", ("lib", "ignite_git"), ("test", "trees")),
+            ]
+        }
+    )
+
+    def args(family: dict[str, Any], verb: str, scope: str) -> list[str]:
+        source = products[family["needs"][0]] if verb == "build" else family
+        # The complementary list filters are checked in test_ignite_rest.
+        cmd = source[verb].split(" -E ")[0]
+        assert "{packages}" in cmd.split()
+        return cmd.replace("{packages}", scope).split()
+
+    # A daemon edit also selects the CLI for its features. An integration edit
+    # selects just the CLI. When features differ, Ignite selects the workspace.
+    cli = "-p ignite_cli"
+    for scope, targets in (
+        (f"-p ignite_daemon {cli}", "--bin ignite --lib"),
+        (cli, "--bin ignite"),
+        ("--workspace", "--bin ignite --lib --test trees"),
+    ):
+        for verb in ("build", "list", "run"):
+            ordinary = args(gate, verb, scope)
+            full = args(tip, verb, scope)
+            assert full[:3] == ["cargo", "nextest", "list" if verb == "list" else "run"]
+            assert ("--no-run" in full) == (verb == "build")
+            assert "--tests" in full
+            script = ordinary.index(f"../{selector}")
+            with patch("subprocess.check_output", return_value=metadata):
+                actual = gate_targets.command(ordinary[script + 1 :])
+            expected = full[:3] + targets.split() + full[3:]
+            expected.remove("--tests")
+            assert actual == expected
+
+
 def test_ignite_builds_discard_the_games_outputs_before_their_own_caches() -> None:
     """A listed directory that no product declares would never be deleted, and one that Ignite's
     build writes would take the caches that the list is there to keep."""
     cloud = tomllib.loads((REPO / "ignite.toml").read_text())["pool"]["cloud"]
     products = tables("product")
     discarded = cloud["discard_first"]["ignite-tests"]
+    assert cloud["discard_first"]["ignite-integration-tests"] == discarded
     declared = {o for product in products.values() for o in product.get("outputs", [])}
     assert set(discarded) <= declared
     # The crates that the game's products share take most of a build pack.
