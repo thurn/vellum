@@ -445,9 +445,9 @@ with_first_capabilities! {
     /// A permanent's power is the greatest mana value it noted this turn
     /// ([`Amount::GreatestExiledThisTurn`]), so each card put into exile is noted for it
     /// ([`crate::State::note_exiled_mana_value`]).
-    NotesExiled = 383,
+    NotesExiled = 328,
     /// A card asks whom a player attacked this turn with a creature of a kind
     /// ([`Condition::AttackedPlayerThisTurnWith`]), so the declaration of attackers notes it
     /// ([`crate::State::note_attacked_with`]).
-    AttackedPlayersWith = 369,
+    AttackedPlayersWith = 329,
 }
