@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use vellum_protocol::multiplayer::{Refusal, RoomState, RoomView, SeatPlayer, SeatView};
-use vellum_protocol::{COMMANDER_FORMAT, DECKS, DeckChoice, RANDOM_DECK, SessionId};
+use vellum_protocol::{
+    COMMANDER_FORMAT, DECKS, DeckChoice, MatchLength, MatchOptions, RANDOM_DECK, SessionId,
+};
 use vellum_session::{Format, Seat, StartGame};
 
 /// `RoomView::format` of a game of constructed decklists.
@@ -101,6 +103,9 @@ pub(crate) struct Removal {
 pub(crate) struct Room {
     /// [`CONSTRUCTED`], [`COMMANDER_FORMAT`] or [`DANDAN`].
     pub format: String,
+    /// The options both players see before readying, fixed for the life of the room.
+    #[serde(default, skip_serializing_if = "MatchOptions::is_default")]
+    options: MatchOptions,
     /// Every seat, the host's first.
     pub seats: Vec<Place>,
     /// The file in `<data>/multiplayer/` that holds the host's endpoint key for this room.
@@ -135,10 +140,11 @@ impl Room {
     ///
     /// # Errors
     ///
-    /// When the deck or the seat count does not suit the format.
+    /// When the deck, the seat count or the match options do not suit the format.
     pub fn open(
         format: Option<&str>,
         seats: u8,
+        options: MatchOptions,
         deck: &str,
         name: &str,
         key_file: String,
@@ -163,6 +169,7 @@ impl Room {
         if !engine_format(format).seats().contains(usize::from(seats)) {
             return Err(format!("{format} does not seat {seats} players"));
         }
+        check_options(format, usize::from(seats), options)?;
         let host = Place {
             player: Player::Host {
                 name: name.to_owned(),
@@ -181,6 +188,7 @@ impl Room {
         };
         Ok(Self {
             format: format.to_owned(),
+            options,
             seats: std::iter::once(host)
                 .chain(std::iter::repeat_n(open, usize::from(seats) - 1))
                 .collect(),
@@ -263,7 +271,7 @@ impl Room {
             .collect();
         RoomView {
             mode: None,
-            options: vellum_protocol::MatchOptions::default(),
+            options: self.options,
             format: self.format.clone(),
             invite: String::new(),
             seats,
@@ -410,6 +418,9 @@ impl Room {
 
     /// The fewest and most seats the room's format seats.
     fn seat_range(&self) -> std::ops::RangeInclusive<usize> {
+        if self.options.match_length == MatchLength::BestOfThree {
+            return 2..=2;
+        }
         let range = engine_format(&self.format).seats();
         usize::from(range.min)..=usize::from(range.max)
     }
@@ -486,9 +497,11 @@ impl Room {
 
     /// The game to start: every guest is ready, open seats become the AI's, which play the
     /// host's deck (or the next Commander deck), and the humans are the host's seat followed
-    /// by the guests'. `None` while a guest is not ready.
-    pub fn start(&mut self, seed: u64) -> Option<StartGame> {
-        if !self.gathering() {
+    /// by the guests'. Returns the opening deal and the room's match length. A guest who
+    /// is away or unready, or an incompatible saved room, prevents the start.
+    pub fn start(&mut self, seed: u64) -> Option<(StartGame, MatchLength)> {
+        if !self.gathering() || check_options(&self.format, self.seats.len(), self.options).is_err()
+        {
             return None;
         }
         let guests_ready = (self.seats.iter())
@@ -518,7 +531,7 @@ impl Room {
             self.unstart();
             return None;
         };
-        Some(StartGame {
+        let opening = StartGame {
             seed,
             format: engine_format(&self.format),
             decks,
@@ -526,8 +539,9 @@ impl Room {
             agents,
             stops: vellum_protocol::StopsSetting::SMART,
             sideboards,
-            ante: false,
-        })
+            ante: self.options.ante,
+        };
+        Some((opening, self.options.match_length))
     }
 
     /// Each seat's decklist and sideboard. A seat with no deck plays the host's, or in
@@ -559,10 +573,11 @@ impl Room {
             .skip(1);
         let (mut decks, mut sideboards) = (Vec::new(), Vec::new());
         for (at, place) in self.seats.iter().enumerate() {
-            let key = match (&place.deck, self.format.as_str()) {
-                (Some(key), _) => dealt(&self.format, key, seat_seed(seed, at)),
-                (None, COMMANDER_FORMAT) => spare.next().copied().unwrap_or(host),
-                (None, _) => host,
+            let key = match (at, &place.deck, self.format.as_str()) {
+                (0, _, _) => host,
+                (_, Some(key), _) => dealt(&self.format, key, seat_seed(seed, at)),
+                (_, None, COMMANDER_FORMAT) => spare.next().copied().unwrap_or(host),
+                (_, None, _) => host,
             };
             let deck = vellum_cards::decks::named(key)?;
             decks.push(owned(deck.list));
@@ -658,6 +673,16 @@ fn engine_format(format: &str) -> Format {
         DANDAN => Format::SHARED_DECK,
         _ => Format::CONSTRUCTED,
     }
+}
+
+fn check_options(format: &str, seats: usize, options: MatchOptions) -> Result<(), String> {
+    if options.match_length == MatchLength::BestOfThree && (format != CONSTRUCTED || seats != 2) {
+        return Err("Best of three requires a two-player Constructed room".to_owned());
+    }
+    if options.ante && format == DANDAN {
+        return Err("a shared deck can't be played for ante".to_owned());
+    }
+    Ok(())
 }
 
 /// Whether `deck` is a deck of `DECKS` that plays in `format`, or `RANDOM_DECK` in a format

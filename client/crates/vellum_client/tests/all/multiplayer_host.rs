@@ -26,6 +26,7 @@ use vellum_protocol::multiplayer::{
     Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply,
 };
 use vellum_protocol::protocol::{CandidateIndex, DecisionId, Status};
+use vellum_protocol::{MatchLength, MatchOptions};
 use vellum_shell::{Dirs, Profile};
 
 pub(super) const WAIT: Duration = Duration::from_secs(30);
@@ -100,8 +101,12 @@ pub(super) fn host(data: &Path, version: Option<&str>) -> Host {
 
 impl Host {
     pub(super) fn open(&mut self, seats: u8) {
+        self.open_with_options(seats, MatchOptions::default());
+    }
+
+    pub(super) fn open_with_options(&mut self, seats: u8, options: MatchOptions) {
         let reply = self.live.run(SessionCommand::OpenRoom(OpenRoom {
-            options: vellum_protocol::MatchOptions::default(),
+            options,
             format: None,
             seats,
             deck: DECK.into(),
@@ -194,7 +199,7 @@ impl Host {
     }
 }
 
-fn hello(connection: &Connection<Message>, name: &str, wire: &str) {
+pub(super) fn hello(connection: &Connection<Message>, name: &str, wire: &str) {
     connection
         .outbox()
         .send(&Message::Hello {
@@ -419,6 +424,48 @@ fn the_host_adds_and_removes_seats_and_players_rename_themselves() {
         Reply::Done(Err(SessionError::NotHost))
     );
     host.live.end();
+}
+
+#[test]
+fn best_of_three_room_sends_the_same_options_to_the_host_and_guest_before_ready() {
+    let data = tempfile::tempdir().unwrap();
+    let options = MatchOptions {
+        match_length: MatchLength::BestOfThree,
+        ante: true,
+    };
+    let mut host = host(data.path(), None);
+    host.open_with_options(2, options);
+
+    let guest = host.dial(1, "Bo");
+    let (_, welcome) = welcomed(&guest);
+    let host_view = host.room(|room| matches!(room.seats[1].player, SeatPlayer::Guest { .. }));
+    assert_eq!(host_view.options, options);
+    assert_eq!(welcome.options, host_view.options);
+    assert!(!welcome.seats[1].ready);
+    assert!(!host_view.seats[1].ready);
+    assert_eq!(
+        host.live.run(SessionCommand::AddSeat { agent: false }),
+        Reply::Done(Err(SessionError::NotHost))
+    );
+    let newcomer = host.dial(2, "Cy");
+    assert_eq!(next(&newcomer), Message::Refused(Refusal::Full));
+
+    drop(guest);
+    host.live.end();
+    let mut again = self::host(data.path(), None);
+    assert_eq!(
+        again.live.run(SessionCommand::ResumeRoom),
+        Reply::Done(Ok(()))
+    );
+    let restored = again.room(|room| !room.invite.is_empty());
+    assert_eq!(restored.options, options);
+    let back = again.dial(1, "Bo");
+    let (seat, restored_guest) = welcomed(&back);
+    assert_eq!(seat, 1);
+    assert_eq!(restored_guest.options, restored.options);
+    assert!(!restored_guest.seats[1].ready);
+    drop(back);
+    again.live.end();
 }
 
 #[test]

@@ -16,7 +16,7 @@ use app_client::command::{OpenRoom, Reply, SessionCommand, SessionError};
 use app_client::{Input, JoinFailure};
 use app_screens::screens::start::Continuable;
 use vellum_host::Inbox;
-use vellum_protocol::{GameUpdate, SessionId};
+use vellum_protocol::{GameUpdate, MatchLength, SessionId};
 use vellum_session::{Seat, Sessions};
 
 pub use attempt::Attempt;
@@ -466,13 +466,6 @@ impl Live {
 
     /// Opens a room on the install's unified identity key, closing any room hosted before.
     fn open_room(&mut self, open: &OpenRoom) -> Result<(), SessionError> {
-        if !open.options.is_default() {
-            return Err(SessionError::Deck {
-                reason: vellum_messages::Msg::error_cause(
-                    "Match options are unavailable".to_owned(),
-                ),
-            });
-        }
         let data = self.data()?;
         // Migrate any legacy `guest.key` to `identity.key` before opening the host endpoint.
         let _ = connect::identity_key_path(&data);
@@ -485,6 +478,7 @@ impl Live {
         let room = Room::open(
             open.format.as_deref(),
             open.seats,
+            open.options,
             &open.deck,
             name,
             key_file,
@@ -571,13 +565,17 @@ impl Live {
         Ok(())
     }
 
-    /// Starts the hosted room's game once every guest is ready.
+    /// Starts the hosted room's opening game once every guest is ready.
     fn start_room(&mut self) -> Result<(), SessionError> {
         let seed = (self.hosting.seed).unwrap_or_else(crate::session::clock_seed);
-        let start = self.hosting.hosting()?.start(seed)?;
+        let (opening, length) = self.hosting.hosting()?.start(seed)?;
         self.forget_quit();
         let sessions = self.sessions();
-        let session = match sessions.start_game(&start, None) {
+        let started = match length {
+            MatchLength::One => sessions.start_game(&opening, None),
+            MatchLength::BestOfThree => sessions.start_match(&opening).map(|(_, game)| game),
+        };
+        let session = match started {
             Ok(session) => session,
             Err(error) => {
                 self.hosting.hosting()?.start_failed();

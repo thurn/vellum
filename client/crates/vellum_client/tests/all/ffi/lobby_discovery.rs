@@ -113,6 +113,45 @@ impl Mesh {
 }
 
 #[test]
+fn best_of_three_room_reopens_in_the_installed_app_and_advertises_its_options() {
+    use crate::multiplayer_host::{hello, host, welcomed};
+    use vellum_client::session::Session;
+    use vellum_link::Connection;
+    use vellum_protocol::multiplayer::RoomState;
+    use vellum_protocol::{MatchLength, MatchOptions};
+
+    let _hook = crate::write_failures::hook_lock();
+    let data = tempfile::tempdir().unwrap();
+    let options = MatchOptions {
+        match_length: MatchLength::BestOfThree,
+        ante: true,
+    };
+    // Create the room through OpenRoom while the setup screen has no match controls.
+    let mut saved = host(data.path(), None);
+    saved.open_with_options(2, options);
+    saved.live.end();
+
+    let mesh = Arc::new(Mesh::default());
+    let mut app = TestApp::start(mesh.connector(KEY_A, RELAY_A), data.path());
+    app.wait_for("Continue for the saved room", |app| app.shows("Continue"));
+    app.click("Continue");
+    app.wait_for("the reopened room's invite", |app| {
+        app.shows("Copy invite link")
+    });
+
+    let (link, _) = mesh.dial_peer(KEY_B, KEY_A).unwrap();
+    let guest = Connection::new(link, vellum_client::multiplayer::guest::PINGS, WAIT).unwrap();
+    hello(&guest, "Bo", vellum_protocol::WIRE_HASH);
+    let (seat, room) = welcomed(&guest);
+    assert_eq!(seat, 1);
+    assert_eq!(room.options, options);
+    assert_eq!(room.state, RoomState::Gathering);
+    assert!(!room.seats[1].ready);
+    drop(guest);
+    app.close(data.path());
+}
+
+#[test]
 fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     let _hook = crate::write_failures::hook_lock();
     let mesh = Arc::new(Mesh::default());
