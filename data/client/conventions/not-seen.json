@@ -1,5 +1,10 @@
 {
   "entries": {
+    "The desktop table of three to six players": {
+      "recording": "commander-pod-4",
+      "at": "end",
+      "shows": "region \"opponent 3's orb\""
+    },
     "Disguised and cloaked permanents": {
       "recording": "unyielding-gatekeeper/a-disguised-gatekeepers-ward-2-is-paid-for-removal",
       "seat": "opponent",
