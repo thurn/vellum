@@ -60,5 +60,33 @@ pub mod scenarios {
                 THEM.counters(Card::CrawWurm, CounterKind::MinusOne, 2),
                 THEM.life(20),
             ]),
+        // "Deals damage to a player", not only combat damage: Psionic Gift lets it ping.
+        Scenario::new("Stigma Lasher's noncombat damage to a player triggers it")
+            .interaction(&[Card::PsionicGift])
+            .battlefield(P0, &[LASHER, Card::Island, Card::Island])
+            .hand(P0, &[Card::PsionicGift])
+            .actions(&[
+                ME.casts(Card::PsionicGift),
+                Resolve,
+                Action::activate_granted(P0, LASHER, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(19),
+                stack(1),
+                Resolve,
+            ]),
+        // "Whenever Stigma Lasher deals damage": another creature's damage to a player does
+        // not trigger it.
+        Scenario::new("Stigma Lasher ignores another creature's damage to a player")
+            .battlefield(P0, &[LASHER, Prop::GreenCreature])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::GreenCreature),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::CombatDamage),
+                stack(0),
+                THEM.life(18),
+            ]),
     ];
 }

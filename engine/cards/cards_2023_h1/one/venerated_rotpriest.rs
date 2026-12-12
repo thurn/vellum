@@ -86,5 +86,18 @@ pub mod scenarios {
                 THEM.life(20),
                 THEM.player_counters(CounterKind::Poison, 0),
             ]),
+        // "Whenever a creature you control becomes the target of a spell": any of them, not
+        // only the Rotpriest.
+        Scenario::new("Your spell targeting another creature of yours gives a poison counter")
+            .interaction(&[Card::GiantGrowth])
+            .battlefield(P0, &[ROTPRIEST, Prop::Vanilla, Card::Forest])
+            .hand(P0, &[Card::GiantGrowth])
+            .actions(&[
+                ME.casts(Card::GiantGrowth),
+                ME.targets(Prop::Vanilla),
+                stack(2),
+                Resolve,
+                THEM.player_counters(CounterKind::Poison, 1),
+            ]),
     ];
 }

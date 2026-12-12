@@ -93,5 +93,19 @@ pub mod scenarios {
                 stack(0),
                 THEM.life(20),
             ]),
+        // "Leaves the battlefield" is more than dying: its own creature returned to hand drains.
+        Scenario::new("Vela drains when a creature you control returns to hand")
+            .interaction(&[Card::Unsubstantiate])
+            .battlefield(P0, &[Card::Island, Card::Island, VELA, Prop::Vanilla])
+            .hand(P0, &[Card::Unsubstantiate])
+            .actions(&[
+                ME.casts(Card::Unsubstantiate),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                stack(1),
+                Resolve,
+                ME.has(Zone::Hand, Prop::Vanilla, 1),
+                THEM.life(19),
+            ]),
     ];
 }

@@ -95,5 +95,17 @@ pub mod scenarios {
                 advance_to(1, TurnStep::PrecombatMain),
                 ME.can_activate(MAGDA, false),
             ]),
+        // The Treasure's mana can be white: it pays for a spell that costs only {W}.
+        Scenario::new("a Treasure pays {W} for a white spell")
+            .interaction(&[Card::SavannahLions])
+            .battlefield(P0, &[MAGDA])
+            .permanents(P0, &[Permanent::token(TREASURE_TOKEN)])
+            .hand(P0, &[Card::SavannahLions])
+            .actions(&[
+                ME.casts(Card::SavannahLions),
+                Resolve,
+                ME.controls(Card::SavannahLions, 1),
+                ME.controls(TREASURE_TOKEN, 0),
+            ]),
     ];
 }

@@ -178,5 +178,61 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, CREATURE, 1),
                 ME.controls(CREATURE, 0),
             ]),
+        // Any noncreature card is no more eligible than an instant: an artifact exiled with it
+        // is a permanent card the battlefield would take, so only its type keeps it out.
+        setup("A noncreature permanent card exiled with it cannot be put onto the battlefield")
+            .battlefield(P0, &[EMPEROR, Card::Swamp, Card::Swamp])
+            .graveyard(P1, &[Prop::Artifact])
+            .actions(&[
+                ME.passes(),
+                ME.target_count(1),
+                Resolve,
+                ME.activates(EMPEROR, 1),
+                Resolve,
+                Resolve,
+                THEM.has(Zone::Exile, Prop::Artifact, 1),
+                ME.has(Zone::Battlefield, Prop::Artifact, 0),
+                stack(0),
+            ]),
+        // "Whenever one or more +1/+1 counters are put on it": counters of another kind, here
+        // two stun counters from Kaito, do not trigger it.
+        setup("A stun counter put on it does not trigger it")
+            .interaction(&[Card::KaitoBaneOfNightmares])
+            .battlefield(P0, &[EMPEROR])
+            .permanents(
+                P0,
+                &[Permanent::new(Card::KaitoBaneOfNightmares).counters(CounterKind::Loyalty, 4)],
+            )
+            .actions(&[
+                ME.activates(Card::KaitoBaneOfNightmares, 4),
+                ME.targets(EMPEROR),
+                Resolve,
+                ME.counters(EMPEROR, CounterKind::Stun, 2),
+                stack(0),
+            ]),
+        // "...put on it": a +1/+1 counter put on another creature does not trigger it.
+        setup("A +1/+1 counter put on another creature does not trigger it")
+            .interaction(&[Card::ConsumingAetherborn])
+            .battlefield(
+                P0,
+                &[
+                    EMPEROR,
+                    Prop::Vanilla,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::ConsumingAetherborn])
+            .actions(&[
+                ME.casts(Card::ConsumingAetherborn),
+                Resolve,
+                ME.targets(Prop::Vanilla),
+                stack(1),
+                Resolve,
+                ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
+                stack(0),
+            ]),
     ];
 }

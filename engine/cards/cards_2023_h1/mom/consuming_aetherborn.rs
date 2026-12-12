@@ -52,5 +52,29 @@ pub mod scenarios {
             THEM.life(14),
             ME.counters(ELK, CounterKind::PlusOne, 1),
         ]),
+        // "Until end of turn" ends with the turn it was given, not at the start of the
+        // controller's next turn: the opponent's attacker blocked on turn 2 gains no life.
+        Scenario::new("Consuming Aetherborn's lifelink is gone on the opponent's turn")
+            .hand(P0, &[CARD])
+            .battlefield(P0, &[ELK, LAND, LAND, LAND, LAND])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island; 3])
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                ME.casts(CARD),
+                Resolve,
+                ME.targets(ELK),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.answers(DecisionKind::Attacker, Pick::Done),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                Action::choose(P0, DecisionKind::Blocker, ELK),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(2, TurnStep::EndOfCombat),
+                ME.life(20),
+            ]),
     ];
 }

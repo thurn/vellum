@@ -67,6 +67,8 @@ struct Harness {
     table: GameTable,
     state: State,
     scratch: Scratch,
+    /// Whether the defending player blocks with the first creature offered.
+    blocking: bool,
 }
 
 impl Harness {
@@ -116,6 +118,7 @@ impl Harness {
             table,
             state,
             scratch,
+            blocking: false,
         };
         harness.seed_board();
         harness
@@ -284,6 +287,14 @@ impl Harness {
                     } else {
                         self.choose(Choice(0));
                     }
+                }
+                DecisionKind::Blocker
+                    if self.blocking
+                        && d.candidates
+                            .options()
+                            .any(|opt| matches!(opt, Opt::Block(_))) =>
+                {
+                    self.pick(&d, |opt| matches!(opt, Opt::Block(_)), "block");
                 }
                 DecisionKind::Attacker | DecisionKind::Blocker => {
                     if let Some(idx) = d
@@ -491,6 +502,22 @@ fn every_emblem_ability_resolves_without_a_source() {
         rederive(&mut harness.state, &harness.table).expect("rederive hand");
         harness.cast_and_resolve(Seat::P0, driver.name, None);
         assert_eq!(harness.state.player(Seat::P0).emblems().len(), 1);
+        // An emblem that watches "your Ring-bearer" needs one: P0's creature is it.
+        let bearer = harness
+            .state
+            .permanents()
+            .slots()
+            .filter(|slot| {
+                harness.state.controller(slot) == Seat::P0
+                    && harness.state.definition_name(&harness.table, slot) == CREATURE.name
+            })
+            .sole()
+            .expect("P0 controls the seeded creature");
+        harness
+            .state
+            .set_ring_bearer(Seat::P0, bearer)
+            .expect("the memo store has room for a Ring-bearer");
+        rederive(&mut harness.state, &harness.table).expect("rederive Ring-bearer");
 
         // Compute the derived view to exercise emblem static abilities (layers).
         let _ = view(&harness.state, &harness.table, &mut harness.scratch);
@@ -503,6 +530,13 @@ fn every_emblem_ability_resolves_without_a_source() {
         // and P0's next upkeep/draw/main (exercising draw, step, and combat triggers).
         harness.advance_to(Seat::P1, TurnStep::PrecombatMain, Some(Seat::P0));
         harness.advance_to(Seat::P0, TurnStep::PrecombatMain, Some(Seat::P1));
+        // Once more with P0 attacking into a blocker, for "becomes blocked" triggers. P1 spent
+        // its creature attacking, so it first takes a turn that attacks with nothing, to untap.
+        harness.advance_to(Seat::P1, TurnStep::PrecombatMain, None);
+        harness.advance_to(Seat::P0, TurnStep::PrecombatMain, None);
+        harness.blocking = true;
+        harness.advance_to(Seat::P1, TurnStep::PrecombatMain, Some(Seat::P0));
+        harness.blocking = false;
         let hits = coverage::take();
 
         for (f, face) in emblem.faces.iter().enumerate() {

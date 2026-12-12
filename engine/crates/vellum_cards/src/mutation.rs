@@ -44,6 +44,30 @@ use neighbours::mutants;
 #[cfg(test)]
 const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Bolt Bend",
+        "ability 0, rule",
+        "rule players Players::EachPlayer",
+        "the rule applies only while Bolt Bend is on the stack, to the cost of Bolt Bend itself, so the only player whose spells it can change is the one casting Bolt Bend",
+    ),
+    (
+        "Bolt Bend",
+        "ability 0, rule",
+        "rule governed 4",
+        "Bolt Bend costs {3}{R}, and a cost reduction only removes generic mana, so reducing it by 4 takes off the same {3} as reducing it by 3",
+    ),
+    (
+        "Zhao Zilong, Tiger General",
+        "ability 0",
+        "lasting UntilYourNextTurn",
+        "the trigger is for blocking, which only happens during an opponent's turn, and the controller's next turn begins as that turn ends, so \"until your next turn\" and \"until end of turn\" end at the same moment",
+    ),
+    (
+        "Invasion of Zendikar",
+        "ability 0, step 1",
+        "free: false",
+        "its back face, Awakened Skyclave, has no mana cost, so casting it by paying its mana cost takes no mana, as casting it without paying does",
+    ),
+    (
         "Living End",
         "ability 2",
         "drop step 1",

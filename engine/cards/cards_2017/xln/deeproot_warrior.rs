@@ -43,5 +43,20 @@ pub mod scenarios {
                 ME.controls(WARRIOR, 1),
                 ME.pt(WARRIOR, 2, 2),
             ]),
+        // "Whenever this creature becomes blocked": another creature being blocked does not
+        // trigger it, and neither creature gets the bonus.
+        Scenario::new("Deeproot Warrior ignores another creature becoming blocked")
+            .battlefield(P0, &[WARRIOR, Prop::GreenCreature])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::GreenCreature),
+                ME.done_attacking(),
+                Action::choose(P1, DecisionKind::Blocker, Prop::Vanilla),
+                advance_to(1, TurnStep::DeclareBlockers),
+                stack(0),
+                ME.pt(WARRIOR, 2, 2),
+            ]),
     ];
 }

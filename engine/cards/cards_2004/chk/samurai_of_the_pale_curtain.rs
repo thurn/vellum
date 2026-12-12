@@ -33,6 +33,8 @@ pub mod scenarios {
         Scenario::new("Samurai of the Pale Curtain blocked gets +1/+1 and exiles what it kills")
             .battlefield(P0, &[SAMURAI])
             .battlefield(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island; 3])
+            .library(P1, &[Card::Island; 3])
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
@@ -46,6 +48,9 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, Prop::Vanilla, 1),
                 THEM.has(Zone::Graveyard, Prop::Vanilla, 0),
                 ME.has(Zone::Battlefield, SAMURAI, 1),
+                // The bonus ends with the turn, not at the start of the opponent's.
+                advance_to(2, TurnStep::Upkeep),
+                ME.pt(SAMURAI, 2, 2),
             ]),
         // A creature that would die is exiled instead, so it never dies and its "when this
         // dies" trigger has nothing to see. Damn destroys the Samurai and Stitcher's Supplier

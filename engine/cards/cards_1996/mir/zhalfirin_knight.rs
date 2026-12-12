@@ -82,5 +82,25 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
                 ME.has(Zone::Battlefield, KNIGHT, 1),
             ]),
+        // First strike given on turn 1 ends with that turn: blocking on turn 2 without it, the
+        // Knight dies to the attacker's damage instead of killing it first.
+        Scenario::new("Zhalfirin Knight's first strike is gone on the opponent's turn")
+            .battlefield(P0, &[KNIGHT, Card::Plains, Card::Plains])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island; 3])
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                ME.activates(KNIGHT, 1),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.answers(DecisionKind::Attacker, Pick::Done),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                Action::choose(P0, DecisionKind::Blocker, KNIGHT),
+                advance_to(2, TurnStep::EndOfCombat),
+                ME.has(Zone::Graveyard, KNIGHT, 1),
+            ]),
     ];
 }

@@ -71,5 +71,20 @@ pub mod scenarios {
                 THEM.life(18),
                 ME.life(22),
             ]),
+        // "Whenever this creature becomes blocked by a creature": another creature of its
+        // controller being blocked does not trigger it.
+        Scenario::new("Gloom Sower ignores another creature becoming blocked")
+            .battlefield(P0, &[SOWER, Prop::GreenCreature])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::GreenCreature),
+                ME.done_attacking(),
+                Action::choose(P1, DecisionKind::Blocker, Prop::Vanilla),
+                advance_to(1, TurnStep::DeclareBlockers),
+                stack(0),
+                THEM.life(20),
+            ]),
     ];
 }
