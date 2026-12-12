@@ -3363,6 +3363,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A player who can't gain life",
+      "rule": "A player who can't gain life shows a designation badge by the life total, the same badge shape as the monarch's; its hover text reads 'Can't gain life'."
+    },
+    {
+      "kind": "not-seen",
       "name": "A process the player may repeat",
       "rule": "Each revealed card goes to both seats as it moves to the hand, and the life total falls with it. Between cards the player is asked \"Repeat?\" with Stop and Repeat, over the table with the running life total showing. Arena's repeated processes (Grist, Grindstone) repeat on their own with no question, and no recording shows an optional repeat."
     },
@@ -4169,11 +4174,6 @@
           }
         ]
       }
-    },
-    {
-      "kind": "not-seen",
-      "name": "A player who can't gain life",
-      "rule": "A player who can't gain life shows a designation badge by the life total, the same badge shape as the monarch's; its hover text reads 'Can't gain life'."
     },
     {
       "kind": "not-seen",

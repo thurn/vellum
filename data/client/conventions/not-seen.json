@@ -500,6 +500,11 @@
       "seat": "you",
       "at": "end",
       "shows": "A magecraft trigger from a copied spell goes on the stack above the copy with the usual trigger presentation."
+    },
+    "A player who can't gain life": {
+      "recording": "rampaging-ferocidon/ferocidons-controller-cant-gain-life-either",
+      "at": "end",
+      "shows": "region \"Opponent's can't gain life\""
     }
   }
 }
