@@ -60,8 +60,12 @@ vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
 # Formats the table log's messages in English, so that tests compare lines with the text a
 # player reads.
-vellum_words = { path = "../vellum_words" }
 
+# With the features the client's build turns on, so that a build of this package's tests
+# alone builds what the shared build does (tools/tests/test_shared_units.py).
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }
+vellum_table_session = { path = ".", features = ["iroh"] }
 [[test]]
 name = "table_session"
 path = "tests/main.rs"

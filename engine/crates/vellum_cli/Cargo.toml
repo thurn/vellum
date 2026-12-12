@@ -46,3 +46,8 @@ vellum_test_files = { path = "../vellum_test_files" }
 # Every shared dependency with the whole workspace's features, so that a build of this
 # package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
+# With the features the client's build turns on, so that a build of this package's tests
+# alone builds what the shared build does (tools/tests/test_shared_units.py).
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }
+vellum_table_session = { path = "../vellum_table_session", features = ["iroh"] }

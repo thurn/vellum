@@ -42,6 +42,10 @@ vellum_test_files = { path = "../vellum_test_files" }
 
 # Timing benchmarks run on the host, never as static musl binaries. Excluding `criterion` on musl
 # drops its transitive `alloca` C build script so musl count builds need no C cross-compiler.
+# With the features the client's build turns on, so that a build of this package's tests
+# alone builds what the shared build does (tools/tests/test_shared_units.py).
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }
 [target.'cfg(not(target_env = "musl"))'.dev-dependencies]
 criterion = "0.8.2"
 

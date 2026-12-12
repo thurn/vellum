@@ -31,8 +31,11 @@ platform's tables. The feature checks use the tables for the platform they run o
 Features of the workspace's own packages are not this crate's to fix: a package that the whole
 workspace builds with a feature its own build lacks names itself or that package with the
 feature among its dev-dependencies (the set crates turn on `scenarios`, for example). The
-exception is a feature that only the client workspace turns on: the engine's hack crate names
-those packages itself (`ENGINE_FEATURES`).
+features that only the client's build turns on (`vellum_protocol/testing`,
+`vellum_words/pseudo` and `vellum_table_session/iroh`) are turned on in the engine's builds by
+`vellum_cli_main`'s dependencies, and in a build of a package alone by that package's
+dev-dependencies. The hack crate names no workspace package, because every package depends on
+it, and each build of one would then compile them.
 
 The two workspaces compile each engine package and each third-party package they share, so the
 hack crate of each also turns on every feature the other workspace's builds resolve for a
@@ -82,19 +85,7 @@ doctest = false
 [lints]
 workspace = true
 """
-# The engine workspace's own features that the client's build turns on and the engine's builds
-# would not. The client enables them in its normal dependencies (`vellum_table_session/iroh`, the
-# `tools` feature's `vellum_words/pseudo`, the stories' `vellum_protocol/testing`), so they cannot
-# move to its dev-dependencies, and the engine's builds turn them on here instead, as the set
-# crates turn on `scenarios`. Cargo compiles a package once for both workspaces only when its
-# features are equal. `tools/tests/test_shared_units.py` fails when the two sides differ.
-ENGINE_FEATURES = """
-[dependencies]
-vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
-vellum_table_session = { path = "../vellum_table_session", features = ["iroh"] }
-vellum_words = { path = "../vellum_words", features = ["pseudo"] }
-"""
-HEADER: str = HEADER_TEMPLATE.format(name=HACK) + ENGINE_FEATURES
+HEADER: str = HEADER_TEMPLATE.format(name=HACK)
 CLIENT_HEADER: str = HEADER_TEMPLATE.format(name=CLIENT_HACK)
 
 # A `cargo tree --format '{p}|{f}'` line's package: a name and a version, and a source in
