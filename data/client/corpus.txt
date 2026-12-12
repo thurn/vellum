@@ -391,6 +391,9 @@ baloth-prime/ability-3
 baloth-prime/an-opponents-land-sacrifice-does-not-trigger-baloth-prime
 baloth-prime/an-opponents-land-sacrifice-does-not-trigger-baloth-prime-pass
 baloth-prime/bounced
+baloth-prime/is-tapped-with-six-stun-counters
+baloth-prime/is-tapped-with-six-stun-counters-next-turn
+baloth-prime/is-tapped-with-six-stun-counters-pass
 baloth-prime/lands-tapped
 baloth-prime/sees-a-land-sacrificed-to-pay-for-a-spell
 baloth-prime/sees-a-land-sacrificed-to-pay-for-a-spell-0
@@ -1392,6 +1395,9 @@ emergent-growth/cannot-force-one-blocker-against-menace
 emergent-growth/forces-a-block-and-its-55-ends-with-the-turn
 emergent-growth/requires-two-blockers-for-menace
 emperor-of-bones/a-11-counter-put-on-another-creature-does-not-trigger-it
+emperor-of-bones/a-creature-with-a-finality-counter-dies-and-is-exiled
+emperor-of-bones/a-creature-with-a-finality-counter-dies-and-is-exiled-next-turn
+emperor-of-bones/a-creature-with-a-finality-counter-dies-and-is-exiled-pass
 emperor-of-bones/a-noncreature-card-exiled-with-it-cannot-be-put-onto-the-battlefield
 emperor-of-bones/a-noncreature-card-exiled-with-it-cannot-be-put-onto-the-battlefield-pass
 emperor-of-bones/a-stun-counter-put-on-it-does-not-trigger-it
