@@ -128,6 +128,7 @@ fn exhaust_from<L: Layout>(
     check: Check<L>,
 ) -> Result<Searched, Box<Found>> {
     let failed = |why| Found::before_search(scenario, why);
+    live.fix_rolls(scenario);
     for &action in scenario.actions {
         if !matches!(action, Action::Assert { .. }) {
             live.act(action).map_err(failed)?;

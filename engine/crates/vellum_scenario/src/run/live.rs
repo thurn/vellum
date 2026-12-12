@@ -37,6 +37,14 @@ impl<L: Layout> Live<L> {
         }
     }
 
+    /// Has the game's die rolls come up as `scenario` fixes them, as a game from
+    /// [`Live::new`] has them. A game from [`Live::from_position`] rolls at random until this
+    /// is called: a scenario's script, replayed on it, would otherwise meet a result it never
+    /// scripted.
+    pub fn fix_rolls(&mut self, scenario: &Scenario) {
+        self.runner.fix_rolls(scenario);
+    }
+
     /// The position an action of the same kind as `next` would begin from: an advance or
     /// a resolution stops the game where nothing else would.
     pub fn position(&mut self, next: Action) -> Result<Step<L>, String> {
