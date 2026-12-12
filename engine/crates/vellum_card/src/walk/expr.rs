@@ -39,7 +39,6 @@ impl Filter {
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::FaceDown
-            | Filter::Saddled
             | Filter::InZone(_) => {}
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.walk(visit);

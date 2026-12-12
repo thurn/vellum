@@ -59,7 +59,6 @@ mod prevention;
 mod references;
 mod replacements;
 mod resources;
-mod revealed;
 mod rules;
 mod statics;
 mod triggers;
@@ -341,8 +340,6 @@ fn self_reference(face: &Face, name: &str) -> String {
         (Subtype::Aura, "Aura"),
         (Subtype::Equipment, "Equipment"),
         (Subtype::Vehicle, "Vehicle"),
-        (Subtype::Spacecraft, "Spacecraft"),
-        (Subtype::Planet, "Planet"),
         (Subtype::Case, "Case"),
         (Subtype::Saga, "Saga"),
         (Subtype::Siege, "Siege"),

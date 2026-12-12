@@ -182,7 +182,6 @@ impl Pod {
                 controller: self.s.object(source.slot).owner().unwrap().into(),
             },
             modes: vellum_card::ModePicks::default(),
-            paid: None,
         });
         entry
             .targets

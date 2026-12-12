@@ -58,8 +58,7 @@ impl Ctx {
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. }
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::BecomeSaddled(_) => None,
+            | KeywordEffect::BecomeRenowned(_) => None,
         }
     }
 

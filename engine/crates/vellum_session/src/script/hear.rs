@@ -272,7 +272,6 @@ mod tests {
                 controller: Seat::default().into(),
             },
             modes: vellum_card::ModePicks::default(),
-            paid: None,
         })
     }
 

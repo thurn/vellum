@@ -40,8 +40,6 @@ fn layout_contract() {
     assert_eq!(size_of::<Event<Small>>(), 56);
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
     assert_eq!(size_of::<State<Small>>(), 20_640);
-    // An activated ability's paid object fits in the stack item's padding.
-    assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
 }
 
@@ -82,13 +80,11 @@ fn numbers() {
         (Capability::EndsOnLostControl, 119),
         (Capability::Soulbond, 120),
         (Capability::CostChoices, 121),
-        (Capability::ReadsPaid, 122),
-        (Capability::ReadsSaddled, 123),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
-    assert!((Capability::ReadsSaddled as u32) < Capabilities::BITS);
+    assert!((Capability::Soulbond as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),

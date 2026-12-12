@@ -230,7 +230,6 @@ pub(in crate::derive) fn printed(
         | Filter::Renowned
         | Filter::RingBearer(_)
         | Filter::FaceDown
-        | Filter::Saddled
         | Filter::Commander => false,
         Filter::Token => permanent.token,
         Filter::Named(name) => face.name == name,

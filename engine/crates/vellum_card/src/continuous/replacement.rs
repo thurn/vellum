@@ -633,8 +633,6 @@ impl ChosenKind {
             | Purpose::DistributeCounters
             | Purpose::Mana
             | Purpose::Crew
-            | Purpose::Saddle
-            | Purpose::Station
             | Purpose::Waterbend
             | Purpose::Convoke
             | Purpose::Improvise

@@ -148,7 +148,6 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::ManaValueAtMostPower
         | Filter::PowerLessThanThis
         | Filter::Renowned
-        | Filter::Saddled
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

@@ -254,7 +254,6 @@ fn last_drop_in_filter(
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
-        | Filter::Saddled
         | Filter::ManaValueIs(_)
         | Filter::ManaValueGreaterThan(_)
         | Filter::ManaValueAtMostOf(_)

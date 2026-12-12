@@ -37,7 +37,6 @@ mod card_types;
 mod eligibility;
 mod materials;
 mod moving;
-mod paid;
 mod substitutes;
 
 use substitutes::substitute_options;
@@ -56,7 +55,6 @@ pub(super) use source::{pay_removing_source, reveal_activation_source};
 use source::{pay_with_source, removes};
 
 pub(crate) use moving::pay_with_all;
-use paid::{keeps_paid, keyword_purpose, record_paid};
 
 /// The part at `index` of the cost of the spell or ability `entry`, counting its parts that
 /// are not mana from 0 in the order printed; at [`DELVE_PART`], delve's, and convoke's or
@@ -539,13 +537,8 @@ pub(super) fn decision<L: Layout>(
     let entry = top(s);
     let (action, chosen) = part_being_paid(t, entry, c);
     // Craft's materials are never the craft permanent, which its cost exiles first: "exile".
-    // Only a tap of creatures by power or of one creature can be saddle's or station's.
     let purpose = if materials::is_materials(part_at(t, entry, step(c).part)) {
         Purpose::ExileCost
-    } else if action == CostAction::Tap
-        && matches!(chosen.measure, Measure::TotalPower(_) | Measure::Count(1))
-    {
-        keyword_purpose(t, entry).unwrap_or_else(|| purpose(action, chosen))
     } else {
         purpose(action, chosen)
     };
@@ -778,9 +771,6 @@ pub(super) fn perform<L: Layout>(
                 materials::pay(s, t, sink, c.player, source, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             } else if paying.left == 0 {
-                if keeps_paid(t, top(s)) {
-                    record_paid(s, t, sink, action, paying.chosen)?;
-                }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             }

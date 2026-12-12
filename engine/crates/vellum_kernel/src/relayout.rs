@@ -167,7 +167,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             object: self.object.relayout(),
             derived: self.derived.relayout(),
             counters: self.counters.relayout(),
-            flags: self.flags,
+            token: self.token,
             copiable: self.copiable.relayout(),
             attached_to: self.attached_to.map(|r| r.relayout()),
         }
@@ -252,10 +252,9 @@ impl<L: Layout> Relayout for StackItem<L> {
                 face,
                 costs,
             },
-            StackItem::Activated { of, modes, paid } => StackItem::Activated {
+            StackItem::Activated { of, modes } => StackItem::Activated {
                 of: of.relayout(),
                 modes,
-                paid: paid.map(|paid| paid.relayout()),
             },
             StackItem::Triggered { of, info } => StackItem::Triggered {
                 of: of.relayout(),

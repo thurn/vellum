@@ -17,9 +17,7 @@ use crate::ids::Seat;
 use crate::interpret::scene::{Outcome, Registers, Scene};
 use crate::layout::{Layout, Queue, Table, TargetRow};
 use crate::resolution::Resolution;
-use crate::state::{
-    AbilityRef, PendingTrigger, StackItem, State, TriggerInfo, TriggeredAbility, Zone, placed,
-};
+use crate::state::{AbilityRef, PendingTrigger, StackItem, State, TriggeredAbility, Zone, placed};
 
 mod instructions;
 
@@ -53,11 +51,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
                 ability,
                 controller,
             },
-            // An activated ability's subject carries what its cost took (`Scene::paid_object`).
-            info: entry.info().copied().unwrap_or_else(|| TriggerInfo {
-                object: entry.paid(),
-                ..TriggerInfo::default()
-            }),
+            info: entry.info().copied().unwrap_or_default(),
             words: None,
             batch: Default::default(),
         };

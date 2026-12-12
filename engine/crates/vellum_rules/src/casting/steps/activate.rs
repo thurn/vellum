@@ -66,7 +66,6 @@ pub(crate) fn begin_activate<L: Layout>(
                 controller: player.into(),
             },
             modes: vellum_card::ModePicks::default(),
-            paid: None,
         }),
         Some(captured),
     )?;

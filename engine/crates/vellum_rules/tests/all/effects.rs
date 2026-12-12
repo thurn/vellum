@@ -80,7 +80,6 @@ fn run(
             controller: s.object(source.slot).owner().unwrap().into(),
         },
         modes: vellum_card::ModePicks::default(),
-        paid: None,
     });
     for &target in targets {
         entry.targets.push(target).unwrap();
@@ -133,7 +132,6 @@ pub(super) fn resolve_large<
             controller: s.object(source.slot).owner().unwrap().into(),
         },
         modes: vellum_card::ModePicks::default(),
-        paid: None,
     });
     let legal = crate::facade::stack::resolve::legal_targets(s, t, &entry, ability);
     let mut resolution = Resolution::new(entry, ability, legal, Some(&mut inline));
