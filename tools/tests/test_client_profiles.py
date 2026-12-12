@@ -151,9 +151,12 @@ def test_native_profiles_relink_changed_path_dependencies_without_incremental_re
     assert build_and_run() == "2"
     incremental = target / "debug" / "incremental"
     caches = {path.name.rsplit("-", 1)[0] for path in incremental.iterdir()}
-    # The wildcard keeps the card store non-incremental, while native workspace members
-    # keep their caches. Other dependencies may opt into incremental compilation.
-    assert "vellum_card_store" not in caches
+    # In `dev` the wildcard keeps the card store non-incremental, while native workspace members
+    # keep their caches. In `test` the engine's path packages are incremental as the engine's own
+    # builds compile them (`[profile.test.package."*"]`), which the shared units need: Cargo
+    # shares a unit only when its incremental setting is equal. The relink check below is what
+    # keeps that safe.
+    assert ("vellum_card_store" in caches) == (profile == "test")
     assert {"app_client", "vellum_inspect"} <= caches
     # Both non-incremental and incremental dependencies must rebuild and relink after edits.
     (store / "src" / "lib.rs").write_text("pub fn value() -> u32 { 2 }\n")
@@ -165,9 +168,10 @@ def test_native_profiles_relink_changed_path_dependencies_without_incremental_re
         "pub fn value() -> u32 { vellum_card_store::value() + 4 }\n"
     )
     assert build_and_run() == "29"
-    assert "vellum_card_store" not in {
-        path.name.rsplit("-", 1)[0] for path in incremental.iterdir()
-    }
+    assert (
+        "vellum_card_store"
+        in {path.name.rsplit("-", 1)[0] for path in incremental.iterdir()}
+    ) == (profile == "test")
 
 
 def test_client_test_profile_keeps_hot_crates_optimized_and_upper_crates_unoptimized() -> (
@@ -178,6 +182,15 @@ def test_client_test_profile_keeps_hot_crates_optimized_and_upper_crates_unoptim
     ]
     assert profiles["test"]["opt-level"] == 1
     assert profiles["test"]["lto"] is False
+    # The engine's packages and every registry package that the client's shared build compiles
+    # carry the settings of the engine's `[profile.test]` (tools/tests/test_shared_units.py reads
+    # the real unit graphs); the manifest holds the settings that no unit graph can show.
+    test_packages = profiles["test"]["package"]
+    assert test_packages["*"] == {"incremental": True}
+    for name in ("vellum_card_build", "vellum_card_store", "serde_json"):
+        assert test_packages[name] == {"opt-level": 1, "debug": 0}, name
+    for name in ("vellum_search", "vellum_table_session"):
+        assert test_packages[name]["codegen-units"] == 16, name
     for hot in ("app_client", "vellum_inspect"):
         assert profiles["dev"]["package"][hot]["opt-level"] == 2, hot
     upper = profiles["test"]["package"]

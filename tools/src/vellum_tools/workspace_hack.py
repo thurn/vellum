@@ -30,7 +30,16 @@ platform's tables. The feature checks use the tables for the platform they run o
 
 Features of the workspace's own packages are not this crate's to fix: a package that the whole
 workspace builds with a feature its own build lacks names itself or that package with the
-feature among its dev-dependencies (the set crates turn on `scenarios`, for example).
+feature among its dev-dependencies (the set crates turn on `scenarios`, for example). The
+features that only the client's build turns on (`vellum_protocol/testing`,
+`vellum_words/pseudo` and `vellum_table_session/iroh`) are turned on in the engine's builds by
+`vellum_cli_main`'s dependencies, and in a build of a package alone by that package's
+dev-dependencies. The hack crate names no workspace package, because every package depends on
+it, and each build of one would then compile them.
+
+The two workspaces compile each engine package and each third-party package they share, so the
+hack crate of each also turns on every feature the other workspace's builds resolve for a
+third-party package that it resolves too (`write`'s `other`).
 tools/tests/test_workspace_hack.py fails when any package's features differ.
 """
 
@@ -251,21 +260,67 @@ def table_header(target_os: str, kind: str) -> str:
     return f"\n[target.'cfg(target_os = \"{target_os}\")'.{kind}]\n"
 
 
-def dependency_tables(
-    target_os: str, unions: Mapping[tuple[str, str], set[str]]
-) -> str:
-    """List each package with its features, by name and version, for the host and target.
-    Multiple versions of a package get keys that include their version.
+def locked_versions(lock: Path) -> dict[str, int]:
+    """How many versions of each crates.io package a lock file holds. A package with several
+    gets keys that name the version in every platform's table, so a table written on one
+    platform never names a package differently from another's (Cargo refuses one package
+    under two names)."""
+    counts: dict[str, set[str]] = {}
+    for entry in tomllib.loads(lock.read_text(encoding="utf-8"))["package"]:
+        if "source" in entry:
+            counts.setdefault(entry["name"], set()).add(entry["version"])
+    return {name: len(versions) for name, versions in counts.items()}
+
+
+def dependency_key(
+    name: str, version: str, locked: Mapping[str, int]
+) -> tuple[str, str]:
+    """The key a package has in a hack crate's tables, and the `package = ` rename it needs.
+    A package with several versions in the lock file is named by the series of versions Cargo
+    treats as compatible (`3` for 3.0.10, `0_22` for 0.22.1), so that a patch update changes no
+    key, and a table written on another platform before it still names the package alike.
     """
-    names: dict[str, int] = {}
-    for name, _ in unions:
-        names[name] = names.get(name, 0) + 1
+    if locked.get(name, 1) <= 1:
+        return name, ""
+    numbers = re.split(r"[.+-]", version.split("+", 1)[0])
+    major = int(numbers[0])
+    series = str(major) if major else f"0_{numbers[1]}"
+    return f"{name}_{series}", f'package = "{name}", '
+
+
+# A line of a table: its key, an optional rename, and the version requirement.
+TABLE_LINE: re.Pattern[str] = re.compile(
+    r'^(?P<key>[\w-]+) = \{ (?:package = "(?P<package>[^"]+)", )?version = "(?P<version>[^"]+)"',
+)
+
+
+def rekey(tables: str, locked: Mapping[str, int]) -> str:
+    """Name each package of tables that an earlier run wrote as `dependency_key` does now."""
+    lines: list[str] = []
+    for line in tables.splitlines(keepends=True):
+        found = TABLE_LINE.match(line)
+        if found:
+            name = found["package"] or found["key"]
+            key, rename = dependency_key(name, found["version"], locked)
+            line = (
+                f'{key} = {{ {rename}version = "{found["version"]}"'
+                + line[found.end() :]
+            )
+        lines.append(line)
+    return "".join(lines)
+
+
+def dependency_tables(
+    target_os: str,
+    unions: Mapping[tuple[str, str], set[str]],
+    locked: Mapping[str, int] | None = None,
+) -> str:
+    """List each package with its features, by name and version, for the host and target."""
+    counts = locked or {}
     lines: list[str] = []
     for (name, version), features in sorted(unions.items()):
         requirement = version.split("+", 1)[0]
-        suffix = re.sub(r"[^a-zA-Z0-9]", "_", requirement)
-        key = name if names[name] == 1 else f"{name}_{suffix}"
-        rename = f'package = "{name}", ' if key != name else ""
+        key, rename = dependency_key(name, requirement, counts)
         listed = ", ".join(f'"{f}"' for f in sorted(features))
         lines.append(
             f'{key} = {{ {rename}version = "{requirement}", default-features = false,'
@@ -284,6 +339,7 @@ def manifest(
     unions: Mapping[tuple[str, str], set[str]],
     *,
     header: str = HEADER,
+    locked: Mapping[str, int] | None = None,
 ) -> str:
     """Replace one platform's tables and keep the other platforms' generated text."""
     positions: list[tuple[int, str]] = []
@@ -295,8 +351,8 @@ def manifest(
     tables: dict[str, str] = {platform: "" for platform in PLATFORMS}
     for i, (start, platform) in enumerate(positions):
         end = positions[i + 1][0] if i + 1 < len(positions) else len(previous)
-        tables[platform] = previous[start:end]
-    tables[target_os] = dependency_tables(target_os, unions)
+        tables[platform] = rekey(previous[start:end], locked or {})
+    tables[target_os] = dependency_tables(target_os, unions, locked)
     return header + "".join(tables[platform] for platform in PLATFORMS)
 
 
@@ -307,15 +363,27 @@ def write(
     manifest_path: Path = MANIFEST,
     header: str = HEADER,
     target: str = "host-tuple",
+    other: Features | None = None,
 ) -> dict[str, Difference]:
     """Start with empty tables for `target_os`, then add differing crates.io features until they
     agree. Features only grow in each round, so the rounds end. Starting with empty tables
-    drops packages and versions that no longer differ. Return any differences left."""
+    drops packages and versions that no longer differ. Return any differences left.
+
+    `other` is the other workspace's resolved features (`feature_tree`). Each crates.io package
+    that this workspace resolves as well gets the union of both, because Cargo compiles a package
+    once for both workspaces only when the features are equal."""
     previous = manifest_path.read_text(encoding="utf-8")
+    lock = (CLIENT_DIR if workspace == CLIENT_DIR else paths.ENGINE) / "Cargo.lock"
     unions: dict[tuple[str, str], set[str]] = {}
     while True:
         manifest_path.write_text(
-            manifest(previous, target_os, unions, header=header),
+            manifest(
+                previous,
+                target_os,
+                unions,
+                header=header,
+                locked=locked_versions(lock),
+            ),
             encoding="utf-8",
             newline="\n",
         )
@@ -333,6 +401,29 @@ def write(
                 }
                 if key not in unions or not features <= unions[key]:
                     unions.setdefault(key, set()).update(features)
+                    grown = True
+        if other:
+            # The features this workspace's own whole-workspace build already gives each package
+            # it shares with the other side; only what is missing needs the hack crate.
+            own: dict[tuple[str, str], dict[str, set[str]]] = {}
+            tree = feature_tree(
+                ["--workspace"], update_lock=True, workspace=workspace, target=target
+            )
+            for (side, package), features in tree.items():
+                if (key := external(package)) is not None:
+                    own.setdefault(key, {}).setdefault(side, set()).update(
+                        f for f in features.split(",") if f
+                    )
+            # The hack crate gives a package the same features on the host and the target.
+            wanted_by_key: dict[tuple[str, str], set[str]] = {}
+            for (_, package), features in other.items():
+                if (key := external(package)) is not None and key in own:
+                    wanted_by_key.setdefault(key, set()).update(
+                        f for f in features.split(",") if f
+                    )
+            for key, wanted in wanted_by_key.items():
+                if any(not wanted <= have for have in own[key].values()):
+                    unions.setdefault(key, set()).update(wanted)
                     grown = True
         if not grown:
             return found
@@ -353,13 +444,24 @@ def run(args: argparse.Namespace) -> int:
     if target_os is None:
         print("run `just workspace-hack` on macOS, Windows or Linux", file=sys.stderr)
         return 1
-    left = write(target_os)
-    client_left = write(
-        target_os,
-        workspace=CLIENT_DIR,
-        manifest_path=CLIENT_MANIFEST,
-        header=CLIENT_HEADER,
-    )
+    # Each side's hack crate also turns on what the other side's builds resolve, and the other
+    # side's tree then changes, so write each side again until neither manifest changes.
+    left: dict[str, Difference] = {}
+    client_left: dict[str, Difference] = {}
+    before: tuple[str, str] | None = None
+    for _ in range(8):
+        left = write(target_os, other=client_features())
+        client_left = write(
+            target_os,
+            workspace=CLIENT_DIR,
+            manifest_path=CLIENT_MANIFEST,
+            header=CLIENT_HEADER,
+            other=feature_tree(["--workspace"], update_lock=True),
+        )
+        after = (MANIFEST.read_text(), CLIENT_MANIFEST.read_text())
+        if after == before:
+            break
+        before = after
     for line in describe(left) + describe(client_left):
         print(line)
     if left or client_left:
@@ -370,6 +472,24 @@ def run(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
     return 1 if (left or client_left) else 0
+
+
+def client_features(target: str = "host-tuple") -> Features:
+    """The features the client's shared build resolves (`SHARED_BUILD` in `ignite/client.py`), which
+    builds no tests and so turns on no dev-dependency's features."""
+    # Imported here so the manifest writer does not load Ignite's client module for other uses.
+    from .ignite import client
+
+    selection: list[str] = []
+    words = iter(client.SHARED_BUILD)
+    for word in words:
+        if word in {"--features", "-F"}:
+            selection += [word, next(words)]
+        elif word == "--workspace":
+            selection.append(word)
+    return feature_tree(
+        selection, tests=False, update_lock=True, workspace=CLIENT_DIR, target=target
+    )
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

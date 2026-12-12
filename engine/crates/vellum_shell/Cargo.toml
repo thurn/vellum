@@ -34,5 +34,9 @@ tempfile = "3"
 # builds it, so that a build of this package's tests alone reuses the whole workspace's build.
 vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 
+# With the features the client's build turns on, so that a build of this package's tests
+# alone builds what the shared build does (tools/tests/test_shared_units.py).
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }
 [lints]
 workspace = true

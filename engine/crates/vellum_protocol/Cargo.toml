@@ -42,3 +42,7 @@ vellum_card_store = { path = "../vellum_card_store" }
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
 # Exercises the build script's wire fingerprint with synthetic Rust definitions.
 proc-macro2 = "1.0.107"
+# With the features the client's build turns on, so that a build of this package's tests
+# alone builds what the shared build does (tools/tests/test_shared_units.py).
+vellum_protocol = { path = ".", features = ["testing"] }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }

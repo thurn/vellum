@@ -2190,5 +2190,10 @@
     "label": "`just efficiency cpu` reads `ignite_records` once for the instruction rates instead of twice and parses each record's time once, cutting the report from about 10 s to about 9 s on a 630,000-row store",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The engine's and the client's `test` profiles, lock files and workspace hack crates now give every package that both builds compile the same profile settings, features and versions, and `tools/tests/test_shared_units.py` fails when they differ. This change saves nothing by itself, because the two workspaces still hash each package's path differently; the saving comes with the merge of the workspaces, when each engine library and each third-party package is compiled once for the engine's and the client's builds. The engine's own test builds now compile its upper-layer crates, `vellum_table_session`'s iroh transport and the set crates' build scripts at opt-level 1, which costs compile CPU until then.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -51,22 +51,34 @@ lto = "fat"
 panic = "abort"
 codegen-units = 1
 
-# `cargo test` (the rust lane's tests step, `just test-rust`) defaults to opt-level 0 for
-# workspace crates, test binaries, build scripts, proc-macros, and third-party dependencies,
-# while keeping the hot engine, search, card, protocol, and scenario crates (`vellum_card`,
-# `vellum_cards`, `vellum_kernel`, `vellum_messages`, `vellum_protocol`, `vellum_rules`,
-# `vellum_scenario`, `vellum_search`, `vellum_search_frozen`) at opt-level 1.
-# Compiling all workspace test binaries at opt-level 1 spent ~385 CPU-hours/week in `rust-tests`
-# builds (74.6% in workspace test binaries, ~163 CPU-hours/week in upper-layer crates such as
-# `vellum_session`, `vellum_table_session`, `vellum_cli`, `vellum_table`, `vellum_protocol`, and
-# `vellum_bench`), while running all `rust` tests spent 43.3 CPU-hours/week.
-# Keeping the hot engine, search, protocol, and scenario crates at opt-level 1 preserves fast
-# test execution, `vellum_cli script-check`, `vellum_scenario dump`, and `oracle` runs, while
-# cutting compile CPU on upper-layer crates, build scripts, and third-party dependencies.
-# `vellum_search_frozen` stays at opt-level 1 because it monomorphizes the same generic
+# `cargo test` (the rust lane's tests step, `just test-rust`) and the client's shared build
+# (`SHARED_BUILD` in tools/src/vellum_tools/ignite/client.py) compile every engine library and
+# every third-party package with the settings below, so that Cargo can compile each once for both
+# workspaces. A shared unit needs equal profile settings, features and lock-file versions on both
+# sides, and `tools/tests/test_shared_units.py` fails when any differ: the client workspace's
+# `[profile.test]` in the root `Cargo.toml` repeats each setting here for the crates it links.
+#
+# Everything is at opt-level 1: the engine crates, the third-party crates and the build scripts.
+# The tests of the hot crates (`vellum_card`, `vellum_cards`, `vellum_kernel`, `vellum_messages`,
+# `vellum_protocol`, `vellum_rules`, `vellum_scenario`, `vellum_search`, `vellum_search_frozen`)
+# have always run at opt-level 1: `vellum_cli script-check`, `vellum_scenario dump` and the
+# `oracle` runs need their speed. The client's interface tests need the upper-layer crates
+# (`vellum_table`, `vellum_table_session`, `vellum_engine`, `vellum_cli`, `vellum_session`) at
+# opt-level 1 as well, since an interface test builds and plays a whole game.
+# At opt-level 0 a full `vellum_cli specs-check` took 318 CPU seconds, against 225 at opt-level 1
+# (28.9 s wall against 52 s, same machine), and `vellum_session` costs about 43 CPU seconds more
+# to recompile (95 against 52, non-incremental), only when it or a crate below it changes.
+# The cost is that a workspace test build compiles its upper-layer crates, which took most of
+# the ~163 CPU-hours/week that `rust-tests` builds spent in `vellum_session`,
+# `vellum_table_session`, `vellum_cli`, `vellum_table`, `vellum_protocol` and `vellum_bench`
+# before this setting. `vellum_bench`, `vellum_exhaust`, `vellum_cli_main` and the hack crate are
+# the engine's own and stay at opt-level 0, where nothing in the client links them.
+#
+# `vellum_search_frozen` needs opt-level 1 because it monomorphizes the same generic
 # `vellum_rules::<Small>` symbols as `vellum_search`: compiling it at opt-level 0 lets the
 # linker pick its unoptimized weak symbols for `vellum_search` tests, slowing them 5.5x.
 # Debug assertions and overflow checks stay on, as `dev` has them.
+#
 # `lto` stays at its default, which lets rustc run ThinLTO across a crate's own codegen units at
 # opt-level 1. `lto = "off"` cut a non-incremental `vellum_rules` rebuild from 147 to 123
 # CPU-seconds, but Cargo passes `-C lto=off` only to a library that the command selects or links
@@ -77,84 +89,131 @@ codegen-units = 1
 # Each landing compiled `vellum_card` to `vellum_session` twice: in the 32 hours to 5:49 PM Pacific
 # on 2026-12-11, 25 core-hours of `rust-tests` builds were units the tree held under the other hash.
 # With the default, a later edit to `vellum_card` took 52 CPU-seconds for the CLI build and a
-# two-package test build, against 57. `tools/tests/test_cli_build.py` keeps `lto` unset. Workspace
-# crates normally keep line tables for file and line in backtraces (matching the client workspace's
-# root `Cargo.toml` and .cargo/config.toml), while build scripts and third-party dependencies omit
-# debuginfo (`debug = 0`) to cut compile CPU and shrink
-# `engine/target/debug`. On Linux, Cargo's default `split-debuginfo` is `off`, which copied
-# per-crate DWARF into every test binary; with `unpacked` (and zstd debug-section compression in
-# `.cargo/config.toml`), `engine/target/debug/deps` on cygnus dropped from 6.3 GB to 3.3 GB
-# (84 test binaries from 5.42 GB to 2.01 GB plus 0.29 GB of `.dwo` files) and a cold `rust-tests`
-# build dropped from 372 s to 300 s.
+# two-package test build, against 57. `tools/tests/test_cli_build.py` keeps `lto` unset.
+#
+# Debug info. The default is none (`debug = 0`), which every set crate (`cards_*`), build script
+# and third-party crate has, to cut compile CPU and shrink `engine/target/debug`; a set crate's
+# frames keep their file and line in a backtrace through the panic message's own location. The
+# crates named below, which a person debugs, keep line tables (`debug = "line-tables-only"`)
+# for the file and line of each frame, matching the client workspace's root `Cargo.toml`.
+# On Linux, Cargo's default `split-debuginfo` is `off`, which copied per-crate DWARF into every
+# test binary; with `unpacked` (and zstd debug-section compression in `.cargo/config.toml`),
+# `engine/target/debug/deps` on cygnus dropped from 6.3 GB to 3.3 GB (84 test binaries from
+# 5.42 GB to 2.01 GB plus 0.29 GB of `.dwo` files) and a cold `rust-tests` build dropped from
+# 372 s to 300 s.
 [profile.test]
-opt-level = 0
-debug = "line-tables-only"
+opt-level = 1
+debug = 0
 split-debuginfo = "unpacked"
 
 # The card build helpers and their dependencies are both build-time and normal
 # libraries in a workspace test. They can be build-only in a package test. Use the
 # same optimization and debug info for both roles so Cargo can reuse the libraries
-# and every crate that depends on them.
+# and every crate that depends on them. They are named in the two tables below as well,
+# so the client workspace, whose `dev` profile builds them at opt-level 3, matches.
 [profile.test.build-override]
-opt-level = 0
+opt-level = 1
 debug = 0
 
 [profile.test.package."*"]
-opt-level = 0
+opt-level = 1
 debug = 0
 
-[profile.test.package.vellum_card]
-opt-level = 1
 [profile.test.package.vellum_card_build]
-opt-level = 0
+opt-level = 1
 debug = 0
 [profile.test.package.vellum_card_store]
+opt-level = 1
+debug = 0
+[profile.test.package.serde_json]
+opt-level = 1
+debug = 0
+
+# Engine-only crates, which no client build links: the benchmarks, the exhaustive search, the
+# CLI's `main` and the hack crate. They keep the settings they had at opt-level 0.
+[profile.test.package.vellum_bench]
 opt-level = 0
-debug = 0
+debug = "line-tables-only"
+[profile.test.package.vellum_exhaust]
+opt-level = 0
+debug = "line-tables-only"
+[profile.test.package.vellum_cli_main]
+opt-level = 0
+debug = "line-tables-only"
+[profile.test.package.vellum_workspace_hack]
+opt-level = 0
+debug = "line-tables-only"
+
+# The engine crates that the client links, with line tables.
+[profile.test.package.vellum_art]
+debug = "line-tables-only"
+[profile.test.package.vellum_card]
+debug = "line-tables-only"
+[profile.test.package.vellum_card_names]
+debug = "line-tables-only"
+[profile.test.package.vellum_card_records]
+debug = "line-tables-only"
+[profile.test.package.vellum_card_shared]
+debug = "line-tables-only"
 [profile.test.package.vellum_cards]
-opt-level = 1
+debug = "line-tables-only"
+[profile.test.package.vellum_cli]
+debug = "line-tables-only"
+[profile.test.package.vellum_engine]
+debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
-opt-level = 1
+debug = "line-tables-only"
+[profile.test.package.vellum_link]
+debug = "line-tables-only"
+[profile.test.package.vellum_link_iroh]
+debug = "line-tables-only"
 [profile.test.package.vellum_messages]
-opt-level = 1
+debug = "line-tables-only"
+[profile.test.package.vellum_net]
+debug = "line-tables-only"
 [profile.test.package.vellum_protocol]
-opt-level = 1
-# Omitting line tables cut cold build CPU for the rules tests from 180 to 161 seconds on
-# arm64 macOS. Keep opt-level 1 for fast test execution.
-[profile.test.package.vellum_rules]
-opt-level = 1
-debug = 0
-# Line tables add compile CPU to the scenario runner and its test harness.
-# Keep opt-level 1 because the CLI and oracle dump also use this library.
-[profile.test.package.vellum_scenario]
-opt-level = 1
-debug = 0
+debug = "line-tables-only"
+[profile.test.package.vellum_scenario_facts]
+debug = "line-tables-only"
+[profile.test.package.vellum_scenario_types]
+debug = "line-tables-only"
 # Sixteen codegen units cut a cold rebuild of the search package's tests from 74.7 to 68.9 CPU
 # seconds (three runs each, arm64 macOS, dependencies primed) and left test execution CPU
 # unchanged (55 against 55 seconds for the 209 tests the `rust:vellum_search` lane runs). Keeping
 # line tables is why this was chosen over `debug = 0`, which saved the same compile CPU
 # (68.2 s) but dropped the file and line of the test crate's own frames from a panic backtrace.
-# A warm rebuild after an edit costs about 2.3 CPU seconds either way. The panic message's own
-# location is the same in every variant.
+# A warm rebuild after an edit costs about 2.3 CPU seconds either way.
 [profile.test.package.vellum_search]
-opt-level = 1
+debug = "line-tables-only"
 codegen-units = 16
 [profile.test.package.vellum_search_frozen]
-opt-level = 1
-
-# `vellum_session` builds every `PlayerView` the script and specs checks send, so a
-# large share of their CPU runs in it. At opt-level 0 a full `vellum_cli specs-check` took 318 CPU
-# seconds, against 225 at opt-level 1 (28.9 s wall against 52 s, same machine). Making
-# `vellum_table`, `vellum_engine` and `vellum_cli` opt-level 1 as well saved only 7 more. The
-# crate then costs about 43 CPU seconds more to recompile (95 against 52, non-incremental), and
-# only when it or a crate below it changes.
+debug = "line-tables-only"
 [profile.test.package.vellum_session]
-opt-level = 1
-
+debug = "line-tables-only"
+[profile.test.package.vellum_shell]
+debug = "line-tables-only"
+[profile.test.package.vellum_table]
+debug = "line-tables-only"
 # Fewer codegen units cut compile CPU across the table session's test binaries and
 # keep line tables for backtraces.
 [profile.test.package.vellum_table_session]
+debug = "line-tables-only"
 codegen-units = 16
+[profile.test.package.vellum_test_files]
+debug = "line-tables-only"
+[profile.test.package.vellum_threads]
+debug = "line-tables-only"
+[profile.test.package.vellum_words]
+debug = "line-tables-only"
+
+# Omitting line tables cut cold build CPU for the rules tests from 180 to 161 seconds on
+# arm64 macOS. Keep opt-level 1 for fast test execution.
+[profile.test.package.vellum_rules]
+debug = 0
+# Line tables add compile CPU to the scenario runner and its test harness.
+# Keep opt-level 1 because the CLI and oracle dump also use this library.
+[profile.test.package.vellum_scenario]
+debug = 0
 
 [patch.crates-io]
 # iOS needs netwatch's fix for the routing constants libc exposes only on
