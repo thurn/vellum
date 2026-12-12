@@ -330,6 +330,17 @@ debug = 0
 [profile.test.package.serde_json]
 opt-level = 1
 debug = 0
+# Third-party crates that `dev` builds at opt-level 3 for the client's own use (the recordings
+# pack's deflate, half-precision conversion in texture encoding) are at opt-level 1 in `test`, as
+# the engine's builds compile them. The `ctt*` encoders and `fast_image_resize` are the client's
+# alone and stay at opt-level 3.
+[profile.test.package.half]
+opt-level = 1
+[profile.test.package.miniz_oxide]
+opt-level = 1
+# `dev` keeps line tables in the rules library; the engine's `test` profile omits them (see there).
+[profile.test.package.vellum_rules]
+debug = 0
 # The engine crates that `dev` lists above carry line tables there; these carry them too.
 [profile.test.package.vellum_art]
 debug = "line-tables-only"

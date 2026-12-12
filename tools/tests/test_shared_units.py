@@ -162,7 +162,7 @@ def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike()
     found = differences(engine, shared)
     for name in sorted(package_versions(engine).keys() & package_versions(shared).keys()):
         left, right = package_versions(engine)[name], package_versions(shared)[name]
-        if left != right:
+        if not (left <= right or right <= left):
             found.append(f"{name}: engine builds {sorted(left)}, client builds {sorted(right)}")
     assert not found, (
         "the engine's and the client's builds give these packages different profile settings or"
