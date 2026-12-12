@@ -6,25 +6,26 @@
 //! 1. A ticket labeled `justiciar`, which the integrator's judge files to report a fault in the
 //!    system itself. Like a regression, it skips the test of expected cores. Then:
 //! 2. An open regression ticket. It skips the test of expected cores.
-//! 3. A ready ticket with saved work (a `saved_branch` from an earlier release, or a reverted
-//!    landing), so finished or in-progress work lands before its branch rots and conflicts with
-//!    new landings. Finished work goes first and is offered whatever its group's share: a
-//!    reverted landing, or a saved branch whose landing gate has already run. An allocation of
-//!    zero or a `--max-workers` cap stops an epic's new work, but finished work only needs a
-//!    landing, and a branch left waiting for the epic's next allocation goes stale against every
-//!    other landing. Saved work that never reached a gate still needs its group in
-//!    [`crate::shares::epic_order`]. Within each of the two, the highest [`resume_weight`] goes
-//!    first: the ticket's own allocation when it has one, otherwise its group's weight. This
-//!    tier mixes groups, and an epic's child rarely has an allocation of its own, so ordering
-//!    by ticket allocation alone put a heavy epic's finished work behind every standalone ticket
-//!    with one. When a landings freeze ended, that kept the top epic's chain waiting for hours
-//!    behind sustaining work, so the finished work of a heavier epic lands first.
+//! 3. A ready ticket with finished saved work: a reverted landing, or a saved branch whose
+//!    landing gate has already run. All that is left is landing it, and a branch left waiting
+//!    goes stale against every other landing, so it is offered whatever its group's share. An
+//!    allocation of zero or a `--max-workers` cap stops an epic's new work, but not this. The
+//!    highest [`resume_weight`] goes first: the ticket's own allocation when it has one,
+//!    otherwise its group's weight. This tier mixes groups, and an epic's child rarely has an
+//!    allocation of its own, so ordering by ticket allocation alone put a heavy epic's finished
+//!    work behind every standalone ticket with one. When a landings freeze ended, that kept the
+//!    top epic's chain waiting for hours behind sustaining work.
 //! 4. An improvement ticket, when improvements are under their share
 //!    ([`crate::shares::improvements_due`]). The largest saving goes first, taking the three
 //!    units in turn.
 //! 5. A ready ticket from the group furthest below its allocation of workers
-//!    ([`crate::shares::epic_order`]). Within a group, the highest ticket allocation goes first, then the
-//!    longest chain of tickets waiting behind it, then the oldest.
+//!    ([`crate::shares::epic_order`]). Within a group, saved work that never reached a gate
+//!    ([`SavedWork::Unfinished`]) goes first, then the highest ticket allocation, then the
+//!    longest chain of tickets waiting behind it, then the oldest. Unfinished saved work once
+//!    went in step 3, ahead of all new work. Then the saved branches of a weight-1 pool that
+//!    only fills idle slots stood ahead of fresh bug reports in a pool of weight 1000 for
+//!    about an hour and a half, until the vizier deferred them by hand. In its group's place,
+//!    it still goes before its own group's new work and that of every group behind it.
 //!
 //! A machine can take a ticket when it has a free ticket tree, an idle worker that suits the
 //! ticket (the machine and provider satisfy its pins and the worker runs the model of the
@@ -110,7 +111,8 @@ pub enum SavedWork {
     /// No saved branch and no reverted landing.
     #[default]
     None,
-    /// A release saved its branch before any landing gate ran on it.
+    /// A release saved its branch before any landing gate ran on it. Offered in its group's
+    /// place, ahead of that group's new work.
     Unfinished,
     /// The work is finished and what is left is landing it: tip verification reverted its
     /// landing, or a landing gate has run on its saved branch. Offered even when its group is
@@ -457,8 +459,8 @@ pub enum Stage {
     Justiciar,
     /// An open regression ticket.
     Regression,
-    /// A ticket with saved work (a saved branch or a reverted landing) offered ahead of new work,
-    /// finished work first.
+    /// A ticket with saved work (a saved branch or a reverted landing): finished work ahead of
+    /// all new work, unfinished work ahead of its group's new work in the group's place.
     Resume,
     /// An improvement ticket, ahead of the groups because improvements are under their share.
     Improvement,
@@ -490,21 +492,21 @@ pub fn order<'a>(
             t.saved_work != SavedWork::None
                 && t.kind != TicketKind::Regression
                 && !t.holds_tip
-                && (t.saved_work == SavedWork::Finished || epic_order.contains(&t.epic))
+                && t.saved_work == SavedWork::Finished
         })
         .collect();
-    resumed.sort_by(|a, b| {
-        b.saved_work
-            .cmp(&a.saved_work)
-            .then_with(|| resume_order(a, b))
-    });
+    resumed.sort_by(|a, b| resume_order(a, b));
     let improvements = improvements.map_or_else(Vec::new, |unit| improvement_order(ready, unit));
     let groups = epic_order.iter().flat_map(|group| {
         let mut tickets: Vec<&ReadyTicket> = ready
             .iter()
             .filter(|t| t.kind != TicketKind::Regression && t.epic == *group)
             .collect();
-        tickets.sort_by(|a, b| queue_order(a, b));
+        tickets.sort_by(|a, b| {
+            b.saved_work
+                .cmp(&a.saved_work)
+                .then_with(|| queue_order(a, b))
+        });
         tickets
     });
     let mut seen = std::collections::HashSet::new();
@@ -514,7 +516,14 @@ pub fn order<'a>(
         .chain(regressions.into_iter().map(|t| (t, Stage::Regression)))
         .chain(resumed.into_iter().map(|t| (t, Stage::Resume)))
         .chain(improvements.into_iter().map(|t| (t, Stage::Improvement)))
-        .chain(groups.map(|t| (t, Stage::Group)))
+        .chain(groups.map(|t| {
+            let stage = if t.saved_work == SavedWork::None {
+                Stage::Group
+            } else {
+                Stage::Resume
+            };
+            (t, stage)
+        }))
         .filter(|(ticket, _)| seen.insert(&ticket.id))
         .collect()
 }

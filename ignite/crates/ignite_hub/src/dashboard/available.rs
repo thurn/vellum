@@ -43,7 +43,7 @@ fn stage_chip(stage: Stage) -> String {
             "Resuming",
             Tone::Blue,
             Some(
-                "Offered ahead of new work to finish and land a saved branch or reverted landing.",
+                "Saved work: finished work goes ahead of all new work, unfinished work ahead of its pool's.",
             ),
         ),
         Stage::Improvement => c::chip(

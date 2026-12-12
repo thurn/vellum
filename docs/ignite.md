@@ -5264,21 +5264,23 @@ while it asks only for tickets that hold `master` back, for example because a
 check fails the same way for several of its workers. A checks-only machine works
 one such ticket at a time.
 
-3. A ticket with saved work: a saved branch from an earlier release, or a
-   landing that tip verification reverted. Finished work, whose landing gate has
-   already run, goes first and is offered even when its pool has allocation zero
-   or is at its `--max-workers` cap. Other saved work still needs its pool in
-   the order of step 5. Within each, the highest weight goes first: the ticket's
-   own allocation when it has one, otherwise its pool's weight. This step mixes
-   pools, and an epic's child rarely has an allocation of its own, so the
-   finished work of a heavier epic lands before standalone tickets.
+3. A ticket with finished saved work: a landing that tip verification reverted,
+   or a saved branch whose landing gate has already run. It is offered even when
+   its pool has allocation zero or is at its `--max-workers` cap. The highest
+   weight goes first: the ticket's own allocation when it has one, otherwise its
+   pool's weight. This step mixes pools, and an epic's child rarely has an
+   allocation of its own, so the finished work of a heavier epic lands before
+   standalone tickets.
 4. An eligible improvement ticket when improvements are under their default
    share of recent hand-offs. This applies to improvements outside the
    explicitly weighted Efficiency improvements pool. See
    [Improvement tickets](#improvement-tickets).
 5. A ready ticket from the pool furthest below its allocation. Within that pool,
-   the highest ticket allocation goes first, then the longest chain of tickets
-   waiting behind it, then the oldest.
+   saved work that never reached a landing gate goes first, then the highest
+   ticket allocation, then the longest chain of tickets waiting behind it, then
+   the oldest. Unfinished saved work waits for its pool's place, so a pool of
+   weight 1 that only fills idle slots does not hold its saved branches ahead of
+   a heavier pool's fresh tickets.
 
 A machine can take a ticket when all of these hold:
 

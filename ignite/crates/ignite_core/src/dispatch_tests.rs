@@ -379,14 +379,14 @@ fn two_calls_on_the_same_snapshot_give_the_same_answer() {
 }
 
 #[test]
-fn saved_work_goes_before_new_tickets_across_epics_and_improvements() {
+fn finished_work_goes_before_new_tickets_across_epics_and_improvements() {
     let mut fresh_top_epic = ticket("Ta", Some("Etop"));
     fresh_top_epic.created_at = Timestamp::from_millis(100);
     let mut improvement = ticket("Ti", None);
     improvement.kind = TicketKind::Improvement;
     improvement.saving = Some((Unit::CoreHours, 10.0));
     let mut saved_low_epic = ticket("Ts", Some("Elow"));
-    saved_low_epic.saved_work = SavedWork::Unfinished;
+    saved_low_epic.saved_work = SavedWork::Finished;
     saved_low_epic.created_at = Timestamp::from_millis(9_000);
     let order = [
         Group::Epic(id("Etop")),
@@ -425,7 +425,7 @@ fn saved_work_goes_before_new_tickets_across_epics_and_improvements() {
 }
 
 #[test]
-fn saved_work_respects_epic_cap_and_orders_reverted_first() {
+fn unfinished_work_respects_epic_cap_and_ticket_allocation() {
     let mut saved_ordinary = ticket("Ts", Some("Elow"));
     saved_ordinary.saved_work = SavedWork::Unfinished;
     saved_ordinary.allocation = 100;
@@ -437,7 +437,7 @@ fn saved_work_respects_epic_cap_and_orders_reverted_first() {
     capped.allocation = 500;
     let fresh = ticket("Tnew", Some("Etop"));
     // `Ecap` is omitted from `epic_order` because it is at its `--max-workers` cap.
-    let order = [Group::Epic(id("Etop")), Group::Epic(id("Elow"))];
+    let order = [Group::Epic(id("Elow")), Group::Epic(id("Etop"))];
     let ready = [fresh, saved_ordinary, reverted, capped];
     assert_eq!(
         ticket_of(next_for(&everyone(), &ready, &order, None, &[])),
@@ -477,6 +477,54 @@ fn finished_work_is_offered_first_even_in_a_group_left_out_of_the_order() {
             ("Tsaved", Stage::Resume),
             ("Tnew", Stage::Group),
         ]
+    );
+}
+
+#[test]
+fn unfinished_work_waits_behind_a_heavier_pools_new_work() {
+    // Seen when bug reports were released into a pool of weight 1000 while a pool of weight 1
+    // held a dozen saved branches that never reached a landing gate: every idle slot went to the
+    // saved branches first, and the fresh bug reports waited about an hour and a half.
+    let light = Group::Epic(id("Elight"));
+    let heavy = Group::Source(shares::Source::BugReports);
+    let mut unfinished = ticket("Thalf", Some("Elight"));
+    unfinished.saved_work = SavedWork::Unfinished;
+    unfinished.inherited_weight = Some(1);
+    let mut fresh_light = ticket("Tlight", Some("Elight"));
+    fresh_light.created_at = Timestamp::from_millis(1);
+    let mut report = ticket("Treport", None);
+    report.epic = heavy.clone();
+    report.inherited_weight = Some(1000);
+    let demand = |epic: &Group, allocation, ready, held| EpicDemand {
+        epic: epic.clone(),
+        allocation: Some(allocation),
+        max_workers: None,
+        ready,
+        held,
+    };
+    // The heavy pool already holds three workers and is still further below its share.
+    let order = shares::epic_order(&[demand(&light, 1, 2, 0), demand(&heavy, 1000, 1, 3)]);
+    let ready = [unfinished.clone(), fresh_light, report];
+    let offered: Vec<(&str, Stage)> = super::order(&ready, &order, None)
+        .into_iter()
+        .map(|(t, stage)| (t.id.as_str(), stage))
+        .collect();
+    // In its own pool, the unfinished work still goes before new work.
+    assert_eq!(
+        offered,
+        [
+            ("Treport", Stage::Group),
+            ("Thalf", Stage::Resume),
+            ("Tlight", Stage::Group),
+        ]
+    );
+    // Finished work of the light pool is still offered before the heavy pool's new work.
+    let mut finished = unfinished;
+    finished.saved_work = SavedWork::Finished;
+    let ready = [finished, ready[2].clone()];
+    assert_eq!(
+        ticket_of(next_for(&everyone(), &ready, &order, None, &[])),
+        Some("Thalf".to_owned())
     );
 }
 
