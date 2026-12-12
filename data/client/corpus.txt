@@ -2740,8 +2740,8 @@ lurrus-of-the-dream-den/pay-3-to-put-the-companion-into-hand-then-cast-it-1
 lurrus-of-the-dream-den/the-companion-action-waits-for-an-empty-stack
 lurrus-of-the-dream-den/the-companion-action-waits-for-its-players-main-phase
 magda-brazen-outlaw/a-treasure-pays-w-for-a-white-spell
-magda-brazen-outlaw/every-dwarf-you-control-that-attacks-makes-a-treasure
-magda-brazen-outlaw/every-dwarf-you-control-that-attacks-makes-a-treasure-pass
+magda-brazen-outlaw/magda-and-another-dwarf-attacking-put-two-treasure-triggers-on-the-stack
+magda-brazen-outlaw/magda-and-another-dwarf-attacking-put-two-treasure-triggers-on-the-stack-pass
 magda-brazen-outlaw/magda-attacking-is-a-dwarf-becoming-tapped-and-makes-a-treasure
 magda-brazen-outlaw/magda-attacking-is-a-dwarf-becoming-tapped-and-makes-a-treasure-pass
 magda-brazen-outlaw/magda-gives-other-dwarves-you-control-10-and-not-an-opponents
@@ -3713,6 +3713,7 @@ scrapwork-mutt/an-unearthed-scrapwork-mutt-that-dies-is-exiled-not-put-in-the-gr
 scrapwork-mutt/an-unearthed-scrapwork-mutt-that-is-bounced-is-exiled-0
 scrapwork-mutt/an-unearthed-scrapwork-mutt-that-is-bounced-is-exiled-bounced-0
 scrapwork-mutt/exiling-the-graveyard-in-response-to-unearth-leaves-the-unearth-with-nothing-to-return
+screaming-nemesis/and-boros-reckoner-blocked-together-put-two-damage-triggers-on-the-stack
 screaming-nemesis/damaging-a-creature-leaves-life-gain-alone
 screaming-nemesis/dealt-damage-hits-the-opponent-and-stops-their-life-gain
 scrubland/pays-for-white-and-black-spells
@@ -5148,10 +5149,7 @@ wirewood-symbiote/can-activate-again-after-it-is-recast-5
 wirewood-symbiote/returns-an-elf-to-target-an-untapped-creature
 wirewood-symbiote/returns-an-elf-to-target-an-untapped-creature-0
 wirewood-symbiote/returns-an-elf-to-target-an-untapped-creature-bounced-0
-witherbloom-apprentice/generated-1-cast-from-hand
-witherbloom-apprentice/generated-2-cast-a-matching-spell-on-the-battlefield
-witherbloom-apprentice/generated-3-cast-a-matching-spell-on-the-battlefield
-witherbloom-apprentice/generated-4-cast-a-matching-spell-on-the-battlefield
+witherbloom-apprentice/drains-for-a-spell-that-copies-another-and-for-the-copy
 wizard-class/a-copy-of-wizard-class-can-start-its-own-levels
 wizard-class/a-copy-of-wizard-class-can-start-its-own-levels-next-turn
 wizard-class/a-copy-of-wizard-class-can-start-its-own-levels-pass
