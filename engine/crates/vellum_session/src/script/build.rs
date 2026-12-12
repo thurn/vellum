@@ -409,7 +409,10 @@ impl<'a> Builder<'a> {
                 to,
                 amount,
                 combat,
-            } => self.damage(*source, to, *amount, *combat, cause),
+            } => {
+                let fights = !*combat && staging::fight_half(events, &self.causes, i);
+                self.damage(*source, to, *amount, (*combat, fights), cause);
+            }
             GameEvent::Cast {
                 slot,
                 item,
@@ -650,7 +653,7 @@ impl<'a> Builder<'a> {
         source: ObjectId,
         to: &TargetRef,
         amount: u64,
-        combat: bool,
+        (combat, fights): (bool, bool),
         cause: Option<Subject>,
     ) {
         // Damage is marked on a creature and takes loyalty off a planeswalker
@@ -684,8 +687,16 @@ impl<'a> Builder<'a> {
             }
         } else {
             let on_table = self.table.objects.contains_key(&source);
+            let creature = on_table.then_some(Subject::Object { slot: source });
+            // Each creature of a fight deals its damage from itself, not from the spell or
+            // ability that made them fight (`kvVLJ_cS_KE 1:56.5`).
+            let from = if fights && creature.is_some() {
+                creature
+            } else {
+                cause.or(creature)
+            };
             Act::Streak {
-                from: cause.or(on_table.then_some(Subject::Object { slot: source })),
+                from,
                 to,
                 stream: Stream::Damage,
                 amount,

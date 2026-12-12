@@ -4,7 +4,7 @@
 use std::ptr;
 
 use crate::protocol::{Side, Why, ZoneName};
-use crate::script::{Act, Subject};
+use crate::script::{Act, Stream, Subject};
 
 /// Whether `act` is a card drawn, or a card flown as one is: the flight from a library to its
 /// player's hand that the game calls a draw, or one no one at the table can read that an
@@ -21,15 +21,31 @@ pub(super) fn draws_to_read(act: &Act) -> bool {
             if object.zone_side.unwrap_or(object.owner) == Side::YOU && object.name.is_some())
 }
 
-/// Whether `a` and `b` are the two blows of one fight: each creature strikes the other.
+/// Whether `a` and `b` are the two blows of one fight: each creature strikes the other in
+/// combat, or each deals the other a streak of noncombat damage, as a fight's two creatures do
+/// at one time (Arena, `kvVLJ_cS_KE 1:56.5` to `1:59.0`).
 pub(super) fn meets(a: &Act, b: Option<&Act>) -> bool {
-    matches!(
-        (a, b),
+    match (a, b) {
         (
             Act::Strike { source: a_source, to: Subject::Object { slot: a_to }, .. },
             Some(Act::Strike { source: b_source, to: Subject::Object { slot: b_to }, .. }),
-        ) if a_to == b_source && b_to == a_source
-    )
+        ) => a_to == b_source && b_to == a_source,
+        (
+            Act::Streak {
+                from: Some(a_from @ Subject::Object { .. }),
+                to: a_to @ Subject::Object { .. },
+                stream: Stream::Damage,
+                ..
+            },
+            Some(Act::Streak {
+                from: Some(b_from),
+                to: b_to,
+                stream: Stream::Damage,
+                ..
+            }),
+        ) => a_to == b_from && b_to == a_from,
+        _ => false,
+    }
 }
 
 /// Whether `a` and `b` are two cards put onto the battlefield together from hidden choices

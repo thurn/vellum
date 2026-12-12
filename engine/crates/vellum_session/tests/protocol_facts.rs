@@ -767,3 +767,52 @@ fn attack_and_block_keyword_triggers_show_the_keyword_alone() {
     assert!(!samurai.is_empty(), "no bushido trigger");
     assert!(samurai.iter().all(|t| t.as_deref() == Some("Bushido 1")), "{samurai:?}");
 }
+
+/// Prey Upon has Craw Wurm fight Balduvian Bears. Both seats see each creature deal its damage
+/// from itself to the other, in one beat, the second streak timed with the first, as Arena
+/// shows a fight (`kvVLJ_cS_KE` 1:56.5 to 1:59.0).
+#[test]
+fn a_fights_two_streaks_play_at_one_time() {
+    use vellum_session::script::Stream;
+    const SCENARIO: Scenario = Scenario::new("Craw Wurm fights Balduvian Bears")
+        .battlefield(P0, &[names::FOREST, names::CRAW_WURM])
+        .hand(P0, &[names::PREY_UPON])
+        .library(P0, &[names::FOREST])
+        .battlefield(P1, &[names::BALDUVIAN_BEARS])
+        .library(P1, &[names::MOUNTAIN])
+        .actions(&[ME.casts(names::PREY_UPON), Resolve]);
+    let views = common::views(&SCENARIO, |_, _, _| {});
+    for seat in [0, 1] {
+        let mut table = Table::of(&views[0][seat]);
+        let mut fought = false;
+        for seats in &views {
+            let script = seats[seat].script.as_ref().expect("a script");
+            let timings = time_script(script, &table);
+            let mut at = 0;
+            for beat in &script.beats {
+                let damage: Vec<_> = beat
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, step)| match step.act {
+                        Act::Streak {
+                            from,
+                            to,
+                            stream: Stream::Damage,
+                            ..
+                        } => Some((at + i, from, to)),
+                        _ => None,
+                    })
+                    .collect();
+                if let [(_, Some(a_from), a_to), (second, b_from, b_to)] = damage[..] {
+                    fought = true;
+                    assert!(matches!(a_from, Subject::Object { .. }), "{a_from:?}");
+                    assert_eq!((b_from, b_to), (Some(a_to), a_from));
+                    assert!(timings[second].with, "seat {seat}: the second streak waits");
+                }
+                at += beat.len();
+            }
+            table = replay(table, script).expect("the script plays");
+        }
+        assert!(fought, "seat {seat} saw no fight");
+    }
+}

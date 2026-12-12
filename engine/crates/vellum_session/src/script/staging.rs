@@ -189,6 +189,11 @@ fn quiet(event: &GameEvent) -> bool {
 /// fight are shown as one (UI Conventions, "strike": "Two creatures that strike each other
 /// meet half way, at one time"; `ui/src/stage/tracks.ts`, `meets`).
 ///
+/// So do the two noncombat damage events of a fight, which the engine deals as one group
+/// ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a): "Each of those
+/// creatures deals damage equal to its power to the other creature"): Arena shows both
+/// creatures dealing their damage at once (`kvVLJ_cS_KE 1:56.5` to `1:59.0`).
+///
 /// A permanent tapped for mana follows the one tapped before it in its beat, ahead of the
 /// mana that one made: the sources of one payment turn together, and no streak of mana,
 /// which leaves a moment after its source turns, holds the next source back (UI Conventions,
@@ -198,9 +203,9 @@ pub(super) fn order(events: &[GameEvent], told: &[Told]) -> Vec<usize> {
         GameEvent::Damage {
             source,
             to: TargetRef::Object { slot },
-            combat: true,
+            combat,
             ..
-        } => Some((source, slot)),
+        } => Some((source, slot, combat)),
         _ => None,
     };
     let mana = |i: usize| matches!(events[i], GameEvent::Mana { .. });
@@ -217,12 +222,12 @@ pub(super) fn order(events: &[GameEvent], told: &[Told]) -> Vec<usize> {
             continue;
         };
         // The strike it answers, in its beat and unanswered yet.
-        let answered = blow(i).and_then(|(source, to)| {
+        let answered = blow(i).and_then(|(source, to, combat)| {
             (beat..order.len()).rev().find(|&at| {
-                blow(order[at]) == Some((to, source))
+                blow(order[at]) == Some((to, source, combat))
                     && order
                         .get(at + 1)
-                        .is_none_or(|&next| blow(next) != Some((source, to)))
+                        .is_none_or(|&next| blow(next) != Some((source, to, combat)))
             })
         });
         // The tap before it in its beat, with only mana since.
@@ -236,6 +241,32 @@ pub(super) fn order(events: &[GameEvent], told: &[Told]) -> Vec<usize> {
         }
     }
     order
+}
+
+/// Whether the noncombat damage event `i` is one half of a fight: the same effect has the
+/// creature it damages deal noncombat damage back to its source
+/// ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a): "Each of those
+/// creatures deals damage equal to its power to the other creature").
+pub(super) fn fight_half(events: &[GameEvent], causes: &[Cause], i: usize) -> bool {
+    let GameEvent::Damage {
+        source,
+        to: TargetRef::Object { slot },
+        combat: false,
+        ..
+    } = events[i]
+    else {
+        return false;
+    };
+    events.iter().enumerate().any(|(j, event)| {
+        j != i
+            && causes.get(j) == causes.get(i)
+            && matches!(*event, GameEvent::Damage {
+                source: back,
+                to: TargetRef::Object { slot: at },
+                combat: false,
+                ..
+            } if back == slot && at == source)
+    })
 }
 
 /// Cards a choice shows without lifting them beside the opponent's library. A looked-at
@@ -335,6 +366,20 @@ mod tests {
         assert_eq!(order(&events, &beats(&[5])), [0, 3, 1, 2, 4]);
         // One attacker, two blockers: each blocker answers the strike at itself.
         let events = [blow(1, 8), blow(1, 9), blow(8, 1), blow(9, 1)];
+        assert_eq!(order(&events, &beats(&[4])), [0, 2, 1, 3]);
+        // A fight's noncombat damage pairs the same way, never with a combat blow.
+        let fight = |source: u16, slot: u16| match blow(source, slot) {
+            GameEvent::Damage {
+                source, to, amount, ..
+            } => GameEvent::Damage {
+                source,
+                to,
+                amount,
+                combat: false,
+            },
+            _ => unreachable!(),
+        };
+        let events = [fight(1, 8), blow(3, 9), fight(8, 1), blow(8, 3)];
         assert_eq!(order(&events, &beats(&[4])), [0, 2, 1, 3]);
     }
 
