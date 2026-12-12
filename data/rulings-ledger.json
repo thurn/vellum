@@ -11868,14 +11868,14 @@
       "published_at": "2021-04-16",
       "hash": "1942edf97cb7",
       "scenario": [
-        "Witherbloom Apprentice drains for a spell, a spell that copies it and the copy"
+        "Witherbloom Apprentice drains for a spell that copies another and for the copy"
       ]
     },
     {
       "published_at": "2021-04-16",
       "hash": "ee9536ad0d00",
       "scenario": [
-        "Witherbloom Apprentice drains for a spell, a spell that copies it and the copy"
+        "Witherbloom Apprentice drains for a spell that copies another and for the copy"
       ]
     },
     {
