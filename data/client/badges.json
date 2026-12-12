@@ -35,7 +35,10 @@
     "gap": 0.2,
     "padding": 0.3,
     "border": 0.1,
-    "numerals": 1.9
+    "numerals": 1.9,
+    "mark_slot": 1.425,
+    "mark_size": 1.14,
+    "mark_inset": 0.57
   },
   "progress": {
     "left": 0.4,
