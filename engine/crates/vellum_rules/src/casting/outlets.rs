@@ -89,6 +89,18 @@ fn casting_keeps<L: Layout>(
     }
 }
 
+/// The most outlet activations a payment of `cost` needs before its plan: each adds at least
+/// one mana, and a payment that spends none of one activation's mana is still a payment
+/// without it, since the activation only takes permanents away. So a search for a payment
+/// through outlets ([`payable_through`] under a `keeps` that searches again) is cut off at
+/// this depth. Without the cut, an activation whose color the cost does not need, as white
+/// for a {G} that only an outlet can make, kept the rest payable while any permanent was left
+/// to take, so the search took every permanent, one level of recursion each, before it tried
+/// another color: past a search thread's stack in a game with many creature tokens.
+pub(super) fn most_activations<L: Layout>(cost: PaymentCost<L>) -> u64 {
+    cost.total(0)
+}
+
 /// What no step of the payment for the entry on top of the stack may tap or sacrifice: the
 /// source its cost taps or sacrifices ([`spent_by_entry`]), which the cost pays with itself.
 fn paid_with_itself<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
@@ -328,7 +340,9 @@ pub(super) fn pay_mana<L: Layout>(
         return after_mana(s, t, sink, c);
     }
     let options = plan_options(s, t, sink, &c, cost)?;
-    debug_assert!(!options.is_empty(), "a spell offered is payable");
+    // A spell or ability offered is payable, so its payment has an option. A question with
+    // none could not be answered, so the game stops here rather than ask it.
+    assert!(!options.is_empty(), "a spell offered is payable");
     if greedy || (options.len() == 1 && !crate::turn::stops::asks_payment(s, c.player)) {
         return take(s, t, sink, c, options.as_slice()[0], greedy);
     }

@@ -21,6 +21,15 @@ pub mod scenarios {
 
     const ORDER: &str = Card::NaturalOrder;
 
+    /// A Forest, Phyrexian Altar, a green creature and forty vanilla creatures.
+    const MANY_CREATURES: [&str; 43] = {
+        let mut out = [Prop::Vanilla; 43];
+        out[0] = Card::Forest;
+        out[1] = Card::PhyrexianAltar;
+        out[2] = Prop::GreenCreature;
+        out
+    };
+
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Natural Order requires a green creature you control")
             .battlefield(
@@ -61,6 +70,22 @@ pub mod scenarios {
                 card: ORDER,
                 available: true,
             })]),
+        // The Altar must make green mana for the second {G}. The check of the cost once tried
+        // white first, and white kept the rest payable while any creature was left, so it
+        // sacrificed every creature in turn, a level of recursion each, before green.
+        Scenario::new("Phyrexian Altar pays Natural Order's green from many creatures")
+            .interaction(&[Card::PhyrexianAltar])
+            .battlefield(P0, &MANY_CREATURES)
+            .hand(P0, &[ORDER])
+            .library(P0, &[Prop::GreenWhiteCreature])
+            .actions(&[
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: ORDER,
+                    available: true,
+                }),
+            ]),
         // The Altar can make two mana, from the two creatures, and the Forest one: three in
         // all, one short of the cost even before a green creature is kept back for it.
         Scenario::new("Phyrexian Altar cannot make up Natural Order's mana from too few creatures")

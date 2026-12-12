@@ -127,10 +127,10 @@ pub fn run(
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<(usize, u32, Played)>> = Mutex::new(Vec::with_capacity(jobs.len()));
     let failure: Mutex<Option<String>> = Mutex::new(None);
-    let workers = thread::available_parallelism().map_or(1, usize::from);
+    let workers = crate::workers::cores();
     thread::scope(|scope| {
         for _ in 0..workers {
-            scope.spawn(|| {
+            crate::workers::spawn(scope, || {
                 while let Some(&(p, g)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let (a, b) = pairs[p];
                     // Seats alternate: `a` takes the first seat in even games.

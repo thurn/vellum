@@ -133,7 +133,7 @@ pub(crate) fn share<T: Send>(
     thread::scope(|scope| {
         for k in 0..threads {
             let context = context.clone();
-            scope.spawn(move || {
+            crate::threads::spawn(scope, move || {
                 crate::stop::within(context, || {
                     while done.load(Ordering::Acquire) < queue.len() {
                         if crate::stop::ended() || failing.load(Ordering::Acquire) {

@@ -6,6 +6,28 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **The check of a sacrifice-cost spell took every creature before it tried
+  green.** Four-seat Commander tournaments ended in "thread has overflowed its
+  stack" inside a search's rollout. The Reki player had Natural Order in hand
+  ({2}{G}{G}, sacrifice a green creature), Phyrexian Altar and many creature
+  tokens, and the second {G} could come only from the Altar. Deciding whether
+  the spell could be cast (`PermanentCost::payable`) searched through outlet
+  activations one at a time, recursing after each. Each activation tried its
+  colors in order, white first, and white still left the cost payable while any
+  creature remained to sacrifice. So the search sacrificed every creature for
+  white, one recursion level each, before it backtracked to green, and the
+  threads that grow several search trees at once had only the default 2 MiB
+  stack. `ActivationPayment::payable` had the same recursion. Both now stop
+  after `outlets::most_activations` activations, the cost's mana value: each
+  activation adds at least one mana, and an activation whose mana goes unspent
+  can be left out. The search's threads now get a 256 MiB stack
+  (`vellum_search::threads`), as the CLI's own workers already did. A spell
+  offered as castable whose payment then finds no plan is now a hard error in
+  release builds too, where before it was cast with nothing paid. The guard is
+  `outlet_payment::a_sacrifice_cost_spell_pays_green_through_an_outlet_beside_many_creatures`,
+  which checks the spell on a 1 MiB stack. More generally, a search that
+  recurses once per permanent needs a bound that does not grow with the board.
+
 - **Search answered a paused random pick as if it were another card.** A
   four-seat Commander game aborted with "entered unreachable code: mode" in
   `modal::answer` inside the hidden-information search. Crabomination's trigger

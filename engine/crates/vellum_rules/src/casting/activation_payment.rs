@@ -261,6 +261,17 @@ impl<L: Layout> ActivationPayment<L> {
         t: &GameTable,
         cost: PaymentCost<L>,
     ) -> Result<bool, Full> {
+        self.payable_within(s, t, cost, outlets::most_activations::<L>(cost))
+    }
+
+    /// [`Self::payable`] with at most `activations` outlet activations before the payment.
+    fn payable_within(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        cost: PaymentCost<L>,
+        activations: u64,
+    ) -> Result<bool, Full> {
         if !self.other_costs_available(s, t) {
             return Ok(false);
         }
@@ -271,10 +282,10 @@ impl<L: Layout> ActivationPayment<L> {
         {
             return Ok(true);
         }
-        if !t.can(Capability::PricedMana) {
+        if activations == 0 || !t.can(Capability::PricedMana) {
             return Ok(false);
         }
-        let keeps = |after: &State<L>, cost| self.payable(after, t, cost);
+        let keeps = |after: &State<L>, cost| self.payable_within(after, t, cost, activations - 1);
         outlets::payable_through(
             s,
             t,

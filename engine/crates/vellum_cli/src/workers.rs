@@ -1,10 +1,11 @@
 //! Threads that search. The search recurses deeply on some positions, and a thread's default
 //! stack (2 MiB for a spawned thread, 1 MiB for the main thread on Windows) overflowed on
-//! `just gate` at two ladder rungs. Every thread that searches is started here, with a
-//! stack of [`STACK`] bytes. The reservation is virtual address space, so it costs no memory
-//! until the search uses it.
+//! `just gate` at two ladder rungs. Every thread that searches is started with
+//! [`vellum_search::threads::spawn`], with a stack of [`STACK`] bytes.
 
-use std::thread::{self, Scope, ScopedJoinHandle};
+use std::thread;
+
+pub use vellum_search::threads::{STACK, spawn};
 
 /// Search workers a command can use, within Ignite's grant when it runs under the daemon.
 pub(crate) fn cores() -> usize {
@@ -13,20 +14,6 @@ pub(crate) fn cores() -> usize {
         .ok()
         .and_then(|value| value.parse::<std::num::NonZeroUsize>().ok())
         .map_or(available, |grant| grant.get().min(available))
-}
-
-/// The stack of a searching thread: 256 MiB.
-pub const STACK: usize = 256 << 20;
-
-/// Starts `f` in `scope` on a thread with a [`STACK`]-byte stack.
-pub fn spawn<'scope, 'env, T: Send + 'scope>(
-    scope: &'scope Scope<'scope, 'env>,
-    f: impl FnOnce() -> T + Send + 'scope,
-) -> ScopedJoinHandle<'scope, T> {
-    thread::Builder::new()
-        .stack_size(STACK)
-        .spawn_scoped(scope, f)
-        .expect("a thread with a large stack starts")
 }
 
 /// Runs `f` on a thread with a [`STACK`]-byte stack and returns its result, for a command
