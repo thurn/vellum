@@ -2413,7 +2413,7 @@
     {
       "kind": "settled",
       "name": "Stun counters",
-      "rule": "A stun counter is a grey disc down the permanent's right edge, named \"Stun Counter\" in the inspector. A tapped permanent with a stun counter also wears the lock in its top corner, the manual table's mark for a permanent that does not untap, until the counters are gone.",
+      "rule": "A stun counter is a grey disc down the permanent's right edge with a snowflake before its count, named \"Stun Counter\" in the inspector. A tapped permanent with a stun counter also wears the lock in its top corner, the manual table's mark for a permanent that does not untap, until the counters are gone.",
       "arena": {
         "does": "The stunned permanent is tapped and carries a round counter badge with its count at the upper right; blue chains are wrapped across it while it stays tapped. Hovering it names \"Stun Counter: If a permanent with a stun counter would become untapped, remove one from it instead.\"",
         "evidence": [
@@ -3933,6 +3933,11 @@
       "kind": "not-seen",
       "name": "Shared piles",
       "rule": "A shared-deck table draws one shared library, one shared graveyard and one shared exile pile with the same card look, tilt and scale as per-player piles, placed from each profile's `shared_piles` data in one column at the table's left edge on every layout: the library on the seam between the two players' creature rows, the graveyard above it and the exile pile below it. The battlefield rows beside the column start right of it, and the phone's prompt pill keeps clear of it. The per-player pile places stay empty."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Shield counters",
+      "rule": "A shield counter is a grey disc down the permanent's right edge, placed like a stun counter, with a shield before its count. Damage it prevents uses the prevention motion, and the counter leaving uses the counter-removed motion. No recording has one."
     },
     {
       "kind": "not-seen",
