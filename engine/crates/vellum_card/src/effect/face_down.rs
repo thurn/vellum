@@ -19,7 +19,8 @@ pub struct Manifest {
 }
 
 /// The way an effect puts a card onto the battlefield face down, which decides its
-/// characteristics there.
+/// characteristics there: Soul Summons manifests, and Ransom Note and Hide in Plain Sight
+/// cloak.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum FaceDownWay {

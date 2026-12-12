@@ -55,6 +55,25 @@ static BEAR: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// A transforming card whose front face is a 1/1 creature for {W} and whose back face is a 5/5.
+static WEREWOLF: CardDef = vellum_card::card_with_shape(
+    "Test Manifest Werewolf",
+    vellum_card::definition::Shape::Transforming,
+    &[
+        Face::EMPTY
+            .named("Test Manifest Werewolf")
+            .cost(W)
+            .types(Types::CREATURE)
+            .power_toughness(1, 1)
+            .for_shape(vellum_card::definition::Shape::Transforming, FaceIx::FRONT),
+        Face::EMPTY
+            .named("Test Manifest Wolf")
+            .types(Types::CREATURE)
+            .power_toughness(5, 5)
+            .for_shape(vellum_card::definition::Shape::Transforming, FaceIx::BACK),
+    ],
+);
+
 /// An instant for {W}, which manifested can't be turned face up.
 static TRICK: CardDef = vellum_card::definition::card(
     "Test Manifest Trick",
@@ -83,7 +102,15 @@ static KILL: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &MANIFEST_TWO, &CLOAK_ONE, &BEAR, &TRICK, &KILL]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &MANIFEST_TWO,
+    &CLOAK_ONE,
+    &BEAR,
+    &TRICK,
+    &KILL,
+    &WEREWOLF,
+]);
 
 fn game() -> Game {
     Game::with(
@@ -95,6 +122,7 @@ fn game() -> Game {
             (3, BEAR.name),
             (2, TRICK.name),
             (2, KILL.name),
+            (1, WEREWOLF.name),
         ],
         Profile::EXACT,
     )
@@ -222,4 +250,21 @@ fn a_face_down_permanent_with_no_memo_reads_as_manifested_as_manifest_dread_leav
     assert!(g.s.manifested(bear));
     g.s.board().remember(bear, Memo::Morphed).unwrap();
     assert!(!g.s.manifested(bear));
+}
+
+#[test]
+fn a_manifested_double_faced_card_turns_up_front_face_up() {
+    let mut g = game();
+    let me = g.me;
+    g.main(me);
+    g.give(me, LAND.name, Zone::Battlefield);
+    let werewolf = g.on_top(me, WEREWOLF.name);
+    resolve_sorcery(&mut g, CLOAK_ONE.name);
+    assert!(
+        offers_turning_up(&mut g, werewolf),
+        "its front face's mana cost"
+    );
+    g.pick(Opt::TurnFaceUp(werewolf));
+    assert_eq!(g.s.object(werewolf).face(), FaceIx::FRONT, "CR 712.12a");
+    assert_eq!(g.s.power(&g.t, werewolf), 1);
 }

@@ -219,7 +219,8 @@ pub enum CastingOption {
     /// cost by paying {3} rather than paying its mana cost' and 'As this permanent is turned
     /// face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face up.' A
     /// megamorph cost is a morph cost." The listed cost turns the permanent face up. Read with
-    /// [`CastingOption::face_down_cast`].
+    /// [`CastingOption::face_down_cast`]. Den Protector, Hidden Dragonslayer and Ainok
+    /// Survivalist have it.
     ///
     /// [CR 702.37b]: https://yawgatog.com/resources/magic-rules/#R70237b
     Megamorph(Cost),
@@ -227,7 +228,8 @@ pub enum CastingOption {
     /// face-down creature with ward {2}, no name, no subtypes, and no mana cost by paying {3}
     /// rather than paying its mana cost.'" The spell's face is [`crate::FaceIx::DOWN_WARD`],
     /// and the listed cost turns the permanent face up (see CR 702.168d). Read with
-    /// [`CastingOption::face_down_cast`].
+    /// [`CastingOption::face_down_cast`]. Fugitive Codebreaker, Agency Outfitter and Coveted
+    /// Falcon have it.
     ///
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     Disguise(Cost),

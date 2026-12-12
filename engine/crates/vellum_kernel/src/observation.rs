@@ -410,8 +410,8 @@ impl<'a, L: Layout> Observation<'a, L> {
             }
             rng.shuffle(remainder.as_mut_slice());
             // How a card was cast face down is public evidence of what card it is: one cast
-            // for morph has a morph ability, and one cast through Illusionary Mask is a
-            // creature card. Choose those unknown cards from the shuffled remainder before
+            // for morph or megamorph has one of those, one cast for disguise has disguise (its
+            // face shows ward {2}), and one cast through Illusionary Mask is a creature card. Choose those unknown cards from the shuffled remainder before
             // filling the unconstrained slots. No assignment reads the card previously in a
             // slot.
             for (position, &slot) in unknown.iter().enumerate() {
@@ -547,7 +547,7 @@ impl<L: Layout> State<L> {
         if self.turns_up_when_used(slot) {
             Some(FaceDownEvidence::Creature)
         } else if o.zone == Zone::Stack || self.morphed(slot) {
-            Some(FaceDownEvidence::Morph)
+            Some(FaceDownEvidence::Cast(o.face))
         } else {
             None
         }
@@ -557,8 +557,10 @@ impl<L: Layout> State<L> {
 /// What every player knows of a face-down card from how it was cast.
 #[derive(Clone, Copy)]
 enum FaceDownEvidence {
-    /// Cast for its morph ability: the card has one.
-    Morph,
+    /// Cast face down for its morph, megamorph or disguise cost, as the face shows: a spell
+    /// or permanent with [`vellum_card::FaceIx::DOWN_WARD`] was cast for disguise, one with
+    /// [`vellum_card::FaceIx::DOWN`] for morph or megamorph. The card has such a cost.
+    Cast(vellum_card::FaceIx),
     /// Cast face down by an effect that lets only a creature card be cast that way, as
     /// Illusionary Mask's: the card is a creature card.
     Creature,
@@ -569,10 +571,10 @@ impl FaceDownEvidence {
     fn admits(self, def: &vellum_card::CardDef) -> bool {
         let front = def.front();
         match self {
-            Self::Morph => front
+            Self::Cast(face) => front
                 .casting
                 .iter()
-                .any(|option| option.face_down_cast().is_some()),
+                .any(|option| option.face_down_cast().is_some_and(|(_, f)| f == face)),
             Self::Creature => front.types.intersects(vellum_card::Types::CREATURE),
         }
     }

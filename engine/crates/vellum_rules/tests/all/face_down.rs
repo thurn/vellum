@@ -244,3 +244,22 @@ fn a_disguised_permanent_turned_face_up_loses_ward() {
     }
     assert_eq!(g.s.stack().len(), 1, "no ward once face up");
 }
+
+/// How a card was cast face down is all the opponent learns of it: a disguise spell resolved
+/// shows ward {2}, so the card behind it has disguise, and a morph spell resolved shows none, so
+/// the card has morph or megamorph. Every world the opponent's search deals keeps that.
+#[test]
+fn the_opponent_deals_a_disguised_permanent_only_cards_with_disguise() {
+    let mut g = game();
+    let disguiser = face_down(&mut g, DISGUISER.name, false, 0);
+    g.s.board().set_face(disguiser, FaceIx::DOWN_WARD);
+    let bear = face_down(&mut g, MORPH_BEAR.name, false, 0);
+    let observation = vellum_kernel::Observation::new(&g.s, g.them);
+    let mut rng = vellum_kernel::rng::SplitMix64::new(7);
+    for _ in 0..200 {
+        let world = observation.determinize(&g.t, &mut rng);
+        let name = |slot| g.t.def(world.card_behind(slot).unwrap()).name;
+        assert_eq!(name(disguiser), DISGUISER.name);
+        assert!([MORPH_BEAR.name, MEGA.name, EVEN_MEGA.name].contains(&name(bear)));
+    }
+}

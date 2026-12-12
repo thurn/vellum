@@ -53,7 +53,8 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
-    /// Whether an attacking creature attacks a player, rather than a planeswalker or nothing.
+    /// Whether an attacking creature attacks a player, rather than a planeswalker, a battle or
+    /// nothing.
     pub(crate) fn attacks_player(&self, attacker: L::Slot) -> bool {
         matches!(
             self.obs.object(attacker).attack_target(),
@@ -244,7 +245,11 @@ impl<L: Layout> Policy<'_, L> {
                 Some(a) == aimed
                     || match o.attack_target() {
                         Some(AttackTarget::Player(p)) => p == seat,
-                        Some(_) => false,
+                        Some(
+                            AttackTarget::Planeswalker(_)
+                            | AttackTarget::Battle(_)
+                            | AttackTarget::Removed,
+                        ) => false,
                         None => !o.is_tapped() && self.safe_attack(a),
                     }
             })

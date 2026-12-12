@@ -114,7 +114,8 @@ pub(super) enum OfKind {
     Daybound,
     /// Static abilities: nightbound ([`Ability::nightbound`]).
     Nightbound,
-    /// Activated abilities: craft ([`Ability::craft`]).
+    /// Activated abilities: craft ([`Ability::craft`]), as Tithing Blade's and Jade
+    /// Seedstones'.
     Craft,
     /// Static abilities: start your engines! ([`Ability::start_your_engines`]).
     StartYourEngines,
