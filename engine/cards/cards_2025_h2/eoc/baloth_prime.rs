@@ -94,6 +94,19 @@ pub mod scenarios {
                 ME.counters(PRIME, CounterKind::Stun, 1),
                 ME.controls(BEAST, 1),
             ]),
+        // The badge of six stun counters on a tapped Baloth Prime is the one every stun counter
+        // wears.
+        Scenario::new("Baloth Prime is tapped with six stun counters")
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(PRIME)
+                        .tapped()
+                        .counters(CounterKind::Stun, 6),
+                    Permanent::new(Card::Forest),
+                ],
+            )
+            .actions(&[ME.tapped(PRIME, 1), ME.counters(PRIME, CounterKind::Stun, 6)]),
         Scenario::new("Baloth Prime sees a land sacrificed to pay for a spell")
             .interaction(&[Card::CropRotation])
             .battlefield(P0, &[Card::Forest; 5])
