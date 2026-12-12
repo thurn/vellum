@@ -44,8 +44,12 @@ pub(crate) fn is_finished(id: u64) -> bool {
 }
 
 /// Joins and removes every entry whose thread has finished, so the list holds only the threads
-/// that still run. A finished thread's result stays with its `Handle`.
-fn reap() {
+/// that still run. A finished thread's result stays with its `Handle`. `spawn_named` calls it
+/// before each start: an entry keeps its thread's stack mapped until it is joined, so a
+/// process that starts threads and drops their handles, such as the recorder playing one game
+/// thread per recording, would otherwise keep every finished thread's stack and, on Linux, run
+/// out of memory maps (`vm.max_map_count`) after some 30,000 threads.
+pub(crate) fn reap() {
     let finished: Vec<JoinHandle<()>> = {
         let mut entries = entries();
         let mut done = Vec::new();

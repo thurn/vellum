@@ -39,6 +39,18 @@ fn join_all_removes_a_detached_thread_that_finished() {
 }
 
 #[test]
+fn starting_a_thread_joins_a_detached_thread_that_finished() {
+    let done = spawn_named("detached-then-reaped", || ());
+    let id = done.id;
+    while !done.is_finished() {
+        std::thread::yield_now();
+    }
+    drop(done);
+    spawn_named("reaps-the-finished", || ()).join().unwrap();
+    assert!(!registry::entries().iter().any(|entry| entry.id == id));
+}
+
+#[test]
 fn a_panic_is_returned_by_join() {
     let handle = spawn_named("panics-on-purpose", || panic!("expected"));
     assert!(handle.join().is_err());

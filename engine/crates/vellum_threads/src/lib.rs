@@ -21,8 +21,8 @@ type Outcome<T> = Result<T, Box<dyn Any + Send>>;
 /// A thread started by `spawn_named`.
 ///
 /// Dropping the handle detaches the thread, as dropping a `JoinHandle` does, but its entry stays
-/// in the registry until the thread has finished and something joins it (`registry::join_all`
-/// or a later `registry::running`).
+/// in the registry until the thread has finished and something joins it (`registry::join_all`,
+/// a later `registry::running`, or the next `spawn_named`).
 #[derive(Debug)]
 pub struct Handle<T> {
     id: u64,
@@ -63,6 +63,7 @@ where
     T: Send + 'static,
 {
     let name = name.into();
+    registry::reap();
     let result = Arc::new(Mutex::new(None));
     let slot = Arc::clone(&result);
     // The registry is locked across the start so that the entry exists before the thread can
