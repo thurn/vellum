@@ -489,6 +489,10 @@ The verbs an agent uses while working:
 - `ignite tell <ticket | session | --all> "<text>"` sends a correction to work
   that is under way. See [Steering work in flight](#steering-work-in-flight).
 
+- `ignite shutdown [--in <duration> | --at <time> | --cancel] [--machine <name>]`
+  plans a reboot of a machine so that its work is handed over. See
+  [Planned shutdowns](#planned-shutdowns).
+
 - `ignite close -m "<reason>"` closes the ticket without landing anything, for a
   ticket that is obsolete, already done or needs no change to the repository,
   and releases the tree. It refuses while the tree holds commits that the
@@ -7132,6 +7136,46 @@ dashboard reloads with a notice instead. Each heartbeat reply carries the
 settings version, the machine's state and cap, the platforms whose registered
 machines are all off, and the provider holds. The daemon saves the notice across
 restarts and hub outages.
+
+### Planned shutdowns
+
+Before `ignite shutdown`, rebooting a machine (cygnus into Windows, say) killed
+every worker's turn and running command on it, and its tickets stayed held until
+it came back. A planned shutdown hands the work over first.
+
+- `ignite shutdown --in 5m` plans the shutdown after a duration such as `90s`,
+  `5m`, `2h` or `1h30m`. `ignite shutdown --at "monday 7pm"` plans it for a
+  local time: `7pm`, `19:00`, `tomorrow 9:30am`, `2026-12-14 19:00` or an RFC
+  3339 time. A time of day alone is the next time the clock shows it.
+  `--cancel` withdraws the plan and gives the machine back the state it had.
+  `--machine <name>` names another machine; the default is this one. With no
+  flag, the command prints the plan in local time. A pool worker (a `cli-`
+  session) is refused when it tries to change a plan, since only a person
+  reboots a machine.
+- The deadline is stored as `shutdown` in the machine's fleet setting, so every
+  machine and the dashboard see it. 60 minutes before the deadline, hub upkeep
+  sets the machine `off`, remembering its earlier state, so that it takes no new
+  ticket, tip round or idle job. A deadline nearer than that drains the machine
+  at once.
+- 15 minutes before the deadline, the daemon sends an `ignite tell` to each
+  session that holds a ticket on the machine, asking it to land the ticket or
+  release it. It tells each ticket once, and keeps what it has done in its local
+  database, so a daemon restart does not repeat it.
+- At the deadline, the daemon stops each session still holding a ticket on the
+  machine, as `ignite pool stop` does. That includes a person's own desktop
+  sessions. The work is saved, and the ticket is open for other machines with
+  the cause `stopped`, which the hub does not count against the ticket. A
+  session that is landing, releasing or closing is left to finish. Once the
+  machine holds no ticket, the daemon posts one "Ready to reboot" notification.
+  Ignite never reboots the machine itself.
+- Each heartbeat carries `booted_at`. The first heartbeat after a boot later
+  than the start of the drain ends the shutdown and restores the state the
+  machine had before it. A machine that is still up 2 hours after the deadline
+  without having rebooted gets its state back the same way, so that a reboot
+  that never happened does not keep it off.
+- While the machine is `off` and silent, as when it has booted into another
+  operating system, it is not reported as silent, and tip verification defers
+  its platforms, because its state is `off`.
 
 ### Derived capacity
 
