@@ -1,0 +1,61 @@
+"""The phone clippy family: how Cargo's JSON stream for one target becomes the target's result,
+and that a machine without the Android NDK reports the Android check as `cannot-run`."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from vellum_tools import android_sdk
+from vellum_tools.ignite import RESULTS_ENV, Result
+from vellum_tools.ignite import client_phone
+
+IOS = client_phone.PHONES[0]
+ANDROID = client_phone.PHONES[1]
+FINISHED = json.dumps({"reason": "build-finished", "success": True})
+
+
+def warning(file: str, line: int, text: str) -> str:
+    span = {"file_name": file, "line_start": line, "is_primary": True}
+    body = {"level": "warning", "rendered": text, "spans": [span]}
+    return json.dumps({"reason": "compiler-message", "message": body})
+
+
+def test_a_clean_build_passes() -> None:
+    assert client_phone.results(IOS, FINISHED, 0, "") == Result(IOS.check, "pass")
+
+
+def test_a_warning_fails_at_the_first_place_in_the_repository() -> None:
+    output = "\n".join(
+        [
+            warning("/rustup/lib/rustlib/src/rust/library/std/src/thread/local.rs", 286, "a"),
+            warning("client/crates/vellum_client/src/ffi/services.rs", 9, "unused import"),
+            FINISHED,
+        ]
+    )
+    result = client_phone.results(IOS, output, 0, "")
+    assert result.outcome == "fail"
+    assert result.at == "client/crates/vellum_client/src/ffi/services.rs:9"
+    assert "unused import" in result.message
+
+
+def test_a_failed_build_script_fails_with_its_output() -> None:
+    result = client_phone.results(ANDROID, "", 101, "error: failed to run custom build")
+    assert result.outcome == "fail"
+    assert "failed to run custom build" in result.message
+
+
+def test_without_the_ndk_the_android_check_cannot_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(android_sdk, "ndk_tools", lambda: tmp_path / "missing")
+    monkeypatch.setenv(RESULTS_ENV, str(tmp_path / "results.jsonl"))
+    assert client_phone.main(["client-phone-clippy", "run", ANDROID.check]) == 0
+    line = json.loads((tmp_path / "results.jsonl").read_text())
+    assert (line["check"], line["outcome"], line["reason"]) == (
+        ANDROID.check,
+        "incomplete",
+        "cannot-run",
+    )

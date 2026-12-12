@@ -2559,6 +2559,9 @@ change touches their inputs:
 - The source rules, such as `card-names`, `two-player` and `file-length`.
 - Clippy on the whole workspace the change touches, which is also the type
   check, and `tsc` and `pyre` for the UI and the Python tools.
+- On the Macs, clippy on the client's library for the iOS and Android device
+  targets (`client-phone-clippy`), since code behind a phone-only `cfg` never
+  compiles on the landing machine's own target.
 
 These are ordinary checks with inputs, so they are cached like any other: a
 change to documentation does not rerun clippy. They differ from other checks in

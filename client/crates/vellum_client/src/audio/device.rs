@@ -83,7 +83,7 @@ impl Sink for DefaultSink {
         Ok(Box::new(DeviceMixer { sink, lost }))
     }
 
-    /// On Android the Kotlin host is to play the sound, since CPAL links AAudio, which API
+    /// On Android the Kotlin host is to play the sound, since CPAL links `AAudio`, which API
     /// levels 24 and 25 lack. Until it does, the app is silent there.
     #[cfg(target_os = "android")]
     fn open(&mut self) -> Result<Box<dyn Mixer>, String> {

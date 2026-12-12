@@ -420,6 +420,77 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_windows.py",
 ]
 
+# Clippy over `vellum_client`'s library for the iOS and Android device targets, one check per
+# target (tools/src/vellum_tools/ignite/client_phone.py). Code behind a `cfg` that includes or
+# leaves out the phones compiles only for them, so `client-clippy` on a Mac or Linux never sees
+# it. On 2026-12-11 an import made unconditional for a phone-only function stayed after that
+# function was reverted. It was unused on the phones, and the workspace denies warnings, so every
+# iOS and Android build failed. `native-ios` and `native-android` would have caught it, but they
+# cost about 2,000 billion instructions each, twice the gate's budget, so the gate leaves them
+# to tip verification. This family costs seconds on a warm tree: a cold one took 2 min 15 s for
+# both targets, and an edit to `vellum_client` rechecks only that crate.
+# Only macOS lists it: iOS's build scripts compile C++ with Apple's toolchain, and the Android
+# check needs the NDK, which the Macs have. A Mac without the NDK reports the Android check as
+# `cannot-run`. A client change landed on Linux leaves the family to tip verification on a Mac.
+[family.client-phone-clippy]
+kind = "regression"
+adapter = "jsonl"
+platforms = ["macos"]
+# Only the adapter itself ties a ticket to a Mac. Every other input is shared with families that
+# run on Linux, and `ignite manifest lint` refuses a macOS-only family that dispatch would
+# require for them.
+dispatch_paths = ["tools/src/vellum_tools/ignite/client_phone.py"]
+needs = ["python-env"]
+always = true
+# A build check: a failure means the code does not type-check for a phone, so `green` does not
+# move.
+builds = true
+# Both checks run in one Cargo target directory, which Cargo locks for the whole of a run.
+single_batch = true
+always_when = [
+  "client/**",
+  # The client workspace's root manifest.
+  "Cargo.toml",
+  ".cargo/config.toml",
+  "rust-toolchain.toml",
+  "ignite/checks/client.toml",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/client_phone.py",
+  "tools/src/vellum_tools/android_sdk.py",
+]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.client_phone client-phone-clippy list"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_phone client-phone-clippy run {checks}"
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "crate-lib:vellum_client",
+  "data/client/*.json",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/deck-printings.csv",
+  "data/fonts.json",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "data/set-groups.json",
+  "data/table-commands.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/android_sdk.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/client/__init__.py",
+  "tools/src/vellum_tools/client/paths.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/client_phone.py",
+]
+
 # Runs each Windows test suite with Wine. The Windows build product provides the target directory
 # so Cargo can reuse its Windows dependencies.
 # The native client product supplies the recordings pack used by vellum_client's tests.
