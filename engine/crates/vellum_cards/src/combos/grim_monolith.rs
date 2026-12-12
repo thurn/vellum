@@ -10,6 +10,7 @@ pub static COMBO: ComboDef = ComboDef {
         (Card::GrimMonolith, Zone::Battlefield),
         (Card::PowerArtifact, Zone::Battlefield),
     ],
+    needs_one: &[],
     iteration: &[
         // The mana ability, which uses no stack, then the untap ability, which does.
         ComboStep::TapForMana {

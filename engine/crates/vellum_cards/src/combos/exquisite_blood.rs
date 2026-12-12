@@ -14,6 +14,7 @@ pub static COMBO: ComboDef = ComboDef {
     ],
     // Each pass resolves the trigger on top of the stack, which puts the next one there. With
     // an empty stack a pass changes the step, so the trial run fails and nothing is offered.
+    needs_one: &[],
     iteration: &[ComboStep::Pass],
     answers: &[ComboAnswer {
         purpose: Purpose::Target,

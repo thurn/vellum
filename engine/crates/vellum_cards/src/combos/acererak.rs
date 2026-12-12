@@ -9,6 +9,10 @@ use super::prelude::*;
 pub static COMBO: ComboDef = ComboDef {
     card: Card::AcererakTheArchlich,
     pieces: &[(Card::AcererakTheArchlich, Zone::Hand)],
+    needs_one: &[
+        (Card::Aluren, Zone::Battlefield),
+        (Card::Omniscience, Zone::Battlefield),
+    ],
     iteration: &[
         ComboStep::Cast {
             card: Card::AcererakTheArchlich,
