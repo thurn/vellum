@@ -73,20 +73,11 @@ impl Router {
         // The stepper of an X, with its value on the confirming button between the steps of
         // one and of five, which suits a count that can run to many thousands. A `values` of
         // one entry under `range_max` is the least value the stepper steps down to.
-        let count = PromptView {
-            revision: priority.revision,
-            purpose: Purpose::X,
-            part: PartName::Count,
-            title: Msg::hud_combo_times(),
-            subtitle: Msg::default(),
-            words: priority.words.clone(),
-            count: None,
-            about: Vec::new(),
-            from: None,
-            marks: Vec::new(),
-            unmarked_clicks: Vec::new(),
-            previews: Vec::new(),
-            buttons: vec![
+        let mut count = PromptView::new(
+            Purpose::X,
+            PartName::Count,
+            Msg::hud_combo_times(),
+            vec![
                 button(ButtonId::Confirm, Msg::prompt_done(), times(value), true),
                 button(
                     ButtonId::Cancel,
@@ -95,14 +86,16 @@ impl Router {
                     false,
                 ),
             ],
-            body: ShapeBody::Number {
+            ShapeBody::Number {
                 values: vec![1],
                 range_max: Some(u64::from(max.max(1))),
                 value: u64::from(value),
                 detail: None,
                 symbols: Vec::new(),
             },
-        };
+        );
+        count.revision = priority.revision;
+        count.words = priority.words.clone();
         self.counting = Some(Counting { offer, priority });
         self.set_prompt(Some((decision, count)), views, show);
         true

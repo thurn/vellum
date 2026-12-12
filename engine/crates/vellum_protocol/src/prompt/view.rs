@@ -63,6 +63,35 @@ pub struct PromptView {
 }
 
 impl PromptView {
+    /// A prompt at revision zero for `part` of `purpose`, asking `title`, with `buttons` in
+    /// display order. It is about no card, and its subtitle, count, marks, payment previews
+    /// and client-managed wording start empty.
+    #[must_use]
+    pub fn new(
+        purpose: Purpose,
+        part: PartName,
+        title: Msg,
+        buttons: Vec<PromptButton>,
+        body: ShapeBody,
+    ) -> Self {
+        Self {
+            revision: 0,
+            purpose,
+            part,
+            title,
+            subtitle: Msg::default(),
+            words: Words::default(),
+            count: None,
+            about: Vec::new(),
+            from: None,
+            marks: Vec::new(),
+            unmarked_clicks: Vec::new(),
+            previews: Vec::new(),
+            buttons,
+            body,
+        }
+    }
+
     /// Whether the prompt is for `purpose`.
     pub fn is(&self, purpose: Purpose) -> bool {
         self.purpose == purpose

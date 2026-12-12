@@ -3,7 +3,7 @@
 use vellum_messages::Msg;
 
 use crate::GameUpdate;
-use crate::prompt::{PartName, PromptButton, PromptView, Purpose, ShapeBody, Words};
+use crate::prompt::{PartName, PromptButton, PromptView, Purpose, ShapeBody};
 use crate::protocol::{
     AssistsView, CardType, LinkState, ManualOrders, ObjectId, ObjectView, PlayerState, PlayerView,
     PowerToughness, SessionId, Side, StackItem, TablePhase, TableView, ZoneName,
@@ -178,22 +178,7 @@ pub fn prompt(
     buttons: Vec<PromptButton>,
     body: ShapeBody,
 ) -> PromptView {
-    PromptView {
-        revision: 0,
-        purpose,
-        part: PartName::Pick,
-        title: Msg::literal(title),
-        subtitle: Msg::default(),
-        words: Words::default(),
-        count: None,
-        about: Vec::new(),
-        from: None,
-        marks: Vec::new(),
-        unmarked_clicks: Vec::new(),
-        previews: Vec::new(),
-        buttons,
-        body,
-    }
+    PromptView::new(purpose, PartName::Pick, Msg::literal(title), buttons, body)
 }
 
 /// The body of a pick of at most one with nothing picked yet, as the session holds a priority
