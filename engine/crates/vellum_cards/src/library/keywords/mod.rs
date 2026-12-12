@@ -13,6 +13,7 @@ pub mod evolve;
 pub mod exalted;
 pub mod exert;
 pub mod fabricate;
+pub mod firebending;
 pub mod flanking;
 pub mod flashback;
 pub mod gift;

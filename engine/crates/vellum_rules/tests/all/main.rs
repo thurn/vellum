@@ -100,6 +100,7 @@ mod exert;
 mod face_down;
 mod fight;
 mod finality;
+mod firebending;
 mod flashback;
 mod floating_triggers;
 mod free_play;
