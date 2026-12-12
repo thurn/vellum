@@ -30,8 +30,12 @@ def test_a_clean_build_passes() -> None:
 def test_a_warning_fails_at_the_first_place_in_the_repository() -> None:
     output = "\n".join(
         [
-            warning("/rustup/lib/rustlib/src/rust/library/std/src/thread/local.rs", 286, "a"),
-            warning("client/crates/vellum_client/src/ffi/services.rs", 9, "unused import"),
+            warning(
+                "/rustup/lib/rustlib/src/rust/library/std/src/thread/local.rs", 286, "a"
+            ),
+            warning(
+                "client/crates/vellum_client/src/ffi/services.rs", 9, "unused import"
+            ),
             FINISHED,
         ]
     )
