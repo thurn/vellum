@@ -175,3 +175,44 @@ fn the_commander_pods_record_every_seat() {
         assert_eq!(left, usize::from(seats == 6), "who has left the game");
     }
 }
+
+/// A seeded fixture whose game ends before its stop is recorded from a later seed. With seed
+/// 1, the greedy Jeskai game no longer lasted to turn 16 after a change to how random picks
+/// replay, which failed every `late-game` interface check at the tip until its seed was
+/// changed by hand.
+#[test]
+fn a_seeded_game_that_ends_before_its_stop_is_recorded_from_a_later_seed() {
+    let def: Definition = serde_json::from_value(serde_json::json!({
+        "name": "t",
+        "seed": 1,
+        "decks": ["legacy-jeskai-control", "legacy-jeskai-control"],
+        "agents": ["greedy", "greedy"],
+        "until": "first priority decision for seat 0 from turn 16",
+    }))
+    .unwrap();
+    let messages = record_game(&TEST, &def, false).unwrap();
+    let Some(FixtureMessage::Event { payload, .. }) = messages.last() else {
+        panic!("a recording ends on a view");
+    };
+    let update: GameUpdate = serde_json::from_value(payload.clone()).unwrap();
+    assert!(
+        update.view.turn.number >= 16,
+        "stopped on turn {}",
+        update.view.turn.number
+    );
+}
+
+/// A stop that no seed's game reaches fails, naming the seeds it tried.
+#[test]
+fn a_stop_no_seed_reaches_names_the_seeds_tried() {
+    let def: Definition = serde_json::from_value(serde_json::json!({
+        "name": "t",
+        "seed": 4,
+        "decks": ["legacy-jeskai-control", "legacy-jeskai-control"],
+        "agents": ["random", "random"],
+        "until": "first priority decision for seat 0 from turn 10000",
+    }))
+    .unwrap();
+    let error = record_game(&TEST, &def, false).unwrap_err();
+    assert!(error.contains("at seeds 4 to 12"), "{error}");
+}

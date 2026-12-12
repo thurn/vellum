@@ -5,10 +5,12 @@
 //! human's prompts ([`clicks`]). A manual table instead starts from a sample deck and
 //! plays a fixed list of actions through the solo session.
 
+mod begin;
 mod board;
 pub mod clicks;
 mod condition;
 mod prop;
+mod reseed;
 mod table;
 mod until;
 mod view_predicates;
@@ -22,10 +24,7 @@ use serde::Deserialize;
 use vellum_card_names::decks::{FORGETFUL_FISH, named};
 use vellum_session::ipc::{Fixture, FixtureMessage};
 use vellum_session::protocol::PlayerView;
-use vellum_session::{
-    GameUpdate, HandOver, Seat, SessionError, SessionId, Sessions, StartGame, Status, StopsSetting,
-    agents, ipc,
-};
+use vellum_session::{GameUpdate, Seat, Sessions, Status, StopsSetting, agents, ipc};
 
 use crate::Catalog;
 use crate::boards::{self, Shared};
@@ -248,20 +247,37 @@ type Seen = (GameUpdate, Option<GameUpdate>);
 
 /// A session whose thread panicked (in a debug build, a script that breaks its checks)
 /// says where. With `across`, the views recorded are the seat's across the table from the
-/// human, and none of the human's answers is.
+/// human, and none of the human's answers is. A seeded game that ends before its stop is
+/// played again from the next seeds ([`reseed`]).
 pub fn record_game(
     catalog: &'static Catalog,
     def: &Definition,
     across: bool,
 ) -> Result<Vec<FixtureMessage>, String> {
-    let until = def.stop()?;
-    let stop = Arc::new(Stop::parse(def)?);
+    reseed::record(def, |seed| play(catalog, def, seed, across))
+}
+
+/// The definition's clicks, which begin at its stop, so with nothing recorded `after` it.
+fn clicks(def: &Definition) -> Result<Vec<Written>, String> {
     let clicks = (def.clicks.iter())
         .map(|c| Written::parse(c))
         .collect::<Result<Vec<_>, _>>()?;
     if !clicks.is_empty() && def.after > 0 {
         return Err("clicks begin at the stop, with nothing recorded `after` it".to_owned());
     }
+    Ok(clicks)
+}
+
+/// [`record_game`] with `seed` in place of the definition's.
+fn play(
+    catalog: &'static Catalog,
+    def: &Definition,
+    seed: Option<u64>,
+    across: bool,
+) -> Result<Vec<FixtureMessage>, reseed::Missed> {
+    let until = def.stop()?;
+    let stop = Arc::new(Stop::parse(def)?);
+    let clicks = clicks(def)?;
     let prop = standing(def)?;
     let human = stop.until.seat();
     let Listening {
@@ -273,7 +289,9 @@ pub fn record_game(
         guard,
     } = listen(catalog, &stop, across);
     let before = crate::panics::mark();
-    let (session, unused) = start(catalog, def, &sessions, human, &progress, &at_stop, guard)?;
+    let (session, unused) = begin::start(
+        catalog, def, seed, &sessions, human, &progress, &at_stop, guard,
+    )?;
     // A seeded game owns no guard, so nothing tells of a panic before its first view.
     let mut unguarded = unused.is_some();
     let mut messages = vec![
@@ -292,7 +310,7 @@ pub fn record_game(
         };
         unguarded = false;
         if let Some(failure) = boards::lock(&progress).failure.take() {
-            return Err(failure);
+            return Err(failure.into());
         }
         let (update, other) = update
             .map_err(|_| "the session ended without a view".to_owned())?
@@ -308,7 +326,11 @@ pub fn record_game(
         let watches = clicks.is_empty() && messages.len() == OPENING;
         let shown = match other {
             Some(other) => other,
-            None if across => return Err("the session sent no view across the table".to_owned()),
+            None if across => {
+                return Err("the session sent no view across the table"
+                    .to_owned()
+                    .into());
+            }
             None => prop::watched(catalog.cards, prop.filter(|_| watches), human, &update)?,
         };
         messages.push(FixtureMessage::game_update(&shown));
@@ -316,9 +338,9 @@ pub fn record_game(
             // The seat is the recording's from its stop, which the scripts must be done by:
             // a decision handed over anywhere else would wait for an answer nobody gives.
             if reached != handed {
-                return Err(format!(
-                    "the scripts must end at {until:?}, where its clicks begin"
-                ));
+                return Err(
+                    format!("the scripts must end at {until:?}, where its clicks begin").into(),
+                );
             }
             if reached {
                 answer(
@@ -341,7 +363,7 @@ pub fn record_game(
         if left == Some(0) || (ended && left.is_some()) {
             // A board's actions all lead up to where its recording ends.
             if let Some(action) = waiting {
-                return Err(format!("the board's {action:?} was never taken"));
+                return Err(format!("the board's {action:?} was never taken").into());
             }
             if !deciding && !ended && !across {
                 // It ends as the human watches (`first handling`): a replay releases views
@@ -352,10 +374,10 @@ pub fn record_game(
         }
         if ended {
             let why = boards::lock(&progress).stalled();
-            return Err(match why {
+            return Err(reseed::Missed::ended(match why {
                 Some(why) => format!("the game ended before {until:?}, with {why}"),
                 None => format!("the game ended before {until:?}"),
-            });
+            }));
         }
         if deciding && !across {
             // The stand-in answered; the UI's `choose` would have returned nothing.
@@ -509,72 +531,6 @@ fn first_view(
             },
         }
     }
-}
-
-/// Starts the fixture's game in `sessions`: its seeded deal, or its board, whose scripts
-/// report to `progress` and whose thread owns `guard`; the guard back if nothing owns it. A
-/// fixture with clicks hands its human seat over once `at_stop` says the view last sent was
-/// its stop.
-fn start(
-    catalog: &'static Catalog,
-    def: &Definition,
-    sessions: &Sessions,
-    human: Seat,
-    progress: &Shared,
-    at_stop: &Arc<AtomicBool>,
-    guard: crate::panics::Guard,
-) -> Result<(SessionId, Option<crate::panics::Guard>), String> {
-    let mut guard = Some(guard);
-    let stops = def.stops.unwrap_or(StopsSetting::SMART);
-    let started: Result<SessionId, SessionError> =
-        match (&def.board, def.seed, &def.decks, &def.agents) {
-            (None, Some(seed), Some(decks), Some(agents)) => {
-                let (format, decks) = start_decks(catalog, decks)?;
-                let start = StartGame {
-                    format,
-                    seed,
-                    decks: decks.into(),
-                    human: Some(human),
-                    agents: StartGame::others(
-                        2,
-                        Some(human),
-                        agents[other_of_two(human).index()].clone(),
-                    ),
-                    stops,
-                    sideboards: Vec::new(),
-                };
-                let stand_in = &agents[human.index()];
-                if def.clicks.is_empty() {
-                    sessions.start_game(&start, Some(stand_in))
-                } else {
-                    // Its clicks are the human's answers from the stop on.
-                    let stopped = Arc::clone(at_stop);
-                    let hand_over = Box::new(move || stopped.load(Ordering::SeqCst)) as HandOver;
-                    sessions.start_game_handing_over(&start, stand_in, hand_over)
-                }
-            }
-            (Some(name), None, None, None) => {
-                let board = boards::named(name)?;
-                let guard = guard.take().expect("the guard is given once");
-                Ok(board::start_board(
-                    catalog,
-                    board::Start {
-                        board,
-                        sessions,
-                        human,
-                        progress,
-                        clicks: !def.clicks.is_empty(),
-                        at_stop,
-                        stops,
-                        guard,
-                    },
-                )?)
-            }
-            _ => {
-                return Err("a fixture has a seed, decks and agents, or a board".to_owned());
-            }
-        };
-    Ok((started.map_err(|e| e.to_string())?, guard))
 }
 
 /// Each seat's decklist as `StartGame` takes it.
