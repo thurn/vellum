@@ -106,7 +106,7 @@ pub mod scenarios {
                     Permanent::new(Card::Forest),
                 ],
             )
-            .actions(&[ME.tapped(PRIME, 1), ME.counters(PRIME, CounterKind::Stun, 6)]),
+            .actions(&[ME.counters(PRIME, CounterKind::Stun, 6)]),
         Scenario::new("Baloth Prime sees a land sacrificed to pay for a spell")
             .interaction(&[Card::CropRotation])
             .battlefield(P0, &[Card::Forest; 5])
