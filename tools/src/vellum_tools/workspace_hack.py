@@ -340,18 +340,25 @@ def write(
         if other:
             # The features this workspace's own whole-workspace build already gives each package
             # it shares with the other side; only what is missing needs the hack crate.
-            own: dict[tuple[str, str], set[str]] = {}
+            own: dict[tuple[str, str], dict[str, set[str]]] = {}
             tree = feature_tree(
                 ["--workspace"], update_lock=True, workspace=workspace, target=target
             )
-            for (_, package), features in tree.items():
+            for (side, package), features in tree.items():
                 if (key := external(package)) is not None:
-                    own.setdefault(key, set()).update(f for f in features.split(",") if f)
+                    own.setdefault(key, {}).setdefault(side, set()).update(
+                        f for f in features.split(",") if f
+                    )
+            # The hack crate gives a package the same features on the host and the target.
+            wanted_by_key: dict[tuple[str, str], set[str]] = {}
             for (_, package), features in other.items():
-                key = external(package)
-                wanted = {f for f in features.split(",") if f}
-                if key is not None and key in own and not wanted <= own[key]:
-                    unions.setdefault(key, set()).update(wanted | own[key])
+                if (key := external(package)) is not None and key in own:
+                    wanted_by_key.setdefault(key, set()).update(
+                        f for f in features.split(",") if f
+                    )
+            for key, wanted in wanted_by_key.items():
+                if any(not wanted <= have for have in own[key].values()):
+                    unions.setdefault(key, set()).update(wanted)
                     grown = True
         if not grown:
             return found
