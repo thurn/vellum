@@ -67,10 +67,9 @@ The proposal:
 **The estimate is 6.3 product landings promoted to `master` an hour, about 150 a
 day, within a range of 5.2 to 8.2.** The fleet recorded 4.1 an hour from
 December 9 to 12. The figure is today's rate without freezes (4.9) times the
-saving in CPU per landing (1.29).
-[Estimated throughput](#estimated-throughput) derives it, and compares it with
-stricter landing, an exhaustive gate, a daily release cut and epics on a branch
-at the same CPU.
+saving in CPU per landing (1.29). [Estimated throughput](#estimated-throughput)
+derives it, and compares it with stricter landing, an exhaustive gate, a daily
+release cut and epics on a branch at the same CPU.
 
 ## What last week shows
 
@@ -833,12 +832,12 @@ range of 5.2 to 8.2.** The fleet recorded 4.1 an hour from December 9 to 12, and
 [The objective](#the-objective). Every one of them reached `master` later, so
 landed and promoted are the same count over a week.
 
-| Period                                              | Hours | Product landings | An hour |
-| --------------------------------------------------- | ----: | ---------------: | ------: |
-| Last week                                           |   168 |              619 |     3.7 |
-| December 9 at 4:00 AM to December 12 at 1:00 PM     |    81 |              332 |     4.1 |
-| The hours of that period with no freeze             |    59 |              332 |     5.6 |
-| The hours of that period with landings frozen       |    22 |                0 |       0 |
+| Period                                          | Hours | Product landings | An hour |
+| ----------------------------------------------- | ----: | ---------------: | ------: |
+| Last week                                       |   168 |              619 |     3.7 |
+| December 9 at 4:00 AM to December 12 at 1:00 PM |    81 |              332 |     4.1 |
+| The hours of that period with no freeze         |    59 |              332 |     5.6 |
+| The hours of that period with landings frozen   |    22 |                0 |       0 |
 
 The shorter period is the base for the estimate, because the pool worked through
 all of it. Earlier in the week it was not always given work.
@@ -859,14 +858,14 @@ all 286 frozen CPU-hours were useful the figure is 4.5, and if none were it is
 **Step 3: less CPU per landing, 1.29 times as many.** CPU-hours a week, against
 last week's 2,765 for the same 1,219 landings:
 
-| Change                                                                              |   Now | After | Saved | Confidence                                                                                                     |
-| ----------------------------------------------------------------------------------- | ----: | ----: | ----: | -------------------------------------------------------------------------------------------------------------- |
-| Candidate rounds every 2 hours, in place of tip verification                        |   690 |   462 |   228 | Medium. 140 building, a quarter of today's rounds; 252 running checks at the full budget; 70 searching.       |
-| The gate builds no client binary or client tests for a change with no client file   |   561 |   391 |   170 | Medium. Measured: last week's gates spent 170 CPU-hours building `client` and `client-tests` for such changes. |
-| The gate's checks within 12 CPU-minutes, everything included                        |   362 |   245 |   117 | Medium.                                                                                                        |
-| Authors' runs of `script` and `recording-references` play only the edited cards     | 1,115 | 1,065 |    50 | Low.                                                                                                           |
-| Regressions reverted or switched off, not ticketed                                  |   217 |   162 |    55 | Medium. Assumes a quarter end with the check switched off, and a revert costs what a fix costs today.          |
-| Total                                                                               | 2,765 | 2,144 |   621 | 22% less CPU per landing, so 1.29 times the landings.                                                          |
+| Change                                                                            |   Now | After | Saved | Confidence                                                                                                     |
+| --------------------------------------------------------------------------------- | ----: | ----: | ----: | -------------------------------------------------------------------------------------------------------------- |
+| Candidate rounds every 2 hours, in place of tip verification                      |   690 |   462 |   228 | Medium. 140 building, a quarter of today's rounds; 252 running checks at the full budget; 70 searching.        |
+| The gate builds no client binary or client tests for a change with no client file |   561 |   391 |   170 | Medium. Measured: last week's gates spent 170 CPU-hours building `client` and `client-tests` for such changes. |
+| The gate's checks within 12 CPU-minutes, everything included                      |   362 |   245 |   117 | Medium.                                                                                                        |
+| Authors' runs of `script` and `recording-references` play only the edited cards   | 1,115 | 1,065 |    50 | Low.                                                                                                           |
+| Regressions reverted or switched off, not ticketed                                |   217 |   162 |    55 | Medium. Assumes a quarter end with the check switched off, and a revert costs what a fix costs today.          |
+| Total                                                                             | 2,765 | 2,144 |   621 | 22% less CPU per landing, so 1.29 times the landings.                                                          |
 
 The interface matrix at fixed sizes is not a row of its own. It is how that
 family fits inside the two budgets above.
@@ -888,17 +887,17 @@ Each row is a way to run the workflow, costed at the same 18.9 CPU-hours an
 hour. "Lag" is how far `master` is behind `staging`, from the promotion model
 where a figure is not recorded.
 
-| Model                                                             | CPU-hours per product landing | Product landings promoted an hour | Mean lag, hours | Time landings are refused |
-| ----------------------------------------------------------------- | ----------------------------: | --------------------------------: | --------------: | ------------------------: |
-| Today, as recorded                                                |                           4.2 |                               4.1 |             3.7 |                       27% |
-| Today without the freeze                                          |                           3.8 |                               4.9 |              14 |                         0 |
-| Strict landing: every landing checked on the exact tip            |                           6.1 |                               3.1 |        as today |                  as today |
-| Exhaustive gate: the candidate stage's checks before each landing |                           6.1 |                               3.1 |         under 1 |                         0 |
-| A daily release cut, fixed forward while landings stop            |                           3.0 |                               5.3 |              16 |                       17% |
-| An epic on a branch, merged at the end                            |                           3.8 |                               4.9 | the epic's length |                       0 |
-| This design, promotion only: rounds and automatic repair          |                           3.4 |                               5.5 |             2.6 |                         0 |
-| This design in full                                               |                           3.0 |                               6.3 |             2.6 |                         0 |
-| This design with bundles and the two crates                       |                           2.6 |                               7.2 |             2.6 |                         0 |
+| Model                                                             | CPU-hours per product landing | Product landings promoted an hour |   Mean lag, hours | Time landings are refused |
+| ----------------------------------------------------------------- | ----------------------------: | --------------------------------: | ----------------: | ------------------------: |
+| Today, as recorded                                                |                           4.2 |                               4.1 |               3.7 |                       27% |
+| Today without the freeze                                          |                           3.8 |                               4.9 |                14 |                         0 |
+| Strict landing: every landing checked on the exact tip            |                           6.1 |                               3.1 |          as today |                  as today |
+| Exhaustive gate: the candidate stage's checks before each landing |                           6.1 |                               3.1 |           under 1 |                         0 |
+| A daily release cut, fixed forward while landings stop            |                           3.0 |                               5.3 |                16 |                       17% |
+| An epic on a branch, merged at the end                            |                           3.8 |                               4.9 | the epic's length |                         0 |
+| This design, promotion only: rounds and automatic repair          |                           3.4 |                               5.5 |               2.6 |                         0 |
+| This design in full                                               |                           3.0 |                               6.3 |               2.6 |                         0 |
+| This design with bundles and the two crates                       |                           2.6 |                               7.2 |               2.6 |                         0 |
 
 Why each alternative comes out where it does:
 
@@ -907,18 +906,18 @@ Why each alternative comes out where it does:
   six. On December 4, with the freeze off, `master` stalled for 16 hours.
 - **Strict landing** makes every landing repeat its gate when the tip moves
   under it. A landing needs `exp(r × g)` passes, where `r` is the landings an
-  hour that touch its checks and `g` is the length of a pass
-  (`docs/ignite.md`, "Why a landing checks once"). At half of 10.3 landings an
-  hour and a 20-minute pass that is 5.5 passes. With each later pass at 40% of
-  the first, the gate costs 2.8 times as much and a product landing 6.1
-  CPU-hours. It does not remove the stalls either: in 74% of last week's
-  regressions the failing check's family ran in the culprit's gate and the check
-  was not chosen, which an exact tip does not change.
+  hour that touch its checks and `g` is the length of a pass (`docs/ignite.md`,
+  "Why a landing checks once"). At half of 10.3 landings an hour and a 20-minute
+  pass that is 5.5 passes. With each later pass at 40% of the first, the gate
+  costs 2.8 times as much and a product landing 6.1 CPU-hours. It does not
+  remove the stalls either: in 74% of last week's regressions the failing
+  check's family ran in the culprit's gate and the check was not chosen, which
+  an exact tip does not change.
 - **An exhaustive gate** buys a `master` that never lags by running the
   candidate stage's 180 CPU-minutes of checks, and the builds they need, for
-  every landing instead of once for twenty. With half of that set affected by
-  an average change, each landing costs 1.5 CPU-hours more and each product
-  landing 6.1. This is the direction every postmortem pushes in, and it halves
+  every landing instead of once for twenty. With half of that set affected by an
+  average change, each landing costs 1.5 CPU-hours more and each product landing
+  6.1. This is the direction every postmortem pushes in, and it halves
   throughput.
 - **A daily release cut** is the cheapest verification: one exhaustive run a
   day. A day's batch of about 250 landings holds about 27 regressions. Fixed
@@ -1023,8 +1022,9 @@ Each step lands on its own and is kept only if its measure moves.
 3. **Revert or switch off**, then remove the automatic freeze and its tickets.
    Measure: regression tickets under five a day, no claim released by a refused
    landing.
-4. **The gate's budget covers builds and every check.** Measure: the gate's CPU per landing under 32 minutes, from 45 last week, with reverts per 100 landings no
-   higher than in step 3.
+4. **The gate's budget covers builds and every check.** Measure: the gate's CPU
+   per landing under 32 minutes, from 45 last week, with reverts per 100
+   landings no higher than in step 3.
 5. **Family shares, the value order and the weekly deletion batch.** Measure:
    check CPU per landing flat while the test count grows.
 6. **The interface matrix at fixed sizes, and listing by edited card.** Measure:
