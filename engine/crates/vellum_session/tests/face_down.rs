@@ -7,7 +7,8 @@
 
 use crate::common::fixtures::{COPY_FACE_DOWN_PERMANENT, OCULUS_MANIFESTS_DREAD};
 use vellum_cards::{CARDS, props};
-use vellum_engine::{Observation, Seat, SlotId, Zone};
+use vellum_engine::rng::SplitMix64;
+use vellum_engine::{Observation, Seat, SlotId, Zone, ZoneKey};
 use vellum_session::StopsSetting;
 use vellum_session::protocol::{
     CardType, Facing, Moment, ObjectId, ObjectView, PowerToughness, Side, player_view,
@@ -127,7 +128,6 @@ fn a_copy_of_a_face_down_permanent_is_a_face_up_nameless_two_two() {
 fn morphs_hide_the_card_on_the_stack_and_in_saved_targets() {
     use vellum_cards::names::{EXALTED_ANGEL, GATHAN_RAIDERS, LIGHTNING_BOLT, MOUNTAIN, PLAINS};
     use vellum_engine::card::{CastingOption, FaceIx};
-    use vellum_engine::rng::SplitMix64;
     use vellum_engine::{Choice, DecisionKind, Opt, Replay, Scratch, Step, next};
     use vellum_scenario::prelude::{ME, Resolve, THEM};
     use vellum_scenario::{P0, P1, Scenario};
@@ -220,7 +220,6 @@ fn a_card_cast_face_down_through_a_mask_is_dealt_as_a_creature() {
     use vellum_cards::names::{ILLUSIONARY_MASK, LIGHTNING_BOLT, MOUNTAIN, PLAINS};
     use vellum_engine::DecisionKind;
     use vellum_engine::card::Types;
-    use vellum_engine::rng::SplitMix64;
     use vellum_scenario::prelude::{ME, Resolve};
     use vellum_scenario::{P0, P1, Scenario};
 
@@ -524,6 +523,25 @@ fn a_card_hidden_by_hideaway_is_shown_only_to_its_controller() {
         assert_eq!(mine.name.as_deref(), Some(props::VANILLA.card));
         assert_eq!(theirs.name, None);
         assert_eq!(theirs.facing, Facing::Down);
+        // The search's sampled games keep the card for its controller and deal the
+        // opponent any card of the rest of the decklist there.
+        let exiled = Observation::new(s, Seat::P1)
+            .zone(ZoneKey::Of(Seat::P0, Zone::Exile))
+            .sole()
+            .expect("the hidden card is alone in exile");
+        let mut rng = SplitMix64::new(7);
+        let mut dealt = |viewer| {
+            (0..20)
+                .map(|_| {
+                    Observation::new(s, viewer)
+                        .determinize(t, &mut rng)
+                        .definition_name(t, exiled)
+                })
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+        };
+        assert_eq!(dealt(Seat::P0), 1, "its controller's samples keep the card");
+        assert!(dealt(Seat::P1) > 1, "the opponent's samples deal it anew");
     })
     .unwrap_or_else(|e| panic!("{e}"));
     assert!(
