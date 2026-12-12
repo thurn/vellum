@@ -10,17 +10,15 @@
 //! change that teaches the agents the deck shows here as a position moving from wrong to right.
 
 use vellum_cards::CARDS;
+use vellum_cards::decks::{LEGACY_JESKAI_CONTROL, LEGACY_OMNI_ALUREN};
 use vellum_cards::names::{
     ACERERAK_THE_ARCHLICH, ALUREN, ATRAXA_GRAND_UNIFIER, BOSEIJU_WHO_ENDURES, BRAINSTORM,
     FORCE_OF_NEGATION, FORCE_OF_WILL, FOREST, ISLAND, LOST_MINE_OF_PHANDELVER, OMNISCIENCE,
     POLLUTED_DELTA, PONDER, SHOW_AND_TELL, STOCK_UP, SWAMP, TROPICAL_ISLAND, VEIL_OF_SUMMER,
 };
-use vellum_engine::card::{Castings, FaceIx};
-use vellum_cards::decks::{LEGACY_JESKAI_CONTROL, LEGACY_OMNI_ALUREN};
 use vellum_engine::card::ComboDef;
-use vellum_engine::{
-    Choice, Decision, Format, GameTable, Observation, Opt, Scratch, Step,
-};
+use vellum_engine::card::{Castings, FaceIx};
+use vellum_engine::{Choice, Decision, Format, GameTable, Observation, Opt, Scratch, Step};
 use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
 use vellum_search::combo;
