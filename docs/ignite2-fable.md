@@ -12,9 +12,8 @@ is a check that passed at the last verified commit and fails at the tip.
 
 All figures come from the hub's database and `git log` on 2026-12-12. Unless a
 section says otherwise, "last week" is December 5 at 2:00 PM to December 12 at
-2:00 PM Pacific, and "the last three days" is December 9 at 2:00 PM to
-December 12 at 2:00 PM Pacific. CPU is measured in CPU-hours: one core busy for
-one hour.
+2:00 PM Pacific, and "the last three days" is December 9 at 2:00 PM to December
+12 at 2:00 PM Pacific. CPU is measured in CPU-hours: one core busy for one hour.
 
 ## Summary
 
@@ -61,9 +60,9 @@ The proposal:
 - **Builds count against the gate's budget.** The gate compiles the packages the
   change edits and type-checks the workspace. Everything downstream is built
   once per candidate round, for everyone.
-- **A fixed CPU budget per check family.** A new test displaces the
-  least valuable test of its family from its stage. Tests that have only ever
-  failed for non-product reasons are deleted in weekly batches.
+- **A fixed CPU budget per check family.** A new test displaces the least
+  valuable test of its family from its stage. Tests that have only ever failed
+  for non-product reasons are deleted in weekly batches.
 
 Together these are estimated to free between a third and a half of the fleet's
 CPU. Since the workflow is limited by CPU, that is 1.5 to 1.8 times as many
@@ -77,13 +76,13 @@ product landings at the same level of checking. The estimate is itemized under
 CPU-hours of commands Ignite ran last week, on all machines including cloud
 containers:
 
-| Work                                     | Building | Running checks | Total | Share |
-| ---------------------------------------- | -------: | -------------: | ----: | ----: |
+| Work                                                 | Building | Running checks | Total | Share |
+| ---------------------------------------------------- | -------: | -------------: | ----: | ----: |
 | In the author's tree (`ignite test`, `ignite check`) |      665 |            450 | 1,115 |   40% |
-| In the gate (`ignite land`)              |      561 |            362 |   923 |   33% |
-| Tip verification and culprit searches    |      429 |            261 |   690 |   25% |
-| Idle work and the rest                   |       31 |              6 |    37 |    1% |
-| Total                                    |    1,686 |          1,079 | 2,765 |       |
+| In the gate (`ignite land`)                          |      561 |            362 |   923 |   33% |
+| Tip verification and culprit searches                |      429 |            261 |   690 |   25% |
+| Idle work and the rest                               |       31 |              6 |    37 |    1% |
+| Total                                                |    1,686 |          1,079 | 2,765 |       |
 
 About 1,230 tickets landed in that week, so one landing cost 2.25 CPU-hours: 82
 minutes of compiling and 53 minutes of running checks.
@@ -97,26 +96,26 @@ workers working at a time: the fleet carries about ten concurrent workers.
 Agents' time over the same week, from the efficiency store (51,774 agent
 minutes):
 
-| Activity                                             | Share |
-| ---------------------------------------------------- | ----: |
+| Activity                                                         | Share |
+| ---------------------------------------------------------------- | ----: |
 | Waiting for `ignite test`, `ignite land`, `ignite wait` or cores |   56% |
-| The model working                                    |   16% |
-| Everything else (reads, edits, other commands)       |   28% |
+| The model working                                                |   16% |
+| Everything else (reads, edits, other commands)                   |   28% |
 
 Compile time by crate, over the last three days (860 CPU-hours recorded by the
 compiler wrapper):
 
-| Crate                          | Compiles | CPU-seconds each | CPU-hours |
-| ------------------------------ | -------: | ---------------: | --------: |
-| `vellum_scenario`              |    3,467 |               79 |        79 |
-| `vellum_search_frozen`         |    3,089 |               87 |        77 |
-| `vellum_rules` (test binary)   |    1,343 |              107 |        42 |
-| `vellum_session`               |    3,486 |               38 |        38 |
-| `vellum_search`                |    3,149 |               38 |        34 |
-| `vellum_inspect`               |    1,824 |               57 |        30 |
-| `app_client`                   |    1,842 |               44 |        23 |
-| `game_probe`                   |    1,725 |               44 |        22 |
-| `vellum_cli`                   |    3,132 |               24 |        21 |
+| Crate                        | Compiles | CPU-seconds each | CPU-hours |
+| ---------------------------- | -------: | ---------------: | --------: |
+| `vellum_scenario`            |    3,467 |               79 |        79 |
+| `vellum_search_frozen`       |    3,089 |               87 |        77 |
+| `vellum_rules` (test binary) |    1,343 |              107 |        42 |
+| `vellum_session`             |    3,486 |               38 |        38 |
+| `vellum_search`              |    3,149 |               38 |        34 |
+| `vellum_inspect`             |    1,824 |               57 |        30 |
+| `app_client`                 |    1,842 |               44 |        23 |
+| `game_probe`                 |    1,725 |               44 |        22 |
+| `vellum_cli`                 |    3,132 |               24 |        21 |
 
 The first two crates took 18% of all compile time. Both sit downstream of the
 kernel, the rules and the cards, so any engine change recompiles them.
@@ -128,14 +127,14 @@ time.
 The 370 product tickets that landed on the fleet's machines in the last three
 days:
 
-| Per ticket                              | Median | Mean |  90% |
-| --------------------------------------- | -----: | ---: | ---: |
-| Minutes from claim to landing           |     36 |   60 |  152 |
-| Builds started                          |      6 |  9.4 |   21 |
-| CPU-minutes building                    |     17 |   42 |  100 |
-| CPU-minutes running checks              |     11 |   24 |   55 |
-| Minutes its commands waited for cores   |      7 |   20 |   47 |
-| Files in the landing                    |      8 |   17 |   37 |
+| Per ticket                            | Median | Mean | 90% |
+| ------------------------------------- | -----: | ---: | --: |
+| Minutes from claim to landing         |     36 |   60 | 152 |
+| Builds started                        |      6 |  9.4 |  21 |
+| CPU-minutes building                  |     17 |   42 | 100 |
+| CPU-minutes running checks            |     11 |   24 |  55 |
+| Minutes its commands waited for cores |      7 |   20 |  47 |
+| Files in the landing                  |      8 |   17 |  37 |
 
 The mean ticket's commands built for 19 minutes, ran checks for 16 and waited
 for cores for 20, out of 60 minutes from claim to landing.
@@ -174,9 +173,9 @@ From December 8 at midnight to December 12 at 1:00 PM Pacific:
 The average was 3.7 hours. In the week, 117 tips were verified, 193 failed and
 116 were overtaken by a newer tip.
 
-Six landing freezes ran between December 9 at 12:36 PM and December 12 at
-12:36 PM Pacific. They lasted 2.5 to 6.0 hours each and 22 hours together, which
-is 27% of that period.
+Six landing freezes ran between December 9 at 12:36 PM and December 12 at 12:36
+PM Pacific. They lasted 2.5 to 6.0 hours each and 22 hours together, which is
+27% of that period.
 
 | December 9 at 4:00 AM to December 12 at 1:00 PM | Frozen | Not frozen |
 | ----------------------------------------------- | -----: | ---------: |
@@ -188,11 +187,11 @@ The last row is the important one. A freeze removes six of every seven landings
 and failures are found no more slowly. The failures found during a freeze were
 already on `staging`. In the two hours after each freeze the rate fell to 0.25
 an hour, because the freeze had found what there was to find, and in the
-remaining hours it was 1.06. They were hidden because a tip round
-stops at its first failure, chooses a different slice of checks for each tip,
-and leaves the checks past its budget for later. A freeze works because the tip
-stands still long enough for rounds to find everything. It buys that at the
-price of all product work.
+remaining hours it was 1.06. They were hidden because a tip round stops at its
+first failure, chooses a different slice of checks for each tip, and leaves the
+checks past its budget for later. A freeze works because the tip stands still
+long enough for rounds to find everything. It buys that at the price of all
+product work.
 
 Freezes also waste work that was already done. 149 claims ended in a release
 because a freeze refused the landing, and another worker later had to pick each
@@ -207,12 +206,12 @@ of 37 minutes, but the mean was 5.6 hours: a few stay open for most of a day.
 What the 152 regression tickets that closed last week turned out to be, by the
 rule in `docs/ignite.md` ("Regression tickets"):
 
-| Outcome                                     | Tickets | Share |
-| ------------------------------------------- | ------: | ----: |
-| Product: the fix changed product code       |      73 |   48% |
-| Test only: the fix changed only tests       |      33 |   22% |
-| Harness: the fix changed shared test code   |      16 |   11% |
-| None: closed with nothing landed            |      30 |   20% |
+| Outcome                                   | Tickets | Share |
+| ----------------------------------------- | ------: | ----: |
+| Product: the fix changed product code     |      73 |   48% |
+| Test only: the fix changed only tests     |      33 |   22% |
+| Harness: the fix changed shared test code |      16 |   11% |
+| None: closed with nothing landed          |      30 |   20% |
 
 Why did the culprit's own gate not catch these? For the 57 pairs of a culprit
 ticket and a check family that the hub recorded, the family had run in the
@@ -285,24 +284,23 @@ rebuild of the out-of-game menus: 27 tickets, landed one by one through
 landed its last ticket at 8:51 AM Pacific. A landing freeze stopped it for six
 of those 17 hours.
 
-| Per landed ticket       | That session | Pool, client-only tickets of 8 or more files |
-| ----------------------- | -----------: | -------------------------------------------: |
-| Tickets                 |           27 |                                           11 |
-| Files (median)          |           16 |                                              |
-| Minutes (median)        |           44 |                                           30 |
-| CPU-minutes building    |           19 |                                           16 |
-| CPU-minutes of checks   |           11 |                                           11 |
-| Regressions attributed  |            0 |                                              |
+| Per landed ticket      | That session | Pool, client-only tickets of 8 or more files |
+| ---------------------- | -----------: | -------------------------------------------: |
+| Tickets                |           27 |                                           11 |
+| Files (median)         |           16 |                                              |
+| Minutes (median)       |           44 |                                           30 |
+| CPU-minutes building   |           19 |                                           16 |
+| CPU-minutes of checks  |           11 |                                           11 |
+| Regressions attributed |            0 |                                              |
 
 The session's tickets cost the same CPU as comparable pool tickets. Against all
 pool tickets of 16 or more files, which average 114 CPU-minutes, the session
 looks four times cheaper, but that comparison is unfair: client-only changes are
 cheap to build, and the expensive tickets are the ones that touch the engine.
-What the session did better was
-land about 2.5 tickets an hour of unfrozen time from one conversation, with
-twice the files per ticket and no regressions. The pool lands about one ticket
-per worker-hour. This is one sample and one kind of work, so it supports a
-trial and not a conclusion.
+What the session did better was land about 2.5 tickets an hour of unfrozen time
+from one conversation, with twice the files per ticket and no regressions. The
+pool lands about one ticket per worker-hour. This is one sample and one kind of
+work, so it supports a trial and not a conclusion.
 
 ### What the simulator can answer
 
@@ -320,9 +318,9 @@ almost nothing because idle workers lose nothing by waiting.
 
 The simulator is still the right tool for questions about which checks to
 delete, since it replays real checks and real defects. For the questions here it
-first needs a baseline in which commands queue for cores as they really do. Until
-then the analysis below uses direct arithmetic on the recorded figures and one
-small model of promotion.
+first needs a baseline in which commands queue for cores as they really do.
+Until then the analysis below uses direct arithmetic on the recorded figures and
+one small model of promotion.
 
 ## The model
 
@@ -379,17 +377,17 @@ agent takes a log-normal time with a median of 36 minutes and a 90th percentile
 of 3.2 hours, as recorded. The appendix gives the rules in full. The first row
 is what the model says about today's policy, to compare with what was recorded.
 
-| Policy | Landings an hour | Mean lag, hours | 90% lag | Time over 6 hours | Time frozen | Promotions a day | Rounds a day |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Recorded, December 8 to 12 | 8.0 | 3.7 | | 25% | 27% | 10 | about 90 |
-| Today: continuous rounds, fix forward, freeze at 6 hours | 7.4 | 5.5 | 12.4 | 33% | 33% | 9 | 46 |
-| Today without the freeze | 11.4 | 14.3 | 36.4 | 60% | 0% | 4 | 46 |
-| Today with half the regressions | 8.9 | 3.7 | 9.2 | 18% | 18% | 17 | 46 |
-| Round every 1 hour, revert or switch off | 10.8 | 3.8 | 8.0 | 18% | 0% | 8 | 24 |
-| Round every 1 hour, and promote the clean prefix | 10.8 | 2.1 | 3.2 | 0% | 0% | 18 | 24 |
-| Round every 2 hours, and promote the clean prefix | 10.8 | 2.6 | 3.9 | 0% | 0% | 12 | 12 |
-| Round every 3 hours, and promote the clean prefix | 10.8 | 3.9 | 5.7 | 6% | 0% | 8 | 8 |
-| Round every 2 hours, clean prefix, every regression reverted | 11.4 | 3.1 | 4.2 | 0% | 0% | 12 | 12 |
+| Policy                                                       | Landings an hour | Mean lag, hours | 90% lag | Time over 6 hours | Time frozen | Promotions a day | Rounds a day |
+| ------------------------------------------------------------ | ---------------: | --------------: | ------: | ----------------: | ----------: | ---------------: | -----------: |
+| Recorded, December 8 to 12                                   |              8.0 |             3.7 |         |               25% |         27% |               10 |     about 90 |
+| Today: continuous rounds, fix forward, freeze at 6 hours     |              7.4 |             5.5 |    12.4 |               33% |         33% |                9 |           46 |
+| Today without the freeze                                     |             11.4 |            14.3 |    36.4 |               60% |          0% |                4 |           46 |
+| Today with half the regressions                              |              8.9 |             3.7 |     9.2 |               18% |         18% |               17 |           46 |
+| Round every 1 hour, revert or switch off                     |             10.8 |             3.8 |     8.0 |               18% |          0% |                8 |           24 |
+| Round every 1 hour, and promote the clean prefix             |             10.8 |             2.1 |     3.2 |                0% |          0% |               18 |           24 |
+| Round every 2 hours, and promote the clean prefix            |             10.8 |             2.6 |     3.9 |                0% |          0% |               12 |           12 |
+| Round every 3 hours, and promote the clean prefix            |             10.8 |             3.9 |     5.7 |                6% |          0% |                8 |            8 |
+| Round every 2 hours, clean prefix, every regression reverted |             11.4 |             3.1 |     4.2 |                0% |          0% |               12 |           12 |
 
 "Lag" is how far `master` is behind `staging`. "Promote the clean prefix" means
 that a round which finds failures still moves `master` to the last commit before
@@ -401,8 +399,8 @@ What the table says:
   record is 8.0 and 27%. The model is close enough to compare policies with. It
   has one verifier where the fleet has two, so it counts half the recorded
   rounds.
-- Switching the freeze off without changing anything else is worse for
-  `master`, as the December 4 experiment found.
+- Switching the freeze off without changing anything else is worse for `master`,
+  as the December 4 experiment found.
 - A scheduled round with automatic repair removes freezes and keeps the lag
   where it is today. Promoting the clean prefix is what makes the lag small and
   bounded: without it, most rounds of 15 to 20 landings contain at least one
@@ -484,18 +482,18 @@ Every check belongs to exactly one stage. Each stage has a CPU budget for one
 run, a rule for what it does when its checks cost more than the budget, and a
 guarantee that a run completes.
 
-| Stage | When | Budget for one run | Who waits for it | A failure |
-| --- | --- | --- | --- | --- |
-| Author | `ignite test`, as the author chooses | None | The author | Is the author's to fix |
-| Gate | `ignite land`, before `staging` | 12 CPU-minutes of checks and the builds below | The author | Refuses the landing |
-| Candidate | Every 2 hours, before `master` | 180 CPU-minutes of checks | Nobody | Reverts the culprit or switches the check off |
-| Nightly | Once a day, on idle cores and cloud containers | 60 CPU-hours | Nobody | Files one product ticket once confirmed |
+| Stage     | When                                           | Budget for one run                            | Who waits for it | A failure                                     |
+| --------- | ---------------------------------------------- | --------------------------------------------- | ---------------- | --------------------------------------------- |
+| Author    | `ignite test`, as the author chooses           | None                                          | The author       | Is the author's to fix                        |
+| Gate      | `ignite land`, before `staging`                | 12 CPU-minutes of checks and the builds below | The author       | Refuses the landing                           |
+| Candidate | Every 2 hours, before `master`                 | 180 CPU-minutes of checks                     | Nobody           | Reverts the culprit or switches the check off |
+| Nightly   | Once a day, on idle cores and cloud containers | 60 CPU-hours                                  | Nobody           | Files one product ticket once confirmed       |
 
 The budgets are the owner's starting figures in CPU terms. Twelve CPU-minutes is
 two minutes on the six cores a landing gets. 180 CPU-minutes is about ten
-minutes on the cores of the machines that verify. A check that must pass on
-each platform counts once for each. Twelve candidate rounds a day spend 36
-CPU-hours on checks, which is what tip verification spends today.
+minutes on the cores of the machines that verify. A check that must pass on each
+platform counts once for each. Twelve candidate rounds a day spend 36 CPU-hours
+on checks, which is what tip verification spends today.
 
 A family is assigned to a stage in its manifest, and gets a share of that
 stage's budget (see [A budget per family](#a-budget-per-family)). When a
@@ -638,9 +636,9 @@ of each. Three of the seven freeze tickets closed with nothing landed: their
 work was to wait. The postmortems each produced a change to tip verification,
 and the sections of `docs/ignite.md` on tip verification and the freeze now
 describe more than a dozen dated incidents, each with the rule added for it.
-They are evidence that the mechanism needed replacing, not tuning. The record of each round
-(what it ran, what failed, what it reverted, where `master` went) is the
-postmortem, kept for every round.
+They are evidence that the mechanism needed replacing, not tuning. The record of
+each round (what it ran, what failed, what it reverted, where `master` went) is
+the postmortem, kept for every round.
 
 ### A budget per family
 
@@ -755,10 +753,10 @@ Compiling is 61% of the CPU. Four changes, in order of confidence:
    gets one ticket whose measure is the `kernel-body` rebuild count
    (`ignite rebuild kernel-body`), with the target of halving that crate's part.
    The first thing to measure is each crate's cost at `opt-level = 0` in the
-   `test` profile, which those crates build with `opt-level = 1`: a
-   1,051-line crate that takes 87 CPU-seconds is spending them optimizing code
-   instantiated from the engine. If tests of those crates then run slower than
-   the compile time saved, the setting stays.
+   `test` profile, which those crates build with `opt-level = 1`: a 1,051-line
+   crate that takes 87 CPU-seconds is spending them optimizing code instantiated
+   from the engine. If tests of those crates then run slower than the compile
+   time saved, the setting stays.
 
 Making tests themselves faster is the smaller lever. Running checks is 39% of
 the CPU, and the family budgets cap it.
@@ -819,17 +817,17 @@ figure, the work stays on the fleet.
 CPU-hours a week, against last week's 2,765. The estimates overlap, so their sum
 overstates the total.
 
-| Change | Now | After | Saved | Confidence |
-| --- | ---: | ---: | ---: | --- |
-| Candidate rounds build 12 times a day, not per tip | 429 | 140 | 290 | Medium. Assumes a round's build costs what a tip round's does now. |
-| The gate builds only edited packages and the type check | 561 | 300 | 260 | Low. No record yet of which gate builds were for downstream checks. |
-| The gate's checks within 12 CPU-minutes, all included | 362 | 245 | 115 | Medium. |
-| `script` and `recording-references` list only the edited cards in the gate | 207 | 85 | 120 | Medium. |
-| The interface matrix at two and three sizes | 281 | 140 | 140 | Low. Depends on how well three sizes stand for all. |
-| Regressions reverted or switched off, not ticketed | 230 | 150 | 80 | Medium. |
-| No claims released by a freeze | 120 | 0 | 120 | Medium. 300 releases a week, each assumed to waste 0.4 CPU-hours. |
-| Bundles of small tickets | | | 100 | Low. |
-| The two most expensive crates at half their cost | 360 | 180 | 180 | Low. Needs the measurement first. |
+| Change                                                                     | Now | After | Saved | Confidence                                                          |
+| -------------------------------------------------------------------------- | --: | ----: | ----: | ------------------------------------------------------------------- |
+| Candidate rounds build 12 times a day, not per tip                         | 429 |   140 |   290 | Medium. Assumes a round's build costs what a tip round's does now.  |
+| The gate builds only edited packages and the type check                    | 561 |   300 |   260 | Low. No record yet of which gate builds were for downstream checks. |
+| The gate's checks within 12 CPU-minutes, all included                      | 362 |   245 |   115 | Medium.                                                             |
+| `script` and `recording-references` list only the edited cards in the gate | 207 |    85 |   120 | Medium.                                                             |
+| The interface matrix at two and three sizes                                | 281 |   140 |   140 | Low. Depends on how well three sizes stand for all.                 |
+| Regressions reverted or switched off, not ticketed                         | 230 |   150 |    80 | Medium.                                                             |
+| No claims released by a freeze                                             | 120 |     0 |   120 | Medium. 300 releases a week, each assumed to waste 0.4 CPU-hours.   |
+| Bundles of small tickets                                                   |     |       |   100 | Low.                                                                |
+| The two most expensive crates at half their cost                           | 360 |   180 |   180 | Low. Needs the measurement first.                                   |
 
 The first, third, sixth and seventh rows need no further measurement and come to
 about 600 CPU-hours, 22% of the fleet's CPU. With the overlaps discounted, the
@@ -861,8 +859,8 @@ stays where it is when the number of tests doubles again.
 - **How are bad tests deleted and good ones promoted?** A CPU share per family,
   ordered by value. New tests displace the least valuable. A weekly batch per
   family deletes what was switched off or only ever repaired.
-- **How are slow tests replaced with fast ones?** The share prices them, and
-  the dashboard ranks checks by CPU per product catch.
+- **How are slow tests replaced with fast ones?** The share prices them, and the
+  dashboard ranks checks by CPU per product catch.
 - **How are issues found by exploration?** A nightly budget, mostly on cloud
   containers, whose finds become candidate-stage checks.
 - **The "master has not moved" tickets?** They mostly wait. They are removed
@@ -883,11 +881,11 @@ stays where it is when the number of tests doubles again.
 
 Each step lands on its own and is kept only if its measure moves.
 
-1. **Record what is missing.** The outcome of each gate failure
-   (`test-updated` or `product-fixed`), and for each gate build whether an
-   edited package or a downstream check needed it. Measure: both appear in
-   `ignite why <check>` and on the checks page. This turns the two
-   low-confidence rows of the effect table into measured ones.
+1. **Record what is missing.** The outcome of each gate failure (`test-updated`
+   or `product-fixed`), and for each gate build whether an edited package or a
+   downstream check needed it. Measure: both appear in `ignite why <check>` and
+   on the checks page. This turns the two low-confidence rows of the effect
+   table into measured ones.
 2. **Candidate rounds.** A scheduled round on a fixed commit, complete, with one
    search per round and promotion of the clean prefix. Run it beside tip
    verification for two days and compare what each promotes. Measure: mean lag
