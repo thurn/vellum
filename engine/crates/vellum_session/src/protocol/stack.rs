@@ -184,24 +184,22 @@ pub(super) fn stack_item_cast<L: Layout>(
         text
     };
     // Arena gives the storm trigger a plate that says only "Storm"
-    // (`3SEgIYXJgdQ 44:47.5`, `G-0349Izc0U 11:59.0`), and exalted's and battle cry's only
-    // their keyword, "Exalted" (`krskVfn2v5Q 32:38.0`, `IACoyoys7w8 21:19.0`) and "Battle
-    // cry" (`3sEoP_s4DQE 57:20.5`). Flanking and bushido, not in the recordings, follow them.
+    // (`3SEgIYXJgdQ 44:47.5`, `G-0349Izc0U 11:59.0`).
     let text = if matches!(
         ability.body(),
         Behavior::Data(Effect::CopySpell {
             count: Amount::SpellsCastBefore,
             ..
         })
-    ) || ability.is_exalted()
-        || ability.is_battle_cry()
-        || ability.is_flanking()
-        || ability.bushido_n().is_some()
-    {
+    ) {
         Some(vellum_card::render::render_ability_read(ability, &words))
     } else {
         text
     };
+    // Exalted's and battle cry's plates say only their keyword, "Exalted"
+    // (`krskVfn2v5Q 32:38.0`, `IACoyoys7w8 21:19.0`) and "Battle cry" (`3sEoP_s4DQE 57:20.5`).
+    // Flanking and bushido, not in the recordings, follow them.
+    let text = vellum_card::render::trigger_keyword_label(ability).or(text);
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, def.face_name(e.face()).to_owned(), text),
