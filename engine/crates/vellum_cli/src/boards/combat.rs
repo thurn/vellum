@@ -3,12 +3,13 @@
 use vellum_card_names::names::{
     ABHORRENT_OCULUS, ADELINE_RESPLENDENT_CATHAR, BEZA_THE_BOUNDING_SPRING, COUNTERSPELL,
     CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, ELITE_SPELLBINDER, GEIST_OF_THE_MOORS, GRIZZLY_BEARS,
-    ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES,
-    KAITO_BANE_OF_NIGHTMARES, MALCOLM_ALLURING_SCOUNDREL, MUTAVAULT, ORNITHOPTER,
-    OVERLORD_OF_THE_MISTMOORS, PLAINS, POLLUTED_DELTA, SEACHROME_COAST, SNAPCASTER_MAGE,
-    STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION,
+    INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
+    JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES, MALCOLM_ALLURING_SCOUNDREL, MUTAVAULT,
+    ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS, POLLUTED_DELTA, SEACHROME_COAST,
+    SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION,
     TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, TRINKET_MAGE, TUNDRA, WETLAND_SAMBAR,
 };
+use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
@@ -21,6 +22,27 @@ const SWAMP_: Permanent = Permanent::new(SWAMP);
 
 /// Boards of attacks and blocks, and the games they end.
 pub(super) const COMBAT: &[Scenario] = &[
+    // Three Sieges the human controls, each protected by the opponent, so that all three lie
+    // landscape among the opponent's permanents, each with a different defense. The human's
+    // two creatures may attack the opponent or any of them, and the opponent's creature may
+    // block for them.
+    Scenario::new("three-battles")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(INVASION_OF_ZENDIKAR),
+                Permanent::new(INVASION_OF_ZENDIKAR).counters(CounterKind::Defense, 2),
+                Permanent::new(INVASION_OF_ZENDIKAR).counters(CounterKind::Defense, 1),
+                Permanent::new(GRIZZLY_BEARS),
+                Permanent::new(WETLAND_SAMBAR),
+                ISLAND_,
+                PLAINS_,
+            ],
+        )
+        .library(P0, LANDS)
+        .permanents(P1, &[Permanent::new(GRIZZLY_BEARS), ISLAND_, PLAINS_])
+        .library(P1, LANDS),
     Scenario::new("shadow-blockers")
         .at(3, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[DAUTHI_VOIDWALKER, SWAMP])

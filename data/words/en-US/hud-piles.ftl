@@ -36,6 +36,12 @@ hud-control-text-changed = Text changed
 # Composed: the label a copy of a permanent wears.
 hud-control-copy = Copy
 
+# Composed: the label a battle wears when the player who protects it is not an opponent of its
+# controller, which no two-player game with Sieges shows: "Protected by you" cut to half.
+hud-control-protector-you = You protect
+# Composed: as `hud-control-protector-you`, for a battle the other player protects.
+hud-control-protector-opponent = Opponent protects
+
 # Composed: the name of the button of a stepper that takes one from a number.
 hud-control-less = Less
 # Composed: the name of the button of a stepper that adds one to a number.

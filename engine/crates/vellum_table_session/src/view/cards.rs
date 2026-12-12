@@ -237,6 +237,7 @@ fn card_types(type_line: &str) -> Vec<CardType> {
         .filter_map(|word| {
             Some(match word {
                 "Artifact" => CardType::Artifact,
+                "Battle" => CardType::Battle,
                 "Creature" => CardType::Creature,
                 "Enchantment" => CardType::Enchantment,
                 "Instant" => CardType::Instant,

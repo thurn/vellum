@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Defeating a battle": {
+      "recording": "invasion-of-zendikar/its-controller-defeats-it-and-casts-its-back-face-for-free-ask-3",
+      "at": "prompt:1",
+      "shows": "text \"Cast it transformed without paying its mana cost?\""
+    },
     "Shield counters": {
       "recording": "swooping-protector/two-shield-counters-lose-only-one-to-one-combats-damage",
       "seat": "opponent",

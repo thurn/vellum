@@ -25,8 +25,8 @@ pub(crate) struct Holes<'a> {
 }
 
 /// What the ability that asks does, for the prompts Arena words after it: the discard of
-/// connive says what a nonland card gets, modular's question what it moves, and the play of
-/// a hidden card is its own offer.
+/// connive says what a nonland card gets, modular's question what it moves, the play of a
+/// hidden card is its own offer, and a defeated Siege offers to cast its back face.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Does {
     #[default]
@@ -34,4 +34,6 @@ pub(crate) enum Does {
     Connive,
     Modular,
     PlayCard,
+    /// A Siege's intrinsic ability, which offers to cast the card transformed.
+    Siege,
 }

@@ -1210,6 +1210,11 @@
       "until": "first attacker decision for seat 0"
     },
     {
+      "name": "three-battles",
+      "board": "three-battles",
+      "until": "first attacker decision for seat 0"
+    },
+    {
       "name": "phone-respond",
       "board": "wu-mirror-respond",
       "until": "first priority decision for seat 0",

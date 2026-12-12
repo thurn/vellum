@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{ObjectView, PlayerView, ZoneName};
+use vellum_protocol::protocol::{ObjectView, PlayerView, Side, ZoneName};
 
 use super::{Badges, On, Plate, panel};
 use kit_base::data::BadgeTuning;
@@ -58,6 +58,9 @@ pub(super) struct Tags {
     /// What a permanent shows when an effect changed its rules text, as the words last
     /// given to `prepare` write it.
     changed: String,
+    /// The protector label a battle shows (`shows_protector`), for the viewer and for the
+    /// other player, as the words last given to `prepare` write them.
+    protector: [String; 2],
     /// "Copy", once some view holds a copy.
     copy: Option<Line>,
     /// The ellipsis a cut line ends with, once some line is cut.
@@ -78,12 +81,16 @@ impl Tags {
     ) {
         if self.changed.is_empty() {
             self.changed = words.format(&Msg::hud_control_text_changed());
+            self.protector = [
+                words.format(&Msg::hud_control_protector_you()),
+                words.format(&Msg::hud_control_protector_opponent()),
+            ];
         }
         let (note_style, room) = (note_style(tuning), note_room(tuning));
         let permanents =
             (view.objects.iter()).filter(|object| object.zone == ZoneName::Battlefield);
         for object in permanents {
-            if let Some(said) = said(object, &self.changed)
+            if let Some(said) = said(object, &self.changed, &self.protector)
                 && !self.lines.contains_key(said)
             {
                 // A line break would start a second line over the card's art.
@@ -121,7 +128,9 @@ impl Tags {
 
     /// What `object` says and its shaped line, if it says something and the line is shaped.
     pub fn note(&self, object: &ObjectView) -> Option<(&str, &Line)> {
-        let (said, line) = self.lines.get_key_value(said(object, &self.changed)?)?;
+        let (said, line) =
+            self.lines
+                .get_key_value(said(object, &self.changed, &self.protector)?)?;
         Some((said.as_str(), line))
     }
 
@@ -248,13 +257,33 @@ fn note_left(line: &Line, ellipsis: Option<(f32, f32)>, k: f32) -> f32 {
 
 /// The one line a permanent shows near its top: its manual table note, or else the value it
 /// chose as it entered, as the web's `Look` passes `object.note ?? object.chosen`, or a short
-/// tag when a text-changing effect has altered its rules text. A changed type line needs no
-/// tag: the card's face prints the current one over its scan's.
-fn said<'a>(object: &'a ObjectView, changed: &'a str) -> Option<&'a str> {
+/// tag when a text-changing effect has altered its rules text, or else a battle's protector
+/// where it shows one (`shows_protector`). A changed type line needs no tag: the card's face
+/// prints the current one over its scan's.
+fn said<'a>(
+    object: &'a ObjectView,
+    changed: &'a str,
+    protector: &'a [String; 2],
+) -> Option<&'a str> {
     (object.note.as_deref())
         .or(object.chosen.as_deref())
         .filter(|said| !said.is_empty())
         .or_else(|| object.text.is_some().then_some(changed))
+        .or_else(|| {
+            let side = shows_protector(object)?;
+            Some(protector[usize::from(side != Side::YOU)].as_str())
+        })
+}
+
+/// The protector a battle names on its face: only one who is not an opponent of its
+/// controller. A Siege's protector is always an opponent and its place on the table, on the
+/// protector's side (`ObjectView::table_side`), already says who it is, as MTG Arena's table
+/// does with no label (`2VW6ZzmS8U4` 33:47.0). With two players the controller's one
+/// opponent is the other seat, so the label shows only when the controller protects it.
+fn shows_protector(object: &ObjectView) -> Option<Side> {
+    object
+        .protector()
+        .filter(|&side| object.is_battle() && side == object.controller)
 }
 
 /// The room a note's line has, in points: the card's width less the panel's margins and its
@@ -289,7 +318,7 @@ fn cut(block: Block, room: f32) -> Line {
 
 #[cfg(test)]
 mod tests {
-    use vellum_protocol::protocol::{ObjectId, ObjectView, Side};
+    use vellum_protocol::protocol::{DesignationView, ObjectId, ObjectView, Side};
 
     use super::*;
     use kit_text::text::Text;
@@ -303,23 +332,54 @@ mod tests {
         object
     }
 
+    fn labels() -> [String; 2] {
+        ["You protect".to_owned(), "Opponent protects".to_owned()]
+    }
+
+    fn battle(controller: Side, protector: Side) -> ObjectView {
+        let mut battle = permanent(None, None);
+        battle.controller = controller;
+        battle.types = vec![vellum_protocol::protocol::CardType::Battle];
+        battle.designations = vec![DesignationView::Protector { side: protector }];
+        battle
+    }
+
+    #[test]
+    fn a_battle_names_its_protector_only_when_its_controller_protects_it() {
+        let labels = labels();
+        // A Siege: its controller's opponent protects it, and its side of the table says so.
+        assert_eq!(said(&battle(Side::YOU, Side::OPPONENT), "", &labels), None);
+        assert_eq!(said(&battle(Side::OPPONENT, Side::YOU), "", &labels), None);
+        assert_eq!(
+            said(&battle(Side::YOU, Side::YOU), "", &labels),
+            Some("You protect")
+        );
+        assert_eq!(
+            said(&battle(Side::OPPONENT, Side::OPPONENT), "", &labels),
+            Some("Opponent protects")
+        );
+    }
+
     #[test]
     fn a_note_wins_over_a_chosen_value() {
         assert_eq!(
-            said(&permanent(Some("Mine"), Some("Red")), ""),
+            said(&permanent(Some("Mine"), Some("Red")), "", &labels()),
             Some("Mine")
         );
-        assert_eq!(said(&permanent(None, Some("Red")), ""), Some("Red"));
-        assert_eq!(said(&permanent(Some(""), None), ""), None);
+        assert_eq!(
+            said(&permanent(None, Some("Red")), "", &labels()),
+            Some("Red")
+        );
+        assert_eq!(said(&permanent(Some(""), None), "", &labels()), None);
     }
 
     #[test]
     fn only_changed_rules_text_is_tagged_since_the_face_prints_a_changed_type_line() {
         let mut copy = permanent(None, None);
         copy.type_line = Some("Creature \u{2014} Zombie Bird".to_owned());
-        assert_eq!(said(&copy, "Text changed"), None);
+        assert_eq!(said(&copy, "Text changed", &labels()), None);
         copy.text = Some("Flying".to_owned());
-        assert_eq!(said(&copy, "Text changed"), Some("Text changed"));
+        assert_eq!(said(&copy, "Text changed", &labels()), Some("Text changed"));
     }
 
     #[test]

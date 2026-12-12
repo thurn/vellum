@@ -176,6 +176,12 @@ prompt-cast-offer =
 # card's text has a "you may cast" sentence: that sentence as a question, from the card's text.
 prompt-cast-offer-question = { $question }
 
+# Composed: the subtitle of a defeated Siege's offer to cast its back face, under the cast offer's
+# title. No recording shows a battle defeated: this is the Siege's sentence (CR 310.12b) asked as
+# Arena asks "Cast the exiled card without paying its mana cost?" (_R14oAqrau4 7:26.0,
+# xYJSoAit4X8 9:37.5).
+prompt-cast-offer-transformed = Cast it transformed without paying its mana cost?
+
 # Arena: SN9QFe2kM4Y 28:26.0, jD7VqaT8VC8 41:50.0 ("Select Card to Cast" over "Play the exiled
 # card without paying its mana cost?", with Decline): the offer to play the card hideaway
 # exiled.

@@ -53,7 +53,13 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         does: Does::Nothing,
     };
     // What the asker does words some prompts apart, so each is tried with every one.
-    let doing = [Does::Nothing, Does::Connive, Does::Modular, Does::PlayCard];
+    let doing = [
+        Does::Nothing,
+        Does::Connive,
+        Does::Modular,
+        Does::PlayCard,
+        Does::Siege,
+    ];
     PARTS.into_iter().flat_map(move |part| {
         PLACES.into_iter().flat_map(move |place| {
             ZONES.into_iter().flat_map(move |zone| {

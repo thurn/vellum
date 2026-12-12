@@ -4557,6 +4557,7 @@ thoughtseize/chooses-from-an-opponents-hand-ask-2
 thoughtseize/loses-life-when-the-hand-has-only-lands
 thoughtseize/makes-megrim-damage-the-discarding-player
 thoughtseize/makes-megrim-damage-the-discarding-player-0
+three-battles
 three-steps-ahead/copies-an-artifact-or-creature-you-control
 three-steps-ahead/copies-an-artifact-or-creature-you-control-0
 three-steps-ahead/copies-an-artifact-or-creature-you-control-ask-2

@@ -217,7 +217,7 @@ fn counted_side(object: &ObjectView) -> Option<(vellum_protocol::protocol::Side,
     let is = |kind| object.types.contains(&kind);
     (object.zone == ZoneName::Battlefield && (is(CardType::Land) || is(CardType::Creature)))
         .then_some((
-            object.controller,
+            object.table_side(),
             is(CardType::Land),
             is(CardType::Creature),
         ))

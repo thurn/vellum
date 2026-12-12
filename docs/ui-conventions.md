@@ -115,6 +115,18 @@ restore the old behavior.
   Doomsday's exile of the rest of a library and a graveyard is over in about
   half a second, after its "Order Cards" closes and before the life loss
   (5UHzpVvUkfI 26:06.7, 5UHzpVvUkfI 47:36.2, XQi0k3X_Zu0 6:00.0).
+- **A battle on the table.** A battle lies landscape, a quarter turn from
+  upright, among its protector's noncreature permanents, so a Siege lies on the
+  side of the opponent its caster chose to protect it. Its defense is on a badge
+  in the middle of its long foot, where a planeswalker's loyalty would be.
+  Attacking it is attacking a planeswalker: the attacker defaults to the player,
+  the battle glows with the player as a target, and the attack line ends on it.
+  Invasion of Mercadia, cast by the player, lies at the right end of the
+  opponent's back row with the opponent's artifacts, landscape with its name bar
+  along the top and its defense of 4 on a dark badge centred on its foot. When
+  the player picks an attacker, the battle glows cyan beside the opponent's life
+  total (2VW6ZzmS8U4 24:21.0, 2VW6ZzmS8U4 24:26.0, 2VW6ZzmS8U4 33:47.0,
+  f3lG55afpgI 13:57.5).
 - **A card a look puts in the graveyard.** It appears on the graveyard at pile
   size once the chooser closes; it is not shown large first (by-2ma). A
   surveilled card lands on the graveyard as the overlay closes; kept cards close
@@ -1853,6 +1865,13 @@ recordings do not show them.
   player corrects or clears the field. With Fair deal checked, Single Player
   shows "Dealing…" while the session judges candidate deals. The game opens when
   its first view arrives. Arena has no fair deal.
+- **Defeating a battle.** A battle whose last defense counter is removed goes to
+  exile with the exile verb, then its controller is asked "Select Card to Cast"
+  over "Cast it transformed without paying its mana cost?", answered Cast or
+  Decline, and a cast back face resolves as any spell does. A battle whose
+  protector is not an opponent of its controller wears the protector on its note
+  line, "You protect" or "Opponent protects"; no two-player game with Sieges
+  shows it.
 - **Delve and convoke when mana cannot be spent.** Hogaak, Arisen Necropolis
   appears at the right end of the hand fan with the castable graveyard effect.
   Casting it opens Delve for the generic cost, then Tap creatures to Convoke for
@@ -2258,29 +2277,30 @@ recordings do not show them.
   Tapped" does: "Put on Top", "Put on Bottom". The opening choices: "Play or
   draw?", answered Play or Draw, and "Keep or mulligan?" over Arena's own
   buttons. Catalogs: "Choose Creature Type", "Choose Word to Replace", "Choose
-  New Word". Waterbend: "Tap permanents to Waterbend". Convoke: "Tap creatures
-  to Convoke". Improvise: "Tap artifacts to Improvise". An artifact sacrificed
-  for its mana while improvising: "Sacrifice: Add {mana}.". An exile cost
-  counted by card types: "Choose Cards" over "Card types {have}/{need}". A
-  sacrifice whose filter has no name: "Sacrifice a permanent.", "Sacrifice
-  {most} permanents.", and, where it may be declined, "Sacrifice a permanent?"
-  Exploit's pick of at most one creature: "Sacrifice a creature?", and devour's
-  picks: "Sacrifice any number of creatures", "Sacrifice any number of
-  artifacts", "Sacrifice any number of permanents", each ended by Submit 0.
-  Fabricate's answers under Arena's "Fabricate {most}": "+1/+1 Counter" or
-  "Servo", and for more than one, "+1/+1 Counters" or "Servos". What a declared
-  creature is aimed at: "Choose attack target", "Choose what to block". Piles of
-  a split: "Hand", "Exile", "Battlefield". The pass button's captions for where
-  Arena shows none: "To Untap", "To Upkeep", "To Main 1", "To Main 2", "To
-  Cleanup", "Nothing to play" under a halt "To Opponent's Turn" under the
-  player's own End Turn, "To My Turn" under their own End Turn before an extra
-  turn of theirs, and "Pass" over "To Opponent's Turn" before an opponent's
-  extra turn. The own-target warning (exception 7) asks Arena's question less
-  its end, "Do you want to target {name}?", and a spell picked on the stack
-  reads "Target {name}", or the warning's question where it is the player's own.
-  Only the opponent's manifest dread, fateseal and put-back are seen, and games
-  begin with the first player chosen (pE4XSNi-nZc 28:43.5, pE4XSNi-nZc 34:55.0,
-  pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
+  New Word". A defeated Siege's offer to cast its back face: "Cast it
+  transformed without paying its mana cost?". Waterbend: "Tap permanents to
+  Waterbend". Convoke: "Tap creatures to Convoke". Improvise: "Tap artifacts to
+  Improvise". An artifact sacrificed for its mana while improvising: "Sacrifice:
+  Add {mana}.". An exile cost counted by card types: "Choose Cards" over "Card
+  types {have}/{need}". A sacrifice whose filter has no name: "Sacrifice a
+  permanent.", "Sacrifice {most} permanents.", and, where it may be declined,
+  "Sacrifice a permanent?" Exploit's pick of at most one creature: "Sacrifice a
+  creature?", and devour's picks: "Sacrifice any number of creatures",
+  "Sacrifice any number of artifacts", "Sacrifice any number of permanents",
+  each ended by Submit 0. Fabricate's answers under Arena's "Fabricate {most}":
+  "+1/+1 Counter" or "Servo", and for more than one, "+1/+1 Counters" or
+  "Servos". What a declared creature is aimed at: "Choose attack target",
+  "Choose what to block". Piles of a split: "Hand", "Exile", "Battlefield". The
+  pass button's captions for where Arena shows none: "To Untap", "To Upkeep",
+  "To Main 1", "To Main 2", "To Cleanup", "Nothing to play" under a halt "To
+  Opponent's Turn" under the player's own End Turn, "To My Turn" under their own
+  End Turn before an extra turn of theirs, and "Pass" over "To Opponent's Turn"
+  before an opponent's extra turn. The own-target warning (exception 7) asks
+  Arena's question less its end, "Do you want to target {name}?", and a spell
+  picked on the stack reads "Target {name}", or the warning's question where it
+  is the player's own. Only the opponent's manifest dread, fateseal and put-back
+  are seen, and games begin with the first player chosen (pE4XSNi-nZc 28:43.5,
+  pE4XSNi-nZc 34:55.0, pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
 - **Words: prompts Vellum folds.** Where Arena asks before a choice, Vellum
   opens the choice (exception 3) and words it from both screens. One discard in
   place of several: "Discard a basic land card or {most:words} cards." A look

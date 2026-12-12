@@ -173,6 +173,18 @@ impl Holes<'_> {
                 decline: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // A defeated Siege's offer to cast its back face. Composed: no recording shows a
+            // battle defeated, so this is the Siege's sentence (CR 310.12b) asked as Arena asks
+            // "Cast the exiled card without paying its mana cost?" under "Select Card to Cast",
+            // with Decline (`_R14oAqrau4 7:26.0`, `xYJSoAit4X8 9:37.5`). The Siege's printed
+            // line is reminder text, which the asker's-sentence subtitle (`decide.rs`) skips.
+            Purpose::CastOffer if self.does == Does::Siege => Said {
+                title: Msg::prompt_cast_offer_title(),
+                subtitle: Msg::prompt_cast_offer_transformed(),
+                confirm: Msg::prompt_cast_offer_confirm(),
+                decline: Msg::prompt_decline(),
+                ..Said::default()
+            },
             // The subtitle is the asker's own sentence where its text has one (`decide.rs`).
             Purpose::CastOffer => Said {
                 title: Msg::prompt_cast_offer_title(),

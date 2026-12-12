@@ -1,0 +1,62 @@
+//! The plaque at a permanent's foot: its power and toughness, its loyalty or its defense.
+
+use glam::{Affine3A, Vec2};
+use kit_base::tokens::badge;
+use kit_frame::frame::FrameBuilder;
+use vellum_protocol::protocol::ObjectView;
+
+use super::{Badges, On, Plate};
+use crate::faces::ListedFace;
+use game_art::badges::plaque;
+
+impl Badges {
+    /// Draws the plaque of `object`, its power and toughness, its loyalty or its defense, at
+    /// the foot of a card's right edge, if it has one.
+    pub(super) fn write_plaque(
+        &self,
+        (object, face): (&ObjectView, Option<&ListedFace>),
+        corner: Vec2,
+        (card, on): (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) {
+        let Some((label, fill)) = plaque(object, face) else {
+            return;
+        };
+        let em = self.em();
+        let plaque = self.tuning().plaque;
+        let height = plaque.height * em;
+        let max_width = 2.0 * (corner.x - plaque.right * em);
+        let (numerals, width) = self.fit_label(
+            &label,
+            plaque.numerals * em,
+            plaque.padding * em,
+            plaque.min_width * em,
+            max_width,
+        );
+        // A battle lying landscape (`rows::sideways`) wears its defense upright, in the middle
+        // of its long foot, where MTG Arena draws it (`2VW6ZzmS8U4` 24:21.0, 33:47.0): the
+        // plate is laid on the card turned back a quarter turn, whose foot is the card's
+        // right edge.
+        let landscape = object.is_battle() && !object.tapped && object.pt.is_none();
+        let (card, at) = if landscape {
+            let bottom = -corner.x + plaque.bottom * em;
+            let upright = card * Affine3A::from_rotation_z(std::f32::consts::FRAC_PI_2);
+            (upright, Vec2::new(0.0, bottom + height / 2.0))
+        } else {
+            let right = corner.x - plaque.right * em;
+            let bottom = -corner.y + plaque.bottom * em;
+            (card, Vec2::new(right - width / 2.0, bottom + height / 2.0))
+        };
+        let plate = Plate {
+            at,
+            size: Vec2::new(width, height),
+            radius: plaque.radius * em,
+            border: plaque.border * em,
+            fill,
+            edge: badge::PLAQUE_BORDER,
+            numerals,
+        };
+        let _ = self.badge(&plate, (None, &label), (card, on), left, builder);
+    }
+}

@@ -12,6 +12,8 @@ use super::{
     PlayerDesignation, Players, RowName, Side, Step, StopsSetting, TableView, ZoneName,
 };
 
+mod battle;
+
 /// An object on the wire: its public slot, the number a [`Subject::Object`](crate::script::Subject) and an
 /// [`ObjectView`](crate::protocol::ObjectView) name it by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

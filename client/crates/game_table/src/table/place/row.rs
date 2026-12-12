@@ -9,7 +9,9 @@ use super::{
     Group, PileRules, Placement, ROWS, Rest, Rules, Zones, host_slot, lay, members, row_index,
     side_index,
 };
-use crate::table::rows::{Beneath, Groups, NameIds, SameName, collapsed, face_up, grouped};
+use crate::table::rows::{
+    Beneath, Groups, NameIds, SameName, collapsed, face_up, grouped, sideways,
+};
 use crate::table::{
     Camera, FittedRow, Layout, MAX_SIDES, Place, RowArea, RowWindow, RowZoom, row_area,
 };
@@ -303,7 +305,7 @@ pub(super) fn battlefield_row(
     let (fitted, scale, container) = row_rules((layout, fit), (side, row), (zoom, spread));
     // Every card of a collapsed row's pile lies turned as its top card does, so that none
     // sticks out past the top card's edges and covers the margin a press on it reaches.
-    let (collapse, turned) = (top.is_some(), top.map(|top| top.tapped));
+    let (collapse, turned) = (top.is_some(), top.map(sideways));
     let banded = (fitted, layout.bands.is_some(), side, row);
     let line = shrunk_line(y, zoom, banded, camera.data.card);
     let height = fitted.map_or(0.0, |fitted| fitted.height(line, camera.data.card));
@@ -346,7 +348,7 @@ pub(super) fn battlefield_row(
             let rise_at = if collapse { line } else { pose.position.y };
             pose.position.z += fitted.height(rise_at, camera.data.card);
             if matches!(object.combat, Some(Combat::Attacking { .. })) {
-                pose.position.y += fitted.advance[usize::from(object.tapped)];
+                pose.position.y += fitted.advance[usize::from(sideways(object))];
             }
             pose.rotation = Quat::from_rotation_x(fitted.tilt) * pose.rotation;
             // A drawn card is sheared until its box on screen is the web's skewed card's. A card
@@ -359,7 +361,7 @@ pub(super) fn battlefield_row(
                     zoom,
                     camera,
                     pose,
-                    turned.unwrap_or(object.tapped),
+                    turned.unwrap_or(sideways(object)),
                 );
             }
         } else if scale < 1.0 {

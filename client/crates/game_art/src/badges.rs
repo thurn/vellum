@@ -1,7 +1,7 @@
-//! What a permanent's badges say: the plaque's power and toughness or loyalty, inked against
+//! What a permanent's badges say: the plaque's power and toughness, loyalty or defense, inked against
 //! the printed numbers, and the count of each kind of counter, as pieces of shaped text.
 
-use vellum_protocol::protocol::{Counter, CounterView, ObjectView};
+use vellum_protocol::protocol::{Counter, ObjectView};
 
 use crate::faces::ListedFace;
 use kit_base::tokens::{badge, color};
@@ -273,7 +273,7 @@ impl Label {
 }
 
 /// The plaque's label and fill: power and toughness for a creature, loyalty for a
-/// planeswalker, or none.
+/// planeswalker, defense for a battle, or none.
 #[must_use]
 pub fn plaque(object: &ObjectView, face: Option<&ListedFace>) -> Option<(Label, [u8; 4])> {
     let fill = match face.map_or(&[][..], |face| face.colors.as_slice()) {
@@ -306,12 +306,26 @@ pub fn plaque(object: &ObjectView, face: Option<&ListedFace>) -> Option<(Label, 
         );
         return Some((label, fill));
     }
-    let loyalty = object
+    let kind = plaque_counter(object)?;
+    let count = object
         .counters
         .iter()
-        .find(|counter| counter.kind == Counter::Loyalty)?;
-    label.number(loyalty.count, badge::PLAQUE_INK);
+        .find(|counter| counter.kind == kind)
+        .map_or(0, |counter| counter.count);
+    label.number(count, badge::PLAQUE_INK);
     Some((label, fill))
+}
+
+/// The counter a plaque without power and toughness counts: a planeswalker's loyalty, or a
+/// battle's defense, which MTG Arena draws in the same place on a badge of its own
+/// (`2VW6ZzmS8U4` 24:21.0, 33:47.0). A battle keeps its badge at 0 defense, while its
+/// defeat trigger waits; a planeswalker shows one only while it has loyalty.
+fn plaque_counter(object: &ObjectView) -> Option<Counter> {
+    if object.counters.iter().any(|c| c.kind == Counter::Loyalty) {
+        Some(Counter::Loyalty)
+    } else {
+        object.is_battle().then_some(Counter::Defense)
+    }
 }
 
 /// Which way a counter moves power and toughness.
@@ -339,7 +353,7 @@ pub enum Mark {
     Shield,
 }
 
-/// The count of each kind of counter on `object` but the loyalty its plaque shows, and the
+/// The count of each kind of counter on `object` but the loyalty or defense its plaque shows, and the
 /// color its number is drawn in: the bright stat colors for +1/+1 and -1/-1 counters, and the
 /// disc's pale ink for every other kind. The manual table's named counters have a row of their
 /// own.
@@ -349,17 +363,18 @@ pub enum Mark {
 /// Arena keeps his loyalty shield at the card's upper right edge, below the name bar, while
 /// his 3/4 stands at the lower right (`0VsYGs88NXA` 31:16).
 pub fn counters(object: &ObjectView) -> impl Iterator<Item = Disc> + '_ {
-    let loyalty_on_disc = object.pt.is_some();
-    let shown =
-        move |counter: &&CounterView| counter.count != 0 && counter.kind == Counter::Loyalty;
+    // The counter the plaque would count, which goes on a disc of its own, first, when power
+    // and toughness take the plaque.
+    let plaqued = plaque_counter(object);
+    let on_disc = object.pt.is_some();
     let loyalty = object
         .counters
         .iter()
-        .filter(move |counter| loyalty_on_disc && shown(counter));
+        .filter(move |counter| on_disc && counter.count != 0 && Some(counter.kind) == plaqued);
     let others = object
         .counters
         .iter()
-        .filter(|counter| counter.kind != Counter::Loyalty && counter.count != 0);
+        .filter(move |counter| Some(counter.kind) != plaqued && counter.count != 0);
     loyalty.chain(others).map(|counter| {
         let (ink, sign) = match counter.kind {
             Counter::PlusOne => (color::STAT_UP, Some(Sign::Plus)),

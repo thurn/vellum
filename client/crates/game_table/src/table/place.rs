@@ -764,11 +764,11 @@ fn hide(placement: &mut Placement, objects: &[&ObjectView]) {
     }
 }
 
-/// Whose side of the table an object is on: a permanent's controller's, and otherwise the
-/// player whose zone holds it.
+/// Whose side of the table an object is on: a permanent's controller's (a battle's
+/// protector's, `ObjectView::table_side`), and otherwise the player whose zone holds it.
 fn side_of(object: &ObjectView) -> Side {
     if object.zone == ZoneName::Battlefield {
-        object.controller
+        object.table_side()
     } else {
         object.zone_side.unwrap_or(object.owner)
     }

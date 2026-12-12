@@ -1,5 +1,5 @@
 //! A permanent's badges move and turn with its face. Power, toughness and loyalty sit at
-//! the lower right. Class levels and counters run down the right edge. A pile shows its count
+//! the lower right, and a landscape battle's defense in the middle of its foot. Class levels and counters run down the right edge. A pile shows its count
 //! at the top. A manual permanent can have a lock and rows of named counters.
 //!
 //! `data/client/badges.json` sizes the badges in ems, each a tenth of the card's width.
@@ -9,13 +9,14 @@
 
 pub mod discs;
 mod named;
+mod plaque;
 mod saga;
 mod tags;
 
 use named::Name;
 pub use named::counter_label;
 
-use game_art::badges::{GLYPHS, Label, Tone, plaque};
+use game_art::badges::{GLYPHS, Label, Tone};
 use glam::{Affine3A, Quat, Vec2};
 use vellum_protocol::protocol::{DesignationView, ExileCastKind, ObjectView, PlayerView, ZoneName};
 
@@ -305,44 +306,6 @@ pub(super) struct On {
 }
 
 impl Badges {
-    /// Draws the plaque of `object`, its power and toughness or its loyalty, at the foot of a
-    /// card's right edge, if it has one.
-    fn write_plaque(
-        &self,
-        (object, face): (&ObjectView, Option<&ListedFace>),
-        corner: Vec2,
-        (card, on): (Affine3A, &On),
-        left: &mut usize,
-        builder: &mut FrameBuilder,
-    ) {
-        let Some((label, fill)) = plaque(object, face) else {
-            return;
-        };
-        let em = self.em();
-        let plaque = self.tuning().plaque;
-        let height = plaque.height * em;
-        let max_width = 2.0 * (corner.x - plaque.right * em);
-        let (numerals, width) = self.fit_label(
-            &label,
-            plaque.numerals * em,
-            plaque.padding * em,
-            plaque.min_width * em,
-            max_width,
-        );
-        let right = corner.x - plaque.right * em;
-        let bottom = -corner.y + plaque.bottom * em;
-        let plate = Plate {
-            at: Vec2::new(right - width / 2.0, bottom + height / 2.0),
-            size: Vec2::new(width, height),
-            radius: plaque.radius * em,
-            border: plaque.border * em,
-            fill,
-            edge: badge::PLAQUE_BORDER,
-            numerals,
-        };
-        let _ = self.badge(&plate, (None, &label), (card, on), left, builder);
-    }
-
     /// Draws a battlefield card's badges in budget order: plaque, pile count, lock, Class
     /// levels, counter discs, Saga chapters, then named counters. Copy labels and notes use
     /// the frame's text budget.

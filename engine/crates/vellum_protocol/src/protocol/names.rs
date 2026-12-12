@@ -189,6 +189,8 @@ mirror! {
 #[serde(rename_all = "camelCase")]
 pub enum CardType {
     Artifact,
+    /// A battle, which the table lays on its protector's side ([`ObjectView::table_side`]).
+    Battle,
     Creature,
     Enchantment,
     Instant,
@@ -219,8 +221,9 @@ impl Keyword {
 }
 
 impl CardType {
-    pub const ALL: [(Types, CardType); 7] = [
+    pub const ALL: [(Types, CardType); 8] = [
         (Types::ARTIFACT, CardType::Artifact),
+        (Types::BATTLE, CardType::Battle),
         (Types::CREATURE, CardType::Creature),
         (Types::ENCHANTMENT, CardType::Enchantment),
         (Types::INSTANT, CardType::Instant),

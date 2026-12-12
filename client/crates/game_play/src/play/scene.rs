@@ -359,7 +359,7 @@ impl Scene<'_> {
             return subject;
         };
         let side = match object.zone {
-            ZoneName::Battlefield => object.controller,
+            ZoneName::Battlefield => object.table_side(),
             ZoneName::Stack => return subject,
             _ => object.zone_side.unwrap_or(object.owner),
         };

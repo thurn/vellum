@@ -203,10 +203,10 @@ impl<'a> Groups<'a, '_> {
         let (object, turned) = match placed.member {
             Member::Copy(index) => {
                 let object = self.get(placed.group)[index];
-                (object, tapped.unwrap_or(object.tapped))
+                (object, tapped.unwrap_or(sideways(object)))
             }
             // A tapped Aura or Equipment lies sideways, at the width `solver_groups` gave it.
-            Member::Tuck(index) => (beneath.cards[index].1, beneath.cards[index].1.tapped),
+            Member::Tuck(index) => (beneath.cards[index].1, sideways(beneath.cards[index].1)),
         };
         let rotation = if turned {
             Quat::from_xyzw(0.0, 0.0, -FRAC_1_SQRT_2, FRAC_1_SQRT_2)
@@ -234,7 +234,7 @@ impl<'a> Groups<'a, '_> {
 }
 
 fn card_width(object: &ObjectView, card: Card) -> f32 {
-    if object.tapped {
+    if sideways(object) {
         card.height
     } else {
         card.width
@@ -259,6 +259,15 @@ pub fn reposed(object: &ObjectView, pose: Pose, card: Card) -> Pose {
         },
         ..pose
     }
+}
+
+/// Whether a permanent lies a quarter turn from upright: a tapped one, or a battle, which is
+/// printed landscape. MTG Arena lays an untapped battle landscape, as wide as a card is tall
+/// (`2VW6ZzmS8U4` 24:21.0, 33:47.0). A tapped battle turns a quarter turn from there, back
+/// upright, so tapping it still shows.
+#[must_use]
+pub fn sideways(object: &ObjectView) -> bool {
+    object.tapped != object.is_battle()
 }
 
 /// Whether the viewer sees a card's face: a face-up card whose name they know.

@@ -194,7 +194,7 @@ fn piled_rows<'a>(
     for object in permanents {
         for (index, (_, kind)) in COUNTED.iter().enumerate() {
             if object.types.contains(kind) {
-                counts[side_index(object.controller)][index] += 1;
+                counts[side_index(object.table_side())][index] += 1;
             }
         }
         if counts

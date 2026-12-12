@@ -1,5 +1,10 @@
 {
   "entries": {
+    "A battle on the table": {
+      "recording": "invasion-of-zendikar/it-enters-with-three-defense-counters-and-fetches-two-basic-lands-tapped",
+      "at": "end",
+      "shows": "card \"Invasion of Zendikar\" battlefield.theirs.others"
+    },
     "Taking cards from a private look": {
       "recording": "flow-state/takes-one-with-an-empty-graveyard-0",
       "at": "end",

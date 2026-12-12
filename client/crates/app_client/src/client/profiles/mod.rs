@@ -122,7 +122,7 @@ fn project(
 ) {
     for object in &view.objects {
         let group = match object.zone {
-            ZoneName::Battlefield if object.controller == Side::YOU => Group::YourRows,
+            ZoneName::Battlefield if object.table_side() == Side::YOU => Group::YourRows,
             ZoneName::Battlefield => Group::TheirRows,
             ZoneName::Stack => Group::Stack,
             ZoneName::Hand if object.zone_side.unwrap_or(object.owner) == Side::YOU => Group::Hand,
