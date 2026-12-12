@@ -236,7 +236,7 @@ impl Card {
 
     #[must_use]
     pub fn footer(self, actions: impl IntoIterator<Item = Element>) -> Element {
-        let mut footer = column().gap(space::M).children(actions);
+        let mut footer = column().name(super::FOOTER).gap(space::M).children(actions);
         footer.style.padding = [space::M, self.inset(), space::L, self.inset()];
         footer
     }

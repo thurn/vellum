@@ -199,7 +199,7 @@ impl Card {
             .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
             .child(header.shrink(0.0))
             .child(body)
-            .children(footer.map(|element| element.name(FOOTER).shrink(0.0)));
+            .children(footer.map(|element| element.shrink(0.0)));
         let safe = self.window.safe_area;
         let mut root = column()
             .name(name)
