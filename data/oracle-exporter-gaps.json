@@ -1402,5 +1402,11 @@
     "card": "Ransom Note",
     "scenario": "A cloaked card has ward {2}, which counters an unpaid bolt",
     "gap": "XMage asks the bolt's caster whether to pay the cloaked permanent's ward {2} even when they cannot pay. Vellum asks nothing (CR 118.3) and its ward trigger resolves between two recorded positions, so the exporter never sees that trigger on the stack and has no answer to XMage's extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sidisi, Undead Vizier",
+    "scenario": "Sidisi bounced in response to exploit does not tutor",
+    "gap": "After a response resolves while the exploit ability is on the stack, XMage fails the test with \"Player PlayerA must have 0 actions but found 1\". Vellum and Forge agree that Sidisi does not search."
   }
 ]

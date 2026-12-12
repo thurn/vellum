@@ -3507,3 +3507,16 @@ fixed in the same session. Newest first.
   `Capability::Echo`. Prevention: the generated "play a land on the battlefield"
   scenario of Karmic Guide, which both oracles play, and the scenario "Karmic
   Guide stays when echo is paid, and asks only once".
+
+- **A creature with exploit that left the battlefield some other way still
+  triggered "when it exploits a creature".** With Sidisi, Undead Vizier's
+  exploit ability on the stack, returning Sidisi to its owner's hand and then
+  sacrificing another creature as exploit resolved still let Sidisi's player
+  search their library. `exploited` in
+  `vellum_rules/src/stack/trigger/exploits.rs` read the abilities of any exploit
+  source that was no longer on the battlefield as the last-known abilities of a
+  creature that sacrificed itself, which is right only for that one case (the
+  ruling that Sidisi sacrificing itself still searches). It now does so only
+  when the source is the creature sacrificed. Prevention: the scenario "Sidisi
+  bounced in response to exploit does not tutor", which Vellum, XMage and Forge
+  all play.
