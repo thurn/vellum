@@ -423,6 +423,10 @@ def run(args: argparse.Namespace) -> int:
         return 1
     left: dict[str, Difference] = {}
     client_left: dict[str, Difference] = {}
+    # Tables from an older run may name a package differently, which Cargo refuses (a package
+    # under two names), so start from the headers alone and write every platform's tables.
+    for path, header in ((MANIFEST, HEADER), (CLIENT_MANIFEST, CLIENT_HEADER)):
+        path.write_text(header, encoding="utf-8", newline="\n")
     for target_os in PLATFORMS:
         # Every platform's tables are written together, so that each names a package with
         # several versions the same way, and each ends up with the other side's features.
