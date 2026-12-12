@@ -6,15 +6,14 @@ use super::Ctx;
 use super::filters::Kind;
 use super::joins::{joined_by_and, joined_by_then};
 use super::words::{colors, list};
-use crate::effect::{
-    Amount, Condition, Effect, ExileMatch, LibraryPosition, Objects, Players, Regeneration,
-};
+use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
 use crate::target::TargetKind;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 mod chosen;
+mod exile;
 mod instead;
 
 impl Ctx {
@@ -508,35 +507,6 @@ impl Ctx {
             ) => self.conditional(*condition, then, *otherwise, previous),
             _ => self.effect(effect),
         }
-    }
-
-    /// "Exile cards until one shares a type with that spell, then put all cards exiled
-    /// this way on the bottom of the library in a random order".
-    fn exile_until_then_bottom(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        if let [
-            Effect::ExileUntil {
-                player: Players::ThatPlayer,
-                matching: ExileMatch::SharesTypeWithTriggeringSpell,
-                when_found,
-            },
-            Effect::PutIntoLibrary {
-                objects: Objects::Those,
-                position: LibraryPosition::BottomRandom,
-            },
-        ] = effects
-        {
-            let mut clauses = self.exile_until_clauses(
-                Players::ThatPlayer,
-                ExileMatch::SharesTypeWithTriggeringSpell,
-                when_found,
-            );
-            clauses.push(format!(
-                "then they put all cards exiled with {} on the bottom of their library in a random order",
-                self.this,
-            ));
-            return Some(clauses);
-        }
-        None
     }
 
     /// The verb for the clause being written: `base` for you or after "may", `third`
