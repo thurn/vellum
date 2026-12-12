@@ -85,6 +85,10 @@ pub(super) fn player_state<L: Layout>(
             .then_some(PlayerDesignation::ProtectionFromEverything)
             .into_iter()
             .chain(
+                vellum_engine::cant_gain_life(obs.shown(), t, p)
+                    .then_some(PlayerDesignation::CantGainLife),
+            )
+            .chain(
                 vellum_card::PlayerDesignation::ALL
                     .into_iter()
                     .filter_map(|designation| {

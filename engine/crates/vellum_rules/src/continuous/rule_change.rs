@@ -38,8 +38,8 @@ use composed::accepts_composed;
 
 pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
+pub use player::{cant_gain_life, maximum_hand, protected_from_everything};
 pub(crate) use player::{draws_allowed, life_can_change, life_can_rise, limits_draws};
-pub use player::{maximum_hand, protected_from_everything};
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use zone::{prohibits_cast_from_zone, prohibits_enter_from_zone, prohibits_entry_move};
 
