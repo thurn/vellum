@@ -307,6 +307,10 @@ fn exile_cost_picker_follows_mana_and_cancel_restores_payment() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one scenario, set up and then checked step by step"
+)]
 fn cancelling_an_activation_restores_the_cards_available_to_pay_it() {
     use vellum_card::definition::card;
     use vellum_card::effect::build::{gain_life, you};
@@ -353,10 +357,10 @@ fn cancelling_an_activation_restores_the_cards_available_to_pay_it() {
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
-            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, (random.new)(&table, 1, Budget::DEFAULT)),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             scripted: false,
+            rolls: Vec::new(),
             hand_over: None,
             table,
             state,
