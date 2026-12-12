@@ -12,6 +12,7 @@ a command would compile.
 import json
 import os
 import subprocess
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -35,16 +36,26 @@ Settings = tuple[str, ...]
 
 
 def unit_graph(command: list[str], cwd: Path) -> list[Unit]:
-    """The units that `command` would compile, from Cargo's unstable unit graph."""
-    env = {**os.environ, "RUSTC_BOOTSTRAP": "1"}
-    graph = subprocess.run(
-        [*command, "--unit-graph", "-Z", "unstable-options"],
-        cwd=cwd,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
+    """The units that `command` would compile, from Cargo's unstable unit graph.
+
+    A `config.toml` in Cargo's home directory overrides the manifests' profile settings (a cloud
+    container's sets `debug` for `test`), so the graph is read through a home directory that holds
+    the real one's registry and git sources but none of its configuration.
+    """
+    real = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+    with tempfile.TemporaryDirectory() as home:
+        for entry in real.iterdir() if real.is_dir() else []:
+            if not entry.name.startswith("config"):
+                (Path(home) / entry.name).symlink_to(entry)
+        env = {**os.environ, "RUSTC_BOOTSTRAP": "1", "CARGO_HOME": home}
+        graph = subprocess.run(
+            [*command, "--unit-graph", "-Z", "unstable-options"],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
     return json.loads(graph)["units"]
 
 
@@ -125,6 +136,16 @@ def differences(
     return lines
 
 
+def package_versions(units: dict[UnitKey, set[Settings]]) -> dict[str, set[str]]:
+    """The versions of each registry package that a build compiles."""
+    found: dict[str, set[str]] = {}
+    for key in units:
+        name, _, version = key[0].partition(" ")
+        if version:
+            found.setdefault(name, set()).add(version)
+    return found
+
+
 def engine_units() -> dict[UnitKey, set[Settings]]:
     found: dict[UnitKey, set[Settings]] = {}
     commands = [cli_commands()["engine-bins"], RUST_TESTS_BUILD]
@@ -139,6 +160,10 @@ def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike()
     shared = shared_units(unit_graph(client.SHARED_BUILD, CLIENT_DIR))
     assert shared, "the client's build has no shared package"
     found = differences(engine, shared)
+    for name in sorted(package_versions(engine).keys() & package_versions(shared).keys()):
+        left, right = package_versions(engine)[name], package_versions(shared)[name]
+        if left != right:
+            found.append(f"{name}: engine builds {sorted(left)}, client builds {sorted(right)}")
     assert not found, (
         "the engine's and the client's builds give these packages different profile settings or"
         " features, so merging the workspaces would compile them twice:\n"
@@ -157,10 +182,12 @@ def versions(lock: Path) -> dict[str, set[str]]:
 def test_the_lock_files_agree_on_every_shared_package() -> None:
     engine = versions(paths.ENGINE / "Cargo.lock")
     client_versions = versions(CLIENT_DIR / "Cargo.lock")
+    # The client's lock file may hold more versions of a package for platforms the engine lacks
+    # (a second `hashbrown`); each package both hold must have the same version in both.
     differ = {
         name: (sorted(engine[name]), sorted(client_versions[name]))
         for name in engine.keys() & client_versions.keys()
-        if engine[name] != client_versions[name]
+        if not (engine[name] <= client_versions[name] or client_versions[name] <= engine[name])
     }
     assert not differ, f"lock files differ (engine, client): {differ}"
 

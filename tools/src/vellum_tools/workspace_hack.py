@@ -30,7 +30,13 @@ platform's tables. The feature checks use the tables for the platform they run o
 
 Features of the workspace's own packages are not this crate's to fix: a package that the whole
 workspace builds with a feature its own build lacks names itself or that package with the
-feature among its dev-dependencies (the set crates turn on `scenarios`, for example).
+feature among its dev-dependencies (the set crates turn on `scenarios`, for example). The
+exception is a feature that only the client workspace turns on: the engine's hack crate names
+those packages itself (`ENGINE_FEATURES`).
+
+The two workspaces compile each engine package and each third-party package they share, so the
+hack crate of each also turns on every feature the other workspace's builds resolve for a
+third-party package that it resolves too (`write`'s `other`).
 tools/tests/test_workspace_hack.py fails when any package's features differ.
 """
 
@@ -76,7 +82,19 @@ doctest = false
 [lints]
 workspace = true
 """
-HEADER: str = HEADER_TEMPLATE.format(name=HACK)
+# The engine workspace's own features that the client's build turns on and the engine's builds
+# would not. The client enables them in its normal dependencies (`vellum_table_session/iroh`, the
+# `tools` feature's `vellum_words/pseudo`, the stories' `vellum_protocol/testing`), so they cannot
+# move to its dev-dependencies, and the engine's builds turn them on here instead, as the set
+# crates turn on `scenarios`. Cargo compiles a package once for both workspaces only when its
+# features are equal. `tools/tests/test_shared_units.py` fails when the two sides differ.
+ENGINE_FEATURES = """
+[dependencies]
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_table_session = { path = "../vellum_table_session", features = ["iroh"] }
+vellum_words = { path = "../vellum_words", features = ["pseudo"] }
+"""
+HEADER: str = HEADER_TEMPLATE.format(name=HACK) + ENGINE_FEATURES
 CLIENT_HEADER: str = HEADER_TEMPLATE.format(name=CLIENT_HACK)
 
 # A `cargo tree --format '{p}|{f}'` line's package: a name and a version, and a source in
@@ -307,10 +325,15 @@ def write(
     manifest_path: Path = MANIFEST,
     header: str = HEADER,
     target: str = "host-tuple",
+    other: Features | None = None,
 ) -> dict[str, Difference]:
     """Start with empty tables for `target_os`, then add differing crates.io features until they
     agree. Features only grow in each round, so the rounds end. Starting with empty tables
-    drops packages and versions that no longer differ. Return any differences left."""
+    drops packages and versions that no longer differ. Return any differences left.
+
+    `other` is the other workspace's resolved features (`feature_tree`). Each crates.io package
+    that this workspace resolves as well gets the union of both, because Cargo compiles a package
+    once for both workspaces only when the features are equal."""
     previous = manifest_path.read_text(encoding="utf-8")
     unions: dict[tuple[str, str], set[str]] = {}
     while True:
@@ -323,6 +346,20 @@ def write(
         # the versions it already holds. The other trees use that lockfile unchanged.
         found = differences(update_lock=True, workspace=workspace, target=target)
         grown = False
+        if other:
+            own = {
+                key
+                for _, package in feature_tree(
+                    ["--workspace"], update_lock=True, workspace=workspace, target=target
+                )
+                if (key := external(package)) is not None
+            }
+            for (_, package), features in other.items():
+                key = external(package)
+                wanted = {f for f in features.split(",") if f}
+                if key in own and key is not None and not wanted <= unions.get(key, set()):
+                    unions.setdefault(key, set()).update(wanted)
+                    grown = True
         for diff in found.values():
             for (_, package), (alone, whole) in diff.items():
                 key = external(package)
@@ -353,13 +390,24 @@ def run(args: argparse.Namespace) -> int:
     if target_os is None:
         print("run `just workspace-hack` on macOS, Windows or Linux", file=sys.stderr)
         return 1
-    left = write(target_os)
-    client_left = write(
-        target_os,
-        workspace=CLIENT_DIR,
-        manifest_path=CLIENT_MANIFEST,
-        header=CLIENT_HEADER,
-    )
+    # Each side's hack crate also turns on what the other side's builds resolve, and the other
+    # side's tree then changes, so write each side again until neither manifest changes.
+    left: dict[str, Difference] = {}
+    client_left: dict[str, Difference] = {}
+    before: tuple[str, str] | None = None
+    for _ in range(4):
+        left = write(target_os, other=client_features())
+        client_left = write(
+            target_os,
+            workspace=CLIENT_DIR,
+            manifest_path=CLIENT_MANIFEST,
+            header=CLIENT_HEADER,
+            other=feature_tree(["--workspace"]),
+        )
+        after = (MANIFEST.read_text(), CLIENT_MANIFEST.read_text())
+        if after == before:
+            break
+        before = after
     for line in describe(left) + describe(client_left):
         print(line)
     if left or client_left:
@@ -370,6 +418,22 @@ def run(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
     return 1 if (left or client_left) else 0
+
+
+def client_features() -> Features:
+    """The features the client's shared build resolves (`SHARED_BUILD` in `ignite/client.py`), which
+    builds no tests and so turns on no dev-dependency's features."""
+    # Imported here so the manifest writer does not load Ignite's client module for other uses.
+    from .ignite import client
+
+    selection: list[str] = []
+    words = iter(client.SHARED_BUILD)
+    for word in words:
+        if word in {"--features", "-F"}:
+            selection += [word, next(words)]
+        elif word == "--workspace":
+            selection.append(word)
+    return feature_tree(selection, tests=False, workspace=CLIENT_DIR)
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
