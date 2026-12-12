@@ -1,0 +1,695 @@
+{
+  "formatVersion": 18,
+  "seed": 7453566098128002046,
+  "format": "constructed",
+  "decks": [
+    [
+      [
+        4,
+        "Acererak the Archlich"
+      ],
+      [
+        4,
+        "Atraxa, Grand Unifier"
+      ],
+      [
+        4,
+        "Lotus Petal"
+      ],
+      [
+        4,
+        "Brainstorm"
+      ],
+      [
+        4,
+        "Force of Will"
+      ],
+      [
+        2,
+        "Veil of Summer"
+      ],
+      [
+        4,
+        "Ponder"
+      ],
+      [
+        4,
+        "Show and Tell"
+      ],
+      [
+        4,
+        "Stock Up"
+      ],
+      [
+        4,
+        "Aluren"
+      ],
+      [
+        2,
+        "Omniscience"
+      ],
+      [
+        4,
+        "Ancient Tomb"
+      ],
+      [
+        4,
+        "Misty Rainforest"
+      ],
+      [
+        3,
+        "Polluted Delta"
+      ],
+      [
+        3,
+        "Tropical Island"
+      ],
+      [
+        2,
+        "Hedge Maze"
+      ],
+      [
+        1,
+        "Bayou"
+      ],
+      [
+        1,
+        "Boseiju, Who Endures"
+      ],
+      [
+        1,
+        "City of Traitors"
+      ],
+      [
+        1,
+        "Island"
+      ]
+    ],
+    [
+      [
+        4,
+        "Acererak the Archlich"
+      ],
+      [
+        4,
+        "Atraxa, Grand Unifier"
+      ],
+      [
+        4,
+        "Lotus Petal"
+      ],
+      [
+        4,
+        "Brainstorm"
+      ],
+      [
+        4,
+        "Force of Will"
+      ],
+      [
+        2,
+        "Veil of Summer"
+      ],
+      [
+        4,
+        "Ponder"
+      ],
+      [
+        4,
+        "Show and Tell"
+      ],
+      [
+        4,
+        "Stock Up"
+      ],
+      [
+        4,
+        "Aluren"
+      ],
+      [
+        2,
+        "Omniscience"
+      ],
+      [
+        4,
+        "Ancient Tomb"
+      ],
+      [
+        4,
+        "Misty Rainforest"
+      ],
+      [
+        3,
+        "Polluted Delta"
+      ],
+      [
+        3,
+        "Tropical Island"
+      ],
+      [
+        2,
+        "Hedge Maze"
+      ],
+      [
+        1,
+        "Bayou"
+      ],
+      [
+        1,
+        "Boseiju, Who Endures"
+      ],
+      [
+        1,
+        "City of Traitors"
+      ],
+      [
+        1,
+        "Island"
+      ]
+    ]
+  ],
+  "sideboards": [
+    [
+      [
+        2,
+        "Veil of Summer"
+      ],
+      [
+        1,
+        "Boseiju, Who Endures"
+      ],
+      [
+        4,
+        "Carpet of Flowers"
+      ],
+      [
+        3,
+        "Consign to Memory"
+      ],
+      [
+        1,
+        "Dismember"
+      ],
+      [
+        1,
+        "Force of Negation"
+      ],
+      [
+        1,
+        "Force of Vigor"
+      ],
+      [
+        1,
+        "Forest"
+      ],
+      [
+        1,
+        "Hydroblast"
+      ]
+    ],
+    [
+      [
+        2,
+        "Veil of Summer"
+      ],
+      [
+        1,
+        "Boseiju, Who Endures"
+      ],
+      [
+        4,
+        "Carpet of Flowers"
+      ],
+      [
+        3,
+        "Consign to Memory"
+      ],
+      [
+        1,
+        "Dismember"
+      ],
+      [
+        1,
+        "Force of Negation"
+      ],
+      [
+        1,
+        "Force of Vigor"
+      ],
+      [
+        1,
+        "Forest"
+      ],
+      [
+        1,
+        "Hydroblast"
+      ]
+    ]
+  ],
+  "human": 0,
+  "agents": [
+    [
+      1,
+      "pimc72-hidden-30m-anchor"
+    ]
+  ],
+  "stops": {
+    "fullControl": false,
+    "yours": [
+      "precombatMain",
+      "declareAttackers",
+      "declareBlockers",
+      "postcombatMain"
+    ],
+    "theirs": [
+      "declareAttackers",
+      "declareBlockers",
+      "end"
+    ],
+    "autoTap": true,
+    "autoOrder": true,
+    "autoReplacement": true
+  },
+  "chooser": 0,
+  "log": [
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 0,
+        "step": "untap",
+        "kind": "playOrDraw",
+        "act": {
+          "act": "play"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Show and Tell"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Misty Rainforest"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Force of Will"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Stock Up"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Polluted Delta"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Polluted Delta"
+      }
+    },
+    {
+      "reveal": {
+        "player": 0,
+        "card": "Show and Tell"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Veil of Summer"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Atraxa, Grand Unifier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Lotus Petal"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Tropical Island"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ancient Tomb"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Polluted Delta"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Stock Up"
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "keep"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "mulligan"
+        }
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Atraxa, Grand Unifier"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Omniscience"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Show and Tell"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Ancient Tomb"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Acererak the Archlich"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Brainstorm"
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Bayou"
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "keepOrMulligan",
+        "act": {
+          "act": "keep"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 2,
+        "player": 1,
+        "turn": 0,
+        "step": "untap",
+        "kind": "chooseObject",
+        "act": {
+          "act": "object",
+          "object": {
+            "name": "Ancient Tomb",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 1,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Force of Will",
+              "Misty Rainforest",
+              "Polluted Delta",
+              "Polluted Delta",
+              "Show and Tell",
+              "Show and Tell",
+              "Stock Up"
+            ],
+            "graveyard": [],
+            "library": 53
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Acererak the Archlich",
+              "Atraxa, Grand Unifier",
+              "Bayou",
+              "Brainstorm",
+              "Omniscience",
+              "Show and Tell"
+            ],
+            "graveyard": [],
+            "library": 54,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Ancient Tomb",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": []
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 0,
+        "turn": 1,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Polluted Delta",
+            "zone": "hand",
+            "controller": 0
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 1,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 1,
+        "step": "postcombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "turn": 2,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Force of Will",
+              "Misty Rainforest",
+              "Polluted Delta",
+              "Show and Tell",
+              "Show and Tell",
+              "Stock Up"
+            ],
+            "graveyard": [],
+            "library": 53
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Acererak the Archlich",
+              "Atraxa, Grand Unifier",
+              "Bayou",
+              "Brainstorm",
+              "Omniscience",
+              "Show and Tell"
+            ],
+            "graveyard": [],
+            "library": 54,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Ancient Tomb",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Polluted Delta",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "reveal": {
+        "player": 1,
+        "card": "Veil of Summer"
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "playLand",
+          "card": {
+            "name": "Bayou",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 1,
+        "player": 1,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "cast",
+          "card": {
+            "name": "Veil of Summer",
+            "zone": "hand",
+            "controller": 1
+          }
+        }
+      }
+    },
+    {
+      "choice": {
+        "index": 0,
+        "player": 0,
+        "turn": 2,
+        "step": "precombatMain",
+        "kind": "priority",
+        "act": {
+          "act": "pass"
+        }
+      }
+    },
+    {
+      "stops": {
+        "fullControl": true,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    },
+    {
+      "stops": {
+        "fullControl": false,
+        "yours": [
+          "precombatMain",
+          "declareAttackers",
+          "declareBlockers",
+          "postcombatMain"
+        ],
+        "theirs": [
+          "declareAttackers",
+          "declareBlockers",
+          "end"
+        ],
+        "autoTap": true,
+        "autoOrder": true,
+        "autoReplacement": true
+      }
+    }
+  ],
+  "commit": "20926fa14cce30751095bd8e04985353c9df9454"
+}

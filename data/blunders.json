@@ -449,5 +449,17 @@
       "pass"
     ],
     "why": "It holds Island and Underground Sea with no land on the battlefield, so passing wastes its land drop and leaves Dark Ritual, Ponder and Doomsday uncastable."
+  },
+  {
+    "name": "veil-of-summer-own-turn-empty-stack",
+    "incident": "2026-12-12-veil-of-summer-no-reason",
+    "class": "a flash protection spell cast on its own turn with nothing to protect",
+    "source": {"replay": "docs/incidents/2026-12-12-veil-of-summer-no-reason.replay.json"},
+    "seat": 1,
+    "turn": 2,
+    "index": 1,
+    "played": "cast Veil of Summer",
+    "forbidden": ["cast Veil of Summer"],
+    "why": "The stack is empty in its own precombat main with no other spell to cast, so Veil's uncounterable and hexproof-from-blue-and-black effect protects nothing and its draw needs an opposing blue or black spell this turn. Passing keeps the flash spell to answer the human's next blue or black spell."
   }
 ]
