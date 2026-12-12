@@ -8,9 +8,9 @@ reported it from the app's bug button ("opponent played veil of summer for
 literally no reason").
 
 **Verdict: a blunder.** Veil of Summer has flash. Its effects (a spell cast this
-turn can't be countered by blue or black spells, and the caster has hexproof from
-blue and black until end of turn) protect only spells cast that turn, and its
-draw requires an opponent to have cast a blue or black spell that turn. Cast
+turn can't be countered by blue or black spells, and the caster has hexproof
+from blue and black until end of turn) protect only spells cast that turn, and
+its draw requires an opponent to have cast a blue or black spell that turn. Cast
 into an empty stack on its own turn, with a single land played and nothing else
 to cast, it did none of these and spent the card. Held, it could have answered
 the human's next counterspell. The human held Force of Will, and the agent
