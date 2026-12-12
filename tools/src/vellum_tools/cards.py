@@ -46,7 +46,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
-from . import card_files, card_images, card_store, catalogs, paths, scryfall, set_groups
+from . import (
+    card_files,
+    card_images,
+    card_store,
+    catalogs,
+    dungeon_rooms,
+    paths,
+    scryfall,
+    set_groups,
+)
 from .deck_printings import DeckPrinting, deck_printings
 from .unprinted_tokens import UNPRINTED_TOKENS
 
@@ -91,7 +100,6 @@ TREATMENTS: frozenset[str] = frozenset(
 )
 PRINTINGS: Path = DATA / "card-printings.csv"
 EXCLUSIONS: Path = DATA / "card-pool-exclusions.json"
-DUNGEON_ROOMS: Path = DATA / "dungeon-rooms.json"
 IMAGE_VERSIONS = ("art_crop", "normal", "large")
 # The characteristics a store record's face keeps (CR 109.3), less name, colors and color
 # indicator, which follow.
@@ -587,27 +595,6 @@ def store_record(
     return record
 
 
-def add_rooms(record: Json, rooms: dict[str, Json]) -> None:
-    """Gives a dungeon's first face the rectangle each room takes up on its scan, measured by
-    hand in `data/dungeon-rooms.json`, so that a room chooser can outline the room on the card.
-    A rectangle fits one scan, so a dungeon whose printing has changed fails until its rooms
-    are measured again on the new scan."""
-    face = cast(list[Json], record["faces"])[0]
-    measured = rooms.get(str(face["name"]))
-    if measured is None:
-        return
-    if measured["scryfall_id"] != record["scryfall_id"]:
-        raise LookupError(
-            f"{face['name']}: {DUNGEON_ROOMS.name} measured the scan of "
-            f"{measured['scryfall_id']}, but the store shows {record['scryfall_id']}: "
-            "measure its rooms on the new scan"
-        )
-    face["rooms"] = [
-        {"name": name, "area": area}
-        for name, area in cast(dict[str, list[int]], measured["rooms"]).items()
-    ]
-
-
 def aliases(card: Json, record: Json) -> list[str]:
     """The other names a record answers to: each face's, and the oracle's where the printing
     has a name of its own."""
@@ -633,7 +620,7 @@ def build_store(pool: Pool) -> Built:
     built = Built()
     tokens: dict[str, Json] = {}
     named: dict[str, list[tuple[Json, Json]]] = {}
-    rooms = cast(dict[str, Json], json.loads(DUNGEON_ROOMS.read_text()))
+    rooms = dungeon_rooms.measured()
     for oracle, card in pool.shown.items():
         links: list[Json] = []
         for linked in made(card):
@@ -649,7 +636,7 @@ def build_store(pool: Pool) -> Built:
             tokens.setdefault(linked, unprinted)
             links.append({"name": unprinted["name"], "scryfall_id": linked})
         record = store_record(card, False, links, pool.first[oracle])
-        add_rooms(record, rooms)
+        dungeon_rooms.add_rooms(record, rooms)
         named.setdefault(str(record["name"]), []).append((card, record))
     for name, found in named.items():
         if len(found) > 1:
