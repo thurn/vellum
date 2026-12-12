@@ -33,6 +33,12 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   catalogs plus the counter kinds the pool uses (`catalogs.py`).
 - `card-pool-exclusions.json`: cards left out of the store even though they are
   legal in Vintage.
+- `dungeon-rooms.json`: each room of each dungeon card, with the rectangle it
+  takes up on the card's scan as `[left, top, right, bottom]` in thousandths of
+  the scan's width and height, measured by hand on the printing that
+  `scryfall_id` names. `just cards` writes them into the dungeon's store record,
+  and fails when the store's printing changes, since the rectangles fit only the
+  measured scan. The room chooser outlines each option's room with them.
 - `census-coverage.json`: the Forge mechanics (kind names only) that
   `vellum_card` covers, each with its entry, for `just census` (`census.py`).
 - `card-escalations.json`: cards the card vocabulary (`vellum_card`) can't

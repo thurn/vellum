@@ -1,0 +1,52 @@
+{
+  "Dungeon of the Mad Mage": {
+    "scryfall_id": "6f509dbe-6ec7-4438-ab36-e20be46c9922",
+    "rooms": {
+      "Yawning Portal": [82, 144, 923, 212],
+      "Dungeon Level": [82, 224, 923, 291],
+      "Goblin Bazaar": [82, 301, 484, 447],
+      "Twisted Caverns": [506, 301, 923, 447],
+      "Lost Level": [82, 457, 923, 524],
+      "Runestone Caverns": [82, 534, 484, 675],
+      "Muiral's Graveyard": [506, 534, 923, 675],
+      "Deep Mines": [82, 688, 923, 753],
+      "Mad Wizard's Lair": [82, 765, 923, 865]
+    }
+  },
+  "Lost Mine of Phandelver": {
+    "scryfall_id": "59b11ff8-f118-4978-87dd-509dc0c8c932",
+    "rooms": {
+      "Cave Entrance": [82, 144, 923, 294],
+      "Goblin Lair": [82, 304, 499, 486],
+      "Mine Tunnels": [513, 304, 923, 486],
+      "Storeroom": [82, 497, 339, 716],
+      "Dark Pool": [350, 497, 647, 716],
+      "Fungi Cavern": [662, 497, 923, 716],
+      "Temple of Dumathoin": [82, 726, 923, 855]
+    }
+  },
+  "Tomb of Annihilation": {
+    "scryfall_id": "70b284bd-7a8f-4b60-8238-f746bdc5b236",
+    "rooms": {
+      "Trapped Entry": [82, 144, 923, 291],
+      "Veils of Fear": [82, 301, 491, 481],
+      "Sandfall Cell": [82, 494, 491, 682],
+      "Oubliette": [513, 301, 923, 682],
+      "Cradle of the Death God": [82, 692, 923, 871]
+    }
+  },
+  "Undercity": {
+    "scryfall_id": "2c65185b-6cf0-451d-985e-56aa45d9a57d",
+    "rooms": {
+      "Secret Entrance": [77, 192, 926, 301],
+      "Forge": [77, 315, 491, 419],
+      "Lost Well": [513, 315, 926, 419],
+      "Trap!": [77, 429, 402, 564],
+      "Arena": [417, 429, 588, 564],
+      "Stash": [603, 429, 926, 564],
+      "Archives": [77, 577, 491, 716],
+      "Catacombs": [513, 577, 926, 716],
+      "Throne of the Dead Three": [77, 729, 926, 897]
+    }
+  }
+}

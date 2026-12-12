@@ -326,6 +326,7 @@ fn draw_way(
             enabled: way.enabled,
             badge: None,
             selected: false,
+            mark: None,
         },
         tile,
         (captions.as_ref()).map(|captions| {

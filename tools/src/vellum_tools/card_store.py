@@ -44,7 +44,9 @@ A record:
   Scryfall gives it; and `side`, which with the Scryfall id derives its images:
   `https://cards.scryfall.io/<version>/<side>/<id[0]>/<id[1]>/<id>.jpg`, version `art_crop`,
   `normal` or `large`, and the card back's from `card_back_id` likewise on
-  `https://backs.scryfall.io/<version>/`.
+  `https://backs.scryfall.io/<version>/`. A dungeon's first face also has `rooms`, each room's
+  `name` and the `area` it takes up on the scan as `[left, top, right, bottom]` in thousandths
+  of the scan's width and height, measured by hand in `data/dungeon-rooms.json`.
 
 The store keeps nothing that changes without the card changing (prices, legalities, rankings,
 image timestamps), so a refresh rewrites only the lines of cards Scryfall changed.

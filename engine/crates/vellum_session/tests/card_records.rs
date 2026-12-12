@@ -59,6 +59,46 @@ fn every_face_token_and_emblem_name_is_in_the_card_store() {
     );
 }
 
+/// A room chooser outlines each option's room on the dungeon card, from the rectangles the
+/// card's record gives its rooms (`data/dungeon-rooms.json`), so every implemented dungeon's
+/// record names each of its rooms, in its definition's order, with a rectangle on the card.
+#[test]
+fn every_room_of_every_dungeon_has_a_rectangle_on_its_card() {
+    let dungeons: Vec<_> = (CARDS.cards().iter())
+        .filter(|def| def.faces[0].types.contains(Types::DUNGEON))
+        .collect();
+    assert!(!dungeons.is_empty(), "the card library has no dungeon");
+    for def in dungeons {
+        let found = card_records(
+            &CardRecordsRequest {
+                names: vec![def.name.to_owned()],
+            },
+            &CARDS,
+        );
+        let face = &found.cards[def.name].faces[0];
+        let rooms: Vec<_> = (def.faces[0].abilities.iter())
+            .filter_map(|ability| Some(ability.room_of()?.name))
+            .collect();
+        let measured: Vec<_> = face.rooms.iter().map(|room| room.name.as_str()).collect();
+        assert_eq!(
+            measured, rooms,
+            "{}: data/dungeon-rooms.json must give each room a rectangle on the card's scan, \
+             then `just cards` writes them into data/card-store.tsv",
+            def.name
+        );
+        for room in &face.rooms {
+            let [left, top, right, bottom] = room.area;
+            assert!(
+                left < right && top < bottom && right <= 1000 && bottom <= 1000,
+                "{}: {} has no area on the card: {:?}",
+                def.name,
+                room.name,
+                room.area
+            );
+        }
+    }
+}
+
 /// The card back served is the one the store's cards have.
 #[test]
 fn the_card_back_is_the_one_cards_in_the_store_have() {

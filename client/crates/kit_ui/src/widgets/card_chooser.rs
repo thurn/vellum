@@ -8,8 +8,8 @@ use kit_frame::frame::Role;
 
 use super::list;
 use crate::element::{
-    Align, Anchor, Direction, Element, Filter, Justify, LayerDepth, Shadow, Shown, TextAlign,
-    Timing, column, row, text,
+    Align, Anchor, Direction, Element, Filter, Justify, LayerDepth, Position, Shadow, Shown,
+    TextAlign, Timing, column, row, text,
 };
 
 /// A face the player can choose, described without its action.
@@ -20,6 +20,10 @@ pub struct Choice<'a> {
     pub enabled: bool,
     pub badge: Option<&'a str>,
     pub selected: bool,
+    /// The part of the face that the choice stands for, outlined over it, as shares of the
+    /// face's width and height from its top left corner: a dungeon's room, when every room of
+    /// the dungeon shows the same card.
+    pub mark: Option<Rect>,
 }
 
 /// How much room a choice and its captions have, in logical points.
@@ -59,6 +63,7 @@ pub fn card_button<'a>(
         enabled,
         badge,
         selected,
+        mark,
     } = choice;
     let Tile {
         width,
@@ -83,6 +88,9 @@ pub fn card_button<'a>(
         .parent_highlight_shadow(&shadow::WAY_HIGHLIGHT);
         if selected {
             element = element.border((color::GOLD, size::ORDER_ITEM_RING));
+        }
+        if let Some(mark) = mark {
+            element = element.child(marked_part(mark, width, height));
         }
         if !enabled {
             // The face stays opaque so the choice behind it cannot show through.
@@ -157,6 +165,26 @@ pub fn card_button<'a>(
         .children(face)
         .children(caption_below)
         .enabled(enabled)
+}
+
+/// The gold ring a selected face wears, drawn around `mark`'s part of a face `width` by
+/// `height` points instead of around the whole face. It lets presses through to the face.
+fn marked_part(mark: Rect, width: f32, height: f32) -> Element {
+    let ring = size::ORDER_ITEM_RING;
+    Element::new(Role::Region)
+        .name("marked part")
+        .position(Position::Absolute)
+        .inset([
+            Some(mark.y * height - ring),
+            None,
+            None,
+            Some(mark.x * width - ring),
+        ])
+        .width(mark.width * width + 2.0 * ring)
+        .height(mark.height * height + 2.0 * ring)
+        .border((color::GOLD, ring))
+        .radius(ring)
+        .passes(true)
 }
 
 fn caption_text(words: &str, style: TypeStyle, share: f32, scale: f32, enabled: bool) -> Element {
