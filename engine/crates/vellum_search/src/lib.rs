@@ -20,6 +20,7 @@ mod mcts;
 mod opponents;
 mod overlay;
 pub mod pace;
+mod portable;
 mod rollout;
 pub mod stop;
 pub mod threat;
