@@ -7161,8 +7161,8 @@ it came back. A planned shutdown hands the work over first.
 - `ignite shutdown --in 5m` plans the shutdown after a duration such as `90s`,
   `5m`, `2h` or `1h30m`. `ignite shutdown --at "monday 7pm"` plans it for a
   local time: `7pm`, `19:00`, `tomorrow 9:30am`, `2026-12-14 19:00` or an RFC
-  3339 time. A time of day alone is the next time the clock shows it.
-  `--cancel` withdraws the plan and gives the machine back the state it had.
+  3339 time. A time of day alone is the next time the clock shows it. `--cancel`
+  withdraws the plan and gives the machine back the state it had.
   `--machine <name>` names another machine; the default is this one. With no
   flag, the command prints the plan in local time. A pool worker (a `cli-`
   session) is refused when it tries to change a plan, since only a person
