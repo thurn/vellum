@@ -87,7 +87,7 @@ impl Tabs {
                 player: object.owner,
                 zone: object.zone,
             };
-            zone_tab(lies)?;
+            zone_tab(lies, 0)?;
             match piles.iter_mut().find(|(at, _)| *at == lies) {
                 Some((_, cards)) => cards.push(slot),
                 None => piles.push((lies, vec![slot])),
@@ -123,12 +123,17 @@ impl Tabs {
         matches!(self.kind, Kind::Graveyards { .. })
     }
 
-    /// The words the prompt confirms with, where the browser has its own: "Done", with no
-    /// count, under "Choose Cards".
-    pub(super) fn confirm(&self) -> Option<Msg> {
+    /// The words the prompt confirms with, where the browser has its own: "Done" under
+    /// "Choose Cards", with the count of the `picked` cards across every zone over the `most`
+    /// the choice takes (UI Conventions, exception 13), so that picks in a zone not shown
+    /// are counted.
+    pub(super) fn confirm(&self, picked: usize, most: u16) -> Option<Msg> {
         match self.kind {
             Kind::Graveyards { .. } => None,
-            Kind::Zones => Some(Msg::prompt_zones_browser_confirm()),
+            Kind::Zones => Some(Msg::prompt_zones_browser_counted(
+                i64::try_from(picked).unwrap_or(i64::MAX),
+                i64::from(most),
+            )),
         }
     }
 
@@ -143,7 +148,10 @@ impl Tabs {
         Clicked::Changed
     }
 
-    pub(super) fn show(&self, view: &mut PromptView) {
+    /// Puts the browser's title, the zone shown and a button for each tab on `view`. A tab of
+    /// a choice of cards from several zones counts the cards of `picked` in its zone; a
+    /// target's tab, which Arena picks from only while it is shown, counts none.
+    pub(super) fn show(&self, view: &mut PromptView, picked: &[Subject]) {
         view.from = Some(self.piles[self.active].0);
         match &self.kind {
             Kind::Graveyards { subtitle } => {
@@ -156,8 +164,15 @@ impl Tabs {
                 view.subtitle = Msg::prompt_zones_browser_subtitle();
             }
         }
-        for &(lies, _) in &self.piles {
-            let label = zone_tab(lies).unwrap_or_default();
+        for (lies, cards) in &self.piles {
+            let lies = *lies;
+            let count = match self.kind {
+                Kind::Graveyards { .. } => 0,
+                Kind::Zones => (cards.iter())
+                    .filter(|&&slot| picked.contains(&card(slot)))
+                    .count(),
+            };
+            let label = zone_tab(lies, count).unwrap_or_default();
             view.buttons.push(labelled(
                 ButtonId::ShowZone {
                     player: lies.player,

@@ -536,9 +536,21 @@ prompt-zone-tab =
     .your-graveyard = Your Graveyard
     .opponent-graveyard = Opponent Graveyard
 
+# Composed (UI Conventions, exception 13): the tab of a zone in a choice of cards from several
+# zones, where `$count` of the zone's cards are picked, so the player can see picks in a zone not
+# shown.
+prompt-zone-tab-picked =
+    .your-library = Your Library ({ $count })
+    .your-graveyard = Your Graveyard ({ $count })
+    .opponent-graveyard = Opponent Graveyard ({ $count })
+
 # Arena: XQi0k3X_Zu0 4:39.0, XQi0k3X_Zu0 5:40.0 ("Choose Cards" over "Click a zone name on the left
-# to view that zone. Choose a card by clicking it.", answered by "Done" with no count).
+# to view that zone. Choose a card by clicking it.", answered by "Done" with no count). Composed
+# (UI Conventions, exception 13): `.counted` is "Done" with the cards picked in every zone
+# (`$count`) over how many the choice takes (`$most`), written as the inspector's "Delirium 3/4"
+# is. Views saved before the count say `.confirm`.
 prompt-zones-browser =
     .title = Choose Cards
     .subtitle = Click a zone name on the left to view that zone. Choose a card by clicking it.
     .confirm = Done
+    .counted = Done { $count }/{ $most }

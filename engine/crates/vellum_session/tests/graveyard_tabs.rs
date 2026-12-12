@@ -183,8 +183,9 @@ fn zone_tabs(prompt: &PromptView) -> Vec<(Lies, String)> {
 
 /// A search of a library and a graveyard together is Arena's "Choose Cards" browser
 /// (`XQi0k3X_Zu0 4:39.0`): "Your Library" and "Your Graveyard" tabs, the library shown first,
-/// the cards picked kept across tabs, and "Done" with no count, which answers once five are
-/// picked.
+/// the cards picked kept across tabs, and "Done", which answers once five are picked. Vellum
+/// adds a count of the picks to "Done" and to each tab with picks in its zone (UI Conventions,
+/// exception 13), so picks in the zone not shown can be seen.
 #[test]
 fn a_search_of_library_and_graveyard_shows_one_zone_at_a_time() {
     let mut play = Play::scenario(&DOOMSDAY_BOARD);
@@ -232,6 +233,14 @@ fn a_search_of_library_and_graveyard_shows_one_zone_at_a_time() {
         zone: ZoneName::Graveyard,
     });
     assert_eq!(play.decision().prompt.from, Some(graveyard));
+    // The library's three picks are out of sight, and its tab and Done count them.
+    assert_eq!(
+        zone_tabs(&play.decision().prompt),
+        [
+            (library, "Your Library (3)".to_owned()),
+            (graveyard, "Your Graveyard".to_owned())
+        ]
+    );
     // The graveyard's cards, sorted by name as a search's are.
     let (mut shown, mut lying) = (tray(&play), play.view.players.you().graveyard.clone());
     shown.sort();
@@ -245,12 +254,22 @@ fn a_search_of_library_and_graveyard_shows_one_zone_at_a_time() {
         let button = (prompt.buttons.iter())
             .find(|button| button.id == ButtonId::Confirm)
             .expect("a Done button");
-        assert_eq!(crate::common::english(&button.label), "Done");
-        button.enabled
+        (crate::common::english(&button.label), button.enabled)
     };
-    assert!(!done(&play), "four picked of five");
+    assert_eq!(
+        done(&play),
+        ("Done 4/5".to_owned(), false),
+        "four picked of five"
+    );
     play.on(plains);
-    assert!(done(&play), "five picked");
+    assert_eq!(done(&play), ("Done 5/5".to_owned(), true), "five picked");
+    assert_eq!(
+        zone_tabs(&play.decision().prompt),
+        [
+            (library, "Your Library (3)".to_owned()),
+            (graveyard, "Your Graveyard (2)".to_owned())
+        ]
+    );
     assert!(
         play.prompt().contains("picked 5 of 5:"),
         "the library's picks are kept across tabs: {}",

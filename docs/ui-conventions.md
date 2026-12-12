@@ -94,6 +94,14 @@ or removes an entry; nothing else does.
     that a prompt you cannot finish never costs you the game. Arena has no way
     to hand a decision to the computer; Concede is the only way out of a prompt
     that cannot be finished.
+13. **Picks counted across zones.** In a choice of cards from several zones,
+    such as Doomsday's search of a library and a graveyard, "Done" counts the
+    cards picked in every zone over how many the choice takes ("Done 4/5"), and
+    each zone's tab with cards picked says how many ("Your Graveyard (4)"). Only
+    the zone shown lies in the fan, so without the counts a player could not see
+    picks made in the other zone. Doomsday's "Choose Cards" shows "Done" with no
+    count and nothing on the tabs, and the gold outline of a picked card shows
+    only while its zone is shown.
 
 ## Settled as Arena
 
@@ -639,17 +647,17 @@ restore the old behavior.
   which scrolls sideways where it cannot show every card with room to press it,
   with the cards scrolled past either end stacked at that end and, on the
   desktop, the slider a library search's fan has under it. Cards picked stay
-  picked when the other tab is shown. "Done" carries no count and answers once
-  as many cards as the effect takes are picked. The spell stays on the stack at
-  the right. On portrait phones the tabs sit below the fan, as the graveyard
-  target chooser's do. Doomsday's search opens "Choose Cards" about 1 s after
-  the spell reaches the stack, over the shaded table with "View Battlefield" at
-  the upper right. The "Your Library" and "Your Graveyard" tabs sit at the left
-  with the open one filled, the zone's cards fan in the middle sorted by name
-  with a slider under them, every card glows as selectable, and a chosen card
-  gets a gold outline. One "Done" button under the fan shows no count. The
-  spell's card stays at the right edge (XQi0k3X_Zu0 4:39.0, XQi0k3X_Zu0 4:41.0,
-  XQi0k3X_Zu0 5:40.0).
+  picked when the other tab is shown. "Done" answers once as many cards as the
+  effect takes are picked, and it and the tabs count the picks (exception 13,
+  "Picks counted across zones"). The spell stays on the stack at the right. On
+  portrait phones the tabs sit below the fan, as the graveyard target chooser's
+  do. Doomsday's search opens "Choose Cards" about 1 s after the spell reaches
+  the stack, over the shaded table with "View Battlefield" at the upper right.
+  The "Your Library" and "Your Graveyard" tabs sit at the left with the open one
+  filled, the zone's cards fan in the middle sorted by name with a slider under
+  them, every card glows as selectable, and a chosen card gets a gold outline.
+  One "Done" button under the fan shows no count. The spell's card stays at the
+  right edge (XQi0k3X_Zu0 4:39.0, XQi0k3X_Zu0 4:41.0, XQi0k3X_Zu0 5:40.0).
 - **Choosing from a list.** The entries stand in a column over the shaded table.
   A press lights an entry and "Submit 1" answers with it. A choice of color for
   a card effect keeps this column. A card-name choice opens a framed panel with

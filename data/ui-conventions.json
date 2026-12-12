@@ -266,6 +266,15 @@
       }
     },
     {
+      "kind": "exception",
+      "number": 13,
+      "name": "Picks counted across zones",
+      "rule": "In a choice of cards from several zones, such as Doomsday's search of a library and a graveyard, \"Done\" counts the cards picked in every zone over how many the choice takes (\"Done 4/5\"), and each zone's tab with cards picked says how many (\"Your Graveyard (4)\"). Only the zone shown lies in the fan, so without the counts a player could not see picks made in the other zone.",
+      "arena": {
+        "does": "Doomsday's \"Choose Cards\" shows \"Done\" with no count and nothing on the tabs, and the gold outline of a picked card shows only while its zone is shown."
+      }
+    },
+    {
       "kind": "settled",
       "name": "A batch exile",
       "rule": "Cards exiled together leave one at a time, about 0.3 s apart. A batch from a graveyard, from exile or from a library spreads its starts over at most 1.5 s, however many cards it holds.",
@@ -1553,7 +1562,7 @@
     {
       "kind": "settled",
       "name": "Choosing cards from two zones",
-      "rule": "A search of a library and a graveyard together opens one browser headed \"Choose Cards\" over \"Click a zone name on the left to view that zone. Choose a card by clicking it.\", with a tab for each zone at its left (\"Your Library\", then \"Your Graveyard\"). The library's tab opens shown, and the shown zone's cards lie in one fan sorted by name, which scrolls sideways where it cannot show every card with room to press it, with the cards scrolled past either end stacked at that end and, on the desktop, the slider a library search's fan has under it. Cards picked stay picked when the other tab is shown. \"Done\" carries no count and answers once as many cards as the effect takes are picked. The spell stays on the stack at the right. On portrait phones the tabs sit below the fan, as the graveyard target chooser's do.",
+      "rule": "A search of a library and a graveyard together opens one browser headed \"Choose Cards\" over \"Click a zone name on the left to view that zone. Choose a card by clicking it.\", with a tab for each zone at its left (\"Your Library\", then \"Your Graveyard\"). The library's tab opens shown, and the shown zone's cards lie in one fan sorted by name, which scrolls sideways where it cannot show every card with room to press it, with the cards scrolled past either end stacked at that end and, on the desktop, the slider a library search's fan has under it. Cards picked stay picked when the other tab is shown. \"Done\" answers once as many cards as the effect takes are picked, and it and the tabs count the picks (exception 13, \"Picks counted across zones\"). The spell stays on the stack at the right. On portrait phones the tabs sit below the fan, as the graveyard target chooser's do.",
       "arena": {
         "does": "Doomsday's search opens \"Choose Cards\" about 1 s after the spell reaches the stack, over the shaded table with \"View Battlefield\" at the upper right. The \"Your Library\" and \"Your Graveyard\" tabs sit at the left with the open one filled, the zone's cards fan in the middle sorted by name with a slider under them, every card glows as selectable, and a chosen card gets a gold outline. One \"Done\" button under the fan shows no count. The spell's card stays at the right edge.",
         "evidence": [

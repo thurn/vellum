@@ -482,8 +482,8 @@ impl Objects {
 
     /// What the button that answers with what is picked says with `picked` of them picked.
     fn confirm_label(&self, picked: usize) -> Msg {
-        // A browser of one zone at a time may have words of its own, with no count.
-        if let Some(words) = self.tabs.as_ref().and_then(Tabs::confirm) {
+        // A browser of one zone at a time may have words of its own.
+        if let Some(words) = (self.tabs.as_ref()).and_then(|tabs| tabs.confirm(picked, self.most)) {
             return words;
         }
         let words = if self.most > 1 && !self.several.is_empty() {
@@ -732,7 +732,7 @@ impl Objects {
             self.buttons()
         };
         if let Some(tabs) = &self.tabs {
-            tabs.show(view);
+            tabs.show(view, &self.picked);
         }
         blocked.extend(ineligible);
         view.body = ShapeBody::Pick {
