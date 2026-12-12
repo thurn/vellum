@@ -989,7 +989,7 @@
     },
     {
       "name": "choice-trigger-order",
-      "seed": 72,
+      "seed": 74,
       "decks": ["legacy-jeskai-control", "legacy-jeskai-control"],
       "agents": ["random", "random"],
       "stops": { "fullControl": true },
