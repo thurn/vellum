@@ -55,8 +55,10 @@ pub(super) fn life_total(
 /// `IACoyoys7w8 37:32.6`). Its name in the tree starts with whose it is, as "You {U}2", so that
 /// two seats holding the same mana have names of their own.
 pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
+    // The name is a tree label for tests and tools, not text a player reads.
+    let name = format!("{} {}", whose(side), mana(pool));
     holder()
-        .name(&format!("{} {}", whose(side), mana(pool)))
+        .name(&name)
         .gap(size::POOL_GAP)
         .max_width(max_width)
         .wrap(true)
