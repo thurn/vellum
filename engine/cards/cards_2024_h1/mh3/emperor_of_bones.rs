@@ -103,7 +103,7 @@ pub mod scenarios {
         // The creature Emperor of Bones returned wears its finality counter on the battlefield:
         // the table shows it as a counter badge on the creature.
         Scenario::new("A returned creature wears its finality counter")
-            .at(1, P0, TurnStep::PostcombatMain)
+            .at(1, P0, TurnStep::PrecombatMain)
             .library(P0, &[Card::Island, Card::Island])
             .library(P1, &[Card::Island, Card::Island])
             .permanents(
@@ -113,7 +113,13 @@ pub mod scenarios {
                     Permanent::new(CREATURE).counters(CounterKind::Finality, 1),
                 ],
             )
-            .actions(&[ME.counters(CREATURE, CounterKind::Finality, 1)]),
+            .actions(&[
+                // Emperor's beginning-of-combat trigger has no card to target: up to one.
+                ME.passes(),
+                ME.target_count(0),
+                Resolve,
+                ME.counters(CREATURE, CounterKind::Finality, 1),
+            ]),
         // A creature with a finality counter that is destroyed is exiled instead of going to
         // its owner's graveyard.
         Scenario::new("A creature with a finality counter dies and is exiled")
