@@ -25,6 +25,11 @@
 //! recording shows either, so both are built from these pieces ("The initiative" and "A
 //! dungeon" under "Not seen in Arena"). The plate fades out when a completed dungeon leaves.
 //!
+//! A player who can't gain life gets a badge of the monarch's kind with a life cross struck
+//! through (`CantGainLife`), after the others, named "Your can't gain life" or "Opponent's
+//! can't gain life". No recording shows one ("A player who can't gain life" under "Not seen in
+//! Arena").
+//!
 //! The city's blessing gets a badge of the monarch's kind with a city on it, after the
 //! monarch's and the initiative's. Arena shows a shield-shaped plate with a picture of a golden
 //! city at the same place, the left edge of its holder's half, which pops in with a flash as the
@@ -52,10 +57,11 @@ use game_table::table::PerSide;
 /// The designations that have a badge. Protection from everything is drawn on the life orb
 /// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
 /// after it when one player holds both, and the city's blessing's after those.
-const SHOWN: [PlayerDesignation; 3] = [
+const SHOWN: [PlayerDesignation; 4] = [
     PlayerDesignation::Monarch,
     PlayerDesignation::Initiative,
     PlayerDesignation::CitysBlessing,
+    PlayerDesignation::CantGainLife,
 ];
 
 /// Whether `side` holds `designation` in `badges` (`HudIn::badges`). Both players can hold
@@ -71,7 +77,10 @@ fn holds(badges: PerSide<u8>, side: Side, designation: PlayerDesignation) -> boo
 /// that glides to its new holder. The monarch and the initiative change hands; the city's
 /// blessing never leaves a player, and each holder has a badge of their own.
 const fn exclusive(designation: PlayerDesignation) -> bool {
-    !matches!(designation, PlayerDesignation::CitysBlessing)
+    !matches!(
+        designation,
+        PlayerDesignation::CitysBlessing | PlayerDesignation::CantGainLife
+    )
 }
 
 /// Which badged designations the player of each of the first `sides` sides holds, one bit for each,
@@ -271,7 +280,13 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let name = if glides {
         title.to_owned()
     } else {
-        let owned = title.strip_prefix("The ").unwrap_or(title);
+        // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
+        let lowered = title.to_lowercase();
+        let owned = if matches!(shows, Shows::Designation(PlayerDesignation::CantGainLife)) {
+            lowered.as_str()
+        } else {
+            title.strip_prefix("The ").unwrap_or(title)
+        };
         if side == Side::YOU {
             format!("Your {owned}")
         } else {
@@ -304,6 +319,9 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         }
         Shows::Designation(PlayerDesignation::CitysBlessing) => {
             plate.child(crate::art::blessing::city(mark))
+        }
+        Shows::Designation(PlayerDesignation::CantGainLife) => {
+            plate.child(crate::art::no_life::struck_cross(mark))
         }
         Shows::Designation(_) => plate.child(crate::art::crown::crown(mark)),
         Shows::Emblem(_, count) => plate.children(emblem(input, face, area.height, count)),

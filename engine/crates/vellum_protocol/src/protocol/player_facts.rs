@@ -48,6 +48,8 @@ pub enum PlayerDesignation {
     Initiative,
     /// The player has the city’s blessing.
     CitysBlessing,
+    /// A rule change says the player can't gain life.
+    CantGainLife,
 }
 
 impl PlayerDesignation {
@@ -59,6 +61,7 @@ impl PlayerDesignation {
             Self::Monarch => "The Monarch",
             Self::Initiative => "The Initiative",
             Self::CitysBlessing => "The City's Blessing",
+            Self::CantGainLife => "Can't gain life",
         }
     }
 }

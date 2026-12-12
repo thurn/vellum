@@ -52,6 +52,17 @@ pub fn protected_from_everything<L: Layout>(s: &State<L>, t: &GameTable, player:
     player_rule(s, t, player, PlayerRules::PROTECTION_FROM_EVERYTHING)
 }
 
+/// Whether a rule change in force says `player` can't gain life, for showing it on them (see
+/// [CR 119.7]): "If an effect says that a player can't gain life, that player can't make an
+/// exchange such that the player's life total would become higher". One AND while no card in the
+/// game makes a change to players.
+///
+/// [CR 119.7]: https://yawgatog.com/resources/magic-rules/#R1197
+#[inline]
+pub fn cant_gain_life<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    player_rule(s, t, player, PlayerRules::CANT_GAIN_LIFE)
+}
+
 /// The player's hand limit for cleanup (see [CR 514.1]): "if the active player's hand
 /// contains more cards than their maximum hand size (normally seven), they discard
 /// enough cards to reduce their hand size to that number."

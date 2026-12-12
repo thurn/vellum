@@ -4203,6 +4203,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A player who can't gain life",
+      "rule": "A player who can't gain life shows a designation badge by the life total, the same badge shape as the monarch's; its hover text reads 'Can't gain life'."
+    },
+    {
+      "kind": "not-seen",
       "name": "Your own batch of cards discarded at random",
       "rule": "Your cards fly face up from your hand to your graveyard at the same interval as the opponent's random discard."
     },
