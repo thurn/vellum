@@ -224,7 +224,7 @@ fn change_one_to<L: Layout>(
             // The count says how many targets could change, so that the prompt is worded as a
             // choice of which one ("Choose a target to change."), not of its new target.
             let prompt = Prompt::new(Purpose::ChangeTarget)
-                .count(may_change.len() as u16)
+                .count(u16::try_from(may_change.len()).unwrap_or(u16::MAX))
                 .most(1);
             let picked =
                 crate::interpret::choices::retarget(game, resolution, you, None, current, prompt)?;
