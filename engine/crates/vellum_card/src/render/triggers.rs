@@ -350,6 +350,8 @@ impl Ctx {
                         | TriggerEvent::IsDealtDamage { .. }
                         | TriggerEvent::BecomesTapped
                         | TriggerEvent::BecomesUntapped
+                        | TriggerEvent::Transforms
+                        | TriggerEvent::EntersOrTransformsInto
                 ) {
                     "whenever"
                 } else {

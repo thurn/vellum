@@ -235,6 +235,13 @@ impl Ctx {
                 "you have added mana with this ability this turn".to_owned()
             }
             Condition::Did => "you don't".to_owned(),
+            // "If you don't control a Ring-bearer": the negation of "you control a ...".
+            Condition::Compare(Amount::Count(objects), Comparison::AtLeast, Amount::Fixed(1))
+                if self.controls_one(*objects).is_some() =>
+            {
+                let controls = self.controls_one(*objects).unwrap_or_default();
+                controls.replacen("you control", "you don't control", 1)
+            }
             Condition::EchoDue => format!("it's not the case that {ECHO_DUE}"),
             Condition::ItIs(crate::TimeOfDay::Neither) => "it's day or night".to_owned(),
             Condition::ItIs(time) => format!("it isn't {}", time_of_day(time)),

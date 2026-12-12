@@ -1452,6 +1452,53 @@
       "covered": "Face::bestowed"
     }
   ],
+  "Boromir, Warden of the Tower": [
+    {
+      "published_at": "2023-06-16",
+      "hash": "4f567910960d",
+      "covered": "Amount::ManaSpent"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "7c71249348f8",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "86b1b67c604d",
+      "scenario": ["A spell cast without paying its mana cost is countered"]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "9ee0dc8066a2",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "1b3b7b5e1011",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "cc0fe07a7b55",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "647a810a9733",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "0a689b2a1c34",
+      "scenario": ["Sacrificing Boromir makes another creature the Ring-bearer"]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "84fcee8ad277",
+      "scenario": ["Sacrificing Boromir makes another creature the Ring-bearer"]
+    }
+  ],
   "Boros Reckoner": [
     {
       "published_at": "2017-03-14",
@@ -1614,6 +1661,88 @@
       "published_at": "2016-07-13",
       "hash": "28d7df7e35c1",
       "untestable": "A pointer to the Eldritch Moon mechanics article, not a ruling about play. The meld rules it explains are shown by the scenarios of Gisela, the Broken Blade."
+    }
+  ],
+  "Brutal Cathar // Moonrage Brute": [
+    {
+      "published_at": "2021-09-24",
+      "hash": "86a4d550ae92",
+      "untestable": "Needs a game with three or more players: Vellum's scenarios are two-player, and a player who leaves ends them."
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "f73afa3ae6d5",
+      "covered": "Ability::daybound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "dee390a50bdc",
+      "untestable": "A token ceases to exist in exile as an ordinary state-based action (CR 111.7), whatever put it there, and no scenario of this card can give the opponent a token creature without another card's definition."
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "7742675e974e",
+      "covered": "Ability::daybound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "6836a6d76b5a",
+      "scenario": ["Night keeps the first creature exiled and day exiles a second"]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "2c9af43bbf27",
+      "covered": "Ability::daybound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "1588b7854a2c",
+      "covered": "Ability::nightbound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "94c74d44dc70",
+      "scenario": ["The exiled creature returns when Brutal Cathar leaves"]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "33d97aa255a0",
+      "covered": "Ability::daybound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "530b503eab89",
+      "covered": "Ability::nightbound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "7c1c85a80d33",
+      "covered": "Ability::daybound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "747f4d91a7e6",
+      "covered": "Ability::daybound"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "d311ba401a05",
+      "scenario": ["The exiled creature returns when Brutal Cathar leaves"]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "c1132764ca5c",
+      "covered": "Effect::ExileUntilThisLeaves"
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "bdb6eaf1517a",
+      "scenario": ["Brutal Cathar leaving before its trigger resolves exiles nothing"]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "9e0e52eabe15",
+      "covered": "Ability::daybound"
     }
   ],
   "Burning Wish": [
@@ -2936,17 +3065,23 @@
     {
       "published_at": "2007-10-01",
       "hash": "ee0050dea9d5",
-      "scenario": ["Dread destroyed is shuffled into its owner's library"]
+      "scenario": [
+        "Dread destroyed is shuffled into its owner's library"
+      ]
     },
     {
       "published_at": "2007-10-01",
       "hash": "7acc5bc585da",
-      "scenario": ["Dread discarded is shuffled into its owner's library"]
+      "scenario": [
+        "Dread discarded is shuffled into its owner's library"
+      ]
     },
     {
       "published_at": "2007-10-01",
       "hash": "96f63db74017",
-      "scenario": ["Dread exiled from the graveyard before the trigger resolves stays exiled"]
+      "scenario": [
+        "Dread exiled from the graveyard before the trigger resolves stays exiled"
+      ]
     }
   ],
   "Dread Return": [
@@ -3124,6 +3259,58 @@
       "published_at": "2021-02-05",
       "hash": "5c36346953c9",
       "covered": "Ability::boast"
+    }
+  ],
+  "Dúnedain Rangers": [
+    {
+      "published_at": "2023-06-16",
+      "hash": "647a810a9733",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "cc0fe07a7b55",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "0a689b2a1c34",
+      "scenario": ["A land entering with no Ring-bearer tempts"]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "7c71249348f8",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "84fcee8ad277",
+      "scenario": ["A land entering with no Ring-bearer tempts"]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "1b3b7b5e1011",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "9ee0dc8066a2",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "7e5f9c02980a",
+      "covered": "Ability::landfall"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "298a64f35f1c",
+      "covered": "Ability::landfall"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "13142a1c4160",
+      "covered": "Ability::landfall"
     }
   ],
   "Edge of Autumn": [

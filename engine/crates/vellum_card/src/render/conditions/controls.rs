@@ -1,6 +1,6 @@
 //! Wording for conditions about who controls a permanent.
 
-use crate::{Condition, Effect, Filter, Objects, Zone};
+use crate::{Condition, Effect, Filter, Objects, Players, Zone};
 
 use super::super::filters::Kind;
 use super::{Ctx, without_you};
@@ -45,6 +45,12 @@ impl Ctx {
         else {
             return None;
         };
+        if let Filter::RingBearer(Players::You) = filter
+            && !other
+        {
+            // The designation is its controller's, so the filter already says "you control".
+            return Some("you control a Ring-bearer".to_owned());
+        }
         if let Some(rest) = without_you(filter) {
             let noun = self.noun(rest, Kind::Permanent).indefinite(Kind::Permanent);
             if other {
