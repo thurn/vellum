@@ -58,6 +58,7 @@ impl Ability {
             | OfKind::Nightbound
             | OfKind::Craft
             | OfKind::StartYourEngines
+            | OfKind::Exert(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction

@@ -16,6 +16,7 @@ mod commander;
 mod companion;
 mod day_night;
 mod designation;
+mod exert;
 mod inspect;
 mod keywords;
 mod leveler;
