@@ -39,7 +39,7 @@ fn layout_contract() {
     assert!(size_of::<Remembered<Small>>() <= 4);
     assert_eq!(size_of::<Event<Small>>(), 56);
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
-    assert_eq!(size_of::<State<Small>>(), 20_640);
+    assert_eq!(size_of::<State<Small>>(), 20_648);
     seats();
 }
 
@@ -84,7 +84,7 @@ fn numbers() {
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
-    assert!((Capability::Soulbond as u32) < Capabilities::BITS);
+    assert!((Capability::CostChoices as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
