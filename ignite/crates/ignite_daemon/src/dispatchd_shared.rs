@@ -241,8 +241,7 @@ fn share_patch<'a>(
     green: Option<&str>,
     patches: &mut Patches<'a>,
 ) -> bool {
-    let (Some(green), Some(one), Some(other)) =
-        (green, one.head.as_deref(), other.head.as_deref())
+    let (Some(green), Some(one), Some(other)) = (green, one.head.as_deref(), other.head.as_deref())
     else {
         return false;
     };

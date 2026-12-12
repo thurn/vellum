@@ -176,14 +176,36 @@ fn sessions_whose_branches_carry_the_same_unlanded_patch_are_one_witness() {
         .set_patch_ids(&Commit::new("bbbb").unwrap(), &["p-about", "p-one"]);
     rig.git
         .set_patch_ids(&Commit::new("cccc").unwrap(), &["p-about", "p-two"]);
-    sighting_on(&rig, "cli-claude-00000001", "fail", "boom", 120.0, Some("bbbb"));
-    sighting_on(&rig, "cli-claude-00000002", "fail", "boom", 60.0, Some("cccc"));
+    sighting_on(
+        &rig,
+        "cli-claude-00000001",
+        "fail",
+        "boom",
+        120.0,
+        Some("bbbb"),
+    );
+    sighting_on(
+        &rig,
+        "cli-claude-00000002",
+        "fail",
+        "boom",
+        60.0,
+        Some("cccc"),
+    );
     assert!(!master_only(&rig, &fake));
     assert!(rig.headless_dispatch.shared_failure().is_none());
 
     // A third session whose branch shares nothing with them is a second witness.
-    rig.git.set_patch_ids(&Commit::new("dddd").unwrap(), &["p-three"]);
-    sighting_on(&rig, "cli-claude-00000003", "fail", "boom", 0.0, Some("dddd"));
+    rig.git
+        .set_patch_ids(&Commit::new("dddd").unwrap(), &["p-three"]);
+    sighting_on(
+        &rig,
+        "cli-claude-00000003",
+        "fail",
+        "boom",
+        0.0,
+        Some("dddd"),
+    );
     assert!(master_only(&rig, &fake));
 }
 
