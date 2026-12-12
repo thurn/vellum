@@ -15,9 +15,9 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{NSApplication, NSAutoresizingMaskOptions, NSEvent, NSEventType, NSView};
-use objc2_foundation::{NSObject, NSPoint, NSRunLoop, NSRunLoopCommonModes};
 #[cfg(feature = "test-hooks")]
-use objc2_foundation::{NSRect, NSSize};
+use objc2_foundation::NSSize;
+use objc2_foundation::{NSEdgeInsets, NSObject, NSPoint, NSRect, NSRunLoop, NSRunLoopCommonModes};
 use objc2_quartz_core::{CACurrentMediaTime, CADisplayLink, CAFrameRateRange, CAMetalLayer};
 use winit::dpi::PhysicalPosition;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -78,22 +78,77 @@ impl Surface {
     }
 
     /// The edges of the view that the system keeps something over, in points: on a Mac laptop
-    /// with a camera notch, the band at the top that the notch and the menu bar cover while the
-    /// window is in full screen. `AppKit` reports it as the view's `safeAreaInsets` (macOS 11),
-    /// and it is zero for a window that is not in full screen.
+    /// with a camera notch, the band at the top that the notch covers while the window fills the
+    /// screen.
+    ///
+    /// The host enters full screen as winit's simple full screen, which sets the window's frame
+    /// to the whole screen without making it a native full-screen window. `AppKit` reports a
+    /// zero `safeAreaInsets` on the view of such a window, though the notch covers its top, so
+    /// the view's own insets alone left the title of a prompt under the notch. The screen's
+    /// `safeAreaInsets` (macOS 12) says where the notch is whatever the window's mode, so this
+    /// takes the part of the screen's unsafe edges that the view overlaps, and keeps the view's
+    /// own insets where they are larger. A window that does not reach the screen's top edge gets
+    /// zero, since the menu bar keeps windows below the notch.
     pub fn safe_area(&self) -> crate::ffi::VellumInsets {
-        let inset = self.view.safeAreaInsets();
+        let own = self.view.safeAreaInsets();
+        let screen = self.screen_insets();
         crate::ffi::VellumInsets {
-            top: inset.top as f32,
-            right: inset.right as f32,
-            bottom: inset.bottom as f32,
-            left: inset.left as f32,
+            top: own.top.max(screen.top) as f32,
+            right: own.right.max(screen.right) as f32,
+            bottom: own.bottom.max(screen.bottom) as f32,
+            left: own.left.max(screen.left) as f32,
+        }
+    }
+
+    /// How far each of the screen's unsafe edges reaches into the view, in points, or zero where
+    /// the view has no window or the window no screen.
+    fn screen_insets(&self) -> NSEdgeInsets {
+        let none = NSEdgeInsets {
+            top: 0.0,
+            left: 0.0,
+            bottom: 0.0,
+            right: 0.0,
+        };
+        let Some(window) = self.view.window() else {
+            return none;
+        };
+        let Some(screen) = window.screen() else {
+            return none;
+        };
+        let inset = screen.safeAreaInsets();
+        let view =
+            window.convertRectToScreen(self.view.convertRect_toView(self.view.bounds(), None));
+        let edges = crate::safe_area::overlap(
+            rect(screen.frame()),
+            crate::safe_area::Edges {
+                top: inset.top,
+                left: inset.left,
+                bottom: inset.bottom,
+                right: inset.right,
+            },
+            rect(view),
+        );
+        NSEdgeInsets {
+            top: edges.top,
+            left: edges.left,
+            bottom: edges.bottom,
+            right: edges.right,
         }
     }
 
     /// The layer, as `vellum_client_surface_window` takes it.
     pub fn layer(&self) -> *mut c_void {
         Retained::as_ptr(&self.layer).cast_mut().cast()
+    }
+}
+
+/// `rect` in the host's own type, in the same screen coordinates.
+fn rect(rect: NSRect) -> crate::safe_area::Rect {
+    crate::safe_area::Rect {
+        x: rect.origin.x,
+        y: rect.origin.y,
+        width: rect.size.width,
+        height: rect.size.height,
     }
 }
 

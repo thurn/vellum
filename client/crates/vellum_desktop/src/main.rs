@@ -56,6 +56,8 @@ mod offscreen;
 mod pacer;
 mod pad_math;
 mod requests;
+#[cfg(any(target_os = "macos", test))]
+mod safe_area;
 #[cfg(any(windows, test))]
 mod selfinstall;
 mod startup;
