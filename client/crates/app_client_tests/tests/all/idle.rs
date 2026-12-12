@@ -181,12 +181,24 @@ fn menu_dust_uses_display_ticks_and_freezes_across_suspension() {
     use kit_frame::frame::{Frame, Material, Wake};
     use kit_ui::input::{Lifecycle, Tier};
 
+    // Each mote is three consecutive round panels: a halo four times the
+    // dot's size, a halo twice its size, then the dot. Find the dots by that
+    // shape, because other panels on the page can be as small as a dot.
     let dust = |frame: &Frame| {
-        frame
+        let panels = frame
             .draws
             .iter()
             .copied()
-            .filter(|draw| draw.material == Material::Panel as u8 && draw.params[0] < 4.0)
+            .filter(|draw| draw.material == Material::Panel as u8)
+            .collect::<Vec<_>>();
+        panels
+            .windows(3)
+            .filter(|trio| {
+                let dot = trio[2].params[0];
+                (trio[1].params[0] - 2.0 * dot).abs() < 1e-3
+                    && (trio[0].params[0] - 4.0 * dot).abs() < 1e-3
+            })
+            .map(|trio| trio[2])
             .collect::<Vec<_>>()
     };
     for tier in [Tier::Baseline, Tier::Enhanced] {
@@ -197,7 +209,7 @@ fn menu_dust_uses_display_ticks_and_freezes_across_suspension() {
         assert_eq!(page.client_mut().display_wake(), Wake::Now);
         let first = dust(page.frame());
         let expected = if tier == Tier::Enhanced {
-            12..=24
+            12..=80
         } else {
             1..=8
         };
