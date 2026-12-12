@@ -2116,14 +2116,14 @@ The fields:
   listing of the family then judges it by these and its declared inputs, as it
   judges a family with a kept listing by what its checks printed, and leaves it
   out of scope when the change touches none of them. Without it, such a family
-  is listed to find out, which happens whenever no machine has kept a listing
-  of the tip the change is based on. A listed check that prints an input not
-  named here is refused, so the declaration cannot fall behind `list`. A
-  family judged this way is not kept in scope by a check named after a file the
-  change edits, so a family whose checks are named after files leaves this
-  empty. Vellum's `script` family uses it: in the 24 hours to 9:13 PM
-  Pacific on 2026-12-09, 55 of its 119 gate runs listed it, playing every card moment, in
-  landings that edited nothing it reads.
+  is listed to find out, which happens whenever no machine has kept a listing of
+  the tip the change is based on. A listed check that prints an input not named
+  here is refused, so the declaration cannot fall behind `list`. A family judged
+  this way is not kept in scope by a check named after a file the change edits,
+  so a family whose checks are named after files leaves this empty. Vellum's
+  `script` family uses it: in the 24 hours to 9:13 PM Pacific on 2026-12-09, 55
+  of its 119 gate runs listed it, playing every card moment, in landings that
+  edited nothing it reads.
 - `own_inputs_run_in_gate = true` runs a check in the landing gate, outside the
   budget, when the change touches one of the inputs its list line names for
   itself. See [Where regression checks run](#where-regression-checks-run).
