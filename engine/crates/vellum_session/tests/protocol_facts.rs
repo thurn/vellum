@@ -683,3 +683,87 @@ fn a_planeswalkers_off_battlefield_power_and_toughness_follow_card_visibility() 
         }
     }
 }
+
+/// The text of every triggered ability of `card` that either seat saw go on the stack.
+fn trigger_texts(scenario: &Scenario, card: &str) -> Vec<Option<String>> {
+    let views = common::views(scenario, |_, _, _| {});
+    let mut texts = Vec::new();
+    for seat in [0, 1] {
+        for event in views.iter().flat_map(|pair| &pair[seat].events) {
+            if let GameEvent::Ability {
+                item:
+                    StackItem::Ability {
+                        name,
+                        text,
+                        triggered: true,
+                        ..
+                    },
+                ..
+            } = event
+                && name == card
+            {
+                texts.push(text.clone());
+            }
+        }
+    }
+    texts
+}
+
+/// Exalted, battle cry, flanking and bushido triggers say only their keyword on the stack, as
+/// Arena's "Exalted" and "Battle cry" plates do, from both seats.
+#[test]
+fn attack_and_block_keyword_triggers_show_the_keyword_alone() {
+    const HIERARCH: Scenario = Scenario::new("a creature attacks alone beside Noble Hierarch")
+        .battlefield(P0, &[names::NOBLE_HIERARCH, names::BALDUVIAN_BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::BALDUVIAN_BEARS),
+            Resolve,
+        ]);
+    const HERO: Scenario = Scenario::new("Hero of Bladehold attacks")
+        .battlefield(P0, &[names::HERO_OF_BLADEHOLD])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::HERO_OF_BLADEHOLD),
+            Resolve,
+            Resolve,
+        ]);
+    const KNIGHT: Scenario = Scenario::new("Zhalfirin Knight is blocked")
+        .battlefield(P0, &[names::ZHALFIRIN_KNIGHT])
+        .battlefield(P1, &[names::BALDUVIAN_BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::ZHALFIRIN_KNIGHT),
+            THEM.chooses(DecisionKind::Blocker, names::BALDUVIAN_BEARS),
+            advance_to(1, TurnStep::DeclareBlockers),
+            Resolve,
+        ]);
+    const SAMURAI: Scenario = Scenario::new("Samurai of the Pale Curtain is blocked")
+        .battlefield(P0, &[names::SAMURAI_OF_THE_PALE_CURTAIN])
+        .battlefield(P1, &[names::BALDUVIAN_BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::SAMURAI_OF_THE_PALE_CURTAIN),
+            THEM.chooses(DecisionKind::Blocker, names::BALDUVIAN_BEARS),
+            advance_to(1, TurnStep::DeclareBlockers),
+            Resolve,
+        ]);
+    let hierarch = trigger_texts(&HIERARCH, names::NOBLE_HIERARCH);
+    assert!(!hierarch.is_empty(), "no exalted trigger");
+    assert!(hierarch.iter().all(|t| t.as_deref() == Some("Exalted")), "{hierarch:?}");
+    let hero = trigger_texts(&HERO, names::HERO_OF_BLADEHOLD);
+    assert!(
+        hero.iter().any(|t| t.as_deref() == Some("Battle cry")),
+        "{hero:?}"
+    );
+    let knight = trigger_texts(&KNIGHT, names::ZHALFIRIN_KNIGHT);
+    assert!(!knight.is_empty(), "no flanking trigger");
+    assert!(knight.iter().all(|t| t.as_deref() == Some("Flanking")), "{knight:?}");
+    let samurai = trigger_texts(&SAMURAI, names::SAMURAI_OF_THE_PALE_CURTAIN);
+    assert!(!samurai.is_empty(), "no bushido trigger");
+    assert!(samurai.iter().all(|t| t.as_deref() == Some("Bushido 1")), "{samurai:?}");
+}
