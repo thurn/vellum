@@ -1579,6 +1579,9 @@ recordings do not show them.
 - **A permanent's chosen value.** A value chosen as a permanent entered (a
   color, a creature type, a card name) shows on the permanent on one line, as a
   manual card's note does. Its inspection panel says "Chosen:" and the value.
+- **A player who can't gain life.** A player who can't gain life shows a
+  designation badge by the life total, the same badge shape as the monarch's;
+  its hover text reads 'Can't gain life'.
 - **A process the player may repeat.** Each revealed card goes to both seats as
   it moves to the hand, and the life total falls with it. Between cards the
   player is asked "Repeat?" with Stop and Repeat, over the table with the
