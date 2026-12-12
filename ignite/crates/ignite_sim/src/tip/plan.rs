@@ -29,11 +29,13 @@ use crate::state::{CheckBook, CheckRecord, State};
 use crate::time::SimTime;
 
 use super::Ran;
+use super::run_cost::RunCosts;
 
 /// What the snapshot says about families and checks.
 #[derive(Debug, Default)]
 pub(super) struct Catalog {
-    /// The products each family needs, from the manifests in force.
+    /// The products each family needs, from the manifests in force. Its keys are the families
+    /// the manifests declare.
     needs: BTreeMap<String, Vec<String>>,
     /// Families declared `builds = true`.
     builds: BTreeSet<String>,
@@ -45,6 +47,9 @@ pub(super) struct Catalog {
     families: BTreeMap<String, String>,
     /// Checks with a `product` outcome in `fix_outcomes`: a recorded product catch.
     product_catch: BTreeSet<String>,
+    /// The checks each bucket of fast mode stands for (`Snapshot::members`).
+    members: BTreeMap<String, u32>,
+    runs: RunCosts,
 }
 
 impl Catalog {
@@ -99,7 +104,23 @@ impl Catalog {
                 .filter(|o| o.outcome == "product")
                 .map(|o| o.check_name.clone())
                 .collect(),
+            members: snapshot.members.clone(),
+            runs: RunCosts::new(snapshot),
         }
+    }
+
+    /// One run of `check`'s CPU seconds on a machine of speed 1.0 (`run_cost`).
+    pub(super) fn cost(&self, state: &State, check: &str) -> f64 {
+        self.runs.cost(state, check)
+    }
+
+    /// How many cores `checks` can use at once: one per check, where a bucket of fast mode
+    /// counts as the checks it stands for, since its members would run side by side.
+    pub(super) fn width(&self, checks: &[String]) -> f64 {
+        checks
+            .iter()
+            .map(|c| f64::from(self.members.get(c).copied().unwrap_or(1)))
+            .sum()
     }
 
     pub(super) fn family<'a>(&'a self, state: &'a State, check: &'a str) -> &'a str {
@@ -109,6 +130,13 @@ impl Catalog {
             .map(|r| r.family.as_str())
             .or_else(|| self.families.get(check).map(String::as_str))
             .unwrap_or_else(|| check.split_once(':').map_or("", |(f, _)| f))
+    }
+
+    /// Whether the manifests in force declare `family`, or declare none at all. A check of a
+    /// family they do not declare is left in the hub's book after its family was removed: no
+    /// machine can list or run it.
+    pub(super) fn declared(&self, family: &str) -> bool {
+        self.needs.is_empty() || self.needs.contains_key(family)
     }
 
     pub(super) fn needs(&self, family: &str) -> &[String] {
@@ -145,6 +173,7 @@ impl Catalog {
             .iter()
             .filter(|(name, record)| {
                 record.on
+                    && self.declared(&record.family)
                     && self.runs_on(name, platform, portable)
                     && defects::runs(state, name, &record.family)
                     && !matches!(
@@ -256,14 +285,6 @@ pub(super) fn to_verify(
     out.into_iter().cloned().collect()
 }
 
-/// One run's CPU seconds on a machine of speed 1.0, under `checks.replace`.
-pub(super) fn cost(state: &State, check: &str) -> f64 {
-    let Some(record) = state.checks.get(check) else {
-        return 0.0;
-    };
-    cpu_seconds(record.cost) * state.scenario.checks.cost_share(&record.family)
-}
-
 /// The checks of `family` that run at all, in name order.
 pub(super) fn family_checks<'a>(
     state: &'a State,
@@ -349,13 +370,9 @@ fn scored(
     }
 }
 
-fn cpu_seconds(cost: Cost) -> f64 {
-    cost.billions(BILLIONS_PER_CPU_SECOND) / BILLIONS_PER_CPU_SECOND
-}
-
 /// `checks` of one family cut into claims of about `[tip] claim_seconds`, as every machine
 /// cuts them.
-pub(super) fn batches(state: &State, checks: &[String]) -> Vec<Vec<String>> {
+pub(super) fn batches(catalog: &Catalog, state: &State, checks: &[String]) -> Vec<Vec<String>> {
     let mut names: Vec<CheckName> = Vec::new();
     let mut out: Vec<Vec<String>> = Vec::new();
     for check in checks {
@@ -369,7 +386,7 @@ pub(super) fn batches(state: &State, checks: &[String]) -> Vec<Vec<String>> {
         claim_seconds: state.scenario.tip.claim_seconds,
         costs: names
             .iter()
-            .map(|n| (n.as_str().to_owned(), cost(state, n.as_str())))
+            .map(|n| (n.as_str().to_owned(), catalog.cost(state, n.as_str())))
             .collect(),
     };
     out.extend(

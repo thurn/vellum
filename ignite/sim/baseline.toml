@@ -68,7 +68,11 @@ freeze_after_hours = 6               # [rules] freeze_after_hours
 justiciar_after_hours = 2            # upkeep's master-lag escalation (docs/ignite.md, "Upkeep")
 master_mover_after_minutes = "off"   # no master mover today
 defer_unproven = true                # [rules] defer_unproven
-on_freeze = "hold"                   # a freeze refuses ordinary landings; claims stay
+on_freeze = "release"                # a worker whose landing a freeze refuses releases its ticket:
+                                     # in the freezes of 12:36 to 3:21 PM PT on 2026-12-09 and 12:13
+                                     # to 2:45 AM PT on 2026-12-10, 22 and 21 claims ended in a
+                                     # release, and 4 and 1 were held throughout. With "hold" every slot ends up
+                                     # held and no slot is left for the fix that ends the freeze.
 
 [explore]
 yield_per_cpu_hour = "snapshot"      # exploration's finds per CPU hour, as recorded

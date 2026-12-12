@@ -17,6 +17,11 @@
 //!   brought it is reverted, or when the gate part calls [`Defects::fix`] after a fix loop.
 //!   The landing of a regression ticket the run filed also closes its open regressions
 //!   ([`State::close_regressions`]), so a later failure of the same check files again.
+//! - A repair closed without landing fixes, at the tip of `staging`, the defects that its
+//!   landing would have: in history the failure ended when the ticket closed (the check was
+//!   deleted, switched off or found to be the environment's), and 466 of the 640 regression
+//!   tickets of the 2026-11-26 snapshot closed with no commit. Leaving the defect in place held `master`
+//!   for the rest of the run once its regression was filed again and closed again.
 //! - A revert fixes only defects that a ticket's landing brought: an outside defect has no
 //!   landing, so reverting the commit it was introduced at does not remove it.
 //! - A run at an older commit can still fail on a defect fixed later; it is not logged as a
@@ -541,6 +546,34 @@ impl Defects {
         }
     }
 
+    /// Fixes the defects of the repairs closed without landing since the last event, at the tip
+    /// of `staging`, as the module header says.
+    fn closings(&mut self, now: SimTime, state: &mut State, fx: &mut Effects) {
+        for ticket in std::mem::take(&mut state.closed) {
+            let checks = self.repairs.get(&ticket);
+            let fixed: Vec<DefectId> = self
+                .list
+                .iter()
+                .filter(|d| d.commit.is_some() && d.fixed.is_none())
+                .filter(|d| {
+                    d.fixed_by == Some(ticket)
+                        || (d.detected.is_some()
+                            && checks
+                                .is_some_and(|cs| cs.iter().any(|c| d.detectors.contains_key(c))))
+                })
+                .map(|d| d.id)
+                .collect();
+            for d in fixed {
+                self.fix_at(now, d, state.tip(), fx);
+            }
+            let early = self
+                .list
+                .iter()
+                .filter(|d| d.fixed_by == Some(ticket) && d.commit.is_none() && d.fixed.is_none());
+            self.repaired_early.extend(early.map(|d| d.id));
+        }
+    }
+
     /// Introduces outside defects whose time has come at the tip of `staging`.
     fn outside_causes(&mut self, now: SimTime, state: &mut State, fx: &mut Effects) {
         if state.staging.is_empty() {
@@ -622,6 +655,7 @@ impl Part for Defects {
                 .insert(regression.check.clone());
         }
         self.landings(state, fx);
+        self.closings(now, state, fx);
         self.outside_causes(now, state, fx);
         self.escapes(now, state);
     }

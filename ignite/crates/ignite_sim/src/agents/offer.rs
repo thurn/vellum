@@ -16,6 +16,10 @@
 //!   expected cores, pins, needs or required families, so admission never refuses one. The
 //!   hub's improvement share is not modelled (the snapshot marks no improvement ticket), and no
 //!   ticket is pinned to a tier, so any worker suits any ticket.
+//! - A ticket released with its landing saved because the freeze refused it is not offered
+//!   while the freeze still refuses it, as `ignite release --hold-until freeze` holds it
+//!   (`docs/ignite.md`: "A saved landing still waits while the freeze blocks it"). Offered at
+//!   once, it was claimed and released again at every dispatch.
 //! - Among a machine's free slots, `dispatch::pick_worker` chooses the one whose last ticket
 //!   shared the most files, as the hub does among idle workers.
 //! - An epic's allocation is its snapshot `allocations` row in force (the latest at or before
@@ -179,13 +183,15 @@ pub(super) struct Offer<'a> {
 }
 
 impl Offer<'_> {
-    /// Whether `ticket` may be offered now: ready, with a trace left to replay.
+    /// Whether `ticket` may be offered now: ready, with a trace left to replay, and not a
+    /// landing saved when the freeze refused it while the freeze still refuses it.
     pub fn offerable(&self, ticket: TicketId) -> bool {
         self.state
             .tickets
             .get(&ticket)
             .is_some_and(|t| t.status == TicketStatus::Ready)
             && self.book.has_trace(ticket)
+            && (!self.book.finished(ticket) || self.state.landing_allowed(ticket))
     }
 
     fn ready_ticket(&self, ticket: TicketId) -> ReadyTicket {
@@ -239,13 +245,18 @@ impl Offer<'_> {
         }
     }
 
-    /// Every offerable ticket, in ticket order.
+    /// Every offerable ticket, in ticket order. No ticket keeps a `tier:` label the simulated
+    /// workers could lack: every worker suits every ticket.
     pub fn ready(&self) -> Vec<ReadyTicket> {
         self.state
             .tickets
             .keys()
             .filter(|t| self.offerable(**t))
-            .map(|t| self.ready_ticket(*t))
+            .map(|t| {
+                let mut ready = self.ready_ticket(*t);
+                ready.labels.retain(|l| !l.starts_with("tier:"));
+                ready
+            })
             .collect()
     }
 
@@ -279,16 +290,18 @@ impl Offer<'_> {
     }
 
     /// The ticket `seat` takes next and the free slot that gets it, of `free` slots each with
-    /// its last ticket's files.
-    pub fn next(&self, seat: &Seat, free: &[(usize, Vec<String>)]) -> Option<(TicketId, usize)> {
-        if free.is_empty() {
+    /// its last ticket's files, among `ready` ([`Offer::ready`], which the caller keeps until a
+    /// claim changes it, since a dispatch asks for every machine in turn).
+    pub fn next(
+        &self,
+        seat: &Seat,
+        free: &[(usize, Vec<String>)],
+        ready: &[ReadyTicket],
+    ) -> Option<(TicketId, usize)> {
+        if free.is_empty() || ready.is_empty() {
             return None;
         }
-        let ready = self.ready();
-        if ready.is_empty() {
-            return None;
-        }
-        let epic_order = self.epic_order(&ready);
+        let epic_order = self.epic_order(ready);
         let machine = MachineFree {
             machine: ids::MachineId::new(format!("m{}", seat.id.0)).expect("a token"),
             os: seat.os,
@@ -320,16 +333,7 @@ impl Offer<'_> {
             .iter()
             .map(|(slot, files)| (slot_id(*slot), files.clone()))
             .collect();
-        // No ticket carries a `tier:` label the simulated workers could lack: every worker
-        // suits every ticket.
-        let untiered: Vec<ReadyTicket> = ready
-            .into_iter()
-            .map(|mut t| {
-                t.labels.retain(|l| !l.starts_with("tier:"));
-                t
-            })
-            .collect();
-        dispatch::next_ticket_with(&machine, &untiered, &epic_order, None, |ticket| {
+        dispatch::next_ticket_with(&machine, ready, &epic_order, None, |ticket| {
             dispatch::pick_worker(&machine, ticket, &last_files, |_| true).map(|session| {
                 let slot: usize = session.as_str()["slot-".len()..]
                     .parse()

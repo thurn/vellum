@@ -353,12 +353,12 @@ fn the_probability_counts_rounds_only_on_days_that_check_days_holds() {
         SimTime::from_timestamp(snapshot.meta.window_to),
     );
     assert_eq!(measure_probability(&snapshot, window)["f"], 0.5);
-    // A window that holds no day of `check_days` leaves every family at 1.
+    // A window that holds no day of `check_days` reads every day it holds: the same 0.5.
     let early = (
         window.0,
         SimTime::from_timestamp(snapshot.meta.warmup_from.plus_seconds(20.0 * 3600.0)),
     );
-    assert_eq!(measure_probability(&snapshot, early)["f"], 1.0);
+    assert_eq!(measure_probability(&snapshot, early)["f"], 0.5);
 }
 
 #[test]

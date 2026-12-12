@@ -29,11 +29,13 @@
 //! - **Freeze.** A worker whose `land` would be refused by the landings freeze
 //!   (`State::landing_allowed`) asks for no gate. With `upkeep.on_freeze = "hold"` it keeps its
 //!   ticket and tries again at each upkeep pass; with `"release"` it releases the ticket with
-//!   the rest of its trace saved, and the next worker to claim it starts at that gate, offered
-//!   first as finished work. The same holds after a gate: a passed `land` gate whose landing the
+//!   the rest of its trace saved, held from dispatch until the freeze lets it land, and the next
+//!   worker to claim it starts at that gate, offered first as finished work. The same holds after a gate: a passed `land` gate whose landing the
 //!   freeze refuses (when it starts or when its rechecks pass) holds the worker under `"hold"`,
 //!   and under `"release"` answers it with a frozen report, on which it releases the ticket the
 //!   same way.
+//! - **A closed ticket.** A regression ticket whose claim ends closed, without a fix, closes the
+//!   open regressions it held, so that the next failure of one of their checks files again.
 //! - **Dispatch** runs whenever a ticket becomes ready, a claim ends, the scenario changes, and
 //!   at each upkeep pass (so that a machine's change of state takes effect within a minute).
 //!   A claim starts the moment dispatch hands the ticket over.
@@ -433,6 +435,13 @@ impl Agents {
         if how == ClaimEnd::Landed {
             self.book.landed(w.ticket);
         }
+        if how == ClaimEnd::Closed {
+            // A regression ticket closed without a fix no longer holds its checks' failures, so
+            // the next failure of one files again, as the landing of its fix does (`defects`).
+            // Kept open, it held `master` for good once its defect was not one a revert removes.
+            state.close_regressions(|r| r.ticket == w.ticket);
+            state.closed.push(w.ticket);
+        }
         if matches!(how, ClaimEnd::Landed | ClaimEnd::Closed) {
             for d in self.book.dependents(w.ticket) {
                 self.book.refresh(d, now, state);
@@ -508,6 +517,8 @@ impl Agents {
             .map(|seat| seat.slots(now, &state.scenario))
             .collect();
         self.book.supply(now, counts.iter().sum(), state);
+        // The offerable tickets, built again only after a claim, which changes them.
+        let mut ready = None;
         for (index, &count) in counts.iter().enumerate() {
             let id = self.seats[index].id;
             let slots = self.slots.entry(id).or_default();
@@ -521,14 +532,19 @@ impl Agents {
                     .filter(|(_, slot)| slot.session.is_none())
                     .map(|(i, slot)| (i, slot.last_files.clone()))
                     .collect();
+                if free.is_empty() {
+                    break;
+                }
                 let offer = Offer {
                     book: &self.book,
                     state,
                     now,
                 };
-                let Some((ticket, slot)) = offer.next(&self.seats[index], &free) else {
+                let list = ready.get_or_insert_with(|| offer.ready());
+                let Some((ticket, slot)) = offer.next(&self.seats[index], &free, list) else {
                     break;
                 };
+                ready = None;
                 self.claim(ticket, id, slot, now, state, fx);
                 // A claim that ends at once (an empty trace) frees its slot again.
                 self.book.supply(now, counts.iter().sum(), state);

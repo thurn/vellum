@@ -82,12 +82,9 @@ impl Tip {
         fx: &mut Effects,
     ) {
         let platform = self.machines[machine].platform.clone();
-        // Portable checks run on the first tip machine's platform alone, as the daemon claims
-        // each once across machines.
-        let portable = self
-            .machines
-            .first()
-            .is_some_and(|m| m.platform == platform);
+        // Portable checks run on one platform alone, as the daemon claims each once across
+        // machines.
+        let portable = platform == self.portable;
         let verifiable = self.verifiable(state, &platform, portable, parts);
         let checks = plan::to_verify(&verifiable, commit, &parts.builds.cache, &self.ran);
         let (build_checks, others): (Vec<String>, Vec<String>) = checks
@@ -239,7 +236,7 @@ impl Tip {
         };
         let mut billions = 0.0;
         for check in checks {
-            billions += plan::cost(state, check) * BILLIONS_PER_CPU_SECOND;
+            billions += self.catalog.cost(state, check) * BILLIONS_PER_CPU_SECOND;
             self.verdict(now, machine, commit, check, found, &areas, state, parts, fx);
         }
         if let Some(round) = &mut self.machines[machine].round {
@@ -372,9 +369,9 @@ impl Tip {
         }
         let mut started = 0;
         for (family, checks) in families {
-            for batch in plan::batches(state, &checks) {
-                let cpu_s = batch.iter().map(|c| plan::cost(state, c)).sum();
-                let parallel = batch.len() as f64;
+            for batch in plan::batches(&self.catalog, state, &checks) {
+                let cpu_s = batch.iter().map(|c| self.catalog.cost(state, c)).sum();
+                let parallel = self.catalog.width(&batch);
                 let job = Job::Round {
                     machine,
                     checks: batch,

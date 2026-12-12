@@ -117,6 +117,7 @@ fn a_gate_whose_tree_was_leased_before_two_landings_rechecks_over_them() {
 #[test]
 fn a_freeze_that_starts_during_a_recheck_holds_the_landing_until_it_ends() {
     let (mut rig, mut gates) = claimed(SimTime(0));
+    rig.state.scenario.upkeep.on_freeze = OnFreeze::Hold;
     land_gate(&mut rig, &mut gates);
     two_landings(&mut rig);
     // The landing starts its rechecks; the freeze begins before they end.

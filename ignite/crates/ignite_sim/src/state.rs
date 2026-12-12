@@ -255,6 +255,9 @@ pub struct State {
     pub master: Option<CommitId>,
     pub checks: CheckBook,
     pub regressions: Vec<OpenRegression>,
+    /// Tickets whose claims ended closed, without landing, since the defects part last read
+    /// them: closing a repair ends the failures it was filed for (`defects`).
+    pub closed: Vec<TicketId>,
     pub emergency: Option<Emergency>,
     /// Whether upkeep's freeze holds ordinary landings.
     pub frozen: bool,

@@ -17,7 +17,12 @@
 //!
 //! - **Machines.** The tip machines are those with `tip_rounds` rows in the snapshot, each on its
 //!   operating system as its platform. A machine runs checks of its platform, and the machines of
-//!   the first tip machine's platform also run the portable checks, once for the fleet.
+//!   one platform also run the portable checks, once for the fleet: the platform whose machines
+//!   ran the most checks in `tip_rounds` (the first tip machine's on a tie). The daemon's batch
+//!   claims let any machine take a portable check, and the fast machines took most: from
+//!   2026-11-26 to 2026-12-10, jarvis and multivac (`macos`) ran 5.3 and 2.2 million checks at the
+//!   tip, cygnus (`linux`) 50,000. Given to cygnus as the first machine in name order, they made
+//!   each simulated round about 4.5 hours long against a recorded median of 5 minutes.
 //!   A machine does not start a round on a commit another machine of its platform is verifying or
 //!   has verified: the daemon's batch claims share one round's work between machines, which this
 //!   model replaces by giving each tip to one machine of each platform.
@@ -26,8 +31,8 @@
 //!   each family's median `listing` span in `tip_round_spans` as CPU seconds on one core (zero
 //!   when none is recorded). A product is built incrementally from the commit the machine last
 //!   built it at (`builds::cost`), in one tree per machine.
-//! - **Which checks.** A round verifies the checks of the check book that are on, runnable on its
-//!   platform, not deleted, not placed `off` or on a schedule by `[stage]`, and either have no
+//! - **Which checks.** A round verifies the checks of the check book that are on, of a family the
+//!   manifests in force declare (when they declare any), runnable on its platform, not deleted, not placed `off` or on a schedule by `[stage]`, and either have no
 //!   cached result at the tip (`builds::cache`) or failed their last run, which is run again
 //!   whatever the cache says (the daemon's rechecks). A family placed `tip` is an always family
 //!   (before `master` moves whatever its score); one placed `post` is held until after.
@@ -44,11 +49,13 @@
 //!   newer than it is, and a few checks that the hub would find stale in the first six hours run
 //!   after `master` moves instead. A check with no run in `check_days` keeps no result and is
 //!   stale, as at the hub.
-//! - **Costs.** A check costs its record's median in CPU seconds (billions over
-//!   `BILLIONS_PER_CPU_SECOND`), times `checks.replace.<family>.cost` when set. There is no
-//!   recorded tip command to ratio-adjust, so the model's cost is used directly. A batch asks for
-//!   as many cores as it has checks, up to the machine's physical cores. The rerun of a failure
-//!   costs nothing extra.
+//! - **Costs.** A check's run costs what its recorded runs cost (`run_cost.rs`), times
+//!   `checks.replace.<family>.cost` when set, and the batches are cut by those costs. The split
+//!   before and after `master` moves reads the check book's medians, as the daemon's does. There
+//!   is no recorded tip command to ratio-adjust, so the model's cost is used directly. A batch asks for
+//!   as many cores as it has checks, up to the machine's physical cores; a bucket of fast mode
+//!   counts as the checks it stands for, so that its run takes as long as theirs side by side and
+//!   not as long as all of them one after another. The rerun of a failure costs nothing extra.
 //! - **Verdicts.** A check fails when a defect at the tip has it as a detector, or by flake;
 //!   [`Defects::verdict`] applies `ignite_core::verdict` to the runs. Only `Fail` holds `master`;
 //!   a flaky verdict counts as a pass. Each verdict is added to the check book over the round's
@@ -88,6 +95,9 @@ mod blame;
 mod culprit;
 mod plan;
 mod round;
+mod run_cost;
+#[cfg(test)]
+mod stall_tests;
 #[cfg(test)]
 mod tests;
 
@@ -194,6 +204,8 @@ pub struct Tip {
     passed: BTreeMap<String, CommitId>,
     green: BTreeMap<String, CommitId>,
     reverted: BTreeSet<CommitId>,
+    /// The platform whose machines run the portable checks.
+    portable: String,
     stalls: Vec<Stall>,
     /// When each family on a schedule runs next.
     schedule: BTreeMap<String, SimTime>,
@@ -219,7 +231,7 @@ impl Tip {
             .iter()
             .map(|r| r.machine.as_str())
             .collect();
-        let machines = snapshot
+        let machines: Vec<TipMachine> = snapshot
             .machines
             .iter()
             .enumerate()
@@ -234,7 +246,9 @@ impl Tip {
                 last: None,
             })
             .collect();
+        let portable = portable_platform(snapshot, &machines);
         Tip {
+            portable,
             machines,
             catalog: Catalog::new(snapshot),
             rng: Rng::stream(seed, "tip"),
@@ -458,6 +472,9 @@ impl Tip {
             let StageRule::Every { every_hours } = rule else {
                 continue;
             };
+            if !self.catalog.declared(family) {
+                continue;
+            }
             if self.schedule.contains_key(family) || every_hours.is_nan() || *every_hours <= 0.0 {
                 continue;
             }
@@ -495,15 +512,15 @@ impl Tip {
                 if !platforms_done.insert(platform.clone()) {
                     continue;
                 }
-                let portable = platforms_done.len() == 1;
+                let portable = platform == self.portable;
                 let checks: Vec<String> = plan::family_checks(state, &family)
                     .filter(|check| self.catalog.runs_on(check, &platform, portable))
                     .collect();
                 if checks.is_empty() {
                     continue;
                 }
-                let cpu_s = checks.iter().map(|c| plan::cost(state, c)).sum();
-                let parallel = checks.len() as f64;
+                let cpu_s = checks.iter().map(|c| self.catalog.cost(state, c)).sum();
+                let parallel = self.catalog.width(&checks);
                 self.command(
                     machine,
                     Verb::Run,
@@ -522,6 +539,30 @@ impl Tip {
             }
         }
     }
+}
+
+/// The platform whose tip machines ran the most checks in `tip_rounds`, the first machine's on a
+/// tie, as the module header says.
+fn portable_platform(snapshot: &Snapshot, machines: &[TipMachine]) -> String {
+    let platform: BTreeMap<&str, &str> = snapshot
+        .machines
+        .iter()
+        .map(|m| (m.name.as_str(), m.os.as_str()))
+        .collect();
+    let mut ran: BTreeMap<&str, i64> = BTreeMap::new();
+    for round in &snapshot.tip_rounds {
+        if let Some(os) = platform.get(round.machine.as_str()) {
+            *ran.entry(os).or_default() += round.ran.max(0);
+        }
+    }
+    let mut best: Option<(&str, i64)> = None;
+    for m in machines {
+        let n = ran.get(m.platform.as_str()).copied().unwrap_or(0);
+        if best.is_none_or(|(_, most)| n > most) {
+            best = Some((m.platform.as_str(), n));
+        }
+    }
+    best.map(|(p, _)| p.to_owned()).unwrap_or_default()
 }
 
 /// Each check's last run before the warm-up, from the snapshot's `check_days`, as the module

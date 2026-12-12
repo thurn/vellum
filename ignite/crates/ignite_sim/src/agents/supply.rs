@@ -18,7 +18,9 @@
 //!   recorded claim is never worked: there is nothing to replay.
 //! - **Filed tickets by kind.** A ticket another part files takes the traces of a recorded
 //!   ticket of the same kind, drawn uniformly: regression tickets are the `regressions` rows'
-//!   tickets (the recorded repair of the same check when there is one); flaky tickets the
+//!   tickets (the recorded repair of the same check when there is one: its first regression
+//!   ticket that landed, else its first. A ticket closed without a fix, such as a duplicate,
+//!   is no repair, and replayed for every failure it left the defect in place for good); flaky tickets the
 //!   tickets of `fix_outcomes` rows from `flaky`; justiciar tickets (and the master mover, which
 //!   upkeep files as one) the tickets labeled `justiciar`; freeze recoveries (`emergency`) the
 //!   tickets of `emergencies` rows that declared or imposed one; exploration findings the
@@ -188,7 +190,11 @@ fn pools(
     for r in &snapshot.regressions {
         if let Some(&t) = index.get(r.ticket.as_str()) {
             put(Pool::Regression, t);
-            repairs.entry(r.check_name.clone()).or_insert(t);
+            let landed = |t: TicketId| !snapshot.tickets[t.0 as usize].commits.is_empty();
+            let repair = repairs.entry(r.check_name.clone()).or_insert(t);
+            if !landed(*repair) && landed(t) {
+                *repair = t;
+            }
         }
     }
     for f in snapshot.fix_outcomes.iter().filter(|f| f.source == "flaky") {
