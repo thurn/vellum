@@ -1,5 +1,5 @@
-//! The testing screen, driven through the `Page` test driver: the key T on the start screen,
-//! the filter field, the seat toggle and the replay a press on a recording asks for.
+//! Exercise the Testing shortcut in Developer Tools and inspect the replay
+//! request, including the seat sent to the host.
 
 use app_client::command::Request;
 use app_client::driver::{OPEN, Page, RECORDINGS, Recording};
@@ -43,9 +43,17 @@ fn start(names: Option<&[&str]>) -> Page {
     page
 }
 
-/// The start screen, then the testing screen its key T opens.
+fn directory(names: Option<&[&str]>) -> Page {
+    let mut page = start(names);
+    page.press("button \"About\"");
+    page.still();
+    page.press("button \"Developer Tools\"");
+    page.still();
+    page
+}
+
 fn testing() -> Page {
-    let mut page = start(Some(&NAMES));
+    let mut page = directory(Some(&NAMES));
     page.chord("T");
     page.still();
     page
@@ -89,12 +97,19 @@ fn typing_counter_narrows_the_list_to_the_names_that_contain_it() {
 }
 
 #[test]
-fn a_press_on_a_recording_replays_it_from_the_seat_the_toggle_shows() {
+fn replay_uses_the_seat_selected_on_the_recording_page() {
     let mut page = testing();
     requests(&mut page);
+    page.press("button \"dissipate/default\"");
+    page.still();
     page.press("toggle \"Them\"");
     page.still();
-    page.press("button \"dissipate/default\"");
+    assert!(
+        !requests(&mut page)
+            .iter()
+            .any(|r| matches!(r, Request::Replay { .. }))
+    );
+    page.press("button \"Replay\"");
     let replays: Vec<Request> = requests(&mut page)
         .into_iter()
         .filter(|request| matches!(request, Request::Replay { .. }))
@@ -109,10 +124,12 @@ fn a_press_on_a_recording_replays_it_from_the_seat_the_toggle_shows() {
 }
 
 #[test]
-fn a_press_with_the_toggle_off_replays_from_the_viewers_seat() {
+fn replay_defaults_to_the_viewers_seat() {
     let mut page = testing();
     requests(&mut page);
     page.press("button \"verbs-zones\"");
+    page.still();
+    page.press("button \"Replay\"");
     assert!(requests(&mut page).contains(&Request::Replay {
         name: "verbs-zones".to_owned(),
         seat: Side::YOU,
@@ -120,11 +137,12 @@ fn a_press_with_the_toggle_off_replays_from_the_viewers_seat() {
 }
 
 #[test]
-fn with_no_recordings_the_key_t_does_not_leave_the_start_screen() {
-    let mut page = start(None);
+fn with_no_recordings_the_key_t_stays_in_the_directory() {
+    let mut page = directory(None);
     page.chord("T");
     page.still();
     let tree = page.tree();
     assert!(tree.contains("region \"start\""), "{tree}");
     assert!(!tree.contains("region \"testing\""), "{tree}");
+    page.find("button \"Gallery\"");
 }

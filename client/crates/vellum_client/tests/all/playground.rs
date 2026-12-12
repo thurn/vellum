@@ -161,8 +161,11 @@ impl Rig {
     /// Finds Counterspell on the testing screen, lists its examples, and plays the first, up
     /// to its first live decision with the dock naming it.
     fn playing_counterspell(&mut self) -> Card {
+        self.press(Role::Button, "About");
+        self.press(Role::Button, "Developer Tools");
         self.key(KeyCode::T);
-        self.until("the testing screen", |rig| {
+        self.press(Role::Button, "Playground");
+        self.until("the playground", |rig| {
             has(&rig.frame(), Role::Field, "card")
         });
         self.press(Role::Field, "card");
