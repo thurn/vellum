@@ -126,13 +126,16 @@ fn badge(
             .color(color)
             .text_align(TextAlign::Center)
     };
-    let corner = holder()
+    let mut corner = holder()
         .name("badge counts")
         .width(area.width)
         .justify_content(kit_ui::element::Justify::SpaceBetween)
-        .padding(BADGE_PADDING)
         .child(small(player.hand_count.to_string(), color::TEXT_DIM))
         .children((damage > 0).then(|| small(damage.to_string(), color::STAT_DOWN)));
+    // The room is along the sides only: with room above and below as well, the life total and
+    // the counts were taller than the strip's 44 points, and the badge grew over the first row
+    // of the focused opponent's permanents.
+    corner.style.padding = [0.0, BADGE_PADDING, 0.0, BADGE_PADDING];
     // The total stands in the badge, over its middle, rather than as a float over an orb: the
     // badge takes a press too, and a float over it would cover its text. The screen is built
     // again as each view is shown, so the total follows the view at rest.
@@ -170,7 +173,7 @@ fn badge(
     element
 }
 
-/// The room between a badge's edge and the counts along its foot, in logical points.
+/// The room between a badge's side edges and the counts along its foot, in logical points.
 const BADGE_PADDING: f32 = 2.0;
 
 /// The commander damage opponent `side`'s commanders have dealt the viewer in `view`
