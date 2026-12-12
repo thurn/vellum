@@ -106,6 +106,7 @@ pub mod scenarios {
             .at(1, P0, TurnStep::PrecombatMain)
             .library(P0, &[Card::Island, Card::Island])
             .library(P1, &[Card::Island, Card::Island])
+            .graveyard(P1, &[CREATURE])
             .permanents(
                 P0,
                 &[
@@ -114,10 +115,12 @@ pub mod scenarios {
                 ],
             )
             .actions(&[
-                // Emperor's beginning-of-combat trigger has no card to target: up to one.
+                // Emperor's beginning-of-combat trigger is "up to one": it exiles nothing,
+                // and no one attacks.
                 ME.passes(),
                 ME.target_count(0),
                 Resolve,
+                ME.done_attacking(),
                 ME.counters(CREATURE, CounterKind::Finality, 1),
             ]),
         // A creature with a finality counter that is destroyed is exiled instead of going to
