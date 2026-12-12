@@ -218,12 +218,25 @@ fn screen_captures_replay_their_saved_story_catalog() {
                 },
             )
             .unwrap();
-            assert_eq!(expected.contains(saved.name.as_ref()), !sources.is_empty());
-            assert_ne!(expected.trim_end(), checkout_tree);
-
             let text = page.capture().write(header, None, None).unwrap();
             std::fs::write(&path, text).unwrap();
-            assert_eq!(tree_body(&[&path]), expected.trim_end(), "{screen}");
+            let replay = tree_body(&[&path]);
+            assert_eq!(replay, expected.trim_end(), "{screen}");
+
+            // Testing links to the catalog when stories are available.
+            // Open it in the capture to check the actual names after replay.
+            let catalog = if screen == "screen/testing" {
+                assert_eq!(replay.contains("button \"Stories\""), !sources.is_empty());
+                if sources.is_empty() {
+                    assert_ne!(replay, checkout_tree);
+                    continue;
+                }
+                tree_body(&[&path, "--do", "press button \"Stories\"", "--do", "still"])
+            } else {
+                assert_ne!(replay, checkout_tree);
+                replay
+            };
+            assert_eq!(catalog.contains(saved.name.as_ref()), !sources.is_empty());
         }
         std::fs::remove_file(path).unwrap();
     }
