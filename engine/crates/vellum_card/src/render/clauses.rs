@@ -15,6 +15,7 @@ use crate::target::TargetKind;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 mod chosen;
+mod instead;
 
 impl Ctx {
     /// A clause about `player`: "draw a card" for you, "you may draw a card" after a "may",
@@ -370,6 +371,9 @@ impl Ctx {
             return clauses;
         }
         if let Some(clauses) = self.revealed_to_hand(effects) {
+            return clauses;
+        }
+        if let Some(clauses) = self.may_instead_after_clash(effects) {
             return clauses;
         }
         if let Some(clauses) = self.revealed_then(effects) {
