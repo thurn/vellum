@@ -127,7 +127,7 @@ pub enum Message {
 pub enum Kind {
     Total(Side, i64, bool, bool, LifeLook),
     Change(Side, i64),
-    Pool(ManaPool, u32),
+    Pool(Side, ManaPool, u32),
 }
 
 /// The data needed to build one life total, life change or mana pool.
@@ -252,7 +252,7 @@ impl CountFloats {
                 life_total(side, life, (target, passes, look))
             }
             Kind::Change(side, by) => life_change(side, by, words),
-            Kind::Pool(pool, max_width) => pool_text(pool, f32::from_bits(max_width)),
+            Kind::Pool(side, pool, max_width) => pool_text(side, pool, f32::from_bits(max_width)),
         }
     }
 
@@ -445,7 +445,7 @@ impl CountFloats {
             });
             for &pool in pools.iter() {
                 layer.prepare(id, pool_key(pool, pool_max_width), || {
-                    Self::build(Kind::Pool(pool, pool_max_width), words)
+                    Self::build(Kind::Pool(side, pool, pool_max_width), words)
                 });
             }
             lives.clear();
@@ -524,7 +524,7 @@ impl CountFloats {
                     want.pool.map(|(pool, max_width)| pool_key(pool, max_width)),
                     || {
                         want.pool.map(|(pool, max_width)| {
-                            Self::build(Kind::Pool(pool, max_width), words)
+                            Self::build(Kind::Pool(side, pool, max_width), words)
                         })
                     },
                 );

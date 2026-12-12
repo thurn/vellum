@@ -383,7 +383,7 @@
     "Other numbers": {
       "recording": "mana-pool-two-colors",
       "at": "end",
-      "shows": "region \"{B}3 {C}1\""
+      "shows": "region \"You {B}3 {C}1\""
     },
     "A target in either graveyard": {
       "recording": "reanimate/targets-a-creature-in-your-graveyard-0",

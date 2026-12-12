@@ -52,10 +52,11 @@ pub(super) fn life_total(
 
 /// One compact symbol and its count for each color of unspent mana. Both seats show each
 /// count, including one (Arena, `2VW6ZzmS8U4 1:39.75`, `tovCPHl-gOM 44:02.8` and
-/// `IACoyoys7w8 37:32.6`).
-pub(super) fn pool_text(pool: ManaPool, max_width: f32) -> Element {
+/// `IACoyoys7w8 37:32.6`). Its name in the tree starts with whose it is, as "You {U}2", so that
+/// two seats holding the same mana have names of their own.
+pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
     holder()
-        .name(&mana(pool))
+        .name(&format!("{} {}", whose(side), mana(pool)))
         .gap(size::POOL_GAP)
         .max_width(max_width)
         .wrap(true)
@@ -150,7 +151,7 @@ fn whose(side: Side) -> &'static str {
     }
 }
 
-/// Unspent mana as text, the pool's name in the tree, as "{U}2 {G}1".
+/// Unspent mana as text, the part of a pool's name in the tree after whose it is, as "{U}2 {G}1".
 fn mana(pool: ManaPool) -> String {
     let mut out = String::new();
     for (count, symbol) in entries(pool) {
