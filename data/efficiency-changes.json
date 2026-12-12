@@ -2190,5 +2190,10 @@
     "label": "`just efficiency cpu` reads `ignite_records` once for the instruction rates instead of twice and parses each record's time once, cutting the report from about 10 s to about 9 s on a 630,000-row store",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A `jsonl` check family can declare `check_inputs`, every input its checks print of their own, and the `script` family does. A landing gate or `ignite check` whose tree has no kept listing of the family then judges it by those and its declared inputs, instead of listing it to find out. Before, a landing that edited nothing the family reads still listed it whenever no machine had kept a listing of the tip it was based on, and that listing plays every card moment from both seats (about 2.6 trillion instructions, 200 to 300 CPU-seconds). In the 24 hours to 9:13 PM Pacific on Dec 9, 55 of the family's 119 gate runs were such landings. On Dec 11 the family listed in about 263 gate and check runs. If the same share of them edited nothing it reads, the expected saving is about 115 listings a day, or about 55 core-hours a week.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
