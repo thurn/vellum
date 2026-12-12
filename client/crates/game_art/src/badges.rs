@@ -328,6 +328,15 @@ pub struct Disc {
     pub count: i64,
     pub ink: [u8; 4],
     pub sign: Option<Sign>,
+    /// The icon the disc carries beside its count, for the kinds that have one.
+    pub mark: Option<Mark>,
+}
+
+/// An icon a counter's disc carries beside its count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mark {
+    Stun,
+    Shield,
 }
 
 /// The count of each kind of counter on `object` but the loyalty its plaque shows, and the
@@ -357,10 +366,16 @@ pub fn counters(object: &ObjectView) -> impl Iterator<Item = Disc> + '_ {
             Counter::MinusOne => (color::STAT_DOWN, Some(Sign::Minus)),
             _ => (badge::COUNTER_DISC_INK, None),
         };
+        let mark = match counter.kind {
+            Counter::Stun => Some(Mark::Stun),
+            Counter::Shield => Some(Mark::Shield),
+            _ => None,
+        };
         Disc {
             count: counter.count,
             ink,
             sign,
+            mark,
         }
     })
 }
