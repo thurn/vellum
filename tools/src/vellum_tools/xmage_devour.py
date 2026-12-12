@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .card_facts import Unsupported
+from .card_facts import Json, Unsupported
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
+    from .xmage_trace import Position
 
 
 def queue_devour(exporter: Exporter, who: str | None = None) -> None:
@@ -25,7 +26,13 @@ def queue_devour(exporter: Exporter, who: str | None = None) -> None:
 
 
 def queue_entry_sacrifice(
-    exporter: Exporter, p, action: dict, resolving, kind: str, card, who: str
+    exporter: Exporter,
+    p: Position,
+    action: Json,
+    resolving: str,
+    kind: str,
+    card: str | None,
+    who: str,
 ) -> bool:
     """Queues XMage's answers to the optional sacrifice of a devour or an exploit that Vellum asks
     as a `ChooseUpTo`, and returns whether the pick was one of them."""
