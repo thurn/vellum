@@ -617,8 +617,8 @@ fn casting_line(ctx: &mut Ctx, types: Types, option: CastingOption, first: bool)
         // CR 702.140a: "Mutate [cost]", the first line of a mutating creature card.
         CastingOption::Mutate { cost, .. } => (true, format!("Mutate {}", mana_text(cost))),
         CastingOption::Morph(cost) => (false, face_down_line(ctx, "Morph", cost)),
-        CastingOption::Megamorph(cost) => (false, face_down_line(ctx, "Megamorph", cost)),
-        CastingOption::Disguise(cost) => (false, face_down_line(ctx, "Disguise", cost)),
+        CastingOption::Megamorph(cost) => (true, face_down_line(ctx, "Megamorph", cost)),
+        CastingOption::Disguise(cost) => (true, face_down_line(ctx, "Disguise", cost)),
         CastingOption::Dash(cost) => (
             false,
             format!(

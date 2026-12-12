@@ -195,6 +195,15 @@ def neuter_pronouns(text: str, context: Context) -> str:
     return text
 
 
+def drop_implied_control(text: str, context: Context) -> str:
+    """Removes "under your control" after "to the battlefield tapped": an effect that puts an
+    object onto the battlefield without saying whose it is makes it enter under its controller's
+    control (CR 110.2a), so Oracle's "return it to the battlefield tapped" and the renderer's
+    "... tapped under your control" say the same. "Return it to the battlefield tapped under your
+    control" becomes "Return it to the battlefield tapped"."""
+    return re.sub(r"(to the battlefield tapped) under your control", r"\1", text)
+
+
 def sort_mana_choices(text: str, context: Context) -> str:
     """Puts the mana symbols an ability chooses among in WUBRG order: Oracle lists a land's
     colors in the order of its basic land types, where the renderer uses color order, and the
@@ -306,6 +315,7 @@ NORMALIZATIONS: list[Normalization] = [
     unify_self_reference,
     unify_token_ability,
     neuter_pronouns,
+    drop_implied_control,
     share_spell_noun,
     sort_mana_choices,
     unify_mana_symbols,

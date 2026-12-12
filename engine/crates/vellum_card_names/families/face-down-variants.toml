@@ -4,4 +4,6 @@
 # permanent, whose ward listener only a game holding such a card indexes.
 cards = [
     "Ransom Note",
+    "Stratus Dancer",
+    "Unyielding Gatekeeper",
 ]

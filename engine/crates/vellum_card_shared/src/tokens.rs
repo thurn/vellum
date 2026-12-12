@@ -477,3 +477,13 @@ pub static SHARK: CardDef = Token::SharkToken
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::sized_by_x()])
     .card();
+
+// Token printings as made by: Unyielding Gatekeeper
+
+/// The Detective token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const DETECTIVE_TOKEN: &str = "Detective Token";
+
+/// The 2/2 white and blue Detective creature token that Unyielding Gatekeeper, Inside Source
+/// and other Murders at Karlov Manor cards create.
+pub static DETECTIVE: CardDef = Token::DetectiveToken.card();

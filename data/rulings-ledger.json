@@ -10369,6 +10369,27 @@
       ]
     }
   ],
+  "Stratus Dancer": [
+    {
+      "published_at": "2015-02-25",
+      "hash": "d4c3fa505688",
+      "scenario": [
+        "Stratus Dancer is cast face down for three mana"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "dbb1cd8e2edf",
+      "covered": "The rules test megamorph_turned_up_for_its_mana_cost_gets_no_counter in vellum_rules/tests/all/face_down.rs shows it."
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "3658eb67c480",
+      "scenario": [
+        "Turned face up in response to a sorcery, Stratus Dancer counters it"
+      ]
+    }
+  ],
   "Student of Warfare": [
     {
       "published_at": "2010-06-15",
@@ -11815,6 +11836,92 @@
       "hash": "ee7d61580075",
       "scenario": [
         "Unsubstantiate returns an uncounterable spell to its owner's hand"
+      ]
+    }
+  ],
+  "Unyielding Gatekeeper": [
+    {
+      "published_at": "2024-02-02",
+      "hash": "270315166e4f",
+      "scenario": [
+        "Turned face up, Gatekeeper blinks its controller's creature tapped",
+        "Gatekeeper exiles an opponent's permanent and they create a Detective"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "9e3aeebf729b",
+      "untestable": "Keeping face-down cards in order is a physical-play requirement, which the engine does not model."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "9f77343a15bf",
+      "untestable": "The engine turns a permanent face up in place as the same object; no interaction of this card distinguishes it, and no scenario attaches an Aura or Equipment."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "ff639fefba1b",
+      "untestable": "Gatekeeper has no enters-the-battlefield trigger to show, and the engine turns a permanent face up in place without a zone change."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "ca3d268dfeab",
+      "scenario": [
+        "Turned face up, Gatekeeper blinks its controller's creature tapped",
+        "Gatekeeper exiles an opponent's permanent and they create a Detective"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "5208004a2c18",
+      "untestable": "Needs an effect that removes a face-down creature's abilities, and no implemented card in this file does."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "2dc1a92bb733",
+      "untestable": "No scenario taps the face-down permanent before turning it up; the engine's turn-up changes only characteristics."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "7db57e19b0a1",
+      "untestable": "Looking at one's own face-down permanents is hidden-information viewing, which no game decision of the engine represents."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "a5fb607b8bad",
+      "scenario": [
+        "Unyielding Gatekeeper is cast face down for three mana",
+        "A disguised Gatekeeper's ward {2} is paid for removal"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "b403bc840b37",
+      "untestable": "The engine compares no names of face-down permanents, and no card here depends on their names."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "c37674aeb5f4",
+      "untestable": "Revealing a face-down card as it leaves is presentation; the engine keeps the card's identity either way."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "20be7ee68165",
+      "scenario": [
+        "Unyielding Gatekeeper is cast face down for three mana"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "0c31608c97d2",
+      "untestable": "Needs a permanent whose control changed during the turn before it is targeted, and no implemented card in this file does that."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "e943b2c04ee0",
+      "scenario": [
+        "Unyielding Gatekeeper is cast face down for three mana",
+        "Turned face up, Gatekeeper blinks its controller's creature tapped"
       ]
     }
   ],
