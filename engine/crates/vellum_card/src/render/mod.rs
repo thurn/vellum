@@ -70,6 +70,7 @@ mod zones;
 #[cfg(test)]
 mod tests;
 
+pub use attack_keywords::trigger_keyword_label;
 pub use card::{
     render, render_ability, render_ability_of, render_ability_of_read, render_ability_read,
     render_activation_of, render_cast_choice, render_casting_option, render_chosen_modes,
@@ -79,7 +80,6 @@ pub use filters::{
     render_card_filter, render_card_filter_with_x, render_divided_recipients,
     render_optional_target_subject, render_target_subject,
 };
-pub use attack_keywords::trigger_keyword_label;
 pub use mobilize::mobilize_trigger_label;
 pub use words::{mana_text, mana_text_in_pair_order};
 

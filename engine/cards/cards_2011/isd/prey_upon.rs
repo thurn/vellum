@@ -25,18 +25,19 @@ pub mod scenarios {
     const WURM: &str = Card::CrawWurm;
     const BEARS: &str = Card::BalduvianBears;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Prey Upon has Craw Wurm fight Balduvian Bears, which dies")
-            .battlefield(P0, &[Card::Forest, WURM])
-            .hand(P0, &[PREY])
-            .library(P0, &[Card::Forest])
-            .battlefield(P1, &[BEARS])
-            .library(P1, &[Card::Mountain])
-            .actions(&[
-                ME.casts(PREY),
-                Resolve,
-                ME.controls(WURM, 1),
-                THEM.has(Zone::Graveyard, BEARS, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Prey Upon has Craw Wurm fight Balduvian Bears, which dies")
+                .battlefield(P0, &[Card::Forest, WURM])
+                .hand(P0, &[PREY])
+                .library(P0, &[Card::Forest])
+                .battlefield(P1, &[BEARS])
+                .library(P1, &[Card::Mountain])
+                .actions(&[
+                    ME.casts(PREY),
+                    Resolve,
+                    ME.controls(WURM, 1),
+                    THEM.has(Zone::Graveyard, BEARS, 1),
+                ]),
+        ];
 }

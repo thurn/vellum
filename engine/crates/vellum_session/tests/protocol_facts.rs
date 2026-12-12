@@ -763,7 +763,10 @@ fn attack_and_block_keyword_triggers_show_the_keyword_alone() {
         ]);
     let hierarch = trigger_texts(&HIERARCH, names::NOBLE_HIERARCH);
     assert!(!hierarch.is_empty(), "no exalted trigger");
-    assert!(hierarch.iter().all(|t| t.as_deref() == Some("Exalted")), "{hierarch:?}");
+    assert!(
+        hierarch.iter().all(|t| t.as_deref() == Some("Exalted")),
+        "{hierarch:?}"
+    );
     let hero = trigger_texts(&HERO, names::HERO_OF_BLADEHOLD);
     assert!(
         hero.iter().any(|t| t.as_deref() == Some("Battle cry")),
@@ -771,10 +774,16 @@ fn attack_and_block_keyword_triggers_show_the_keyword_alone() {
     );
     let knight = trigger_texts(&KNIGHT, names::ZHALFIRIN_KNIGHT);
     assert!(!knight.is_empty(), "no flanking trigger");
-    assert!(knight.iter().all(|t| t.as_deref() == Some("Flanking")), "{knight:?}");
+    assert!(
+        knight.iter().all(|t| t.as_deref() == Some("Flanking")),
+        "{knight:?}"
+    );
     let samurai = trigger_texts(&SAMURAI, names::SAMURAI_OF_THE_PALE_CURTAIN);
     assert!(!samurai.is_empty(), "no bushido trigger");
-    assert!(samurai.iter().all(|t| t.as_deref() == Some("Bushido 1")), "{samurai:?}");
+    assert!(
+        samurai.iter().all(|t| t.as_deref() == Some("Bushido 1")),
+        "{samurai:?}"
+    );
 }
 
 /// Prey Upon has Craw Wurm fight Balduvian Bears. Both seats see each creature deal its damage

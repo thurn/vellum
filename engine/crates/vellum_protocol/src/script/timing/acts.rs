@@ -27,8 +27,16 @@ pub(super) fn draws_to_read(act: &Act) -> bool {
 pub(super) fn meets(a: &Act, b: Option<&Act>) -> bool {
     match (a, b) {
         (
-            Act::Strike { source: a_source, to: Subject::Object { slot: a_to }, .. },
-            Some(Act::Strike { source: b_source, to: Subject::Object { slot: b_to }, .. }),
+            Act::Strike {
+                source: a_source,
+                to: Subject::Object { slot: a_to },
+                ..
+            },
+            Some(Act::Strike {
+                source: b_source,
+                to: Subject::Object { slot: b_to },
+                ..
+            }),
         ) => a_to == b_source && b_to == a_source,
         (
             Act::Streak {

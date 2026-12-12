@@ -115,6 +115,16 @@ restore the old behavior.
   Doomsday's exile of the rest of a library and a graveyard is over in about
   half a second, after its "Order Cards" closes and before the life loss
   (5UHzpVvUkfI 26:06.7, 5UHzpVvUkfI 47:36.2, XQi0k3X_Zu0 6:00.0).
+- **A battle cry trigger.** A battle cry trigger goes on the stack as its
+  source's ability card with the plate text "Battle cry" alone. Hero of
+  Bladehold's other attack trigger shows its own sentence, and its two Soldier
+  tokens enter tapped and attacking as Mobilize's tokens do. The attacking
+  player orders the two triggers as for any two triggers of theirs. Sanguine
+  Evangelist's trigger card on the stack reads "Battle cry". The opponent's Hero
+  of Bladehold puts its token trigger on the stack as it attacks, the two
+  Soldiers enter beside it already attacking, and "Choose blockers." follows
+  (3sEoP_s4DQE 57:20.5, I3Te0m1bBFw 34:26.0, I3Te0m1bBFw 34:40.0, jD7VqaT8VC8
+  25:34.5).
 - **A battle on the table.** A battle lies landscape, a quarter turn from
   upright, among its protector's noncreature permanents, so a Siege lies on the
   side of the opponent its caster chose to protect it. Its defense is on a badge
@@ -327,6 +337,13 @@ restore the old behavior.
 - **A line from an ability to its source.** It is always shown while the ability
   is on the stack, thin and faint as Arena draws it, and hidden during a prompt.
   A heavy arrow is not that line (by-wkr, by-afh, by-110h).
+- **A may-fight question.** An ability that may have a creature fight asks its
+  controller after the target is chosen: "Have Kraul Harpooner fight that
+  creature?" with Take Action and Decline. A target of "up to one" is chosen
+  first with Submit 0 offered. Kraul Harpooner's trigger asks "Target up to one
+  creature you don't control with flying." with Submit 0, then "Have Kraul
+  Harpooner fight that creature?" with Take Action and Decline (kvVLJ_cS_KE
+  1:53.0, kvVLJ_cS_KE 1:56.0).
 - **A mulligan's hand.** The opening's own hand drops out of the screen's foot
   in about 0.17 s as soon as the player takes the mulligan, fading as it goes,
   and the title and coin stay where they are. About 0.1 s after it has gone, the
@@ -590,6 +607,16 @@ restore the old behavior.
   return it to the battlefield tapped under <player>'s control." goes above the
   land's own ability (IACoyoys7w8 6:43.5, IACoyoys7w8 6:55.0, IEXcjBn3BXk
   57:06.0, IEXcjBn3BXk 57:07.5).
+- **An exalted trigger.** Each exalted trigger goes on the stack as its source's
+  ability card with the plate text "Exalted" alone, without the reminder. Two
+  exalted permanents put two cards on the stack, one after the other. The
+  creature that attacked alone gets +1/+1 with the existing change of its power
+  and toughness as each one resolves. Noble Hierarch's exalted trigger shows
+  "Exalted" on its card on the stack, from the attacker's seat and from the
+  opponent's. An attack with Emissary of Soulfire and Noble Hierarch on the
+  table puts two exalted cards on the stack about a second apart before "Choose
+  blockers." appears (krskVfn2v5Q 32:38.0, krskVfn2v5Q 40:59.0, IACoyoys7w8
+  21:19.0, IACoyoys7w8 25:24.5, IACoyoys7w8 25:25.5).
 - **An opponent's spell returned to hand.** It breaks up in place on the stack
   over 0.5 to 1 s; it does not fly or flip toward their hand (by-e0l). Seen for
   Remand on the opponent's spells (3sEoP_s4DQE 45:32.0, 3sEoP_s4DQE 56:19.5,
@@ -1209,6 +1236,13 @@ restore the old behavior.
   (by-kgc, by-81h). Arena's appears whole with a short glow, about 0.1 s after
   its ability leaves the stack; a batch appears as one group (UrGalw_f35w
   17:38.4, WQiYBv23buw 23:57.0, iRr-GeSF0lI 21:58.3, SN9QFe2kM4Y 14:15.0).
+- **Two creatures fighting.** The two creatures of a fight deal their damage in
+  one step: a streak of damage leaves each creature for the other at the same
+  time, and each creature's damage shows as its streak lands. The spell or
+  ability that made them fight is not where the streaks start. After Take
+  Action, Kraul Harpooner and the flier it fights each deal their damage to the
+  other at once, and the flier is destroyed as the damage lands, about 2.5 s in
+  all (kvVLJ_cS_KE 1:56.5, kvVLJ_cS_KE 1:59.0).
 - **Two items on the stack.** Only the top item draws its target arrows. Each
   item beneath peeks out to the left of the one over it, and slightly above it,
   by a third of a card's width while the stack is short. All the items beneath
@@ -1527,6 +1561,11 @@ recordings do not show them.
   completed: Tomb of Annihilation", so a player can see whether Acererak the
   Archlich will still return to hand. No recording shows a dungeon, a venture or
   Caves of Chaos Adventurer.
+- **A flanking or bushido trigger.** A flanking or bushido trigger goes on the
+  stack as its source's ability card with the plate text of the keyword alone,
+  "Flanking" or "Bushido 1", in the shape of Arena's "Exalted" and "Battle cry"
+  plates. The blocker's -1/-1, or the bushido creature's +N/+N, shows with the
+  existing change of power and toughness as it resolves.
 - **A free mulligan.** In a shared-deck game, when a player's opening hand
   qualifies before a regular mulligan, the mode mulligan prompt shows "Free
   Mulligan" in place of "Mulligan" above the primary "Keep 7" button. Taking it
@@ -1649,6 +1688,11 @@ recordings do not show them.
   turn ends, whichever step the ability was used in, including Combat Damage and
   End of Combat. Maze of Ith, the source, wears the same badge while the
   prevention lasts. No recording shows Maze of Ith.
+- **Abomination's destruction at end of combat.** Abomination's trigger as it
+  blocks or becomes blocked by a green or white creature goes on the stack as
+  its ability card with its own sentence, and the delayed trigger it sets up
+  goes on the stack at end of combat as any delayed trigger does, then destroys
+  the creature with the existing destruction.
 - **About and Developer Tools.** About shows the build, credits and licenses in
   a scrolling menu page. Developer Tools opens the Gallery, offers Testing when
   recordings are available and exports bug reports when the player asks. A story
