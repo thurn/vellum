@@ -1396,10 +1396,10 @@ emergent-growth/forces-a-block-and-its-55-ends-with-the-turn
 emergent-growth/requires-two-blockers-for-menace
 emperor-of-bones/a-11-counter-put-on-another-creature-does-not-trigger-it
 emperor-of-bones/a-creature-with-a-finality-counter-dies-and-is-exiled
-emperor-of-bones/a-creature-with-a-finality-counter-dies-and-is-exiled-next-turn
-emperor-of-bones/a-creature-with-a-finality-counter-dies-and-is-exiled-pass
 emperor-of-bones/a-noncreature-card-exiled-with-it-cannot-be-put-onto-the-battlefield
 emperor-of-bones/a-noncreature-card-exiled-with-it-cannot-be-put-onto-the-battlefield-pass
+emperor-of-bones/a-returned-creature-wears-its-finality-counter
+emperor-of-bones/a-returned-creature-wears-its-finality-counter-pass
 emperor-of-bones/a-stun-counter-put-on-it-does-not-trigger-it
 emperor-of-bones/ability-1
 emperor-of-bones/adapting-with-a-11-counter-already-on-it-does-nothing
