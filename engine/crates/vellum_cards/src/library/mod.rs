@@ -372,7 +372,6 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("damage", names::SWOOPING_PROTECTOR, damage::SHIELD_COUNTER),
     ("damage", names::SWOOPING_PROTECTOR, damage::SHIELD_RULINGS),
     ("crimes", names::BLOOD_HUSTLER, crimes::CRIMES),
-    ("crimes", names::WITHERBLOOM_APPRENTICE, crimes::COPIES),
     ("damage", names::HYPNOTIC_SPECTER, damage::DAMAGE_TO_PLAYER),
     (
         "damage",

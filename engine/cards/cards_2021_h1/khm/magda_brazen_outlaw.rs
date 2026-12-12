@@ -58,7 +58,7 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(TREASURE_TOKEN, 1),
             ]),
-        Scenario::new("every Dwarf you control that attacks makes a Treasure")
+        Scenario::new("Magda and another Dwarf attacking put two Treasure triggers on the stack")
             .battlefield(P0, &[MAGDA, DWARF])
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),

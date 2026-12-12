@@ -488,6 +488,18 @@
       "seat": "you",
       "at": "end",
       "shows": "text \"Ten poison counters\""
+    },
+    "Inspired upkeep trigger": {
+      "recording": "pain-seer/untapping-reveals-the-top-card-takes-it-and-loses-its-mana-value",
+      "seat": "you",
+      "at": "prompt:1",
+      "shows": "An inspired trigger goes on the stack at the start of the upkeep, after the untap step, with the usual trigger presentation; the revealed card is shown with the existing reveal motion before it goes to the hand."
+    },
+    "Magecraft trigger from a copy": {
+      "recording": "witherbloom-apprentice/drains-for-a-spell-that-copies-another-and-for-the-copy",
+      "seat": "you",
+      "at": "end",
+      "shows": "A magecraft trigger from a copied spell goes on the stack above the copy with the usual trigger presentation."
     }
   }
 }

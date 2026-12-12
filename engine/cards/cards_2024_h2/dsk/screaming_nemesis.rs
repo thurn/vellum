@@ -76,5 +76,23 @@ pub mod scenarios {
             Resolve,
             THEM.life(23),
         ]),
+        Scenario::new("Screaming Nemesis and Boros Reckoner blocked together put two damage triggers on the stack")
+            .interaction(&[Card::BorosReckoner])
+            .battlefield(P0, &[NEMESIS, Card::BorosReckoner])
+            .battlefield(P1, &[Prop::Vanilla, Prop::GreenCreature])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(NEMESIS),
+                ME.attacks_with(Card::BorosReckoner),
+                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                THEM.chooses(DecisionKind::BlockTarget, NEMESIS),
+                THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                THEM.chooses(DecisionKind::BlockTarget, Card::BorosReckoner),
+                ME.chooses(DecisionKind::TriggerOrder, NEMESIS),
+                ME.targets_player(THEM),
+                ME.targets_player(THEM),
+                THEM.life(16),
+            ]),
     ];
 }

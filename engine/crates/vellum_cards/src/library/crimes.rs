@@ -11,9 +11,7 @@ use vellum_scenario_types::{ME, Resolve, THEM};
 use crate::{names, props};
 
 const BOLT: &str = names::LIGHTNING_BOLT;
-const FORK: &str = names::FORK;
 const HUSTLER: &str = names::BLOOD_HUSTLER;
-const APPRENTICE: &str = names::WITHERBLOOM_APPRENTICE;
 const SAMBAR: &str = props::VANILLA.card;
 
 /// Targeting the opponent and then a creature the opponent controls are two crimes in one
@@ -40,39 +38,3 @@ pub const CRIMES: &[Scenario] =
                 ME.counters(HUSTLER, CounterKind::PlusOne, 1),
             ]),
     ];
-
-/// Witherbloom Apprentice triggers on Lightning Bolt cast, on Fork cast and on the copy Fork
-/// puts on the stack, which is not cast (see CR 707.10) but is copied.
-pub const COPIES: &[Scenario] = &[Scenario::new(
-    "Witherbloom Apprentice drains for a spell, a spell that copies it and the copy",
-)
-.interaction(&[BOLT, FORK])
-.battlefield(
-    P0,
-    &[
-        APPRENTICE,
-        names::MOUNTAIN,
-        names::MOUNTAIN,
-        names::MOUNTAIN,
-    ],
-)
-.hand(P0, &[BOLT, FORK])
-.actions(&[
-    ME.casts(BOLT),
-    ME.targets_player(THEM),
-    Resolve,
-    THEM.life(19),
-    ME.life(21),
-    ME.casts(FORK),
-    Resolve,
-    THEM.life(18),
-    // Fork resolves, and its controller keeps the copy's target.
-    Resolve,
-    ME.targets_player(THEM),
-    Resolve,
-    THEM.life(17),
-    ME.life(23),
-    Resolve,
-    Resolve,
-    THEM.life(11),
-])];
