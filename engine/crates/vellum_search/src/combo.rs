@@ -1,0 +1,424 @@
+//! Combo entries for the session and the agents: a loop a player can run, such as Acererak the
+//! Archlich cast for free again and again, written as a `vellum_card::ComboDef` (one file per
+//! combo in `vellum_cards`' `src/combos/`), which [`GameTable::combos`] keeps for a game whose
+//! cards include its pieces.
+//!
+//! A win by a loop of 80 casts lies beyond any search's per-decision budget, so a search can't
+//! value assembling the pieces or running the loop. Here a combo's iterations are played on a
+//! copy of the game, the trial run, with the opponents passing at each priority: a decision
+//! from which the trial run wins is as good as won for its player ([`winning`], [`run`]). The
+//! session offers its combo shortcuts from the same trial run ([`trial`]) and answers the
+//! human's decisions in a run from [`answer`].
+//!
+//! A trial's engine work is added to the counts of the asking search's `Scratch`, so a
+//! decision costs the same engine steps however many trials it runs.
+
+use vellum_engine::card::{Ability, ComboDef, ComboOutcome, ComboPick, ComboStep, Purpose};
+use vellum_engine::chance::Chance;
+use vellum_engine::profile::Limits;
+use vellum_engine::state::StackEntry;
+use vellum_engine::{
+    Choice, Decision, DecisionKind, GameTable, Large, Layout, Opt, Outcome, Profile, Relayout,
+    Replay, Scratch, Seat, StallReason, State, Step, StepPosition, UnsignedNumber, Zone, ZoneKey,
+    apply, next_in_step,
+};
+
+/// The most iterations a combo that runs until the game ends plays, in its trial run and in
+/// play: a loop that has not won by then is taken to be one that never does.
+pub const MOST_ITERATIONS: u32 = 10_000;
+
+/// How far a run has gone. It holds what it waits for in [`Large`], so a run whose game moves
+/// to the larger layout partway through goes on from where it was.
+#[derive(Clone, Debug, Default)]
+pub struct Progress {
+    /// Whole iterations done.
+    pub ran: u32,
+    /// The step of the iteration under way that comes next.
+    step: usize,
+    /// For a [`ComboStep::Pass`] under way, the stack entry it is waiting to see resolve.
+    top: Option<StackEntry<Large>>,
+}
+
+/// Why a run stopped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stop {
+    /// It ran the iterations it was asked for.
+    Done,
+    /// Its next step can't be taken here, a decision came that its answers don't cover, or
+    /// it ran [`MOST_ITERATIONS`] without the game ending.
+    Failed,
+}
+
+/// The combo player's answer to their decision `d` in `s`, the game of `t`, as `combo` gives
+/// it, with `progress` the run so far, which this moves on. `count` is how many iterations
+/// the run plays, if it does not run until the game ends.
+///
+/// At a priority, the run takes the next step of its iteration. [`ComboStep::Pass`] passes
+/// until the entry on top of the stack when it began has left the stack, and with the stack
+/// empty there is nothing to wait for. Once the last step is taken, the next priority begins
+/// the next iteration, or ends the run with `count` done. Any other decision is answered by
+/// the first of [`ComboDef::answers`] for its purpose that names a candidate.
+///
+/// # Errors
+///
+/// [`Stop::Done`] where the run has played its `count`, and [`Stop::Failed`] where it can't go
+/// on.
+pub fn answer<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    combo: &ComboDef,
+    count: Option<u32>,
+    progress: &mut Progress,
+) -> Result<Choice, Stop> {
+    if d.kind != DecisionKind::Priority {
+        return (combo.answers.iter())
+            .filter(|a| a.purpose == d.prompt.purpose)
+            .find_map(|a| pick(t, s, d, a.pick))
+            .ok_or(Stop::Failed);
+    }
+    let pass = || find(d, |o| o == Opt::Pass).ok_or(Stop::Failed);
+    loop {
+        let Some(&step) = combo.iteration.get(progress.step) else {
+            progress.ran += 1;
+            progress.step = 0;
+            if count.is_some_and(|n| progress.ran >= n) {
+                return Err(Stop::Done);
+            }
+            if progress.ran >= MOST_ITERATIONS {
+                return Err(Stop::Failed);
+            }
+            continue;
+        };
+        match step {
+            ComboStep::Pass => {
+                let stack = s.stack();
+                match &progress.top {
+                    Some(top) if stack.iter().any(|e| e.relayout() == *top) => return pass(),
+                    Some(_) => {
+                        progress.top = None;
+                        progress.step += 1;
+                    }
+                    None => match stack.last() {
+                        Some(top) => {
+                            progress.top = Some(top.relayout());
+                            return pass();
+                        }
+                        None => progress.step += 1,
+                    },
+                }
+            }
+            ComboStep::Cast { card, costs } => {
+                progress.step += 1;
+                return find(d, |o| {
+                    matches!(o, Opt::Cast { slot, costs: c, .. } if c == costs && s.name(t, slot) == card)
+                })
+                .ok_or(Stop::Failed);
+            }
+            ComboStep::TapForMana { card } => {
+                progress.step += 1;
+                return find(
+                    d,
+                    |o| matches!(o, Opt::Mana { slot, .. } if s.name(t, slot) == card),
+                )
+                .ok_or(Stop::Failed);
+            }
+            ComboStep::Activate { card, ability } => {
+                progress.step += 1;
+                return find(d, |o| {
+                    matches!(o, Opt::Activate { slot, ability: a } if a == ability && s.name(t, slot) == card)
+                })
+                .ok_or(Stop::Failed);
+            }
+        }
+    }
+}
+
+/// The candidates of `d`, in order.
+fn choices<L: Layout>(d: &Decision<L>) -> impl Iterator<Item = Choice> + Clone {
+    (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)))
+}
+
+/// The first candidate of `d` that is `wanted`. A decision among objects, such as the target
+/// of a triggered ability, offers each object as [`Opt::Object`].
+fn find<L: Layout>(d: &Decision<L>, wanted: impl Fn(Opt<L>) -> bool) -> Option<Choice> {
+    choices(d).find(|&c| {
+        (d.candidates
+            .option(c)
+            .or_else(|| d.candidates.object(c).map(Opt::Object)))
+        .is_some_and(&wanted)
+    })
+}
+
+/// The candidate of `d` that `pick` names, if one is offered.
+fn pick<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    pick: ComboPick,
+) -> Option<Choice> {
+    let player = d.player;
+    match pick {
+        ComboPick::Named(name) => find(d, |o| match o {
+            Opt::Number(n) => value_name(t, s, d, n.to_u8_saturating()) == Some(name),
+            _ => o
+                .object_named(s)
+                .is_some_and(|slot| s.name(t, slot) == name),
+        })
+        // A choice of objects, such as a target, offers them as objects, not options.
+        .or_else(|| {
+            choices(d).find(|&c| {
+                d.candidates
+                    .object(c)
+                    .is_some_and(|slot| s.name(t, slot) == name)
+            })
+        }),
+        ComboPick::Opponent => find(d, |o| {
+            matches!(o, Opt::Player(p) | Opt::AttackPlayer(p) if p != player)
+                || (o == Opt::Defender(None))
+        }),
+        ComboPick::You => find(d, |o| matches!(o, Opt::Player(p) if p == player)),
+        ComboPick::Yes => find(d, |o| o == Opt::Yes),
+        ComboPick::No => find(d, |o| o == Opt::No),
+        // A choice of objects is finished with none picked (a scry keeps its cards on top);
+        // anything else takes what the engine offers first, as its proposed payment.
+        ComboPick::Default => find(d, |o| o == Opt::Done).or((!d.is_empty()).then_some(Choice(0))),
+    }
+}
+
+/// The name of the dungeon or room that the number `n` stands for in `d`, a choice of either.
+fn value_name<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    n: u8,
+) -> Option<&'static str> {
+    match d.prompt.purpose {
+        Purpose::Dungeon => t.dungeon::<L::Card>(n).map(|(_, def)| def.name),
+        Purpose::Room => {
+            let (_, def) = t.dungeon::<L::Card>(s.dungeon_place(d.player).dungeon())?;
+            (def.faces[0].abilities.iter())
+                .filter_map(Ability::room_of)
+                .nth(usize::from(n))
+                .map(|room| room.name)
+        }
+        _ => None,
+    }
+}
+
+/// Whether `combo`'s pieces are where it says, for `player`: in their zone, and on the
+/// battlefield under their control.
+pub fn placed<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, combo: &ComboDef) -> bool {
+    combo.pieces.iter().all(|&(card, zone)| {
+        s.zone(ZoneKey::Of(player, zone)).any(|slot| {
+            s.name(t, slot) == card && (zone != Zone::Battlefield || s.controller(slot) == player)
+        })
+    })
+}
+
+/// Whether `combo`, started by `me` at their decision `d` in `s`, reaches its outcome when
+/// played on a copy of the game with the opponents passing at every priority: the game ends
+/// with `me` winning for a combo with no `count`, or `count` iterations complete. `seen` is
+/// the step the game is in: a run that goes past it fails. None if the copy runs out of the
+/// capacity of its layout, where the caller may try again in [`Large`]. The trial's engine
+/// work is added to `x`'s counts.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the trial's game, its decision, player, step, combo and count, and the asker's counts"
+)]
+pub fn trial<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    me: Seat,
+    seen: StepPosition,
+    combo: &ComboDef,
+    count: Option<u32>,
+    x: &mut Scratch<L>,
+) -> Option<bool> {
+    let mut copy = s.clone();
+    x.counts.copied();
+    play(t, &mut copy, d, me, seen, combo, count, x)
+}
+
+/// Plays `combo`'s iterations on `s` from `d`, the decision of `me`, with the opponents
+/// passing, as [`trial`] says, and adds the engine's work to `x`'s counts.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the trial's game, its decision, player, step, combo and count, and the asker's counts"
+)]
+fn play<L: Layout>(
+    t: &GameTable,
+    s: &mut State<L>,
+    d: &Decision<L>,
+    me: Seat,
+    seen: StepPosition,
+    combo: &ComboDef,
+    count: Option<u32>,
+    x: &mut Scratch<L>,
+) -> Option<bool> {
+    let mut own = Scratch::new();
+    // The trial's own chance, so the game's record of what chance produced is left alone.
+    own.events.set_chance(Some(Chance::default()));
+    let reached = play_on(t, s, d, me, seen, combo, count, &mut own);
+    x.counts.add(&own.counts);
+    reached
+}
+
+/// [`play`] with the trial's own scratch, `x`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the trial's game, its decision, player, step, combo and count, and its scratch"
+)]
+fn play_on<L: Layout>(
+    t: &GameTable,
+    s: &mut State<L>,
+    d: &Decision<L>,
+    me: Seat,
+    seen: StepPosition,
+    combo: &ComboDef,
+    count: Option<u32>,
+    x: &mut Scratch<L>,
+) -> Option<bool> {
+    if !at_decision(t, s, x, d, seen)? {
+        return Some(false);
+    }
+    let mut d = d.clone();
+    let mut progress = Progress::default();
+    loop {
+        let c = if d.len() == 1 {
+            Choice(0)
+        } else if d.decider == me {
+            match answer(t, s, &d, combo, count, &mut progress) {
+                Ok(c) => c,
+                Err(stop) => return Some(stop == Stop::Done),
+            }
+        } else if d.kind == DecisionKind::Priority {
+            find(&d, |o| o == Opt::Pass)?
+        } else {
+            Choice(0)
+        };
+        apply(s, t, x, &mut Replay, c);
+        let step = next_in_step(s, t, x, &mut Replay, seen);
+        if ran_out(s) {
+            return None;
+        }
+        // Nobody reads the copy's events.
+        x.events.drain_tagged().for_each(drop);
+        d = match step {
+            Some(Step::Decide(next)) => next,
+            Some(Step::Over(Outcome::Win(winner))) => {
+                return Some(winner == me && count.is_none());
+            }
+            Some(Step::Over(_)) | None => return Some(false),
+        };
+    }
+}
+
+/// Whether `s` stands at decision `d`, as a decision the engine's `next` returned does. A
+/// decision an agent is asked inline, in the middle of a resolution, is not: a trial can't
+/// apply an answer to it. None if `s` runs out of its layout's capacity on the way.
+fn at_decision<L: Layout>(
+    t: &GameTable,
+    s: &mut State<L>,
+    x: &mut Scratch<L>,
+    d: &Decision<L>,
+    seen: StepPosition,
+) -> Option<bool> {
+    let now = next_in_step(s, t, x, &mut Replay, seen);
+    if ran_out(s) {
+        return None;
+    }
+    x.events.drain_tagged().for_each(drop);
+    Some(matches!(now,
+        Some(Step::Decide(now)) if now.kind == d.kind && now.len() == d.len() && now.decider == d.decider))
+}
+
+/// Whether the engine stalled the game because a capacity of its layout ran out.
+fn ran_out<L: Layout>(s: &State<L>) -> bool {
+    s.outcome() == Some(Outcome::Stalled(StallReason::Capacity))
+}
+
+/// The first answer, for `d`, a decision of its own decider in `s`, of a combo of `combos`
+/// that runs until the game ends and whose pieces are placed and trial run wins the game for
+/// them within the step the game is in; none if no combo does. The trial plays on a copy with
+/// the decision budgets lifted as a player game's are, since the loop's casts would pass a
+/// search's budget of decisions in a turn. A copy that runs out of the capacity of its layout
+/// counts as not winning. The trials' engine work is added to `x`'s counts.
+#[cold]
+#[inline(never)]
+pub fn winning<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    combos: &[&'static ComboDef],
+    x: &mut Scratch<L>,
+) -> Option<Choice> {
+    let me = d.decider;
+    combos.iter().find_map(|&combo| {
+        let first = first_answer(t, s, d, combo)?;
+        let mut copy = s.clone();
+        x.counts.copied();
+        lift_limits(&mut copy);
+        let seen = s.step_position();
+        let won = play(t, &mut copy, d, me, seen, combo, None, x) == Some(true);
+        won.then_some(first)
+    })
+}
+
+/// At `d`, a priority of its own player's in `s`, plays a combo of `combos` whose trial run
+/// wins on `s` itself, leaving it at the game's end with its own profile: the loop as one
+/// move, whose result is the trial's end state. False, with `s` unchanged, where none wins.
+/// The engine's work is added to `x`'s counts.
+#[cold]
+#[inline(never)]
+pub fn run<L: Layout>(
+    t: &GameTable,
+    s: &mut State<L>,
+    d: &Decision<L>,
+    combos: &[&'static ComboDef],
+    x: &mut Scratch<L>,
+) -> bool {
+    if d.kind != DecisionKind::Priority || d.decider != d.player {
+        return false;
+    }
+    let me = d.decider;
+    combos.iter().any(|&combo| {
+        if first_answer(t, s, d, combo).is_none() {
+            return false;
+        }
+        let mut copy = s.clone();
+        x.counts.copied();
+        let profile = copy.profile();
+        lift_limits(&mut copy);
+        let seen = s.step_position();
+        if play(t, &mut copy, d, me, seen, combo, None, x) != Some(true) {
+            return false;
+        }
+        copy.set_profile(profile);
+        *s = copy;
+        true
+    })
+}
+
+/// The answer `combo` gives first at `d`, where it runs until the game ends and its pieces
+/// are placed for `d`'s decider.
+fn first_answer<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    combo: &ComboDef,
+) -> Option<Choice> {
+    if combo.outcome != ComboOutcome::Win || !placed(t, s, d.decider, combo) {
+        return None;
+    }
+    answer(t, s, d, combo, None, &mut Progress::default()).ok()
+}
+
+/// Lifts the decision budgets of `s` as a player game's are.
+fn lift_limits<L: Layout>(s: &mut State<L>) {
+    s.set_profile(Profile {
+        limits: Limits::PLAYER,
+        ..s.profile()
+    });
+}

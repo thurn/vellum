@@ -141,6 +141,19 @@ impl Counts {
     pub fn copied(&mut self) {
         self.state_copies += 1;
     }
+
+    /// Adds the work counted in `other`, such as a game a search played on its own scratch
+    /// for one of its decisions, to these counts.
+    pub fn add(&mut self, other: &Counts) {
+        self.decisions += other.decisions;
+        self.silent += other.silent;
+        self.state_based_checks += other.state_based_checks;
+        self.state_copies += other.state_copies;
+        self.layer_recomputes += other.layer_recomputes;
+        self.dependency_trials += other.dependency_trials;
+        self.solver_runs += other.solver_runs;
+        self.events += other.events;
+    }
 }
 
 /// How many checked states [`assert_sound`] sees for each one it also checks against the

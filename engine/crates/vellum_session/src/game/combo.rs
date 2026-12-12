@@ -15,7 +15,7 @@ use serde_json::json;
 use vellum_card::{ComboDef, ComboOutcome};
 use vellum_engine::event::{Event, Tagged};
 use vellum_engine::{
-    Choice, Decision, DecisionKind, Large, LargeCardIx, Opt, Relayout, Seat, Zone, ZoneKey,
+    Choice, Decision, DecisionKind, Large, LargeCardIx, Opt, Relayout, Scratch, Seat,
 };
 
 use super::{At, Boards, Game, Open, OpenDecision, on_board};
@@ -24,9 +24,7 @@ use crate::replay::Entry;
 use crate::save::ComboEntry;
 use crate::{SessionError, journal};
 
-mod run;
-
-use run::{Progress, Stop};
+use vellum_search::combo::{self as run, Progress, Stop};
 
 /// What a game knows of its combo shortcuts.
 #[derive(Default)]
@@ -177,10 +175,6 @@ impl Game {
     }
 
     /// The offer of kept combo `i` at the human's priority `d`, if they may start it there.
-    #[allow(
-        clippy::clone_on_copy,
-        reason = "the trial's copy of the state, which only `Small`'s is `Copy`"
-    )]
     fn offer(&mut self, i: usize, d: &Decision<Large>) -> Option<ComboOffer> {
         let combo = self.combos.kept[i];
         let (human, seen) = (self.human, self.seen);
@@ -190,18 +184,12 @@ impl Game {
         };
         let reaches = on_board!(&self.board, b => {
             let s = &b.state;
-            let placed = combo.pieces.iter().all(|&(card, zone)| {
-                s.zone(ZoneKey::Of(human, zone)).any(|slot| {
-                    s.name(&self.table, slot) == card
-                        && (zone != Zone::Battlefield || s.controller(slot) == human)
-                })
-            });
-            placed
-                && run::trial(&self.table, s.clone(), d.relayout(), human, seen, combo, count)
+            run::placed(&self.table, s, human, combo)
+                && run::trial(&self.table, s, &d.relayout(), human, seen, combo, count, &mut Scratch::new())
                     .unwrap_or_else(|| {
                         // The copy ran out of the capacity of `Small`.
                         let wide: vellum_engine::State<Large> = s.relayout();
-                        run::trial(&self.table, wide, d.clone(), human, seen, combo, count)
+                        run::trial(&self.table, &wide, d, human, seen, combo, count, &mut Scratch::new())
                             .unwrap_or(false)
                     })
         });

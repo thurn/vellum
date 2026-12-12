@@ -16,9 +16,14 @@ use vellum_cards::names::{
     POLLUTED_DELTA, PONDER, SHOW_AND_TELL, STOCK_UP, SWAMP, TROPICAL_ISLAND, VEIL_OF_SUMMER,
 };
 use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::{Choice, Decision, Observation, Opt, Step};
+use vellum_cards::decks::{LEGACY_JESKAI_CONTROL, LEGACY_OMNI_ALUREN};
+use vellum_engine::card::ComboDef;
+use vellum_engine::{
+    Choice, Decision, Format, GameTable, Observation, Opt, Scratch, Step,
+};
 use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
+use vellum_search::combo;
 use vellum_search::{APP_OPPONENT, Agent, AgentDecision, LongSearch, Settings};
 
 /// The seed of the champion's search.
@@ -388,4 +393,63 @@ fn omni_aluren_positions_champion_record() {
         "the champion plays {played} positions right, the record {recorded}:\n{}",
         changed.join("\n")
     );
+}
+
+/// The position of `own_positions` or `digging_positions` titled `title`.
+fn titled(title: &str) -> Position {
+    (positions().into_iter())
+        .find(|p| p.scenario.name == title)
+        .unwrap_or_else(|| panic!("no position titled {title}"))
+}
+
+/// `combo::winning`'s answer at position `p`, and the engine work its trial runs counted.
+fn winning_at(p: &Position) -> (Live, Decision, Option<Choice>, u64) {
+    let (live, d) = decide(p);
+    let combos: Vec<&'static ComboDef> = live.table().combos().collect();
+    let mut x = Scratch::new();
+    let c = combo::winning(live.table(), live.state(), &d, &combos, &mut x);
+    (live, d, c, x.counts.decision_work())
+}
+
+/// The game of the Omni-Aluren deck keeps Acererak's combo entry, and a game of decks that hold
+/// none of a combo's pieces keeps none.
+#[test]
+fn a_game_keeps_the_combo_entries_of_its_cards() {
+    let omni = GameTable::new(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [LEGACY_OMNI_ALUREN, LEGACY_JESKAI_CONTROL],
+    )
+    .unwrap();
+    let kept: Vec<&str> = omni.combos().map(|c| c.card).collect();
+    assert_eq!(kept, [ACERERAK_THE_ARCHLICH]);
+    let control = GameTable::new(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [LEGACY_JESKAI_CONTROL, LEGACY_JESKAI_CONTROL],
+    )
+    .unwrap();
+    assert_eq!(control.combos().count(), 0);
+}
+
+/// With Aluren in play and Acererak in hand, the trial run of Acererak's loop wins, so
+/// `combo::winning` answers with the Acererak cast, and its trial's work is counted in the
+/// asking scratch.
+#[test]
+fn winning_casts_acererak_with_aluren_in_play() {
+    let p = titled("Aluren in play and Acererak in hand: run the loop");
+    let (live, d, c, work) = winning_at(&p);
+    let c = c.expect("the loop wins");
+    assert!(right(&live, &d, c, Want::Cast(ACERERAK_THE_ARCHLICH)));
+    assert!(work > 0, "the trial's engine work is counted");
+}
+
+/// At Dark Pool with an empty library, the next venture draws from the empty library, so the
+/// loop loses and `combo::winning` has no answer.
+#[test]
+fn winning_has_no_answer_at_dark_pool_with_an_empty_library() {
+    let p = titled("At Dark Pool with an empty library: don't venture into the Temple");
+    let (_, _, c, work) = winning_at(&p);
+    assert_eq!(c, None);
+    assert!(work > 0, "the trial's engine work is counted");
 }
