@@ -31,6 +31,7 @@ mod bug_report;
 mod catalog_scroll;
 mod checks;
 mod collapsed_row;
+mod combo;
 #[path = "../common/mod.rs"]
 mod common;
 mod compile_in_parts;
