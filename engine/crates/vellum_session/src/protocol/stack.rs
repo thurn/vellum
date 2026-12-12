@@ -200,6 +200,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     // (`krskVfn2v5Q 32:38.0`, `IACoyoys7w8 21:19.0`) and "Battle cry" (`3sEoP_s4DQE 57:20.5`).
     // Flanking and bushido, not in the recordings, follow them.
     let text = vellum_card::render::trigger_keyword_label(ability).or(text);
+    let text = cycle_x_text(def, e, ability, &words, text);
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, def.face_name(e.face()).to_owned(), text),
@@ -224,6 +225,29 @@ pub(super) fn stack_item_cast<L: Layout>(
         x: e.x.to_u64(),
         count: e.batch.count(),
     }
+}
+
+/// A "when you cycle this card" trigger names the X paid for the cycling cost before its text,
+/// as "X=2" (`uzg_P976qhc` 31:11.5); the trigger's stack X is that value. A printed ability has
+/// no `text` of its own, so its plate is then written from the ability's rules text.
+fn cycle_x_text<L: Layout>(
+    def: &vellum_engine::card::CardDef,
+    e: &StackEntry<L>,
+    ability: &vellum_engine::card::Ability,
+    words: &vellum_card::words::Words,
+    text: Option<String>,
+) -> Option<String> {
+    let x = e.x.to_u64();
+    let cycles = ability
+        .trigger()
+        .is_some_and(|t| matches!(t.event, vellum_engine::card::TriggerEvent::Cycles));
+    if x == 0 || !cycles {
+        return text;
+    }
+    let rules = text.unwrap_or_else(|| {
+        vellum_card::render::render_ability_of_read(def, e.face(), ability, words)
+    });
+    Some(format!("X={x} {rules}"))
 }
 
 /// Arena's replicate ability shows the printed keyword and cost (`yvNZVakbnrQ 46:04.5`).
