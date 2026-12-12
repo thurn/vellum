@@ -337,6 +337,17 @@ def write(
         # the versions it already holds. The other trees use that lockfile unchanged.
         found = differences(update_lock=True, workspace=workspace, target=target)
         grown = False
+        for diff in found.values():
+            for (_, package), (alone, whole) in diff.items():
+                key = external(package)
+                if key is None:
+                    continue
+                features = {
+                    f for selection in (alone, whole) for f in selection.split(",") if f
+                }
+                if key not in unions or not features <= unions[key]:
+                    unions.setdefault(key, set()).update(features)
+                    grown = True
         if other:
             # The features this workspace's own whole-workspace build already gives each package
             # it shares with the other side; only what is missing needs the hack crate.
