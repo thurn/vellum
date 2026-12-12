@@ -1408,5 +1408,11 @@
     "card": "Sidisi, Undead Vizier",
     "scenario": "Sidisi bounced in response to exploit does not tutor",
     "gap": "After a response resolves while the exploit ability is on the stack, XMage fails the test with \"Player PlayerA must have 0 actions but found 1\". Vellum and Forge agree that Sidisi does not search."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brutal Cathar",
+    "scenario": "Night keeps the first creature exiled and day exiles a second",
+    "gap": "The exporter takes any ability on the stack of a card with a ward face for that ward's trigger, so when day returns and the front face's transform trigger leaves the stack it scripts a ward payment that XMage never asks for. The stack snapshot names the card, not the ability."
   }
 ]

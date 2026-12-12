@@ -86,7 +86,10 @@ pub mod scenarios {
         // lasts. Day returns after P0 casts two spells, and the second creature is exiled.
         facing("Night keeps the first creature exiled and day exiles a second")
             .day()
-            .hand(P0, &[CATHAR, Prop::ColorlessCreature, Prop::ColorlessCreature])
+            .hand(
+                P0,
+                &[CATHAR, Prop::ColorlessCreature, Prop::ColorlessCreature],
+            )
             .actions(&[
                 ME.casts(CATHAR),
                 Resolve,
@@ -118,7 +121,16 @@ pub mod scenarios {
         // The exiled creature comes back as the Cathar leaves, with no priority in between.
         facing("The exiled creature returns when Brutal Cathar leaves")
             .day()
-            .battlefield(P1, &[Prop::Vanilla, Prop::Flier, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P1,
+                &[
+                    Prop::Vanilla,
+                    Prop::Flier,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .hand(P1, &[Prop::Removal])
             .actions(&[
                 ME.casts(CATHAR),
@@ -135,7 +147,16 @@ pub mod scenarios {
         // If it leaves before its trigger resolves, the target is not exiled.
         facing("Brutal Cathar leaving before its trigger resolves exiles nothing")
             .day()
-            .battlefield(P1, &[Prop::Vanilla, Prop::Flier, Card::Island, Card::Island, Card::Island])
+            .battlefield(
+                P1,
+                &[
+                    Prop::Vanilla,
+                    Prop::Flier,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .hand(P1, &[Prop::Removal])
             .actions(&[
                 ME.casts(CATHAR),

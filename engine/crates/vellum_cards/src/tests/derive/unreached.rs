@@ -39,6 +39,18 @@ pub(super) const UNREACHED: &[(&str, &str)] = &[
          and Bruna and try the opponent's casts",
     ),
     (
+        "Brutal Cathar: ability 1 (Static)",
+        "daybound transforms the creature only when it becomes night, and generated scenarios \
+         neither start at day or night nor play a whole turn to its end, so it never becomes \
+         night; the card's hand-written scenarios pass turns and exercise it",
+    ),
+    (
+        "Moonrage Brute: ability 1 (Static)",
+        "nightbound transforms the creature only when it becomes day, which needs night and then \
+         two spells cast in one turn, and generated scenarios set neither; the card's \
+         hand-written scenarios cast two spells at night and exercise it",
+    ),
+    (
         "Bruna, the Fading Light: ability 0 (Triggered)",
         "the cast trigger needs an Angel or Human creature card in its caster's graveyard to \
          target, which no generated position puts there; the card's hand-written scenarios do",

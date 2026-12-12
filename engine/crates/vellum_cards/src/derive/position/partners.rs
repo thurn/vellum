@@ -339,6 +339,7 @@ mod tests {
                                 | Filter::EnteredThisTurn
                                 | Filter::AttackedThisTurn
                                 | Filter::WithCounter(_)
+                                | Filter::RingBearer(_)
                         )
                     ) {
                         only_printed = false;
