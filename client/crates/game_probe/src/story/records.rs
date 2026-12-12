@@ -59,6 +59,7 @@ fn placeholder(name: &str, large: &str) -> CardEntry {
                 normal: String::new(),
                 large: large.to_owned(),
             },
+            rooms: Vec::new(),
         }],
     }
 }

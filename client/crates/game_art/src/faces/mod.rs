@@ -8,6 +8,7 @@ mod adventure;
 mod cost;
 mod dynamic;
 mod plates;
+mod rooms;
 
 use std::collections::BTreeMap;
 
@@ -181,6 +182,8 @@ pub struct FaceList {
     /// The level bars, by their source's face and `nth`, whose plates already say their
     /// whole level section (`ObjectView::class_bars`).
     class_sections: Vec<(FaceId, u8)>,
+    /// Each dungeon face's rooms, where they are on its scan (`room_area`).
+    rooms: Vec<(FaceId, Vec<vellum_protocol::card_records::RoomArea>)>,
 }
 
 impl FaceList {
@@ -432,6 +435,7 @@ impl FaceList {
             }
             let (printed, text) = printed_text(face, token);
             ids.push(self.add(&face.images.large, names, &face.colors, printed, text));
+            self.add_rooms(ids[i], &face.rooms);
         }
         if !token {
             for name in [asked, entry.name.as_str()] {

@@ -62,6 +62,7 @@ fn card_entry(name: &str, id: &str) -> CardEntry {
                 normal: image("normal", "front", id),
                 large: image("large", "front", id),
             },
+            rooms: Vec::new(),
         }],
     }
 }

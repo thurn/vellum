@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use vellum_card_store::{Record, STORE, Store};
-use vellum_protocol::card_records::{CardEntry, CardFace, CardImages, image};
+use vellum_protocol::card_records::{CardEntry, CardFace, CardImages, RoomArea, image};
 pub use vellum_protocol::card_records::{CardRecords, CardRecordsRequest, PrintingIx};
 use vellum_protocol::ipc::{CARD_RECORDS, FixtureMessage};
 
@@ -266,6 +266,12 @@ fn entry(record: Record) -> CardEntry {
                 toughness: face.toughness,
                 loyalty: face.loyalty,
                 colors: face.colors,
+                rooms: (face.rooms.into_iter())
+                    .map(|room| RoomArea {
+                        name: room.name,
+                        area: room.area,
+                    })
+                    .collect(),
             }
         })
         .collect();

@@ -84,6 +84,20 @@ pub struct CardFace {
     pub loyalty: Option<String>,
     pub colors: Vec<String>,
     pub images: CardImages,
+    /// For a dungeon's first face, where each room is on its scan, so that a room chooser can
+    /// outline the room; empty for any other face.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rooms: Vec<RoomArea>,
+}
+
+/// Where a dungeon's room is on its card's scan.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomArea {
+    /// The room's name, as its card prints it.
+    pub name: String,
+    /// The room's rectangle as `[left, top, right, bottom]`, in thousandths of the scan's
+    /// width and height from its top left corner.
+    pub area: [u16; 4],
 }
 
 /// A face's image URLs on Scryfall, by version.

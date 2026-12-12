@@ -1466,15 +1466,17 @@ recordings do not show them.
   through to complete it, such as "Tomb of Annihilation (3–4 rooms)". A venture
   into a room that leads to more than one asks "Choose a room" in the same
   chooser, each option the dungeon's card with the room's name over it, as a
-  modal spell's tier wears its cost. Where the cards would be too small for the
-  room's name at the least readable size, as on a landscape phone, each option
-  is instead a line of the room's name and text. A room's ability goes on the
-  stack as the dungeon's card wearing a plate with the room's name and text. A
-  completed dungeon's plate fades out as the dungeon leaves, and the inspection
-  of its owner's life total then lists how many dungeons they have completed and
-  their names, such as "1 dungeon completed: Tomb of Annihilation", so a player
-  can see whether Acererak the Archlich will still return to hand. No recording
-  shows a dungeon, a venture or Caves of Chaos Adventurer.
+  modal spell's tier wears its cost, and that room outlined on the card in the
+  gold ring a picked option wears, so that the options differ at a glance. Where
+  the cards would be too small for the room's name at the least readable size,
+  as on a landscape phone, each option is instead a line of the room's name and
+  text. A room's ability goes on the stack as the dungeon's card wearing a plate
+  with the room's name and text. A completed dungeon's plate fades out as the
+  dungeon leaves, and the inspection of its owner's life total then lists how
+  many dungeons they have completed and their names, such as "1 dungeon
+  completed: Tomb of Annihilation", so a player can see whether Acererak the
+  Archlich will still return to hand. No recording shows a dungeon, a venture or
+  Caves of Chaos Adventurer.
 - **A free mulligan.** In a shared-deck game, when a player's opening hand
   qualifies before a regular mulligan, the mode mulligan prompt shows "Free
   Mulligan" in place of "Mulligan" above the primary "Keep 7" button. Taking it

@@ -176,6 +176,19 @@ pub struct Face {
     pub loyalty: Option<String>,
     pub defense: Option<String>,
     pub side: Side,
+    /// For a dungeon's first face, where each room is on its scan; empty for any other face.
+    #[serde(default)]
+    pub rooms: Vec<RoomArea>,
+}
+
+/// Where a dungeon's room is on its card's scan, so that a chooser can outline it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct RoomArea {
+    /// The room's name, as its card prints it.
+    pub name: String,
+    /// The room's rectangle as `[left, top, right, bottom]`, in thousandths of the scan's
+    /// width and height from its top left corner.
+    pub area: [u16; 4],
 }
 
 /// The side of a printing a face's image is on.

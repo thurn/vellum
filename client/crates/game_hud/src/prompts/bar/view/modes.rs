@@ -39,15 +39,20 @@ pub(super) fn view(
             .zip(&selection.picked)
             .zip(mode::modal_faces(prompt, selection, input))
             .map(|((((option, cost), label), picked), face)| {
+                let room = mode::venture_card(prompt, option, input).and_then(|(_, room)| room);
                 (
                     Choice {
                         label,
                         face: face.map(|face| Shown::Face(face, FaceSize::Full)),
                         enabled: option.candidate.is_some(),
-                        badge: cost.as_deref().or_else(|| {
-                            mode::venture_card(prompt, option, input).and_then(|(_, room)| room)
-                        }),
+                        badge: cost.as_deref().or(room),
                         selected: option.additional_cost.is_some() && *picked != 0,
+                        // Every room of a dungeon shows the same card, so each option outlines
+                        // its room on it.
+                        mark: face
+                            .zip(room)
+                            .zip(input.faces)
+                            .and_then(|((face, room), faces)| faces.room_area(face, room)),
                     },
                     option
                         .candidate
