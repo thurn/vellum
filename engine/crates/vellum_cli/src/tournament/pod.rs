@@ -80,10 +80,10 @@ pub fn run(
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<(u32, Played)>> = Mutex::new(Vec::new());
     let failure: Mutex<Option<String>> = Mutex::new(None);
-    let workers = thread::available_parallelism().map_or(1, usize::from);
+    let workers = crate::workers::cores();
     thread::scope(|scope| {
         for _ in 0..workers {
-            scope.spawn(|| {
+            crate::workers::spawn(scope, || {
                 loop {
                     let g = next.fetch_add(1, Ordering::Relaxed);
                     let Ok(g) = u32::try_from(g) else { break };
@@ -94,7 +94,7 @@ pub fn run(
                         .map(|seat| agents[entrant_in(seat, g, seats)].as_str())
                         .collect();
                     match play(&t, game_seed(seed, 0, g), &names, budget, check, None) {
-                        Ok(played) => results.lock().unwrap().push((g, played)),
+                        Ok(played) => super::record(&results, (g, played), games as usize),
                         Err(e) => {
                             failure.lock().unwrap().get_or_insert(e);
                             next.store(games as usize, Ordering::Relaxed);

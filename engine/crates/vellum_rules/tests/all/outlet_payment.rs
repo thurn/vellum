@@ -413,3 +413,110 @@ fn outlet_payments_agree_with_the_reference_on_200_seeded_boards() {
         "too few costs needed an outlet: {through_outlets}"
     );
 }
+
+/// "As an additional cost to cast this spell, sacrifice a creature." A sorcery of {2}{G}{G}.
+static OFFERING: CardDef = CardDef {
+    name: "Outlet Offering",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        cost: vellum_card::mana("{2}{G}{G}"),
+        types: Types::SORCERY,
+        additional_cost: &[CostPart::sacrifice(Filter::Types(Types::CREATURE))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static OFFERING_CARDS: CardTable = CardTable::new(&[&SAC_CREATURE, &THOPTER, &ELF, &OFFERING]);
+
+/// The stack of the thread that checks whether the spell can be cast: what a search thread had,
+/// a spawned thread's 2 MiB, is the stack a check of the cost that recursed once for each
+/// creature overflowed. Here half of it, so the test does not depend on how big a frame is.
+const CHECK_STACK: usize = 1 << 20;
+
+/// The stack of the thread that plays every sequence of answers, which holds a state for each.
+const SEQUENCE_STACK: usize = 64 << 20;
+
+/// A spell that sacrifices a creature as it is cast, whose second {G} only Outlet Altar can
+/// make, beside 30 creatures: it is offered, and every sequence of the options its payment
+/// offers ends with it cast, never a payment question with no answer. The check of its cost
+/// once tried each activation's first color, white, first; white kept the rest payable while
+/// a creature was left, so the check took all 30, a level of recursion each, before green, and
+/// overflowed a search thread's stack.
+#[test]
+fn a_sacrifice_cost_spell_pays_green_through_an_outlet_beside_many_creatures() {
+    let deck: &[(u8, &str)] = &[
+        (1, "Outlet Altar"),
+        (1, "Outlet Elf"),
+        (30, "Outlet Thopter"),
+        (1, "Outlet Offering"),
+    ];
+    let t = GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &OFFERING_CARDS,
+        [deck, deck],
+    )
+    .unwrap();
+    for payment in [Payment::KeepMostPayable, Payment::Greedy, Payment::Manual] {
+        let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+        super::begin(&t, &mut s);
+        let p = s.turn().starting_player();
+        // Every card of the deck from the library and the opening hand: the spell to the hand,
+        // the rest to the battlefield.
+        let cards: Vec<_> = (s.library(p).iter().copied())
+            .chain(s.hand_by_definition(p).iter().copied())
+            .collect();
+        for slot in cards {
+            let zone = if s.definition_name(&t, slot) == "Outlet Offering" {
+                Zone::Hand
+            } else {
+                Zone::Battlefield
+            };
+            s.board().place(slot, zone).unwrap();
+        }
+        crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+        s.set_profile(Profile {
+            payment,
+            ..Profile::EXACT
+        });
+        let card = *s
+            .hand_by_definition(p)
+            .iter()
+            .find(|&&slot| s.definition_name(&t, slot) == "Outlet Offering")
+            .unwrap();
+        let t = &t;
+        let check = std::thread::Builder::new().stack_size(CHECK_STACK);
+        let offer = std::thread::scope(|scope| {
+            check
+                .spawn_scoped(scope, || {
+                    let d = super::decide(t, &mut s);
+                    (0..d.len()).find(|&i| {
+                        matches!(d.candidates.option(Choice(i as u16)),
+                            Some(Opt::Cast { slot, .. }) if slot == card)
+                    })
+                })
+                .unwrap()
+                .join()
+                .unwrap()
+        })
+        .unwrap_or_else(|| panic!("the spell is offered under {payment:?}"));
+        let play = std::thread::Builder::new().stack_size(SEQUENCE_STACK);
+        std::thread::scope(|scope| {
+            play.spawn_scoped(scope, || {
+                crate::facade::apply(
+                    &mut s,
+                    t,
+                    &mut Scratch::new(),
+                    &mut Replay,
+                    Choice(offer as u16),
+                );
+                let mut leaves = 50;
+                every_sequence_casts(t, &s, card, &format!("{payment:?}"), &mut leaves);
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+        });
+    }
+}

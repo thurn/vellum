@@ -127,10 +127,10 @@ pub fn run(
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<(usize, u32, Played)>> = Mutex::new(Vec::with_capacity(jobs.len()));
     let failure: Mutex<Option<String>> = Mutex::new(None);
-    let workers = thread::available_parallelism().map_or(1, usize::from);
+    let workers = crate::workers::cores();
     thread::scope(|scope| {
         for _ in 0..workers {
-            scope.spawn(|| {
+            crate::workers::spawn(scope, || {
                 while let Some(&(p, g)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let (a, b) = pairs[p];
                     // Seats alternate: `a` takes the first seat in even games.
@@ -147,7 +147,7 @@ pub fn run(
                         .or(named_table.as_ref())
                         .expect("a table for the game");
                     match play(t, game, &names, budget, check, None) {
-                        Ok(played) => results.lock().unwrap().push((p, g, played)),
+                        Ok(played) => record(&results, (p, g, played), jobs.len()),
                         Err(e) => {
                             failure.lock().unwrap().get_or_insert(e);
                             next.store(jobs.len(), Ordering::Relaxed);
@@ -354,6 +354,15 @@ pub fn table(r: &Results) -> String {
         }
     }
     out
+}
+
+/// Adds a finished game to `results` and reports how many of `games` have finished.
+pub(crate) fn record<T>(results: &Mutex<Vec<T>>, game: T, games: usize) {
+    let mut results = results.lock().unwrap();
+    results.push(game);
+    let line = format!("game {} of {games}", results.len());
+    drop(results);
+    crate::progress::report(&line);
 }
 
 #[cfg(test)]

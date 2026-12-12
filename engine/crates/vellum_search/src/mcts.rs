@@ -433,7 +433,7 @@ fn grow_parallel<L: Layout>(
         for ((tree, plan), slot) in trees.iter_mut().zip(plans.iter_mut()).zip(&board) {
             let (board, barrier, failed) = (&board, &barrier, &failed);
             let context = context.clone();
-            scope.spawn(move || {
+            crate::threads::spawn(scope, move || {
                 crate::stop::within(context, || {
                     loop {
                         *slot.lock().expect("a board slot") = (tree.counts(), plan.left);

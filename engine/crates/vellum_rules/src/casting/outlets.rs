@@ -89,6 +89,18 @@ fn casting_keeps<L: Layout>(
     }
 }
 
+/// The most outlet activations a payment of `cost` needs before its plan: each adds at least
+/// one mana, and a payment that spends none of one activation's mana is still a payment
+/// without it, since the activation only takes permanents away. So a search for a payment
+/// through outlets ([`payable_through`] under a `keeps` that searches again) is cut off at
+/// this depth. Without the cut, an activation whose color the cost does not need, as white
+/// for a {G} that only an outlet can make, kept the rest payable while any permanent was left
+/// to take, so the search took every permanent, one level of recursion each, before it tried
+/// another color: past a search thread's stack in a game with many creature tokens.
+pub(super) fn most_activations<L: Layout>(cost: PaymentCost<L>) -> u64 {
+    cost.total(0)
+}
+
 /// What no step of the payment for the entry on top of the stack may tap or sacrifice: the
 /// source its cost taps or sacrifices ([`spent_by_entry`]), which the cost pays with itself.
 fn paid_with_itself<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
@@ -147,11 +159,10 @@ fn step_options<L: Layout>(
     mut out: Found<'_, L>,
 ) -> Result<(), Full> {
     let outlets = mana::outlets(s, t, player, exclude);
-    let fodder = (outlets.iter())
-        .filter(|o| o.sacrifices())
-        .fold(Bitboard::EMPTY, |all, o| all | o.fodder);
+    let fodder = sacrificed(&outlets);
     if !fodder.is_empty() {
-        for &option in mana::manual_candidates(s, t, player, ManaCost::NONE, paying)?.iter() {
+        for &option in mana::manual_candidates(s, t, player, ManaCost::NONE, paying, fodder)?.iter()
+        {
             let (Opt::Mana { slot, .. } | Opt::Activate { slot, .. }) = option else {
                 continue;
             };
@@ -177,6 +188,13 @@ fn step_options<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// The permanents the outlets in `outlets` that sacrifice could take.
+pub(super) fn sacrificed<L: Layout>(outlets: &[Outlet<L>]) -> Bitboard<L::Slot> {
+    (outlets.iter())
+        .filter(|o| o.sacrifices())
+        .fold(Bitboard::EMPTY, |all, o| all | o.fodder)
 }
 
 /// `s` after `act`, with the layers brought up to date and nothing recorded.
@@ -328,7 +346,9 @@ pub(super) fn pay_mana<L: Layout>(
         return after_mana(s, t, sink, c);
     }
     let options = plan_options(s, t, sink, &c, cost)?;
-    debug_assert!(!options.is_empty(), "a spell offered is payable");
+    // A spell or ability offered is payable, so its payment has an option. A question with
+    // none could not be answered, so the game stops here rather than ask it.
+    assert!(!options.is_empty(), "a spell offered is payable");
     if greedy || (options.len() == 1 && !crate::turn::stops::asks_payment(s, c.player)) {
         return take(s, t, sink, c, options.as_slice()[0], greedy);
     }
@@ -630,7 +650,9 @@ fn manual_options_keeping<L: Layout>(
     keeps: Keeps<'_, L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for &option in mana::manual_candidates(s, t, player, remaining, paying)?.iter() {
+    let outlets = mana::outlets(s, t, player, exclude);
+    let fodder = sacrificed(&outlets);
+    for &option in mana::manual_candidates(s, t, player, remaining, paying, fodder)?.iter() {
         if let Opt::Mana { slot, .. } | Opt::Activate { slot, .. } = option
             && exclude.contains(slot)
         {
@@ -645,7 +667,7 @@ fn manual_options_keeping<L: Layout>(
             out.push(option)?;
         }
     }
-    for o in &mana::outlets(s, t, player, exclude) {
+    for o in &outlets {
         if takes_any(s, t, o, remaining, keeps)? {
             out.push(Opt::Activate {
                 slot: o.slot,

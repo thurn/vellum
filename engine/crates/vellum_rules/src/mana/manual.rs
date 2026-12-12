@@ -35,7 +35,16 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
-    list(s, t, player, remaining, exclude, paying, true)
+    list(
+        s,
+        t,
+        player,
+        remaining,
+        exclude,
+        paying,
+        true,
+        Bitboard::EMPTY,
+    )
 }
 
 /// [`manual_options`] without the test that the rest stays payable: each floating mana of a
@@ -43,6 +52,14 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
 /// multi-term mana ability whose price the pool pays. For a payment in a game with outlets,
 /// whose test of the rest counts what outlets add by trying each option
 /// (`casting::outlets`).
+///
+/// A class's options name its first member, and also each member of `prefer`, one for each
+/// set of interchangeable ones: the permanents an outlet could sacrifice, each of which may be
+/// tapped for its own mana first. The sources of a class make the same mana, but only some of
+/// them may be what an outlet takes, as a Forest that is also a creature beside 13 that are
+/// not. Naming only the first member once left out tapping the creature before Phyrexian
+/// Altar sacrificed it, so a spell that needed both its mana and the Altar's was offered and
+/// its payment then had no option.
 #[cold]
 #[inline(never)]
 pub(crate) fn manual_candidates<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
@@ -51,11 +68,23 @@ pub(crate) fn manual_candidates<L: Layout, N: vellum_kernel::UnsignedNumber, S: 
     player: Seat,
     remaining: ManaCost<N, S>,
     paying: Paying<L>,
+    prefer: Bitboard<L::Slot>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
-    list(s, t, player, remaining, Bitboard::EMPTY, paying, false)
+    list(
+        s,
+        t,
+        player,
+        remaining,
+        Bitboard::EMPTY,
+        paying,
+        false,
+        prefer,
+    )
 }
 
-/// [`manual_options`], with the test that the rest stays payable if `filtered`.
+/// [`manual_options`], with the test that the rest stays payable if `filtered`, naming the
+/// members of `prefer` too ([`manual_candidates`]).
+#[allow(clippy::too_many_arguments)]
 fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     s: &State<L>,
     t: &GameTable,
@@ -64,6 +93,7 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
     filtered: bool,
+    prefer: Bitboard<L::Slot>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let sources = Sources::of(s, t, player, exclude, paying)?;
     let pool = s.player(player).mana().amounts();
@@ -144,21 +174,41 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
             }
             // A source that may also sacrifice itself for mana names that ability: its
             // option for the kind is its other mana ability's.
+            let named = named(s, slot, c.members & prefer);
             if c.is_twin() && c.is_consumed() {
-                let ability = alternative_ability(s, t, slot).expect("a twin's ability");
-                out.push(Opt::Activate { slot, ability })?;
+                for slot in named {
+                    let ability = alternative_ability(s, t, slot).expect("a twin's ability");
+                    out.push(Opt::Activate { slot, ability })?;
+                }
                 break;
             }
-            out.push(Opt::Mana {
-                slot,
-                color: ManaColor::ALL[kind],
-            })?;
+            for slot in named {
+                out.push(Opt::Mana {
+                    slot,
+                    color: ManaColor::ALL[kind],
+                })?;
+            }
         }
     }
     if rich {
         super::rich::manual_extra_options(remaining, pool, &sources, filtered, &mut out)?;
     }
     Ok(out)
+}
+
+/// The members of a class its options name: `first`, then each of `preferred`, one for each
+/// set of interchangeable ones ([`manual_candidates`]).
+fn named<L: Layout>(
+    s: &State<L>,
+    first: L::Slot,
+    preferred: Bitboard<L::Slot>,
+) -> impl Iterator<Item = L::Slot> {
+    let others = if preferred.is_empty() {
+        Vec::new()
+    } else {
+        crate::engine::collapse(s, preferred).sorted(|slot| slot)
+    };
+    std::iter::once(first).chain(others.into_iter().filter(move |&o| o != first))
 }
 
 /// Performs a manual payment option, returning what remains to pay and the kind of the mana

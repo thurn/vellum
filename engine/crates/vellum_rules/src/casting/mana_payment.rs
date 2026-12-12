@@ -16,6 +16,7 @@ use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
 use super::costs::{spent_by_entry, total_cost};
+use super::outlets;
 use super::parts;
 use super::steps::{advance, after_mana, top};
 
@@ -77,6 +78,18 @@ impl<L: Layout> PermanentCost<L> {
         mana: PaymentCost<L>,
         paying: Paying<L>,
     ) -> Result<bool, Full> {
+        self.payable_within(s, t, mana, paying, outlets::most_activations::<L>(mana))
+    }
+
+    /// [`Self::payable`] with at most `activations` outlet activations before the payment.
+    fn payable_within(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        mana: PaymentCost<L>,
+        paying: Paying<L>,
+        activations: u64,
+    ) -> Result<bool, Full> {
         if !self.rest_is_payable(s, t)? {
             return Ok(false);
         }
@@ -95,11 +108,14 @@ impl<L: Layout> PermanentCost<L> {
         // outlet could take. A payment that must also leave the other costs payable is one
         // of the payments `mana::payable` counts, outlets included, so where that says no,
         // nothing here can say yes.
-        if super::outlets::offered(s, t, self.player)
+        if activations > 0
+            && outlets::offered(s, t, self.player)
             && mana::payable(s, t, self.player, mana, Bitboard::EMPTY, paying)?
         {
-            let keeps = |after: &State<L>, cost| self.payable(after, t, cost, paying);
-            return super::outlets::payable_through(
+            let keeps = |after: &State<L>, cost| {
+                self.payable_within(after, t, cost, paying, activations - 1)
+            };
+            return outlets::payable_through(
                 s,
                 t,
                 self.player,

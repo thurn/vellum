@@ -34,9 +34,6 @@ use super::super::remembered::Paying;
 use super::super::sources::{Sources, abilities_if, allowed, can_tap, controlled};
 use super::{RichSupply, each_units_payment, pays_from_units};
 
-/// Every kind of mana, W U B R G and C: a unit that pays any symbol.
-const EVERY_KIND: u8 = 0b11_1111;
-
 /// One outlet mana ability that a player could activate now, and the permanents it could take.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Outlet<L: Layout> {
@@ -153,24 +150,8 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         sources: Sources::of(s, t, player, exclude, paying)?,
         outlets: &outlets,
     };
-    // No order of activations makes more than every permanent an outlet could take tapped by
-    // the outlet that taps one for the most mana and then sacrificed to the one that sacrifices
-    // one for the most, each unit any kind, beside all their own mana.
-    let mut most = pool;
-    let fodder = outlets
-        .iter()
-        .fold(Bitboard::EMPTY, |all, o| all | o.fodder);
-    for slot in fodder.sorted(|slot| slot) {
-        for action in [CostAction::Tap, CostAction::Sacrifice] {
-            let best = (outlets.iter())
-                .filter(|o| o.action == action && o.fodder.contains(slot))
-                .map(|o| o.printed.produces().amount)
-                .max()
-                .unwrap_or(0);
-            most.add(EVERY_KIND, best.into());
-        }
-    }
-    if !search.rest_pays(&most, &RichSupply::NONE, Bitboard::EMPTY)? {
+    let (most, counted) = search.most(&pool);
+    if !search.rest_pays(&most, &RichSupply::NONE, counted)? {
         return Ok(false);
     }
     let mut seen = BTreeSet::new();
@@ -207,6 +188,67 @@ type Position<L> = (
 );
 
 impl<L: Layout> Search<'_, L> {
+    /// More mana than any order of activations makes, beside the payer's other sources: the
+    /// units to add to them, and the permanents whose own mana those units already count, which
+    /// the other sources leave out. Each permanent an outlet could take is tapped by the outlet
+    /// that taps one for the most mana or for its own mana, whichever makes more, since either
+    /// taps it, and then sacrificed to the outlet that sacrifices one for the most. Each unit is
+    /// any kind those make, and each outlet whose cost has {T} counts once.
+    ///
+    /// Where this says the cost is payable and no order of activations pays it, the search
+    /// tries every set of permanents the outlets could take. Two looser bounds did that: one
+    /// counted Phyrexian Altar's mana as colorless, so a cost with {C} beside 37 creatures got
+    /// through, and one counted 21 Treasures both tapped by Urza, Lord High Artificer and
+    /// tapped for their own mana. Each held millions of positions, gigabytes, in a search's
+    /// rollout.
+    fn most(&self, pool: &RichSupply) -> (RichSupply, Bitboard<L::Slot>) {
+        let best = |action, slot| {
+            (self.outlets.iter())
+                .filter(|o| !o.taps_self && o.action == action && o.fodder.contains(slot))
+                .fold((0u8, 0u8), |(best, kinds), o| {
+                    (best.max(o.printed.produces().amount), kinds | o.kinds())
+                })
+        };
+        let mut most = *pool;
+        let mut counted = Bitboard::EMPTY;
+        let fodder = (self.outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.fodder);
+        for slot in fodder.sorted(|slot| slot) {
+            let (sacrificed, kinds) = best(CostAction::Sacrifice, slot);
+            most.add(kinds, sacrificed.into());
+            let (tapped, kinds) = best(CostAction::Tap, slot);
+            match self.own_taps(slot) {
+                Some((own, own_kinds)) if tapped > 0 => {
+                    most.add(kinds | own_kinds, own.max(tapped).into());
+                    counted.insert(slot);
+                }
+                _ => most.add(kinds, tapped.into()),
+            }
+        }
+        for o in self.outlets.iter().filter(|o| o.taps_self) {
+            most.add(o.kinds(), o.printed.produces().amount.into());
+        }
+        (most, counted)
+    }
+
+    /// The most mana the permanent in `slot` makes when it is tapped for its own mana, and the
+    /// kinds, where the classes of sources say it once: `None` where it makes none, or where it
+    /// is one of several sources in its slot or has a mana ability with a price, which the
+    /// other sources then count as they are.
+    fn own_taps(&self, slot: L::Slot) -> Option<(u8, u8)> {
+        if (self.sources.extras.iter()).any(|e| e.members.contains(slot)) {
+            return None;
+        }
+        let mut own = None;
+        for c in (self.sources.classes().iter()).filter(|c| c.members.contains(slot)) {
+            if u32::from(c.count()) != c.members.count() {
+                return None;
+            }
+            let (amount, kinds) = own.unwrap_or((0, 0));
+            own = Some((amount.max(c.amount), kinds | c.kinds));
+        }
+        own
+    }
+
     /// Whether the cost is paid from `pool` and `restricted` and the other mana abilities of
     /// the permanents not in `used`.
     fn rest_pays(

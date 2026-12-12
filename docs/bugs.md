@@ -95,6 +95,64 @@ fixed in the same session. Newest first.
   type ties every way to copy values to one function, so a future copy path must
   call `sized_x` as these do.
 
+- **A spell was offered that its payment then could not pay.** A four-seat
+  Commander tournament aborted with "a spell offered is payable" in
+  `casting::outlets::pay_mana`. On turn 133 the Reki player cast Reki from the
+  command zone for free under Aluren, owing {18} of commander tax, with 14
+  Forests (one of them a creature), Command Tower, Chromatic Lantern, a floating
+  {W} and Phyrexian Altar. That is 17 mana, and 18 only if the creature Forest
+  is tapped for its own mana and then sacrificed to the Altar. The castability
+  check (`mana::rich::pays_through_outlets`) counted that, but the payment's
+  options (`step_options`) did not. They come from `mana::manual_candidates`,
+  which lists one option for each class of interchangeable mana sources, named
+  by its first member. The creature Forest was in a class with 13 other Forests
+  and the Lantern, so the option named another Forest, which the Altar could not
+  take, and the payment offered nothing. `manual_candidates` now also names each
+  member of a class that an outlet could sacrifice. Its three callers pass those
+  permanents. The guard is the Phyrexian Altar scenario "The Altar sacrifices
+  Dryad Arbor after it taps for mana". The general lesson is that a payability
+  check and the option list it promises must enumerate the same choices, and a
+  list that collapses sources into classes must not collapse away a property,
+  here being sacrificeable, that the check relies on.
+
+- **The check of a cost through outlets used gigabytes.** With a 256 MiB search
+  stack (below), the four-seat tournament was killed for memory within three
+  minutes instead of overflowing its stack. `mana::rich::pays_through_outlets`
+  searches every set of permanents its outlets could take, after a first check
+  that even the most mana they could make pays the cost. That bound was too
+  loose in two positions. It counted Phyrexian Altar's mana as able to be
+  colorless, so a cost with {C} beside 37 creatures got through it. It also
+  counted 21 Treasures as both tapped by Urza, Lord High Artificer and tapped
+  for their own mana. Both were costs no order of activations pays, so the
+  search visited millions of positions to prove it. The bound now gives each
+  outlet's mana only the kinds that outlet makes. It counts a permanent's own
+  tap and an outlet's tap of it as one or the other, and counts an outlet whose
+  cost has {T} once. The guard is only the bound itself and the tournament: no
+  check measures a payability search's size, and a cost that the bound lets
+  through but no order pays is still searched in full.
+
+- **The check of a sacrifice-cost spell took every creature before it tried
+  green.** Four-seat Commander tournaments ended in "thread has overflowed its
+  stack" inside a search's rollout. The Reki player had Natural Order in hand
+  ({2}{G}{G}, sacrifice a green creature), Phyrexian Altar and many creature
+  tokens, and the second {G} could come only from the Altar. Deciding whether
+  the spell could be cast (`PermanentCost::payable`) searched through outlet
+  activations one at a time, recursing after each. Each activation tried its
+  colors in order, white first, and white still left the cost payable while any
+  creature remained to sacrifice. So the search sacrificed every creature for
+  white, one recursion level each, before it backtracked to green, and the
+  threads that grow several search trees at once had only the default 2 MiB
+  stack. `ActivationPayment::payable` had the same recursion. Both now stop
+  after `outlets::most_activations` activations, the cost's mana value: each
+  activation adds at least one mana, and an activation whose mana goes unspent
+  can be left out. The search's threads now get a 256 MiB stack
+  (`vellum_search::threads`), as the CLI's own workers already did. A spell
+  offered as castable whose payment then finds no plan is now a hard error in
+  release builds too, where before it was cast with nothing paid. The guard is
+  `outlet_payment::a_sacrifice_cost_spell_pays_green_through_an_outlet_beside_many_creatures`,
+  which checks the spell on a 1 MiB stack. More generally, a search that
+  recurses once per permanent needs a bound that does not grow with the board.
+
 - **Five trigger counts were wrong, four of them only in the large layout.**
   Reviewing the M3 trigger events found five places that miscounted triggers.
   Four of them only arise in the large layout, where alike tokens are one token

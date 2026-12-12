@@ -19,6 +19,29 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        // Hill Giant's {R} comes only from the Altar, and the rest needs Dryad Arbor's own {G}
+        // first. The Arbor makes the Forests' mana, so the three are one class of sources,
+        // which the payment once named by a Forest alone: it never offered tapping the Arbor
+        // before the Altar took it, though the check that offered the spell counted that.
+        Scenario::new("The Altar sacrifices Dryad Arbor after it taps for mana")
+            .interaction(&[Card::DryadArbor, Card::HillGiant])
+            .battlefield(
+                P0,
+                &[
+                    Card::PhyrexianAltar,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::DryadArbor,
+                ],
+            )
+            .hand(P0, &[Card::HillGiant])
+            .actions(&[
+                ME.casts(Card::HillGiant),
+                Resolve,
+                ME.controls(Card::HillGiant, 1),
+                ME.controls(Card::DryadArbor, 0),
+                ME.tapped(Card::Forest, 2),
+            ]),
         // CR 111.6 treats a token on the battlefield as a permanent, so it can be sacrificed.
         Scenario::new("The Altar sacrifices a creature token for mana")
             .interaction(&[Card::MotherOfRunes, Card::StaffOfTheStoryteller])
