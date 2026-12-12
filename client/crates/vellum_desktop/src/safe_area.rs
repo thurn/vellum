@@ -40,7 +40,7 @@ pub fn overlap(screen: Rect, unsafe_edges: Edges, view: Rect) -> Edges {
 mod tests {
     use super::{Edges, Rect, overlap};
 
-    /// A 16-inch MacBook Pro's display, whose notch covers the top 32 points.
+    /// A 16-inch `MacBook` Pro's display, whose notch covers the top 32 points.
     const SCREEN: Rect = Rect {
         x: 0.0,
         y: 0.0,
