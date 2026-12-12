@@ -692,7 +692,8 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::CompanionPayment { .. }
         | Pending::PayingToAttack { .. }
         | Pending::ArrangePiles { .. }
-        | Pending::CommandZone { .. } => None,
+        | Pending::CommandZone { .. }
+        | Pending::Exert { .. } => None,
     }
 }
 
