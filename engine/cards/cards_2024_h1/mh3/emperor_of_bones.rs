@@ -100,6 +100,42 @@ pub mod scenarios {
                 THEM.has(Zone::Exile, CREATURE, 1),
                 THEM.has(Zone::Graveyard, CREATURE, 0),
             ]),
+        // The creature Emperor of Bones returned wears its finality counter on the battlefield:
+        // the table shows it as a counter badge on the creature.
+        Scenario::new("A returned creature wears its finality counter")
+            .at(1, P0, TurnStep::PostcombatMain)
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(EMPEROR),
+                    Permanent::new(CREATURE).counters(CounterKind::Finality, 1),
+                ],
+            )
+            .actions(&[ME.counters(CREATURE, CounterKind::Finality, 1)]),
+        // A creature with a finality counter that is destroyed is exiled instead of going to
+        // its owner's graveyard.
+        Scenario::new("A creature with a finality counter dies and is exiled")
+            .interaction(&[Card::Terror])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(EMPEROR),
+                    Permanent::new(CREATURE).counters(CounterKind::Finality, 1),
+                ],
+            )
+            .battlefield(P1, &[Card::Swamp, Card::Swamp])
+            .hand(P1, &[Card::Terror])
+            .actions(&[
+                THEM.casts(Card::Terror),
+                Resolve,
+                ME.has(Zone::Exile, CREATURE, 1),
+                ME.has(Zone::Graveyard, CREATURE, 0),
+            ]),
         // Adapt does nothing with a +1/+1 counter on the creature, so nothing triggers.
         setup("Adapting with a +1/+1 counter already on it does nothing")
             .battlefield(P0, SWAMPS)
