@@ -10,6 +10,11 @@ on everything else it recorded. Even a perfect promotion scheduler would leave
 most of those builds in place. **First avoid compiling just to run a low-value
 check. Then share verification across a few landings.**
 
+My [hourly estimate](#estimated-hourly-throughput) is **3.30 promoted product
+tickets or 6.97 product commits per staffed hour**, up from 3.22 or 6.79.
+Rolling verification trades a small amount of potential throughput for earlier
+feedback and fewer changes held up by each failure.
+
 I would keep the current branches, commands, daemon, hub, build trees, caches
 and fast-forward history. Change three decisions in place.
 
@@ -170,6 +175,128 @@ This is evidence for keeping the generic interface checks. It cannot tell us
 whether another check would have caught the same bug. The independent rules
 oracles protect rare, consequential behavior even when their observed count is
 small.
+
+## Estimated hourly throughput
+
+I would plan for **3.30 distinct product tickets reaching master per staffed
+hour**, or **6.97 commits in those landings**, at the observed mix. That is
+about 12 additional tickets per 144 staffed hours (+2.6%). This estimates the
+first rollout of the build rule, rolling candidates and independent audits. I
+give no advance credit for smaller crates, fewer freezes, test retirement or
+speculative work. Those savings can overlap.
+
+### Compare policies on the same work
+
+Every alternative pays for the same 2% audit reserve, keeps the same required
+evidence and uses the same 1,118 arrivals. The observed row predates the
+reserve. The rolling rows use 25 minutes of service and a 30-minute age trigger.
+The fixed rows take every nonempty interval. The
+[batch replay](#how-much-to-batch) gives the timing rules. A probe is a build at
+an intermediate revision to narrow down a failure.
+
+| Policy                           |      Starts |      Probes | Product tickets/hour | Product commits/hour | Mean wait to cut |
+| -------------------------------- | ----------: | ----------: | -------------------: | -------------------: | ---------------: |
+| Observed                         | 333 matched | 233 modeled |                 3.22 |                 6.79 |       Unmeasured |
+| Current selection plus audits    |         333 |         233 |                 3.15 |                 6.66 |       Unmeasured |
+| Rolling six, unchanged gate      |         238 |         285 |                 3.18 |                 6.72 |         15.4 min |
+| Build rule only, current cadence |         333 |         233 |                 3.27 |                 6.90 |       Unmeasured |
+| Build rule, rolling four         |         264 |         259 |                 3.30 |                 6.96 |         13.5 min |
+| **Build rule, rolling six**      |     **238** |     **285** |             **3.30** |             **6.97** |     **15.4 min** |
+| Build rule, rolling eight        |         225 |         280 |                 3.31 |                 6.99 |         16.6 min |
+| Build rule, hourly               |         137 |         359 |                 3.33 |                 7.03 |         30.0 min |
+| Build rule, every two hours      |          72 |         400 |                 3.35 |                 7.07 |         58.9 min |
+| Build rule, every six hours      |          24 |         439 |                 3.36 |                 7.09 |        174.7 min |
+
+**Why start with six?** It captures most of the modeled gain while keeping the
+average wait near 15 minutes. The difference between four, six and eight is too
+small to resolve reliably. Two-hour cuts buy about one more ticket per 21
+staffed hours over rolling six. They add 43.5 minutes before the average landing
+even starts verification. Just 26 additional core-hours of repairs, prefix
+checks or extra builds over six days would erase their advantage. The hourly
+alternative has about 15 hours of headroom.
+
+To measure how many changes could be held up together, mark the 83 landing ends
+matching the 86 distinct `first_bad` hashes with a product repair. In each batch
+count product landings from its first marker onward, even if an earlier clean
+prefix can be promoted. Of 512 product arrivals, that exposes **106** with
+rolling six, **165** with hourly cuts and **244** with two-hour cuts. A first
+bad revision can be where a problem was detected instead of where it began.
+Restricting the exercise to the 29 markers with a recorded culprit still gives
+43, 78 and 134 respectively. These counts measure how many landings could wait
+on a repair.
+
+The four-hour p90 target gives a second reason for caution. Suppose an exposed
+landing needs one more scheduled two-hour cut. Assume every repair is ready by
+then and no later fault interferes. Add 120 minutes to the wait for those 244
+arrivals, zero to the others, then add verification time to all 512. The p90 is
+**217.5 minutes** with 25-minute verification and **242.5 minutes** with
+50-minute verification. The latter misses the target even with prompt repairs.
+Hourly cuts under the same stress give 116.1 and 141.1 minutes. Expediting a
+second cut can reduce that tail but costs extra starts. The throughput table
+gives fixed releases full credit for sticking to their schedules.
+
+The [two-hour alternative](ignite2-fable.md#candidate-rounds) also allows a
+clean prefix to advance without checking every required input on that prefix.
+Suppose a check breaks in landing A, a different check breaks in B, and C fixes
+A. Testing C and confirming B's failure can miss that A alone is broken. Retain
+exact evidence for A. Compare the **cadence** at that quality level. Try hourly
+cuts next and switch if they sustain higher throughput within the
+[quality floor](#quality-floor). Longer intervals win on modeled CPU alone. The
+case for rolling cuts is the much smaller delay and exposure for a small amount
+of throughput.
+
+### Derivation and sensitivity
+
+Use the persistent fleet's 1,945.8 core-hours as the constrained resource.
+Assume enough ready work, spare cloud capacity for the marginal work, the same
+mix of tickets and the same backlog change per unit of work. Reserve 38.9 hours
+for audits even if some can run on otherwise idle cores.
+
+- **Gate builds.** Pair each persistent `land`-class build in `tree-*` with its
+  ticket's next landing in the window. On changes outside `client/`, the gate
+  spent 96.26 core-hours building `client` and 21.56 on `client-tests`. Outside
+  `engine/`, it spent 13.55 on `engine-bins` and 7.86 on `rust-tests`. These
+  139.23 hours are candidates for reuse. Some cross-workspace checks are
+  compulsory and moving a build may just move its cost. Until the planner
+  records why each build ran, use the midpoint assumption that half the cost
+  disappears after candidate work is charged. This saves **69.62 hours**.
+- **Candidate builds.** Of 349 built tip hashes, 333 matched landing ends. Group
+  arrivals through each matching boundary for the control. Leave unmatched costs
+  unchanged. Use the lower quartile of build CPU across those 349 hashes, 19.0
+  core-minutes, as a provisional fixed cost per start. Rolling six saves
+  `(333 - 238) × 19 / 60 = 30.08` hours.
+- **Search.** For all regression outcomes, 147 landing ends matched a
+  `first_bad` hash. Bisect each marked batch at the middle landing, rounding the
+  left size down. Charge one shared probe per split. Recurse into each marked
+  half until one landing remains. This estimates 233 probes today and 285 with
+  rolling six. Tip builds at 231 distinct hashes absent from `tips` averaged
+  13.85 core-minutes per hash. Using these as a proxy for a probe adds
+  `52 × 13.85 / 60 = 12.00` hours. Both the marker and cost approximations need
+  checking against actual searches.
+
+For a repeat of the trace the three changes save 87.70 core-hours before audits.
+Divide available CPU by the revised CPU per delivered ticket.
+
+```text
+tickets/hour = (463 / 144) × (1945.8 - 38.9) / (1945.8 - 87.70) = 3.30
+commits/hour = (978 / 144) × (1945.8 - 38.9) / (1945.8 - 87.70) = 6.97
+```
+
+At zero, half and full removal of the identified gate cost, rolling six delivers
+**3.18, 3.30 and 3.43 tickets/hour**. Break-even against observed throughput
+requires removing about 15%. If only half of all modeled savings can serve the
+next job on the right host, the central case falls to 3.22. These are scenarios.
+The comparison holds arrival patterns fixed, and neither assigns free capacity
+to a shorter queue nor assumes that every hour under freeze was wasted.
+
+The
+[larger estimate of 1.5 to 1.8 times throughput](ignite2-fable.md#expected-effect)
+covers additional optimizations and a broader product definition. Applied to
+this baseline it would mean 4.82 to 5.79 tickets/hour and would require 675 to
+886 distinct core-hours saved per trace with the same audit reserve. I would
+budget for that only after measuring the combined savings on the same changes. A
+faster compiler, a skipped build and a bundled ticket cannot each claim the same
+compilation.
 
 ## How much to batch
 
