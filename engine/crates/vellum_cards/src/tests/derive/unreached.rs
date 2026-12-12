@@ -33,6 +33,12 @@ pub(super) const UNREACHED: &[(&str, &str)] = &[
          so the cost reduction never applies; the card's hand-written scenarios cast it reduced",
     ),
     (
+        "Boromir, Warden of the Tower: ability 0 (Triggered)",
+        "it counters an opponent's spell cast with no mana spent, and generated scenarios have \
+         the opponent pay for every spell they cast; the card's hand-written scenarios cast a \
+         spell with Omniscience and a spell with mana cost {0}",
+    ),
+    (
         "Brisela, Voice of Nightmares: ability 0 (Static)",
         "the combined back face of a meld pair is never a card in a hand or a deck, so the \
          generator has no scenario of it; the card's hand-written scenarios meld it from Gisela \
