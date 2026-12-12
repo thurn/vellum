@@ -123,26 +123,20 @@ pub fn notice(failure: Failure, max_width: f32) -> Element {
 #[must_use]
 pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
     use kit_frame::frame::Role;
-    use kit_ui::widgets::{amethyst, icons};
+    use kit_ui::widgets::amethyst::Card;
     let message = text(failure.text())
         .style(type_style::AMETHYST_HELP)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0)
         .grow(1.0)
         .basis(0.0);
-    let mut mark = amethyst::icon(icons::CLOSE, "")
-        .width(size::AMETHYST_TARGET)
-        .height(size::AMETHYST_TARGET)
-        .shrink(0.0)
-        .passes(true);
-    mark.role = Role::Icon;
     // The long edge of a landscape phone can still leave a narrow
     // card. Keep room for a whole word at the largest text scale.
     let stacked = failure == Failure::GameStopped && width < 8.0 * size::AMETHYST_TARGET;
     let mut dismiss = row()
-        .surface(kit_base::paint::MenuSurface::Field)
-        .radius(size::AMETHYST_RADIUS)
-        .background(color::AMETHYST_FIELD)
+        .background([0; 4])
+        .border(([0; 4], 0.0))
+        .min_height(size::AMETHYST_TARGET)
         .padding(space::S)
         .name(close)
         .align_items(Align::Center)
@@ -150,7 +144,7 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
         .min_width(0.0)
         .on_press(Press::Dismiss)
         .child(message)
-        .child(mark);
+        .child(Card::close_mark());
     dismiss.role = Role::Button;
     let line = if stacked {
         kit_ui::element::column()
@@ -160,8 +154,8 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
     };
     let mut line = line
         .name(NOTICE)
-        .gap(space::S)
-        .padding(space::S)
+        .gap(space::M)
+        .padding(space::M)
         .child(dismiss);
     if failure == Failure::GameStopped {
         line = line.child(
@@ -170,10 +164,10 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
                 .surface(kit_base::paint::MenuSurface::Button)
                 .background(color::AMETHYST_FIELD)
                 .color(color::AMETHYST_TEXT)
-                .style(type_style::AMETHYST_HELP)
+                .style(type_style::AMETHYST_CAPTION)
                 .height(size::AMETHYST_TARGET)
                 .min_width(size::AMETHYST_TARGET)
-                .padding(space::S)
+                .padding(space::M)
                 .shrink(0.0)
                 .on_press(Press::Resume),
         );

@@ -241,10 +241,12 @@ impl Layer {
     ) {
         for (child, departing) in children(node, inside.departing) {
             if child.element.role == Role::Custom("scroll hint")
-                && node
-                    .children
-                    .iter()
-                    .any(|body| body.is_scroller() && body.scroll.y >= body.most_scroll().y)
+                && node.children.iter().any(|body| {
+                    // Focus can expose the last action with only trailing
+                    // padding below the clip. There is nothing left to read.
+                    let bottom = body.element.style.padding[2];
+                    body.is_scroller() && body.most_scroll().y - body.scroll.y <= bottom
+                })
             {
                 continue;
             }

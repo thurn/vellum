@@ -486,7 +486,7 @@ fn deck_pickers(
             .shrink(0.0)
             .min_width(0.0);
         if card.is_some() {
-            group.gap(space::S)
+            group
         } else {
             group
                 .display(Display::Grid)
@@ -545,6 +545,7 @@ fn deck_pickers(
             &own,
             Message::Deck,
         ))
+        .children((card.is_some() && theirs.is_some()).then(widgets::amethyst::preferences::rule))
         .children(theirs)
 }
 

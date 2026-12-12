@@ -3,10 +3,10 @@
 
 mod about;
 
-use kit_base::tokens::{color, size, space};
+use kit_base::tokens::{color, gradient, ratio, shadow, size, space, type_style};
 use kit_frame::frame::Role;
-use kit_ui::element::{Action, Element, Position, TipPlacement, TipSide, column, row};
-use kit_ui::widgets::amethyst::{self, Card};
+use kit_ui::element::{Action, Align, Element, Position, TipPlacement, TipSide, column, row, text};
+use kit_ui::widgets::amethyst::{self, Card, preferences};
 use kit_ui::widgets::{hover_tip, icon_button, icons};
 use vellum_messages::Msg;
 
@@ -72,7 +72,18 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
     let name = input.words.format(&Msg::screen_quit_game());
     let side = size::AMETHYST_EXIT;
     let safe = input.window.safe_area;
-    let exit = amethyst::icon(icons::EXIT, &name)
+    let mut exit = amethyst::icon(icons::EXIT, &name);
+    let mut glyph = row()
+        .width(size::ICON)
+        .height(size::ICON)
+        .scale(ratio::AMETHYST_STAR_SCALE)
+        .color(color::AMETHYST_TEXT)
+        .passes(true);
+    glyph.shows = exit.shows.take();
+    let exit = exit
+        .align_items(Align::Center)
+        .justify_content(kit_ui::element::Justify::Center)
+        .child(glyph)
         .width(side)
         .height(side)
         .radius(side / 2.0)
@@ -119,7 +130,8 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     };
     let formats = row()
         .name(&words.format(&Msg::screen_format()))
-        .gap(space::S)
+        .gap(space::M)
+        .margin([space::S, 0.0, space::L, 0.0])
         .shrink(0.0)
         .child(choice(
             super::FormatPick::Constructed,
@@ -131,82 +143,101 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         ));
     let label = words.format(&Msg::screen_ai_effort());
     let level = state.effort();
-    let slider = card.slider(
+    let effort = card.volume(
         &label,
         level,
         &super::effort_label(level),
         Action::new(Message::Effort(level)),
     );
     let advanced = state.advanced || !chosen.seed_ok;
-    let disclosure = amethyst::disclosure(&words.format(&Msg::screen_advanced()), advanced)
+    let disclosure = preferences::group(&words.format(&Msg::screen_advanced()), advanced)
         .enabled(chosen.seed_ok)
         .on_press(Message::Advanced);
     // Keep Start in the same scroll and focus order as the fields. Even a
     // keyboard-sized window can then reveal the active control in full.
-    let body = card.body().gap(space::M);
+    let body = card.body().gap(0.0);
     let width = card.width - 2.0 * (body.style.padding[1] + size::AMETHYST_HAIRLINE);
     body.child(formats)
         .child(super::deck_pickers(words, state, None, Some(card)))
+        .child(preferences::rule())
         .children(
             state
                 .commander_game()
                 .then(|| opponents(card, state, input, width)),
         )
-        .child(card.row(&label, slider))
+        .child(effort)
+        .child(preferences::rule())
         .child(disclosure)
         .children(advanced.then(|| details(card, state, input, &chosen)))
-        .child(row().grow(1.0))
-        .children(back.map(action))
+        .child(row().grow(1.0).min_height(space::L))
+        .children(back.map(|button| action(button).margin([0.0, 0.0, space::M, 0.0])))
         .child(action(start))
+        .child(row().grow(1.0).min_height(space::S))
 }
 
 fn option(card: Card, name: &str, selected: bool) -> Element {
     let button = card
         .action(name)
+        .style(type_style::AMETHYST_CAPTION)
+        .height(size::AMETHYST_TARGET)
+        .radius(size::AMETHYST_FIELD_RADIUS)
         .padding(space::S)
         .selected(selected)
         .grow(1.0)
         .basis(0.0);
     if selected {
         button
-            .background_image(Vec::new())
-            .background(color::AMETHYST_SELECTION)
+            .background_image(vec![gradient::AMETHYST_CHECKED])
+            .border((color::AMETHYST_HEADING, size::AMETHYST_HAIRLINE))
+            .box_shadow(shadow::AMETHYST_LIT.to_vec())
     } else {
         button
     }
 }
 
 fn opponents(card: Card, state: &State, input: &Inputs, width: f32) -> Element {
-    use kit_base::tokens::type_style;
-    use kit_ui::element::text;
     let label = input.words.format(&Msg::screen_opponents());
+    let caption = text(&label)
+        .style(type_style::AMETHYST_CAPTION)
+        .color(color::AMETHYST_TEXT)
+        .min_width(0.0);
     let counts = |range: std::ops::RangeInclusive<u8>| {
         row().shrink(0.0).gap(space::S).children(range.map(|count| {
             option(card, &count.to_string(), state.opponents == count)
                 .on_press(Message::Opponents(count))
         }))
     };
-    let group = column().gap(space::S).shrink(0.0).child(
-        text(&label)
-            .style(type_style::AMETHYST_LABEL)
-            .color(color::AMETHYST_TEXT),
-    );
     let (first, last) = super::OPPONENTS.into_inner();
     let gaps = f32::from(last - first);
-    if width >= (gaps + 1.0) * size::AMETHYST_TARGET + gaps * space::S {
-        group.child(counts(super::OPPONENTS))
+    let minimum = (gaps + 1.0) * size::AMETHYST_TARGET + gaps * space::S;
+    // Reserve a full target for every count before giving the label its column.
+    let line = if width >= minimum + size::SLIDER_WIDTH {
+        row()
+            .min_height(size::AMETHYST_ROW - size::AMETHYST_HAIRLINE)
+            .align_items(Align::Center)
+            .gap(space::M)
+            .child(caption.grow(1.0).basis(0.0))
+            .child(counts(super::OPPONENTS).width(minimum.max(width * ratio::AMETHYST_FIELD_SHARE)))
     } else {
-        // Split the count across two lines on short landscape phones.
-        let middle = first.midpoint(last);
-        group
-            .child(counts(first..=middle))
-            .child(counts(middle + 1..=last))
-    }
+        let group = column()
+            .gap(space::S)
+            .margin([space::S, 0.0, space::M, 0.0])
+            .child(caption);
+        if width >= minimum {
+            group.child(counts(super::OPPONENTS))
+        } else {
+            let middle = first.midpoint(last);
+            group
+                .child(counts(first..=middle))
+                .child(counts(middle + 1..=last))
+        }
+    };
+    let mut group = column().shrink(0.0).child(line).child(preferences::rule());
+    group.role = Role::Custom("setting");
+    group
 }
 
 fn details(card: Card, state: &State, input: &Inputs, chosen: &Chosen) -> Element {
-    use kit_base::tokens::type_style;
-    use kit_ui::element::text;
     let words = input.words;
     let mut seed = amethyst::text_field(super::super::SEED, &chosen.seed_state);
     if !chosen.seed_ok {
@@ -214,17 +245,23 @@ fn details(card: Card, state: &State, input: &Inputs, chosen: &Chosen) -> Elemen
             .border((color::EMBER, size::BORDER))
             .color(color::EMBER);
     }
+    // Keep the error outside the row that scrolls into view on focus.
+    // Otherwise an invalid edit moves the field between clicks.
     column()
-        .gap(space::S)
         .shrink(0.0)
+        .child(preferences::rule())
         .child(card.row(&words.format(&Msg::screen_seed()), seed))
         .children((!chosen.seed_ok).then(|| {
             text(&words.format(&Msg::screen_invalid_seed()))
                 .style(type_style::AMETHYST_HELP)
                 .color(color::EMBER)
+                .margin([0.0, 0.0, space::M, 0.0])
         }))
-        .child(
-            amethyst::checkbox(&words.format(&Msg::screen_fair_deal()), state.fair)
-                .on_press(Message::FairDeal),
-        )
+        .child(preferences::rule())
+        .child(card.preference_toggle(
+            &words.format(&Msg::screen_fair_deal()),
+            state.fair,
+            None,
+            Action::new(Message::FairDeal),
+        ))
 }

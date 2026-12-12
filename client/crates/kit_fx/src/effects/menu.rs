@@ -147,7 +147,7 @@ impl Motion {
     pub fn write(
         &mut self,
         now: u64,
-        settings: bool,
+        home: bool,
         pointer: Option<Vec2>,
         focus: Option<ElementId>,
         plane: &ScreenPlane,
@@ -213,7 +213,23 @@ impl Motion {
             }
         }
         if !reduced {
-            dust(builder, plane, rect, opacity, seed, self.elapsed, settings);
+            let light = if home {
+                Dust::Actions(
+                    builder
+                        .menu_faces_mut()
+                        .iter()
+                        .find(|face| {
+                            face.material == MenuSurface::Button
+                                && (face.focus_visible || face.state.has(StateBits::HOVERED))
+                                && face.rect.x >= rect.x
+                                && face.rect.x + face.rect.width <= rect.x + rect.width
+                        })
+                        .map(|face| face.rect),
+                )
+            } else {
+                Dust::Header
+            };
+            dust(builder, plane, rect, opacity, seed, self.elapsed, light);
         }
     }
 
@@ -261,6 +277,57 @@ fn unit(seed: u32) -> f32 {
     f32::from(mix(seed).to_le_bytes()[0]) / 255.0
 }
 
+/// The title divider sheds light over a form. On the home page particles
+/// gather along the lit button, following the active input device.
+#[derive(Clone, Copy)]
+enum Dust {
+    Header,
+    Actions(Option<Rect>),
+}
+
+impl Dust {
+    fn position(self, panel: Rect, key: u32, i: u32, age: f32, size: f32) -> Rect {
+        let drift = (age - 0.5) * (unit(key ^ 3) - 0.5);
+        let (x, y) = match self {
+            Self::Actions(Some(face)) if !i.is_multiple_of(5) => {
+                let x = unit(key ^ 4);
+                let end = if x < 0.5 {
+                    x * x
+                } else {
+                    1.0 - (1.0 - x) * (1.0 - x)
+                };
+                let edge = if i.is_multiple_of(2) {
+                    face.y
+                } else {
+                    face.y + face.height
+                };
+                (
+                    face.x + face.width * (end + drift * 0.08),
+                    edge + face.height * ((unit(key ^ 5) - 0.5) * 0.55 + (0.5 - age) * 0.32),
+                )
+            }
+            Self::Actions(_) => (
+                panel.x + panel.width * (0.04 + unit(key ^ 4) * 0.92 + drift * 0.08),
+                panel.y + panel.height * (0.11 + unit(key ^ 5) * 0.79 + (0.5 - age) * 0.12),
+            ),
+            Self::Header if i.is_multiple_of(4) => (
+                panel.x + panel.width * (0.86 + 0.09 * unit(key ^ 4) + drift * 0.08),
+                panel.y + panel.height * (0.17 + 0.28 * unit(key ^ 5) + (0.5 - age) * 0.08),
+            ),
+            Self::Header => (
+                panel.x + panel.width * (0.08 + 0.8 * unit(key ^ 4) + drift * 0.15),
+                panel.y + panel.height * (0.10 + 0.06 * unit(key ^ 5) + (0.5 - age) * 0.04),
+            ),
+        };
+        Rect {
+            x,
+            y,
+            width: size,
+            height: size,
+        }
+    }
+}
+
 fn dust(
     builder: &mut FrameBuilder<'_>,
     plane: &ScreenPlane,
@@ -268,17 +335,15 @@ fn dust(
     opacity: f32,
     seed: u32,
     elapsed: u64,
-    settings: bool,
+    light: Dust,
 ) {
     let count = if builder.tier() == Tier::Enhanced {
-        if settings {
-            if panel.height < kit_base::tokens::size::AMETHYST_REFERENCE * 0.7 {
-                30
-            } else {
-                80
-            }
-        } else {
+        if panel.height < kit_base::tokens::size::AMETHYST_REFERENCE * 0.7 {
+            30
+        } else if matches!(light, Dust::Actions(None)) {
             22
+        } else {
+            80
         }
     } else {
         8
@@ -289,27 +354,11 @@ fn dust(
         let life = 3_000 + mix(key) % 4_000;
         let age = phase(key ^ 1, elapsed, life) / seconds(u64::from(life) * MS);
         let depth = unit(key ^ 2);
-        let size = 1.3 + 2.0 * depth;
-        let drift = (age - 0.5) * (unit(key ^ 3) - 0.5);
-        let mut rect = Rect {
-            x: panel.x + panel.width * (0.05 + unit(key ^ 4) * 0.90 + drift * 0.08),
-            y: panel.y + panel.height * (0.12 + unit(key ^ 5) * 0.76 + (0.5 - age) * 0.15),
-            width: size,
-            height: size,
+        let size = match light {
+            Dust::Actions(_) => 0.95 + 1.75 * depth,
+            Dust::Header => 1.3 + 2.0 * depth,
         };
-        // Concentrate drifting points of light along the title divider and
-        // the rim, leaving the middle of the settings page clear to read.
-        if settings {
-            if i % 4 == 0 {
-                rect.x = panel.x + panel.width * (0.86 + 0.09 * unit(key ^ 4) + drift * 0.08);
-                rect.y =
-                    panel.y + panel.height * (0.17 + 0.28 * unit(key ^ 5) + (0.5 - age) * 0.08);
-            } else {
-                rect.x = panel.x + panel.width * (0.08 + 0.8 * unit(key ^ 4) + drift * 0.15);
-                rect.y =
-                    panel.y + panel.height * (0.10 + 0.06 * unit(key ^ 5) + (0.5 - age) * 0.04);
-            }
-        }
+        let rect = light.position(panel, key, i, age, size);
         // Keep even a mote's soft edge away from letters and popup content.
         if builder
             .written_lines()
@@ -327,29 +376,27 @@ fn dust(
         } else {
             color::AMETHYST_HEADING
         };
-        if settings {
-            for scale in [4.0, 2.0] {
-                let diameter = size * scale;
-                let pad = (diameter - size) / 2.0;
-                let halo = Rect {
-                    x: rect.x - pad,
-                    y: rect.y - pad,
-                    width: diameter,
-                    height: diameter,
-                };
-                let glow = Draw::panel(
-                    plane.layer_transform(halo),
-                    light::fade(color::AMETHYST_GLOW, alpha * 0.27 / scale),
-                    [0; 4],
-                    Vec2::splat(diameter),
-                    diameter / 2.0,
-                    0.0,
-                );
-                if i < 8 {
-                    builder.draw(Band::Layer, glow);
-                } else {
-                    builder.draw_tier_only(Band::Layer, glow);
-                }
+        for scale in [4.0, 2.0] {
+            let diameter = size * scale;
+            let pad = (diameter - size) / 2.0;
+            let halo = Rect {
+                x: rect.x - pad,
+                y: rect.y - pad,
+                width: diameter,
+                height: diameter,
+            };
+            let glow = Draw::panel(
+                plane.layer_transform(halo),
+                light::fade(color::AMETHYST_GLOW, alpha * 0.27 / scale),
+                [0; 4],
+                Vec2::splat(diameter),
+                diameter / 2.0,
+                0.0,
+            );
+            if i < 8 {
+                builder.draw(Band::Layer, glow);
+            } else {
+                builder.draw_tier_only(Band::Layer, glow);
             }
         }
         let dot = Draw::panel(

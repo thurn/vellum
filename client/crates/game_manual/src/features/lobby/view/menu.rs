@@ -9,35 +9,43 @@ use crate::manual::lobby::{
     toggled, unreadable,
 };
 use kit_base::tokens::{color, size, space, type_style};
-use kit_ui::element::{Align, Element, column, row, text};
-use kit_ui::widgets::amethyst::{self, Card};
+use kit_ui::element::{Action, Align, Element, TextAlign, column, row, text};
+use kit_ui::widgets::amethyst::{self, Card, preferences};
 use kit_ui::widgets::icons;
 use vellum_messages::Msg;
 use vellum_protocol::ipc::LobbyView;
 
 fn line(value: &str) -> Element {
     text(value)
-        .style(type_style::AMETHYST_HELP)
+        .style(type_style::AMETHYST_VALUE)
         .color(color::AMETHYST_TEXT)
         .min_width(0.0)
         .shrink(0.0)
 }
 
-fn action(card: Card, name: &str) -> Element {
-    card.action(name)
-        .height(size::AMETHYST_ROW)
-        .style(type_style::AMETHYST_LABEL)
+fn detail(value: &str) -> Element {
+    line(value)
+        .style(type_style::AMETHYST_HELP)
+        .color(color::AMETHYST_HEADING)
 }
 
-fn pair(card: Card, left: Element, right: Element) -> Element {
-    if card.stacked() {
-        return column().gap(space::S).shrink(0.0).children([left, right]);
+/// Keep the largest face for the action at the foot of the card.
+fn action(card: Card, name: &str) -> Element {
+    card.action(name)
+        .height(size::AMETHYST_TARGET + space::M)
+        .radius(size::AMETHYST_FIELD_RADIUS)
+        .style(type_style::AMETHYST_CAPTION)
+}
+
+fn actions(card: Card, buttons: impl IntoIterator<Item = Element>) -> Element {
+    if card.width < 2.0 * size::SLIDER_WIDTH {
+        return column().gap(space::M).shrink(0.0).children(buttons);
     }
-    row()
-        .gap(space::M)
-        .shrink(0.0)
-        .child(left.grow(1.0).basis(0.0))
-        .child(right.grow(1.0).basis(0.0))
+    row().gap(space::M).shrink(0.0).children(
+        buttons
+            .into_iter()
+            .map(|button| button.grow(1.0).basis(0.0)),
+    )
 }
 
 pub(super) fn render(input: &LobbyIn) -> Element {
@@ -52,22 +60,24 @@ pub(super) fn render(input: &LobbyIn) -> Element {
     } else {
         amethyst::icon(icons::CLOSE, &label(Msg::screen_close())).on_press(Message::Back)
     };
-    let mut body = card.body();
+    let mut body = card.body().gap(space::L);
     let mut footer = None;
     let mut title = Msg::screen_lobby_table();
     if lobby.page == Page::ConfirmLeave {
         body = body
+            .child(column().grow(1.0))
             .child(
-                line(&label(Msg::screen_lobby_confirm_leave())).style(type_style::AMETHYST_SECTION),
+                line(&label(Msg::screen_lobby_confirm_leave()))
+                    .style(type_style::AMETHYST_ACTION)
+                    .text_align(TextAlign::Center)
+                    .margin([0.0, 0.0, space::L, 0.0]),
             )
             .child(
                 card.action(&label(Msg::table_entry_cancel()))
                     .on_press(Message::Back),
             )
-            .child(
-                card.action(&label(Msg::screen_lobby_leave()))
-                    .on_press(Message::Leave),
-            );
+            .child(action(card, &label(Msg::screen_lobby_leave())).on_press(Message::Leave))
+            .child(column().grow(1.0));
     } else if let Some(view) = input.view {
         match lobby.shown() {
             Page::Overview => {
@@ -76,12 +86,18 @@ pub(super) fn render(input: &LobbyIn) -> Element {
             }
             Page::Assists => {
                 title = Msg::screen_lobby_assists();
+                body = body.gap(0.0);
                 for assist in ASSISTS {
+                    if !body.children.is_empty() {
+                        body = body.child(preferences::rule());
+                    }
                     let name = label(assist_label(assist));
-                    body = body.child(
-                        amethyst::checkbox(&name, view.assists.contains(&assist))
-                            .on_press(Message::ChangeLobby(toggled(view, assist))),
-                    );
+                    body = body.child(card.preference_toggle(
+                        &name,
+                        view.assists.contains(&assist),
+                        None,
+                        Action::new(Message::ChangeLobby(toggled(view, assist))),
+                    ));
                 }
             }
             Page::Game => {
@@ -95,7 +111,7 @@ pub(super) fn render(input: &LobbyIn) -> Element {
             Page::ImportError => {
                 title = Msg::screen_lobby_import();
                 if let Some(error) = &lobby.deck_error {
-                    body = body.child(line(&words.format(error)).color(color::AMETHYST_HEADING));
+                    body = body.child(detail(&words.format(error)));
                 }
                 footer = Some(
                     card.action(&label(Msg::screen_back()))
@@ -106,59 +122,75 @@ pub(super) fn render(input: &LobbyIn) -> Element {
         }
     }
     if let Some(error) = &lobby.link_error {
-        body = body.child(line(error).color(color::AMETHYST_HEADING));
+        body = body.child(detail(error));
     }
     if let Some(error) = &lobby.error {
-        body = body.child(line(&words.format(error)).color(color::AMETHYST_HEADING));
+        body = body.child(detail(&words.format(error)));
     }
-    card.assemble(
+    card.assemble_named(
+        "lobby",
         card.header(&label(title), close),
         body,
         footer.map(|button| card.footer([button])),
     )
-    .name("lobby")
+}
+
+fn match_summary(card: Card, input: &LobbyIn, view: &LobbyView) -> Element {
+    let words = input.words;
+    let label = |msg: Msg| say(words, msg);
+    let mut seats = column().gap(space::M);
+    if let Some(invite) = &view.invite {
+        let code = line(&label(Msg::screen_lobby_invite_code(invite.as_str())))
+            .style(type_style::AMETHYST_HELP)
+            .ellipsis();
+        let copy = action(card, &label(Msg::screen_lobby_copy()))
+            .height(size::AMETHYST_TARGET)
+            .on_press(Message::CopyInvite);
+        let invitation = if card.stacked() {
+            column().gap(space::M).child(code).child(copy)
+        } else {
+            row()
+                .align_items(Align::Center)
+                .gap(space::M)
+                .child(code.grow(1.0).basis(0.0))
+                .child(copy.min_width(size::AMETHYST_TARGET).padding(space::M))
+        };
+        seats = seats.child(invitation);
+    }
+    for msg in summary::seats(view, words) {
+        seats = seats.child(line(&label(msg)));
+    }
+    let status = if view.seats.get(1).is_some_and(|seat| seat.name.is_none()) {
+        Msg::screen_lobby_waiting_for_guest()
+    } else {
+        summary::score(view)
+    };
+    let mut result = column()
+        .gap(space::S)
+        .child(detail(&label(status)).style(type_style::AMETHYST_CAPTION));
+    if let Some(msg) = summary::result(view, words) {
+        result = result.child(line(&label(msg)).style(type_style::AMETHYST_HELP));
+    }
+    seats = seats.child(result);
+    if view.ai && hosting(view) {
+        seats = seats.child(
+            action(card, &label(Msg::screen_lobby_choose_opponent()))
+                .on_press(Message::ChooseOpponent),
+        );
+    }
+    preferences::heading(icons::GLOBE, &label(Msg::screen_lobby_match()), [seats])
 }
 
 fn overview_body(card: Card, input: &LobbyIn, view: &LobbyView) -> Element {
     let words = input.words;
     let label = |msg: Msg| say(words, msg);
     let button = |msg, press| action(card, &label(msg)).on_press(press);
-    let mut body = card.body();
-    if view.seats.len() > 1 || view.invite.is_some() {
-        let mut seats =
-            amethyst::section(icons::CHAIN, &label(Msg::screen_lobby_match())).gap(space::S);
-        if let Some(invite) = &view.invite {
-            let code = line(&label(Msg::screen_lobby_invite_code(invite.as_str()))).ellipsis();
-            let copy = button(Msg::screen_lobby_copy(), Message::CopyInvite);
-            let invitation = if card.stacked() {
-                column().gap(space::S).child(code).child(copy)
-            } else {
-                row()
-                    .align_items(Align::Center)
-                    .gap(space::M)
-                    .child(code.grow(1.0).basis(0.0))
-                    .child(copy.min_width(size::AMETHYST_TARGET).padding(space::S))
-            };
-            seats = seats.child(invitation);
-        }
-        for msg in summary::seats(view, words) {
-            seats = seats.child(line(&label(msg)));
-        }
-        if view.seats.get(1).is_some_and(|seat| seat.name.is_none()) {
-            seats = seats.child(line(&label(Msg::screen_lobby_waiting_for_guest())));
-        } else {
-            seats = seats.child(line(&label(summary::score(view))).color(color::AMETHYST_HEADING));
-        }
-        if let Some(result) = summary::result(view, words) {
-            seats = seats.child(line(&label(result)));
-        }
-        if view.ai && hosting(view) {
-            seats = seats.child(button(
-                Msg::screen_lobby_choose_opponent(),
-                Message::ChooseOpponent,
-            ));
-        }
-        body = body.child(seats);
+    let mut body = card.body().gap(space::L);
+    // The first heading already supplies space above its icon.
+    body.style.padding[0] = 0.0;
+    let multiplayer = view.seats.len() > 1 || view.invite.is_some();
+    if multiplayer {
+        body = body.child(match_summary(card, input, view));
     }
     let loaded = own(view).filter(|seat| seat.loaded);
     let name = match (&input.lobby.deck_name, loaded) {
@@ -166,38 +198,48 @@ fn overview_body(card: Card, input: &LobbyIn, view: &LobbyView) -> Element {
         (Some(name), _) => name.clone(),
         _ => label(Msg::screen_lobby_deck_loaded()),
     };
-    let mut deck = amethyst::section(icons::BOOK, &label(Msg::screen_lobby_deck()))
-        .gap(space::S)
-        .child(line(&name));
-    if let Some(seat) = loaded {
-        deck = deck.child(line(&label(counts(seat.main_count, seat.side_count))));
-    }
-    deck = deck.child(pair(
-        card,
+    let status = decks::description(
+        words,
+        &name,
+        loaded.map(|seat| counts(seat.main_count, seat.side_count)),
+    );
+    let edit = [
         button(Msg::screen_lobby_change(), Message::Change),
         button(Msg::screen_lobby_sideboard(), Message::Sideboard).enabled(loaded.is_some()),
-    ));
-    if loaded.is_some() {
-        deck = deck.child(button(Msg::screen_lobby_unload(), Message::Unload));
-    }
+    ];
+    let unload = loaded.map(|_| button(Msg::screen_lobby_unload(), Message::Unload));
+    let mut deck = column().gap(space::M).child(status);
+    // Keep the match summary and both rows of controls visible together on desktop.
+    deck = if multiplayer && !card.stacked() {
+        deck.child(actions(card, edit.into_iter().chain(unload)))
+    } else {
+        deck.child(actions(card, edit)).children(unload)
+    };
     if !view.unknown.is_empty() {
-        deck = deck
-            .child(line(&label(Msg::screen_lobby_unknown_cards())).color(color::AMETHYST_HEADING));
-        for name in &view.unknown {
-            deck = deck.child(line(name));
-        }
+        deck = deck.child(decks::unknown(words, view.unknown.iter()));
     }
-    body.child(deck).child(pair(
-        card,
+    let options = [
         button(Msg::screen_lobby_assists(), Message::Assists),
         button(Msg::screen_lobby_game(), Message::Game),
+    ];
+    let options = if multiplayer || card.stacked() {
+        actions(card, options)
+    } else {
+        column().gap(space::L).shrink(0.0).children(options)
+    };
+    body.child(preferences::heading(
+        icons::CARDS,
+        &label(Msg::screen_lobby_deck()),
+        [deck],
     ))
+    .child(preferences::rule())
+    .child(options)
 }
 
 fn game(card: Card, input: &LobbyIn, view: &LobbyView) -> (Element, Option<Element>) {
     let current = view.settings;
     let label = |msg: Msg| say(input.words, msg);
-    let mut body = card.body();
+    let mut body = card.body().gap(space::M);
     let mut save = None;
     let life_label = label(Msg::screen_lobby_starting_life());
     let hand_label = label(Msg::screen_lobby_starting_hand_size());
@@ -224,6 +266,7 @@ fn game(card: Card, input: &LobbyIn, view: &LobbyView) -> (Element, Option<Eleme
                 &life_label,
                 number(STARTING_LIFE, &life, unreadable::<i32>(&life.text)),
             ))
+            .child(preferences::rule())
             .child(card.row(
                 &hand_label,
                 number(STARTING_HAND_SIZE, &hand, unreadable::<u16>(&hand.text)),
@@ -236,9 +279,10 @@ fn game(card: Card, input: &LobbyIn, view: &LobbyView) -> (Element, Option<Eleme
     } else {
         body = body
             .child(card.row(&life_label, line(&current.starting_life.to_string())))
+            .child(preferences::rule())
             .child(card.row(&hand_label, line(&current.starting_hand_size.to_string())));
     }
-    body = body.child(card.row(
+    body = body.child(preferences::rule()).child(card.row(
         &label(Msg::screen_lobby_first()),
         line(&settings::first_name(view, input.words)),
     ));

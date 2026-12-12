@@ -296,7 +296,7 @@
     "type_style": {
       "AMETHYST_WORDMARK": {
         "font": "Cinzel",
-        "weight": 515,
+        "weight": 550,
         "size": 77,
         "line_height": 1.1,
         "letter_spacing": 0.04,
@@ -341,7 +341,7 @@
       },
       "AMETHYST_ACTION": {
         "font": "CrimsonPro",
-        "weight": 500,
+        "weight": 590,
         "size": 34,
         "line_height": 1.15,
         "note": "A main menu action."
@@ -1838,6 +1838,10 @@
         "value": "#171d28",
         "note": "The ink blue base under the glass."
       },
+      "AMETHYST_BUTTON": {
+        "value": "#253241",
+        "note": "The steel blue under the silver bevel on an idle action."
+      },
       "AMETHYST_FIELD": {
         "value": "#303849",
         "note": "A raised control at rest."
@@ -2220,7 +2224,7 @@
         "note": "The main actions span this fraction of the card width."
       },
       "AMETHYST_ACTION_HEIGHT": {
-        "value": 0.1,
+        "value": 0.099,
         "note": "The main action height relative to the card height."
       },
       "AMETHYST_ACTION_GAP": {

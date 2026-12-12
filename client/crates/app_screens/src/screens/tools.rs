@@ -7,12 +7,12 @@ use super::start::{
     menu::{MenuAction, Page},
 };
 use game_table::words::Words;
-use kit_base::tokens::{color, type_style};
+use kit_base::tokens::{color, gradient, size, space, type_style};
 use kit_frame::frame::Role;
-use kit_ui::element::{Action, Element, text};
+use kit_ui::element::{Action, Align, Element, TextAlign, column, row, text};
 use kit_ui::widgets::{
     MenuRow,
-    amethyst::{self, Card},
+    amethyst::{self, Card, preferences::rule},
     icon_button, icons,
 };
 use vellum_messages::Msg;
@@ -97,13 +97,53 @@ pub(super) fn note(label: &str) -> Element {
         .shrink(0.0)
 }
 
+/// Recording names and story paths can be longer than the card is wide.
+/// Let them wrap before the rule, preserving the case of the identifier.
+pub(super) fn caption(label: &str) -> Element {
+    row()
+        .gap(space::M)
+        .align_items(Align::Center)
+        .shrink(0.0)
+        .margin([space::M, 0.0, space::M, 0.0])
+        .child(
+            note(label)
+                .style(type_style::AMETHYST_CAPTION)
+                .color(color::AMETHYST_HEADING)
+                .shrink(1.0),
+        )
+        .child(
+            row()
+                .grow(1.0)
+                .height(size::AMETHYST_HAIRLINE)
+                .background_image(vec![gradient::AMETHYST_RULE]),
+        )
+}
+
+pub(super) fn empty(label: &str) -> Element {
+    note(label)
+        .style(type_style::AMETHYST_LABEL)
+        .text_align(TextAlign::Center)
+        .margin([space::L, 0.0, space::L, 0.0])
+}
+
+pub(super) fn choices(rows: impl IntoIterator<Item = Element>) -> Element {
+    let mut list = column().shrink(0.0);
+    for (index, row) in rows.into_iter().enumerate() {
+        if index > 0 {
+            list.children.push(rule());
+        }
+        list.children.push(row);
+    }
+    list
+}
+
 /// The row grows to fit its full label. A previous choice keeps its check
 /// mark even while a different row has keyboard or controller focus.
 pub(super) fn entry(label: &str, selected: bool, action: Action) -> Element {
     let mut item = MenuRow::new(label);
     item.checked = selected;
     item.action = Some(action);
-    let mut row = amethyst::option(&item);
+    let mut row = amethyst::option(&item).min_height(size::AMETHYST_ROW - size::AMETHYST_HAIRLINE);
     row.role = Role::Button;
     row.focus = true;
     row

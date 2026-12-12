@@ -19,11 +19,18 @@ struct Bar {
 impl Bar {
     fn for_view(view: &Node) -> Self {
         let height = view.rect.height;
-        let limit = view.most_scroll().y;
+        // A flexible spacer can leave a fractional point of overflow.
+        // Do not paint a full rail for a difference smaller than its rim.
+        let overflow = view.most_scroll().y;
+        let limit = if overflow < size::AMETHYST_HAIRLINE {
+            0.0
+        } else {
+            overflow
+        };
         let centered = view
             .children
             .last()
-            .is_some_and(|thumb| thumb.element.name == "settings scroll");
+            .is_some_and(|thumb| thumb.element.name == "card scroll");
         let (lane, inset, foot) = if centered {
             (view.element.style.padding[1], space::M, 0.0)
         } else {
@@ -118,12 +125,16 @@ impl Node {
             width: size::AMETHYST_RULE,
             height: if bar.limit > 0.0 { bar.height } else { 0.0 },
         };
-        if thumb.element.name == "settings scroll"
+        if thumb.element.name == "card scroll"
             && let Some(rail) = content.last_mut()
         {
             rail.rect = Rect {
                 y: top + bar.inset,
-                height: bar.travel + bar.height,
+                height: if bar.limit > 0.0 {
+                    bar.travel + bar.height
+                } else {
+                    0.0
+                },
                 ..thumb.rect
             };
         }

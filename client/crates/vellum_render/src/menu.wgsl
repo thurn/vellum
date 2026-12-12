@@ -97,10 +97,10 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     ink += vec3<f32>(0.055, 0.072, 0.104) * reflection + grain_gain;
     ink += vec3<f32>(0.05, 0.04, 0.08) * exp2(-abs(d + 2.0) / 4.0);
     ink *= (1.0 - 0.34 * disabled) * (1.0 - 0.42 * compression);
-    let silver = vec3<f32>(0.73, 0.76, 0.84);
-    let violet = vec3<f32>(0.59, 0.46, 1.0);
+    let silver = vec3<f32>(0.80, 0.80, 0.85);
+    let violet = vec3<f32>(0.54, 0.37, 1.0);
     let upper = 1.0 - smoothstep(0.0, 0.08, uv.y);
-    let specular = 0.62 + 0.28 * upper + 0.34 * reflection + 0.15 * uv.y;
+    let specular = 0.66 + 0.29 * upper + 0.37 * reflection + 0.18 * uv.y;
     let edge = mix(silver * specular, vec3<f32>(0.81, 0.73, 1.0), emphasis);
     ink = mix(ink, silver, inset * 0.32);
     ink = mix(ink, edge, rim * (1.0 - 0.45 * disabled));
@@ -114,10 +114,10 @@ fn fs(surface: Surface) -> @location(0) vec4<f32> {
     let shadow = min(0.73, contact + 0.46 * exp2(-distance / (1.2 + lift)));
     let reach = (3.2 + 0.53 * lift) * (1.0 - 0.48 * compression);
     let local = surface.light.z * spot(p - surface.light.xy, vec2<f32>(55.0));
-    let glow = emphasis * (1.0 - 0.52 * compression) * (0.48 * exp2(-abs(d) / reach) + 0.24 * exp2(-abs(d) / 1.8));
+    let glow = emphasis * (1.0 - 0.52 * compression) * (0.39 * exp2(-abs(d) / reach) + 0.34 * exp2(-abs(d) / 1.8));
     let spark = spot(p - vec2<f32>(h.x * 0.62, -h.y), vec2<f32>(17.0, 3.5))
         + spot(p - vec2<f32>(-h.x * 0.67, h.y), vec2<f32>(15.0, 3.0));
-    let shine = ((0.52 * emphasis + 0.06) * spark + 0.36 * glint(surface))
+    let shine = ((0.49 * emphasis + 0.10) * spark + 0.36 * glint(surface))
         * (1.0 - smoothstep(1.0, 6.0, d))
         + 0.42 * local * exp2(-abs(d) / 2.0) * (1.0 - disabled);
     let emission = violet * (glow + shine) + vec3<f32>(shine * 0.45);

@@ -3,30 +3,19 @@
 
 use super::Card;
 use crate::element::{Element, TextAlign, column, text};
-use kit_base::tokens::{color, space, type_style};
+use kit_base::tokens::{color, type_style};
 
 impl Card {
-    fn heading(self, title: &str) -> Element {
-        text(title)
-            .style(self.display_type(
-                type_style::AMETHYST_TITLE,
-                type_style::AMETHYST_SECTION.size,
-            ))
-            .color(color::AMETHYST_TEXT)
-            .padding(space::L)
-            .text_align(TextAlign::Center)
-            .fit(true)
-    }
-
     #[must_use]
     pub fn question(self, title: &str, detail: &str, safe: Element, accept: Element) -> Element {
         self.assemble(
-            self.heading(title),
+            self.masthead(title, None),
             self.body()
                 .child(column().grow(1.0))
                 .child(
                     text(detail)
-                        .style(type_style::AMETHYST_LABEL)
+                        .style(type_style::AMETHYST_CAPTION)
+                        .text_align(TextAlign::Center)
                         .color(color::AMETHYST_TEXT)
                         .shrink(0.0),
                 )
@@ -39,7 +28,7 @@ impl Card {
     #[must_use]
     pub fn progress(self, title: &str, status: &str) -> Element {
         self.assemble(
-            self.heading(title),
+            self.masthead(title, None),
             self.body()
                 .child(column().grow(1.0))
                 .child(self.action(status).enabled(false))

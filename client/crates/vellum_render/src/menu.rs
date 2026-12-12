@@ -182,7 +182,7 @@ fn instance(face: &MenuFace, display: [u32; 2], light: [f32; 3], seat: f32) -> I
     let compression = (resting_height * face.opacity - face.elevation).clamp(0.0, 1.0);
     let (kind, base) = match face.material {
         MenuSurface::Panel => (0.0, color::AMETHYST_PANEL),
-        MenuSurface::Button => (1.0, color::AMETHYST_FIELD),
+        MenuSurface::Button => (1.0, color::AMETHYST_BUTTON),
         MenuSurface::Field => (2.0, color::AMETHYST_FIELD),
         MenuSurface::Popup => (3.0, color::AMETHYST_PANEL),
     };

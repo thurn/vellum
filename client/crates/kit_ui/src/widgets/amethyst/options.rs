@@ -2,7 +2,8 @@
 //! considers a different row. Only the owner's action changes the value.
 
 use super::Card;
-use super::controls::{chevron, field_face, mark};
+use super::controls::{field_face, mark};
+use super::preferences::caret;
 use crate::element::{Action, Align, Anchor, Element, Justify, Overflow, column, row, text};
 use crate::widgets::MenuRow;
 use kit_base::paint::MenuSurface;
@@ -25,34 +26,37 @@ pub fn option(item: &MenuRow) -> Element {
         .background(if item.checked {
             color::AMETHYST_SELECTION
         } else {
-            color::AMETHYST_PANEL
+            [0; 4]
         })
+        .border(([0; 4], 0.0))
         .radius(space::S)
         .child(
+            text(&item.label)
+                .style(type_style::AMETHYST_VALUE)
+                .color(if item.enabled {
+                    color::AMETHYST_TEXT
+                } else {
+                    color::AMETHYST_SILVER
+                })
+                .grow(1.0)
+                .basis(0.0)
+                .min_width(0.0),
+        )
+        .children(item.checked.then(|| {
             row()
                 .width(size::AMETHYST_CHECK)
                 .shrink(0.0)
                 .justify_content(Justify::Center)
-                .children(item.checked.then(mark)),
-        )
-        .child(
-            text(&item.label)
-                .style(type_style::AMETHYST_VALUE)
-                .color(color::AMETHYST_TEXT)
-                .grow(1.0)
-                .basis(0.0)
-                .min_width(0.0),
-        );
+                .child(mark().scale(kit_base::tokens::ratio::AMETHYST_TICK_SCALE))
+        }));
+    choice.style.padding[3] = space::M;
     choice.press.clone_from(&item.action);
     choice
 }
 
 #[must_use]
 pub fn list(name: &str, items: &[MenuRow]) -> Element {
-    let mut list = column()
-        .name(name)
-        .gap(space::S)
-        .children(items.iter().map(option));
+    let mut list = column().name(name).children(items.iter().map(option));
     list.role = Role::List;
     list
 }
@@ -69,37 +73,14 @@ impl Card {
         font_scale: f32,
     ) -> Element {
         let width = self.preference_width(font_scale);
-        let mut field = self
-            .dropdown(name, chosen, open, toggle)
-            .selected(open.is_some());
-        field.style.padding = [space::S, space::L, space::S, space::L];
-        field.children[1] = super::preferences::caret(open.is_some());
-        field.children[0].style.text.weight = 600;
-        if let Some(popup) = field.children.get_mut(2) {
-            popup.style.gap = 0.0;
-            // Enlarged section names can run underneath a field-width list.
-            // Give those choices the full viewport and retain the field heading.
-            if font_scale > 1.0 {
-                popup.style.width = Some(self.width - 2.0 * size::AMETHYST_HAIRLINE);
-                popup.style.padding = [space::M, self.inset(), space::M, self.inset()];
-            } else if width < self.content_width() {
-                popup.style.width = Some(width);
-                popup.style.padding = [space::S; 4];
-            } else {
-                popup.style.padding[0] = space::M;
-                popup.style.padding[2] = space::M;
-            }
-            for item in popup
-                .children
-                .iter_mut()
-                .filter(|e| e.role == Role::MenuItem)
-            {
-                item.children.swap(0, 1);
-                item.style.padding[3] = space::M;
-                if !item.selected {
-                    item.style.background = Some([0; 4]);
-                }
-            }
+        let mut field = self.dropdown(name, chosen, open, toggle);
+        // Enlarged section names can run underneath a field-width list.
+        // Give those choices the full viewport and retain the field heading.
+        if font_scale > 1.0
+            && let Some(popup) = field.children.iter_mut().find(|e| e.role == Role::List)
+        {
+            popup.style.width = Some(self.width - 2.0 * size::AMETHYST_HAIRLINE);
+            popup.style.padding = [space::M, self.inset(), space::M, self.inset()];
         }
         self.preference_line(
             name,
@@ -120,25 +101,31 @@ impl Card {
         open: Option<&[MenuRow]>,
         toggle: Action,
     ) -> Element {
+        let width = self.preference_width(1.0);
+        let mut value = type_style::AMETHYST_VALUE;
+        value.weight = 600;
         let mut field = field_face(Element::new(Role::Button).name(name))
+            .selected(open.is_some())
             .child(
                 text(chosen)
-                    .style(type_style::AMETHYST_VALUE)
+                    .style(value)
                     .color(color::AMETHYST_TEXT)
                     .min_width(0.0)
                     .grow(1.0)
                     .basis(0.0),
             )
-            .child(chevron(open.is_some()));
+            .child(caret(open.is_some()));
+        field.style.padding = [space::S, space::L, space::S, space::L];
         field.press = Some(toggle);
         if let Some(items) = open {
             let mut popup = list(name, items)
+                .gap(size::AMETHYST_HAIRLINE)
                 .surface(MenuSurface::Popup)
                 .background(color::AMETHYST_PANEL)
                 .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
                 .radius(size::AMETHYST_FIELD_RADIUS)
                 .box_shadow(shadow::AMETHYST_FACE.to_vec())
-                .width(self.field_width())
+                .width(width)
                 .overflow(Overflow::ScrollY)
                 .padding(space::S);
             popup.children.insert(
@@ -150,11 +137,11 @@ impl Card {
             );
             // Stacked rows put a line of text directly above each field.
             // Inset the options so their text clears those lines at either edge.
-            if self.stacked_fields() {
+            if width >= self.content_width() {
                 popup.style.padding[0] = space::M;
                 popup.style.padding[2] = space::M;
+                popup.style.padding[1] = space::L;
             }
-            popup.style.padding[1] = space::L;
             popup = popup.child(super::scrollbar());
             popup.anchor = Some(Anchor::Dropdown);
             field = field.child(popup);

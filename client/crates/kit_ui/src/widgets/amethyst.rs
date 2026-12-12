@@ -1,6 +1,7 @@
 //! A front-facing menu card. The same measured box holds the page chrome,
 //! the scroll viewport and the interactive controls at every screen size.
 
+mod chrome;
 mod controls;
 mod dialog;
 mod options;
@@ -82,10 +83,11 @@ impl Card {
             .min_width(0.0)
             .shrink(0.0)
             .radius(self.scale * size::AMETHYST_RADIUS)
-            .background(color::AMETHYST_FIELD)
+            .background(color::AMETHYST_BUTTON)
             .background_image(vec![gradient::AMETHYST_FACE])
             .border((color::AMETHYST_SILVER, size::AMETHYST_HAIRLINE))
             .box_shadow(shadow::AMETHYST_FACE.to_vec())
+            .drop_shadow(shadow::OPENING_TITLE.to_vec())
             .color(color::AMETHYST_TEXT)
     }
 
@@ -108,53 +110,23 @@ impl Card {
             .child(
                 text(title)
                     .style(self.display_type(type_style::AMETHYST_WORDMARK, 0.0))
+                    .margin([space::L * self.scale, 0.0, 0.0, 0.0])
+                    .drop_shadow(shadow::OPENING_COIN_LABEL.to_vec())
                     .color(color::AMETHYST_TEXT)
                     .text_align(TextAlign::Center)
                     .fit(true)
                     .min_width(0.0),
             )
-            .child(divider(inset, gap));
+            .child(divider(self.inset(), gap).height(2.0 * size::AMETHYST_HAIRLINE));
         let mut body = column().gap(gap).children(actions);
         body.style.padding = [gap, inset, gap, inset];
         self.assemble(header, body, None)
     }
 
-    /// Center the title on the card. On very short windows, give it the
-    /// space opposite Close so that it stays legible at phone widths.
+    /// Give the close icon a full hit target inside the fixed header.
     #[must_use]
     pub fn header(self, title: &str, close: Element) -> Element {
-        let side = size::ICON_BUTTON.max(size::AMETHYST_TARGET);
-        row()
-            .align_items(Align::Center)
-            .gap(space::S)
-            .padding(space::S)
-            .children(
-                (self.width >= ratio::AMETHYST_CENTERED_HEADER * side)
-                    .then(|| row().width(side).shrink(0.0)),
-            )
-            .child(
-                text(title)
-                    .style(self.display_type(
-                        type_style::AMETHYST_TITLE,
-                        type_style::AMETHYST_SECTION.size,
-                    ))
-                    .text_align(TextAlign::Center)
-                    .color(color::AMETHYST_TEXT)
-                    .fit(true)
-                    .min_width(0.0)
-                    .grow(1.0)
-                    .basis(0.0),
-            )
-            .child(
-                close
-                    .width(side)
-                    .height(side)
-                    .shrink(0.0)
-                    .surface(MenuSurface::Button)
-                    .background(color::AMETHYST_FIELD)
-                    .box_shadow(shadow::AMETHYST_FACE.to_vec())
-                    .color(color::AMETHYST_HEADING),
-            )
+        self.masthead(title, Some(close)).name("menu header")
     }
 
     /// Only the body scrolls. Its padding leaves space for shadows and
@@ -177,17 +149,39 @@ impl Card {
             element.style.surface == Some(MenuSurface::Popup)
                 || element.children.iter().any(has_popup)
         }
-        let bar = (!has_popup(&body)).then(scrollbar);
-        let body = body
+        let popup = has_popup(&body);
+        let footer = footer.or_else(|| {
+            (header.name == "menu header").then(|| {
+                self.scroll_hint().height(if self.compact {
+                    space::L
+                } else {
+                    size::AMETHYST_CHECK
+                })
+            })
+        });
+        // Keep the viewport stable while the popup owns scrolling.
+        let footer = footer.map(|mut element| {
+            if popup && element.role == Role::Custom("scroll hint") {
+                element.children.clear();
+            }
+            element
+        });
+        let mut body = body
             .name(BODY)
-            .children(bar)
-            .scroll_fade(space::S)
+            .scroll_fade(if name == "settings" {
+                space::L
+            } else {
+                space::S
+            })
             .overflow(Overflow::ScrollY)
             .min_height(0.0)
             .grow(1.0)
             .shrink(1.0)
             .basis(0.0);
-        let panel = column()
+        if !popup {
+            Self::decorate_body(&mut body);
+        }
+        let mut panel = column()
             .name("menu")
             .width(self.width)
             .height(self.height)
@@ -201,6 +195,7 @@ impl Card {
             .child(header.shrink(0.0))
             .child(body)
             .children(footer.map(|element| element.shrink(0.0)));
+        self.reflect(&mut panel);
         let safe = self.window.safe_area;
         let mut root = column()
             .name(name)

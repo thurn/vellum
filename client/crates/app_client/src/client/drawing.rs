@@ -296,7 +296,10 @@ impl features::Features {
             {
                 menu.motion.write(
                     now,
-                    self.sheet == Some(Sheet::Settings),
+                    self.sheet.is_none()
+                        && !reporting
+                        && self.screen == Screen::Start
+                        && menu.page == app_screens::screens::start::menu::Page::Home,
                     menu.pointer,
                     focus,
                     plane,

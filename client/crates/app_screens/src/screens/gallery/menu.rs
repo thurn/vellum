@@ -2,38 +2,46 @@
 //! Its viewport is a separate, bounded region below the card's heading.
 
 use super::{Inputs, Message, PREVIEW, State};
-use crate::screens::tools::{Tool, entry, note};
-use kit_base::tokens::{color, space};
+use crate::screens::tools::{Tool, caption, empty, entry, note};
+use kit_base::tokens::{color, shadow, size, space};
 use kit_frame::frame::Role;
-use kit_ui::element::{Action, Element};
-use kit_ui::widgets::amethyst::{self, Card};
+use kit_ui::element::{Action, Element, TextAlign};
+use kit_ui::widgets::amethyst::{self, Card, preferences::rule};
 use vellum_messages::Msg;
 
 pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
     let words = &input.words;
     let card = Card::fit(input.window, input.compact);
     if tool == Tool::Preview {
-        let mut body = card.body();
+        let mut body = card.body().gap(space::M);
         if let Some(name) = &state.selected {
             body = body
-                .child(note(name).fit(true))
+                .child(
+                    note(name)
+                        .color(color::AMETHYST_HEADING)
+                        .text_align(TextAlign::Center)
+                        .fit(true),
+                )
                 .child(
                     Element::new(Role::Region)
                         .name(PREVIEW)
                         .min_width(0.0)
-                        .min_height(0.0)
+                        .min_height(size::AMETHYST_TARGET)
                         .grow(1.0)
                         .basis(0.0)
-                        .background(color::BACKDROP),
+                        .background(color::AMETHYST_SOCKET)
+                        .radius(size::AMETHYST_FIELD_RADIUS)
+                        .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
+                        .box_shadow(shadow::AMETHYST_INSET.to_vec()),
                 )
                 .children(
                     state
                         .details
                         .as_deref()
-                        .map(|details| note(details).fit(true)),
+                        .map(|details| note(details).text_align(TextAlign::Center).fit(true)),
                 );
         } else {
-            body = body.child(note(&words.format(&Msg::screen_no_stories())));
+            body = body.child(empty(&words.format(&Msg::screen_no_stories())));
         }
         let footer = state.timed.then(|| {
             card.footer([card
@@ -54,13 +62,15 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
         let path = story.name.strip_prefix("story/").unwrap_or(&story.name);
         let (package, label) = path.split_once('/').unwrap_or(("", path));
         let category = (package, story.feature.as_deref());
-        if group != Some(category) {
+        if group == Some(category) {
+            rows.push(rule());
+        } else {
             group = Some(category);
             let heading = story.feature.as_ref().map_or_else(
                 || package.to_owned(),
                 |feature| format!("{package} / {feature}"),
             );
-            rows.push(note(&heading).color(color::AMETHYST_HEADING));
+            rows.push(caption(&heading));
         }
         rows.push(
             entry(
@@ -77,14 +87,14 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
         } else {
             Msg::hud_remaining_no_matching_names()
         };
-        rows.push(note(&words.format(&message)));
+        rows.push(empty(&words.format(&message)));
     }
     let body = card
         .body()
-        .gap(space::S)
-        .children(
-            (!state.stories.is_empty()).then(|| amethyst::text_field(super::SEARCH, &input.search)),
-        )
+        .gap(0.0)
+        .children((!state.stories.is_empty()).then(|| {
+            amethyst::text_field(super::SEARCH, &input.search).margin([0.0, 0.0, space::M, 0.0])
+        }))
         .children(rows);
     tool.show(card, words, body, None)
 }

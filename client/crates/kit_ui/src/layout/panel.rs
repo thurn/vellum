@@ -257,9 +257,16 @@ fn plain_panel(
     };
     let icon = matches!(node.element.shows, Some(Shown::Icon(..)));
     let (mut gradients, mut lifted) = (painted, false);
-    // The panel of a transparent control is absent in every state.
+    // An unselected menu row has no box at rest. Paint its face on
+    // pointer entry so it can catch the same light as a focused row.
     if tint[3] == 0 && !gradients && !visible(&border) {
-        return None;
+        if style.surface != Some(kit_base::paint::MenuSurface::Button)
+            || !state.has(StateBits::HOVERED)
+            || state.has(StateBits::DISABLED)
+        {
+            return None;
+        }
+        tint = color::AMETHYST_SELECTION;
     }
     if state.has(StateBits::DISABLED) && node.element.role == Role::Button && !icon {
         (tint, gradients) = (color::DISABLED, false);
