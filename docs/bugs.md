@@ -3496,3 +3496,14 @@ fixed in the same session. Newest first.
   fires only for a fight. Prevention: the `card-text` check compares every
   card's rendered text with its Oracle text, and covers Stomp, Kraul Harpooner
   and Subtlety.
+
+- **`record` aborted on Linux with "cannot start thread game session".** The
+  thread registry in `vellum_threads` kept every finished thread's join handle
+  until something called `registry::running` or `registry::join_all`. `record`
+  plays thousands of games, each on a thread whose handle it drops, so each
+  finished thread kept its stack and guard page mapped. The process reached the
+  kernel's limit of 65,530 memory mappings (`vm.max_map_count`), and the next
+  thread could not start, which failed the `client` build in cloud gates.
+  `spawn_named` now joins finished threads before it starts another. Prevention:
+  the test `a_start_joins_the_finished_threads_whose_handles_were_dropped`
+  drops 200 finished handles and checks that the registry keeps at most one.

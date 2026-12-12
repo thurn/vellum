@@ -44,3 +44,20 @@ fn a_panic_is_returned_by_join() {
     assert!(handle.join().is_err());
     assert!(!registry::running().contains(&"panics-on-purpose".to_string()));
 }
+
+#[test]
+fn a_start_joins_the_finished_threads_whose_handles_were_dropped() {
+    for _ in 0..200 {
+        let handle = spawn_named("dropped-and-reaped", || ());
+        while !handle.is_finished() {
+            std::thread::yield_now();
+        }
+        drop(handle);
+    }
+    // Read the entries directly: `registry::running` would reap them itself.
+    let kept = registry::entries()
+        .iter()
+        .filter(|entry| entry.name == "dropped-and-reaped")
+        .count();
+    assert!(kept <= 1, "{kept} finished threads were never joined");
+}

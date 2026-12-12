@@ -21,8 +21,8 @@ type Outcome<T> = Result<T, Box<dyn Any + Send>>;
 /// A thread started by `spawn_named`.
 ///
 /// Dropping the handle detaches the thread, as dropping a `JoinHandle` does, but its entry stays
-/// in the registry until the thread has finished and something joins it (`registry::join_all`
-/// or a later `registry::running`).
+/// in the registry until the thread has finished and something joins it (`registry::join_all`,
+/// a later `registry::running`, or the next `spawn_named`).
 #[derive(Debug)]
 pub struct Handle<T> {
     id: u64,
@@ -63,6 +63,12 @@ where
     T: Send + 'static,
 {
     let name = name.into();
+    // An unjoined thread keeps its stack and guard page mapped after it finishes, so a process
+    // that starts thousands of threads and drops their handles (one per game a recorder plays)
+    // would reach the kernel's limit on memory mappings (`vm.max_map_count`, 65,530 on Linux)
+    // and fail to start the next thread. Joining finished threads at each start bounds the
+    // registry by the threads still running.
+    registry::reap();
     let result = Arc::new(Mutex::new(None));
     let slot = Arc::clone(&result);
     // The registry is locked across the start so that the entry exists before the thread can

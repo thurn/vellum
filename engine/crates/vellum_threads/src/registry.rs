@@ -45,7 +45,7 @@ pub(crate) fn is_finished(id: u64) -> bool {
 
 /// Joins and removes every entry whose thread has finished, so the list holds only the threads
 /// that still run. A finished thread's result stays with its `Handle`.
-fn reap() {
+pub(crate) fn reap() {
     let finished: Vec<JoinHandle<()>> = {
         let mut entries = entries();
         let mut done = Vec::new();
