@@ -88,6 +88,7 @@ COUNTERS: Mapping[str, str] = {
     "Rad": "RAD",
     "Flying": "Flying",
     "Stun": "STUN",
+    "Finality": "FINALITY",
     "Shield": "SHIELD",
     "Luck": "LUCK",
     "Mining": "MINING",
