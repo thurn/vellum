@@ -15,7 +15,7 @@ mod tags;
 use named::Name;
 pub use named::counter_label;
 
-use game_art::badges::{Disc, GLYPHS, Label, Tone, counters, plaque};
+use game_art::badges::{Disc, GLYPHS, Label, Mark, Tone, counters, plaque};
 use glam::{Affine3A, Quat, Vec2};
 use vellum_protocol::protocol::{DesignationView, ExileCastKind, ObjectView, PlayerView, ZoneName};
 
@@ -27,7 +27,9 @@ use kit_base::tokens::{badge, color, type_style};
 use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, PlacedGlyph, Text, TypeStyle, glyph_key};
 use kit_ui::input::{GlyphCell, IconCell};
-use kit_ui::widgets::icons::{BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, WARP};
+use kit_ui::widgets::icons::{
+    BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, SHIELD, STUN, WARP,
+};
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
 /// plaque's numerals have on a battlefield card of the web interface (`numeral_points`).
@@ -103,6 +105,9 @@ pub struct Badges {
     earthbend: Option<Sprite>,
     monstrous: Option<Sprite>,
     chain: Option<Sprite>,
+    /// Where the atlas holds the marks of stun and shield counters' discs.
+    stun: Option<Sprite>,
+    shield: Option<Sprite>,
     /// The lines of text of the permanents of the views so far.
     tags: tags::Tags,
 }
@@ -197,6 +202,8 @@ impl Badges {
             (EARTHBEND, &mut self.earthbend),
             (MONSTROUS, &mut self.monstrous),
             (CHAIN, &mut self.chain),
+            (STUN, &mut self.stun),
+            (SHIELD, &mut self.shield),
         ] {
             if let Some(c) = cells
                 .iter()
@@ -448,6 +455,7 @@ impl Badges {
                         count,
                         ink,
                         sign: None,
+                        mark: None,
                     },
                     fill,
                     edge,
@@ -460,10 +468,21 @@ impl Badges {
         let max_width = 2.0 * corner.x;
         for (shown, fill, edge) in levels.chain(counters) {
             let label = Label::counter(shown, signed);
+            let mark = shown.mark.and_then(|mark| match mark {
+                Mark::Stun => self.stun,
+                Mark::Shield => self.shield,
+            });
+            // A disc with a mark has room for it on its left and, so that the count stays in
+            // the middle, the same room on its right.
+            let slot = if mark.is_some() {
+                disc.size * em * 0.75
+            } else {
+                0.0
+            };
             let (numerals, width) = self.fit_label(
                 &label,
                 numerals,
-                disc.padding * em,
+                disc.padding * em + slot,
                 disc.size * em,
                 max_width,
             );
@@ -482,7 +501,38 @@ impl Badges {
             if !self.badge(&plate, (None, &label), (card, on), left, builder) {
                 break;
             }
+            if let Some(sprite) = mark {
+                self.write_disc_mark(sprite, &plate, (card, on), left, builder);
+            }
         }
+    }
+
+    /// Draws a counter disc's mark at the left end of its `plate`, in the disc's pale ink.
+    fn write_disc_mark(
+        &self,
+        sprite: Sprite,
+        plate: &Plate,
+        (card, on): (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) {
+        if *left < 1 {
+            return;
+        }
+        *left -= 1;
+        let side = plate.size.y * 0.6;
+        let middle = Vec2::new(
+            plate.at.x - plate.size.x / 2.0 + plate.size.y * 0.1 + side / 2.0 + plate.size.y * 0.2,
+            plate.at.y,
+        );
+        builder.draw_over(
+            on.band,
+            Draw::icon(
+                quad(card, middle, Vec2::splat(side), 2.0 * self.raise(&on.pose)),
+                faded(badge::COUNTER_DISC_INK, on.opacity),
+                sprite,
+            ),
+        );
     }
 
     /// Writes a `MarkBadge` icon (untap lock, adventure book, warp, earthbend or monstrous mark)

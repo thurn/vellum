@@ -6,8 +6,8 @@ use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 use crate::widgets::icons::{
     ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CLOSE, EARTHBEND, EXIT, FULL_CONTROL,
     FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK, LOCK_SIDE, LOG, MENU, MINUS,
-    MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SCROLL_ARROWS, SECTION_SIDE, SPEAKER,
-    SPEAKER_OFF, STEPS, STEPS_OUTLINED, UNDO, VOLUME, WARP, WHOLE,
+    MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SCROLL_ARROWS, SECTION_SIDE, SHIELD,
+    SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -138,7 +138,7 @@ const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
 }
 
 /// The count of widget icons, whose IDs precede feature-supplied icons.
-pub const COUNT: u16 = 58;
+pub const COUNT: u16 = 60;
 
 /// Every widget icon, in ID order.
 pub const ALL: [Artwork; COUNT as usize] = [
@@ -657,4 +657,29 @@ pub const ALL: [Artwork; COUNT as usize] = [
             1.5,
         )],
     ),
+    // A snowflake of three crossed strokes, the mark on a stun counter's disc (`table::badges`).
+    Artwork {
+        icon: STUN,
+        size: LOCK_SIDE,
+        view: BOX_16,
+        shapes: &[stroked(
+            "M8 1.5 V14.5 M2.4 4.75 L13.6 11.25 M2.4 11.25 L13.6 4.75 M6.2 2.8 L8 4.4 L9.8 2.8 M6.2 13.2 L8 11.6 L9.8 13.2",
+            1.5,
+        )],
+    },
+    // A heater shield, the mark on a shield counter's disc (`table::badges`).
+    Artwork {
+        icon: SHIELD,
+        size: LOCK_SIDE,
+        view: BOX_16,
+        shapes: &[Shape {
+            data: "M2.5 2 H13.5 V8 C13.5 11.5 10.8 13.6 8 15 C5.2 13.6 2.5 11.5 2.5 8 Z M5 4.2 V8 C5 10 6.3 11.3 8 12.4 C9.7 11.3 11 10 11 8 V4.2 Z",
+            fill: Some(Fill {
+                ink: 1.0,
+                even_odd: true,
+            }),
+            stroke: None,
+            rotate: None,
+        }],
+    },
 ];

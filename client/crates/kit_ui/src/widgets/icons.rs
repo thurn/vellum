@@ -53,8 +53,12 @@ pub const VOLUME: IconId = IconId(55);
 pub const GLOBE: IconId = IconId(56);
 pub const KEYBOARD: IconId = IconId(57);
 pub const SECTION_SIDE: u16 = 25;
-/// The corner badges' icons, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 6] = [LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN];
+/// A snowflake, the mark on a stun counter's disc (`table::badges`).
+pub const STUN: IconId = IconId(58);
+/// A heater shield, the mark on a shield counter's disc (`table::badges`).
+pub const SHIELD: IconId = IconId(59);
+/// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
+pub const CORNER_MARKS: [IconId; 8] = [LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.
 pub const LOCK_SIDE: u16 = 24;
