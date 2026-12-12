@@ -351,7 +351,7 @@ fn advance<L: Layout>(
         // A decision answered silently counts toward the per-turn budget as one offered does,
         // so a run of decisions the engine answers itself with nothing resolving between them
         // stalls rather than running on: the mandatory-loop draw is checked only at resolutions.
-        if s.budgets().decisions >= s.profile().limits.decisions_per_turn {
+        if s.decisions_spent() {
             stall(s, StallReason::DecisionsPerTurn);
             continue;
         }

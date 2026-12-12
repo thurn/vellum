@@ -259,7 +259,7 @@ pub(crate) fn answer_inline<L: Layout>(
     a: &mut dyn Answers<L>,
     question: &Decision<L>,
 ) -> Option<Choice> {
-    if s.budgets().decisions >= s.profile().limits.decisions_per_turn {
+    if s.decisions_spent() {
         s.end_game(Outcome::Stalled(StallReason::DecisionsPerTurn));
         return None;
     }

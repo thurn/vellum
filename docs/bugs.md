@@ -3520,3 +3520,15 @@ fixed in the same session. Newest first.
   when the source is the creature sacrificed. Prevention: the scenario "Sidisi
   bounced in response to exploit does not tutor", which Vellum, XMage and Forge
   all play.
+
+- **A six-seat Commander game stalled on a large but ordinary turn.** In
+  `multiplayer::a_six_seat_game_ends` (seed 1), turn 107 had a Time Spiral with
+  three Hullbreachers turning the draws into 35 Treasures, and three Kappa
+  Cannoneers triggering on each: 105 triggers on the stack. Each resolving
+  trigger costs every seated player one priority decision, and the limit of 500
+  decisions per turn (`Limits::decisions_per_turn`) was written for two seats,
+  so the game ended `Stalled(DecisionsPerTurn)` instead of continuing. The four
+  places that check the limit now ask `State::decisions_spent`, which scales the
+  limit by the seats dealt in (`Limits::decisions_for`); a game of two keeps 500.
+  Prevention: the same six-seat test, which plays that game to its end.
+

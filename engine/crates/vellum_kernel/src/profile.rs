@@ -109,6 +109,10 @@ const fn bit(step: TurnStep) -> u16 {
 /// run of silent decisions with nothing resolving is bounded too. A pass the engine makes
 /// without listing the options at all, because the player has no stop there, is not a decision
 /// and is not counted.
+///
+/// The count is per seat as well: each item that resolves costs every seated player one priority
+/// decision, so [`Limits::decisions_for`] gives a game of more than two seats a proportionally
+/// larger budget.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Limits {
     pub decisions_per_turn: u16,
@@ -117,6 +121,25 @@ pub struct Limits {
 }
 
 impl Limits {
+    /// `decisions_per_turn` for a game of `seats` seated players. The budget is written for a
+    /// game of two, in which a resolving stack item costs two priority decisions; with more
+    /// seats it costs one per seat, so a turn that the budget allows in a game of two, such as
+    /// 105 triggers on the stack, must not stall in a game of six. A game of two or fewer keeps
+    /// the budget as it is.
+    #[must_use]
+    #[inline]
+    pub const fn decisions_for(self, seats: u32) -> u16 {
+        if seats <= 2 {
+            return self.decisions_per_turn;
+        }
+        let scaled = self.decisions_per_turn as u32 * seats / 2;
+        if scaled > u16::MAX as u32 {
+            u16::MAX
+        } else {
+            scaled as u16
+        }
+    }
+
     /// The budgets of search and rollouts, which stop a runaway line.
     pub const DEFAULT: Limits = Limits {
         decisions_per_turn: 500,

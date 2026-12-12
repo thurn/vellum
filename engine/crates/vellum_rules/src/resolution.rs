@@ -318,7 +318,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
         {
             // An inline answer is a decision like any other, so it counts toward the budget
             // as a paused question would when `next` returns it.
-            if game.state.budgets().decisions >= game.state.profile().limits.decisions_per_turn {
+            if game.state.decisions_spent() {
                 game.state
                     .end_game(Outcome::Stalled(StallReason::DecisionsPerTurn));
                 return Err(Stop::Pause);

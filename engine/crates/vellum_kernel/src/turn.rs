@@ -20,7 +20,7 @@ use crate::decision::Outcome;
 use crate::event::Event;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, Table};
+use crate::layout::{Layout, Queue, Seating as _, Table};
 use crate::reference::Permanents;
 use crate::stack::DelayedTrigger;
 use crate::state::{Budgets, State};
@@ -488,6 +488,14 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn budgets(&self) -> Budgets {
         self.budgets
+    }
+
+    /// Whether this turn has used up its decisions, for the seats dealt into the game
+    /// ([`crate::profile::Limits::decisions_for`]).
+    #[inline]
+    pub fn decisions_spent(&self) -> bool {
+        let seats = self.seating.seated().count();
+        self.budgets.decisions >= self.profile.limits.decisions_for(seats)
     }
 
     /// Counts a decision made this turn, offered or answered silently; [`State::begin_turn`]

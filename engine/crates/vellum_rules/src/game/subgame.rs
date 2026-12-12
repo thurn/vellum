@@ -108,7 +108,7 @@ pub(crate) fn enter<L: Layout>(
     (record, random): (L::Queue<L::Index, 32>, u32),
     question: Decision<L>,
 ) -> Result<(), Full> {
-    if state.budgets().decisions >= state.profile().limits.decisions_per_turn {
+    if state.decisions_spent() {
         state.end_game(Outcome::Stalled(StallReason::DecisionsPerTurn));
         return Ok(());
     }
