@@ -492,11 +492,7 @@ impl Ctx {
                     then,
                     otherwise: None,
                 },
-            ) if Ctx::creates_tokens(before) => {
-                let mut clauses = self.effect(then);
-                prefix(&mut clauses, "if you didn't create a token this way, ");
-                clauses
-            }
+            ) if Ctx::creates_tokens(before) => self.unless_token_created(then),
             (
                 _,
                 Effect::If {

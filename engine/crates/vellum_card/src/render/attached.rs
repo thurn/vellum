@@ -47,4 +47,11 @@ impl Ctx {
                 | crate::Effect::CreateAttackingTokens { .. }
         )
     }
+
+    /// The instruction after "if you didn't create a token this way, ".
+    pub(super) fn unless_token_created(&mut self, then: &crate::Effect) -> Vec<String> {
+        let mut clauses = self.effect(then);
+        super::clauses::prefix(&mut clauses, "if you didn't create a token this way, ");
+        clauses
+    }
 }
