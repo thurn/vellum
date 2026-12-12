@@ -22,5 +22,25 @@ pub static CARD: CardDef = Printed::NobleHierarch
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const HIERARCH: &str = Card::NobleHierarch;
+    const BEARS: &str = Card::BalduvianBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Noble Hierarch's exalted pumps Balduvian Bears attacking alone")
+            .battlefield(P0, &[HIERARCH, BEARS])
+            .library(P0, &[Card::Forest])
+            .library(P1, &[Card::Forest])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEARS),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::DeclareAttackers),
+                stack(1),
+                Resolve,
+                ME.pt(BEARS, 3, 3),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(17),
+            ]),
+    ];
 }

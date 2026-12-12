@@ -719,6 +719,8 @@ fn attack_and_block_keyword_triggers_show_the_keyword_alone() {
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(names::BALDUVIAN_BEARS),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::DeclareAttackers),
             Resolve,
         ]);
     const HERO: Scenario = Scenario::new("Hero of Bladehold attacks")

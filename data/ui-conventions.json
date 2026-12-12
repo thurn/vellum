@@ -3155,6 +3155,98 @@
       }
     },
     {
+      "kind": "settled",
+      "name": "An exalted trigger",
+      "rule": "Each exalted trigger goes on the stack as its source's ability card with the plate text \"Exalted\" alone, without the reminder. Two exalted permanents put two cards on the stack, one after the other. The creature that attacked alone gets +1/+1 with the existing change of its power and toughness as each one resolves.",
+      "arena": {
+        "does": "Noble Hierarch's exalted trigger shows \"Exalted\" on its card on the stack, from the attacker's seat and from the opponent's. An attack with Emissary of Soulfire and Noble Hierarch on the table puts two exalted cards on the stack about a second apart before \"Choose blockers.\" appears.",
+        "evidence": [
+          {
+            "recording": "krskVfn2v5Q",
+            "time": "32:38.0"
+          },
+          {
+            "recording": "krskVfn2v5Q",
+            "time": "40:59.0"
+          },
+          {
+            "recording": "IACoyoys7w8",
+            "time": "21:19.0"
+          },
+          {
+            "recording": "IACoyoys7w8",
+            "time": "25:24.5"
+          },
+          {
+            "recording": "IACoyoys7w8",
+            "time": "25:25.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "A battle cry trigger",
+      "rule": "A battle cry trigger goes on the stack as its source's ability card with the plate text \"Battle cry\" alone. Hero of Bladehold's other attack trigger shows its own sentence, and its two Soldier tokens enter tapped and attacking as Mobilize's tokens do. The attacking player orders the two triggers as for any two triggers of theirs.",
+      "arena": {
+        "does": "Sanguine Evangelist's trigger card on the stack reads \"Battle cry\". The opponent's Hero of Bladehold puts its token trigger on the stack as it attacks, the two Soldiers enter beside it already attacking, and \"Choose blockers.\" follows.",
+        "evidence": [
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "57:20.5"
+          },
+          {
+            "recording": "I3Te0m1bBFw",
+            "time": "34:26.0"
+          },
+          {
+            "recording": "I3Te0m1bBFw",
+            "time": "34:40.0"
+          },
+          {
+            "recording": "jD7VqaT8VC8",
+            "time": "25:34.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "A may-fight question",
+      "rule": "An ability that may have a creature fight asks its controller after the target is chosen: \"Have Kraul Harpooner fight that creature?\" with Take Action and Decline. A target of \"up to one\" is chosen first with Submit 0 offered.",
+      "arena": {
+        "does": "Kraul Harpooner's trigger asks \"Target up to one creature you don't control with flying.\" with Submit 0, then \"Have Kraul Harpooner fight that creature?\" with Take Action and Decline.",
+        "evidence": [
+          {
+            "recording": "kvVLJ_cS_KE",
+            "time": "1:53.0"
+          },
+          {
+            "recording": "kvVLJ_cS_KE",
+            "time": "1:56.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Two creatures fighting",
+      "rule": "The two creatures of a fight deal their damage in one step: a streak of damage leaves each creature for the other at the same time, and each creature's damage shows as its streak lands. The spell or ability that made them fight is not where the streaks start.",
+      "arena": {
+        "does": "After Take Action, Kraul Harpooner and the flier it fights each deal their damage to the other at once, and the flier is destroyed as the damage lands, about 2.5 s in all.",
+        "evidence": [
+          {
+            "recording": "kvVLJ_cS_KE",
+            "time": "1:56.5"
+          },
+          {
+            "recording": "kvVLJ_cS_KE",
+            "time": "1:59.0"
+          }
+        ]
+      }
+    },
+    {
       "kind": "no-equivalent",
       "name": "A whole table leaving",
       "rule": "When a subgame begins or ends, or anything else takes cards from several zones at once with no event to say why, the cards leave zone by zone, and a new game's cards come to their zones the same way. The cards of one zone move together, and the next zone's begin 0.3 s later."
@@ -4312,6 +4404,16 @@
       "reports": [
         "by-e0l"
       ]
+    },
+    {
+      "kind": "not-seen",
+      "name": "A flanking or bushido trigger",
+      "rule": "A flanking or bushido trigger goes on the stack as its source's ability card with the plate text of the keyword alone, \"Flanking\" or \"Bushido 1\", in the shape of Arena's \"Exalted\" and \"Battle cry\" plates. The blocker's -1/-1, or the bushido creature's +N/+N, shows with the existing change of power and toughness as it resolves."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Abomination's destruction at end of combat",
+      "rule": "Abomination's trigger as it blocks or becomes blocked by a green or white creature goes on the stack as its ability card with its own sentence, and the delayed trigger it sets up goes on the stack at end of combat as any delayed trigger does, then destroys the creature with the existing destruction."
     }
   ],
   "verbs": [
