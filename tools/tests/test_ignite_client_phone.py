@@ -12,9 +12,9 @@ from vellum_tools import android_sdk
 from vellum_tools.ignite import RESULTS_ENV, Result
 from vellum_tools.ignite import client_phone
 
-IOS = client_phone.PHONES[0]
-ANDROID = client_phone.PHONES[1]
-FINISHED = json.dumps({"reason": "build-finished", "success": True})
+IOS: client_phone.Phone = client_phone.PHONES[0]
+ANDROID: client_phone.Phone = client_phone.PHONES[1]
+FINISHED: str = json.dumps({"reason": "build-finished", "success": True})
 
 
 def warning(file: str, line: int, text: str) -> str:
