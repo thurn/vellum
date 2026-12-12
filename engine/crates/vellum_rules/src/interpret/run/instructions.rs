@@ -372,6 +372,11 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::AddManaOfOneColor { player, amount } => {
                 mana::add_of_one_color_instruction(self, player, amount, false)?
             }
+            Effect::AddManaUntilEndOfCombat {
+                player,
+                color,
+                amount,
+            } => mana::add_until_end_of_combat_instruction(self, player, color, amount)?,
             Effect::AddManaInAnyCombination { player, amount } => {
                 mana::add_in_any_combination_instruction(self, player, amount)?
             }
@@ -538,6 +543,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::ChangeSpeed { .. }
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
+            | Effect::AddManaUntilEndOfCombat { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }

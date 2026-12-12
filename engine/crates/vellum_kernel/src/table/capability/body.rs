@@ -110,10 +110,9 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
     }
 }
 
-/// Mana changes, skipped untaps, pairing, unattachments, day and night, and effects that end on
-/// a change of control, found in one walk of `effect`'s instructions.
-/// Mana changes, skipped untaps, unattachments, day and night, and effects and designations that end on a change of control, found in one walk
-/// of `effect`'s instructions.
+/// Mana changes, kept mana, skipped untaps, pairing, unattachments, day and night, speed, and
+/// effects and designations that end on a change of control, found in one walk of `effect`'s
+/// instructions.
 fn walked_capabilities(effect: &Effect) -> Capabilities {
     let walked = Cell::new(Capabilities::NONE);
     effect.any(&|instruction| {
@@ -132,6 +131,10 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::RingTempts(_) = instruction {
             // A Ring-bearer stops being one once another player controls it (see CR 701.54a).
             walked.set(walked.get() | Capability::EndsOnLostControl.bit());
+        } else if let Effect::AddManaUntilEndOfCombat { .. } = instruction {
+            // Firebending's markers of mana kept until end of combat are entries of the pool's
+            // mana that remembers (`crate::mana_memory`).
+            walked.set(walked.get() | Capability::RemembersMana.bit());
         } else if let Effect::ItBecomes(_) = instruction {
             // Day and night are kept among the player marks (see CR 732.2).
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());

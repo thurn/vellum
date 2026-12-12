@@ -59,6 +59,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::CastFromGraveyard(_)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction

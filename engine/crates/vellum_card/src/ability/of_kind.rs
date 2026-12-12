@@ -122,6 +122,9 @@ pub(super) enum OfKind {
     /// Static abilities: "you may exert this creature as it attacks", with the face's linked
     /// "when you do" ability, if any ([`Ability::exert`]).
     Exert(Option<crate::AbilityIx>),
+    /// Firebending's triggered ability ([`Ability::firebending`]), whose trigger is always
+    /// [`Trigger::ATTACKS`] and whose effect adds the mana.
+    Firebending,
 }
 
 impl OfKind {
@@ -150,6 +153,7 @@ impl OfKind {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -215,6 +219,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -284,6 +289,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -385,6 +391,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -440,6 +447,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -503,6 +511,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -582,6 +591,7 @@ impl Ability {
             OfKind::Rebound => Some(&super::keywords::REBOUND_TRIGGER),
             OfKind::Echo => Some(&super::keywords::ECHO_TRIGGER),
             OfKind::UnearthExile => Some(&super::keywords::UNEARTH_EXILE_TRIGGER),
+            OfKind::Firebending => Some(&Trigger::ATTACKS),
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::Channel(_)
@@ -641,6 +651,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -682,6 +693,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure
@@ -723,6 +735,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
             | OfKind::Reconfigure

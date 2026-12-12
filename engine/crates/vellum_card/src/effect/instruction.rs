@@ -773,11 +773,8 @@ pub enum Effect {
         token: &'static CardDef,
         count: Amount,
     },
-    /// "Adapt N" ([CR 701.46a]): "If this permanent has no +1/+1 counters on it, put N +1/+1
-    /// counters on it." One whose +1/+1 counters were all removed can adapt again.
-    /// Sharktocrab, Emperor of Bones, Incubation Druid and Aeromunculus.
-    ///
-    /// [CR 701.46a]: https://yawgatog.com/resources/magic-rules/#R70146a
+    /// "Adapt N" (see CR 701.46a): N +1/+1 counters if this permanent has none, so one whose
+    /// counters were all removed adapts again. Sharktocrab and Emperor of Bones.
     Adapt(u8),
     /// "Unattach [objects]": each attached object becomes attached to nothing and stays on the
     /// battlefield (see CR 701.3d), as Lion Sash's reconfigure and Leech Gauntlet say.
@@ -797,4 +794,7 @@ pub enum Effect {
     CreateSizedTokens(&'static super::SizedTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
+    /// "Add [amount] mana of [color]. Until end of combat, you don't lose this mana as steps
+    /// and phases end." (CR 702.189a) Zuko, Exiled Prince; Fire Sages; Azula, On the Hunt.
+    AddManaUntilEndOfCombat { player: Players, color: ManaColor, amount: Amount },
 }
