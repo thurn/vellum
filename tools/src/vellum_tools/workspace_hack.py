@@ -442,7 +442,7 @@ def run(args: argparse.Namespace) -> int:
                 manifest_path=CLIENT_MANIFEST,
                 header=CLIENT_HEADER,
                 target=target,
-                other=feature_tree(["--workspace"], target=target),
+                other=feature_tree(["--workspace"], update_lock=True, target=target),
             )
             after = (MANIFEST.read_text(), CLIENT_MANIFEST.read_text())
             if after == before:
@@ -474,7 +474,8 @@ def client_features(target: str = "host-tuple") -> Features:
             selection += [word, next(words)]
         elif word == "--workspace":
             selection.append(word)
-    return feature_tree(selection, tests=False, workspace=CLIENT_DIR, target=target)
+    return feature_tree(selection, tests=False, update_lock=True, workspace=CLIENT_DIR, target=target
+    )
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
