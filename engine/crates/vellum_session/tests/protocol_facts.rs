@@ -729,6 +729,13 @@ fn attack_and_block_keyword_triggers_show_the_keyword_alone() {
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(names::HERO_OF_BLADEHOLD),
+            ME.answers(
+                DecisionKind::TriggerOrder,
+                Pick::Trigger {
+                    card: names::HERO_OF_BLADEHOLD,
+                    ability: 1,
+                },
+            ),
             Resolve,
             Resolve,
         ]);
