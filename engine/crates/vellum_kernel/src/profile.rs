@@ -128,16 +128,13 @@ impl Limits {
     /// the budget as it is.
     #[must_use]
     #[inline]
-    pub const fn decisions_for(self, seats: u32) -> u16 {
+    pub fn decisions_for(self, seats: u32) -> u16 {
         if seats <= 2 {
             return self.decisions_per_turn;
         }
-        let scaled = self.decisions_per_turn as u32 * seats / 2;
-        if scaled > u16::MAX as u32 {
-            u16::MAX
-        } else {
-            scaled as u16
-        }
+        // Saturates at `u16::MAX` like the other budgets.
+        let scaled = u32::from(self.decisions_per_turn) * seats / 2;
+        u16::try_from(scaled).unwrap_or(u16::MAX)
     }
 
     /// The budgets of search and rollouts, which stop a runaway line.

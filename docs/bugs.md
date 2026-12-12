@@ -3529,6 +3529,5 @@ fixed in the same session. Newest first.
   decisions per turn (`Limits::decisions_per_turn`) was written for two seats,
   so the game ended `Stalled(DecisionsPerTurn)` instead of continuing. The four
   places that check the limit now ask `State::decisions_spent`, which scales the
-  limit by the seats dealt in (`Limits::decisions_for`); a game of two keeps 500.
-  Prevention: the same six-seat test, which plays that game to its end.
-
+  limit by the seats dealt in (`Limits::decisions_for`); a game of two keeps
+  500\. Prevention: the same six-seat test, which plays that game to its end.
