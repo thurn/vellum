@@ -338,29 +338,20 @@ def write(
         found = differences(update_lock=True, workspace=workspace, target=target)
         grown = False
         if other:
-            own = {
-                key
-                for _, package in feature_tree(
-                    ["--workspace"], update_lock=True, workspace=workspace, target=target
-                )
-                if (key := external(package)) is not None
-            }
+            # The features this workspace's own whole-workspace build already gives each package
+            # it shares with the other side; only what is missing needs the hack crate.
+            own: dict[tuple[str, str], set[str]] = {}
+            tree = feature_tree(
+                ["--workspace"], update_lock=True, workspace=workspace, target=target
+            )
+            for (_, package), features in tree.items():
+                if (key := external(package)) is not None:
+                    own.setdefault(key, set()).update(f for f in features.split(",") if f)
             for (_, package), features in other.items():
                 key = external(package)
                 wanted = {f for f in features.split(",") if f}
-                if key in own and key is not None and not wanted <= unions.get(key, set()):
-                    unions.setdefault(key, set()).update(wanted)
-                    grown = True
-        for diff in found.values():
-            for (_, package), (alone, whole) in diff.items():
-                key = external(package)
-                if key is None:
-                    continue
-                features = {
-                    f for selection in (alone, whole) for f in selection.split(",") if f
-                }
-                if key not in unions or not features <= unions[key]:
-                    unions.setdefault(key, set()).update(features)
+                if key is not None and key in own and not wanted <= own[key]:
+                    unions.setdefault(key, set()).update(wanted | own[key])
                     grown = True
         if not grown:
             return found
