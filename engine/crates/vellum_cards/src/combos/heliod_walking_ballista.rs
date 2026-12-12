@@ -11,6 +11,7 @@ pub static COMBO: ComboDef = ComboDef {
         (Card::HeliodSunCrowned, Zone::Battlefield),
         (Card::WalkingBallista, Zone::Battlefield),
     ],
+    needs_one: &[],
     iteration: &[
         // Ballista's third ability: "Remove a +1/+1 counter from this creature: It deals 1
         // damage to any target."

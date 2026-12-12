@@ -19,6 +19,12 @@ pub struct ComboDef {
     /// Cards that must be in these zones, under the human's control or ownership as the zone
     /// implies: controlled on the battlefield, owned in the hand, library, graveyard or exile.
     pub pieces: &'static [(&'static str, Zone)],
+    /// Cards of which the loop needs any one in the zone given, as for [`ComboDef::pieces`],
+    /// such as either of two enchantments that let a spell be cast for free; empty if none.
+    /// The session does not read it, because its trial run already decides whether the loop
+    /// works. The agents treat these cards as pieces when choosing which cards to keep, and
+    /// look for one of them when every other piece is in place.
+    pub needs_one: &'static [(&'static str, Zone)],
     /// One iteration, in order.
     pub iteration: &'static [ComboStep],
     /// How the session answers each decision the iteration raises for the combo's player: the

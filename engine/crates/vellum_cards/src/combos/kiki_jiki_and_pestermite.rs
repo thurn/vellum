@@ -10,6 +10,7 @@ pub static COMBO: ComboDef = ComboDef {
         (Card::KikiJikiMirrorBreaker, Zone::Battlefield),
         (Card::Pestermite, Zone::Battlefield),
     ],
+    needs_one: &[],
     iteration: &[
         ComboStep::Activate {
             card: Card::KikiJikiMirrorBreaker,
