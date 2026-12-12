@@ -40,6 +40,39 @@ pub fn record_chosen(
     Ok(())
 }
 
+/// The digest-forced checks `scope` passed, one `check<TAB>digest` per line, or `None` when no
+/// gate of it is remembered.
+pub fn digest_passes(conn: &Connection, scope: &str) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT checks FROM gate_digest_passes WHERE scope = ?1",
+            [scope],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// Remembers `checks` as the digest-forced checks `scope` passed, at `at` milliseconds, and
+/// forgets all but the `keep` scopes recorded last.
+pub fn record_digest_passes(
+    conn: &Connection,
+    scope: &str,
+    checks: &str,
+    at: i64,
+    keep: usize,
+) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO gate_digest_passes (scope, checks, at) VALUES (?1, ?2, ?3)",
+        params![scope, checks, at],
+    )?;
+    conn.execute(
+        "DELETE FROM gate_digest_passes WHERE scope NOT IN \
+         (SELECT scope FROM gate_digest_passes ORDER BY at DESC, scope LIMIT ?1)",
+        [i64::try_from(keep).unwrap_or(i64::MAX)],
+    )?;
+    Ok(())
+}
+
 /// The last rate recorded, in billions of instructions per second, with when it was recorded.
 pub fn rate(conn: &Connection) -> Result<Option<(i64, f64)>> {
     Ok(conn

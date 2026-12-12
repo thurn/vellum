@@ -17,7 +17,7 @@
 //! whose digests changed. The ticket waited hours for a Mac, and the Mac that claimed it was over
 //! its build-ticket limit and gave it back. The gate no longer looks up other systems' results.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ignite_core::ids::{CheckName, Commit, InputHash};
 use ignite_core::inputs;
@@ -83,11 +83,19 @@ impl<'a> DigestBaselines<'a> {
         Self { by_family }
     }
 
-    /// Checks in `prepared` whose `digest` differs from the captured baseline listing.
+    /// Checks in `prepared` whose `digest` differs from the captured baseline listing, with the
+    /// digest each has now (empty for a check that lists none).
     ///
     /// When no baseline listing was available, every check in the matching scope is returned.
-    pub(super) fn changed_checks(&self, prepared: &[Prepared]) -> BTreeSet<CheckName> {
-        let mut changed = BTreeSet::new();
+    /// A check in `passed` already passed in an earlier gate of the same change at its present
+    /// digest, so it is not forced again and the plan scores it like any other check. A check
+    /// whose digest changed since that pass is forced, as is one that failed.
+    pub(super) fn changed_checks(
+        &self,
+        prepared: &[Prepared],
+        passed: &BTreeMap<CheckName, String>,
+    ) -> BTreeMap<CheckName, String> {
+        let mut changed = BTreeMap::new();
         if self.by_family.is_empty() {
             return changed;
         }
@@ -109,7 +117,10 @@ impl<'a> DigestBaselines<'a> {
                     .any(|pattern| inputs::path_matches(pattern, check.as_str()))
                     && base_digests.get(check).copied() != Some(keyed.listed.digest.as_deref())
                 {
-                    changed.insert(check.clone());
+                    let digest = keyed.listed.digest.clone().unwrap_or_default();
+                    if passed.get(check) != Some(&digest) {
+                        changed.insert(check.clone(), digest);
+                    }
                 }
             }
         }

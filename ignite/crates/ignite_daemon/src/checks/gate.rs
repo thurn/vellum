@@ -286,7 +286,12 @@ impl Checks {
                 super::prepass::PreparedGate::Failed(gated) => return *gated,
             };
         let planning = Stopwatch::start(ctx);
-        changes.digest_changed_checks = digest_baselines.changed_checks(&prepared);
+        let digest_memory = {
+            let conn = self.cache.conn();
+            super::spent::GateMemory(&conn).digest_passed(options.ticket.as_ref(), changes.paths)
+        };
+        let forced_digests = digest_baselines.changed_checks(&prepared, &digest_memory);
+        changes.digest_changed_checks = forced_digests.keys().cloned().collect();
         let landing = options.ticket.as_ref();
         let mut view = gate_view_of(
             self, ctx, tree, &prepared, &hits, &changes, catches, landing,
@@ -302,6 +307,7 @@ impl Checks {
         let running = Stopwatch::start(ctx);
         self.run_families(ctx, tree, families, options, &mut run);
         run.stage(ctx, "running", running);
+        self.remember_digest_passes(ctx, options, changes.paths, &forced_digests, &run);
         self.remember_rate(ctx, &gate_plan, &run, pre_running_s + running.seconds(ctx));
         GateRun {
             run,
@@ -387,6 +393,45 @@ impl Checks {
         let conn = self.cache.conn();
         super::spent::GateMemory(&conn).chose(ctx.clock.now(), changed, &chosen);
         gate_plan
+    }
+
+    /// Remembers which digest-forced checks of `forced` passed in `run`, so a later gate of the
+    /// same change scores them like any other check while their digests stay as they were (see
+    /// `digest_gate`). A check that failed is forgotten, so it stays forced.
+    fn remember_digest_passes(
+        &self,
+        ctx: &Context,
+        options: &RunOptions,
+        changed: &[String],
+        forced: &BTreeMap<CheckName, String>,
+        run: &CheckRun,
+    ) {
+        if forced.is_empty() {
+            return;
+        }
+        let mut passed = BTreeMap::new();
+        let mut failed = BTreeSet::new();
+        for (check, outcome) in &run.outcomes {
+            let Some(digest) = forced.get(check) else {
+                continue;
+            };
+            if *outcome == Outcome::Pass {
+                passed.insert(check.clone(), digest.clone());
+            } else {
+                failed.insert(check.clone());
+            }
+        }
+        if passed.is_empty() && failed.is_empty() {
+            return;
+        }
+        let conn = self.cache.conn();
+        super::spent::GateMemory(&conn).passed_digests(
+            ctx.clock.now(),
+            options.ticket.as_ref(),
+            changed,
+            &passed,
+            &failed,
+        );
     }
 
     /// Remembers the rate the gate's check commands achieved over `running_s`, the seconds the

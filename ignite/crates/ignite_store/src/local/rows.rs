@@ -222,6 +222,16 @@ crate::tables! {
         at: i64,
     }
 
+    /// The digest-forced checks a change already passed in one of its own gates.
+    GateDigestPass = "gate_digest_passes" {
+        /// The ticket the gate lands, or else the change's own files, one per line.
+        scope: String,
+        /// One line per check: its name, a tab, then the digest it passed at.
+        checks: String,
+        /// Milliseconds since the Unix epoch.
+        at: i64,
+    }
+
     /// The rate the landing gates' check commands achieved lately.
     GateRate = "gate_rate" {
         id: i64,

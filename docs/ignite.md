@@ -2130,6 +2130,16 @@ The fields:
   allowance lands on Linux, macOS or in the cloud. Until 2026-12-11 the gate
   required a cached pass on each other required platform, and such tickets
   waited hours for a Mac while Linux workers sat idle.
+  A change keeps what it passed. After a gate runs a digest-forced check and
+  it passes, the daemon remembers the check and the digest it passed at, for
+  the ticket the gate lands (or, with no ticket, for the change's own files,
+  beside the choice described in "The gate's budget belongs to the change").
+  A later gate of the same change does not force that check again while its
+  digest is still the one it passed at: the plan scores it like any other
+  check. This matters after a rebase over a client change or the worker's own
+  fix, which give every check a new input hash, so none of the earlier results
+  answer, and the whole forced set would otherwise run again. A check whose
+  digest changed since its pass, or that failed, stays forced.
 - `digest_gate_inputs` narrows that comparison to check-name globs mapped to the
   path patterns that trigger them. A scoped gate runs its matching checks when
   the base listing is unavailable, so a retry cannot compare the candidate with

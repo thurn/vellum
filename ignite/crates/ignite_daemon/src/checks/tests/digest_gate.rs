@@ -146,6 +146,42 @@ fn removing_an_allowance_selects_only_that_scene_on_macos_with_zero_history() {
     assert_eq!(second.left, 1);
 }
 
+/// A rebase over a change to `src` gives every check a new input hash, so the earlier pass of
+/// `ui:scene-a` is no answer for the new hash. The check passed at the digest it still has, so the
+/// second gate scores it like any other check (here the budget is zero, so it does not run)
+/// instead of forcing it again.
+#[test]
+fn a_forced_check_that_passed_at_its_digest_is_not_forced_again_after_a_rebase() {
+    let w = setup(Os::Macos);
+    let tree = TreeId::new("tree-01").unwrap();
+    let first = w.checks.gate(&w.ctx, &tree, &options(false));
+    assert_eq!(first.run.outcomes, [(name("ui:scene-a"), Outcome::Pass)]);
+
+    w.git.set_object("src", Oid::new("b".repeat(40)).unwrap());
+    let second = w.checks.gate(&w.ctx, &tree, &options(false));
+    assert!(second.run.passed(), "{:?}", second.run.failures);
+    assert_eq!(second.run.outcomes, []);
+}
+
+/// The pass is only good for the digest it was made at: when the allowance changes again, the
+/// check is forced again.
+#[test]
+fn a_forced_check_whose_digest_changed_since_its_pass_is_forced_again() {
+    let w = setup(Os::Macos);
+    let tree = TreeId::new("tree-01").unwrap();
+    let first = w.checks.gate(&w.ctx, &tree, &options(false));
+    assert_eq!(first.run.outcomes, [(name("ui:scene-a"), Outcome::Pass)]);
+
+    w.git.set_object("src", Oid::new("b".repeat(40)).unwrap());
+    *w.launcher.listing.lock().unwrap() = [
+        r#"{"check": "ui:scene-a", "digest": "tightened"}"#,
+        r#"{"check": "ui:scene-b", "digest": "allow-2"}"#,
+    ]
+    .join("\n");
+    let second = w.checks.gate(&w.ctx, &tree, &options(false));
+    assert_eq!(second.run.outcomes, [(name("ui:scene-a"), Outcome::Pass)]);
+}
+
 /// A Linux landing of a family that lists Linux, though deferred there, needs only its own run of
 /// the changed scene: no macOS result is cached, and a macOS failure is left to tip verification.
 #[test]

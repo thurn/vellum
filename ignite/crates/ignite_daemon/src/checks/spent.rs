@@ -27,11 +27,11 @@
 //!   memory kept in the process was gone by the next gate: on 2026-11-19 the land of a one-card
 //!   comment change after a passing check spent a fresh budget of 468 billion instructions.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::Connection;
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::time::Timestamp;
 use ignite_store::local::gate_memory;
 
@@ -79,6 +79,58 @@ impl GateMemory<'_> {
             self.0,
             &key(changed),
             &checks.join("\n"),
+            now.millis(),
+            CHANGES,
+        );
+        if let Err(error) = recorded {
+            eprintln!("ignite: the gate's memory cannot be written: {error}");
+        }
+    }
+
+    /// The digest-forced checks the change has already passed in a gate, each with the digest it
+    /// passed at (empty for a check that lists none). A change that is landing for a ticket is
+    /// known by the ticket, so a fix that edits its own files keeps what it passed; any other
+    /// change is known by its own files, as in [`Self::paid`].
+    pub(crate) fn digest_passed(
+        &self,
+        ticket: Option<&TicketId>,
+        changed: &[String],
+    ) -> BTreeMap<CheckName, String> {
+        match gate_memory::digest_passes(self.0, &pass_scope(ticket, changed)) {
+            Ok(text) => text
+                .iter()
+                .flat_map(|text| text.lines())
+                .filter_map(|line| {
+                    let (name, digest) = line.split_once('\t')?;
+                    Some((CheckName::new(name).ok()?, digest.to_owned()))
+                })
+                .collect(),
+            Err(error) => {
+                eprintln!("ignite: the gate's memory cannot be read: {error}");
+                BTreeMap::new()
+            }
+        }
+    }
+
+    /// Remembers that the change passed the digest-forced checks `passed` at their digests. A
+    /// check that failed in this gate (`failed`) is forgotten, and a check that passed at a new
+    /// digest replaces the digest it passed at before.
+    pub(crate) fn passed_digests(
+        &self,
+        now: Timestamp,
+        ticket: Option<&TicketId>,
+        changed: &[String],
+        passed: &BTreeMap<CheckName, String>,
+        failed: &BTreeSet<CheckName>,
+    ) {
+        let mut all = self.digest_passed(ticket, changed);
+        all.retain(|check, _| !failed.contains(check));
+        all.extend(passed.iter().map(|(c, d)| (c.clone(), d.clone())));
+        let lines: Vec<String> = all.iter().map(|(c, d)| format!("{c}\t{d}")).collect();
+        let recorded = gate_memory::record_digest_passes(
+            self.0,
+            &pass_scope(ticket, changed),
+            &lines.join("\n"),
             now.millis(),
             CHANGES,
         );
@@ -140,6 +192,10 @@ impl GateMemory<'_> {
 }
 
 /// The change's own files, sorted, without repeats, one per line.
+fn pass_scope(ticket: Option<&TicketId>, changed: &[String]) -> String {
+    ticket.map_or_else(|| format!("change\n{}", key(changed)), |t| format!("ticket\n{t}"))
+}
+
 fn key(changed: &[String]) -> String {
     let mut key = changed.to_vec();
     key.sort();
