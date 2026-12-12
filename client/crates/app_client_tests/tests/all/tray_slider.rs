@@ -2,6 +2,7 @@
 //! line centred under the fan with a pill that stands where the fan is scrolled to. Dragging
 //! the pill scrolls the fan, and scrolling the fan moves the pill.
 
+use app_client::Client;
 use glam::Vec2;
 use kit_frame::frame::{Frame, Role};
 use kit_ui::input::{Input as DeviceInput, PointerPhase};
@@ -20,11 +21,11 @@ fn sides(frame: &Frame, role: Role, name: &str) -> (f32, f32, f32, f32) {
     edges(frame, find(frame, role, name))
 }
 
-#[test]
-fn dragging_the_fan_slider_scrolls_the_library_search_and_scrolling_moves_it() {
+/// A client showing a search of a library of `cards` cards, with the tray laid out and still.
+fn search_client(cards: usize) -> Client {
     let mut builder = ViewBuilder::sample();
     builder.script(ScriptBuilder::reset().build());
-    let tray: Vec<_> = (0..40)
+    let tray: Vec<_> = (0..cards)
         .map(|index| (builder.card(ZoneName::Library, Side::YOU, &format!("Card {index}"))).slot)
         .collect();
     let mut search = prompt(
@@ -51,6 +52,24 @@ fn dragging_the_fan_slider_scrolls_the_library_search_and_scrolling_moves_it() {
     client.frame(MS);
     client.frame(5_000 * MS);
     client.frame(10_000 * MS);
+    client
+}
+
+#[test]
+fn a_library_search_whose_cards_all_fit_draws_no_slider() {
+    let mut client = search_client(5);
+    assert_eq!(client.table().tray_scroll(0), None, "five cards fit");
+    let frame = client.frame(10_000 * MS);
+    assert!(
+        !(frame.resolved.iter()).any(|element| element.role == Role::Slider
+            && frame.name(element.name) == "fan slider"),
+        "a fan that fits has no slider"
+    );
+}
+
+#[test]
+fn dragging_the_fan_slider_scrolls_the_library_search_and_scrolling_moves_it() {
+    let mut client = search_client(40);
     let scroll = client.table().tray_scroll(0).expect("forty cards scroll");
     let frame = client.frame(10_000 * MS);
     let (left, top, right, bottom) = sides(frame, Role::Slider, "fan slider");
