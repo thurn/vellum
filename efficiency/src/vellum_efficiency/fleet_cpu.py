@@ -87,8 +87,8 @@ def instruction_rates(db: sqlite3.Connection) -> tuple[dict[str, float], float]:
             old = everything.get(machine, (0.0, 0.0))
             everything[machine] = (old[0] + i_val, old[1] + c_val)
     for found in (sums[True], everything):
-        total_instr = sum(i for i, _ in found.values())
-        total_cpu = sum(c for _, c in found.values())
+        total_instr = sum((i for i, _ in found.values()), 0.0)
+        total_cpu = sum((c for _, c in found.values()), 0.0)
         if total_cpu > 0:
             return (
                 {m: i / c for m, (i, c) in found.items()},
