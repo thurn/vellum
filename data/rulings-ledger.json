@@ -1817,6 +1817,70 @@
       ]
     }
   ],
+  "Caustic Bronco": [
+    {
+      "published_at": "2024-04-12",
+      "hash": "58421723d6c2",
+      "covered": "Ability::saddle"
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "954901ac4e20",
+      "covered": "KeywordEffect::BecomeSaddled"
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "a1732d93a9ff",
+      "scenario": [
+        "Caustic Bronco saddles again while it is saddled"
+      ]
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "13e4c87a1a84",
+      "covered": "Filter::Saddled"
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "20cb0bb492de",
+      "scenario": [
+        "Caustic Bronco attacks unsaddled and you lose life"
+      ]
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "dd320a096ce4",
+      "scenario": [
+        "Caustic Bronco reveals a land and nobody loses life"
+      ]
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "bc86cd7da691",
+      "scenario": [
+        "Caustic Bronco reveals a split card and loses both halves' mana value"
+      ]
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "208d529169d8",
+      "scenario": [
+        "Caustic Bronco bounced while saddled still makes opponents lose life"
+      ]
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "424302b77ed8",
+      "covered": "Filter::Saddled"
+    },
+    {
+      "published_at": "2024-04-12",
+      "hash": "11985d2a7a25",
+      "scenario": [
+        "Caustic Bronco reveals a card with X and X is 0"
+      ]
+    }
+  ],
   "Cavern of Souls": [
     {
       "published_at": "2018-12-07",

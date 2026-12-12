@@ -18,6 +18,8 @@ use vellum_card::{
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
 mod costs;
+mod parts;
+use parts::{casting_facts, mana_facts, mana_text, target_facts};
 #[cfg(test)]
 mod tests;
 
@@ -129,6 +131,10 @@ pub struct AbilityFacts {
     /// a cost and effect its Oracle text does not write out.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub level_up: bool,
+    /// "Saddle N" or "Station" (CR 702.171a, CR 702.184a): an ability an oracle names by its
+    /// keyword, whose cost crew's or a plain tap's would otherwise read as.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tap_keyword: Option<String>,
     /// A cycling ability that draws a card (CR 702.29a).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub cycling: bool,
@@ -475,6 +481,10 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
             .replacement()
             .is_some_and(|r| matches!(r.rewrite, vellum_card::Rewrite::EnterAsCopy { .. })),
         level_up: ability.is_level_up(),
+        tap_keyword: match ability.saddle_value() {
+            Some(n) => Some(format!("Saddle {n}")),
+            None => ability.is_station().then(|| "Station".to_owned()),
+        },
         cycling: ability.is_cycling() && ability.typecycling_filter().is_none(),
         special_action: if ability.is_plot() {
             Some("Plot")
@@ -723,70 +733,6 @@ fn amount_value(amount: &Amount) -> Value {
         Amount::Fixed(n) => Value::from(n),
         _ => Value::from(variant(amount)),
     }
-}
-
-/// `None` for a cost of nothing.
-fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
-    CastingFacts {
-        bit,
-        keyword: variant(&option.option_kind()),
-        alternative: option.is_alternative(),
-        conditional: matches!(
-            option,
-            CastingOption::Alternative {
-                condition: Some(_),
-                ..
-            }
-        ),
-        cost: CostFacts {
-            mana: mana_text(option.cost()),
-            parts: option.parts().iter().map(part_facts).collect(),
-        },
-        turn_up: if let CastingOption::Morph(cost) = option {
-            cost_facts(&cost)
-        } else {
-            None
-        },
-        ability: match option {
-            CastingOption::Overload { ability, .. } => Some(format!("Own {}", ability.get())),
-            _ => None,
-        },
-    }
-}
-
-fn target_facts(spec: &TargetSpec) -> TargetFacts {
-    TargetFacts {
-        kind: variant(&spec.kind),
-        count: spec.count,
-        optional: spec.optional,
-        other: spec.other,
-    }
-}
-
-const COLORS: [(ManaColor, &str); 6] = [
-    (ManaColor::White, "W"),
-    (ManaColor::Blue, "U"),
-    (ManaColor::Black, "B"),
-    (ManaColor::Red, "R"),
-    (ManaColor::Green, "G"),
-    (ManaColor::Colorless, "C"),
-];
-
-fn mana_facts(mana: ManaSet) -> ManaFacts {
-    ManaFacts {
-        colors: COLORS
-            .iter()
-            .filter(|(color, _)| mana.includes(*color))
-            .map(|(color, _)| variant(color))
-            .collect(),
-        amount: mana.amount,
-    }
-}
-
-/// A mana cost in Scryfall's notation, as "{X}{2}{W}{U}" or "{1}{W/B}{W/B}", as the card
-/// renderer writes it; `None` for no mana at all.
-fn mana_text(cost: ManaCost) -> Option<String> {
-    (!cost.is_zero()).then(|| vellum_card::render::mana_text(cost))
 }
 
 /// The name of a value's enum variant, from its `Debug` form.

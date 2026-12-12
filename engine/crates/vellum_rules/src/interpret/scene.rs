@@ -9,6 +9,7 @@
 //! Implements: CR 107.1a, CR 107.1b, CR 109.5, CR 400.7e, CR 608.2h
 
 mod amounts;
+mod carried;
 mod conditions;
 pub(crate) mod party;
 
@@ -239,6 +240,14 @@ impl<L: Layout> Scene<'_, L> {
             .map(|row| row.copiable)
     }
 
+    /// The object an activated ability's cost chose, where its effect reads what the cost took
+    /// ([`vellum_card::Objects::Paid`]). An activated ability triggered on nothing, so its
+    /// subject carries that object where a trigger's would be (`Run::new`); the card table
+    /// lets only an activated ability name what its cost took.
+    pub(crate) fn paid_object(&self) -> Option<ObjectRef<L>> {
+        self.subject.info.object
+    }
+
     /// What the ability triggered on, or the object a delayed ability carries, if it is still
     /// the object it was (see CR 400.7).
     fn triggered_on(&self) -> Option<ObjectRef<L>> {
@@ -251,32 +260,6 @@ impl<L: Layout> Scene<'_, L> {
             self.s
                 .words_by(self.subject.of.source.map(|source| source.slot), self.words)
         })
-    }
-
-    /// The objects a delayed ability carried that still have the same incarnation.
-    /// See CR 603.7c: "if that object is no longer in the zone it's expected to be in at
-    /// the time the delayed triggered ability resolves, the ability won't affect it."
-    /// The cards a merged or melded permanent became in exile are found together
-    /// (see CR 713.8c).
-    #[cold]
-    #[inline(never)]
-    fn carried_objects(&self, only_yours: bool) -> Bitboard<L::Slot> {
-        let s = self.s;
-        let info = self.subject.info;
-        let carried = if info.carries_group() {
-            s.carried_group(info)
-        } else {
-            self.triggered_on()
-                .map_or(Bitboard::EMPTY, |object| s.exiled_together(object.slot))
-        };
-        if only_yours {
-            carried.filter(|slot| {
-                matches!(s.object(slot).zone(), Zone::Battlefield | Zone::Stack)
-                    && s.controller_or_owner(slot) == Some(self.you())
-            })
-        } else {
-            carried
-        }
     }
 
     /// What the ability triggered on, in its owner's `zone` ([`Objects::TriggeredOnIn`]):
@@ -474,9 +457,14 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 drawn
             }
-            Objects::Paid(_) => {
-                unreachable!("the card table refuses an effect that names what a cost took")
-            }
+            // See CR 608.2k: what the cost took, while it is the object it was (see CR 400.7).
+            // One that has left is read from its last-known row ([`Scene::departed_paid`]).
+            Objects::Paid(_) => self
+                .paid_object()
+                .and_then(|paid| s.current(paid))
+                .map_or(Bitboard::EMPTY, |paid| {
+                    Bitboard::single(paid.reference().slot)
+                }),
             // "The cards in your library": a zone each player has one of holds its owner's
             // cards, which is the whole of what the filter asks.
             Objects::All {

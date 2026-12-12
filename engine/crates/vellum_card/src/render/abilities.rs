@@ -78,7 +78,7 @@ impl Ctx {
         if let Some(text) = self.designation_paragraph(ability) {
             return text;
         }
-        if let Some(text) = self.level_symbol_paragraph(ability) {
+        if let Some(text) = self.symbol_paragraph(ability) {
             return text;
         }
         if let Some(keyword) =
@@ -211,7 +211,13 @@ impl Ctx {
                 && matches!(trigger.event, TriggerEvent::IsDealtDamage { .. }))
             // "Whenever this creature blocks, it gets +1/+1 until end of turn."
             || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Blocks));
+                && matches!(trigger.event, TriggerEvent::Blocks))
+            // "When this Spacecraft enters, it deals damage equal to ...", where no intervening
+            // "if" has called it "it" already.
+            || (matches!(trigger.subject, Subject::This)
+                && trigger.event == TriggerEvent::Enters
+                && ability.condition().is_none()
+                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })));
         let mut clauses = self.body(ability.body());
         self.this_is_it = false;
         match clauses.first_mut() {
