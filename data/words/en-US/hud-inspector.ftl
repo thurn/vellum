@@ -18,6 +18,18 @@ hud-inspector-phased-out = Phased out
 
 # Arena: RwKoGGUmw2k 32:07.0 (Shadow reminder beside the inspected card).
 hud-inspector-shadow = This creature can block or be blocked by only creatures with shadow.
+# Arena: pE4XSNi-nZc 0:17.0, qF4GF-vfc8Y 0:47.5 (Defender keyword panel).
+hud-inspector-defender = A creature with defender can't attack.
+# Composed: as hud-inspector-shadow; not seen in Arena.
+hud-inspector-fear = This creature can't be blocked except by artifact creatures and/or black creatures.
+# Composed: as hud-inspector-shadow; not seen in Arena.
+hud-inspector-intimidate = This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.
+# Composed: as hud-inspector-shadow; not seen in Arena.
+hud-inspector-skulk = This creature can't be blocked by creatures with greater power.
+# Composed: as hud-inspector-shadow; not seen in Arena.
+hud-inspector-horsemanship = This creature can't be blocked except by creatures with horsemanship.
+# Composed: as hud-inspector-shadow; not seen in Arena.
+hud-inspector-flanking = Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1 until end of turn.
 # Composed: as `hud-inspector-level`.
 hud-inspector-entered-exile = Entered Exile this turn.
 # Composed: as `hud-inspector-level`.

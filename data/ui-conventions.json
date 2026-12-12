@@ -2064,6 +2064,28 @@
     },
     {
       "kind": "settled",
+      "name": "Defender line",
+      "rule": "Inspecting a battlefield permanent with defender shows \"A creature with defender can't attack.\" beside its other keyword lines. It is not offered as an attacker, and pressing it says \"Can't attack\".",
+      "arena": {
+        "does": "The Defender keyword panel reads \"A creature with defender can't attack.\" A creature with defender gets no attack glow when attackers are chosen.",
+        "evidence": [
+          {
+            "recording": "pE4XSNi-nZc",
+            "time": "0:17.0"
+          },
+          {
+            "recording": "qF4GF-vfc8Y",
+            "time": "0:47.5"
+          },
+          {
+            "recording": "XYkigNjhINU",
+            "time": "22:34.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Dividing among targets",
       "rule": "Each target wears its share on its card, between a step that raises it and a step that lowers it, under the arrow to it; \"Submit\" answers once everything is given out. The prompt says after what it asks how much is still to give, as a cost paid with permanents says what is left.",
       "arena": {
@@ -3978,6 +4000,11 @@
       "kind": "not-seen",
       "name": "Encore",
       "rule": "Encore is offered from the graveyard as any graveyard ability is. The copies arrive as tokens, attack with the token and attack motion, and are sacrificed at the end step. No recording shows encore."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Evasion and flanking keyword lines",
+      "rule": "Inspecting a battlefield permanent with fear, intimidate, skulk, horsemanship or flanking, its own or granted, shows a line with the rule's words, built like the shadow line. Blockers that can't block an attacker are not offered for it, as with any ineligible blocker. Flanking's trigger plate is labelled \"Flanking\" alone."
     },
     {
       "kind": "not-seen",

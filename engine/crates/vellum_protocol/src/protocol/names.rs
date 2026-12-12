@@ -208,15 +208,27 @@ pub enum Keyword {
     Reach,
     Vigilance,
     Shadow,
+    Defender,
+    Fear,
+    Intimidate,
+    Skulk,
+    Horsemanship,
+    Flanking,
 }
 
 impl Keyword {
-    pub const ALL: [(Keywords, Keyword); 5] = [
+    pub const ALL: [(Keywords, Keyword); 11] = [
         (Keywords::FIRST_STRIKE, Keyword::FirstStrike),
         (Keywords::FLYING, Keyword::Flying),
         (Keywords::REACH, Keyword::Reach),
         (Keywords::VIGILANCE, Keyword::Vigilance),
         (Keywords::SHADOW, Keyword::Shadow),
+        (Keywords::DEFENDER, Keyword::Defender),
+        (Keywords::FEAR, Keyword::Fear),
+        (Keywords::INTIMIDATE, Keyword::Intimidate),
+        (Keywords::SKULK, Keyword::Skulk),
+        (Keywords::HORSEMANSHIP, Keyword::Horsemanship),
+        (Keywords::FLANKING, Keyword::Flanking),
     ];
 }
 

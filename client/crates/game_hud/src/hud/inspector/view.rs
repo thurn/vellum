@@ -585,8 +585,22 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
         (object.really.as_ref())
             .map(|really| words.format(&Msg::hud_inspector_copy(really.as_str()))),
     );
-    if object.zone == ZoneName::Battlefield && object.keywords.contains(&Keyword::Shadow) {
-        lines.push(words.format(&Msg::hud_inspector_shadow()));
+    if object.zone == ZoneName::Battlefield {
+        // One reminder line for each of these keywords the permanent has, granted ones included.
+        let reminders = [
+            (Keyword::Shadow, Msg::hud_inspector_shadow()),
+            (Keyword::Defender, Msg::hud_inspector_defender()),
+            (Keyword::Fear, Msg::hud_inspector_fear()),
+            (Keyword::Intimidate, Msg::hud_inspector_intimidate()),
+            (Keyword::Skulk, Msg::hud_inspector_skulk()),
+            (Keyword::Horsemanship, Msg::hud_inspector_horsemanship()),
+            (Keyword::Flanking, Msg::hud_inspector_flanking()),
+        ];
+        for (keyword, msg) in &reminders {
+            if object.keywords.contains(keyword) {
+                lines.push(words.format(msg));
+            }
+        }
     }
     lines.extend((object.phased_out).then(|| words.format(&Msg::hud_inspector_phased_out())));
     if object.zone == ZoneName::Exile {

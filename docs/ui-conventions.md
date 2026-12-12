@@ -849,6 +849,12 @@ restore the old behavior.
   exiled cards. The hovered candidate's inspector names the Void counter. The
   chosen card moves to the hand fan (RwKoGGUmw2k 32:13.5, bJQDi6NIrZA 31:03.5,
   bJQDi6NIrZA 42:14.5, bJQDi6NIrZA 61:07.5).
+- **Defender line.** Inspecting a battlefield permanent with defender shows "A
+  creature with defender can't attack." beside its other keyword lines. It is
+  not offered as an attacker, and pressing it says "Can't attack". The Defender
+  keyword panel reads "A creature with defender can't attack." A creature with
+  defender gets no attack glow when attackers are chosen (pE4XSNi-nZc 0:17.0,
+  qF4GF-vfc8Y 0:47.5, XYkigNjhINU 22:34.0).
 - **Dividing among targets.** Each target wears its share on its card, between a
   step that raises it and a step that lowers it, under the arrow to it; "Submit"
   answers once everything is given out. The prompt says after what it asks how
@@ -1991,6 +1997,11 @@ recordings do not show them.
 - **Encore.** Encore is offered from the graveyard as any graveyard ability is.
   The copies arrive as tokens, attack with the token and attack motion, and are
   sacrificed at the end step. No recording shows encore.
+- **Evasion and flanking keyword lines.** Inspecting a battlefield permanent
+  with fear, intimidate, skulk, horsemanship or flanking, its own or granted,
+  shows a line with the rule's words, built like the shadow line. Blockers that
+  can't block an attacker are not offered for it, as with any ineligible
+  blocker. Flanking's trigger plate is labelled "Flanking" alone.
 - **Exiling a red or black permanent.** Celestial Purge uses the standard
   battlefield targeting prompt. Only eligible red and black permanents can be
   picked. Both players see the target move to exile on resolution.
