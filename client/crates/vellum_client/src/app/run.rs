@@ -141,7 +141,7 @@ fn run_in(
             let host = host.driven(drive).with_images(options.images);
             feed.attach(options, host.inbox(), window, settings.as_ref(), dirs)?;
             #[cfg(feature = "tools")]
-            let _watch = crate::data::start_watch(reload, host.inbox())?;
+            let _watch = start_tools(reload, &host.inbox())?;
             host.run(client, Box::new(feed), setup)
         }
         // A phone's app is its Swift or Kotlin host, which calls `crate::ffi`.
@@ -164,7 +164,7 @@ fn run_in(
             let host = host.driven(drive);
             feed.attach(options, host.inbox(), window, settings.as_ref(), dirs)?;
             #[cfg(feature = "tools")]
-            let _watch = crate::data::start_watch(reload, host.inbox())?;
+            let _watch = start_tools(reload, &host.inbox())?;
             host.run(client, Box::new(feed), setup)
         }
     };
@@ -183,8 +183,6 @@ fn build_client(
     client.set_build_commit(env!("VELLUM_COMMIT"));
     client.handle(Input::Stories(story_sources()));
     installed.hand_over(&mut client);
-    #[cfg(feature = "tools")]
-    let client = list_recordings(client);
     Ok(client)
 }
 
@@ -247,14 +245,31 @@ fn winit_host(
     })
 }
 
-/// A tools build lists the recordings, so its start screen offers the testing screen.
+/// A tools build lists the recordings, so its start screen offers the testing screen. Listing
+/// hashes every source file the recordings pack depends on, which cost about 250 million of the
+/// startup's instructions on the main thread, so a worker thread does it and sends the names to
+/// the client's inbox once it has them.
 #[cfg(feature = "tools")]
-fn list_recordings(mut client: Client) -> Client {
-    match vellum_inspect::recordings::listed() {
-        Ok(names) => client.handle(Input::Recordings(names)),
-        Err(error) => eprintln!("vellum: the testing screen has no recordings: {error}"),
-    }
-    client
+fn start_tools(
+    reload: Option<crate::data::Reload>,
+    inbox: &vellum_host::Inbox,
+) -> Result<Option<vellum_host::WatchingData>, String> {
+    list_recordings(inbox.clone());
+    crate::data::start_watch(reload, inbox.clone())
+}
+
+#[cfg(feature = "tools")]
+fn list_recordings(inbox: vellum_host::Inbox) {
+    // The thread is left running: a run that ends first takes it down with the process.
+    drop(vellum_host::spawn_named("recordings", move || {
+        match vellum_inspect::recordings::listed() {
+            Ok(names) => {
+                // False only once the host has ended, when nobody needs the names.
+                let _ = inbox.send(Input::Recordings(names));
+            }
+            Err(error) => eprintln!("vellum: the testing screen has no recordings: {error}"),
+        }
+    }));
 }
 
 #[cfg(feature = "tools")]
