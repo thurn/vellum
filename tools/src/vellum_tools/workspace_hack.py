@@ -260,15 +260,29 @@ def table_header(target_os: str, kind: str) -> str:
     return f"\n[target.'cfg(target_os = \"{target_os}\")'.{kind}]\n"
 
 
+def locked_versions(lock: Path) -> dict[str, int]:
+    """How many versions of each crates.io package a lock file holds. A package with several
+    gets keys that name the version in every platform's table, so a table written on one
+    platform never names a package differently from another's (Cargo refuses one package
+    under two names)."""
+    counts: dict[str, set[str]] = {}
+    for entry in tomllib.loads(lock.read_text(encoding="utf-8"))["package"]:
+        if "source" in entry:
+            counts.setdefault(entry["name"], set()).add(entry["version"])
+    return {name: len(versions) for name, versions in counts.items()}
+
+
 def dependency_tables(
-    target_os: str, unions: Mapping[tuple[str, str], set[str]]
+    target_os: str,
+    unions: Mapping[tuple[str, str], set[str]],
+    locked: Mapping[str, int] | None = None,
 ) -> str:
     """List each package with its features, by name and version, for the host and target.
-    Multiple versions of a package get keys that include their version.
+    Packages with several versions in the lock file get keys that include their version.
     """
-    names: dict[str, int] = {}
+    names: dict[str, int] = dict(locked or {})
     for name, _ in unions:
-        names[name] = names.get(name, 0) + 1
+        names.setdefault(name, 1)
     lines: list[str] = []
     for (name, version), features in sorted(unions.items()):
         requirement = version.split("+", 1)[0]
@@ -293,6 +307,7 @@ def manifest(
     unions: Mapping[tuple[str, str], set[str]],
     *,
     header: str = HEADER,
+    locked: Mapping[str, int] | None = None,
 ) -> str:
     """Replace one platform's tables and keep the other platforms' generated text."""
     positions: list[tuple[int, str]] = []
@@ -305,7 +320,7 @@ def manifest(
     for i, (start, platform) in enumerate(positions):
         end = positions[i + 1][0] if i + 1 < len(positions) else len(previous)
         tables[platform] = previous[start:end]
-    tables[target_os] = dependency_tables(target_os, unions)
+    tables[target_os] = dependency_tables(target_os, unions, locked)
     return header + "".join(tables[platform] for platform in PLATFORMS)
 
 
@@ -326,10 +341,17 @@ def write(
     that this workspace resolves as well gets the union of both, because Cargo compiles a package
     once for both workspaces only when the features are equal."""
     previous = manifest_path.read_text(encoding="utf-8")
+    lock = (CLIENT_DIR if workspace == CLIENT_DIR else paths.ENGINE) / "Cargo.lock"
     unions: dict[tuple[str, str], set[str]] = {}
     while True:
         manifest_path.write_text(
-            manifest(previous, target_os, unions, header=header),
+            manifest(
+                previous,
+                target_os,
+                unions,
+                header=header,
+                locked=locked_versions(lock),
+            ),
             encoding="utf-8",
             newline="\n",
         )
@@ -384,44 +406,58 @@ def describe(found: Mapping[str, Difference]) -> list[str]:
     ]
 
 
+# The Rust target that `cargo tree` resolves a platform's dependencies for, when that platform is
+# not the one running. A macOS or Windows run still resolves its own host's build scripts natively.
+PLATFORM_TARGETS = {
+    "macos": "aarch64-apple-darwin",
+    "windows": "x86_64-pc-windows-msvc",
+    "linux": "x86_64-unknown-linux-gnu",
+}
+
+
 def run(args: argparse.Namespace) -> int:
     del args
-    target_os = NATIVE_TARGETS.get(sys.platform)
-    if target_os is None:
+    native = NATIVE_TARGETS.get(sys.platform)
+    if native is None:
         print("run `just workspace-hack` on macOS, Windows or Linux", file=sys.stderr)
         return 1
-    # Each side's hack crate also turns on what the other side's builds resolve, and the other
-    # side's tree then changes, so write each side again until neither manifest changes.
     left: dict[str, Difference] = {}
     client_left: dict[str, Difference] = {}
-    before: tuple[str, str] | None = None
-    for round_number in range(8):
-        print(f"workspace-hack round {round_number + 1}", file=sys.stderr)
-        left = write(target_os, other=client_features())
-        client_left = write(
-            target_os,
-            workspace=CLIENT_DIR,
-            manifest_path=CLIENT_MANIFEST,
-            header=CLIENT_HEADER,
-            other=feature_tree(["--workspace"]),
-        )
-        after = (MANIFEST.read_text(), CLIENT_MANIFEST.read_text())
-        if after == before:
-            break
-        before = after
-    for line in describe(left) + describe(client_left):
-        print(line)
-    if left or client_left:
-        print(
-            "a package that differs in a crates.io package lacks its workspace hack crate among"
-            " its dev-dependencies; for a workspace package's own feature, name that package with"
-            " the feature among the dev-dependencies of the package built alone",
-            file=sys.stderr,
-        )
-    return 1 if (left or client_left) else 0
+    for target_os in PLATFORMS:
+        # Every platform's tables are written together, so that each names a package with
+        # several versions the same way, and each ends up with the other side's features.
+        target = "host-tuple" if target_os == native else PLATFORM_TARGETS[target_os]
+        # Each side's hack crate also turns on what the other side's builds resolve, and the
+        # other side's tree then changes, so write each side again until neither manifest changes.
+        before: tuple[str, str] | None = None
+        for _ in range(8):
+            left = write(target_os, target=target, other=client_features(target))
+            client_left = write(
+                target_os,
+                workspace=CLIENT_DIR,
+                manifest_path=CLIENT_MANIFEST,
+                header=CLIENT_HEADER,
+                target=target,
+                other=feature_tree(["--workspace"], target=target),
+            )
+            after = (MANIFEST.read_text(), CLIENT_MANIFEST.read_text())
+            if after == before:
+                break
+            before = after
+        for line in describe(left) + describe(client_left):
+            print(f"{target_os}: {line}")
+        if left or client_left:
+            print(
+                "a package that differs in a crates.io package lacks its workspace hack crate"
+                " among its dev-dependencies; for a workspace package's own feature, name that"
+                " package with the feature among the dev-dependencies of the package built alone",
+                file=sys.stderr,
+            )
+            return 1
+    return 0
 
 
-def client_features() -> Features:
+def client_features(target: str = "host-tuple") -> Features:
     """The features the client's shared build resolves (`SHARED_BUILD` in `ignite/client.py`), which
     builds no tests and so turns on no dev-dependency's features."""
     # Imported here so the manifest writer does not load Ignite's client module for other uses.
@@ -434,7 +470,7 @@ def client_features() -> Features:
             selection += [word, next(words)]
         elif word == "--workspace":
             selection.append(word)
-    return feature_tree(selection, tests=False, workspace=CLIENT_DIR)
+    return feature_tree(selection, tests=False, workspace=CLIENT_DIR, target=target)
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
