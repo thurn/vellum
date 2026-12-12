@@ -384,7 +384,8 @@ def run(args: argparse.Namespace) -> int:
     left: dict[str, Difference] = {}
     client_left: dict[str, Difference] = {}
     before: tuple[str, str] | None = None
-    for _ in range(4):
+    for round_number in range(8):
+        print(f"workspace-hack round {round_number + 1}", file=sys.stderr)
         left = write(target_os, other=client_features())
         client_left = write(
             target_os,
