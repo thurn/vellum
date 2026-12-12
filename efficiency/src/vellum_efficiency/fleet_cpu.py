@@ -72,24 +72,28 @@ def instruction_rates(db: sqlite3.Connection) -> tuple[dict[str, float], float]:
     two readings, so its instructions are undercounted (see `record_t_instructions`). Learning
     the rate from those rows would lower the very threshold that detects them. A store with no
     `build` rows that report instructions falls back to all rows that do."""
-    for verb_clause in ("AND verb = 'build'", ""):
-        machine_rates: dict[str, float] = {}
-        total_instr = 0.0
-        total_cpu = 0.0
-        for machine, instr, cpu_s in db.execute(
-            f"""SELECT machine, sum(instructions), sum(cpu_seconds)
-            FROM ignite_records
-            WHERE instructions IS NOT NULL AND instructions > 0 AND cpu_seconds > 0
-            {verb_clause}
-            GROUP BY machine"""
-        ):
-            i_val = float(instr)
-            c_val = float(cpu_s)
-            machine_rates[str(machine)] = i_val / c_val
-            total_instr += i_val
-            total_cpu += c_val
+    # One scan, grouped by whether the row is a build, rather than one scan per fallback.
+    sums: dict[bool, dict[str, tuple[float, float]]] = {True: {}, False: {}}
+    for machine, is_build, instr, cpu_s in db.execute(
+        """SELECT machine, verb = 'build', sum(instructions), sum(cpu_seconds)
+        FROM ignite_records
+        WHERE instructions IS NOT NULL AND instructions > 0 AND cpu_seconds > 0
+        GROUP BY machine, verb = 'build'"""
+    ):
+        sums[bool(is_build)][str(machine)] = (float(instr), float(cpu_s))
+    everything: dict[str, tuple[float, float]] = {}
+    for part in sums.values():
+        for machine, (i_val, c_val) in part.items():
+            old = everything.get(machine, (0.0, 0.0))
+            everything[machine] = (old[0] + i_val, old[1] + c_val)
+    for found in (sums[True], everything):
+        total_instr = sum(i for i, _ in found.values())
+        total_cpu = sum(c for _, c in found.values())
         if total_cpu > 0:
-            return machine_rates, total_instr / total_cpu
+            return (
+                {m: i / c for m, (i, c) in found.items()},
+                total_instr / total_cpu,
+            )
     return {}, DEFAULT_INSTRUCTIONS_PER_SECOND
 
 
@@ -149,7 +153,7 @@ def check_intervals(
 def is_gate_build(
     machine: str,
     session: str | None,
-    at: str,
+    end: float,
     wall_seconds: float,
     queued_seconds: float,
     checks: dict[tuple[str, str], tuple[list[float], list[tuple[float, float]]]],
@@ -160,7 +164,6 @@ def is_gate_build(
     if entry is None:
         return False
     starts, merged = entry
-    end = parse_epoch(at)
     start = end - wall_seconds - queued_seconds
     idx = bisect.bisect_right(starts, end + GATE_BUILD_GAP_SECONDS) - 1
     return idx >= 0 and merged[idx][1] >= start
@@ -171,7 +174,7 @@ def classify_record(
     verb: str,
     machine: str,
     session: str | None,
-    at: str,
+    end: float,
     wall_seconds: float,
     queued_seconds: float,
     checks: dict[tuple[str, str], tuple[list[float], list[tuple[float, float]]]],
@@ -184,7 +187,9 @@ def classify_record(
     if cls == "agent" and verb == "build":
         return (
             "gate"
-            if is_gate_build(machine, session, at, wall_seconds, queued_seconds, checks)
+            if is_gate_build(
+                machine, session, end, wall_seconds, queued_seconds, checks
+            )
             else "dev"
         )
     if cls == "agent" and verb == "test":
@@ -369,6 +374,7 @@ def load_records(
             )
             if bead not in chosen:
                 continue
+        end = parse_epoch(str(at))
         t_instr, converted = record_t_instructions(
             str(machine),
             float(cpu_s),
@@ -383,7 +389,7 @@ def load_records(
             str(verb),
             str(machine),
             str(session) if session is not None else None,
-            str(at),
+            end,
             float(wall_s),
             float(q_s),
             checks,
@@ -398,7 +404,7 @@ def load_records(
                 str(session or ""),
                 str(verb),
                 str(family or ""),
-                parse_epoch(str(at)) - float(wall_s) - float(q_s),
+                end - float(wall_s) - float(q_s),
                 str(cls),
             )
         )

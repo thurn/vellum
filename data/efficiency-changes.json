@@ -2185,5 +2185,10 @@
     "label": "A landing gate's recent product catches (checks forced in because they recently caught a product bug in the change's area) now spend at most one gate budget between them, cheapest first, and the rest go to tip verification. Four catalog-wide `vellum_cards` tests (every card's mutants killed, every ability exercised by a scenario) had each recorded such catches, so every change to a card ran all four, about 2,000 billion instructions against a budget of about 970 billion. From Dec 10 to Dec 12 they were 97% of the CPU that `rust` checks spent in gates. With the costs the hub records now, the mutation test (about 64 CPU-seconds a run) and the generated-scenario test (about 36) leave the gate, which saves about 7 core-hours a week.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just efficiency cpu` reads `ignite_records` once for the instruction rates instead of twice and parses each record's time once, cutting the report from about 10 s to about 9 s on a 630,000-row store",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
