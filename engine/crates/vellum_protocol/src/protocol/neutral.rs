@@ -149,6 +149,7 @@ impl ObjectView {
             entered_exile_this_turn: false,
             exile_permission: None,
             exile_cast_kind: None,
+            exile_status: None,
             designations: Vec::new(),
         }
     }

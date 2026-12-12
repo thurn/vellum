@@ -345,6 +345,13 @@ impl Badges {
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
             }
+            // A plotted or foretold card's label, at the foot's left like a copy's.
+            if object.zone == ZoneName::Exile
+                && let Some(line) = self.tags.status(object)
+            {
+                let x = -corner.x + self.tuning().counter.left * self.em();
+                let _ = self.copy_label(line, x, (card, on), builder);
+            }
             // Exiled cards keep their counters when the pile or a chooser shows them.
             if object.zone == ZoneName::Exile && !object.counters.is_empty() {
                 self.write_discs(object, copies, corner, (card, on), &mut left, builder);

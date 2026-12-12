@@ -13,6 +13,9 @@ use super::{
 };
 
 mod battle;
+mod exile;
+
+pub use exile::{CastDuration, ExileCastKind, ExileStatus};
 
 /// An object on the wire: its public slot, the number a [`Subject::Object`](crate::script::Subject) and an
 /// [`ObjectView`](crate::protocol::ObjectView) name it by.
@@ -563,28 +566,18 @@ pub struct ObjectView {
     /// can show the matching badge (an open book for an adventure, a warp mark for warp).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_cast_kind: Option<ExileCastKind>,
+    /// In exile: the card is plotted or foretold, from its casting permission's status, for the
+    /// label the table draws on it. A plotted card is face up for everyone who knows it. A
+    /// foretold card is labelled only in its owner's view, since the opponent does not know
+    /// its face ([CR 702.143a]).
+    ///
+    /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exile_status: Option<ExileStatus>,
     /// On the battlefield: the designations it has that no counter or status shows, a
     /// Class's level, a solved Case and a prepared creature, in that order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub designations: Vec<DesignationView>,
-}
-
-/// Why an exiled card may be cast from exile, for the badge it wears in the hand fan.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ExileCastKind {
-    /// Resolved as an Adventure (CR 716.3d).
-    Adventure,
-    /// Exiled by a warp delayed trigger (CR 702.185a).
-    Warp,
-}
-
-/// How long an active casting permission on an exiled card lasts, for the inspector.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum CastDuration {
-    /// "Until end of turn" or "this turn" (`Duration::EndOfTurn`).
-    EndOfTurn,
 }
 
 /// One level bar of a Class ([`ObjectView::class_bars`]).

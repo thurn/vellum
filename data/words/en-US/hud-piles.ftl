@@ -42,6 +42,13 @@ hud-control-protector-you = You protect
 # Composed: as `hud-control-protector-you`, for a battle the other player protects.
 hud-control-protector-opponent = Opponent protects
 
+# Arena labels a plotted card in exile "Plotted" (nBj2ikeYCtk 0:37.5 and 25:48.0). The table draws
+# the same word as a label at the foot of the exiled card.
+hud-exile-plotted = Plotted
+
+# Not seen in Arena: the label an owner's foretold card wears in exile, in the style of "Plotted".
+hud-exile-foretold = Foretold
+
 # Composed: the name of the button of a stepper that takes one from a number.
 hud-control-less = Less
 # Composed: the name of the button of a stepper that adds one to a number.

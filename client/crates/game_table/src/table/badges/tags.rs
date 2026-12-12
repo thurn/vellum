@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{ObjectView, PlayerView, Side, ZoneName};
+use vellum_protocol::protocol::{ExileStatus, ObjectView, PlayerView, Side, ZoneName};
 
 use super::{Badges, On, Plate, panel};
 use kit_base::data::BadgeTuning;
@@ -63,6 +63,9 @@ pub(super) struct Tags {
     protector: [String; 2],
     /// "Copy", once some view holds a copy.
     copy: Option<Line>,
+    /// "Plotted" and "Foretold", once some view holds an exiled card with that status.
+    plotted: Option<Line>,
+    foretold: Option<Line>,
     /// The ellipsis a cut line ends with, once some line is cut.
     ellipsis: Option<Block>,
 }
@@ -87,6 +90,20 @@ impl Tags {
             ];
         }
         let (note_style, room) = (note_style(tuning), note_room(tuning));
+        for object in view.objects.iter().filter(|o| o.zone == ZoneName::Exile) {
+            let (slot, msg) = match object.exile_status {
+                Some(ExileStatus::Plotted) => (&mut self.plotted, Msg::hud_exile_plotted()),
+                Some(ExileStatus::Foretold) => (&mut self.foretold, Msg::hud_exile_foretold()),
+                None => continue,
+            };
+            if slot.is_none() {
+                let block = text
+                    .unscaled_block(&words.format(&msg), copy_style(tuning))
+                    .clone();
+                wanted.want(&block, scale);
+                *slot = Some(whole(block));
+            }
+        }
         let permanents =
             (view.objects.iter()).filter(|object| object.zone == ZoneName::Battlefield);
         for object in permanents {
@@ -120,6 +137,8 @@ impl Tags {
     pub fn want(&self, wanted: &mut Glyphs, scale: f32) {
         let lines = (self.lines.values())
             .chain(&self.copy)
+            .chain(&self.plotted)
+            .chain(&self.foretold)
             .map(|line| &line.block);
         for block in lines.chain(&self.ellipsis) {
             wanted.want(block, scale);
@@ -137,6 +156,14 @@ impl Tags {
     /// The copy label's line, if `object` is a copy and the label is shaped.
     pub fn copy(&self, object: &ObjectView) -> Option<&Line> {
         object.really.as_ref().and(self.copy.as_ref())
+    }
+
+    /// The label of an exiled card that is plotted or foretold, if it is shaped.
+    pub fn status(&self, object: &ObjectView) -> Option<&Line> {
+        match object.exile_status? {
+            ExileStatus::Plotted => self.plotted.as_ref(),
+            ExileStatus::Foretold => self.foretold.as_ref(),
+        }
     }
 
     /// The ellipsis a cut line ends with.

@@ -1906,6 +1906,10 @@ recordings do not show them.
 - **Font scale.** Font scale offers 100%, 115%, 130% and 150% (100% by default).
   It scales interface text and lets rows, buttons and press targets grow with
   their text, while the text on cards that Vellum draws itself stays unscaled.
+- **Foretold cards in exile.** A foretold card waits in its owner's exile as a
+  card back for the opponent, who does not know its face, and as its face with a
+  "Foretold" label at the foot of the card for its owner, in the place and style
+  of "Plotted". Foretell is seen only in a deck-builder hover, not on the table.
 - **FPS monitor.** Settings can show a read-only panel at the top left of the
   native client. It reports current FPS, the lowest frame rate implied by a
   frame gap in the last minute, the app’s target, the display link’s rate when
@@ -2094,6 +2098,10 @@ recordings do not show them.
   special action taken from the hand.
 - **Split second.** The opponent is not stopped for priority while a
   split-second spell is on the stack; nothing new is drawn.
+- **Suspended cards and time counters.** A suspended card waits in its owner's
+  exile face up with its time counters on the card's counter badge, as any
+  counters on an exiled card are shown. Suspend is seen only when a cascade
+  casts it, so no recording shows the counters ticking down.
 - **Taking back one mode.** The recordings only show cancelling the whole cast.
   Cancel discards the picks and returns the spell to hand.
 - **Text-changed cards.** A spell or permanent whose text or type line was

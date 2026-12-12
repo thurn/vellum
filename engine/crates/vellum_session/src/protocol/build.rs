@@ -229,8 +229,21 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
     let mut exile_eot = vellum_engine::Bitboard::EMPTY;
     let mut exile_adventure = vellum_engine::Bitboard::EMPTY;
     let mut exile_warp = vellum_engine::Bitboard::EMPTY;
+    let mut exile_plotted = vellum_engine::Bitboard::EMPTY;
+    let mut exile_foretold = vellum_engine::Bitboard::EMPTY;
     for permission in obs.cast_permissions() {
         let (slot, terms) = (permission.card.slot, permission.terms);
+        // A plotted or foretold card wears its label wherever the viewer knows its face, which
+        // an opponent does not for a foretold card (CR 702.143a: it is exiled face down).
+        if obs.shown().object(slot).zone() == Zone::Exile && obs.knows(slot) {
+            match terms.status {
+                vellum_card::PermitStatus::Plotted => exile_plotted.insert(slot),
+                vellum_card::PermitStatus::Foretold if terms.player == obs.viewer() => {
+                    exile_foretold.insert(slot);
+                }
+                _ => {}
+            }
+        }
         if obs.shown().object(slot).zone() == Zone::Exile
             && obs.knows(slot)
             && let Some(def) = obs.shown().card_def(t, slot)
@@ -267,6 +280,11 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
             *marked = castable.contains(slot);
             if object.zone == super::ZoneName::Exile {
                 object.castable_from_exile_later = exile_later.contains(slot);
+                if exile_plotted.contains(slot) {
+                    object.exile_status = Some(super::ExileStatus::Plotted);
+                } else if exile_foretold.contains(slot) {
+                    object.exile_status = Some(super::ExileStatus::Foretold);
+                }
                 if exile_eot.contains(slot) {
                     object.exile_permission = Some(CastDuration::EndOfTurn);
                 }
@@ -560,6 +578,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         entered_exile_this_turn: false,
         exile_permission: None,
         exile_cast_kind: None,
+        exile_status: None,
         designations,
     }
 }
