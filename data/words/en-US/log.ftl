@@ -91,6 +91,8 @@ log-rolled = { $who } rolled { $result } on a d{ $sides }
 log-lost-game = { $who } lost the game
 log-lost-game-life = { $who } lost the game at { $life } life
 log-lost-game-library = { $who } lost the game drawing from an empty library
+# Composed: as `log-lost-game-life`, for a player with ten or more poison counters (CR 704.5c).
+log-lost-game-poison = { $who } lost the game with ten poison counters
 log-lost-game-effect = { $who } lost the game to a card's effect
 log-lost-game-concede = { $who } lost the game by conceding
 log-won-game = { $who } won the game

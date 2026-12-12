@@ -91,9 +91,10 @@
       "shows": "text \"Public Information\""
     },
     "A player's counters": {
-      "recording": "player-counters",
-      "at": "end",
-      "shows": "region \"energy counter: 3\""
+      "recording": "blightsteel-colossus/unblocked-blightsteel-colossus-gives-eleven-poison-counters",
+      "seat": "you",
+      "at": "step:5.2.0",
+      "shows": "region \"poison counter: 11\""
     },
     "The monarch": {
       "recording": "palace-jailer/an-opponents-creature-that-damages-the-jailers-controller-returns-the-exiled-creature",

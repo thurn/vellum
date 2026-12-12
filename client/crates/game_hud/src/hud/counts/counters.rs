@@ -38,11 +38,17 @@ fn view(side: Side, counters: &[NamedCounter<i64>]) -> Element {
         _ => "opponent's",
     };
     // Energy stands closest to the orb, giving the streak a stable endpoint even when the
-    // player has other counters.
-    let ordered = [true, false].into_iter().flat_map(|energy| {
+    // player has other counters. Poison follows it, the first badge of the row in Arena
+    // (`GMOLhMTuijg` 16:04.0), and the other named counters come after.
+    let rank = |name: &str| match name {
+        "energy" => 0,
+        "poison" => 1,
+        _ => 2,
+    };
+    let ordered = (0..3).flat_map(|wanted| {
         counters
             .iter()
-            .filter(move |counter| counter.count != 0 && (counter.name == "energy") == energy)
+            .filter(move |counter| counter.count != 0 && rank(&counter.name) == wanted)
     });
     holder()
         .name(&format!("{whose} counters"))
@@ -55,6 +61,15 @@ fn view(side: Side, counters: &[NamedCounter<i64>]) -> Element {
                     font: Font::Symbols,
                     ..type_style::POOL_COUNT
                 })
+            } else if counter.name == "poison" {
+                // The droplet glyph is Vellum's own, drawn in the green of the rim Arena puts
+                // round its black droplet.
+                text("\u{eb00}")
+                    .style(TypeStyle {
+                        font: Font::Symbols,
+                        ..type_style::POOL_COUNT
+                    })
+                    .color(color::STREAK_GREEN)
             } else {
                 text(&counter_label(&counter.name)).style(type_style::POOL_COUNT)
             };

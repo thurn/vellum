@@ -237,9 +237,12 @@ fn inspect_counters(view: &PlayerView, side: Side, input: &HudIn) -> Option<Elem
         .filter(|counter| counter.count != 0)
         .map(|counter| {
             let count = counter.count;
-            input
-                .words
-                .format(&Msg::hud_counts_counter(count, counter.name.as_str()))
+            let words = if counter.name == "poison" {
+                Msg::hud_counts_poison(count)
+            } else {
+                Msg::hud_counts_counter(count, counter.name.as_str())
+            };
+            input.words.format(&words)
         })
         .chain(completed_dungeons(player, input.words))
         .collect::<Vec<_>>();

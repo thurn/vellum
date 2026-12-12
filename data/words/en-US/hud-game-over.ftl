@@ -18,6 +18,8 @@ hud-game-over-library = Library
 # Composed: as `hud-game-over-library`.
 hud-game-over-card-effect = Card effect
 # Composed: as `hud-game-over-library`.
+hud-game-over-poison = Ten poison counters
+# Composed: as `hud-game-over-library`.
 hud-game-over-conceded = Conceded
 # Composed: why a game stalled, as the web's `STALLS` words it.
 hud-game-over-stall-decisions = too many decisions in one turn

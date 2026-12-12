@@ -388,13 +388,21 @@ restore the old behavior.
   display begins about 3 s after the burst (XQi0k3X_Zu0 15:08.75, XQi0k3X_Zu0
   15:12.25, UrGalw_f35w 38:04.0, UrGalw_f35w 38:06.5).
 - **A player's counters.** A player's counters stand to the right of their life
-  total. Energy has a lightning symbol and a count. Each other kind uses the
-  same badge with an abbreviated name. The phone puts the counters beside the
-  life total in its resource area. Inspecting the life orb names the counters.
-  Both seats show the same dark lightning badge to the right of the life orb,
-  with the count at the lower right. The count changes as an energy streak
-  reaches its destination (2VW6ZzmS8U4 28:51.0, bJQDi6NIrZA 20:47.0, g_Oit-lEcs4
-  12:29.5).
+  total. Energy has a lightning symbol and a count. Poison has a black droplet
+  rimmed in green, drawn as a droplet glyph in Vellum's icon style, and a count
+  to its right, and stands beside the energy badge, which stays closest to the
+  orb. Each other kind uses the same badge with an abbreviated name. The phone
+  puts the counters beside the life total in its resource area. Inspecting the
+  life orb names the counters, and for poison gives Arena's words: "Poison
+  Counter", "A player with ten or more poison counters loses the game." Both
+  seats show the same dark lightning badge to the right of the life orb, with
+  the count at the lower right. The count changes as an energy streak reaches
+  its destination. Poison is a black droplet with a green rim and the count
+  beside it, about 210 pixels right of the orb's center in a 1920-wide frame and
+  level with the life total. It appears with a green burst from the right as
+  combat damage with toxic or infect is dealt, and the hover panel names it
+  "Poison Counter" (2VW6ZzmS8U4 28:51.0, bJQDi6NIrZA 20:47.0, g_Oit-lEcs4
+  12:29.5, GMOLhMTuijg 15:58.5, GMOLhMTuijg 16:04.0, GMOLhMTuijg 21:17.5).
 - **A private look that may reveal a card.** A look at the top cards of your own
   library that may reveal one card a filter describes and put it into your hand,
   as Narset, Parter of Veils' −2 does, opens "Choose One" over "Reveal {what}?",
@@ -1914,6 +1922,9 @@ recordings do not show them.
   desktop recordings do not show where the phone puts it or how a browser's
   existing picks look on the exposed table. Vellum keeps the picks in the
   browser.
+- **Loss to poison.** A player with ten or more poison counters loses the game:
+  the result screen's reason reads "Ten poison counters" and the log says the
+  player lost the game with ten poison counters, built like the library loss.
 - **Mana from a card in hand.** A card in hand that can be exiled for mana, such
   as Simian Spirit Guide, is a payment source marked as Auto Pay marks any
   source. As its mana pays, the card flies to exile as a card exiled from hand
@@ -1994,6 +2005,12 @@ recordings do not show them.
 - **Playing a Plains Mountain.** Plateau enters through the ordinary land play
   animation. Its white and red mana abilities use the normal mana controls and
   payment animation.
+- **Proliferate.** Proliferate is a pick of players and permanents with
+  counters, built from the multi-pick that sacrifice and discard use: the
+  players' avatars and the permanents with counters are highlighted, titled
+  "Proliferate" over "Choose players and permanents", with Submit and the number
+  picked or Submit 0. Each chosen holder's counters grow with the counter
+  motion, battlefield first, then seats.
 - **Reduced motion.** Reduce motion offers System (the default), On and Off,
   where System follows the operating system's reduce-motion preference. When
   reduced motion is on, looping and ambient effects hold still, one-shot effects
@@ -2006,6 +2023,10 @@ recordings do not show them.
   bursts and streaks as any land does, and Auto Pay and the payment never offer
   it for a spell it may not pay for. No recording shows restricted mana in a
   pool or a payment.
+- **Revealed and shuffled instead of going to a graveyard.** A card that is
+  revealed and shuffled into its owner's library instead of going to a graveyard
+  is shown with the reveal presentation, then moves to the library with the
+  move-to-library and shuffle motions.
 - **Revealing a search result put on top.** Personal Tutor uses the filtered
   library browser. The chosen sorcery is revealed to the opponent and becomes
   the known top card after the library is shuffled.

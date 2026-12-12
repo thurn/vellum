@@ -13,6 +13,9 @@ hud-counts-incoming = −{ $damage }
 
 # Composed: one counter in the list the pointer over a life total shows.
 hud-counts-counter = { $count } { $name }
+# Arena's hover panel over a player's poison counters, `GMOLhMTuijg` 15:58.5: the name, then its
+# rule. `$count` is how many the player has.
+hud-counts-poison = { $count } Poison Counter: A player with ten or more poison counters loses the game.
 # Composed: as `hud-counts-counter`, for the dungeons a player completed (CR 309.7), with
 # their names, each once, so a player can tell which ones.
 hud-counts-dungeons =

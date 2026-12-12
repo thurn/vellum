@@ -470,6 +470,24 @@
       "recording": "spellskite/changes-only-one-target-of-a-spell-with-two-ask-6",
       "at": "prompt:1",
       "shows": "text \"Choose a target to change.\""
+    },
+    "Proliferate": {
+      "recording": "yawgmoth-thran-physician/yawgmoths-proliferate-can-choose-nothing",
+      "seat": "opponent",
+      "at": "prompt:1",
+      "shows": "text \"Proliferate\""
+    },
+    "Loss to poison": {
+      "recording": "blightsteel-colossus/unblocked-blightsteel-colossus-gives-eleven-poison-counters",
+      "seat": "you",
+      "at": "end",
+      "shows": "text \"Ten poison counters\""
+    },
+    "Revealed and shuffled instead of going to a graveyard": {
+      "recording": "blightsteel-colossus/unblocked-blightsteel-colossus-gives-eleven-poison-counters",
+      "seat": "you",
+      "at": "end",
+      "shows": "text \"Ten poison counters\""
     }
   }
 }
