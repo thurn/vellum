@@ -1,5 +1,11 @@
 {
   "entries": {
+    "Shield counters": {
+      "recording": "swooping-protector/two-shield-counters-lose-only-one-to-one-combats-damage",
+      "seat": "opponent",
+      "at": "end",
+      "shows": "card \"Swooping Protector\" battlefield.theirs.creatures"
+    },
     "A monstrous permanent": {
       "recording": "alpha-deathclaw/stays-monstrous-after-dress-down-removes-its-abilities",
       "at": "end",

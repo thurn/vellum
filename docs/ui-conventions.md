@@ -987,14 +987,14 @@ restore the old behavior.
   creature from the stack. The HUD has no separate Revolt badge (9-iWvWANENU
   9:24.5, 5UHzpVvUkfI 48:41.5, 4NAmeM3Eoj4 17:24.0).
 - **Stun counters.** A stun counter is a grey disc down the permanent's right
-  edge, named "Stun Counter" in the inspector. A tapped permanent with a stun
-  counter also wears the lock in its top corner, the manual table's mark for a
-  permanent that does not untap, until the counters are gone. The stunned
-  permanent is tapped and carries a round counter badge with its count at the
-  upper right; blue chains are wrapped across it while it stays tapped. Hovering
-  it names "Stun Counter: If a permanent with a stun counter would become
-  untapped, remove one from it instead." (5UHzpVvUkfI 27:56.0, 5UHzpVvUkfI
-  28:08.0, 0VsYGs88NXA 31:14.0).
+  edge with a snowflake before its count, named "Stun Counter" in the inspector.
+  A tapped permanent with a stun counter also wears the lock in its top corner,
+  the manual table's mark for a permanent that does not untap, until the
+  counters are gone. The stunned permanent is tapped and carries a round counter
+  badge with its count at the upper right; blue chains are wrapped across it
+  while it stays tapped. Hovering it names "Stun Counter: If a permanent with a
+  stun counter would become untapped, remove one from it instead." (5UHzpVvUkfI
+  27:56.0, 5UHzpVvUkfI 28:08.0, 0VsYGs88NXA 31:14.0).
 - **Summoning sickness on the battlefield.** From the moment a summoning-sick
   creature lands on the battlefield, a slate-blue effect orbits over its art.
   Enhanced draws two tapered strokes of mist. Baseline draws a softly shaded
@@ -2027,6 +2027,10 @@ recordings do not show them.
   two players' creature rows, the graveyard above it and the exile pile below
   it. The battlefield rows beside the column start right of it, and the phone's
   prompt pill keeps clear of it. The per-player pile places stay empty.
+- **Shield counters.** A shield counter is a grey disc down the permanent's
+  right edge, placed like a stun counter, with a shield before its count. Damage
+  it prevents uses the prevention motion, and the counter leaving uses the
+  counter-removed motion. No recording has one.
 - **Special actions from the hand.** Pressing a hand card with plot, foretell or
   suspend opens the choice of ways to use it, as a card with two ways to cast
   does: its cast face as a card, dimmed when it cannot be cast now, beside one
