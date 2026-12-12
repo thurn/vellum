@@ -238,7 +238,7 @@ pub(crate) fn row_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
         let words = (ENDS_GAP + ENDS_SIZE * input.font_scale) / per_point(tray);
         bottom = bottom.max(cell.y + cell.height + words);
     }
-    (left < right).then(|| Rect {
+    (left < right).then_some(Rect {
         x: left,
         y: top,
         width: right - left,
