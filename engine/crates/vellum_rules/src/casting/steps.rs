@@ -4,7 +4,7 @@
 //! Implements: CR 702.37c, CR 708.4
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingIx, FaceIx, Part, Prompt, Purpose, SpecIx, TargetSpec};
+use crate::card::{CastingIx, Castings, FaceIx, Part, Prompt, Purpose, SpecIx, TargetSpec};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -35,6 +35,37 @@ use super::targeted::{top_crime, top_targeted};
 pub(crate) use activate::begin_activate;
 pub(crate) use counts::cast_before;
 use counts::count_spell;
+
+/// Marks the abilities that let a card be cast from a graveyard as exercised, for the
+/// generated-scenario coverage check: the escape it has or was granted, and the retrace it was
+/// granted.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn hit_graveyard_cast_coverage<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: FaceIx,
+    costs: Castings,
+    from: Zone,
+    escaped: bool,
+) {
+    if escaped {
+        if costs.escapes() {
+            super::legal::hit_granted_escape(s, t, slot);
+        } else {
+            let face = s.copiable(slot).turned(t, face).face(t);
+            if let Some(ability) = face.abilities.iter().find(|ability| ability.is_escape()) {
+                crate::coverage::hit(ability);
+            }
+        }
+    }
+    if costs.retraces() && from == Zone::Graveyard {
+        super::legal::hit_granted_retrace(s, t, slot);
+    }
+}
 
 /// Begins casting a spell: moves it to the stack and starts the machine.
 ///
@@ -92,18 +123,8 @@ pub(crate) fn begin_cast<L: Layout>(
         && !own_cost
         && !super::legal::use_self_graveyard_permission(s, t, player, slot, face)
         && t.can(Capability::CastsFromGraveyard);
-    if cfg!(debug_assertions) && escaped {
-        if costs.escapes() {
-            super::legal::hit_granted_escape(s, t, slot);
-        } else {
-            let face = s.copiable(slot).turned(t, face).face(t);
-            if let Some(ability) = face.abilities.iter().find(|ability| ability.is_escape()) {
-                crate::coverage::hit(ability);
-            }
-        }
-    }
-    if cfg!(debug_assertions) && costs.retraces() && from == Zone::Graveyard {
-        super::legal::hit_granted_retrace(s, t, slot);
+    if cfg!(debug_assertions) {
+        hit_graveyard_cast_coverage(s, t, slot, face, costs, from, escaped);
     }
     // CR 702.37c: "Put it onto the stack (as a face-down spell with the same characteristics)".
     // CR 708.4: "Objects that are cast face down are turned face down before they are put
