@@ -11,7 +11,9 @@
 //!   start of the warm-up. A group of more than [`BUCKETS`] checks is sorted by median cost and
 //!   cut into [`BUCKETS`] buckets of nearly equal counts; a smaller group keeps its checks.
 //! - A bucket is one check that runs all its members: its median cost is the sum of theirs, and a
-//!   gate or tip round picks or skips it whole. So a gate budget is spent in coarser steps.
+//!   gate or tip round picks or skips it whole. So a gate budget is spent in coarser steps. Its
+//!   member count goes in `Snapshot::members`, and a tip run of it may use a core per member, as
+//!   a batch of its members would.
 //! - A bucket's runs on a day, or after changes to an area, are the mean of its members' runs
 //!   (at least 1 when any ran), and its failures are the sum of theirs, at most its runs. So a
 //!   family's share of affected checks, as runs over rounds times checks, stays about the same,
@@ -112,6 +114,11 @@ pub fn bucket(snapshot: &mut Snapshot) -> Bucketed {
         }
         *n += 1;
     }
+    snapshot.members = size
+        .iter()
+        .filter(|(_, n)| **n > 1)
+        .map(|(name, n)| (name.clone(), u32::try_from(*n).unwrap_or(u32::MAX)))
+        .collect();
     rename_references(snapshot, &to);
     snapshot.check_days = merge_days(&snapshot.check_days, &to, &size);
     snapshot.check_areas = merge_areas(&snapshot.check_areas, &to, &size);

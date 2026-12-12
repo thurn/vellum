@@ -23,7 +23,7 @@ use crate::state::State;
 use crate::time::SimTime;
 use crate::world::Verb;
 
-use super::{Found, Job, Tip, TipParts, plan};
+use super::{Found, Job, Tip, TipParts};
 
 /// The most runs one search makes.
 pub(super) const MAX_RUNS: u32 = 10;
@@ -198,8 +198,8 @@ impl Tip {
             let family = search.family.clone();
             let check = search.check.clone();
             let kind = self.machines[machine].kind.clone();
-            let mut cpu_s = plan::cost(state, &check);
-            let mut parallel: f64 = 1.0;
+            let mut cpu_s = self.catalog.cost(state, &check);
+            let mut parallel = self.catalog.width(std::slice::from_ref(&check));
             for product in self.catalog.needs(&family) {
                 let behind = parts.builds.behind(product, at, failed_at);
                 cpu_s += parts.builds.costs.cost(product, &kind, Some(behind));

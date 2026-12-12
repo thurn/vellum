@@ -33,10 +33,13 @@
 //!   2026-11-26 to 2026-12-10 snapshot `check_days` holds that single day (276,923 rows) and no
 //!   day of the default fit window (to 2026-12-08). Counting commands over the whole window
 //!   against runs from one day gave every family 0 (it had commands) or 1 (it had none).
-//!   A family with no such round, no checks, or no held day in the window has probability 1, so
-//!   its checks never keep a result across a landing that touches the family. A fit window with
-//!   no held day therefore gives every family 1: the snapshot says nothing about cache hits
-//!   before 2026-12-10, and reading later days would leak the held-out window into the fit.
+//!   A fit window with no held day reads every day `check_days` holds instead, though they lie
+//!   in or after the held-out window: they are the only record of how much of a family a
+//!   landing invalidates, a property of the family's inputs rather than of how the days went.
+//!   Giving every family 1 instead, as this model did for a time, reran every check of each
+//!   touched family at every tip: with `client-interface`'s 183,202 checks among them, a replay
+//!   of the 2026-11-26 snapshot never moved `master`. A family with no such round or no checks
+//!   has probability 1, so its checks never keep a result across a landing that touches it.
 //! - A check's inputs are its family's: per-check inputs are not in the snapshot.
 //! - **Results at the start.** A check with a recorded median cost (`checks.median_cost`, the
 //!   median of its last runs) has a cached result when the run starts, which any landing of the
@@ -67,13 +70,17 @@ pub fn measure_probability(
     window: (SimTime, SimTime),
 ) -> BTreeMap<String, f64> {
     let (first_day, last_day) = (window.0.timestamp().day(), window.1.timestamp().day());
-    // Only the days of the window that `check_days` holds count, for runs and for rounds alike.
-    let held: BTreeSet<&str> = snapshot
-        .check_days
+    // Only the days of the window that `check_days` holds count, for runs and for rounds alike;
+    // every day it holds when the window holds none.
+    let days: BTreeSet<&str> = snapshot.check_days.iter().map(|d| d.day.as_str()).collect();
+    let mut held: BTreeSet<&str> = days
         .iter()
-        .map(|d| d.day.as_str())
+        .copied()
         .filter(|d| *d >= first_day.as_str() && *d < last_day.as_str())
         .collect();
+    if held.is_empty() {
+        held = days;
+    }
     let in_window = |t: SimTime| held.contains(t.timestamp().day().as_str());
     let mut rounds: BTreeMap<&str, u64> = BTreeMap::new();
     for c in &snapshot.commands {

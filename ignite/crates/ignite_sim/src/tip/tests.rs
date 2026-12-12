@@ -15,20 +15,20 @@ use crate::time::{SimTime, Span};
 use crate::world::{Verb, World};
 
 /// The parts a tip round needs, and the queue that drives them.
-struct Run {
+pub(super) struct Run {
     queue: EventQueue,
-    state: State,
+    pub(super) state: State,
     world: World,
     builds: Builds,
     defects: Defects,
     tip: Tip,
-    log: Vec<(SimTime, Logged)>,
+    pub(super) log: Vec<(SimTime, Logged)>,
     snapshot: Snapshot,
     now: SimTime,
 }
 
 impl Run {
-    fn new(snapshot: Snapshot, scenario: &Scenario) -> Self {
+    pub(super) fn new(snapshot: Snapshot, scenario: &Scenario) -> Self {
         let mut state = State::new(scenario.clone());
         for (i, t) in snapshot.tickets.iter().enumerate() {
             let id = TicketId(i as u32);
@@ -74,14 +74,14 @@ impl Run {
         }
     }
 
-    fn at(&self, hours: f64) -> SimTime {
+    pub(super) fn at(&self, hours: f64) -> SimTime {
         SimTime::from_timestamp(self.snapshot.meta.warmup_from)
             + Span::from_secs_f64(hours * 3600.0)
     }
 
     /// Lands snapshot ticket `ticket` on `staging` at `hours`, after handling every event before
     /// then, so landings at one moment all reach the round that moment starts.
-    fn land(&mut self, ticket: u32, hours: f64, replayed: bool) {
+    pub(super) fn land(&mut self, ticket: u32, hours: f64, replayed: bool) {
         let at = self.at(hours);
         self.run_until(SimTime(at.0 - 1));
         let row = &self.snapshot.tickets[ticket as usize];
@@ -101,7 +101,7 @@ impl Run {
     }
 
     /// Handles every event up to `hours`.
-    fn run(&mut self, hours: f64) {
+    pub(super) fn run(&mut self, hours: f64) {
         let at = self.at(hours);
         self.run_until(at);
     }
@@ -134,7 +134,7 @@ impl Run {
     }
 
     /// The logged rows other than commands, defects introduced and tickets filed, in order.
-    fn moves(&self) -> Vec<Logged> {
+    pub(super) fn moves(&self) -> Vec<Logged> {
         self.log
             .iter()
             .map(|(_, what)| what.clone())
@@ -161,7 +161,7 @@ impl Run {
     }
 
     /// The start of each finished command of `verb`, in order.
-    fn started(&self, verb: Verb) -> Vec<SimTime> {
+    pub(super) fn started(&self, verb: Verb) -> Vec<SimTime> {
         self.log
             .iter()
             .filter_map(|(_, what)| match what {
@@ -180,7 +180,7 @@ impl Run {
 
 /// One tip machine with 8 cores, ticket `T0` to `T2` changing area `core`, and the checks
 /// given as (name, billions, protected).
-fn fixture(checks: &[(&str, f64, bool)]) -> FixtureBuilder {
+pub(super) fn fixture(checks: &[(&str, f64, bool)]) -> FixtureBuilder {
     let mut f = FixtureBuilder::new()
         .machine("m1", 8, 2)
         .ticket("T0", true, &["core"])
@@ -209,7 +209,7 @@ fn fixture(checks: &[(&str, f64, bool)]) -> FixtureBuilder {
 }
 
 /// Makes ticket `culprit`'s landing bring a defect that `check` detects.
-fn defect(mut f: FixtureBuilder, check: &str, culprit: &str) -> FixtureBuilder {
+pub(super) fn defect(mut f: FixtureBuilder, check: &str, culprit: &str) -> FixtureBuilder {
     f = f.regression(check, "R1", "bad", "good", 0.0);
     f.snapshot_mut()
         .regressions
@@ -219,7 +219,7 @@ fn defect(mut f: FixtureBuilder, check: &str, culprit: &str) -> FixtureBuilder {
     f
 }
 
-fn master(commit: u32) -> Logged {
+pub(super) fn master(commit: u32) -> Logged {
     Logged::MasterMoved {
         commit: CommitId(commit),
         pre_master_s: 0.0,
@@ -227,7 +227,7 @@ fn master(commit: u32) -> Logged {
     }
 }
 
-fn ended(commit: u32, passed: bool) -> Logged {
+pub(super) fn ended(commit: u32, passed: bool) -> Logged {
     Logged::TipRoundEnded {
         machine: crate::events::MachineId(0),
         commit: CommitId(commit),
@@ -235,7 +235,7 @@ fn ended(commit: u32, passed: bool) -> Logged {
     }
 }
 
-fn regression(check: &str, culprit: Option<u32>, ticket: u32) -> Logged {
+pub(super) fn regression(check: &str, culprit: Option<u32>, ticket: u32) -> Logged {
     Logged::RegressionFiled {
         check: check.to_owned(),
         culprit: culprit.map(CommitId),
@@ -538,7 +538,7 @@ fn checks_with_a_run_before_the_warm_up_are_not_stale_in_the_first_round() {
 }
 
 /// The family `unit` reads only `core`.
-fn unit_reads_core(f: &mut FixtureBuilder) {
+pub(super) fn unit_reads_core(f: &mut FixtureBuilder) {
     f.snapshot_mut().manifests.push(Manifest {
         moment: "to".to_owned(),
         commit_sha: "repo0".to_owned(),

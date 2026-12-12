@@ -1,5 +1,6 @@
 //! Opening a snapshot file.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use rusqlite::types::ValueRef;
@@ -60,6 +61,7 @@ impl Snapshot {
             flakes: rows(&conn)?,
             explore: rows(&conn)?,
             manifests: rows(&conn)?,
+            members: BTreeMap::new(),
         })
     }
 }

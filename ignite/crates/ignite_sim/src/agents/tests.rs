@@ -532,3 +532,65 @@ fn a_gate_recorded_as_several_family_rows_is_one_gate() {
         vec![(false, 1, vec![]), (true, 3, vec!["b".to_owned()])]
     );
 }
+
+#[test]
+fn under_release_a_landing_the_freeze_refuses_waits_out_of_the_pool_until_it_ends() {
+    let snapshot = one_ticket().build();
+    let mut scenario = historical();
+    scenario.upkeep.on_freeze = OnFreeze::Release;
+    let mut h = Harness::new(&snapshot, scenario, &[]);
+    let a = h.ticket("A");
+    h.state.frozen = true;
+    h.run(3600.0);
+    // The worker reaches its land gate at 1800 s while landings are frozen and releases `A`,
+    // which no worker claims again while the freeze lasts.
+    assert_eq!(h.claimed(), vec![a]);
+    h.state.frozen = false;
+    h.queue
+        .push(h.t0 + Span::from_secs_f64(3600.0), Event::UpkeepPass);
+    h.run(4.0 * 3600.0);
+    assert_eq!(h.claimed(), vec![a, a]);
+    assert_eq!(h.gates("A"), vec![(3600.0, vec![])]);
+    assert_eq!(h.landed("A"), Some(4200.0));
+}
+
+#[test]
+fn a_regression_ticket_closed_without_a_fix_closes_its_regression() {
+    // The recorded repair of `c1`, `R`, was closed after six minutes without landing.
+    let snapshot = FixtureBuilder::new()
+        .machine("m1", 32, 1)
+        .ticket("R", false, &["core"])
+        .claim("R", "s1", "m1", (0.0, 0.1), "closed")
+        .check("c1", "f", 1.0)
+        .regression("c1", "R", "bad", "good", 0.0)
+        .build();
+    let mut h = Harness::new(&snapshot, historical(), &[]);
+    h.run(1.0);
+    let filed = h.state.file_ticket(
+        "reg".to_owned(),
+        false,
+        0,
+        crate::events::FiledKind::Regression,
+    );
+    h.state.regressions.push(OpenRegression {
+        check: "c1".to_owned(),
+        ticket: filed,
+        culprit: None,
+        filed: h.t0,
+        deferred: false,
+    });
+    h.queue
+        .push(h.t0 + Span::seconds(1), Event::TicketReady(filed));
+    h.run(3600.0);
+    let ended: Vec<(TicketId, ClaimEnd)> = h
+        .log
+        .iter()
+        .filter_map(|row| match row.what {
+            Logged::Released { ticket, how, .. } => Some((ticket, how)),
+            _ => None,
+        })
+        .collect();
+    assert!(ended.contains(&(filed, ClaimEnd::Closed)), "{ended:?}");
+    // Its check's next failure files a regression again.
+    assert!(h.state.regressions.is_empty());
+}

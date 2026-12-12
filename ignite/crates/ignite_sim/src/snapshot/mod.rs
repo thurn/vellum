@@ -71,6 +71,9 @@ pub struct Snapshot {
     pub flakes: Vec<Flake>,
     pub explore: Vec<Explore>,
     pub manifests: Vec<Manifest>,
+    /// How many checks each bucket of fast mode (`buckets`) stands for. A check not listed is
+    /// one check. Not a table: fast mode fills it after the snapshot is read.
+    pub members: BTreeMap<String, u32>,
 }
 
 macro_rules! rows {

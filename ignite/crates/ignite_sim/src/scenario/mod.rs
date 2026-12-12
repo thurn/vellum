@@ -253,7 +253,7 @@ impl Default for Upkeep {
             justiciar_after_hours: Limit::Value(2.0),
             master_mover_after_minutes: Limit::Off(Never::Off),
             defer_unproven: true,
-            on_freeze: OnFreeze::Hold,
+            on_freeze: OnFreeze::Release,
         }
     }
 }
