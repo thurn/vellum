@@ -199,6 +199,7 @@ pub mod scenarios {
         setup("A stun counter put on it does not trigger it")
             .interaction(&[Card::KaitoBaneOfNightmares])
             .battlefield(P0, &[EMPEROR])
+            .graveyard(P1, &[CREATURE])
             .permanents(
                 P0,
                 &[Permanent::new(Card::KaitoBaneOfNightmares).counters(CounterKind::Loyalty, 4)],
@@ -209,6 +210,9 @@ pub mod scenarios {
                 Resolve,
                 ME.counters(EMPEROR, CounterKind::Stun, 2),
                 stack(0),
+                ME.passes(),
+                ME.target_count(1),
+                Resolve,
             ]),
         // "...put on it": a +1/+1 counter put on another creature does not trigger it.
         setup("A +1/+1 counter put on another creature does not trigger it")
@@ -225,6 +229,7 @@ pub mod scenarios {
                 ],
             )
             .hand(P0, &[Card::ConsumingAetherborn])
+            .graveyard(P1, &[CREATURE])
             .actions(&[
                 ME.casts(Card::ConsumingAetherborn),
                 Resolve,
@@ -233,6 +238,9 @@ pub mod scenarios {
                 Resolve,
                 ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
                 stack(0),
+                ME.passes(),
+                ME.target_count(1),
+                Resolve,
             ]),
     ];
 }
