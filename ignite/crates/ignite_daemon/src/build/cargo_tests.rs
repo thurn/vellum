@@ -114,3 +114,123 @@ fn a_feature_tree_from_another_tree_still_matches() {
     let a = names(&["a"]);
     assert_eq!(f.manager.selected(&tree(), "tests", &a), a);
 }
+
+/// `cargo metadata` output for one workspace at the checkout's root whose packages sit under
+/// two directories, `game/` and `app/`; `ui` depends on `rules`.
+const SHARED: &str = r#"{
+  "packages": [
+    {"name": "rules", "manifest_path": "/r/game/rules/Cargo.toml", "dependencies": []},
+    {"name": "search", "manifest_path": "/r/game/search/Cargo.toml", "dependencies": []},
+    {"name": "ui", "manifest_path": "/r/app/ui/Cargo.toml",
+     "dependencies": [{"name": "rules", "kind": null, "path": "/r/game/rules"}]},
+    {"name": "shell", "manifest_path": "/r/app/shell/Cargo.toml", "dependencies": []}
+  ],
+  "workspace_root": "/r",
+  "workspace_members": []
+}"#;
+
+fn shared_graph() -> CrateGraph {
+    let mut graph = CrateGraph::default();
+    graph.add_workspace(SHARED, "/r").unwrap();
+    graph
+}
+
+/// The same packages as two workspaces, each with its lock file in its own directory.
+fn split_graph() -> CrateGraph {
+    let mut graph = CrateGraph::default();
+    for (dir, packages) in [("game", ["rules", "search"]), ("app", ["ui", "shell"])] {
+        let listed: Vec<String> = packages
+            .iter()
+            .map(|name| {
+                format!(r#"{{"name": "{name}", "manifest_path": "/r/{dir}/{name}/Cargo.toml", "dependencies": []}}"#)
+            })
+            .collect();
+        let metadata = format!(
+            r#"{{"packages": [{}], "workspace_root": "/r/{dir}", "workspace_members": []}}"#,
+            listed.join(",")
+        );
+        graph.add_workspace(&metadata, "/r").unwrap();
+    }
+    graph
+}
+
+fn tests_in(dir: &str, exclude: &[&str]) -> Product {
+    Product {
+        build: "cargo test --no-run {packages}".to_owned(),
+        dir: Some(dir.to_owned()),
+        inputs: vec![InputPattern::CrateClosure],
+        outputs: vec!["target".to_owned()],
+        compiles: true,
+        grows: false,
+        exclude: names(exclude),
+    }
+}
+
+fn crates(list: &[&str]) -> Vec<InputPattern> {
+    list.iter()
+        .map(|name| InputPattern::Crate((*name).to_owned()))
+        .collect()
+}
+
+/// With one workspace at the root holding packages under `game/` and `app/`, a product in
+/// `game/` must still build, hash and list only `game/`'s packages: `crate-closure` names only
+/// them, a whole build excludes each package under `app/` besides the product's own `exclude`,
+/// and a nextest family's list command for it does the same.
+#[test]
+fn a_directory_of_a_shared_workspace_selects_only_its_own_packages() {
+    let graph = shared_graph();
+    let game = tests_in("game", &["search"]);
+    let expanded = expand(&game, &[], &graph).unwrap();
+    assert_eq!(expanded, crates(&["rules"]));
+    let all_of_game = tests_in("game", &[]);
+    assert_eq!(
+        expand(&all_of_game, &[], &graph).unwrap(),
+        crates(&["rules", "search"])
+    );
+    let exclude = whole_exclude(&game, &graph);
+    assert_eq!(exclude, ["ui", "shell", "search"]);
+    let args = command(&game.build, &[], &exclude);
+    let whole = "cargo test --no-run --workspace --exclude ui --exclude shell --exclude search";
+    assert_eq!(args.join(" "), whole);
+    let list = crate::checks::adapters::nextest_list_command(
+        Some("cargo nextest list {packages}"),
+        &[],
+        &exclude,
+    );
+    assert_eq!(
+        list.join(" "),
+        "cargo nextest list --workspace --exclude ui --exclude shell --exclude search"
+    );
+    // A package outside the directory is never selected with `-p`.
+    assert_eq!(members(&game, &names(&["rules", "ui"]), &graph), ["rules"]);
+    assert_eq!(
+        whole_exclude(&tests_in("app", &[]), &graph),
+        ["rules", "search"]
+    );
+}
+
+/// With a workspace in each directory, as before the workspaces were merged, the arguments are
+/// exactly what they were: only the product's own `exclude`, and no package of the other
+/// workspace.
+#[test]
+fn a_workspace_in_each_directory_gives_the_arguments_of_before() {
+    let graph = split_graph();
+    let game = tests_in("game", &["search"]);
+    assert_eq!(expand(&game, &[], &graph).unwrap(), crates(&["rules"]));
+    let exclude = whole_exclude(&game, &graph);
+    assert_eq!(exclude, ["search"]);
+    assert_eq!(
+        command(&game.build, &[], &exclude).join(" "),
+        "cargo test --no-run --workspace --exclude search"
+    );
+    assert_eq!(members(&game, &names(&["rules", "ui"]), &graph), ["rules"]);
+    let rootless = Product {
+        dir: None,
+        ..tests_in("game", &[])
+    };
+    assert!(whole_exclude(&rootless, &graph).is_empty());
+    assert_eq!(
+        members(&rootless, &names(&["rules", "ui"]), &graph),
+        ["rules", "ui"]
+    );
+}

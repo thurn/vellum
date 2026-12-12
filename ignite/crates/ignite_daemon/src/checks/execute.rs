@@ -637,7 +637,7 @@ impl Checks {
                 packages.sort();
                 packages.dedup();
                 let packages = Self::selected(ctx, tree, family, &packages);
-                let exclude = self.nextest_exclude(family);
+                let exclude = self.nextest_exclude(family, &tree.graph);
                 let args = adapters::nextest_run_command(
                     family.run.as_deref(),
                     &packages,
@@ -706,14 +706,18 @@ impl Checks {
         }
     }
 
-    /// The packages a `nextest` family's whole-workspace command leaves out: the `exclude` of
-    /// the first product it needs, so that it selects what that product's build selects.
-    pub(super) fn nextest_exclude(&self, family: &Family) -> Vec<String> {
+    /// The packages a `nextest` family's whole-workspace command leaves out: those a whole
+    /// build of the first product it needs leaves out, so it selects what that build selects.
+    pub(super) fn nextest_exclude(
+        &self,
+        family: &Family,
+        graph: &ignite_core::inputs::CrateGraph,
+    ) -> Vec<String> {
         family
             .needs
             .first()
             .and_then(|n| self.settings.manifest.products.get(n))
-            .map(|p| p.exclude.clone())
+            .map(|p| crate::build::whole_exclude(p, graph))
             .unwrap_or_default()
     }
 

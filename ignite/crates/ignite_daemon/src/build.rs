@@ -66,8 +66,8 @@ mod rejoin;
 pub mod repair;
 mod room;
 mod store;
-pub(crate) use cargo::command;
-use cargo::{WholeKey, feature_differences, package_args};
+use cargo::{WholeKey, expand, feature_differences, members, package_args};
+pub(crate) use cargo::{command, whole_exclude};
 pub(crate) use flight::BuildProgress;
 use flight::Flight;
 pub use rejoin::BUILD_KEY_ENV;
@@ -258,6 +258,9 @@ struct Plan {
     args: Vec<String>,
     /// The state of the tree's Cargo files.
     cargo_state: InputHash,
+    /// The packages a build of the product's whole directory leaves out
+    /// ([`cargo::whole_exclude`]).
+    exclude: Vec<String>,
     /// Whether the product reads crates, which makes the feature comparison apply.
     reads_crates: bool,
     /// The reserve the build's command may draw on ([`BuildFor::reserve`]).
@@ -364,7 +367,8 @@ impl BuildManager {
         let paths = inputs::resolve(&patterns, None, &graph, &tracked)
             .map_err(|e| Error::Invalid(format!("product.{name}.inputs: {e}")))?;
         let ids = inputs::object_ids(self.git.as_ref(), &path, &paths)?;
-        let args = command(&product.build, &packages, &product.exclude);
+        let exclude = whole_exclude(&product, &graph);
+        let args = command(&product.build, &packages, &exclude);
         let hash = hash_of(&ids, &[args.join(" ")]);
         Ok(Plan {
             request: Request {
@@ -377,6 +381,7 @@ impl BuildManager {
             hash,
             args,
             cargo_state,
+            exclude,
             reads_crates,
             reserve: None,
         })
@@ -483,7 +488,7 @@ impl BuildManager {
         let whole_key = WholeKey {
             dir: plan.product.dir.clone().unwrap_or_default(),
             cargo_state: plan.cargo_state.clone(),
-            exclude: plan.product.exclude.clone(),
+            exclude: plan.exclude.clone(),
         };
         let key = (whole_key.clone(), plan.request.packages.clone());
         if let Some(differing) = lock(&self.state).features.get(&key).cloned() {
@@ -496,8 +501,8 @@ impl BuildManager {
         Ok(differing)
     }
 
-    /// The whole workspace's `cargo tree -e features`, less the product's excluded packages,
-    /// run once per state of the Cargo files.
+    /// The whole workspace's `cargo tree -e features`, less the packages a whole build of the
+    /// product leaves out, run once per state of the Cargo files.
     fn whole_feature_tree(
         &self,
         plan: &Plan,
@@ -512,7 +517,7 @@ impl BuildManager {
     }
 
     /// The output of `cargo tree -e features` for `packages`, or the whole workspace less the
-    /// product's excluded packages when none.
+    /// packages a whole build of the product leaves out when none.
     fn feature_tree(
         &self,
         plan: &Plan,
@@ -524,7 +529,7 @@ impl BuildManager {
         .iter()
         .map(|s| (*s).to_owned())
         .collect();
-        args.extend(package_args(packages, &plan.product.exclude));
+        args.extend(package_args(packages, &plan.exclude));
         let run = self.launcher.run(&self.spec(plan, args, 1, Vec::new()));
         if run.exit != Some(0) {
             return Err(BuildResult::Failed {
@@ -687,61 +692,6 @@ fn hash_of(ids: &[(String, ignite_core::ids::Oid)], commands: &[String]) -> Inpu
         toolchain: "",
         platform: None,
     })
-}
-
-/// The packages of `packages` that a build in the product's directory can select: the members
-/// of the workspace there. Cargo refuses `-p` for a package of another workspace, even one the
-/// members depend on by path, and the whole build fails. A product with no directory, or one
-/// that holds no workspace, keeps every package asked for.
-fn members(product: &Product, packages: &[String], graph: &CrateGraph) -> Vec<String> {
-    let Some(dir) = product.dir.as_deref() else {
-        return packages.to_vec();
-    };
-    if !graph.packages.iter().any(|p| p.workspace == dir) {
-        return packages.to_vec();
-    }
-    packages
-        .iter()
-        .filter(|name| {
-            graph
-                .packages
-                .iter()
-                .any(|p| p.name == **name && p.workspace == dir)
-        })
-        .cloned()
-        .collect()
-}
-
-/// The product's input patterns with `crate-closure` replaced by a `crate:` pattern for each
-/// package named, or for every package of the product's workspace when none is.
-fn expand(product: &Product, packages: &[String], graph: &CrateGraph) -> Result<Vec<InputPattern>> {
-    let mut patterns = Vec::new();
-    for pattern in &product.inputs {
-        if *pattern != InputPattern::CrateClosure {
-            patterns.push(pattern.clone());
-            continue;
-        }
-        let names: Vec<String> = if packages.is_empty() {
-            let workspace = product.dir.as_deref().unwrap_or("");
-            graph
-                .packages
-                .iter()
-                .filter(|p| p.workspace == workspace && !product.exclude.contains(&p.name))
-                .map(|p| p.name.clone())
-                .collect()
-        } else {
-            packages.to_vec()
-        };
-        if names.is_empty() {
-            return Err(Error::Invalid(
-                "crate-closure names no package: the request names none and the product's \
-                 directory holds no workspace"
-                    .to_owned(),
-            ));
-        }
-        patterns.extend(names.into_iter().map(InputPattern::Crate));
-    }
-    Ok(patterns)
 }
 
 /// The compile units in a units file, skipping lines that are not one. A missing file holds

@@ -1,11 +1,90 @@
 //! Cargo's package arguments for a build, and the comparison of a subset's features with the
 //! whole workspace's (see the parent module's documentation).
+//!
+//! A product's packages are those of its directory ([`CrateGraph::dir_packages`]): the
+//! workspace whose lock file is there, or, in a workspace that holds packages under several
+//! products' directories, the packages under the product's own. A build of the whole directory
+//! then runs Cargo with `--workspace` and an `--exclude` for each package of the workspace
+//! outside the directory, so it never compiles another directory's packages.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::ids::{InputHash, TreeId};
+use ignite_core::inputs::CrateGraph;
+use ignite_core::manifest::{InputPattern, Product};
+use ignite_core::traits::{Error, Result};
 
 use super::{BuildManager, PACKAGES};
+
+/// The packages of `packages` that a build in the product's directory can select: its
+/// directory's packages. Cargo refuses `-p` for a package of another workspace, even one the
+/// members depend on by path, and the whole build fails, and a package of the same workspace
+/// outside the directory belongs to another product. A product with no directory, or one whose
+/// directory holds no package, keeps every package asked for.
+pub(super) fn members(product: &Product, packages: &[String], graph: &CrateGraph) -> Vec<String> {
+    let Some(dir) = product.dir.as_deref() else {
+        return packages.to_vec();
+    };
+    let selected = graph.dir_packages(dir).members;
+    if selected.is_empty() {
+        return packages.to_vec();
+    }
+    packages
+        .iter()
+        .filter(|name| selected.iter().any(|p| p.name == **name))
+        .cloned()
+        .collect()
+}
+
+/// The packages a build of the product's whole directory leaves out: each package of its
+/// workspace outside the directory, then the product's own `exclude`. Only the product's
+/// `exclude` when the directory is its workspace's home.
+pub(crate) fn whole_exclude(product: &Product, graph: &CrateGraph) -> Vec<String> {
+    let dir = product.dir.as_deref().unwrap_or("");
+    let mut exclude = graph.dir_packages(dir).outside;
+    for name in &product.exclude {
+        if !exclude.contains(name) {
+            exclude.push(name.clone());
+        }
+    }
+    exclude
+}
+
+/// The product's input patterns with `crate-closure` replaced by a `crate:` pattern for each
+/// package named, or for every package of the product's directory when none is.
+pub(super) fn expand(
+    product: &Product,
+    packages: &[String],
+    graph: &CrateGraph,
+) -> Result<Vec<InputPattern>> {
+    let mut patterns = Vec::new();
+    for pattern in &product.inputs {
+        if *pattern != InputPattern::CrateClosure {
+            patterns.push(pattern.clone());
+            continue;
+        }
+        let names: Vec<String> = if packages.is_empty() {
+            graph
+                .dir_packages(product.dir.as_deref().unwrap_or(""))
+                .members
+                .into_iter()
+                .filter(|p| !product.exclude.contains(&p.name))
+                .map(|p| p.name.clone())
+                .collect()
+        } else {
+            packages.to_vec()
+        };
+        if names.is_empty() {
+            return Err(Error::Invalid(
+                "crate-closure names no package: the request names none and the product's \
+                 directory holds no workspace package"
+                    .to_owned(),
+            ));
+        }
+        patterns.extend(names.into_iter().map(InputPattern::Crate));
+    }
+    Ok(patterns)
+}
 
 /// What a whole-workspace feature tree depends on: the workspace's directory, the state of its
 /// Cargo files and the packages the product leaves out of it.

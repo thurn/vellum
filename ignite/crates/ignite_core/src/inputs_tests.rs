@@ -542,3 +542,54 @@ inputs = ["crate-lib:app", "crate-lib:ghost"]
         ["family.f.inputs[1]: crate-lib:ghost: names no workspace package"]
     );
 }
+
+/// `cargo metadata` output for one workspace at the checkout's root whose packages sit under
+/// two directories, `game/` and `app/`, with `app` depending on `rules`.
+const SHARED_METADATA: &str = r#"{
+  "packages": [
+    {"name": "rules", "manifest_path": "/repo/game/crates/rules/Cargo.toml", "dependencies": []},
+    {"name": "search", "manifest_path": "/repo/game/crates/search/Cargo.toml",
+     "dependencies": [{"name": "rules", "kind": null, "path": "/repo/game/crates/rules"}]},
+    {"name": "app", "manifest_path": "/repo/app/crates/app/Cargo.toml",
+     "dependencies": [{"name": "rules", "kind": null, "path": "/repo/game/crates/rules"}]},
+    {"name": "shell", "manifest_path": "/repo/app/shell/Cargo.toml", "dependencies": []}
+  ],
+  "workspace_root": "/repo",
+  "workspace_members": []
+}"#;
+
+fn names(packages: &[&Package]) -> Vec<String> {
+    packages.iter().map(|p| p.name.clone()).collect()
+}
+
+#[test]
+fn a_directory_of_a_shared_workspace_selects_its_own_packages_and_excludes_the_rest() {
+    let mut graph = CrateGraph::default();
+    graph.add_workspace(SHARED_METADATA, "/repo").unwrap();
+    let game = graph.dir_packages("game");
+    assert_eq!(names(&game.members), ["rules", "search"]);
+    assert_eq!(game.outside, ["app", "shell"]);
+    let app = graph.dir_packages("app/");
+    assert_eq!(names(&app.members), ["app", "shell"]);
+    assert_eq!(app.outside, ["rules", "search"]);
+    let root = graph.dir_packages("");
+    assert_eq!(root.members.len(), 4);
+    assert!(root.outside.is_empty());
+}
+
+#[test]
+fn a_workspace_home_selects_its_whole_workspace_as_before() {
+    let mut graph = graph();
+    graph.add_workspace(SHARED_METADATA, "/repo").unwrap();
+    let ws = graph.dir_packages("ws");
+    assert_eq!(
+        names(&ws.members),
+        ["app", "core", "base", "testkit", "lonely"]
+    );
+    assert!(ws.outside.is_empty());
+    assert_eq!(graph.dir_packages("elsewhere/x").members.len(), 0);
+    assert_eq!(
+        CrateGraph::default().dir_packages("game"),
+        DirPackages::default()
+    );
+}

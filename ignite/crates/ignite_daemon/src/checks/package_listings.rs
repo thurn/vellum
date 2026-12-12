@@ -209,7 +209,7 @@ impl Checks {
             .map(|p| p.workspace.as_str())
             .collect();
         let named = named_packages(family.list.as_deref().unwrap_or_default());
-        let exclude = self.nextest_exclude(family);
+        let exclude = self.nextest_exclude(family, graph);
         graph
             .packages
             .iter()

@@ -116,8 +116,11 @@ impl Checks {
     /// each workspace the family's other inputs reach into, with the packages they depend on.
     /// A workspace is reached when one of the family's paths lies in it (or holds it), when a
     /// `crate:` pattern names one of its packages, or when a product the family needs is built
-    /// in it. A family that reaches no workspace, or has a path pattern that starts with a
-    /// wildcard, hashes every package, as before.
+    /// in it. In a workspace that holds packages under several products' directories, a path
+    /// or package under one of those directories reaches only that directory's packages
+    /// ([`inputs::CrateGraph::dir_packages`]), as the family's `list` selects only them. A
+    /// family that reaches no workspace, or has a path pattern that starts with a wildcard,
+    /// hashes every package, as before.
     ///
     /// A family's `list` enumerates the packages of its own workspaces, so a package in
     /// another workspace cannot change what it lists. Hashing every package made each change
@@ -131,14 +134,38 @@ impl Checks {
     ) -> Vec<String> {
         let every = || graph.packages.iter().map(|p| p.name.clone()).collect();
         let manifest = &self.settings.manifest;
+        // The directories of products that hold part of a workspace shared with another
+        // directory, each with its packages. A path or package in one of them reaches only
+        // those packages, not the whole workspace.
+        let parts: Vec<(&str, Vec<&inputs::Package>)> = manifest
+            .products
+            .values()
+            .filter_map(|p| p.dir.as_deref())
+            .map(|dir| (dir.trim_end_matches('/'), graph.dir_packages(dir)))
+            .filter(|(_, selected)| !selected.outside.is_empty())
+            .map(|(dir, selected)| (dir, selected.members))
+            .collect();
+        let part = |path: &str| {
+            parts
+                .iter()
+                .filter(|(dir, _)| within(path, dir))
+                .max_by_key(|(dir, _)| dir.len())
+                .map(|(_, members)| members.iter().map(|p| p.name.as_str()))
+        };
         let mut dirs: Vec<String> = Vec::new();
         let mut workspaces: BTreeSet<&str> = BTreeSet::new();
+        let mut starts: BTreeSet<&str> = BTreeSet::new();
         for pattern in patterns {
             match pattern {
                 InputPattern::CrateClosure => {}
                 InputPattern::Crate(package) | InputPattern::CrateLib(package) => {
                     if let Some(found) = graph.packages.iter().find(|p| p.name == *package) {
-                        workspaces.insert(found.workspace.as_str());
+                        match part(&found.dir) {
+                            Some(members) => starts.extend(members),
+                            None => {
+                                workspaces.insert(found.workspace.as_str());
+                            }
+                        }
                     }
                 }
                 InputPattern::Path(text) => {
@@ -162,28 +189,33 @@ impl Checks {
                 .filter_map(|n| manifest.products.get(n))
                 .filter_map(|p| p.dir.clone()),
         );
-        for package in &graph.packages {
-            let workspace = package.workspace.as_str();
-            if dirs
-                .iter()
-                .any(|dir| within(dir, workspace) || within(workspace, dir))
-            {
-                workspaces.insert(workspace);
+        for dir in &dirs {
+            if let Some(members) = part(dir) {
+                starts.extend(members);
+                continue;
+            }
+            for package in &graph.packages {
+                let workspace = package.workspace.as_str();
+                if within(dir, workspace) || within(workspace, dir) {
+                    workspaces.insert(workspace);
+                }
             }
         }
-        if workspaces.is_empty() {
+        if workspaces.is_empty() && starts.is_empty() {
             return every();
         }
         let mut packages = BTreeSet::new();
-        for package in graph
+        let reached = graph
             .packages
             .iter()
             .filter(|p| workspaces.contains(p.workspace.as_str()))
-        {
-            match inputs::closure(&package.name, graph) {
+            .map(|p| p.name.as_str())
+            .chain(starts);
+        for package in reached {
+            match inputs::closure(package, graph) {
                 Ok(closure) => packages.extend(closure),
                 Err(_) => {
-                    packages.insert(package.name.clone());
+                    packages.insert(package.to_owned());
                 }
             }
         }
@@ -470,7 +502,7 @@ impl Checks {
                 adapters::nextest_list_command(
                     family.list.as_deref(),
                     &packages,
-                    &self.nextest_exclude(family),
+                    &self.nextest_exclude(family, &tree.graph),
                 ),
                 self.nextest_dir(tree, family),
             ),

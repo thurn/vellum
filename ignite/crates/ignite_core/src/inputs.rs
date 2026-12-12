@@ -39,6 +39,9 @@ use crate::traits::{Git, Result as GitResult};
 #[path = "inputs_changed.rs"]
 mod changed;
 pub use changed::ChangedPaths;
+#[path = "inputs_dir.rs"]
+mod dir;
+pub use dir::DirPackages;
 
 /// The lock file name Cargo writes at a workspace's root.
 const LOCK_FILE: &str = "Cargo.lock";
