@@ -449,6 +449,27 @@
       "at": "end",
       "layout": "phone",
       "shows": "region \"opponent's badge\""
+    },
+    "Split second": {
+      "recording": "krosan-grip/the-opponent-cant-respond-and-the-artifact-is-destroyed",
+      "seat": "opponent",
+      "at": "start",
+      "shows": "card \"Krosan Grip\""
+    },
+    "Changing a target by force": {
+      "recording": "misdirection/changes-a-target-that-is-no-longer-legal-2",
+      "at": "prompt:1",
+      "shows": "text \"Choose a target.\""
+    },
+    "Choosing new targets": {
+      "recording": "redirect/changes-one-target-of-a-spell-and-keeps-the-other-4",
+      "at": "prompt:1",
+      "shows": "button \"Decline\""
+    },
+    "Choosing which target to change": {
+      "recording": "spellskite/changes-only-one-target-of-a-spell-with-two-ask-6",
+      "at": "prompt:1",
+      "shows": "text \"Choose a target to change.\""
     }
   }
 }

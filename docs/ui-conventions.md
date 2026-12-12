@@ -1711,6 +1711,9 @@ recordings do not show them.
 - **Casting while searching a library.** When a library search offers a spell to
   cast, the candidate buttons offer the cast alongside the cards the search can
   find and Done. After the cast, the search continues.
+- **Changing a target by force.** A spell or ability whose target must change to
+  another legal target asks "Choose a target." with no Decline button, the
+  existing target prompt. The spell's target arrow then moves to the new target.
 - **Choosing a companion before the game.** Before the opening hands are drawn,
   a player whose deck fulfills a sideboard card's companion condition gets the
   sideboard catalog titled Choose Companion, listing each card they may reveal.
@@ -1742,6 +1745,9 @@ recordings do not show them.
   card picked is revealed to the opponent with the existing reveal. The
   recordings show splice only as text and Through the Breach cast without a
   splice.
+- **Choosing new targets.** A spell whose targets may each be kept or changed
+  asks "Choose a target." for each one, with Decline keeping that target, the
+  existing target prompt. A changed target's arrow moves to the new target.
 - **Choosing the deck.** The New Game screen chooses each player's deck from a
   dropdown: Your Deck on the left and Opponent's Deck on the right, each a
   button showing the chosen deck that opens the list of decks under it, with the
@@ -1758,6 +1764,9 @@ recordings do not show them.
   attacking a player or planeswalker its controller chooses gets an explicit
   choice of what it attacks, and its line stays drawn throughout (by-l26,
   by-y3sp).
+- **Choosing which target to change.** Where an effect changes one of several
+  targets to an object, "Choose a target to change." asks which one, over the
+  existing target prompt. The chosen target's arrow moves to the new target.
 - **Colourblind indicators.** Colourblind indicators are off by default so the
   default look matches Arena. When on, the table switches to a colourblind-safe
   palette that uses blue where the default uses green for a friendly target and
@@ -2038,6 +2047,8 @@ recordings do not show them.
   Boseiju's ability is captioned "Channel". Choosing one pays its cost, exiles
   the card at once and leaves priority with its player. No recording shows a
   special action taken from the hand.
+- **Split second.** The opponent is not stopped for priority while a
+  split-second spell is on the stack; nothing new is drawn.
 - **Taking back one mode.** The recordings only show cancelling the whole cast.
   Cancel discards the picks and returns the spell to hand.
 - **Text-changed cards.** A spell or permanent whose text or type line was

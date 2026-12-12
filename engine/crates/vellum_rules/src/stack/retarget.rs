@@ -221,7 +221,11 @@ fn change_one_to<L: Layout>(
         0 => return Ok(None),
         1 => may_change.as_slice()[0],
         _ => {
-            let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
+            // The count says how many targets could change, so that the prompt is worded as a
+            // choice of which one ("Choose a target to change."), not of its new target.
+            let prompt = Prompt::new(Purpose::ChangeTarget)
+                .count(may_change.len() as u16)
+                .most(1);
             let picked =
                 crate::interpret::choices::retarget(game, resolution, you, None, current, prompt)?;
             let targets = game.state.stack()[place].targets.as_slice();

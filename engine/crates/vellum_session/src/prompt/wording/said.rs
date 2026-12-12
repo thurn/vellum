@@ -216,6 +216,8 @@ impl Holes<'_> {
                 Msg::prompt_target_unnamed(),
             )),
             Purpose::Retarget => Said::picks(Msg::prompt_retarget_title()).declining(),
+            // A count says several targets could change, and which one does is the question.
+            Purpose::ChangeTarget if count > 1 => Said::picks(Msg::prompt_retarget_which()),
             Purpose::ChangeTarget => Said::picks(Msg::prompt_retarget_title()),
             // Arena asks it even of a player with one creature (vh8OpGnYC1U 35:12.0).
             Purpose::RingBearer => Said::picks(Msg::prompt_ring_bearer_title()),

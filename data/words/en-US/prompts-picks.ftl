@@ -63,6 +63,7 @@ prompt-target =
 # Composed: as the target prompt's `.unnamed`.
 prompt-retarget =
     .title = Choose a target.
+    .which = Choose a target to change.
 
 # Arena: vh8OpGnYC1U 35:12.0 ("Choose a creature to be your Ring-bearer.", asked as the Ring
 # tempts a player who controls one creature too).

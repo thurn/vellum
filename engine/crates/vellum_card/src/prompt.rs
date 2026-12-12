@@ -511,7 +511,8 @@ purposes! {
     /// A target of a spell or ability that must change to another legal target
     /// ([CR 115.7a](https://yawgatog.com/resources/magic-rules/#R1157a)): "each target can be
     /// changed only to another legal target." No option keeps it. Where an effect changes
-    /// one of several targets to a given object, the same purpose asks which one changes.
+    /// one of several targets to a given object, the same purpose asks which one changes, with
+    /// a count of how many could.
     ChangeTarget = "change-target" => Pick,
     /// Which creature to pair with by soulbond (CR 702.95a), or none, option 0. A count of 1
     /// says the one offered is the creature that just entered.
