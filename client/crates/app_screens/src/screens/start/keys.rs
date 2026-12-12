@@ -1,14 +1,10 @@
-//! The start screen's keyboard shortcuts, as its registry entry declares them: Enter does what
-//! the primary button does (back to the game in progress, else a new one), G opens the gallery,
-//! T opens the testing screen in a tools build of the app, which lists the recordings, and on
-//! the desktop the keys of `lobby.host` (Cmd+N) open the host form, as the web's start screen
-//! binds them. Escape goes back to the start screen from the gallery.
+//! Preserve the existing bindings. Navigation handles Play and Back,
+//! while the directory and Multiplayer own their local shortcuts.
 
-use game_manual::screens::table_entries::{EntryMode, HOST, host_press};
+use game_manual::screens::table_entries::{EntryMode, HOST};
 use kit_scene::{Keys, Shortcut};
 use kit_ui::element::Action;
 use vellum_messages::MessageId;
-use vellum_protocol::SessionId;
 
 use super::Message;
 use super::menu::{MenuAction, Page};
@@ -23,45 +19,16 @@ pub const SHORTCUTS: [Shortcut; 5] = [
     Shortcut::action_said("start_back", MessageId::ScreenBack),
 ];
 
-/// What the start screen and the gallery show that their keys read.
-#[derive(Clone, Copy, Debug)]
-pub struct KeyInputs {
-    pub screen: Screen,
-    pub page: Option<Page>,
-    /// Whether an engine game goes on (`in_progress`).
-    pub in_progress: bool,
-    pub session: Option<SessionId>,
-    /// Whether the app lists recordings, as a tools build does.
-    pub has_recordings: bool,
-    /// Whether the start screen is laid out in a fitted column (`Inputs::column`), as on a
-    /// phone, where it has no host key.
-    pub in_column: bool,
-}
-
-/// What a press of the shortcut at `index` of `SHORTCUTS` sends, or `None` where it does
-/// nothing on the screen shown.
+/// Only Multiplayer accepts the command to host a game.
 #[must_use]
-pub fn press(index: usize, input: KeyInputs) -> Option<Action> {
-    if let Some(page) = input.page {
-        return (page == Page::Multiplayer && index == 3 && can_host(input.in_column)).then(|| {
-            Action::new(Message::Menu(MenuAction::Visit(Page::TableForm(
-                EntryMode::Host,
-            ))))
-        });
-    }
-    let start = input.screen == Screen::Start;
-    Some(match index {
-        0 if start && input.in_progress => Action::new(Message::Open(Screen::Game)),
-        0 if start => Action::new(Message::Start(input.session.filter(|_| input.in_progress))),
-        1 | 2 if start => {
-            let Keys::Action(id) = SHORTCUTS[index].keys else {
-                return None;
-            };
-            return tool_press(id, input.has_recordings);
-        }
-        3 if start && !input.in_column => Action::new(host_press()),
-        4 if input.screen == Screen::Gallery => Action::new(Message::Open(Screen::Start)),
-        _ => return None,
+pub fn press(index: usize, page: Page, compact: bool) -> Option<Action> {
+    (page == Page::Multiplayer
+        && can_host(compact)
+        && matches!(SHORTCUTS.get(index)?.keys, Keys::Command(HOST)))
+    .then(|| {
+        Action::new(Message::Menu(MenuAction::Visit(Page::TableForm(
+            EntryMode::Host,
+        ))))
     })
 }
 

@@ -5,15 +5,12 @@ use super::{
     Client, Input, Reply, Role, SessionCommand, client_at_launch, commands, frame, has, paste,
     press, reads,
 };
-use app_screens::screens::start::{Message, menu::MenuAction};
-use kit_ui::element::Action;
 use kit_ui::input::{Input as Device, Key, KeyCode, KeyPhase, Modifiers};
 use vellum_messages::Msg;
 use vellum_protocol::ipc::{LobbyChange, SavedTable, TableLink};
 
 fn home() -> Client {
     let mut client = client_at_launch();
-    client.dispatch(&Action::new(Message::Menu(MenuAction::Preview)));
     client.handle(Input::Agents(Vec::new()));
     assert!(has(&frame(&mut client), Role::Button, "Multiplayer"));
     assert!(!commands(&mut client).contains(&SessionCommand::TableSaved));

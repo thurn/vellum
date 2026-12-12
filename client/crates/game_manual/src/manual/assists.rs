@@ -41,7 +41,7 @@ use kit_frame::frame::ElementId;
 use kit_ui::element::{Align, Anchor, Element, Overflow, column, row, text};
 use kit_ui::input::Size;
 use kit_ui::widgets::screen::overlay;
-use kit_ui::widgets::start_panel::{checkbox, small};
+use kit_ui::widgets::table_controls::{checkbox, small};
 use kit_ui::widgets::{button, primary};
 
 /// The proposals, with a checkbox per change and Apply for each proposal. Like the web's

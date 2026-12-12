@@ -24,7 +24,7 @@ pub(super) fn home(answers: Vec<FixtureMessage>) -> Page {
         FixtureMessage::response(LIST_AGENTS, &agents()),
         FixtureMessage::Event {
             event: OPEN.to_owned(),
-            payload: "amethyst".into(),
+            payload: "start".into(),
         },
     ];
     messages.extend(answers);

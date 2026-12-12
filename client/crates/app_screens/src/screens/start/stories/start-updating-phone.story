@@ -4,8 +4,7 @@ feature start
 replay
 placeholder-faces
 
-// The start screen while the app downloads a newer version of itself: a turning spinner and
-// "Updating" in the bottom right corner.
+// The spinner turns inside the card during a download.
 message {"kind":"event","event":"vellum-client-update","payload":"updating"}
 message {"kind":"response","command":"list_agents","value":[{"description":{"id":"agent-pimc72-hidden-30m-anchor-description"},"name":"pimc72-hidden-30m-anchor","title":{"id":"agent-pimc72-hidden-30m-anchor-title"}}]}
 message {"kind":"event","event":"vellum-client-open","payload":"start"}

@@ -1,6 +1,6 @@
 story table 1600x900 desktop
 // Keyboard focus moves down the list while the check stays on the saved scale.
-message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
+message {"kind":"event","event":"vellum-client-open","payload":"start"}
 action still
 action key ArrowDown
 action key ArrowDown

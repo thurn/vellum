@@ -9,10 +9,10 @@ use kit_ui::element::{Action, Element};
 use kit_ui::widgets::amethyst::{self, Card};
 use vellum_messages::Msg;
 
-pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
+pub(super) fn view(state: &State, mut input: Inputs) -> Element {
     let words = &input.words;
     let card = Card::fit(input.window, input.compact);
-    if tool == Tool::Preview {
+    if input.tool == Tool::Preview {
         let mut body = card.body();
         if let Some(name) = &state.selected {
             body = body
@@ -40,7 +40,7 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
                 .action(&words.format(&Msg::screen_replay()))
                 .on_press(Message::Restart)])
         });
-        return tool.show(card, words, body, footer);
+        return input.tool.show(card, words, body, footer);
     }
 
     input.search.placeholder = words.format(&Msg::table_viewer_search());
@@ -86,5 +86,5 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
             (!state.stories.is_empty()).then(|| amethyst::text_field(super::SEARCH, &input.search)),
         )
         .children(rows);
-    tool.show(card, words, body, None)
+    input.tool.show(card, words, body, None)
 }

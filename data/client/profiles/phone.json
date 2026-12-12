@@ -3,7 +3,6 @@
   "size_class": "compact",
   "seats": 6,
   "badges": { "left": 98, "right": 52, "width": 44, "height": 44, "gap": 2 },
-  "gallery_arrangement": "stacked",
   "shorter_side_below": 500,
   "touch": true,
   "table": {
@@ -458,20 +457,6 @@
     "action_height": 48,
     "action_gap": 8,
     "action_text": 18,
-    "start": {
-      "corner": 56,
-      "gap": 8,
-      "agent_row": 56,
-      "agent_gap": 4,
-      "agent_padding_y": 8,
-      "agent_padding_x": 4,
-      "radio": 24,
-      "label": 13,
-      "agent_name": 16,
-      "about": 13,
-      "agents_least": 56,
-      "field": 44
-    },
     "bug": {
       "hint": 13,
       "padding_y": 12,

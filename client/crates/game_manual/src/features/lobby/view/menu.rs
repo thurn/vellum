@@ -3,7 +3,7 @@
 
 mod decks;
 
-use super::{LobbyIn, Message, Page, counts, say, settings, summary};
+use super::{LobbyIn, Message, Page, counts, say, summary};
 use crate::manual::lobby::{
     ASSISTS, STARTING_HAND_SIZE, STARTING_LIFE, asked_settings, assist_label, hosting, own,
     toggled, unreadable,
@@ -240,7 +240,7 @@ fn game(card: Card, input: &LobbyIn, view: &LobbyView) -> (Element, Option<Eleme
     }
     body = body.child(card.row(
         &label(Msg::screen_lobby_first()),
-        line(&settings::first_name(view, input.words)),
+        line(&summary::first_name(view, input.words)),
     ));
     (body, save)
 }

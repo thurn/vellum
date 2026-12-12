@@ -148,13 +148,12 @@ pub(super) fn build_widget(
     };
     match widget {
         Widget::Button => button(),
-        Widget::SmallButton => widgets::start_panel::small(button()),
+        Widget::SmallButton => widgets::table_controls::small(button()),
         Widget::CompactAction => widgets::screen::compact_action(button(), actions),
         Widget::PassOn => widgets::pass_on(name, side),
         Widget::Check => widgets::check_mark(side),
-        Widget::Checkbox => widgets::start_panel::checkbox(words, selected),
-        Widget::CheckSquare => widgets::start_panel::check_square(side, selected),
-        Widget::StartPanel => widgets::start_panel::panel_look(kit_ui::element::column()),
+        Widget::Checkbox => widgets::table_controls::checkbox(words, selected),
+        Widget::CheckSquare => widgets::table_controls::check_square(side, selected),
         Widget::Field => widgets::field(
             name,
             &FieldState {

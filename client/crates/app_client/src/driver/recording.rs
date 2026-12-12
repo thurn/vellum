@@ -257,10 +257,6 @@ impl Recording {
                 _ => None,
             })
             .map(|name| {
-                if name == "amethyst" {
-                    use app_screens::screens::start::{Message, menu::MenuAction};
-                    return Action::new(Message::Menu(MenuAction::Preview));
-                }
                 let screen = Screen::ALL.into_iter().find(|screen| screen.name() == name);
                 let sheet = Sheet::ALL.into_iter().find(|sheet| sheet.name() == name);
                 match (screen, sheet) {

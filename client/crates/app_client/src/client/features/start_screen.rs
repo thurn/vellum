@@ -58,7 +58,7 @@ impl Mounted for StartScreen {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
         let (has_recordings, entries) = inputs.start?;
         let in_progress = start::in_progress(inputs.view);
-        let page = features.menu.as_ref().map(|menu| menu.page);
+        let page = features.menu.as_ref()?.page;
         let build = start::menu::Build {
             version: features.update_notice.version,
             commit: features.settings_state().short_commit(),

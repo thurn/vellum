@@ -3,8 +3,6 @@
 //! `SessionCommand`s, and the dock's keys (`dock::SHORTCUTS`) move between examples while one
 //! is played.
 
-use app_screens::screens::gallery;
-use app_screens::screens::start::{self, StartScreen};
 use app_screens::screens::testing::dock::{self, PlaygroundDock};
 use app_screens::screens::testing::{self, TestingScreen};
 use game_hud::hud::players::face_centre;
@@ -50,7 +48,7 @@ pub(super) fn keys(client: &mut Client, pressed: Pressed) -> Option<KeyResponse<
 
 impl Mounted for TestingScreen {
     fn mounted_view<'a>(features: &'a mut Features, inputs: ViewInputs<'_>) -> Option<&'a Element> {
-        let tool = features.tool();
+        let tool = features.tool()?;
         Some(features.slot::<Self>().view(testing::Inputs {
             tool,
             window: inputs.window,
@@ -76,10 +74,6 @@ impl Mounted for TestingScreen {
                 client.requests.push_back(Request::Replay { name, seat });
                 client.features.screen = Screen::Game;
                 client.change_sheet(None)
-            }
-            testing::Request::Story(name) => {
-                client.update_gallery(&gallery::Message::Open(name));
-                update::<StartScreen>(client, &start::Message::Open(Screen::Gallery))
             }
             testing::Request::Find(text) => {
                 (client.commands).push_back(SessionCommand::PlaygroundFind(text));

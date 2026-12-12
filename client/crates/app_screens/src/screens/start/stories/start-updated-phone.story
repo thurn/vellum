@@ -4,8 +4,7 @@ feature start
 replay
 placeholder-faces
 
-// The start screen of the new version of the library just after the app updated itself, with the
-// form the previous version handed over: "Updated to v412" in the bottom right corner.
+// The new version shows its release number inside the card after a handoff.
 message {"kind":"event","event":"vellum-client-handoff","payload":{"screen":"start","start":{"deck":"forgetful-fish","effort":40,"fair":false,"seed":"1234"}}}
 message {"kind":"event","event":"vellum-client-update","payload":{"updated":412}}
 message {"kind":"response","command":"list_agents","value":[{"description":{"id":"agent-pimc72-hidden-30m-anchor-description"},"name":"pimc72-hidden-30m-anchor","title":{"id":"agent-pimc72-hidden-30m-anchor-title"}}]}

@@ -37,12 +37,11 @@ macro_rules! widgets {
 widgets! {
     Button = "button" in button;
     PassOn = "pass-on" in button;
-    SmallButton = "small-button" in start_panel;
+    SmallButton = "small-button" in table_controls;
     CompactAction = "phone-action" in screen;
     Check = "check" in check;
-    Checkbox = "checkbox" in start_panel;
-    CheckSquare = "check-square" in start_panel;
-    StartPanel = "start-panel" in start_panel;
+    Checkbox = "checkbox" in table_controls;
+    CheckSquare = "check-square" in table_controls;
     Field = "field" in field;
     IconButton = "icon-button" in icon_button;
     List = "list" in list;
@@ -65,7 +64,7 @@ impl Widget {
             | Self::IconButton
             | Self::SmallButton
             | Self::CompactAction => Role::Button,
-            Self::Check | Self::CheckSquare | Self::StartPanel | Self::Overlay => Role::Region,
+            Self::Check | Self::CheckSquare | Self::Overlay => Role::Region,
             Self::Field => Role::Field,
             Self::List | Self::Menu | Self::ContextMenu | Self::SheetMenu => Role::List,
             Self::Slider => Role::Slider,

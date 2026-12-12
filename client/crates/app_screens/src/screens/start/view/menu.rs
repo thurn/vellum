@@ -102,18 +102,18 @@ fn with_exit(home: Element, input: &Inputs) -> Element {
 fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     let chosen = Chosen::of(state, input);
     let words = input.words;
-    let (start, back) = super::start_buttons(
-        words,
-        chosen.going_on,
-        state,
-        chosen.startable,
-        input.session,
-    );
-    let action = |original: Element| {
-        let mut button = card.action(&original.name).enabled(original.enabled);
-        button.press = original.press;
-        button
-    };
+    let start = card
+        .action(&words.format(&if chosen.going_on {
+            Msg::screen_new_game()
+        } else {
+            Msg::screen_start()
+        }))
+        .enabled(chosen.startable)
+        .on_press(Message::Start(input.session));
+    let back = chosen.going_on.then(|| {
+        card.action(&words.format(&Msg::screen_return_to_game()))
+            .on_press(Message::Open(Screen::Game))
+    });
     let choice = |format, name| {
         option(card, &words.format(&name), state.format == format).on_press(Message::Format(format))
     };
@@ -146,7 +146,7 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
     let body = card.body().gap(space::M);
     let width = card.width - 2.0 * (body.style.padding[1] + size::AMETHYST_HAIRLINE);
     body.child(formats)
-        .child(super::deck_pickers(words, state, None, Some(card)))
+        .child(super::deck_pickers(words, state, card))
         .children(
             state
                 .commander_game()
@@ -156,8 +156,8 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
         .child(disclosure)
         .children(advanced.then(|| details(card, state, input, &chosen)))
         .child(row().grow(1.0))
-        .children(back.map(action))
-        .child(action(start))
+        .children(back)
+        .child(start)
 }
 
 fn option(card: Card, name: &str, selected: bool) -> Element {

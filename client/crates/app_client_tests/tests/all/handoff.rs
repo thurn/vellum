@@ -117,11 +117,7 @@ fn missing_or_strange_fields_leave_their_defaults() {
 
 #[test]
 fn a_resumed_game_wins_over_the_menu_in_either_arrival_order() {
-    use app_screens::screens::{
-        Screen,
-        start::{Message, menu::MenuAction},
-    };
-    use kit_ui::element::Action;
+    use app_screens::screens::Screen;
     use vellum_protocol::{
         protocol::Status,
         testing::{ScriptBuilder, ViewBuilder},
@@ -129,10 +125,8 @@ fn a_resumed_game_wins_over_the_menu_in_either_arrival_order() {
 
     for first in [true, false] {
         let mut client = client();
-        let preview = Action::new(Message::Menu(MenuAction::Preview));
         let saved = json!({"screen":"start","menu":{"route":"about"}});
         if first {
-            client.dispatch(&preview);
             client.apply_handoff(&saved);
             client.frame(2_000_000);
             assert_eq!(client.screen(), Screen::Start);
@@ -143,7 +137,6 @@ fn a_resumed_game_wins_over_the_menu_in_either_arrival_order() {
         update.view.status = Status::Thinking;
         client.handle(Input::Update(Box::new(update)));
         if !first {
-            client.dispatch(&preview);
             client.apply_handoff(&saved);
         }
         client.frame(3_000_000);

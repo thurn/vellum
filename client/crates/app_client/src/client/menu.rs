@@ -260,17 +260,6 @@ impl Client {
         if self.features.sheet.is_some() {
             return false;
         }
-        if action == MenuAction::Preview {
-            if self.game_in_progress()
-                || self.table_connected()
-                || matches!(self.features.screen, Screen::Lobby | Screen::Table)
-            {
-                return false;
-            }
-            self.features.screen = Screen::Start;
-            self.begin_menu(Page::Home);
-            return true;
-        }
         let Some(parent) = self.menu_page() else {
             return false;
         };
@@ -312,7 +301,7 @@ impl Client {
                     return false;
                 }
             }
-            MenuAction::Preview | MenuAction::Quit => unreachable!(),
+            MenuAction::Quit => unreachable!(),
         }
         menu.editing_tool = None;
         self.features.screen = menu.page.screen();

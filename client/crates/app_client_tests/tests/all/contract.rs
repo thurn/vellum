@@ -285,7 +285,7 @@ mod milestone_three {
                 Screen::Start => start::StartScreen::view(
                     &start::State::default(),
                     start::Inputs {
-                        page: None,
+                        page: start::menu::Page::Home,
                         build: start::menu::Build::default(),
                         tooltip: input.data.flat.tooltip,
                         window: input.window,
@@ -301,19 +301,17 @@ mod milestone_three {
                 Screen::Gallery => screens::gallery::GalleryScreen::view(
                     &screens::gallery::State::default(),
                     screens::gallery::Inputs {
-                        tool: None,
+                        tool: screens::tools::Tool::Stories,
                         compact: input.profile.screen_column().is_some(),
                         search: FieldState::default(),
                         window: input.window,
                         words: input.words.clone(),
-                        layout: input.data.flat.gallery,
-                        arrangement: input.profile.data().gallery_arrangement,
                     },
                 ),
                 Screen::Testing => testing::TestingScreen::view(
                     &testing::State::default(),
                     testing::Inputs {
-                        tool: None,
+                        tool: screens::tools::Tool::Scenarios,
                         window: input.window,
                         words: input.words.clone(),
                         column: input.profile.screen_column(),
@@ -324,7 +322,6 @@ mod milestone_three {
                 Screen::Lobby => game_manual::features::lobby::LobbyScreen::view(
                     &game_manual::features::lobby::State::default(),
                     game_manual::features::lobby::Inputs {
-                        menu: false,
                         window: input.window,
                         column: input.profile.screen_column(),
                         fields: &FIELDS,

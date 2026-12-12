@@ -31,7 +31,7 @@ include!(concat!(env!("OUT_DIR"), "/credits.rs"));
 pub const GEAR_INSET: f32 = size::SETTINGS_GEAR_INSET;
 
 /// The label of a tab or of a setting's value is the size of a small button's
-/// (`start_panel::small`), with half a button's padding, so that four tabs fit across the
+/// (`table_controls::small`), with half a button's padding, so that four tabs fit across the
 /// sheet, and every value in a row is drawn at one size.
 /// The button keeps its full height, which a phone's press target needs.
 const TAB_TEXT: f32 = type_style::BUTTON.size * ratio::SMALL_SCALE;

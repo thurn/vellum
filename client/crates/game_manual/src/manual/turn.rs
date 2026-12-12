@@ -18,7 +18,7 @@ use game_hud::hud::HudIn;
 use kit_base::geometry::Rect;
 use kit_base::tokens::{color, ratio, space, type_style};
 use kit_ui::element::{Anchor, Element, Position, TextAlign, text};
-use kit_ui::widgets::{primary, start_panel::small};
+use kit_ui::widgets::{primary, table_controls::small};
 
 /// The phase each icon of the step track sets, by its index in the track
 /// (`hud::steps::STEP_STOPS`): the last, cleanup, sets the end step, as the web maps it.

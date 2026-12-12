@@ -285,10 +285,12 @@ impl Client {
             ))
         });
         catalog.dedup_by(|a, b| a.name == b.name);
-        let names: Arc<[String]> = catalog.iter().map(|story| story.name.clone()).collect();
+        let has_stories = !catalog.is_empty();
         self.stories.sources = sources;
         self.update_gallery(&gallery::Message::Stories(catalog.into()));
-        self.update_testing(&app_screens::screens::testing::Message::Stories(names));
+        self.update_testing(&app_screens::screens::testing::Message::HasStories(
+            has_stories,
+        ));
         if matches!(self.features.screen, Screen::Gallery | Screen::Testing) {
             self.show_screen();
         }
@@ -365,7 +367,7 @@ impl Client {
     fn story_visible(&self) -> bool {
         self.features.screen == Screen::Gallery
             && self.features.sheet.is_none()
-            && self.features.tool() != Some(app_screens::screens::tools::Tool::Stories)
+            && self.features.tool() == Some(app_screens::screens::tools::Tool::Preview)
     }
 
     pub(super) fn story_moving(&self) -> bool {

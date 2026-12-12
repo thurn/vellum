@@ -5,9 +5,6 @@
 pub mod dock;
 mod menu;
 pub mod playground;
-mod view;
-
-use std::sync::Arc;
 
 use game_table::table::Window;
 use game_table::words::Words;
@@ -26,7 +23,7 @@ pub struct TestingScreen;
 #[derive(Debug)]
 pub struct State {
     pub recordings: Vec<String>,
-    stories: Arc<[String]>,
+    has_stories: bool,
     selected: Option<String>,
     played: Option<u16>,
     no_match: bool,
@@ -45,7 +42,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             recordings: Vec::new(),
-            stories: Arc::default(),
+            has_stories: false,
             selected: None,
             played: None,
             no_match: false,
@@ -64,11 +61,7 @@ pub enum Message {
     Select(String),
     ReplaySelected(String),
     Recordings(Vec<String>),
-    Stories(Arc<[String]>),
-    Story(String),
-    Replay {
-        recording: u16,
-    },
+    HasStories(bool),
     Seat(Side),
     Filter(String),
     Offset(usize),
@@ -94,7 +87,6 @@ pub enum Request {
         name: String,
         seat: Side,
     },
-    Story(String),
     /// Find the card closest to this text.
     Find(String),
     /// List this card's examples.
@@ -105,7 +97,7 @@ pub enum Request {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Inputs {
-    pub tool: Option<super::tools::Tool>,
+    pub tool: super::tools::Tool,
     pub window: Window,
     /// Turns the screen's messages into text.
     pub words: Words,
@@ -152,13 +144,7 @@ impl Feature for TestingScreen {
                 }
                 return false;
             }
-            Message::Stories(names) => state.stories = Arc::clone(names),
-            Message::Story(name) => {
-                if state.stories.contains(name) {
-                    context.request(Request::Story(name.clone()));
-                }
-                return false;
-            }
+            Message::HasStories(available) => state.has_stories = *available,
             Message::Seat(seat) => state.seat = *seat,
             Message::Filter(text) => {
                 state.filter.clone_from(text);
@@ -203,15 +189,6 @@ impl Feature for TestingScreen {
                     return false;
                 }
             }
-            Message::Replay { recording } => {
-                if let Some(name) = state.recordings.get(usize::from(*recording)) {
-                    context.request(Request::Replay {
-                        name: name.clone(),
-                        seat: state.seat,
-                    });
-                }
-                return false;
-            }
         }
         true
     }
@@ -221,9 +198,6 @@ impl Feature for TestingScreen {
     }
 
     fn view(state: &State, inputs: Inputs) -> Element {
-        if let Some(tool) = inputs.tool {
-            return menu::view(state, &inputs, tool);
-        }
-        view::testing(state, &inputs)
+        menu::view(state, &inputs)
     }
 }

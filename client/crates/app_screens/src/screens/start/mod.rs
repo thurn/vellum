@@ -1,12 +1,11 @@
-//! The start screen's new-game controls (the format and, for Commander, the opponent count; each player's deck, the AI's effort, the seed and the
-//! fair deal) and navigation. The opponent is always the agent the host offers first: the
-//! ladder's champion.
+//! Home and its menu pages share the Single Player form between visits.
+//! A new game uses the first opponent offered by the host.
 
 mod keys;
 pub mod menu;
 mod view;
 
-pub use keys::{KeyInputs, SHORTCUTS, press as shortcut_press, tool_press};
+pub use keys::{SHORTCUTS, press as shortcut_press, tool_press};
 
 use game_manual::screens::table_entries::{INVITE, NAME, TableEntries};
 use game_table::table::Window;
@@ -252,7 +251,7 @@ pub enum Request {
 
 #[derive(Clone, Copy)]
 pub struct Inputs<'a> {
-    pub page: Option<menu::Page>,
+    pub page: menu::Page,
     pub build: menu::Build,
     pub tooltip: kit_base::data::flat::Tooltip,
     pub window: Window,
@@ -268,7 +267,7 @@ pub struct Inputs<'a> {
 
 #[derive(PartialEq)]
 pub struct ViewKey {
-    page: Option<menu::Page>,
+    page: menu::Page,
     build: menu::Build,
     tooltip: kit_base::data::flat::Tooltip,
     window: Window,
