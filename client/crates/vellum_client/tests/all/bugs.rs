@@ -35,7 +35,7 @@ fn submit_report(description: &str) -> [String; 6] {
     [
         "key Cmd+B".to_owned(),
         "still".to_owned(),
-        "key space".to_owned(),
+        "press button \"Whole window\"".to_owned(),
         "still".to_owned(),
         format!("type field \"description\" \"{description}\""),
         "press button \"Submit\"".to_owned(),

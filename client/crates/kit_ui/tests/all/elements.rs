@@ -389,7 +389,8 @@ fn scrolling_the_card_keeps_the_heading_and_footer_in_place() {
     layer.show(Some(card.assemble(
         region("title").height(60.0),
         rows,
-        Some(card.action("Done")),
+        // `assemble` names the footer it is given, so a button is wrapped to keep its own name.
+        Some(row().child(card.action("Done"))),
     )));
     let before = write(&mut layer);
     let (body, [_, top, _, height]) = find(&before, Role::Region, BODY);
