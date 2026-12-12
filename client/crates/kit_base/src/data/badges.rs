@@ -121,6 +121,15 @@ pub struct CounterDisc {
     pub border: f32,
     #[serde(deserialize_with = "positive")]
     pub numerals: f32,
+    /// The room a stun or shield counter's mark takes at each end of its pill.
+    #[serde(deserialize_with = "positive")]
+    pub mark_slot: f32,
+    /// The side of a mark.
+    #[serde(deserialize_with = "positive")]
+    pub mark_size: f32,
+    /// How far a mark stands from its pill's left end.
+    #[serde(deserialize_with = "nonnegative")]
+    pub mark_inset: f32,
 }
 
 /// A column of badges on the face of a card, with a size limit as the column fills.

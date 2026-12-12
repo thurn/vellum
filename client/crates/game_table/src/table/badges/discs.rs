@@ -4,13 +4,15 @@
 //! permanent. Each passes the card's right edge by the tuning's `overhang`, and none reaches
 //! the row the power and toughness plaque sits in.
 
-use game_art::badges::Label;
+use game_art::badges::{Disc, Label, Mark, counters};
 use glam::{Affine3A, Vec2};
 use kit_base::data::BadgeTuning;
 use kit_base::tokens::badge;
+use kit_base::tokens::color;
 use kit_frame::frame::FrameBuilder;
+use vellum_protocol::protocol::ObjectView;
 
-use super::{BUDGET, Badges, On, Plate};
+use super::{BUDGET, Badges, Draw, On, Plate, Sprite, faded, quad};
 
 /// The column of discs on one card, in millimetres from the middle of its face, as the discs are
 /// placed in turn.
@@ -107,5 +109,118 @@ impl Badges {
             numerals,
         };
         let _ = self.badge(&plate, (None, &label), (card, on), left, builder);
+    }
+}
+
+impl Badges {
+    /// Draws a Class's level discs, bright once reached, above the counters (`TbrYIs2juCw` 55:25).
+    pub(super) fn write_discs(
+        &self,
+        object: &ObjectView,
+        copies: u64,
+        corner: Vec2,
+        (card, on): (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) {
+        let disc = self.tuning().disc;
+        let em = self.em();
+        let numerals = disc.numerals * em;
+        let mut column = Column::new(self.tuning(), em, corner, copies);
+        let reached = (badge::PLAQUE_GOLD, badge::PLAQUE_BORDER, badge::PLAQUE_INK);
+        let later = (
+            badge::COUNTER_DISC_RIM,
+            badge::COUNTER_DISC,
+            color::WAY_DISABLED_INK,
+        );
+        let levels = object.class_level().into_iter().flat_map(|current| {
+            (1..=object.class_level_count().unwrap_or(current)).map(move |level| {
+                let (fill, edge, ink) = if level <= current { reached } else { later };
+                let count = i64::from(level);
+                (
+                    Disc {
+                        count,
+                        ink,
+                        sign: None,
+                        mark: None,
+                    },
+                    fill,
+                    edge,
+                )
+            })
+        });
+        let counters =
+            counters(object).map(|shown| (shown, badge::COUNTER_DISC, badge::COUNTER_DISC_RIM));
+        let signed = builder.colourblind();
+        let max_width = 2.0 * corner.x;
+        for (shown, fill, edge) in levels.chain(counters) {
+            let label = Label::counter(shown, signed);
+            let mark = shown.mark.and_then(|mark| match mark {
+                Mark::Stun => self.stun,
+                Mark::Shield => self.shield,
+            });
+            // A disc with a mark has room for it on its left and, so that the count stays in
+            // the middle, the same room on its right.
+            let slot = if mark.is_some() {
+                disc.mark_slot * em
+            } else {
+                0.0
+            };
+            let (numerals, width) = self.fit_label(
+                &label,
+                numerals,
+                disc.padding * em + slot,
+                disc.size * em,
+                max_width,
+            );
+            let Some((at, size)) = column.next(width) else {
+                break;
+            };
+            let plate = Plate {
+                at,
+                size,
+                radius: size.y / 2.0,
+                border: disc.border * em,
+                fill,
+                edge,
+                numerals,
+            };
+            if !self.badge(&plate, (None, &label), (card, on), left, builder) {
+                break;
+            }
+            if let Some(sprite) = mark {
+                self.write_disc_mark(sprite, &plate, (card, on), left, builder);
+            }
+        }
+    }
+
+    /// Draws a counter disc's mark at the left end of its `plate`, in the disc's pale ink.
+    fn write_disc_mark(
+        &self,
+        sprite: Sprite,
+        plate: &Plate,
+        (card, on): (Affine3A, &On),
+        left: &mut usize,
+        builder: &mut FrameBuilder,
+    ) {
+        if *left < 1 {
+            return;
+        }
+        *left -= 1;
+        let side = self.tuning().disc.mark_size * self.em();
+        let middle = Vec2::new(
+            plate.at.x - plate.size.x / 2.0
+                + self.tuning().disc.mark_inset * self.em()
+                + side / 2.0,
+            plate.at.y,
+        );
+        builder.draw_over(
+            on.band,
+            Draw::icon(
+                quad(card, middle, Vec2::splat(side), 2.0 * self.raise(&on.pose)),
+                faded(badge::COUNTER_DISC_INK, on.opacity),
+                sprite,
+            ),
+        );
     }
 }
