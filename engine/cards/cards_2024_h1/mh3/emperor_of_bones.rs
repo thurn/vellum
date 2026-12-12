@@ -117,7 +117,6 @@ pub mod scenarios {
             .actions(&[
                 // Emperor's beginning-of-combat trigger is "up to one": it exiles nothing,
                 // and no one attacks.
-                ME.passes(),
                 ME.target_count(0),
                 Resolve,
                 ME.done_attacking(),
