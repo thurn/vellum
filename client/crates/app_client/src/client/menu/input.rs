@@ -3,6 +3,7 @@
 //! focus, scrolling or interrupting the device abandons it.
 
 use super::super::{Client, nav_input::nav_of};
+use app_screens::screens::bug_report::{BugStage, Message, whole_window};
 use kit_frame::frame::ElementId;
 use kit_scene::Reach;
 use kit_scene::focus_search::{self, Direction};
@@ -230,11 +231,15 @@ impl Client {
         }
         // While the host captures the frame the underlying page stays
         // visible. Its focused action must not receive the next Confirm.
-        if self.bug_open() && !self.features.bug().card() {
+        // Primary still takes the whole window after the options appear.
+        // Confirm then follows focus so it can also choose a region.
+        if self.bug_open()
+            && (!self.features.bug().card()
+                || (nav == Nav::Primary && matches!(self.features.bug().stage, BugStage::Options)))
+        {
             match nav {
                 Nav::Cancel => self.cancel_report(),
                 Nav::Confirm | Nav::Primary => {
-                    use app_screens::screens::bug_report::{Message, whole_window};
                     let action = Action::new(Message::Whole(whole_window(self.window.size)));
                     self.begin_menu_press(source, None, action);
                 }
