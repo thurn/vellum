@@ -11,6 +11,7 @@ use super::{
 };
 use app_screens::screens::Screen;
 use game_hud::hud::inspector::Message as Inspect;
+use game_hud::inspect::Viewed;
 use game_hud::prompts;
 use game_manual::features::table::Change;
 use game_play::pointer::rows::scroller_of;
@@ -269,9 +270,35 @@ impl Client {
             ..
         }) = point.released_by(|target| target.node)
             && !self.table_library_clicked(pile)
+            && !self.browser_pile_clicked(pile)
         {
             self.dispatch(&Action::new(game_hud::hud::viewer::Message::Open(pile)));
         }
+    }
+
+    /// A click on `pile` while the open prompt's browser is up belongs to the browser, and
+    /// returns true. When the prompt has a zone tab for that pile ("Your Graveyard" in a
+    /// search of a library and a graveyard), the click presses the tab. Any other pile does
+    /// nothing: the pile viewer would open under the browser's cards, with its close button
+    /// covered and the prompt's title and Done hidden, and nothing could close it. "View
+    /// Battlefield" puts the browser aside, and then piles open the viewer as usual.
+    fn browser_pile_clicked(&mut self, pile: Viewed) -> bool {
+        let prompts = &self.features.prompts;
+        let Some(prompt) = (prompts.current())
+            .filter(|prompt| !prompts.browser_hidden() && prompts::has_browser(prompt))
+        else {
+            return false;
+        };
+        let tab = match pile {
+            Viewed::Pile(Some(player), zone) => (prompt.buttons.iter())
+                .find(|button| button.enabled && button.id == ButtonId::ShowZone { player, zone })
+                .map(|button| button.id),
+            _ => None,
+        };
+        if let Some(tab) = tab {
+            self.dispatch(&Action::new(prompts::bar::Message::Button(tab)));
+        }
+        true
     }
 
     fn drop_card(&mut self, slot: usize, point: &ScenePoint) {

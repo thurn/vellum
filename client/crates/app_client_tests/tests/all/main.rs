@@ -97,6 +97,7 @@ mod screens_compact;
 mod scroll;
 mod scroll_compact;
 mod scroll_focus;
+mod search_piles;
 mod seen_cards;
 mod settings_menu;
 mod settings_sheet;
