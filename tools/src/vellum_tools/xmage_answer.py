@@ -27,7 +27,7 @@ from .xmage_java import (
     return_cost_choice,
     trigger_order_choice,
 )
-from .xmage_devour import queue_devour
+from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom
 from .xmage_payment import offered_cast_choices, split_mana_ability
 from .xmage_trace import (
     TAPPED_FOR_A_SPELL,
@@ -499,31 +499,8 @@ def queue_answer(
         yes = "false" if card is None else "true"
         name = java_string(p.object_name(card)) if card else yes
         exporter.emit(f"setChoice({who}, {name if kind == 'ChooseObject' else yes});")
-    elif (
-        action.get("purpose", p.purpose) == "sacrifice"
-        and kind == "ChooseUpTo"
-        and "devour" in exporter.faces.oracle.get(resolving, "").lower()
-    ):
-        # XMage's `DevourEffect` asks whether to devour, then takes every creature as one
-        # target list. Vellum picks the creatures one at a time and ends with Done, or ends
-        # unasked once every creature is picked, so they are queued together.
-        if card is not None:
-            if exporter.devour is None:
-                exporter.devour = (who, [])
-            exporter.devour[1].append(p.object_name(card))
-        else:
-            queue_devour(exporter, who)
-    elif (
-        action.get("purpose", p.purpose) == "sacrifice"
-        and kind == "ChooseUpTo"
-        and "exploit" in exporter.faces.oracle.get(resolving, "").lower()
-    ):
-        # XMage's `ExploitAbility` is an optional trigger: it asks whether to use it, then
-        # (`ExploitEffect`) which creature to sacrifice. Vellum asks only for the creature,
-        # and Done declines (CR 702.110a: "you may sacrifice a creature").
-        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
-        if card is not None:
-            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+    elif queue_entry_sacrifice(exporter, p, action, resolving, kind, card, who):
+        pass
     elif (
         action.get("purpose", p.purpose) == "sacrifice"
         and card is not None
@@ -575,33 +552,6 @@ def queue_answer(
         exporter.emit(f'setChoice({who}, "X={pick["n"]}");')
     else:
         raise Unsupported(f"answering {kind} with {what}")
-
-
-def end_scry(exporter: Exporter) -> None:
-    """Ends a scry and a devour. XMage asks the order of two or more scry cards left on top
-    bottom up, first the one Vellum puts in place unasked, so the scenario cannot name that
-    answer. Vellum ends a scry or a devour unasked once every card or creature is picked, so no
-    Done answer follows to queue XMage's one pick of them."""
-    if exporter.scry is not None and exporter.scry[2]:
-        raise Unsupported("ordering a scry's cards on top")
-    if exporter.scry is not None and exporter.scry[1]:
-        queue_scry_bottom(exporter)
-    exporter.scry = None
-    queue_devour(exporter)
-
-
-def queue_scry_bottom(exporter: Exporter) -> None:
-    """Queues XMage's one answer to the scry's bottom pick: the cards picked, or a skip for
-    none, and forgets them so that a scry is answered once."""
-    assert exporter.scry is not None
-    who, picked, _ = exporter.scry
-    # XMage also asks the order of two or more cards for the bottom, which Vellum sets unasked.
-    if len(picked) > 1:
-        raise Unsupported("ordering a scry's cards on the bottom")
-    bottom = "^".join(picked)
-    skip = "TestPlayer.TARGET_SKIP"
-    exporter.emit(f"addTarget({who}, {java_string(bottom) if bottom else skip});")
-    picked.clear()
 
 
 def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:

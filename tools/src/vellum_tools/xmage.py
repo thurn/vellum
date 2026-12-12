@@ -34,7 +34,14 @@ import re
 from dataclasses import replace
 from typing import cast
 
-from . import xmage_answer, xmage_commander, xmage_exile, xmage_java, xmage_retarget
+from . import (
+    xmage_answer,
+    xmage_commander,
+    xmage_devour,
+    xmage_exile,
+    xmage_java,
+    xmage_retarget,
+)
 from .card_facts import (
     KEEP_BY_TYPE,
     Cards,
@@ -249,7 +256,7 @@ class Exporter:
                 self.emit(f"setDieRollResult({self.player(roll['player'])}, {result});")
             self.reach(p.turn, p.step)
             if action["action"] != "Answer":
-                xmage_answer.end_scry(self)
+                xmage_devour.end_scry(self)
             p.check_simultaneous_emblem_triggers()
             self.act(action, p)
             if action.get("kind") in ("Mode", "Target") and i + 1 < len(trace):
@@ -260,7 +267,7 @@ class Exporter:
         self.queue_modes()
         if self.mana_distribution:
             raise Unsupported("a partial choice of mana colors")
-        xmage_answer.end_scry(self)
+        xmage_devour.end_scry(self)
         if self.surveil is not None:
             raise Unsupported("an unfinished surveil choice")
         refuse_unfinished_take(self, trace)
