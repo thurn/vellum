@@ -2197,7 +2197,7 @@
     "expect": "down"
   },
   {
-    "label": "The landing gate stops forcing a digest-forced interface check again once the same change has passed it at its present digest, so a rebase or a fix no longer reruns thousands of checks that already passed (about 15 CPU-minutes a pass for a new window)",
+    "label": "The landing gate stops forcing a digest-forced interface check again once the same change has passed it at its present digest, so a rebase or a fix no longer reruns thousands of checks that already passed (3 to 6 core-hours a pass for a new window or variant; one variant's gates ran the set 10 times)",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }

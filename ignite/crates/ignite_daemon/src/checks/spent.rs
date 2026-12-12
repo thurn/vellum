@@ -191,11 +191,16 @@ impl GateMemory<'_> {
     }
 }
 
-/// The change's own files, sorted, without repeats, one per line.
+/// The key under which a change's digest passes are remembered: its ticket, or with no ticket its
+/// own files.
 fn pass_scope(ticket: Option<&TicketId>, changed: &[String]) -> String {
-    ticket.map_or_else(|| format!("change\n{}", key(changed)), |t| format!("ticket\n{t}"))
+    ticket.map_or_else(
+        || format!("change\n{}", key(changed)),
+        |t| format!("ticket\n{t}"),
+    )
 }
 
+/// The change's own files, sorted, without repeats, one per line.
 fn key(changed: &[String]) -> String {
     let mut key = changed.to_vec();
     key.sort();

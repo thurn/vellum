@@ -243,7 +243,10 @@ impl Verb for CheckVerb {
             let conn = checks.cache.conn();
             super::spent::GateMemory(&conn).digest_passed(options.ticket.as_ref(), changes.paths)
         };
-        changes.digest_changed_checks = baselines.changed_checks(&prepared, &memory).into_keys().collect();
+        changes.digest_changed_checks = baselines
+            .changed_checks(&prepared, &memory)
+            .into_keys()
+            .collect();
         let hits = checks.lookup(&prepared, &options);
         let view = gate_view_of(
             &checks, ctx, &tree, &prepared, &hits, &changes, catches, None,
