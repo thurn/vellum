@@ -124,8 +124,7 @@ class Exporter:
                 for perm in cast(list[Json], p.get("battlefield", []))
             }
         self.payments = Payments(self.cards, player_cards)
-        # How many targets of an "up to N" spec are still to come when fewer than N were
-        # announced: XMage asks for more until told to stop.
+        # Targets of an "up to N" spec still to come when fewer than N were announced.
         self.targets_short: int | None = None
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.
         # The other player may have held priority before the copy was made.
