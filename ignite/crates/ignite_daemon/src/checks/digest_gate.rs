@@ -19,7 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use ignite_core::ids::{CheckName, Commit, InputHash};
+use ignite_core::ids::{CheckName, Commit, InputHash, TicketId};
 use ignite_core::inputs;
 use ignite_core::manifest::{Family, InputPattern};
 use ignite_core::protocol::hub::ListingKey;
@@ -81,6 +81,23 @@ impl<'a> DigestBaselines<'a> {
             by_family.insert(name.to_owned(), Baseline { patterns, listing });
         }
         Self { by_family }
+    }
+
+    /// The checks the gate forces: [`Self::changed_checks`] less those the change, known by
+    /// `ticket` or else by its own files `changed`, already passed at their present digest in an
+    /// earlier gate (see [`super::spent::GateMemory::digest_passed`]).
+    pub(super) fn forced(
+        &self,
+        checks: &Checks,
+        prepared: &[Prepared],
+        ticket: Option<&TicketId>,
+        changed: &[String],
+    ) -> BTreeMap<CheckName, String> {
+        let passed = {
+            let conn = checks.cache.conn();
+            super::spent::GateMemory(&conn).digest_passed(ticket, changed)
+        };
+        self.changed_checks(prepared, &passed)
     }
 
     /// Checks in `prepared` whose `digest` differs from the captured baseline listing, with the

@@ -286,11 +286,8 @@ impl Checks {
                 super::prepass::PreparedGate::Failed(gated) => return *gated,
             };
         let planning = Stopwatch::start(ctx);
-        let digest_memory = {
-            let conn = self.cache.conn();
-            super::spent::GateMemory(&conn).digest_passed(options.ticket.as_ref(), changes.paths)
-        };
-        let forced_digests = digest_baselines.changed_checks(&prepared, &digest_memory);
+        let forced_digests =
+            digest_baselines.forced(self, &prepared, options.ticket.as_ref(), changes.paths);
         changes.digest_changed_checks = forced_digests.keys().cloned().collect();
         let landing = options.ticket.as_ref();
         let mut view = gate_view_of(

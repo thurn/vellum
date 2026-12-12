@@ -239,14 +239,8 @@ impl Verb for CheckVerb {
         for family in &mut prepared {
             family.keep(|_| true, &mut run);
         }
-        let memory = {
-            let conn = checks.cache.conn();
-            super::spent::GateMemory(&conn).digest_passed(options.ticket.as_ref(), changes.paths)
-        };
-        changes.digest_changed_checks = baselines
-            .changed_checks(&prepared, &memory)
-            .into_keys()
-            .collect();
+        let forced = baselines.forced(&checks, &prepared, options.ticket.as_ref(), changes.paths);
+        changes.digest_changed_checks = forced.into_keys().collect();
         let hits = checks.lookup(&prepared, &options);
         let view = gate_view_of(
             &checks, ctx, &tree, &prepared, &hits, &changes, catches, None,
