@@ -26,6 +26,7 @@ mod dies;
 mod encore;
 mod entry;
 mod gift;
+mod firebending;
 mod graveyard_returns;
 mod growth;
 mod hideaway;

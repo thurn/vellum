@@ -169,6 +169,7 @@ impl Effect {
             | Effect::ItBecomes(_)
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
+            | Effect::AddManaUntilEndOfCombat { .. }
             | Effect::AddProduct { .. }
             | Effect::ExchangeControl(..)
             | Effect::Fight(..)
@@ -325,6 +326,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
+            | Effect::AddManaUntilEndOfCombat { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
