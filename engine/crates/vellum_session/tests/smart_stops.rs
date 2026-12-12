@@ -292,6 +292,7 @@ fn an_opponents_response_gives_the_human_priority_until_it_resolves() {
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(HUMAN, Box::new(CastsWhenever)),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             scripted: false,
@@ -411,6 +412,7 @@ fn asked_after_waterbend(stops: StopsSetting) -> Vec<(Kind, bool)> {
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(HUMAN, (random.new)(&table, 1, Budget::DEFAULT)),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             scripted: false,
@@ -564,6 +566,7 @@ fn asked_after_trinket_mage(scenario: &Scenario, stops: StopsSetting) -> Vec<Kin
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(HUMAN, (random.new)(&table, 1, Budget::DEFAULT)),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             scripted: false,
@@ -709,6 +712,7 @@ fn smart_damage_takes_the_only_lethal_outcome_and_defaults_real_choices() {
         let (table, state) = vellum_scenario::position(&CARDS, &scenario).unwrap();
         let mut game = Game::prepared(
             Prepared {
+                rolls: Vec::new(),
                 table,
                 state,
                 human: P0,

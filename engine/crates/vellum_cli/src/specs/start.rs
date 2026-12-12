@@ -106,6 +106,7 @@ pub fn prepare(
     };
     let handed = Arc::clone(&progress);
     let prepared = Prepared {
+        rolls: moment.board.setup.rolls.to_vec(),
         agents: Prepared::across(view.seat(), agent(view.other(), guard)?),
         stand_in: agent(view.seat(), None)?,
         scripted: true,
@@ -203,6 +204,7 @@ pub fn start_review(
     sessions
         .start_review(
             Prepared {
+                rolls: moment.board.setup.rolls.to_vec(),
                 agents: Prepared::across(Seat::P0, agent(Seat::P1)?),
                 stand_in: agent(Seat::P0)?,
                 scripted: true,

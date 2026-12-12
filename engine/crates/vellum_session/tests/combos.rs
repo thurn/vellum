@@ -100,6 +100,7 @@ fn prepared(scenario: &Scenario, opponent: Box<dyn GameAgent + Send>) -> (Game, 
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, opponent),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             hand_over: None,

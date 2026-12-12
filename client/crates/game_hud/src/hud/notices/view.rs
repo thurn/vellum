@@ -1,7 +1,9 @@
 use super::Inputs;
 use game_table::words::Words;
 use kit_base::tokens::{color, gradient, size, space, type_style};
+use kit_frame::frame::Role;
 use kit_ui::element::{Align, Element, Justify, Position, Shadow, Shown, column, holder, text};
+use kit_ui::widgets::icons;
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{Side, TablePhase};
 use vellum_protocol::script::Notice;
@@ -41,11 +43,19 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             };
             notice_banner(&title, Some(&words.format(&result)), max_width)
         }
-        // "Rolled 14 (d20)", as a manual roll's banner says it.
-        Notice::DieRoll { sides, result, .. } => banner(Msg::hud_notices_rolled(
-            result.to_string().as_str(),
-            i64::from(*sides),
-        )),
+        // "Rolled 14 (d20)", as a manual roll's banner says it. A d20 shows its die above the
+        // words, which is the one die Vellum draws (Arena shows no die for its rolls).
+        Notice::DieRoll { sides, result, .. } => {
+            let words = words.format(&Msg::hud_notices_rolled(
+                result.to_string().as_str(),
+                i64::from(*sides),
+            ));
+            if *sides == 20 {
+                die_banner(&words)
+            } else {
+                notice_banner(&words, None, max_width)
+            }
+        }
         Notice::Roll { sides, outcomes } => {
             roll(*sides, outcomes, input.roll_seats(), words, max_width)
         }
@@ -205,6 +215,23 @@ fn notice_banner(title: &str, detail: Option<&str>, max_width: f32) -> Element {
         .line_clamp(2);
     let detail = detail.map(|words| text(words).max_width(inner).line_clamp(2));
     banner(title, detail, Some(max_width))
+}
+
+/// A banner of a d20's result: the die's face, then the words.
+fn die_banner(words: &str) -> Element {
+    let side = f32::from(icons::D20_SIDE);
+    let mut die = Element::new(Role::Icon)
+        .name("d20")
+        .width(side)
+        .height(side)
+        .color(color::TURN_BANNER_TITLE);
+    die.shows = Some(Shown::Icon(icons::D20, icons::D20_SIDE));
+    let title = column()
+        .align_items(Align::Center)
+        .gap(space::S)
+        .child(die)
+        .child(text(words).style(type_style::TITLE));
+    banner(title, None, None)
 }
 
 /// A banner with `title` in the title style, and `detail` below it if any.

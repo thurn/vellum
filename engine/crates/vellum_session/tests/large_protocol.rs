@@ -104,6 +104,7 @@ fn prepare_game(cards: &'static CardTable, scenario: &Scenario) -> Game {
         |t: &GameTable| -> Box<dyn GameAgent + Send> { (random.new)(t, 1, Budget::DEFAULT) };
     Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, agent(&table)),
             stand_in: agent(&table),
             scripted: false,

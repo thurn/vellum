@@ -139,6 +139,7 @@ fn prepared(cards: &'static CardTable, scenario: &Scenario, human: Seat) -> Game
     let (table, state) = vellum_scenario::position(cards, scenario).unwrap();
     Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             table,
             state,
             human,

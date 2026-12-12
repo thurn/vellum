@@ -669,6 +669,7 @@ pub fn prepared(
     let opponent = opponent::Opponent::new(variant, view.other(), &table)?;
     let stand_in = Scripted::with_actions(&[], view.seat(), &table, Shared::default())?;
     Ok(Prepared {
+        rolls: Vec::new(),
         agents: Prepared::across(view.seat(), Box::new(opponent)),
         stand_in: Box::new(stand_in),
         scripted: true,

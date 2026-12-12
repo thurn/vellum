@@ -90,6 +90,7 @@ fn returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat() {
         let random = vellum_search::agent("random").unwrap();
         let mut game = Game::prepared(
             Prepared {
+                rolls: Vec::new(),
                 agents: Prepared::across(seat, (random.new)(&table, 1, Budget::DEFAULT)),
                 stand_in: (random.new)(&table, 2, Budget::DEFAULT),
                 hand_over: None,

@@ -84,6 +84,7 @@ fn game(
     let (table, state) = vellum_scenario::position(cards, scenario).unwrap();
     Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, opponent(&table)),
             stand_in: human(&table),
             scripted: false,

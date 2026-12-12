@@ -1538,6 +1538,11 @@ recordings do not show them.
   does. The viewer closes when dismissed or when the prompt it was opened under
   ends. Cards fly to the pile and fan back out with the motions a row already
   has. Arena's recordings show no row this crowded.
+- **A d20 roll.** A d20 roll uses the d6 roll's notice and timing, with a d20
+  die face drawn in Vellum's icon style above the words "Rolled 14 (d20)".
+  Arena's recordings show no die for the rolls they have (Comet, Stellar Pup's
+  d6 and Arcane Investigator's d20): the result shows only in what the roll's
+  row does, so the notice is Vellum's own.
 - **A draw that does not happen.** A draw that a rule stops, such as an
   opponent's second card in a turn under Narset, Parter of Veils, shows nothing:
   only the cards really drawn fly to the hand, and the effect goes on. Arena's

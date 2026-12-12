@@ -98,6 +98,7 @@ impl Play {
         let random = vellum_search::agent("random").unwrap();
         let game = Game::prepared(
             Prepared {
+                rolls: Vec::new(),
                 agents: Prepared::across(
                     Seat::P0,
                     opponent.unwrap_or_else(|| (random.new)(&table, 1, Budget::DEFAULT)),

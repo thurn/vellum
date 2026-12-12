@@ -461,6 +461,7 @@ fn undo_goes_back_across_turns_to_teferis_untap() {
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, Box::new(Counting(Arc::clone(&log)))),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             scripted: false,
@@ -574,6 +575,7 @@ fn undo_keeps_the_latest_points() {
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, Box::new(Counting(Arc::default()))),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             scripted: false,

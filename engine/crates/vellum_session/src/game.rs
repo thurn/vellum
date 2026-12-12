@@ -363,6 +363,7 @@ impl Game {
             stand_in,
             hand_over,
             scripted,
+            rolls,
         } = prepared;
         let base = if scripted {
             Profile {
@@ -397,6 +398,7 @@ impl Game {
         let mut game = Game::assemble(table, &dealt, replay, human, session, agents);
         game.stand_in = Some(stand_in);
         game.hand_over = hand_over;
+        game.chance = std::mem::take(&mut game.chance).with_rolls(&rolls);
         if shares_zones {
             game.printings = Printings::shared_deck();
         }

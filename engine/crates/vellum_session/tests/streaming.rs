@@ -208,6 +208,7 @@ fn a_loot_reports_its_draw_before_it_asks_for_the_discard() {
     let greedy = vellum_search::agent("greedy").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, (greedy.new)(&table, 2, Budget::DEFAULT)),
             stand_in: (greedy.new)(&table, 3, Budget::DEFAULT),
             scripted: false,

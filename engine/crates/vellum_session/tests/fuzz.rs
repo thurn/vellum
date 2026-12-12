@@ -180,6 +180,7 @@ impl Fuzz {
         let stand_in = (random.new)(&table, self.seed, vellum_search::Budget::DEFAULT);
         Game::prepared(
             Prepared {
+                rolls: Vec::new(),
                 table,
                 state,
                 human: self.human(),

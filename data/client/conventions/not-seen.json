@@ -402,6 +402,12 @@
       "at": "prompt:1",
       "shows": "button \"Put on Top\""
     },
+    "A d20 roll": {
+      "recording": "arcane-investigator/rolling-14-looks-at-three-and-takes-one",
+      "at": "step:3.0.0",
+      "still": false,
+      "shows": "d20"
+    },
     "A draw that does not happen": {
       "recording": "narset-parter-of-veils/narset-limits-only-the-opponents-draws",
       "at": "step:11.3.0",

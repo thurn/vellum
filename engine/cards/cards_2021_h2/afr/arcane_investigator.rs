@@ -73,6 +73,21 @@ pub mod scenarios {
                 ME.has_cards(Zone::Hand, 2),
                 ME.has_cards(Zone::Library, 3),
             ]),
+        // A 14 is in the 10 to 20 row: the roll's notice names it before the three are shown.
+        Scenario::new("Arcane Investigator rolling 14 looks at three and takes one")
+            .rolls(&[14])
+            .battlefield(P0, BOARD)
+            .library(
+                P0,
+                &[Card::Plains, Card::Swamp, Card::Mountain, Card::Forest],
+            )
+            .actions(&[
+                ME.activates(Card::ArcaneInvestigator, 0),
+                Resolve,
+                ME.picks(Card::Mountain),
+                ME.has(Zone::Hand, Card::Mountain, 1),
+                ME.has_cards(Zone::Hand, 1),
+            ]),
         // With two cards in the library, a 20 looks at both and takes one.
         Scenario::new("Arcane Investigator rolling 20 with two cards left takes one of them")
             .rolls(&[20])

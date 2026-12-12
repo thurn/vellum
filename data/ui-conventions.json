@@ -3469,6 +3469,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A d20 roll",
+      "rule": "A d20 roll uses the d6 roll's notice and timing, with a d20 die face drawn in Vellum's icon style above the words \"Rolled 14 (d20)\". Arena's recordings show no die for the rolls they have (Comet, Stellar Pup's d6 and Arcane Investigator's d20): the result shows only in what the roll's row does, so the notice is Vellum's own."
+    },
+    {
+      "kind": "not-seen",
       "name": "A draw that does not happen",
       "rule": "A draw that a rule stops, such as an opponent's second card in a turn under Narset, Parter of Veils, shows nothing: only the cards really drawn fly to the hand, and the effect goes on. Arena's recordings show Narset's static ability stop no draw."
     },

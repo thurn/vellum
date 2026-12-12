@@ -51,6 +51,7 @@ fn asked(scenario: &Scenario, card: &str, stops: StopsSetting) -> Vec<Kind> {
     let random = vellum_search::agent("random").unwrap();
     let mut game = Game::prepared(
         Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(HUMAN, (random.new)(&table, 1, Budget::DEFAULT)),
             stand_in: (random.new)(&table, 2, Budget::DEFAULT),
             scripted: false,

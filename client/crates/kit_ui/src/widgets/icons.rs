@@ -94,6 +94,8 @@ pub const FULL_CONTROL_SIDE: u16 = 28;
 pub const fn atlas_size(icon: IconId) -> u16 {
     if icon.0 == FULL_CONTROL.0 {
         FULL_CONTROL_SIDE
+    } else if icon.0 == D20.0 {
+        D20_SIDE
     } else if is_corner_mark(icon) {
         LOCK_SIDE
     } else if icon.0 >= PHASES[0].0 && icon.0 <= PHASES[4].0 {

@@ -109,6 +109,9 @@ pub struct Prepared<L: Deal = Small> {
     /// (`Profile::passes_identical_triggers`): either seat's script may take a decision the
     /// human could, and a moment plays the same seen from either chair.
     pub scripted: bool,
+    /// The results the game's next die rolls come up with, in order, whoever rolls and
+    /// whatever the die (a scenario's `rolls`); empty leaves them to chance.
+    pub rolls: Vec<u8>,
 }
 
 impl Prepared<Small> {

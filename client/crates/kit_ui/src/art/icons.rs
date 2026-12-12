@@ -4,7 +4,7 @@ use kit_base::atlas::IconId;
 use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 
 use crate::widgets::icons::{
-    ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CLOSE, EARTHBEND, EXIT, FULL_CONTROL,
+    ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CLOSE, D20, D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL,
     FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK, LOCK_SIDE, LOG, MENU, MINUS,
     MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SCROLL_ARROWS, SECTION_SIDE, SHIELD,
     SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE,
@@ -138,7 +138,7 @@ const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
 }
 
 /// The count of widget icons, whose IDs precede feature-supplied icons.
-pub const COUNT: u16 = 60;
+pub const COUNT: u16 = 61;
 
 /// Every widget icon, in ID order.
 pub const ALL: [Artwork; COUNT as usize] = [
@@ -681,5 +681,20 @@ pub const ALL: [Artwork; COUNT as usize] = [
             stroke: None,
             rotate: None,
         }],
+    },
+    // A twenty-sided die seen face on: the outline of an icosahedron, its nearest face as a
+    // triangle, and the edges that join the triangle's corners to the outline.
+    Artwork {
+        icon: D20,
+        size: D20_SIDE,
+        view: BOX_24,
+        shapes: &[stroked(
+            "M12 2 L20.66 7 L20.66 17 L12 22 L3.34 17 L3.34 7 Z \
+             M12 6.5 L16.76 14.75 L7.24 14.75 Z \
+             M12 6.5 L12 2 M12 6.5 L20.66 7 M12 6.5 L3.34 7 \
+             M16.76 14.75 L20.66 7 M16.76 14.75 L20.66 17 M16.76 14.75 L12 22 \
+             M7.24 14.75 L3.34 7 M7.24 14.75 L3.34 17 M7.24 14.75 L12 22",
+            1.2,
+        )],
     },
 ];

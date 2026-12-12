@@ -256,6 +256,7 @@ fn play_free_mulligan_board(
     let random = vellum_search::agent("random").unwrap();
     let session = sessions
         .start_prepared(Prepared {
+            rolls: Vec::new(),
             agents: Prepared::across(Seat::P0, Box::new(PickCandidates(p1_choices))),
             stand_in: (random.new)(&table, 2, vellum_search::Budget::DEFAULT),
             scripted: false,
