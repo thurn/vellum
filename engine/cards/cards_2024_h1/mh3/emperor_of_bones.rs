@@ -119,6 +119,7 @@ pub mod scenarios {
                 // and no one attacks.
                 ME.target_count(0),
                 Resolve,
+                ME.passes(),
                 ME.done_attacking(),
                 ME.counters(CREATURE, CounterKind::Finality, 1),
             ]),
