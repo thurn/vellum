@@ -366,6 +366,20 @@ fn over_slot(
             ..preferred
         }
     };
+    // Where the pill above the orb would cover the words or cards it must stand clear of, it
+    // stands above them instead.
+    let above = slots
+        .keep_clear
+        .filter(|words| {
+            above.y < words.y + words.height
+                && words.y < above.y + above.height
+                && above.x < words.x + words.width
+                && words.x < above.x + above.width
+        })
+        .map_or(above, |words| Rect {
+            y: (words.y - gap - above.height).max(0.0),
+            ..above
+        });
     let candidate = |bounds: Rect| {
         let extra_line = if bounds.width < needed {
             bounds.height - slots.metrics.pill_padding

@@ -52,7 +52,8 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     let held_up = holds_up(prompt);
     let question = matches!(prompt.body, ShapeBody::YesNo { .. });
     let slots = PromptSlots::new(input, held_up || covers_table(prompt)).map(|slots| PromptSlots {
-        keep_clear: crate::prompts::split::ends_area(prompt, input),
+        keep_clear: crate::prompts::split::ends_area(prompt, input)
+            .or_else(|| crate::prompts::order::row_area(prompt, input)),
         ..slots
     });
     // Venture choices use the modes chooser, with labels supplied by the session.

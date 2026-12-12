@@ -221,6 +221,31 @@ fn cells(count: usize, tray: (TraySpace, Size)) -> impl Iterator<Item = Rect> {
     })
 }
 
+/// The box that holds all of `prompt`'s row of waiting triggers and the words under it, if it is an order, which the
+/// prompt's pill stands clear of: the row lies over the middle band, so a pill laid across the
+/// band would be drawn over the cards (`PromptSlots::keep_clear`).
+pub(crate) fn row_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
+    let ShapeBody::Order { items } = &prompt.body else {
+        return None;
+    };
+    let tray = (input.profile.order_tray(), input.window.size);
+    let (mut left, mut top, mut right, mut bottom) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    for cell in cells(items.len(), tray) {
+        left = left.min(cell.x);
+        top = top.min(cell.y);
+        right = right.max(cell.x + cell.width);
+        // The words' type grows with the font scale.
+        let words = (ENDS_GAP + ENDS_SIZE * input.font_scale) / per_point(tray);
+        bottom = bottom.max(cell.y + cell.height + words);
+    }
+    (left < right).then(|| Rect {
+        x: left,
+        y: top,
+        width: right - left,
+        height: bottom - top,
+    })
+}
+
 /// Before which item of `prompt`'s row an item let go at the window's `x` lies, on a window
 /// `size`, as `OrderRow`'s `before` finds it: the count of items whose middle, where it lay
 /// before anything was carried, is right of `x`. 0 is the front, the first to resolve, and the

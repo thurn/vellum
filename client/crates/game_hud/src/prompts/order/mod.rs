@@ -3,6 +3,7 @@
 mod view;
 
 use super::{Shown, Steps};
+pub(crate) use view::row_area;
 pub use view::{carried_item, cell_at, cell_of, place_of, slot_at};
 
 /// The marks and arrows the client draws itself for an order: none, since a waiting trigger is
