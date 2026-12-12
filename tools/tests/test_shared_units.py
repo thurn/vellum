@@ -130,9 +130,13 @@ def differences(
         for x, y in zip(a, b, strict=False):
             for one, two in zip(x, y, strict=True):
                 if one != two:
-                    lines.append(f"{key[0]} {key[1]} ({key[2]}): engine {one}, client {two}")
+                    lines.append(
+                        f"{key[0]} {key[1]} ({key[2]}): engine {one}, client {two}"
+                    )
         if len(a) != len(b):
-            lines.append(f"{key[0]} {key[1]} ({key[2]}): {len(a)} engine units, {len(b)} client")
+            lines.append(
+                f"{key[0]} {key[1]} ({key[2]}): {len(a)} engine units, {len(b)} client"
+            )
     return lines
 
 
@@ -155,15 +159,21 @@ def engine_units() -> dict[UnitKey, set[Settings]]:
     return found
 
 
-def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike() -> None:
+def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike() -> (
+    None
+):
     engine = engine_units()
     shared = shared_units(unit_graph(client.SHARED_BUILD, CLIENT_DIR))
     assert shared, "the client's build has no shared package"
     found = differences(engine, shared)
-    for name in sorted(package_versions(engine).keys() & package_versions(shared).keys()):
+    for name in sorted(
+        package_versions(engine).keys() & package_versions(shared).keys()
+    ):
         left, right = package_versions(engine)[name], package_versions(shared)[name]
         if not (left <= right or right <= left):
-            found.append(f"{name}: engine builds {sorted(left)}, client builds {sorted(right)}")
+            found.append(
+                f"{name}: engine builds {sorted(left)}, client builds {sorted(right)}"
+            )
     assert not found, (
         "the engine's and the client's builds give these packages different profile settings or"
         " features, so merging the workspaces would compile them twice:\n"
@@ -187,7 +197,10 @@ def test_the_lock_files_agree_on_every_shared_package() -> None:
     differ = {
         name: (sorted(engine[name]), sorted(client_versions[name]))
         for name in engine.keys() & client_versions.keys()
-        if not (engine[name] <= client_versions[name] or client_versions[name] <= engine[name])
+        if not (
+            engine[name] <= client_versions[name]
+            or client_versions[name] <= engine[name]
+        )
     }
     assert not differ, f"lock files differ (engine, client): {differ}"
 

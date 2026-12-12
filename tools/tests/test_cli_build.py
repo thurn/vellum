@@ -63,12 +63,13 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
     profile = tomllib.loads((paths.ENGINE / "Cargo.toml").read_text())["profile"][
         "test"
     ]
-    assert profile["opt-level"] == 0
+    # Optimized, as the client's shared build compiles them (tools/tests/test_shared_units.py).
+    assert profile["opt-level"] == 1
     # Cargo passes a profile's `lto` to selected libraries but not to the same library built only
     # for a build script, so any `lto` here gives `vellum_card_build` and everything above a card
     # crate's build script two hashes, one per kind of build (engine/Cargo.toml).
     assert "lto" not in profile
-    assert profile["build-override"]["opt-level"] == 0
+    assert profile["build-override"]["opt-level"] == 1
     assert profile["build-override"]["debug"] == 0
     packages = profile["package"]
     for name in ("*", "vellum_card_build", "vellum_card_store"):
@@ -87,7 +88,14 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "vellum_search",
         "vellum_search_frozen",
     ):
-        assert packages[name]["opt-level"] == 1, name
+        assert packages.get(name, {}).get("opt-level", profile["opt-level"]) == 1, name
+    for name in (
+        "vellum_bench",
+        "vellum_exhaust",
+        "vellum_cli_main",
+        "vellum_workspace_hack",
+    ):
+        assert packages[name]["opt-level"] == 0, name
     for label, command in cli_commands().items():
         assert package_selection(command) == paths.CLI_SCOPE, label
         assert command[command.index("--profile") + 1] == "test", label

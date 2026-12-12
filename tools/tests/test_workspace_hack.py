@@ -73,3 +73,30 @@ def test_every_client_package_alone_has_the_whole_workspaces_features() -> None:
         " workspace: run `just workspace-hack`, which lists any that are workspace"
         " packages' own features\n" + "\n".join(workspace_hack.describe(found))
     )
+
+
+def test_a_package_with_several_locked_versions_is_named_by_its_compatible_series() -> (
+    None
+):
+    locked = {"syn": 2, "base64": 2, "serde": 1}
+    assert workspace_hack.dependency_key("serde", "1.0.229", locked) == ("serde", "")
+    # A patch update keeps the key, so a table that another platform wrote earlier still agrees.
+    assert workspace_hack.dependency_key("syn", "3.0.9", locked) == (
+        "syn_3",
+        'package = "syn", ',
+    )
+    assert workspace_hack.dependency_key("syn", "3.0.10", locked)[0] == "syn_3"
+    assert workspace_hack.dependency_key("base64", "0.22.1", locked)[0] == "base64_0_22"
+
+
+def test_an_older_platform_table_is_renamed_to_the_current_keys() -> None:
+    old = (
+        'syn_3_0_9 = { package = "syn", version = "3.0.9", default-features = false,'
+        ' features = ["full"] }\n'
+        'serde = { version = "1.0.229", default-features = false, features = [] }\n'
+    )
+    new = workspace_hack.rekey(old, {"syn": 2})
+    assert new.splitlines()[0].startswith(
+        'syn_3 = { package = "syn", version = "3.0.9"'
+    )
+    assert new.splitlines()[1] == old.splitlines()[1]

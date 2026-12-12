@@ -272,11 +272,14 @@ def locked_versions(lock: Path) -> dict[str, int]:
     return {name: len(versions) for name, versions in counts.items()}
 
 
-def dependency_key(name: str, version: str, locked: Mapping[str, int]) -> tuple[str, str]:
+def dependency_key(
+    name: str, version: str, locked: Mapping[str, int]
+) -> tuple[str, str]:
     """The key a package has in a hack crate's tables, and the `package = ` rename it needs.
     A package with several versions in the lock file is named by the series of versions Cargo
     treats as compatible (`3` for 3.0.10, `0_22` for 0.22.1), so that a patch update changes no
-    key, and a table written on another platform before it still names the package alike."""
+    key, and a table written on another platform before it still names the package alike.
+    """
     if locked.get(name, 1) <= 1:
         return name, ""
     numbers = re.split(r"[.+-]", version.split("+", 1)[0])
@@ -299,7 +302,10 @@ def rekey(tables: str, locked: Mapping[str, int]) -> str:
         if found:
             name = found["package"] or found["key"]
             key, rename = dependency_key(name, found["version"], locked)
-            line = f'{key} = {{ {rename}version = "{found["version"]}"' + line[found.end() :]
+            line = (
+                f'{key} = {{ {rename}version = "{found["version"]}"'
+                + line[found.end() :]
+            )
         lines.append(line)
     return "".join(lines)
 
@@ -481,7 +487,8 @@ def client_features(target: str = "host-tuple") -> Features:
             selection += [word, next(words)]
         elif word == "--workspace":
             selection.append(word)
-    return feature_tree(selection, tests=False, update_lock=True, workspace=CLIENT_DIR, target=target
+    return feature_tree(
+        selection, tests=False, update_lock=True, workspace=CLIENT_DIR, target=target
     )
 
 
