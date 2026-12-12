@@ -57,6 +57,11 @@ pub const SECTION_SIDE: u16 = 25;
 pub const STUN: IconId = IconId(58);
 /// A heater shield, the mark on a shield counter's disc (`table::badges`).
 pub const SHIELD: IconId = IconId(59);
+/// A twenty-sided die seen face on, which the die-roll notice draws above the result at
+/// [`D20_SIDE`].
+pub const D20: IconId = IconId(60);
+/// The atlas size of the die icon, in logical points.
+pub const D20_SIDE: u16 = 48;
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
 pub const CORNER_MARKS: [IconId; 8] = [LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a

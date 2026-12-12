@@ -254,6 +254,7 @@ arcane-investigator/draws-on-a-9-and-looks-at-three-on-a-10-bounced-1
 arcane-investigator/draws-on-a-9-and-looks-at-three-on-a-10-next-turn
 arcane-investigator/draws-on-a-9-and-looks-at-three-on-a-10-pass
 arcane-investigator/lands-tapped
+arcane-investigator/rolling-14-looks-at-three-and-takes-one
 arcane-investigator/rolling-20-with-two-cards-left-takes-one-of-them
 arcane-investigator/stops-main
 arcane-investigator/stops-their-end
