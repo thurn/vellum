@@ -4,9 +4,10 @@ use kit_base::atlas::IconId;
 use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 
 use crate::widgets::icons::{
-    BOOK, BUG, BUTTON_SIDE, CHAIN, CLOSE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR,
-    GLINT, INFO, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS,
-    SCROLL_ARROWS, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, UNDO, WARP, WHOLE,
+    ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CLOSE, EARTHBEND, EXIT, FULL_CONTROL,
+    FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK, LOCK_SIDE, LOG, MENU, MINUS,
+    MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SCROLL_ARROWS, SECTION_SIDE, SPEAKER,
+    SPEAKER_OFF, STEPS, STEPS_OUTLINED, UNDO, VOLUME, WARP, WHOLE,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -127,8 +128,17 @@ const PEAK: [Shape; 3] = [
     stroked("M8.6 10.4 L10.4 11.8 L12 9.6 L13.6 11.8 L15.4 10.4", 1.1),
 ];
 
+const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
+    Artwork {
+        icon,
+        size: SECTION_SIDE,
+        view: BOX_24,
+        shapes,
+    }
+}
+
 /// The count of widget icons, whose IDs precede feature-supplied icons.
-pub const COUNT: u16 = 52;
+pub const COUNT: u16 = 58;
 
 /// Every widget icon, in ID order.
 pub const ALL: [Artwork; COUNT as usize] = [
@@ -605,4 +615,46 @@ pub const ALL: [Artwork; COUNT as usize] = [
         view: [0.0, 0.0, 24.0, 16.0],
         shapes: &[filled("M10.5 2 L2 8 L10.5 14 Z M13.5 2 L22 8 L13.5 14 Z")],
     },
+    section(
+        CARDS,
+        &[stroked(
+            "M7 6L2 8L7 21 M10 4H20.5V19.5H10Z M15.25 8.5L18 12L15.25 15.5L12.5 12Z",
+            1.45,
+        )],
+    ),
+    section(
+        MONITOR,
+        &[stroked(
+            "M2 4H22V17H2Z M12 17V21 M9 21H15 M5 14L9 10L12 13L15 10L19 14 M16 7H16.5",
+            1.45,
+        )],
+    ),
+    section(
+        ACCESSIBILITY,
+        &[stroked(
+            "M12 1.5A2.5 2.5 0 1 0 12 6.5A2.5 2.5 0 1 0 12 1.5Z M3 7Q12 11 21 7 M12 9V14L7 22 M12 14L17 22",
+            1.45,
+        )],
+    ),
+    section(
+        VOLUME,
+        &[stroked(
+            "M2 9H6L12 4V20L6 15H2Z M16 8Q20 12 16 16 M19 5Q26 12 19 19",
+            1.5,
+        )],
+    ),
+    section(
+        GLOBE,
+        &[stroked(
+            "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z M2 12H22 M12 2Q3 12 12 22Q21 12 12 2Z",
+            1.5,
+        )],
+    ),
+    section(
+        KEYBOARD,
+        &[stroked(
+            "M2 5H22V19H2Z M6 9H6.5 M10 9H10.5 M14 9H14.5 M18 9H18.5 M6 12H6.5 M10 12H10.5 M14 12H14.5 M18 12H18.5 M8 15H16",
+            1.5,
+        )],
+    ),
 ];

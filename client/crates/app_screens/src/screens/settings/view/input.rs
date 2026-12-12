@@ -54,10 +54,16 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
             {
                 continue;
             }
-            let mut group = column().name(context).gap(space::S).shrink(0.0).child(
-                amethyst::disclosure(&title, expanded).on_press(Message::InputGroup(context)),
-            );
+            let mut group = column()
+                .name(context)
+                .gap(space::M - space::S)
+                .shrink(0.0)
+                .child(
+                    amethyst::preferences::group(&title, expanded)
+                        .on_press(Message::InputGroup(context)),
+                );
             if expanded {
+                group = group.child(amethyst::preferences::rule());
                 if !stack_devices(input) {
                     group = group.child(header(input, &keyboard, &controller));
                 }
@@ -158,7 +164,10 @@ fn header(input: &Inputs, keyboard: &str, controller: &str) -> Element {
     if compact(input) {
         binding_pair().child(keyboard).child(controller)
     } else {
-        binding_row().child(row()).child(keyboard).child(controller)
+        binding_row(input.presentation == Presentation::Menu)
+            .child(row())
+            .child(keyboard)
+            .child(controller)
     }
 }
 
@@ -200,7 +209,7 @@ fn entry_row(
             .child(label)
             .child(binding_pair().child(keyboard_cell).child(controller_cell))
     } else {
-        binding_row()
+        binding_row(menu)
             .name(id)
             .child(label)
             .child(keyboard_cell)
@@ -221,15 +230,23 @@ fn binding_pair() -> Element {
         .align_items(Align::Center)
 }
 
-fn binding_row() -> Element {
+fn binding_row(menu: bool) -> Element {
     row()
         .display(Display::Grid)
-        .grid_template_columns(vec![
-            Track::Fraction(ratio::INPUT_ACTION_COLUMN),
-            Track::Fraction(1.0),
-            Track::Fraction(1.0),
-        ])
-        .gap(space::S)
+        .grid_template_columns(if menu {
+            vec![
+                Track::Fraction(ratio::AMETHYST_BIND_ACTION),
+                Track::Fraction(ratio::AMETHYST_BIND_KEY),
+                Track::Fraction(ratio::AMETHYST_BIND_PAD),
+            ]
+        } else {
+            vec![
+                Track::Fraction(ratio::INPUT_ACTION_COLUMN),
+                Track::Fraction(1.0),
+                Track::Fraction(1.0),
+            ]
+        })
+        .gap(if menu { 2.0 * space::S } else { space::S })
         .align_items(Align::Center)
 }
 

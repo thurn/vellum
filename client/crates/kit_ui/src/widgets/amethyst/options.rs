@@ -58,6 +58,58 @@ pub fn list(name: &str, items: &[MenuRow]) -> Element {
 }
 
 impl Card {
+    /// The saved setting carries a trailing check independent of keyboard focus.
+    pub fn preference_dropdown(
+        self,
+        name: &str,
+        chosen: &str,
+        open: Option<&[MenuRow]>,
+        toggle: Action,
+        help: Option<super::preferences::Help>,
+        font_scale: f32,
+    ) -> Element {
+        let width = self.preference_width(font_scale);
+        let mut field = self
+            .dropdown(name, chosen, open, toggle)
+            .selected(open.is_some());
+        field.style.padding = [space::S, space::L, space::S, space::L];
+        field.children[1] = super::preferences::caret(open.is_some());
+        field.children[0].style.text.weight = 600;
+        if let Some(popup) = field.children.get_mut(2) {
+            popup.style.gap = 0.0;
+            // Enlarged section names can run underneath a field-width list.
+            // Give those choices the full viewport and retain the field heading.
+            if font_scale > 1.0 {
+                popup.style.width = Some(self.width - 2.0 * size::AMETHYST_HAIRLINE);
+                popup.style.padding = [space::M, self.inset(), space::M, self.inset()];
+            } else if width < self.content_width() {
+                popup.style.width = Some(width);
+                popup.style.padding = [space::S; 4];
+            } else {
+                popup.style.padding[0] = space::M;
+                popup.style.padding[2] = space::M;
+            }
+            for item in popup
+                .children
+                .iter_mut()
+                .filter(|e| e.role == Role::MenuItem)
+            {
+                item.children.swap(0, 1);
+                item.style.padding[3] = space::M;
+                if !item.selected {
+                    item.style.background = Some([0; 4]);
+                }
+            }
+        }
+        self.preference_line(
+            name,
+            field,
+            help,
+            width,
+            size::AMETHYST_ROW + 2.0 * space::S,
+        )
+    }
+
     /// The first child of the popup is the field name. Layout clips this
     /// heading when the entire list fits beside its field.
     #[must_use]

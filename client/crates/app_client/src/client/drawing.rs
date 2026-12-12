@@ -294,7 +294,14 @@ impl features::Features {
                 && !self.background.suspended
                 && live
             {
-                menu.motion.write(now, menu.pointer, focus, plane, builder);
+                menu.motion.write(
+                    now,
+                    self.sheet == Some(Sheet::Settings),
+                    menu.pointer,
+                    focus,
+                    plane,
+                    builder,
+                );
             } else {
                 menu.motion.pause();
             }

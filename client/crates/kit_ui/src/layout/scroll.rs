@@ -128,6 +128,16 @@ impl Layer {
             .find_map(|node| node.viewport().map(|view| (node.id, view)))
     }
 
+    /// A group jump should show the heading and the rows below it. The
+    /// usual focus reveal still handles a row taller than the viewport.
+    pub fn scroll_to_heading(&mut self, area: ElementId, group: ElementId) {
+        let (Some(view), Some(section)) = (self.find(area), self.find(group)) else {
+            return;
+        };
+        let y = section.rect.y - view.rect.y - kit_base::tokens::space::S;
+        self.set_scroll_offset(area, Vec2::new(view.scroll.x, y));
+    }
+
     /// Scrolls each scroll area that holds `id` as little as shows the whole of it, innermost
     /// first, as the web's `scrollIntoView({ block: "nearest" })` does. An area too small for
     /// it shows its start. Returns whether any offset changed.

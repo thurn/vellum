@@ -180,9 +180,23 @@ pub fn disclosure(label: &str, open: bool) -> Element {
 /// Keep device bindings legible without widening the neighboring column.
 #[must_use]
 pub fn binding(name: &str, value: &str, active: bool) -> Element {
-    field_face(Element::new(Role::Button).name(name))
+    // Each cell accepts a full-height tap. Only the inset key cap is lit.
+    let face = row()
+        .min_height(size::AMETHYST_TARGET - space::S)
         .padding(space::S)
-        .selected(active)
+        .align_items(Align::Center)
+        .min_width(0.0)
+        .grow(1.0)
+        .basis(0.0)
+        .passes(true)
+        .radius(size::AMETHYST_FIELD_RADIUS)
+        .background_image(vec![if active {
+            gradient::AMETHYST_CHECKED
+        } else {
+            gradient::AMETHYST_KEY
+        }])
+        .border((color::AMETHYST_RIM, size::AMETHYST_HAIRLINE))
+        .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
         .child(
             text(value)
                 .style(type_style::AMETHYST_BINDING)
@@ -192,7 +206,16 @@ pub fn binding(name: &str, value: &str, active: bool) -> Element {
                 .grow(1.0)
                 .basis(0.0)
                 .fit(true),
-        )
+        );
+    Element::new(Role::Button)
+        .name(name)
+        .background([0; 4])
+        .border(([0; 4], 0.0))
+        .min_width(0.0)
+        .min_height(size::AMETHYST_TARGET)
+        .align_items(Align::Center)
+        .selected(active)
+        .child(face)
 }
 
 pub(super) fn field_face(element: Element) -> Element {
@@ -221,7 +244,7 @@ pub fn text_field(name: &str, state: &FieldState) -> Element {
 }
 
 impl Card {
-    fn inset(self) -> f32 {
+    pub(super) fn inset(self) -> f32 {
         (size::AMETHYST_TARGET * self.scale).max(space::L)
     }
 
@@ -325,60 +348,96 @@ impl Card {
         readout: &str,
         action: crate::element::Action,
     ) -> Element {
-        let width = self.field_width() - size::AMETHYST_READOUT - space::S;
+        self.level(name, level, readout, action, None)
+    }
+
+    pub(super) fn level(
+        self,
+        name: &str,
+        level: u8,
+        readout: &str,
+        action: crate::element::Action,
+        volume_width: Option<f32>,
+    ) -> Element {
+        let volume = volume_width.is_some();
+        let gap = if volume { 0.0 } else { space::S };
+        let width =
+            volume_width.unwrap_or_else(|| self.field_width()) - size::AMETHYST_READOUT - gap;
         let track = size::AMETHYST_TRACK;
         let thumb = size::AMETHYST_THUMB;
         let height = size::AMETHYST_TARGET;
         let value = f32::from(level.min(100)) / ratio::PERCENT;
         let centre = (width - thumb) * value;
+        let fill = row()
+            .name("fill")
+            .width(centre + thumb / 2.0)
+            .height(track)
+            .radius(track / 2.0);
+        let knob = row()
+            .name("thumb")
+            .position(Position::Absolute)
+            .inset([Some((height - thumb) / 2.0), None, None, Some(centre)])
+            .width(thumb)
+            .height(thumb)
+            .radius(thumb / 2.0);
         let mut slider = Element::new(Role::Slider)
             .surface(MenuSurface::Field)
             .name(name)
             .width(width)
             .height(height)
             .shrink(0.0)
-            .background(color::AMETHYST_PANEL)
             .radius(size::AMETHYST_FIELD_RADIUS)
-            .align_items(Align::Center)
-            .child(
-                row()
-                    .name("track")
-                    .width(width)
-                    .height(track)
-                    .radius(track / 2.0)
-                    .background(color::AMETHYST_FIELD)
-                    .child(
-                        row()
-                            .name("fill")
-                            .width(centre + thumb / 2.0)
-                            .height(track)
-                            .radius(track / 2.0)
-                            .background(color::AMETHYST_GLOW),
-                    ),
-            )
-            .child(
-                row()
-                    .name("thumb")
-                    .position(Position::Absolute)
-                    .inset([Some((height - thumb) / 2.0), None, None, Some(centre)])
-                    .width(thumb)
-                    .height(thumb)
-                    .radius(thumb / 2.0)
-                    .background(color::AMETHYST_TEXT),
-            );
+            .align_items(Align::Center);
+        let rail = row()
+            .name("track")
+            .width(width)
+            .height(track)
+            .radius(track / 2.0);
+        slider = if volume {
+            slider
+                .child(
+                    rail.background(color::AMETHYST_SOCKET)
+                        .passes(true)
+                        .child(fill.background_image(vec![gradient::AMETHYST_RAIL])),
+                )
+                .child(
+                    knob.background_image(vec![gradient::AMETHYST_KNOB])
+                        .border((color::AMETHYST_TEXT, size::AMETHYST_HAIRLINE))
+                        .passes(true)
+                        .parent_highlight_shadow(&shadow::AMETHYST_POINTED)
+                        .box_shadow(shadow::AMETHYST_LIT.to_vec()),
+                )
+        } else {
+            slider
+                .background(color::AMETHYST_PANEL)
+                .child(
+                    rail.background(color::AMETHYST_FIELD)
+                        .child(fill.background(color::AMETHYST_GLOW)),
+                )
+                .child(knob.background(color::AMETHYST_TEXT))
+        };
         slider.focus = true;
         slider.press = Some(action);
         row()
             .align_items(Align::Center)
-            .gap(space::S)
+            .gap(gap)
             .child(slider)
             .child(
-                text(readout)
-                    .style(type_style::AMETHYST_VALUE)
-                    .text_align(TextAlign::Center)
-                    .color(color::AMETHYST_TEXT)
+                row()
                     .width(size::AMETHYST_READOUT)
-                    .fit(true),
+                    .shrink(0.0)
+                    .justify_content(if volume {
+                        Justify::End
+                    } else {
+                        Justify::Center
+                    })
+                    .child(
+                        text(readout)
+                            .style(type_style::AMETHYST_VALUE)
+                            .color(color::AMETHYST_TEXT)
+                            .min_width(0.0)
+                            .fit(true),
+                    ),
             )
     }
 }

@@ -147,6 +147,7 @@ impl Motion {
     pub fn write(
         &mut self,
         now: u64,
+        settings: bool,
         pointer: Option<Vec2>,
         focus: Option<ElementId>,
         plane: &ScreenPlane,
@@ -212,7 +213,7 @@ impl Motion {
             }
         }
         if !reduced {
-            dust(builder, plane, rect, opacity, seed, self.elapsed);
+            dust(builder, plane, rect, opacity, seed, self.elapsed, settings);
         }
     }
 
@@ -267,9 +268,18 @@ fn dust(
     opacity: f32,
     seed: u32,
     elapsed: u64,
+    settings: bool,
 ) {
     let count = if builder.tier() == Tier::Enhanced {
-        22
+        if settings {
+            if panel.height < kit_base::tokens::size::AMETHYST_REFERENCE * 0.7 {
+                30
+            } else {
+                80
+            }
+        } else {
+            22
+        }
     } else {
         8
     };
@@ -281,12 +291,25 @@ fn dust(
         let depth = unit(key ^ 2);
         let size = 1.3 + 2.0 * depth;
         let drift = (age - 0.5) * (unit(key ^ 3) - 0.5);
-        let rect = Rect {
+        let mut rect = Rect {
             x: panel.x + panel.width * (0.05 + unit(key ^ 4) * 0.90 + drift * 0.08),
             y: panel.y + panel.height * (0.12 + unit(key ^ 5) * 0.76 + (0.5 - age) * 0.15),
             width: size,
             height: size,
         };
+        // Concentrate drifting points of light along the title divider and
+        // the rim, leaving the middle of the settings page clear to read.
+        if settings {
+            if i % 4 == 0 {
+                rect.x = panel.x + panel.width * (0.86 + 0.09 * unit(key ^ 4) + drift * 0.08);
+                rect.y =
+                    panel.y + panel.height * (0.17 + 0.28 * unit(key ^ 5) + (0.5 - age) * 0.08);
+            } else {
+                rect.x = panel.x + panel.width * (0.08 + 0.8 * unit(key ^ 4) + drift * 0.15);
+                rect.y =
+                    panel.y + panel.height * (0.10 + 0.06 * unit(key ^ 5) + (0.5 - age) * 0.04);
+            }
+        }
         // Keep even a mote's soft edge away from letters and popup content.
         if builder
             .written_lines()
@@ -304,6 +327,31 @@ fn dust(
         } else {
             color::AMETHYST_HEADING
         };
+        if settings {
+            for scale in [4.0, 2.0] {
+                let diameter = size * scale;
+                let pad = (diameter - size) / 2.0;
+                let halo = Rect {
+                    x: rect.x - pad,
+                    y: rect.y - pad,
+                    width: diameter,
+                    height: diameter,
+                };
+                let glow = Draw::panel(
+                    plane.layer_transform(halo),
+                    light::fade(color::AMETHYST_GLOW, alpha * 0.27 / scale),
+                    [0; 4],
+                    Vec2::splat(diameter),
+                    diameter / 2.0,
+                    0.0,
+                );
+                if i < 8 {
+                    builder.draw(Band::Layer, glow);
+                } else {
+                    builder.draw_tier_only(Band::Layer, glow);
+                }
+            }
+        }
         let dot = Draw::panel(
             plane.layer_transform(rect),
             light::fade(color, alpha),

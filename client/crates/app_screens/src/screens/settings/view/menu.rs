@@ -8,11 +8,14 @@ use super::{compact, graphics, input};
 use crate::settings::{
     FontScale, FpsLimit, Graphics, ReduceMotion, RenderScale, Setting, WindowMode,
 };
-use kit_base::tokens::{color, size, type_style};
+use kit_base::tokens::{color, type_style};
 use kit_ui::element::{Action, Element, text};
 use kit_ui::widgets::{
     MenuRow,
-    amethyst::{self, Card},
+    amethyst::{
+        Card,
+        preferences::{Help, heading},
+    },
     icons,
 };
 use vellum_messages::Msg;
@@ -21,26 +24,40 @@ pub(super) fn view(state: &State, input: &Inputs) -> Element {
     let card = Card::fit(input.window, compact(input));
     let page = Page { card, input, state };
     let title = |msg| input.words.format(&msg);
-    let mut close =
-        amethyst::icon(icons::CLOSE, &title(Msg::screen_close())).on_press(Message::Close);
-    close.dismisses = true;
-    let header = card
-        .header(&title(Msg::screen_settings()), close)
-        .min_height(size::AMETHYST_HEADER * card.height / size::AMETHYST_REFERENCE);
-    let body = card.body().children([
-        amethyst::section(icons::BOOK, &title(Msg::screen_tab_gameplay()))
-            .children(page.gameplay()),
-        amethyst::section(icons::WHOLE, &title(Msg::screen_tab_graphics()))
-            .children(page.graphics()),
-        amethyst::section(icons::GLINT, &title(Msg::screen_section_accessibility()))
-            .children(page.accessibility()),
-        amethyst::section(icons::SPEAKER, &title(Msg::screen_tab_audio())).children(page.audio()),
-        amethyst::section(icons::LOCK, &title(Msg::screen_section_language_privacy()))
-            .children(page.privacy()),
-        amethyst::section(icons::MENU, &title(Msg::screen_tab_input()))
-            .children(input::rows(state, input)),
-    ]);
-    card.assemble(header, body, None).name("settings")
+    let sections = [
+        heading(
+            icons::CARDS,
+            &title(Msg::screen_tab_gameplay()),
+            page.gameplay(),
+        ),
+        heading(
+            icons::MONITOR,
+            &title(Msg::screen_tab_graphics()),
+            page.graphics(),
+        ),
+        heading(
+            icons::ACCESSIBILITY,
+            &title(Msg::screen_section_accessibility()),
+            page.accessibility(),
+        ),
+        heading(icons::VOLUME, &title(Msg::screen_tab_audio()), page.audio()),
+        heading(
+            icons::GLOBE,
+            &title(Msg::screen_section_language_privacy()),
+            page.privacy(),
+        ),
+        heading(
+            icons::KEYBOARD,
+            &title(Msg::screen_tab_input()),
+            input::rows(state, input),
+        ),
+    ];
+    card.preferences(
+        &title(Msg::screen_settings()),
+        &title(Msg::screen_close()),
+        Action::new(Message::Close),
+        sections,
+    )
 }
 
 struct Page<'a> {
@@ -50,27 +67,11 @@ struct Page<'a> {
 }
 
 impl Page<'_> {
-    // In a short window with enlarged text a single word can be wider
-    // than the space beside Help. Give controls the entire column there.
-    fn stack_help(&self) -> bool {
-        self.card.beside_info().width < size::SLIDER_WIDTH * self.input.settings.font_scale.factor()
-    }
-
-    fn help(&self, label: &str, control: Element, info: Option<Info>) -> Element {
-        let Some(info) = info else {
-            return if self.stack_help() {
-                control
-            } else {
-                self.card.without_info(control)
-            };
-        };
-        let open = self.state.info == Some(info);
-        amethyst::with_help(
-            control,
-            amethyst::info(&format!("{label} info"), open).on_press(Message::Info(info)),
-            open.then(|| info.explanation()),
-            self.stack_help(),
-        )
+    fn help(&self, info: Info) -> Help {
+        Help {
+            action: Action::new(Message::Info(info)),
+            explanation: (self.state.info == Some(info)).then(|| info.explanation().to_owned()),
+        }
     }
 
     fn checkbox(
@@ -81,12 +82,12 @@ impl Page<'_> {
         info: Option<Info>,
     ) -> Element {
         let label = self.input.words.format(label);
-        let control = self
-            .card
-            .beside_info()
-            .checkbox(&label, checked)
-            .on_press(Message::Change(setting));
-        self.help(&label, control, info)
+        self.card.preference_toggle(
+            &label,
+            checked,
+            info.map(|id| self.help(id)),
+            Action::new(Message::Change(setting)),
+        )
     }
 
     fn field(
@@ -104,14 +105,6 @@ impl Page<'_> {
             Dropdown::ReduceMotion => (Msg::screen_reduce_motion(), Some(Info::ReduceMotion)),
         };
         let label = self.input.words.format(&name);
-        // A stacked field without a help button can use the whole row.
-        // Its list then covers the section headings behind it on short screens.
-        let full_width = compact(self.input) && info.is_none();
-        let card = if full_width || self.stack_help() {
-            self.card
-        } else {
-            self.card.beside_info()
-        };
         let rows: Vec<_> = options
             .into_iter()
             .map(|(setting, value)| {
@@ -127,21 +120,14 @@ impl Page<'_> {
             .iter()
             .find(|row| row.checked)
             .expect("the current value is a choice");
-        // A stacked list can cover labels on either side of the help button.
-        // Keep the trigger beside Help and let the popup span the column.
-        let popup = if compact(self.input) { self.card } else { card };
-        let trigger = popup.dropdown(
+        self.card.preference_dropdown(
             &label,
             &selected.label,
             (self.state.dropdown == Some(field)).then_some(&rows),
             Action::new(Message::Dropdown(field)),
-        );
-        let row = card.row(&label, trigger);
-        if full_width {
-            row
-        } else {
-            self.help(&label, row, info)
-        }
+            info.map(|id| self.help(id)),
+            self.input.settings.font_scale.factor(),
+        )
     }
 
     fn gameplay(&self) -> [Element; 4] {

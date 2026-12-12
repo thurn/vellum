@@ -40,6 +40,34 @@ fn saved(page: &mut Page) -> Option<Settings> {
         .last()
 }
 
+// The frame checks sample centers. Only a real touch can distinguish
+// opening help from changing the setting on opposite sides of this edge.
+#[test]
+fn a_tap_at_the_edge_of_help_does_not_change_the_setting() {
+    use kit_ui::input::{Size, Window};
+    let mut page = page();
+    page.resize(Window {
+        size: Size {
+            width: 780.0,
+            height: 360.0,
+        },
+        ..Window::default()
+    });
+    page.still();
+    let tap = |page: &mut Page, dx| {
+        let info = page.find("button \"Auto Tap info\"").rect();
+        assert!(info.width >= 40.0 && info.height >= 40.0);
+        let at = glam::Vec2::new(info.x + dx, info.y + info.height / 2.0);
+        super::touch::tap(page.client_mut(), 0, at);
+        page.still();
+    };
+    tap(&mut page, 2.0);
+    page.find("text \"Pays mana costs for you.\"");
+    assert!(saved(&mut page).is_none());
+    tap(&mut page, -2.0);
+    assert!(!saved(&mut page).unwrap().stops.auto_tap);
+}
+
 #[test]
 fn section_navigation_and_help_keep_gameplay_and_graphics_on_one_page() {
     let mut page = page();

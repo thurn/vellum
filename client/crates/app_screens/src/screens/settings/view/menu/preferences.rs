@@ -15,8 +15,7 @@ impl Page<'_> {
             let level = setting.level().expect("a volume control sets a level");
             let readout = graphics::percent(words, u32::from(level));
             let action = Action::new(Message::Change(setting));
-            self.card
-                .row(&label, self.card.slider(&label, level, &readout, action))
+            self.card.volume(&label, level, &readout, action)
         };
         let mut rows = vec![
             slider(Msg::screen_master(), Setting::Master(settings.master)),

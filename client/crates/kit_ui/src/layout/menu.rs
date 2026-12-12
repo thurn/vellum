@@ -413,7 +413,12 @@ impl Node {
         let above = top - size::AMETHYST_POPUP_GAP - choices;
         // Rotation can move the field outside the viewport while its list
         // still owns focus. Use the headed list until the field fits again.
-        let y = if top < body.y || top + field.height > bottom {
+        // A list spanning the body replaces the scroll view. Keep its
+        // heading, including when there is room for a shorter anchored list.
+        let y = if self.rect.width >= body.width - size::AMETHYST_HAIRLINE
+            || top < body.y
+            || top + field.height > bottom
+        {
             None
         } else if below + choices <= bottom {
             Some(below)

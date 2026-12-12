@@ -327,6 +327,16 @@ impl Client {
         }
     }
 
+    fn settings_help(&self, stop: &FocusStop) -> bool {
+        use app_screens::screens::settings;
+        matches!(
+            self.layer
+                .press_of(stop.id)
+                .and_then(Action::downcast_ref::<settings::Message>),
+            Some(settings::Message::Info(_))
+        )
+    }
+
     fn move_menu(&mut self, nav: Nav) {
         let open = self.features.layer_open;
         if self.layer.menu_open()
@@ -365,8 +375,19 @@ impl Client {
             }
             return;
         };
-        let from = stops[index];
+        // The information button follows its field in focus order even when
+        // a short display puts the caption above the field.
+        let primary = index.saturating_sub(usize::from(self.settings_help(&stops[index])));
+        let from = stops[primary];
         if matches!(nav, Nav::Left | Nav::Right) {
+            if let Some(help) = stops
+                .get(primary + 1)
+                .filter(|stop| self.settings_help(stop))
+            {
+                self.layer
+                    .focus(Some(if nav == Nav::Right { help.id } else { from.id }));
+                return;
+            }
             let direction = if nav == Nav::Left {
                 Direction::Left
             } else {
@@ -382,21 +403,9 @@ impl Client {
             return;
         }
         let forward = matches!(nav, Nav::Down | Nav::NextGroup);
-        let next = if matches!(nav, Nav::NextGroup | Nav::PreviousGroup) {
-            let groups: Vec<_> = stops
-                .iter()
-                .enumerate()
-                .filter(|(at, stop)| *at == 0 || stops[at - 1].group != stop.group)
-                .map(|(at, _)| at)
-                .collect();
-            if groups.len() == 1 {
-                Some(&stops[step(index, stops.len(), forward)])
-            } else {
-                // The header and footer can both be outside a named section.
-                // Their order, not the shared absence of a name, distinguishes them.
-                let at = groups.partition_point(|start| *start <= index) - 1;
-                Some(&stops[groups[step(at, groups.len(), forward)]])
-            }
+        let jump = matches!(nav, Nav::NextGroup | Nav::PreviousGroup);
+        let next = if jump {
+            Some(group_start(stops, index, forward))
         } else {
             // The lobby pins its primary action below the scroll viewport.
             // Keep it next in reading order while the header remains a separate group.
@@ -406,20 +415,45 @@ impl Client {
                     return stop.id != stops[0].id
                         && (from.area.is_some() != stop.area.is_some() || !same_row(&from, stop));
                 }
-                stop.area.map(|(id, _)| id) == from.area.map(|(id, _)| id) && !same_row(&from, stop)
+                !self.settings_help(stop)
+                    && stop.area.map(|(id, _)| id) == from.area.map(|(id, _)| id)
+                    && !same_row(&from, stop)
             };
             if forward {
                 stops[index + 1..].iter().find(other_row)
             } else {
-                stops[..index].iter().rev().find(other_row)
+                stops[..primary].iter().rev().find(other_row)
             }
         };
         if let Some(stop) = next {
+            if jump
+                && self.features.sheet == Some(app_screens::screens::Sheet::Settings)
+                && let Some((area, _)) = stop.area
+                && let Some(group) = stop.group
+            {
+                self.layer.scroll_to_heading(area, group);
+            }
             self.layer.focus(Some(stop.id));
         }
     }
 }
 
+fn group_start(stops: &[FocusStop], index: usize, forward: bool) -> &FocusStop {
+    let groups: Vec<_> = stops
+        .iter()
+        .enumerate()
+        .filter(|(at, stop)| *at == 0 || stops[at - 1].group != stop.group)
+        .map(|(at, _)| at)
+        .collect();
+    if groups.len() == 1 {
+        &stops[step(index, stops.len(), forward)]
+    } else {
+        // The header and footer can both be outside a named section.
+        // Their order, not the shared absence of a name, distinguishes them.
+        let at = groups.partition_point(|start| *start <= index) - 1;
+        &stops[groups[step(at, groups.len(), forward)]]
+    }
+}
 fn same_row(a: &FocusStop, b: &FocusStop) -> bool {
     a.rect.y < b.rect.y + b.rect.height && b.rect.y < a.rect.y + a.rect.height
 }

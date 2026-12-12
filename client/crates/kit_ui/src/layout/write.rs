@@ -240,6 +240,14 @@ impl Layer {
         drawing: Drawing<'_, 'a, impl Fn(ElementId) -> StateBits + Copy>,
     ) {
         for (child, departing) in children(node, inside.departing) {
+            if child.element.role == Role::Custom("scroll hint")
+                && node
+                    .children
+                    .iter()
+                    .any(|body| body.is_scroller() && body.scroll.y >= body.most_scroll().y)
+            {
+                continue;
+            }
             // `write_with` writes these after the floats.
             if top && !inside.departing && above_floats(child) {
                 continue;

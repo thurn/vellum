@@ -8,6 +8,8 @@ use kit_base::tokens::{size, space};
 use kit_frame::frame::{ElementId, Role};
 
 struct Bar {
+    inset: f32,
+    lane: f32,
     top: f32,
     height: f32,
     travel: f32,
@@ -18,13 +20,29 @@ impl Bar {
     fn for_view(view: &Node) -> Self {
         let height = view.rect.height;
         let limit = view.most_scroll().y;
-        let track = (height - size::AMETHYST_THUMB - space::S).max(0.0);
+        let centered = view
+            .children
+            .last()
+            .is_some_and(|thumb| thumb.element.name == "settings scroll");
+        let (lane, inset, foot) = if centered {
+            (view.element.style.padding[1], space::M, 0.0)
+        } else {
+            (space::L, space::S, size::AMETHYST_THUMB)
+        };
+        let track = (height - foot - inset).max(0.0);
         let thumb = (track * height / (limit + height).max(1.0))
             .max(size::AMETHYST_THUMB)
             .min(track);
+        let thumb = if centered {
+            thumb.min(size::AMETHYST_SCROLL_CAP)
+        } else {
+            thumb
+        };
         let travel = track - thumb;
         Self {
-            top: space::S + travel * view.scroll.y / limit.max(f32::EPSILON),
+            lane,
+            inset,
+            top: inset + travel * view.scroll.y / limit.max(f32::EPSILON),
             height: thumb,
             travel,
             limit,
@@ -57,7 +75,7 @@ impl Layer {
         if !view.has_bar()
             || bar.travel <= 0.0
             || bar.limit <= 0.0
-            || at.x < rect.x + rect.width - space::L
+            || at.x < rect.x + rect.width - bar.lane
         {
             return None;
         }
@@ -69,7 +87,7 @@ impl Layer {
             } else {
                 bar.height / 2.0
             },
-            top: rect.y + space::S,
+            top: rect.y + bar.inset,
             points: bar.limit / bar.travel,
         })
     }
@@ -89,17 +107,26 @@ impl Node {
             return;
         }
         let bar = Bar::for_view(self);
-        let Some(thumb) = self.children.last_mut() else {
+        let Some((thumb, content)) = self.children.split_last_mut() else {
             return;
         };
         let top = self.rect.y + self.scroll.y;
-        let center = self.rect.x + self.rect.width - space::L / 2.0;
+        let center = self.rect.x + self.rect.width - bar.lane / 2.0;
         thumb.rect = Rect {
             x: center - size::AMETHYST_RULE / 2.0,
             y: top + bar.top,
             width: size::AMETHYST_RULE,
             height: if bar.limit > 0.0 { bar.height } else { 0.0 },
         };
+        if thumb.element.name == "settings scroll"
+            && let Some(rail) = content.last_mut()
+        {
+            rail.rect = Rect {
+                y: top + bar.inset,
+                height: bar.travel + bar.height,
+                ..thumb.rect
+            };
+        }
         if let Some(arrow) = thumb.children.first_mut() {
             let y = if self.scroll.y < bar.limit {
                 top + self.rect.height - size::AMETHYST_THUMB

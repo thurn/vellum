@@ -193,6 +193,12 @@ pub(super) fn panel(
     Some(panel)
 }
 
+fn highlights_child(node: &Node) -> bool {
+    node.children
+        .iter()
+        .any(|child| child.element.style.parent_highlight_shadow == shadow::AMETHYST_POINTED)
+}
+
 impl Layer {
     /// Whether `node`, drawn in `state`, wears the focus ring: it has the focus while the focus
     /// highlight shows (`Layer::show_focus`), and has no look of its own for the focus. An icon
@@ -201,6 +207,7 @@ impl Layer {
     pub(super) fn rings(&self, node: &Node, state: StateBits) -> bool {
         self.focus_shown
             && state.has(StateBits::FOCUSED)
+            && !highlights_child(node)
             && (node.element.style.surface.is_some()
                 || (node.element.role != Role::MenuItem
                     && !matches!(node.element.shows, Some(Shown::Icon(..)))
@@ -317,7 +324,7 @@ pub(super) fn box_shadows(
 ) -> &[Shadow] {
     let element = &node.element;
     let focused = |bits: StateBits| focus_shown && bits.has(StateBits::FOCUSED);
-    if element.style.surface.is_some() && focused(state) {
+    if element.style.surface.is_some() && focused(state) && !highlights_child(node) {
         return &shadow::AMETHYST_FOCUS;
     }
     if (parent_control.has(StateBits::HOVERED) || focused(parent_control))

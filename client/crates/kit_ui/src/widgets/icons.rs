@@ -45,6 +45,14 @@ pub const GLINT: IconId = IconId(50);
 /// Two arrows pointing apart, left and right, on the pill of the slider under a tray fan that
 /// scrolls, as Arena draws them on its search browser's slider.
 pub const SCROLL_ARROWS: IconId = IconId(51);
+/// Outline glyphs for the six preference sections.
+pub const CARDS: IconId = IconId(52);
+pub const MONITOR: IconId = IconId(53);
+pub const ACCESSIBILITY: IconId = IconId(54);
+pub const VOLUME: IconId = IconId(55);
+pub const GLOBE: IconId = IconId(56);
+pub const KEYBOARD: IconId = IconId(57);
+pub const SECTION_SIDE: u16 = 25;
 /// The corner badges' icons, each drawn at [`LOCK_SIDE`].
 pub const CORNER_MARKS: [IconId; 6] = [LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
@@ -86,6 +94,8 @@ pub const fn atlas_size(icon: IconId) -> u16 {
         LOCK_SIDE
     } else if icon.0 >= PHASES[0].0 && icon.0 <= PHASES[4].0 {
         PHASE_SIDE
+    } else if icon.0 >= CARDS.0 && icon.0 <= KEYBOARD.0 {
+        SECTION_SIDE
     } else {
         BUTTON_SIDE
     }

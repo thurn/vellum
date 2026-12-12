@@ -8,6 +8,7 @@
 //! screen it keeps floats, small elements placed at a point of the window (`float`).
 
 mod anchor;
+mod annotation;
 mod edit;
 mod fit;
 mod float;
@@ -603,6 +604,7 @@ impl Layer {
             };
             self.place(child, origin, unseen, child_at_once);
         }
+        node.position_annotation();
         if node.is_scroller() {
             node.position_bar();
         }
