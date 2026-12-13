@@ -46,23 +46,24 @@ pub const STILL_BLOCKED: &[Scenario] =
 /// Righteousness's "target blocking creature" takes the Bears that block, and neither the
 /// attacker they block nor the unblocked flier: were either legal, the spell would ask for a
 /// target, which the scenario does not answer.
-pub const BLOCKING_ONLY: &[Scenario] = &[Scenario::new(
-    "Righteousness targets only blocking creatures, not the attacker",
-)
-.battlefield(P0, &[GROUND, FLIER])
-.battlefield(P1, &[BEARS, names::PLAINS, names::PLAINS])
-// The second copy keeps the defending player's priority in the declare blockers step, so
-// the scenario stops there while the bonus lasts.
-.hand(P1, &[names::RIGHTEOUSNESS, names::RIGHTEOUSNESS])
-.actions(&[
-    advance_to(1, TurnStep::BeginningOfCombat),
-    ME.passes(),
-    ME.attacks_with(GROUND),
-    ME.attacks_with(FLIER),
-    THEM.chooses(DecisionKind::Blocker, BEARS),
-    advance_to(1, TurnStep::DeclareBlockers),
-    ME.passes(),
-    THEM.casts(names::RIGHTEOUSNESS),
-    Resolve,
-    THEM.pt(BEARS, 9, 9),
-])];
+pub const BLOCKING_ONLY: &[Scenario] =
+    &[
+        Scenario::new("Righteousness targets only blocking creatures, not the attacker")
+            .battlefield(P0, &[GROUND, FLIER])
+            .battlefield(P1, &[BEARS, names::PLAINS, names::PLAINS])
+            // The second copy keeps the defending player's priority in the declare blockers step, so
+            // the scenario stops there while the bonus lasts.
+            .hand(P1, &[names::RIGHTEOUSNESS, names::RIGHTEOUSNESS])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(GROUND),
+                ME.attacks_with(FLIER),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                advance_to(1, TurnStep::DeclareBlockers),
+                ME.passes(),
+                THEM.casts(names::RIGHTEOUSNESS),
+                Resolve,
+                THEM.pt(BEARS, 9, 9),
+            ]),
+    ];
