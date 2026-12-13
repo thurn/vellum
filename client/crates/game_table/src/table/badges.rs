@@ -386,11 +386,13 @@ impl Badges {
         let x = -corner.x + self.tuning().counter.left * self.em();
         let mut x = x;
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {
-            x += self.copy_label(line, x, (card, on), builder) + self.tuning().copy.padding_x * self.em();
+            x += self.copy_label(line, x, (card, on), builder)
+                + self.tuning().copy.padding_x * self.em();
         }
         // Renowned and paired creatures wear their status in the copy label's style, beside it.
         for line in self.tags.statuses(object) {
-            x += self.copy_label(line, x, (card, on), builder) + self.tuning().copy.padding_x * self.em();
+            x += self.copy_label(line, x, (card, on), builder)
+                + self.tuning().copy.padding_x * self.em();
         }
         self.write_discs(object, copies, corner, (card, on), &mut left, builder);
         if let Some(chapters) = object.saga_chapters {

@@ -128,7 +128,11 @@ impl Tags {
                 self.lines.insert(said.to_owned(), line);
             }
             for (shown, slot, msg) in [
-                (object.renowned, &mut self.renowned, Msg::hud_control_renowned()),
+                (
+                    object.renowned,
+                    &mut self.renowned,
+                    Msg::hud_control_renowned(),
+                ),
                 (
                     object.paired_with.is_some(),
                     &mut self.paired,
@@ -183,7 +187,10 @@ impl Tags {
     /// it has and whose lines are shaped.
     pub fn statuses(&self, object: &ObjectView) -> impl Iterator<Item = &Line> {
         let renowned = self.renowned.as_ref().filter(|_| object.renowned);
-        let paired = self.paired.as_ref().filter(|_| object.paired_with.is_some());
+        let paired = self
+            .paired
+            .as_ref()
+            .filter(|_| object.paired_with.is_some());
         renowned.into_iter().chain(paired)
     }
 
