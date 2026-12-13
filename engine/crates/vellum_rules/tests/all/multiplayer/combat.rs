@@ -420,7 +420,18 @@ fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_plane
     let aim = loop {
         let d = g.decide();
         seen.push((d.player, d.kind));
-        assert!(seen.len() < 40, "no token was aimed: {seen:?}");
+        if seen.len() > 7 {
+            let board: Vec<_> =
+                crate::fixture_slots(g.s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield)))
+                    .map(|slot| {
+                        (
+                            g.s.definition_name(&g.t, slot),
+                            g.s.object(slot).attack_target(),
+                        )
+                    })
+                    .collect();
+            panic!("no token was aimed: {board:?} {d:?}");
+        }
         match d.kind {
             DecisionKind::AttackTarget => break d,
             DecisionKind::Attacker => g.pick(&d, Opt::Done),
