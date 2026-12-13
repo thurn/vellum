@@ -423,10 +423,12 @@ fn motion(
     // beat does not wait for it. A coin or a die is waited for: what follows it is what it
     // decided. And a coin has the table to itself: it is thrown only once the turn's banner has gone, so that
     // its flight is all that moves mid-table (Arena's outlasts its banner,
-    // `WCknTZNbraE 17:22.13`).
+    // `WCknTZNbraE 17:22.13`). The Ring's banner is waited for too: the next thing the table
+    // shows is the Ring-bearer it chose, and the prompt that follows would otherwise be drawn
+    // under the banner's words.
     if let Act::Announce { notice } = act {
         let coin = matches!(notice, Notice::Coin { .. });
-        let decides = coin || matches!(notice, Notice::DieRoll { .. });
+        let decides = coin || matches!(notice, Notice::DieRoll { .. } | Notice::RingTempts { .. });
         return StepTiming {
             passes: !decides,
             alone: coin,
