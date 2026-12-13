@@ -634,6 +634,9 @@ pub enum DesignationView {
     Solved,
     /// A monstrous permanent ([CR 701.37b](https://yawgatog.com/resources/magic-rules/#R70137b)).
     Monstrous,
+    /// A Mount that is saddled ([CR 702.171b](https://yawgatog.com/resources/magic-rules/#R702171b)),
+    /// until end of turn. Arena badges it (`3sEoP_s4DQE` 54:08.0).
+    Saddled,
     /// A land whose earthbend return waits for it to die or be exiled ([CR 701.66a](https://yawgatog.com/resources/magic-rules/#R70166a)),
     /// not a rules designation; Arena badges it (`IEXcjBn3BXk` 57:06.0).
     Earthbent,

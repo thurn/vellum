@@ -62,8 +62,12 @@ pub const SHIELD: IconId = IconId(59);
 pub const D20: IconId = IconId(60);
 /// The atlas size of the die icon, in logical points.
 pub const D20_SIDE: u16 = 48;
+/// A saddle seen from the side, the corner badge of a saddled Mount (`table::badges`).
+pub const SADDLED: IconId = IconId(61);
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 8] = [LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD];
+pub const CORNER_MARKS: [IconId; 9] = [
+    LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED,
+];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.
 pub const LOCK_SIDE: u16 = 24;

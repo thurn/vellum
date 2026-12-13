@@ -729,6 +729,7 @@ fn pool_key(pool: ManaPool, max_width: u32) -> u64 {
         pool.green,
         pool.colorless,
         u64::from(max_width),
+        u64::from(pool.until_end_of_combat),
     ]
     .hash(&mut hasher);
     hasher.finish()

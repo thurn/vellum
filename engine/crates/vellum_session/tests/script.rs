@@ -448,6 +448,8 @@ fn damage_strikes_or_streaks_and_numbers_count() {
         red: 0,
         green,
         colorless: 0,
+
+        until_end_of_combat: false,
     };
     assert_eq!(
         count(Tally::Pool {

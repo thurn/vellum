@@ -457,11 +457,12 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         // The corner marks of the designations a permanent wears (`table::badges`).
         object.designations.contains(&DesignationView::Earthbent),
         object.designations.contains(&DesignationView::Monstrous),
+        object.designations.contains(&DesignationView::Saddled),
     ];
     let bits = flags
         .iter()
         .rev()
-        .fold(0_u16, |bits, &flag| (bits << 1) | u16::from(flag));
+        .fold(0_u32, |bits, &flag| (bits << 1) | u32::from(flag));
     json!([
         bits,
         object.facing,
@@ -527,6 +528,7 @@ fn player_shape(player: &PlayerState, damage: Option<i64>, words: &mut Words) ->
             .as_ref()
             .map(|c| (words.inspector(&c.name), c.can_pay)),
         floating,
+        player.mana.until_end_of_combat,
         // The badge adds a minus sign for positive damage and a glow for lethal damage.
         damage.map(|damage| (damage.checked_ilog10(), damage > 0 && damage >= player.life)),
     ])

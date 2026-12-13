@@ -6,7 +6,7 @@ use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 use crate::widgets::icons::{
     ACCESSIBILITY, BOOK, BUG, BUTTON_SIDE, CARDS, CHAIN, CLOSE, D20, D20_SIDE, EARTHBEND, EXIT,
     FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT, GLOBE, INFO, KEYBOARD, LOCK, LOCK_SIDE, LOG,
-    MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SCROLL_ARROWS,
+    MENU, MINUS, MONITOR, MONSTROUS, PASS_ON, PHASE_SIDE, PHASES, PLUS, SADDLED, SCROLL_ARROWS,
     SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
     WHOLE,
 };
@@ -139,7 +139,7 @@ const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
 }
 
 /// The count of widget icons, whose IDs precede feature-supplied icons.
-pub const COUNT: u16 = 61;
+pub const COUNT: u16 = 62;
 
 /// Every widget icon, in ID order.
 pub const ALL: [Artwork; COUNT as usize] = [
@@ -577,6 +577,25 @@ pub const ALL: [Artwork; COUNT as usize] = [
             stroke: None,
             rotate: None,
         }],
+    },
+    // A saddle seen from the side, the corner badge of a saddled Mount (`table::badges`): a
+    // raised pommel and cantle either side of a dipped seat, over a girth strap.
+    Artwork {
+        icon: SADDLED,
+        size: LOCK_SIDE,
+        view: BOX_16,
+        shapes: &[
+            Shape {
+                data: "M1 4 L4 4 L5 8 H11 L12 4 L15 4 L14 10 H2 Z",
+                fill: Some(Fill {
+                    ink: 1.0,
+                    even_odd: false,
+                }),
+                stroke: None,
+                rotate: None,
+            },
+            stroked("M5 11.5 V14.5 M11 11.5 V14.5", 1.7),
+        ],
     },
     // Three chain links in a row, the corner badge of a permanent that skips its next untap
     // step (`table::badges`): two end links with a taller link threaded between them.
