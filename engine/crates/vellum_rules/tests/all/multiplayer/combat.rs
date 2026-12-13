@@ -431,7 +431,7 @@ fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_plane
                         (
                             g.s.definition_name(&g.t, slot),
                             g.s.object(slot).attack_target(),
-                            g.s.object(slot).tapped(),
+                            g.s.object(slot).is_tapped(),
                         )
                     })
                     .collect();
