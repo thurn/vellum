@@ -32,7 +32,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn chosen_player(&self, slot: L::Slot) -> Option<Seat> {
         let seat = self.chosen(slot)?.player()?;
-        self.seated().contains(seat).then_some(seat)
+        self.players().contains(seat).then_some(seat)
     }
 
     /// The permanents on the battlefield that chose a card name this game can match, with

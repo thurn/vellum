@@ -1,23 +1,27 @@
 //! A player a permanent chooses as it enters, and "the chosen player" its other abilities read
 //! back (see CR 607.2d): every player for "choose a player", the chooser's opponents for
 //! "choose an opponent", and nobody once the chosen player has left the game (CR 800.4a).
+//! Three seats need the large layout, so every game here is large.
 
 use vellum_card::{Amount, ChosenKind, Cost, Effect, Players, Recipients};
 use vellum_kernel::chosen::ChosenValue;
 
-use crate::facade::card::{Ability, CardDef, Face, Purpose, Replacement, Types};
-use crate::facade::scratch::Scratch;
-use crate::facade::state::{Pending, Zone};
+use crate::facade::card::{Ability, CardDef, Castings, Face, FaceIx, Purpose, Replacement, Types};
+use crate::facade::state::{Pending, TurnStep, Zone, ZoneKey};
+use crate::facade::zone::Place;
 use crate::facade::{
-    CardTable, Choice, Decision, DecisionKind, GameTable, Opt, Profile, Replay, Seat, State, apply,
-    concede,
+    CardTable, Choice, DecisionKind, GameTable, Large, Opt, Profile, Replay, Scratch, Seat, State,
+    Step, apply, concede, next,
 };
 use vellum_kernel::format::Format;
 
-use super::cast::{cast, index_of};
-use super::chosen::{LAND, decide, to_hand};
+use super::chosen::LAND;
 
-/// The damage "the chosen player" is dealt by the doll's ability.
+type Game = State<Large>;
+type Slot = <Large as crate::facade::Layout>::Slot;
+type Decision = crate::facade::Decision<Large>;
+
+/// The damage "the chosen player" is dealt by the test permanents' ability.
 static PING_CHOSEN: Effect = Effect::DealDamage {
     to: Recipients::Players(Players::Chosen),
     amount: Amount::Fixed(1),
@@ -61,21 +65,49 @@ static CARDS: CardTable = CardTable::new(&[&DOLL, &IDOL, &LAND]);
 
 const DECK: &[(u8, &str)] = &[(4, "Test Doll"), (4, "Test Idol"), (32, "Test Plain Land")];
 
-/// A game of `seats` players in the starting player's first main phase, with that player.
-fn game(seats: usize) -> (GameTable, State, Seat) {
+/// A game of `seats` players at P0's first precombat main phase, with P0.
+fn game(seats: usize) -> (GameTable, Game, Seat) {
     let decks = vec![DECK; seats];
     let sideboards: Vec<&[(u8, &str)]> = vec![&[]; seats];
     let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &decks, &sideboards).unwrap();
-    let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
-    super::begin(&t, &mut s);
-    let p = s.turn().starting_player();
-    (t, s, p)
+    let mut s = Game::deal(&t, 5, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    crate::facade::rederive(&mut s, &t).unwrap();
+    (t, s, Seat::P0)
+}
+
+/// Moves a copy of `name` from `player`'s library to their hand.
+fn to_hand(t: &GameTable, s: &mut Game, player: Seat, name: &str) -> Slot {
+    let slot = (crate::fixture_slots(s.zone(ZoneKey::Of(player, Zone::Library))))
+        .find(|&slot| s.definition_name(t, slot) == name)
+        .unwrap();
+    s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        slot,
+        Zone::Hand,
+        Place::Top,
+    )
+    .unwrap();
+    slot
+}
+
+fn decide(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>) -> Decision {
+    match next(s, t, x, &mut Replay) {
+        Step::Decide(d) => d,
+        Step::Over(o) => panic!("the game ended: {o:?}"),
+    }
+}
+
+fn index_of(d: &Decision, opt: Opt<Large>) -> Option<Choice> {
+    (0..d.len())
+        .map(|i| Choice(i as u16))
+        .find(|&c| d.candidates.option(c) == Some(opt))
 }
 
 /// Passes priority until a decision other than priority comes or the stack is empty.
-fn pass(t: &GameTable, s: &mut State, x: &mut Scratch) -> Decision {
+fn pass(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>) -> Decision {
     loop {
-        let d = decide(t, s, x, &mut Replay);
+        let d = decide(t, s, x);
         if d.kind != DecisionKind::Priority || s.stack().is_empty() {
             return d;
         }
@@ -83,33 +115,27 @@ fn pass(t: &GameTable, s: &mut State, x: &mut Scratch) -> Decision {
     }
 }
 
-/// Casts `slot`, a spell with no cost, and passes until a decision other than priority
-/// comes or the stack is empty.
-fn cast_and_pass(
-    t: &GameTable,
-    s: &mut State,
-    x: &mut Scratch,
-    slot: crate::facade::Slot,
-) -> Decision {
-    let d = decide(t, s, x, &mut Replay);
-    apply(
-        s,
-        t,
-        x,
-        &mut Replay,
-        index_of(&d, cast(slot)).expect("castable"),
-    );
+/// Casts `slot`, a spell with no cost, and passes until a decision other than priority comes
+/// or the stack is empty.
+fn cast_and_pass(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>, slot: Slot) -> Decision {
+    let d = decide(t, s, x);
+    let cast = Opt::Cast {
+        slot,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE,
+    };
+    apply(s, t, x, &mut Replay, index_of(&d, cast).expect("castable"));
     pass(t, s, x)
 }
 
 /// Activates the ping of `slot` and resolves it.
-fn ping(t: &GameTable, s: &mut State, x: &mut Scratch, slot: crate::facade::Slot) {
-    let d = decide(t, s, x, &mut Replay);
+fn ping(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>, slot: Slot) {
+    let d = decide(t, s, x);
     let activate = (0..d.len() as u16)
         .map(Choice)
-        .find(
-            |&c| matches!(d.candidates.option(c), Some(Opt::Activate { slot: s, .. }) if s == slot),
-        )
+        .find(|&c| {
+            matches!(d.candidates.option(c), Some(Opt::Activate { slot: on, .. }) if on == slot)
+        })
         .expect("the ping is offered");
     apply(s, t, x, &mut Replay, activate);
     pass(t, s, x);
@@ -130,7 +156,7 @@ fn offered(d: &Decision) -> Vec<Seat> {
 #[test]
 fn a_permanent_chooses_a_player_and_damages_the_chosen_player() {
     let (t, mut s, p) = game(2);
-    let mut x = Scratch::new();
+    let mut x = Scratch::recording();
     let doll = to_hand(&t, &mut s, p, "Test Doll");
     let d = cast_and_pass(&t, &mut s, &mut x, doll);
     assert_eq!((d.prompt.purpose, d.player), (Purpose::ChoosePlayer, p));
@@ -150,7 +176,7 @@ fn a_permanent_chooses_a_player_and_damages_the_chosen_player() {
 #[test]
 fn choosing_an_opponent_asks_nothing_in_a_two_player_game() {
     let (t, mut s, p) = game(2);
-    let mut x = Scratch::new();
+    let mut x = Scratch::recording();
     let idol = to_hand(&t, &mut s, p, "Test Idol");
     let d = cast_and_pass(&t, &mut s, &mut x, idol);
     assert_ne!(d.prompt.purpose, Purpose::ChoosePlayer);
@@ -165,7 +191,7 @@ fn choosing_an_opponent_asks_nothing_in_a_two_player_game() {
 #[test]
 fn a_chosen_opponent_who_left_the_game_is_nobody() {
     let (t, mut s, p) = game(3);
-    let mut x = Scratch::new();
+    let mut x = Scratch::recording();
     let idol = to_hand(&t, &mut s, p, "Test Idol");
     let d = cast_and_pass(&t, &mut s, &mut x, idol);
     assert_eq!((d.prompt.purpose, d.player), (Purpose::ChoosePlayer, p));
@@ -173,19 +199,15 @@ fn a_chosen_opponent_who_left_the_game_is_nobody() {
     assert_eq!(order.len(), 2);
     assert_eq!(offered(&d), order);
     let (chosen, other) = (order[1], order[0]);
-    apply(
-        &mut s,
-        &t,
-        &mut x,
-        &mut Replay,
-        index_of(&d, Opt::Player(chosen)).unwrap(),
-    );
+    let pick = index_of(&d, Opt::Player(chosen)).unwrap();
+    apply(&mut s, &t, &mut x, &mut Replay, pick);
     assert_eq!(s.chosen_player(idol), Some(chosen));
     ping(&t, &mut s, &mut x, idol);
     assert_eq!(s.player(chosen).life(), 19);
     concede(&mut s, &t, &mut x, chosen);
-    assert_eq!(s.chosen_player(idol), None);
     ping(&t, &mut s, &mut x, idol);
+    assert!(!s.players().contains(chosen));
+    assert_eq!(s.chosen_player(idol), None);
     assert_eq!(s.player(other).life(), 20);
     assert_eq!(s.player(p).life(), 20);
 }

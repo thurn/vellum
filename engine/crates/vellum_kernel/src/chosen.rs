@@ -149,7 +149,7 @@ impl<L: Layout> ChosenValue<L> {
         kind: ChosenKind,
     ) -> impl Iterator<Item = Seat> + Clone + use<L> {
         let players = match kind {
-            ChosenKind::Player => s.seated(),
+            ChosenKind::Player => s.players(),
             ChosenKind::Opponent => s.opponents_of(chooser),
             ChosenKind::Color
             | ChosenKind::CreatureType
