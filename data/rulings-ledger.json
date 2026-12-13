@@ -6348,12 +6348,12 @@
     {
       "published_at": "2018-10-05",
       "hash": "4047c7c40f49",
-      "covered": "Filter::PowerLessThanThis"
+      "covered": "Filter::Stat with StatValue::SourcePower"
     },
     {
       "published_at": "2018-10-05",
       "hash": "df09d72285ed",
-      "covered": "Filter::PowerLessThanThis"
+      "covered": "Filter::Stat with StatValue::SourcePower"
     },
     {
       "published_at": "2018-10-05",
@@ -6363,7 +6363,7 @@
     {
       "published_at": "2018-10-05",
       "hash": "9bc0e4515366",
-      "covered": "Filter::PowerLessThanThis"
+      "covered": "Filter::Stat with StatValue::SourcePower"
     }
   ],
   "Leyline of the Void": [

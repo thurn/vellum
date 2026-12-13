@@ -211,6 +211,7 @@ mod split_second;
 mod stack_creation;
 mod stacks;
 mod stall;
+mod stat_filters;
 mod static_abilities;
 mod station;
 mod stax;

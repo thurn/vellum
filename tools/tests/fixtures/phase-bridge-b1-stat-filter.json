@@ -1,0 +1,618 @@
+{
+ "Angry Rabble": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 5,
+      "shards": [
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{5}{R}: Put two +1/+1 counters on this creature. Activate only as a sorcery.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "counter_type": "P1P1",
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "PutCounter"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": true,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Citizen"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pauper": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Angry Rabble",
+  "non_ability_text": null,
+  "oracle_text": "Trample\nWhenever you cast a spell with mana value 4 or greater, this creature deals 1 damage to each opponent.\n{5}{R}: Put two +1/+1 counters on this creature. Activate only as a sorcery.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "OM1",
+   "SPM"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2025-09-19",
+    "text": "If a spell has {X} in its mana cost, use the value chosen for that X to determine the mana value of that spell."
+   }
+  ],
+  "scryfall_oracle_id": "cf6dc79e-840c-4d47-8f94-c8623528acd2",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell with mana value 4 or greater, this creature deals 1 damage to each opponent.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player_filter": {
+       "type": "Opponent"
+      },
+      "type": "DamageEachPlayer"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "CmcGE",
+       "value": {
+        "type": "Fixed",
+        "value": 4
+       }
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "Broodcaller Scourge": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "legacy": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Broodcaller Scourge",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhenever one or more Dragons you control deal combat damage to a player, you may put a permanent card with mana value less than or equal to that damage from your hand onto the battlefield.",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "printings": [
+   "TDC"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2025-04-04",
+    "text": "If a card in your hand has {X} in its mana cost, X is 0 for the purpose of determining its mana value."
+   }
+  ],
+  "scryfall_oracle_id": "16aa790a-8f7c-401c-9d43-dc9440a6f585",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "CombatOnly",
+    "description": "Whenever one or more Dragons you control deal combat damage to a player, you may put a permanent card with mana value less than or equal to that damage from your hand onto the battlefield.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Hand",
+      "owner_library": false,
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "CmcLE",
+         "value": {
+          "qty": {
+           "type": "EventContextSourceManaValue"
+          },
+          "type": "Ref"
+         }
+        },
+        {
+         "type": "InZone",
+         "zone": "Hand"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Permanent"
+       ]
+      },
+      "type": "ChangeZone",
+      "under_your_control": false
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageDoneOnceByController",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Dragon"
+      }
+     ]
+    },
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "Disdainful Stroke": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Counter target spell with mana value 4 or greater.",
+    "duration": null,
+    "effect": {
+     "source_static": null,
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "CmcGE",
+        "value": {
+         "type": "Fixed",
+         "value": 4
+        }
+       },
+       {
+        "type": "InZone",
+        "zone": "Stack"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     "type": "Counter",
+     "unless_payment": null
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pauper": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Disdainful Stroke",
+  "non_ability_text": null,
+  "oracle_text": "Counter target spell with mana value 4 or greater.",
+  "power": null,
+  "printings": [
+   "C16",
+   "CM2",
+   "F15",
+   "GRN",
+   "KHM",
+   "KTK",
+   "PCBB",
+   "PRM",
+   "SNC",
+   "SOA",
+   "TSR",
+   "WOE"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-02-05",
+    "text": "If a spell has {X} in its mana cost, use the value chosen for X when determining the spell's mana value."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "A face-down spell has mana value 0 and can't be targeted by Disdainful Stroke."
+   }
+  ],
+  "scryfall_oracle_id": "11e02134-7b1a-46a4-a89e-7539dd1efada",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "Repeal": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Return target nonland permanent with mana value X to its owner's hand.",
+    "duration": null,
+    "effect": {
+     "destination": null,
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "CmcEQ",
+        "value": {
+         "qty": {
+          "name": "X",
+          "type": "Variable"
+         },
+         "type": "Ref"
+        }
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent",
+       {
+        "Non": "Land"
+       }
+      ]
+     },
+     "type": "Bounce"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Draw a card.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pauper": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "X",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Repeal",
+  "non_ability_text": null,
+  "oracle_text": "Return target nonland permanent with mana value X to its owner's hand.\nDraw a card.",
+  "power": null,
+  "printings": [
+   "C15",
+   "CLU",
+   "DDN",
+   "GPT",
+   "HA7",
+   "IMA",
+   "MM2",
+   "PRM",
+   "RVR",
+   "TSR"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-03-19",
+    "text": "If a permanent on the battlefield has {X} in its mana cost, X is considered to be 0."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "If the target permanent is an illegal target by the time Repeal tries to resolve, the spell doesn't resolve. You don't draw a card."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "The mana value of a token that isn't a copy of another object is 0. A token that is a copy of another object has the same mana cost as that object."
+   }
+  ],
+  "scryfall_oracle_id": "b1f2b26c-91b2-4f3c-9f48-6429ec3fde48",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "Spell Snare": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Counter target spell with mana value 2.",
+    "duration": null,
+    "effect": {
+     "source_static": null,
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "CmcEQ",
+        "value": {
+         "type": "Fixed",
+         "value": 2
+        }
+       },
+       {
+        "type": "InZone",
+        "zone": "Stack"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     "type": "Counter",
+     "unless_payment": null
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Spell Snare",
+  "non_ability_text": null,
+  "oracle_text": "Counter target spell with mana value 2.",
+  "power": null,
+  "printings": [
+   "BBD",
+   "DIS",
+   "ECL",
+   "MMA",
+   "PLST"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "38877c68-b69b-4ee1-8e8f-5137a184a8f7",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ }
+}

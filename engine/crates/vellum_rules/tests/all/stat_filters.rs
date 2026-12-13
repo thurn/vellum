@@ -1,0 +1,273 @@
+//! `Filter::Stat`: an object's mana value, power or toughness compared with a number, X, its
+//! source's power or an evaluated amount. Each test shows one reading the rules fix: X on the
+//! stack and on the battlefield, a face-down object's mana value, a negative power, a lower
+//! bound on toughness, the last known power of a source that left, and the one-value limit the
+//! definition check holds.
+
+use vellum_card::prelude::{
+    mana_value_at_least, mana_value_is_x, power_at_most, toughness_at_least,
+};
+use vellum_card::{
+    Ability, Amount, CardDef, Castings, Comparison, CounterKind, Face, FaceIx, Filter, Malformed,
+    ManaCost, Stat, StatValue, TargetKind, TargetSpec, Types, Words, card,
+};
+use vellum_kernel::filter::Evaluate;
+
+use super::LAND;
+use super::cast::Game;
+use crate::facade::ids::Slot;
+use crate::facade::replacement::event::{self, Reason, Sink};
+use crate::facade::state::{StackEntry, StackItem, Zone};
+use crate::facade::zones::counters;
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, TurnStep};
+
+/// A 2/2 costing {2}.
+static BEAR: CardDef = card(
+    "Test Stat Bear",
+    &[Face {
+        cost: ManaCost::generic(2),
+        has_mana_cost: true,
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        ..Face::EMPTY
+    }],
+);
+/// A 2/4 costing {3}.
+static WALL: CardDef = card(
+    "Test Stat Wall",
+    &[Face {
+        cost: ManaCost::generic(3),
+        has_mana_cost: true,
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(4),
+        ..Face::EMPTY
+    }],
+);
+/// A 3/3 with mentor: "Whenever this creature attacks, put a +1/+1 counter on target attacking
+/// creature with lesser power."
+static MENTOR: CardDef = card(
+    "Test Stat Mentor",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::mentor()],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// An artifact costing {X}.
+static X_ARTIFACT: CardDef = card(
+    "Test Stat X Artifact",
+    &[Face {
+        cost: ManaCost::X,
+        has_mana_cost: true,
+        types: Types::ARTIFACT,
+        ..Face::EMPTY
+    }],
+);
+/// An instant costing {X}{2}, as Hydroid Krasis's {X}{G}{U} counts.
+static X_SPELL: CardDef = card(
+    "Test Stat X Spell",
+    &[Face {
+        cost: ManaCost {
+            x: 1,
+            ..ManaCost::generic(2)
+        },
+        has_mana_cost: true,
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WALL, &MENTOR, &X_ARTIFACT, &X_SPELL]);
+
+const DECK: &Decklist = &[
+    (30, LAND.name),
+    (2, BEAR.name),
+    (2, WALL.name),
+    (1, MENTOR.name),
+    (1, X_ARTIFACT.name),
+    (1, X_SPELL.name),
+];
+
+fn game() -> Game {
+    Game::with(&CARDS, DECK, Profile::EXACT)
+}
+
+fn mine(g: &mut Game, name: &str) -> Slot {
+    g.give(g.me, name, Zone::Battlefield)
+}
+
+/// Whether `filter` passes the object in `slot` for the starting player, with `x` as the
+/// number its reader passes.
+fn passes(g: &Game, filter: Filter, slot: Slot, x: u32) -> bool {
+    filter.matches_x(&g.s, &g.t, slot, g.me, &Words::NONE, x)
+}
+
+fn refresh(g: &mut Game) {
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::default()).unwrap();
+}
+
+#[test]
+fn mana_value_x_reads_the_announced_x_and_an_x_cost_on_the_battlefield_is_zero() {
+    let mut g = game();
+    let bear = mine(&mut g, BEAR.name);
+    // Repeal's "nonland permanent with mana value X": the X the spell announced.
+    assert!(passes(&g, mana_value_is_x(), bear, 2));
+    assert!(!passes(&g, mana_value_is_x(), bear, 1));
+    assert!(!passes(&g, mana_value_is_x(), bear, 3));
+    // See CR 107.3b: "If a card in any other zone than the stack has an {X} in its mana cost,
+    // the value of {X} is treated as 0".
+    let artifact = mine(&mut g, X_ARTIFACT.name);
+    assert!(passes(&g, mana_value_is_x(), artifact, 0));
+    assert!(!passes(&g, mana_value_is_x(), artifact, 1));
+}
+
+#[test]
+fn a_spell_on_the_stack_counts_its_x_in_its_mana_value() {
+    let mut g = game();
+    let slot = g.give(g.me, X_SPELL.name, Zone::Hand);
+    // In hand, {X}{2} has mana value 2.
+    assert!(!passes(&g, mana_value_at_least(4), slot, 0));
+    g.s.board().place(slot, Zone::Stack).unwrap();
+    let entry = StackEntry {
+        x: 3,
+        ..StackEntry::new(StackItem::Spell {
+            object: g.s.object_ref(slot),
+            card: g.s.copiable(slot).record(&g.t).0,
+            face: FaceIx::FRONT,
+            controller: g.me,
+            costs: Castings::NONE,
+        })
+    };
+    g.s.put_on_stack(&mut g.x.events, entry).unwrap();
+    // Disdainful Stroke's "spell with mana value 4 or greater": X=3 makes it 5.
+    assert_eq!(g.s.mana_value(&g.t, slot), 5);
+    assert!(passes(&g, mana_value_at_least(4), slot, 0));
+    assert!(!passes(&g, mana_value_at_least(6), slot, 0));
+}
+
+#[test]
+fn a_face_down_permanent_has_mana_value_zero() {
+    let mut g = game();
+    let wall = mine(&mut g, WALL.name);
+    assert!(passes(&g, mana_value_at_least(3), wall, 0));
+    // See CR 708.2a: a face-down permanent has no mana cost.
+    g.s.board().set_face(wall, FaceIx::DOWN);
+    assert!(!passes(&g, mana_value_at_least(1), wall, 0));
+    assert!(passes(
+        &g,
+        Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Number(0)),
+        wall,
+        0
+    ));
+}
+
+#[test]
+fn a_negative_power_compares_as_a_negative_number() {
+    let mut g = game();
+    let wall = mine(&mut g, WALL.name);
+    let permanent = g.s.permanent(g.s.object_ref(wall)).unwrap();
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    counters::add(&mut game, permanent, CounterKind::MinusOne, 3, true).unwrap();
+    refresh(&mut g);
+    // A 2/4 with three -1/-1 counters is -1/1. See CR 107.1b: "If a calculation or comparison
+    // needs to use a negative value, it does so."
+    assert!(passes(&g, power_at_most(1), wall, 0));
+    assert!(passes(&g, power_at_most(-1), wall, 0));
+    assert!(!passes(&g, power_at_most(-2), wall, 0));
+}
+
+#[test]
+fn toughness_n_or_greater_is_a_lower_bound() {
+    let mut g = game();
+    let bear = mine(&mut g, BEAR.name);
+    let wall = mine(&mut g, WALL.name);
+    assert!(passes(&g, toughness_at_least(3), wall, 0));
+    assert!(passes(&g, toughness_at_least(4), wall, 0));
+    assert!(!passes(&g, toughness_at_least(5), wall, 0));
+    assert!(!passes(&g, toughness_at_least(3), bear, 0));
+}
+
+/// Plays the starting player's combat from its beginning with `attackers` attacking, and
+/// stops with priority in the declare attackers step once every attack trigger is on the stack.
+fn declare(g: &mut Game, attackers: &[Slot]) {
+    g.at(g.me, TurnStep::BeginningOfCombat);
+    let mut attacking = attackers.iter();
+    loop {
+        let d = g.current();
+        match d.kind {
+            DecisionKind::Attacker => match attacking.next() {
+                Some(&slot) => g.pick(Opt::Attack { slot, band: None }),
+                None => g.pick(Opt::Done),
+            },
+            DecisionKind::AttackTarget => g.pick(Opt::Defender(None)),
+            DecisionKind::Priority if g.s.turn().step() == TurnStep::DeclareAttackers => return,
+            _ => g.choose(Choice(0)),
+        }
+    }
+}
+
+#[test]
+fn source_power_uses_the_last_known_power_of_a_source_that_left() {
+    let mut g = game();
+    let mentor = mine(&mut g, MENTOR.name);
+    let bear = mine(&mut g, BEAR.name);
+    declare(&mut g, &[mentor, bear]);
+    assert_eq!(g.s.stack().len(), 1, "mentor's trigger targets the 2/2");
+    // The mentor is destroyed before its trigger resolves. See CR 608.2h: "the effect uses the
+    // object's last known information", a power of 3.
+    event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        mentor,
+        Zone::Graveyard,
+        Reason::Destroy,
+    )
+    .unwrap();
+    while !g.s.stack().is_empty() {
+        if g.current().kind == DecisionKind::Priority {
+            g.pass_both();
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+    assert_eq!(u32::from(g.s.counters_of(bear, CounterKind::PlusOne)), 1);
+}
+
+static TWO_VALUES: &[TargetSpec] = &[TargetSpec::one(
+    TargetKind::Permanent,
+    Filter::All(&[
+        mana_value_is_x(),
+        Filter::stat(
+            Stat::Power,
+            Comparison::AtMost,
+            StatValue::Amount(&Amount::Fixed(1)),
+        ),
+    ]),
+)];
+
+/// "Destroy target permanent with mana value X and power at most 1", written with two values
+/// its reader would have to pass.
+static TWO_VALUE_SPELL: CardDef = CardDef {
+    name: "Test Two Values",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        cost: ManaCost::X,
+        has_mana_cost: true,
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().targeting(TWO_VALUES)],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+#[test]
+fn a_filter_with_two_values_other_than_numbers_fails_the_check() {
+    assert_eq!(TWO_VALUE_SPELL.check(), Err(Malformed::TwoStatValues));
+}
