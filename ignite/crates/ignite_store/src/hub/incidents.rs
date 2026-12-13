@@ -8,7 +8,7 @@ use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{
     AcceptedLanding,
-    shared::{Obstacle, Policy, Recovery},
+    shared::{MAX_OBSTACLES, Obstacle, Policy, Recovery},
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -32,6 +32,9 @@ pub struct Incident {
     path: Vec<Commit>,
     /// Collect each verifier's terminal report until the last peer settles.
     pending: Vec<Obstacle>,
+    /// How many reported obstacles `pending` left out because it already held `MAX_OBSTACLES`.
+    #[serde(default)]
+    pending_omitted: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -219,6 +222,7 @@ pub(super) fn start(
                 ticket: None,
                 green_broken_at: None,
                 broken_commit: None,
+                omitted_obstacles: 0,
             },
             retried: false,
             inspected_at: None,
@@ -227,6 +231,7 @@ pub(super) fn start(
             completed_cpu_s: 0.0,
             timeline: Vec::new(),
             pending: Vec::new(),
+            pending_omitted: 0,
             path: Vec::new(),
         },
     };
@@ -243,6 +248,7 @@ pub(super) fn start(
     issue.completed_cpu_s = 0.0;
     issue.view.estimated_reserved_finish_at = None;
     issue.pending.clear();
+    issue.pending_omitted = 0;
     issue.note(now, "The hub pinned this candidate.");
     issue.save(conn, ACTIVE)
 }
@@ -263,6 +269,10 @@ pub(super) fn blocked(conn: &Connection, commit: &Commit, obstacles: &[Obstacle]
         return Ok(());
     };
     for obstacle in obstacles {
+        if issue.pending.len() >= MAX_OBSTACLES {
+            issue.pending_omitted = issue.pending_omitted.saturating_add(1);
+            continue;
+        }
         let mut block = obstacle.clone();
         block.repair = repair(conn, obstacle)?;
         if !issue.pending.contains(&block) {
@@ -295,6 +305,10 @@ pub(super) fn finished(
     } else {
         obstacles.extend(v.obstacles.drain(..).filter(|o| o.broken_green));
     }
+    let kept = obstacles.len().min(MAX_OBSTACLES);
+    let dropped = u32::try_from(obstacles.len() - kept).unwrap_or(u32::MAX);
+    v.omitted_obstacles = std::mem::take(&mut issue.pending_omitted).saturating_add(dropped);
+    obstacles.truncate(kept);
     v.obstacles = obstacles;
     v.resource = v.obstacles.first().map_or_else(
         || {

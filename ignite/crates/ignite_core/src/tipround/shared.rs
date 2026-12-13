@@ -233,6 +233,13 @@ pub struct BuildRepair {
     pub landed: Commit,
 }
 
+/// The most obstacles an incident keeps, in its view and in the reports it collects from
+/// peers during a round. A round in which no listing arrived reports every check in the
+/// repository as waiting. On 2026-12-13 that was 236,933 obstacles in one 52 MB incident row,
+/// which the hub parsed and checked for repairs on every `/fleet` read, shared tip poll and
+/// upkeep pass, and the hub stopped answering. The checks past this limit are only counted.
+pub const MAX_OBSTACLES: usize = 32;
+
 /// A check or resource that prevented a platform from promoting a candidate.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Obstacle {
@@ -266,4 +273,12 @@ pub struct Recovery {
     pub ticket: Option<String>,
     pub green_broken_at: Option<Timestamp>,
     pub broken_commit: Option<Commit>,
+    /// How many obstacles the round reported beyond the `MAX_OBSTACLES` kept in `obstacles`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub omitted_obstacles: u32,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(count: &u32) -> bool {
+    *count == 0
 }
