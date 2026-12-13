@@ -87,42 +87,55 @@ const MAX_CHAIN_TIPS: usize = 20;
 /// Maximum failing checks listed per tip in the chain summary.
 const MAX_CHAIN_CHECKS_PER_TIP: usize = 5;
 
+/// When the newest verified tip finished, compared as moments. `master` holds every landing
+/// at or before it.
+fn last_verified_tip(conn: &Connection) -> Result<Option<Timestamp>> {
+    let mut select = conn.prepare_cached(
+        "SELECT verified FROM tips WHERE state = 'verified' AND verified IS NOT NULL",
+    )?;
+    let mut newest: Option<Timestamp> = None;
+    for row in select.query_map([], |row| row.get::<_, String>(0))? {
+        let verified = parse_time(&row?)?;
+        newest = Some(newest.map_or(verified, |best| best.max(verified)));
+    }
+    Ok(newest)
+}
+
 /// The oldest landing in the last week that came after the last verified tip, as its landing
 /// time and ticket, if there is one.
 pub(super) fn oldest_unverified_landing(
     conn: &Connection,
     now: Timestamp,
 ) -> Result<Option<(Timestamp, String)>> {
-    let last_verified: Option<String> = conn
-        .query_row(
-            "SELECT max(verified) FROM tips WHERE state = 'verified' AND verified IS NOT NULL",
-            [],
-            |row| row.get(0),
-        )
-        .optional()?
-        .flatten();
+    let last_verified = last_verified_tip(conn)?;
     let horizon = now.plus_seconds(-LAG_HORIZON_SECONDS);
-    let after = match &last_verified {
-        Some(text) => {
-            let verified = parse_time(text)?;
-            if verified > horizon {
-                verified
-            } else {
-                horizon
-            }
+    let after = last_verified.map_or(horizon, |verified| verified.max(horizon));
+    // Compare parsed times, not stored text: a time written with or without fractional seconds
+    // sorts differently as text than as a moment, and a landing `master` holds must never be
+    // named because of it.
+    let mut landings = conn.prepare_cached(
+        "SELECT landed_at, id FROM tickets WHERE landed_at IS NOT NULL AND landed_at > ?1",
+    )?;
+    let mut oldest: Option<(Timestamp, String)> = None;
+    // The text bound only narrows the scan, a day wider than needed so that no format difference
+    // can drop a landing; the parsed comparison below decides.
+    let scan_from = after.plus_seconds(-86_400.0).to_string();
+    for row in landings.query_map([scan_from], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })? {
+        let (at, id) = row?;
+        let landed_at = parse_time(&at)?;
+        if landed_at <= after {
+            continue;
         }
-        None => horizon,
-    };
-    let row: Option<(String, String)> = conn
-        .query_row(
-            "SELECT landed_at, id FROM tickets
-             WHERE landed_at IS NOT NULL AND landed_at > ?1
-             ORDER BY landed_at LIMIT 1",
-            [after.to_string()],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )
-        .optional()?;
-    row.map(|(at, id)| Ok((parse_time(&at)?, id))).transpose()
+        if oldest
+            .as_ref()
+            .is_none_or(|(best, best_id)| (landed_at, &id) < (*best, best_id))
+        {
+            oldest = Some((landed_at, id));
+        }
+    }
+    Ok(oldest)
 }
 
 /// Whether a landing has waited [`MASTER_LAG_SECONDS`] or more for `master` at `now`.
@@ -605,18 +618,7 @@ fn landing_unverified(conn: &Connection, landing: &str) -> Result<bool> {
         return Ok(false);
     };
     let landed_at = parse_time(&landed_at)?;
-    let last_verified: Option<String> = conn
-        .query_row(
-            "SELECT max(verified) FROM tips WHERE state = 'verified' AND verified IS NOT NULL",
-            [],
-            |row| row.get(0),
-        )
-        .optional()?
-        .flatten();
-    match last_verified {
-        Some(verified) => Ok(parse_time(&verified)? < landed_at),
-        None => Ok(true),
-    }
+    Ok(last_verified_tip(conn)?.is_none_or(|verified| verified < landed_at))
 }
 
 /// The unverified landing that keeps `ticket` open across `ignite land`, if `ticket` is an open
