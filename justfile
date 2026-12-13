@@ -10,7 +10,9 @@ set windows-shell := ["C:/Program Files/Git/bin/sh.exe", "-cu"]
 # Python reads and writes text as UTF-8, as it does off Windows.
 
 export PYTHONUTF8 := "1"
-vl := "uv run --quiet --project tools vl"
+# --exact makes each run remove packages the project no longer declares, such as
+# the editable `beryl_efficiency` left in a long-lived venv by the rename.
+vl := "uv run --quiet --exact --project tools vl"
 
 # The CPU the `search` profile builds for: a Cargo profile cannot set it (architecture §18).
 # Off Apple silicon, this machine's own.
@@ -22,7 +24,7 @@ campaign_cpu := "-C target-cpu=" + env_var_or_default("VELLUM_SEARCH_CPU", "nati
 # checks the CPU first. `nice` does not: beside nice'd work a check ran as slowly as beside
 # work at full priority. Windows has neither: `vl low` starts the work at idle priority.
 
-vl_anywhere := "uv run --quiet --project " + quote(justfile_directory() / "tools") + " vl"
+vl_anywhere := "uv run --quiet --exact --project " + quote(justfile_directory() / "tools") + " vl"
 
 low := if os() == "windows" { vl_anywhere + " low --" } else if os() == "macos" { "env VELLUM_LOW_PRIORITY=1 taskpolicy -c utility" } else { "env VELLUM_LOW_PRIORITY=1 nice -n 10" }
 
@@ -159,7 +161,7 @@ efficiency_priority := if env_var_or_default("IGNITE_CORES", "") == "" { low } e
 # Where agent time, CPU and tokens go, per ticket (ingest [--rebuild], sql '<query>', coverage; --json, --no-ingest)
 [group('bench')]
 efficiency *args:
-    @{{ efficiency_priority }} uv run --quiet --no-dev --project efficiency vellum-efficiency "$@"
+    @{{ efficiency_priority }} uv run --quiet --exact --no-dev --project efficiency vellum-efficiency "$@"
 
 # Model trials: compare two models on copies of real tickets (new, candidates, pair, grade, review, report; see the model-trial skill)
 [group('bench')]
