@@ -154,6 +154,8 @@ digest_inputs = [
   "tools/src/vellum_tools/xmage_java.py",
   "tools/src/vellum_tools/xmage_payment.py",
   "tools/src/vellum_tools/xmage_retarget.py",
+  # `xmage_java` imports these two inside a function, so only a closure that follows imports
+  # in functions finds them (tools/tests/test_ignite_inputs.py).
   "tools/src/vellum_tools/xmage_ring.py",
   "tools/src/vellum_tools/xmage_start.py",
   "tools/src/vellum_tools/xmage_take.py",

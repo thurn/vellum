@@ -6,9 +6,9 @@ that module changes. A family run as `python -m vellum_tools.ignite.<adapter>` l
 adapter, its parent packages and everything they import when the module is loaded. This test
 follows those imports and fails on any module the family's `inputs` do not cover.
 
-Imports inside functions are not followed: the adapters defer orchestration imports that way
-on purpose, and following them would make nearly every family read all of `tools/`. A module
-read only through such an import is left to the cache audits.
+Imports inside functions are not followed, except from the modules a family hashes through
+`digest_inputs` (see `deep_in`): the adapters defer orchestration imports that way on purpose,
+and following them everywhere would make nearly every family read all of `tools/`.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import json
 import re
 import subprocess
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 from vellum_tools.ignite import python
@@ -27,9 +28,11 @@ REPO: Path = Path(__file__).resolve().parents[2]
 ADAPTER: re.Pattern[str] = re.compile(r"-m (vellum_tools\.ignite\.\w+)")
 
 
-def imported_at_load(module: str, files: dict[str, Path]) -> set[str]:
+def imported_at_load(
+    module: str, files: dict[str, Path], deep: bool = False
+) -> set[str]:
     """The project modules `module` imports outside functions and `TYPE_CHECKING` blocks,
-    with their parent packages."""
+    with their parent packages. With `deep`, imports inside functions and classes count too."""
     path = files[module]
     package = module if path.name == "__init__.py" else module.rpartition(".")[0]
     names: set[str] = set()
@@ -41,6 +44,12 @@ def imported_at_load(module: str, files: dict[str, Path]) -> set[str]:
                 pending.extend(node.body + node.orelse)
         elif isinstance(node, ast.Try):
             pending.extend(node.body + node.orelse + node.finalbody)
+        elif deep and isinstance(
+            node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.With)
+        ):
+            pending.extend(node.body)
+        elif deep and isinstance(node, (ast.For, ast.While)):
+            pending.extend(node.body + node.orelse)
         elif isinstance(node, ast.Import):
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -60,8 +69,11 @@ def imported_at_load(module: str, files: dict[str, Path]) -> set[str]:
     return found
 
 
-def closure(adapter: str, files: dict[str, Path]) -> set[str]:
-    """Every project module that loading `adapter` loads, `adapter` included."""
+def closure(
+    adapter: str, files: dict[str, Path], deep: Callable[[str], bool] | None = None
+) -> set[str]:
+    """Every project module that loading `adapter` loads, `adapter` included. For a module
+    that `deep` accepts, also every module one of its functions may import when it runs."""
     seen: set[str] = set()
     stack = [adapter]
     while stack:
@@ -69,14 +81,28 @@ def closure(adapter: str, files: dict[str, Path]) -> set[str]:
         if module in seen or module not in files:
             continue
         seen.add(module)
-        stack.extend(imported_at_load(module, files))
+        stack.extend(imported_at_load(module, files, bool(deep and deep(module))))
     return seen
 
 
-def loaded(adapter: str, files: dict[str, Path]) -> list[str]:
+def loaded(
+    adapter: str, files: dict[str, Path], deep: Callable[[str], bool] | None = None
+) -> list[str]:
     """The paths, relative to the repository, of the modules in `closure`."""
     return sorted(
-        files[m].relative_to(REPO).as_posix() for m in closure(adapter, files)
+        files[m].relative_to(REPO).as_posix() for m in closure(adapter, files, deep)
+    )
+
+
+def deep_in(files: dict[str, Path], digest_inputs: list[str]) -> Callable[[str], bool]:
+    """Accepts the modules a family hashes through its listing digest (`digest_inputs`).
+    A function in one of them may import a module only when it runs (the oracle's
+    `xmage_java` imports `xmage_start` that way), and an edit to that module would relist
+    nothing. Other modules defer imports on purpose, and following those would make nearly
+    every family read all of `tools/`."""
+    patterns = [pattern(p) for p in digest_inputs]
+    return lambda module: any(
+        p.match(files[module].relative_to(REPO).as_posix()) for p in patterns
     )
 
 
@@ -116,9 +142,10 @@ def undeclared() -> dict[str, list[str]]:
                 for p in [*family["inputs"], *family.get("digest_inputs", [])]
                 if not p.startswith("crate")
             ]
+            deep = deep_in(files, family.get("digest_inputs", []))
             gaps = [
                 path
-                for path in loaded(found.group(1), files)
+                for path in loaded(found.group(1), files, deep)
                 if not any(d.match(path) for d in declared)
             ]
             if gaps:
@@ -146,7 +173,8 @@ def test_the_oracle_family_hashes_only_its_run_modules_whole() -> None:
     modules = {p for p in family["inputs"] if p.endswith(".py")}
     assert modules == set(oracle.RUN_MODULES)
     files = python.project_files(REPO / "tools")
-    export_only = set(loaded("vellum_tools.ignite.oracle", files)) - modules
+    deep = deep_in(files, family["digest_inputs"])
+    export_only = set(loaded("vellum_tools.ignite.oracle", files, deep)) - modules
     assert export_only <= set(family["digest_inputs"])
     assert "tools/src/vellum_tools/xmage_java.py" in export_only
 
@@ -236,6 +264,13 @@ def test_the_closure_follows_imports_at_load_and_skips_those_in_functions(
     (package / "d.py").write_text("")
     files = python.project_files(tmp_path)
     assert closure("pkg.a", files) == {"pkg", "pkg.a", "pkg.b", "pkg.d"}
+    assert closure("pkg.a", files, lambda m: m == "pkg.a") == {
+        "pkg",
+        "pkg.a",
+        "pkg.b",
+        "pkg.c",
+        "pkg.d",
+    }
 
 
 def test_every_crate_input_names_a_workspace_package() -> None:
