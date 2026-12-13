@@ -34,6 +34,7 @@ fixed in the same session. Newest first.
     in `vellum_kernel/src/payable.rs` now refuses any action but sacrifice and
     tap, so such a card fails when it is built instead of misplaying.
     Prevention: the table refusal test in `payable/tests.rs`.
+
 - **Three more trigger counts were wrong in the large layout.** In the large
   layout, alike tokens are one token stack and alike spell copies are one
   batched stack entry, and three trigger paths counted events of a stack or a
