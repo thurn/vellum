@@ -458,7 +458,7 @@ pub(crate) fn create_attacking_instruction<L: Layout>(
     clippy::disallowed_methods,
     reason = "whether the copiable values define their size by X is printed on their face"
 )]
-fn sized_x<L: Layout>(t: &GameTable, what: Copiable<L>, x: L::Count) -> L::Count {
+pub(crate) fn sized_x<L: Layout>(t: &GameTable, what: Copiable<L>, x: L::Count) -> L::Count {
     let sized = (what.face(t).abilities.iter()).any(vellum_card::Ability::is_sized_by_x);
     if sized { x } else { L::Count::ZERO }
 }

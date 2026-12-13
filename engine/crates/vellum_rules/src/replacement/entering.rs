@@ -335,18 +335,27 @@ fn counters_entering<L: Layout>(
     Ok(entry)
 }
 
-/// The copy choice is possible only in games whose card table has one.
+/// The copy choice is possible only in games whose card table has one. A permanent that
+/// enters as a copy of an X/X token enters with the token's X, since the effect that created
+/// the token defined its size as a copiable value: the entry's X becomes the token's, which
+/// the permanent remembers as it arrives ([`super::event::arrive`]).
 #[inline]
 pub(super) fn entering_copy<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    proposal: &Move<L>,
+    proposal: &mut Move<L>,
 ) -> Result<Option<Copiable<L>>, Full> {
     if !t.can(Capability::ChoosesAsEnters) {
         return Ok(None);
     }
-    copy_to_enter(s, t, sink, proposal.slot, proposal.entry)
+    let Some((values, x)) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)? else {
+        return Ok(None);
+    };
+    if !vellum_kernel::Number::is_zero(x) {
+        proposal.entry.x = x;
+    }
+    Ok(Some(values))
 }
 
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
@@ -355,7 +364,8 @@ pub(super) fn entering_copy<L: Layout>(
 /// the exception of the ability after them (see [CR 707.9b]): "The final set of values for that
 /// characteristic becomes part of the copiable values of the copy." So a copy of a copy takes
 /// what the copied permanent copied (see [CR 707.3]): "Objects that copy the object will use the
-/// new copiable values."
+/// new copiable values." Beside them, the chosen permanent's X if they are an X/X token's
+/// ([`sized_x`](crate::zones::tokens::sized_x)), and otherwise 0.
 ///
 /// The choice comes before the other replacements of entering ([CR 616.1c]): "If any of the
 /// replacement and/or prevention effects would cause an object to become a copy of another
@@ -382,7 +392,7 @@ fn copy_to_enter<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     entry: Entry<L>,
-) -> Result<Option<Copiable<L>>, Full> {
+) -> Result<Option<ChosenCopy<L>>, Full> {
     let values = entering_values(s, t, slot, entry, None);
     let face = values.face(t);
     let Some((n, ability, of, except)) =
@@ -455,12 +465,17 @@ fn copy_to_enter<L: Layout>(
     };
     crate::coverage::hit(ability);
     let mut copy = s.copiable(copied).recorded(t).with_flipped_status(t, false);
+    let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
     if let Some(except) = except {
         let (card, face) = values.record(t);
         copy = copy.with_addition(Addition::new(card, face, except))?;
     }
-    Ok(Some(copy))
+    Ok(Some((copy, x)))
 }
+
+/// The copiable values a permanent chose to enter as a copy of, and the X it takes with them
+/// ([`copy_to_enter`]).
+type ChosenCopy<L> = (Copiable<L>, <L as Layout>::Count);
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`Filter::ManaValueAtMostOf`])
 /// before the permanent enters (CR 614.12): `Amount::ManaSpent(Objects::This)` reads the mana

@@ -356,6 +356,26 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Has the permanent in `slot` remember `x` as its X ([`Memo::X`]) in place of any X it
+    /// remembered, or none when `x` is 0: a copy effect gave it the copiable values of an
+    /// X/X token, whose size is one of them, so it takes the token's X.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn take_x(&mut self, slot: L::Slot, x: L::Count) -> Result<(), Full> {
+        if self.memos.kinds.0 & Kinds::X != 0 {
+            let done = (self.memos).end(|e| !(e.slot == slot && matches!(e.memo, Memo::X(_))));
+            self.settle_ended(done);
+        }
+        if x.is_zero() {
+            return Ok(());
+        }
+        self.remember(slot, Memo::X(x))
+    }
+
     /// Whether the spell that became the permanent in `slot` was cast with a cost of this
     /// kind paid (see [CR 702.33d](https://yawgatog.com/resources/magic-rules/#R70233d)). With
     /// no permanent in the game that remembers one of the kind, one AND.

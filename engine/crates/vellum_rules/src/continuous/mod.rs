@@ -617,7 +617,8 @@ pub fn change_rule_about<L: Layout>(
 /// [`Effect::BecomeCopy`](vellum_card::Effect::BecomeCopy): "[objects] become a copy of [of],
 /// except ..." (see [CR 707.2]): "When copying an object, the copy acquires the copiable values of
 /// the original object’s characteristics ... Other effects (including type-changing and
-/// text-changing effects), status, counters, and stickers are not copied." What it copies is the first permanent `of` names; with none left, nothing happens. The
+/// text-changing effects), status, counters, and stickers are not copied." A copy of an X/X
+/// token takes the token's X, which sizes it ([`sized_x`](crate::zones::tokens::sized_x)). What it copies is the first permanent `of` names; with none left, nothing happens. The
 /// exception at `except` of the resolving ability's face goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
 /// copies.
@@ -634,9 +635,12 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     let Some(original) = run.state().next_permanent(&mut originals) else {
         return Ok(Outcome::NOTHING);
     };
+    let mut values = run.state().copiable(original.slot());
+    // An X/X token's size is one of its copiable values, so a copy of it has its X.
+    let x = run.state().x_of(original.slot());
+    let x = crate::zones::tokens::sized_x(run.game().table, values, x);
     let entry = &run.resolution().entry;
     let source = entry.card();
-    let mut values = run.state().copiable(original.slot());
     if let Some(ix) = except {
         // Its color words read through the text changes of the spell or ability (see CR 612.1).
         let words = run.state().entry_words(entry);
@@ -648,6 +652,9 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     while let Some(copy) = run.state().next_permanent(&mut copies) {
         let game = run.game();
         game.state.become_copy(game.table, source, copy, values)?;
+        if !vellum_kernel::Number::is_zero(x) {
+            game.state.take_x(copy.slot(), x)?;
+        }
         became.insert(copy.slot());
     }
     let game = run.game();

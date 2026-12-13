@@ -79,6 +79,22 @@ fixed in the same session. Newest first.
   `activation_limits::a_merged_permanent_uses_each_cards_once_each_turn_ability_once`,
   and the type: a use memo cannot be written from a bare index any more.
 
+- **Copies of an X/X token lost its size.** A Clone entering as a copy of a 3/3
+  Shark token was a 0/0 and died, and so was a 2/2 that became a copy of the
+  Shark. An X/X token remembers its size as its X (`Memo::X`), which
+  its power-and-toughness ability reads, and the effect that created the token
+  made that size one of its copiable values (CR 111.3). Only token copies
+  (`Effect::CreateCopies`) carried the X over. Entering as a copy
+  (`replacement/entering.rs`) kept the X of the copier's own spell, 0 for Clone,
+  and becoming a copy (`continuous/mod.rs`) wrote no X. Both now take the
+  original's X when the copied values define their size by X, through the same
+  `zones::tokens::sized_x` that token copies use, and `State::take_x` replaces
+  the X a permanent that becomes a copy already had. Prevention: the tests
+  `cycling_triggers::a_clone_of_a_three_three_shark_is_three_three` and
+  `a_creature_that_becomes_a_copy_of_a_three_three_shark_is_three_three`. No
+  type ties every way to copy values to one function, so a future copy path
+  must call `sized_x` as these do.
+
 - **Five trigger counts were wrong, four of them only in the large layout.**
   Reviewing the M3 trigger events found five places that miscounted triggers.
   Four of them only arise in the large layout, where alike tokens are one token

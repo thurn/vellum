@@ -123,7 +123,7 @@ pub(crate) fn moving<L: Layout>(
         return moving_with_replacements(s, t, sink, proposal, statics);
     }
     if proposal.to == Zone::Battlefield {
-        let copied = entering_copy(s, t, sink, &proposal)?;
+        let copied = entering_copy(s, t, sink, &mut proposal)?;
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
     }
     Ok(proposal)
@@ -233,7 +233,7 @@ fn moving_with_replacements<L: Layout>(
     loop {
         let to = proposal.to;
         if to == Zone::Battlefield && !checked_copy {
-            copied = entering_copy(s, t, sink, &proposal)?;
+            copied = entering_copy(s, t, sink, &mut proposal)?;
             checked_copy = true;
         }
         let mut found: Destinations<L::Slot> = Fixed::new();

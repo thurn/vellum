@@ -7,7 +7,7 @@
 //! create an X/X Shark".
 
 use vellum_card::effect::build::{
-    add_counters, counter, create_copy, discard, exile, gain_life, sequence, target,
+    add_counters, counter, create_copy, discard, exile, gain_life, nth_target, sequence, target,
     typecycling_search, you,
 };
 use vellum_card::{
@@ -182,6 +182,43 @@ static LOOT: CardDef = card(
         .abilities(&[Ability::spell().effect(&discard(you(), 1))]),
 );
 
+/// Clone's shape: a free 1/1 that may enter as a copy of a creature.
+static CLONE: CardDef = card(
+    "Test Clone",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::replacing(&Replacement::enter_as_copy(
+            &Filter::Types(Types::CREATURE),
+            None,
+        ))]),
+);
+
+/// "Target creature becomes a copy of target creature."
+static SHAPE: CardDef = card(
+    "Test Shape",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell()
+            .targeting(&[TargetSpec::creature(), TargetSpec::creature()])
+            .effect(&Effect::BecomeCopy {
+                objects: nth_target(0),
+                of: nth_target(1),
+                except: None,
+            })]),
+);
+
+/// A vanilla 2/2.
+static BEAR: CardDef = card(
+    "Test Bear",
+    &Face::EMPTY
+        .cost(ManaCost::generic(2))
+        .types(Types::CREATURE)
+        .power_toughness(2, 2),
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &CALLER,
@@ -195,6 +232,9 @@ static CARDS: CardTable = CardTable::new(&[
     &IDENTITY,
     &GROW,
     &LOOT,
+    &CLONE,
+    &SHAPE,
+    &BEAR,
 ]);
 
 const DECK: &Decklist = &[
@@ -210,6 +250,9 @@ const DECK: &Decklist = &[
     (1, "Test Identity"),
     (1, "Test Grow"),
     (1, "Test Discard"),
+    (1, "Test Clone"),
+    (1, "Test Shape"),
+    (1, "Test Bear"),
 ];
 
 fn game() -> Game {
@@ -453,4 +496,70 @@ fn counters_add_to_a_sharks_size() {
     }
     settle(&mut g);
     assert_eq!(sharks(&mut g), [(3, 3)]);
+}
+
+/// The 3/3 Shark that cycling the caller for X = 3 makes.
+fn three_three_shark(g: &mut Game) -> Slot {
+    lands(g, 4);
+    let caller = g.give(g.me, CALLER.name, Zone::Hand);
+    cycle(g, caller, 1, Some(3));
+    settle(g);
+    assert_eq!(sharks(g), [(3, 3)]);
+    *g.s.battlefield()
+        .iter()
+        .find(|&&slot| g.s.definition_name(&g.t, slot) == SHARK.name)
+        .unwrap()
+}
+
+/// The power and toughness of the permanent in `slot`.
+fn size(g: &mut Game, slot: Slot) -> (i64, i64) {
+    let _ = g.current();
+    let d = g.s.derived(slot);
+    (
+        vellum_kernel::Number::to_i64(d.power),
+        vellum_kernel::Number::to_i64(d.toughness),
+    )
+}
+
+/// A Clone that enters as a copy of a 3/3 Shark is 3/3, not a 0/0 that dies: the Shark's
+/// size is one of the copiable values it takes.
+#[test]
+fn a_clone_of_a_three_three_shark_is_three_three() {
+    let mut g = game();
+    let shark = three_three_shark(&mut g);
+    let clone = g.give(g.me, CLONE.name, Zone::Hand);
+    g.pick(cast(clone));
+    settle_choosing(&mut g, shark);
+    assert_eq!(g.s.object(clone).zone(), Zone::Battlefield);
+    assert_eq!(size(&mut g, clone), (3, 3));
+}
+
+/// A 2/2 that becomes a copy of a 3/3 Shark is 3/3.
+#[test]
+fn a_creature_that_becomes_a_copy_of_a_three_three_shark_is_three_three() {
+    let mut g = game();
+    let shark = three_three_shark(&mut g);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    assert_eq!(size(&mut g, bear), (2, 2));
+    let shape = g.give(g.me, SHAPE.name, Zone::Hand);
+    g.pick(cast(shape));
+    g.pick_object(bear);
+    g.pick_object(shark);
+    settle(&mut g);
+    assert_eq!(size(&mut g, bear), (3, 3));
+}
+
+/// Both players pass until the stack is empty, choosing `copied` when a permanent asks what
+/// to enter as a copy of.
+fn settle_choosing(g: &mut Game, copied: Slot) {
+    while !g.s.stack().is_empty() {
+        if g.current().kind == DecisionKind::ChooseUpTo {
+            g.pick(Opt::Object(copied));
+        } else {
+            g.pass_both();
+        }
+    }
+    if g.current().kind == DecisionKind::ChooseUpTo {
+        g.pick(Opt::Object(copied));
+    }
 }
