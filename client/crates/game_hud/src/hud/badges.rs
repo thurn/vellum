@@ -407,7 +407,10 @@ fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool
     // presses, so the row starts at the stops' right end instead and continues away from it.
     if input.profile.stops_raise(side) > 0.0 {
         if let Some(stops) = super::steps::bounds(side, input.profile) {
-            let first = Rect { x: area.x - step, ..area };
+            let first = Rect {
+                x: area.x - step,
+                ..area
+            };
             if kit_scene::hit::intersection(first, stops).is_some() {
                 area.x = stops.x + stops.width + space::S + step;
             }
