@@ -495,7 +495,9 @@ impl Ctx {
                     && self
                         .face
                         .and_then(|face| face.grants.get(ix.index()))
-                        .is_some_and(|ability| ability.kind() == crate::ability::AbilityKind::Triggered)
+                        .is_some_and(|ability| {
+                            ability.kind() == crate::ability::AbilityKind::Triggered
+                        })
                 {
                     return vec![format!(
                         "until end of turn, {}",

@@ -673,14 +673,30 @@ fn losing_all_abilities_removes_a_granted_trigger_only_from_before() {
     }
 }
 
-/// A granted "dies" trigger would have to be matched against the permanent as it last
-/// existed, which the table of grants does not keep, so no table is built with one.
+/// A granted "dies" trigger looks back in time (CR 603.10a): it is matched while the dying
+/// creature is still on the battlefield with the grant, so each of two creatures that die
+/// together triggers its own, with itself as the source.
 #[test]
-fn a_granted_dies_trigger_is_refused() {
-    let deck: &Decklist = &[(1, "Test Wake"), (20, "Test Land")];
-    let refused = GameTable::new(Format::CONSTRUCTED, &GRANTING, [deck; 2]).err();
-    assert_eq!(
-        refused,
-        Some(vellum_kernel::table::TableError::Granted { card: "Test Wake" })
-    );
+fn a_granted_dies_trigger_fires_for_each_creature_that_dies() {
+    let deck: &Decklist = &[(2, "Test Bear"), (1, "Test Wake"), (20, "Test Land")];
+    let t = GameTable::new(Format::CONSTRUCTED, &GRANTING, [deck; 2]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let mut x = Scratch::new();
+    put(&t, &mut s, &mut x, p, "Test Wake");
+    let bears = [
+        put(&t, &mut s, &mut x, p, "Test Bear"),
+        put(&t, &mut s, &mut x, p, "Test Bear"),
+    ];
+    let refs = bears.map(|slot| s.object_ref(slot));
+    move_together(&t, &mut s, &mut x, &bears, Zone::Graveyard);
+    assert_eq!(s.triggers().len(), 2, "each Bear sees itself die");
+    for r in refs {
+        let mine = s.triggers().iter().filter(|tr| tr.of.source == Some(r));
+        assert_eq!(mine.count(), 1, "one trigger with each Bear as its source");
+    }
+    let life = s.player(p).life();
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(s.player(p).life(), life + 2);
 }
