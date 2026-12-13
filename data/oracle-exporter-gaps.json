@@ -1414,5 +1414,11 @@
     "card": "Brutal Cathar",
     "scenario": "Night keeps the first creature exiled and day exiles a second",
     "gap": "The exporter takes any ability on the stack of a card with a ward face for that ward's trigger, so when day returns and the front face's transform trigger leaves the stack it scripts a ward payment that XMage never asks for. The stack snapshot names the card, not the ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Natural Order",
+    "scenario": "Phyrexian Altar pays Natural Order's green from many creatures",
+    "gap": "Forge reports Natural Order uncastable with one Forest, Phyrexian Altar, a green creature and forty vanilla creatures, though the Forest's {G} and three creatures sacrificed to the Altar (one for {G}) pay {2}{G}{G} and the green creature pays the additional cost. Forge casts it in the six-permanent scenario with two Forests, where the Altar also makes one {G}, so its castability check fails only on the larger board."
   }
 ]
