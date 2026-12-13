@@ -339,6 +339,9 @@
     "tools/tests/test_phase_bridge_b1_that_player.py": [
       "tools/tests/fixtures/phase-bridge-b1-that-player.json"
     ],
+    "tools/tests/test_phase_bridge_b2_combat_roles.py": [
+      "tools/tests/fixtures/phase-bridge-b2_combat_roles.json"
+    ],
     "tools/tests/test_phase_bridge_b4_trigger_limits.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits.json"
     ],
