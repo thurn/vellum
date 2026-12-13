@@ -80,9 +80,10 @@ fn about_shows_the_running_version_even_while_an_update_is_downloading() {
     assert!(shows(&mut client, 4 * SEC, "Updated to v6"));
     assert!(shows(&mut client, 14 * SEC, "v6"));
 
+    // A bug report goes straight to the region chooser over the page the player was on, so the
+    // About page keeps showing the running version under it.
     key(&mut client, KeyCode::B, true);
-    // The host captures the original About page before report options replace it.
     assert!(shows(&mut client, 15 * SEC, "v6"));
     client.frame(16 * SEC);
-    assert!(!shows(&mut client, 17 * SEC, "v6"));
+    assert!(shows(&mut client, 17 * SEC, "v6"));
 }
