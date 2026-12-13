@@ -21,6 +21,10 @@ impl Ctx {
     /// | `During { Some(You), Step(End) }` | "during your end step" |
     /// | `During { Some(You), Phase(Main) }` | "during your main phase" |
     /// | `All[During { None, Phase(Combat) }, During { None, BeforeStep(DeclareBlockers) }]` | "during combat before blockers are declared" |
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other condition is not a point in the turn"
+    )]
     pub(super) fn turn_point(&mut self, condition: Condition) -> Option<String> {
         match condition {
             Condition::During { turn, point } => Some(self.during(turn, point)),
