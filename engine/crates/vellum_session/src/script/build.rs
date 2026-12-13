@@ -492,31 +492,6 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A player who leaves a game of more than two takes every object they own with them
-    /// ([CR 800.4a](https://yawgatog.com/resources/magic-rules/#R8004a): "When a player leaves
-    /// the game, all objects (including spells) and abilities owned by that player leave the
-    /// game"). Each of them fades out where it lies, as a token does when it ceases to exist
-    /// ([CR 704.5d](https://yawgatog.com/resources/magic-rules/#R7045d)); the player's region
-    /// stays in place.
-    fn leave(&mut self, player: Side, cause: Option<Subject>) {
-        let owned: Vec<(ObjectId, ZoneName)> = (self.table.objects.iter())
-            .filter(|(slot, o)| o.owner == player && self.after.objects.get(slot).is_none())
-            .map(|(&slot, o)| (slot, o.zone))
-            .collect();
-        for (slot, from) in owned {
-            self.emit(
-                Act::Vanish {
-                    subject: Subject::Object { slot },
-                    from,
-                    why: Why::StateBased,
-                    object: None,
-                    at: None,
-                },
-                cause,
-            );
-        }
-    }
-
     fn draw(
         &mut self,
         i: usize,
