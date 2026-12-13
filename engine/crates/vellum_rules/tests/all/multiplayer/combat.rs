@@ -414,11 +414,20 @@ fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_plane
     // The players being attacked are the defending players a token may attack.
     let bear_at_p2 = g.put(Seat::P0, "Test Bear");
     let bear_at_p3 = g.put(Seat::P0, "Test Bear");
-    g.attack(&[
+    let mut d = g.pass_until(DecisionKind::Attacker);
+    for (creature, player) in [
         (banner, Seat::P1),
         (bear_at_p2, Seat::P2),
         (bear_at_p3, Seat::P3),
-    ]);
+    ] {
+        g.pick(&d, Opt::attack(creature));
+        let aim = g.decide();
+        let offered: Vec<_> = aim.candidates.options().collect();
+        assert!(offered.contains(&Opt::Defender(Some(walker))), "{offered:?}");
+        g.pick(&aim, Opt::AttackPlayer(player));
+        d = g.decide();
+    }
+    g.pick(&d, Opt::Done);
     // Pass priority until the trigger asks for a token's target.
     let mut seen = Vec::new();
     let aim = loop {
