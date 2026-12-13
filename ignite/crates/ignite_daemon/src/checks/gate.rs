@@ -274,16 +274,15 @@ impl Checks {
         tree: &mut OpenTree,
         options: &RunOptions,
         excused: &Excused,
-        scope: GateScope<'_>,
-    ) -> GateRun {
-        let GateScope {
+        GateScope {
             mut run,
             among,
             mut changes,
             catches,
             scoped,
             carried,
-        } = scope;
+        }: GateScope<'_>,
+    ) -> GateRun {
         let required = required_families(&catches, options);
         let priced = pricing::Prices::new(self, ctx, tree, &among, &changes, &catches, options);
         let ctx = priced.as_ref().map_or(ctx, |terms| &terms.ctx);

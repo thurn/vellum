@@ -1,7 +1,7 @@
 //! A daemon registry of running activities.
 use super::{
     Activity, Arc, AtomicU64, BTreeMap, Clock, Handle, Kind, Mutex, Ordering, Path, Steps,
-    StopKeeper, Timestamp, TreeId, Weak, Work, lock,
+    Timestamp, TreeId, Weak, Work, lock,
 };
 
 impl Steps {
