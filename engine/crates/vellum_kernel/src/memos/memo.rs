@@ -217,11 +217,6 @@ pub enum Memo<L: Layout = Small> {
     /// object in its slot now, both are creatures and one player controls both
     /// ([`State::paired_with`]). Written by soulbond as it resolves ([`State::pair`]).
     PairedWith(Link<L>),
-    /// The player who controlled both creatures of a pair when soulbond paired them, on each
-    /// of the two beside its [`Memo::PairedWith`]. The pair holds only while both are still
-    /// controlled by that player, so a pair whose two creatures change hands together still
-    /// ends (see CR 702.95e). Written with the pair ([`State::pair`]).
-    PairedUnder(Seat),
     /// This creature is this player's Ring-bearer while that player controls it
     /// ([`State::set_ring_bearer`]). Being a Ring-bearer is no copiable value (see
     /// CR 701.54b), and the state-based checks end it once another player controls the
@@ -261,6 +256,11 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 702.119c]: https://yawgatog.com/resources/magic-rules/#R702119c
     EmergeWith(Link<L>),
+    /// The player who controlled both creatures of a pair when soulbond paired them, on each
+    /// of the two beside its [`Memo::PairedWith`]. The pair holds only while both are still
+    /// controlled by that player, so a pair whose two creatures change hands together still
+    /// ends (see CR 702.95e). Written with the pair ([`State::pair`]).
+    PairedUnder(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -276,7 +276,7 @@ impl<L: Layout> Memo<L> {
             Memo::Really(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
                 Kinds::PUT_WITH
-            },
+            }
             Memo::PhasedOutUnder(_) => Kinds::PHASED_OUT_UNDER,
             Memo::PartOf(_) => Kinds::PART_OF,
             Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,

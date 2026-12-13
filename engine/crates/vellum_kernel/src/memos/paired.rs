@@ -2,9 +2,9 @@
 //! Implements: none. Stores the pairs for the rules to read and end.
 
 use super::{Full, Kinds, Layout, Link, Memo, State};
+use crate::ids::Seat;
 use crate::layout::{Queue, Table};
 use crate::object::{Derived, ObjectRef};
-use crate::ids::Seat;
 
 impl<L: Layout> State<L> {
     /// The creature the permanent in `slot` is paired with by soulbond, if it is paired. With
@@ -122,12 +122,10 @@ impl<L: Layout> State<L> {
         if broken.is_empty() {
             return false;
         }
-        let done = self
-            .memos
-            .end(|e| {
-                !(broken.contains(e.slot)
-                    && matches!(e.memo, Memo::PairedWith(_) | Memo::PairedUnder(_)))
-            });
+        let done = self.memos.end(|e| {
+            !(broken.contains(e.slot)
+                && matches!(e.memo, Memo::PairedWith(_) | Memo::PairedUnder(_)))
+        });
         self.settle_ended(done);
         true
     }

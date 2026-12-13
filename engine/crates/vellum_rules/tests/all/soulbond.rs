@@ -333,7 +333,11 @@ fn both_creatures_changing_control_together_unpair_them_for_good() {
     assert_eq!(g.s.controller(bonder), g.them);
     assert_eq!(g.s.controller(bear), g.them);
     check_states(&mut g);
-    assert_eq!(g.s.paired_with(bonder), None, "another player gained control of both");
+    assert_eq!(
+        g.s.paired_with(bonder),
+        None,
+        "another player gained control of both"
+    );
     assert_eq!(pt(&mut g, bonder), (4, 4));
     assert_eq!(pt(&mut g, bear), (2, 2));
     // Control returns to the first player: the creatures stay unpaired.
