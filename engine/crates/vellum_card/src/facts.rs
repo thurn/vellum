@@ -6,11 +6,14 @@
 //! Each fact looks through [`Effect::any`]: every instruction a resolution could come to,
 //! inside sequences, conditions and choices.
 
+use std::cell::Cell;
+
 use crate::continuous::Modification;
 use crate::counter::CounterKind;
-use crate::effect::{Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, Found, Objects, Players, Recipients};
 use crate::ids::Zone;
 use crate::index::SpecIx;
+use crate::walk::Node;
 
 impl Effect {
     /// Whether it puts cards from the top of its controller's library into their hand or
@@ -259,3 +262,330 @@ impl Effect {
         }) && self.any(&|instruction| matches!(instruction, Effect::WinGame(Players::You)))
     }
 }
+
+/// A set of quantities of the game, each seen from one player: what a condition guarding a win
+/// reads, or what an instruction changes. A search for a win looks first at the moves that
+/// change what its player's win condition reads.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Quantities(u16);
+
+impl Quantities {
+    /// No quantity.
+    pub const NONE: Self = Self(0);
+    /// The number of cards in the player's own library.
+    pub const OWN_LIBRARY: Self = Self(1);
+    /// The number of cards in the player's own hand.
+    pub const OWN_HAND: Self = Self(1 << 1);
+    /// The permanents the player controls: what devotion ([`Amount::Devotion`]) and a count
+    /// of permanents read.
+    pub const OWN_PERMANENTS: Self = Self(1 << 2);
+    /// The mana the player can spend this turn.
+    pub const MANA: Self = Self(1 << 3);
+    /// An opponent's life total.
+    pub const OPPONENT_LIFE: Self = Self(1 << 4);
+    /// The number of cards in an opponent's library.
+    pub const OPPONENT_LIBRARY: Self = Self(1 << 5);
+    /// The number of poison counters an opponent has.
+    pub const OPPONENT_POISON: Self = Self(1 << 6);
+
+    /// The quantities in either set.
+    #[must_use]
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    /// The quantities in both sets.
+    #[must_use]
+    pub const fn intersection(self, other: Self) -> Self {
+        Self(self.0 & other.0)
+    }
+
+    /// Whether every quantity of `other` is in this set.
+    pub const fn contains(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    /// Whether the set holds no quantity.
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// How many quantities the set holds.
+    pub const fn len(self) -> u32 {
+        self.0.count_ones()
+    }
+}
+
+impl std::ops::BitOr for Quantities {
+    type Output = Self;
+
+    fn bitor(self, other: Self) -> Self {
+        self.union(other)
+    }
+}
+
+impl std::ops::BitOrAssign for Quantities {
+    fn bitor_assign(&mut self, other: Self) {
+        *self = self.union(other);
+    }
+}
+
+impl Effect {
+    /// Whether it can end the game in its controller's favor: it has them win the game
+    /// ([`Effect::WinGame`] of [`Players::You`]) or has an opponent lose it
+    /// ([`Effect::LoseGame`] of each opponent or of a target player)
+    /// ([CR 104.2a](https://yawgatog.com/resources/magic-rules/#R1042a)): "A player still in
+    /// the game wins the game if that player's opponents have all left the game." This covers
+    /// a win by drawing the library empty ([`Effect::wins_by_drawing_out`]), whose win is a
+    /// [`Effect::WinGame`] too. A branch counts even when its condition does not hold yet.
+    pub fn wins_game(&self) -> bool {
+        self.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::WinGame(Players::You)
+                    | Effect::LoseGame(Players::EachOpponent | Players::Target(_))
+            )
+        })
+    }
+
+    /// The quantities that the conditions guarding its win read: the condition of each
+    /// [`Effect::If`] with a branch that [wins the game](Effect::wins_game), outer ones
+    /// included. "If your devotion to blue is greater than or equal to the number of cards in
+    /// your library, you win the game" reads [`Quantities::OWN_PERMANENTS`] (devotion counts
+    /// the mana symbols of permanents you control) and [`Quantities::OWN_LIBRARY`]. A win with
+    /// no condition reads nothing, and so does an effect with no win.
+    pub fn win_reads(&self) -> Quantities {
+        let reads = Cell::new(Quantities::NONE);
+        self.any(&|instruction| {
+            if let Effect::If {
+                condition,
+                then,
+                otherwise,
+            } = instruction
+                && (then.wins_game() || otherwise.is_some_and(Effect::wins_game))
+            {
+                reads.set(reads.get() | condition.reads());
+            }
+            false
+        });
+        reads.get()
+    }
+
+    /// The quantities it can change, whichever branch a resolution comes to:
+    ///
+    /// - Drawing or taking cards from the top of its controller's library, as
+    ///   [`Effect::takes_from_own_library`] counts, changes [`Quantities::OWN_LIBRARY`] and
+    ///   [`Quantities::OWN_HAND`]. A mill of its controller changes their library alone.
+    /// - Adding mana changes [`Quantities::MANA`].
+    /// - Damage to an opponent or an opponent's loss of life changes
+    ///   [`Quantities::OPPONENT_LIFE`].
+    /// - A mill of an opponent, or an opponent's draw, changes
+    ///   [`Quantities::OPPONENT_LIBRARY`].
+    /// - Putting a permanent onto the battlefield ([`Effect::enters_itself`]), creating a
+    ///   token or a search that puts what it finds onto the battlefield changes
+    ///   [`Quantities::OWN_PERMANENTS`]. A permanent spell's own resolution is not an
+    ///   instruction of its effect and is not counted here.
+    /// - Giving an opponent poison counters changes [`Quantities::OPPONENT_POISON`].
+    pub fn changes(&self) -> Quantities {
+        let changed = Cell::new(Quantities::NONE);
+        self.any(&|instruction| {
+            changed.set(changed.get() | instruction.changes_itself());
+            false
+        });
+        changed.get()
+    }
+
+    /// What this instruction, not one inside it, changes ([`Effect::changes`]).
+    fn changes_itself(&self) -> Quantities {
+        let mut changed = Quantities::NONE;
+        if self.enters_itself()
+            || matches!(
+                self,
+                Effect::CreateTokens { .. }
+                    | Effect::CreateTappedTokens { .. }
+                    | Effect::CreateSizedTokens(_)
+                    | Effect::CreateAttackingTokens { .. }
+                    | Effect::Amass { .. }
+                    | Effect::Search {
+                        found: Found::OntoBattlefield | Found::OntoBattlefieldTapped,
+                        ..
+                    }
+                    | Effect::SearchZones {
+                        found: Found::OntoBattlefield | Found::OntoBattlefieldTapped,
+                        ..
+                    }
+            )
+        {
+            changed |= Quantities::OWN_PERMANENTS;
+        }
+        if let Effect::Draw { player, .. } | Effect::Dig { player, .. } = self {
+            if includes_you(player) {
+                changed |= Quantities::OWN_LIBRARY | Quantities::OWN_HAND;
+            }
+            if includes_opponent(player) {
+                changed |= Quantities::OPPONENT_LIBRARY;
+            }
+        }
+        if matches!(
+            self,
+            Effect::ManifestDread(Players::You)
+                | Effect::Manifest(crate::Manifest {
+                    player: Players::You,
+                    cards: Objects::LibraryTop { .. },
+                    ..
+                })
+        ) {
+            changed |= Quantities::OWN_LIBRARY;
+        }
+        if let Effect::Mill { player, .. } = self {
+            if includes_you(player) {
+                changed |= Quantities::OWN_LIBRARY;
+            }
+            if includes_opponent(player) {
+                changed |= Quantities::OPPONENT_LIBRARY;
+            }
+        }
+        if matches!(
+            self,
+            Effect::AddMana { .. }
+                | Effect::AddManaOfKind { .. }
+                | Effect::AddManaUntilEndOfCombat { .. }
+                | Effect::AddManaInAnyCombination { .. }
+                | Effect::AddManaOfOneColor { .. }
+                | Effect::AddProduct { .. }
+        ) {
+            changed |= Quantities::MANA;
+        }
+        if let Effect::DealDamage { to, .. } = self
+            && match to {
+                Recipients::Players(players) | Recipients::Both(players, _) => {
+                    includes_opponent(players)
+                }
+                // Damage divided among targets may go to a player.
+                Recipients::Divided { .. } => true,
+                Recipients::Permanents(_) => false,
+            }
+        {
+            changed |= Quantities::OPPONENT_LIFE;
+        }
+        if let Effect::LoseLife { player, .. } = self
+            && includes_opponent(player)
+        {
+            changed |= Quantities::OPPONENT_LIFE;
+        }
+        if let Effect::AddPlayerCounters {
+            player,
+            kind: CounterKind::Poison,
+            ..
+        } = self
+            && includes_opponent(player)
+        {
+            changed |= Quantities::OPPONENT_POISON;
+        }
+        changed
+    }
+}
+
+impl Condition {
+    /// The quantities its amounts read, those inside it included.
+    fn reads(&self) -> Quantities {
+        let mut reads = Quantities::NONE;
+        self.walk(&mut |node| {
+            if let Node::Amount(amount) = node {
+                reads |= amount_reads(amount);
+            }
+        });
+        reads
+    }
+}
+
+/// The quantities an amount reads itself; [`Condition::reads`] walks to the amounts inside it.
+fn amount_reads(amount: &Amount) -> Quantities {
+    if let Amount::Count(objects)
+    | Amount::CardTypesAmong(objects)
+    | Amount::DifferentPowers(objects) = amount
+    {
+        return objects_read(objects);
+    }
+    if let Amount::Power(objects) | Amount::Toughness(objects) | Amount::ManaValue(objects) = amount
+    {
+        return objects_read(objects);
+    }
+    if let Amount::Devotion { players, .. } | Amount::Party(players) = amount
+        && includes_you(players)
+    {
+        return Quantities::OWN_PERMANENTS;
+    }
+    if let Amount::Life(players) = amount
+        && includes_opponent(players)
+    {
+        return Quantities::OPPONENT_LIFE;
+    }
+    if let Amount::PlayerCounters(players, CounterKind::Poison) = amount
+        && includes_opponent(players)
+    {
+        return Quantities::OPPONENT_POISON;
+    }
+    Quantities::NONE
+}
+
+/// The quantities a count of these objects reads: the size of a library or a hand, or the
+/// permanents on the battlefield.
+fn objects_read(objects: &Objects) -> Quantities {
+    if let Objects::CardsIn { players, zones } = objects {
+        return zones.iter().fold(Quantities::NONE, |reads, zone| {
+            reads | zone_read(*zone, players)
+        });
+    }
+    if let Objects::InZoneOf { zone, players, .. } = objects {
+        return zone_read(*zone, players);
+    }
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        ..
+    } = objects
+    {
+        return Quantities::OWN_PERMANENTS;
+    }
+    if let Objects::Matching(objects, _) | Objects::Other(objects) | Objects::ExceptThose(objects) =
+        objects
+    {
+        return objects_read(objects);
+    }
+    Quantities::NONE
+}
+
+/// The quantity the cards in `zone` of `players` make up.
+fn zone_read(zone: Zone, players: &Players) -> Quantities {
+    let mut reads = Quantities::NONE;
+    if includes_you(players) {
+        if zone == Zone::Library {
+            reads |= Quantities::OWN_LIBRARY;
+        } else if zone == Zone::Hand {
+            reads |= Quantities::OWN_HAND;
+        } else if zone == Zone::Battlefield {
+            reads |= Quantities::OWN_PERMANENTS;
+        }
+    }
+    if includes_opponent(players) && zone == Zone::Library {
+        reads |= Quantities::OPPONENT_LIBRARY;
+    }
+    reads
+}
+
+/// Whether the players include the effect's controller.
+const fn includes_you(players: &Players) -> bool {
+    matches!(players, Players::You | Players::EachPlayer)
+}
+
+/// Whether the players include, or may be, an opponent of the effect's controller: a target
+/// player is taken to be one, as a controller aiming at a win aims it there.
+const fn includes_opponent(players: &Players) -> bool {
+    matches!(
+        players,
+        Players::EachOpponent | Players::EachPlayer | Players::Target(_)
+    )
+}
+
+#[cfg(test)]
+mod tests;
