@@ -1,7 +1,7 @@
 //! A listing may depend on a smaller inventory than the checks it names.
 //! Hash each matched file once, including its path and exact working-tree bytes.
 
-use super::*;
+use super::{BTreeMap, BTreeSet, Checks, Family, InputHash, OpenTree, fs, hash, inputs};
 
 pub(in crate::checks) struct Declared {
     settings: String,
