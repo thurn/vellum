@@ -201,6 +201,20 @@ pub fn unconfirmed(conn: &Connection) -> Result<Vec<Unconfirmed>> {
         .collect()
 }
 
+/// Migration step: records the retirements that an audited decision already confirmed. It runs
+/// in code because the migration's SQL must stay additive.
+pub(super) fn backfill_names(tx: &rusqlite::Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "INSERT INTO retired_names(check_name,original)
+          SELECT DISTINCT r.check_name,r.check_name FROM check_retirements r
+          WHERE r.evidence='verified-tip' OR EXISTS (
+            SELECT 1 FROM check_state_changes s WHERE s.check_name=r.check_name AND s.at>=r.at
+              AND s.actor='ignite-upkeep' AND s.ticket=r.ticket AND s.state='on'
+              AND s.note LIKE 'deletion confirmed by a verified tip%');",
+    )?;
+    Ok(())
+}
+
 pub fn confirm(conn: &Connection, check: &str) -> Result<()> {
     conn.execute(
         "INSERT OR IGNORE INTO retired_names(check_name,original) VALUES(?1,?1)",

@@ -579,7 +579,7 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 100,
         sql: include_str!("weekly.sql"),
-        code: None,
+        code: Some(retirements::backfill_names),
     },
 ];
 

@@ -224,7 +224,9 @@ fn weekly_evidence_requires_real_contiguous_runs_and_resets_on_failure() {
     let later = start.plus_seconds(64. * 86400.);
     completed(&conn, &row, 1, later).unwrap();
     assert_eq!(read(&conn), Some(later.to_string()));
-    let tx = conn.transaction().unwrap();
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .unwrap();
     check_run_days::count(&tx, "unit:new", None, true, 1., later).unwrap();
     tx.commit().unwrap();
     assert_eq!(read(&conn), None);

@@ -33,9 +33,3 @@ CREATE TABLE retired_names (
     original TEXT NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX retired_original ON retired_names(original);
-INSERT INTO retired_names(check_name,original)
- SELECT DISTINCT r.check_name,r.check_name FROM check_retirements r
- WHERE r.evidence='verified-tip' OR EXISTS (
-   SELECT 1 FROM check_state_changes s WHERE s.check_name=r.check_name AND s.at>=r.at
-     AND s.actor='ignite-upkeep' AND s.ticket=r.ticket AND s.state='on'
-     AND s.note LIKE 'deletion confirmed by a verified tip%');
