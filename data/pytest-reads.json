@@ -365,6 +365,9 @@
     "tools/tests/test_phase_bridge_b1_mode_range.py": [
       "tools/tests/fixtures/phase-bridge-b1-mode-range.json"
     ],
+    "tools/tests/test_phase_bridge_b2_attackers_count.py": [
+      "tools/tests/fixtures/phase-bridge-b2-attackers-count.json"
+    ],
     "tools/tests/test_phase_bridge_b2_combat_roles.py": [
       "tools/tests/fixtures/phase-bridge-b2_combat_roles.json"
     ],
