@@ -289,6 +289,7 @@ impl Ctx {
                 }
                 Found::IntoGraveyard => format!("{put} {that} into {library} graveyard"),
                 Found::ToHand => format!("{put} {that} into {library} hand"),
+                Found::ItToHand => format!("{put} {it} into {library} hand"),
                 Found::RevealToHand => format!(
                     "{} {it}, {} {it} into {library} hand",
                     verb("reveal", "reveals"),
@@ -336,7 +337,9 @@ impl Ctx {
             let found = match found {
                 Found::Exile => format!("{} {it}", c.verb("exile", "exiles")),
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),
-                Found::ToHand => format!("{} {it} into {whose} hand", c.verb("put", "puts")),
+                Found::ToHand | Found::ItToHand => {
+                    format!("{} {it} into {whose} hand", c.verb("put", "puts"))
+                }
                 Found::RevealToHand => format!(
                     "{} {it}, {} {it} into {whose} hand",
                     c.verb("reveal", "reveals"),

@@ -160,7 +160,7 @@ pub(crate) fn instruction<L: Layout>(
         let (game, resolution) = run.resolving();
         let cards = search_library(game, resolution, player, player, filter, count, x)?;
         match found {
-            Found::ToHand => {
+            Found::ToHand | Found::ItToHand => {
                 for &slot in game.state.in_game_order(game.table, cards)?.iter() {
                     let card = game.state.object_ref(slot);
                     zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
@@ -287,6 +287,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     let place = match found {
         Found::Exile | Found::ExileFaceDown => prompt::Place::Exile,
         Found::ToHand
+        | Found::ItToHand
         | Found::RevealToHand
         | Found::OntoBattlefield
         | Found::OntoBattlefieldTapped
@@ -308,7 +309,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::IntoGraveyard => {
             zones::move_all_by(game, searcher, cards, Zone::Graveyard, Reason::Effect)?;
         }
-        Found::ToHand | Found::RevealToHand => {
+        Found::ToHand | Found::ItToHand | Found::RevealToHand => {
             for &slot in game.state.in_game_order(game.table, cards)?.iter() {
                 if found == Found::RevealToHand {
                     reveal::reveal(game, searcher, slot);
