@@ -132,3 +132,17 @@ fn the_formatters_run_once_however_many_passes_the_landing_takes() {
         "the rebase carried the format commit"
     );
 }
+
+#[test]
+fn an_already_formatted_change_reuses_the_exact_check() {
+    let (mut world, format) = format_world(Vec::new());
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
+    world.hold("tree-01", "t.1", "local_a", &[("a.rs", "fn a() {}")]);
+    super::verdict::store_verdict(&world, &super::verdict::base_of(&world));
+
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(format.given.lock().unwrap().len(), 1);
+    assert!(world.gate.judged.lock().unwrap().is_empty());
+    assert!(world.gate.checks_runs.lock().unwrap().is_empty());
+}

@@ -152,6 +152,7 @@ fn verdicts_are_kept_by_key_and_scripted_replays_come_first_queued_first() {
         families: Vec::new(),
         left_to_tip: 0,
         always_not_run: Vec::new(),
+        verified_builds: Vec::new(),
     };
     hub.store_verdict(&verdict).unwrap();
     assert_eq!(hub.verdict(&key).unwrap(), Some(verdict));

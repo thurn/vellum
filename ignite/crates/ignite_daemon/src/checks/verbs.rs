@@ -52,7 +52,7 @@ impl Verb for CheckVerb {
         let (_, flags) = split_args(&req.args);
         let options = options("check", req, flags.contains(&"--rerun"));
         let opening = Stopwatch::start(ctx);
-        let (checks, mut tree) = match self.tree(ctx, req) {
+        let (mut checks, mut tree) = match self.tree(ctx, req) {
             Ok(opened) => opened,
             Err(reply) => return reply,
         };
@@ -62,13 +62,38 @@ impl Verb for CheckVerb {
             return refused;
         }
         if !flags.contains(&"--plan") {
+            let formatted = if flags.contains(&"--no-format") || ctx.config.format.rules.is_empty()
+            {
+                None
+            } else {
+                changed_files()
+                    .ok()
+                    .and_then(|paths| super::express::format_first(ctx, &tree, &paths))
+            };
+            if formatted.is_some() {
+                // A workspace-wide formatter can change other files, including a manifest.
+                (checks, tree) = match self.tree(ctx, req) {
+                    Ok(opened) => opened,
+                    Err(reply) => return reply,
+                };
+                if let Some(refused) =
+                    crate::land::by_verdict::refuse_mixed(ctx, &tree.path, || {
+                        changed_paths(&checks, ctx, &tree)
+                    })
+                {
+                    return refused;
+                }
+            }
+            let mut lines: Vec<_> = formatted.into_iter().collect();
             let lane = self.express.as_ref();
-            if let Some(reply) = express_reply(lane, &checks, ctx, &tree, Asked::Gate) {
+            if let Some(mut reply) = express_reply(lane, &checks, ctx, &tree, Asked::Gate) {
+                reply.text = format!("{}{}", render(&lines), reply.text);
                 return reply;
             }
+            let before = super::verdict::snapshot(ctx, &checks, &tree);
             let mut gated = checks.gate_in(ctx, &mut tree, &options, None, &super::Excused::new());
             gated.opened(ctx, opening);
-            let mut lines = built_lines(&gated.run);
+            lines.extend(built_lines(&gated.run));
             lines.extend(gate_lines(&gated));
             if !gated.run.passed()
                 && let Some(rerun) = rerun_command(&gated.run)
@@ -88,69 +113,67 @@ impl Verb for CheckVerb {
                 };
                 lines.push(("next".to_owned(), next.to_owned()));
             }
-            lines.extend(super::verdict::store_lines(ctx, &checks, &tree, &gated));
+            lines.extend(super::verdict::store_lines(
+                ctx, &checks, &tree, &gated, before,
+            ));
             return reply(&gated.run, render(&lines));
         }
-        let regression: Vec<(&str, &Family)> = checks
-            .families()
-            .filter(|(_, f)| f.kind == Kind::Regression)
-            .collect();
-        let mut run = CheckRun::default();
-        // Without the changed paths nothing can be left out of scope.
-        let read = worktree_changes(&checks, ctx, &tree);
-        let mut changes = read.as_ref().map(GateChanges::from).unwrap_or_default();
-        changes.remove_deleted_paths(&mut tree);
-        let catches = plan::GateCatches::read(&checks, ctx, &tree, changes.paths);
-        let among = if read.is_ok() {
-            let (among, left_out) =
-                checks.scope_with_deletions(ctx, &tree, &regression, &mut changes);
-            run.out_of_scope = left_out;
-            among
-        } else {
-            regression
-        };
-        let baselines = super::digest_gate::DigestBaselines::capture(
-            &checks,
-            ctx,
-            &tree,
-            &among,
-            changes.paths,
-        );
-        let mut prepared = checks.prepare_among(ctx, &tree, &among, &options, &mut run);
-        for family in &mut prepared {
-            family.keep(|_| true, &mut run);
-        }
-        let forced = baselines.forced(&checks, &prepared, options.ticket.as_ref(), changes.paths);
-        changes.digest_changed_checks = forced.into_keys().collect();
-        let hits = checks.lookup(&prepared, &options);
-        let view = gate_view_of(
-            &checks, ctx, &tree, &prepared, &hits, &changes, catches, None,
-        );
-        let gate_plan = view.plan(&ctx.config.gate);
-        let mut lines = plan::plan_lines(&view, &gate_plan, &ctx.config.gate);
-        lines.extend(failure_lines(&run));
-        lines.extend(scope_line(&run));
-        Reply {
-            exit: Exit::Success,
-            text: render(&lines),
-            json: Some(json!({
-                "run": gate_plan.run.iter().map(|p| p.check.as_str()).collect::<Vec<_>>(),
-                "cached": gate_plan.cached.iter().map(|p| p.check.as_str()).collect::<Vec<_>>(),
-                "past_budget": gate_plan.past_budget.len(),
-                "cold": gate_plan.cold.len(),
-                "tip": gate_plan.tip.len(),
-                "held": gate_plan.held.len(),
-                "budget_billions": view.budget(&ctx.config.gate).billions(),
-                "rate": view.rate,
-                "scored_cost": gate_plan.scored_cost,
-                "forced_cost": gate_plan.forced_cost,
-                "recent_product_catches": gate_plan.run.iter().chain(&gate_plan.cached)
-                    .filter(|p| p.why == ignite_core::gate::Why::RecentProductCatch)
-                    .map(|p| p.check.as_str()).collect::<Vec<_>>(),
-                "out_of_scope": run.out_of_scope,
-            })),
-            handle: None,
-        }
+        plan_checks(ctx, &checks, &mut tree, &options)
+    }
+}
+
+fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &RunOptions) -> Reply {
+    let regression: Vec<(&str, &Family)> = checks
+        .families()
+        .filter(|(_, f)| f.kind == Kind::Regression)
+        .collect();
+    let mut run = CheckRun::default();
+    // Without the changed paths nothing can be left out of scope.
+    let read = worktree_changes(checks, ctx, tree);
+    let mut changes = read.as_ref().map(GateChanges::from).unwrap_or_default();
+    changes.remove_deleted_paths(tree);
+    let catches = plan::GateCatches::read(checks, ctx, tree, changes.paths);
+    let among = if read.is_ok() {
+        let (among, left_out) = checks.scope_with_deletions(ctx, tree, &regression, &mut changes);
+        run.out_of_scope = left_out;
+        among
+    } else {
+        regression
+    };
+    let baselines =
+        super::digest_gate::DigestBaselines::capture(checks, ctx, tree, &among, changes.paths);
+    let mut prepared = checks.prepare_among(ctx, tree, &among, options, &mut run);
+    for family in &mut prepared {
+        family.keep(|_| true, &mut run);
+    }
+    let forced = baselines.forced(checks, &prepared, options.ticket.as_ref(), changes.paths);
+    changes.digest_changed_checks = forced.into_keys().collect();
+    let hits = checks.lookup(&prepared, options);
+    let view = gate_view_of(checks, ctx, tree, &prepared, &hits, &changes, catches, None);
+    let gate_plan = view.plan(&ctx.config.gate);
+    let mut lines = plan::plan_lines(&view, &gate_plan, &ctx.config.gate);
+    lines.extend(failure_lines(&run));
+    lines.extend(scope_line(&run));
+    Reply {
+        exit: Exit::Success,
+        text: render(&lines),
+        json: Some(json!({
+            "run": gate_plan.run.iter().map(|p| p.check.as_str()).collect::<Vec<_>>(),
+            "cached": gate_plan.cached.iter().map(|p| p.check.as_str()).collect::<Vec<_>>(),
+            "past_budget": gate_plan.past_budget.len(),
+            "cold": gate_plan.cold.len(),
+            "tip": gate_plan.tip.len(),
+            "held": gate_plan.held.len(),
+            "budget_billions": view.budget(&ctx.config.gate).billions(),
+            "rate": view.rate,
+            "scored_cost": gate_plan.scored_cost,
+            "forced_cost": gate_plan.forced_cost,
+            "recent_product_catches": gate_plan.run.iter().chain(&gate_plan.cached)
+                .filter(|p| p.why == ignite_core::gate::Why::RecentProductCatch)
+                .map(|p| p.check.as_str()).collect::<Vec<_>>(),
+            "out_of_scope": run.out_of_scope,
+        })),
+        handle: None,
     }
 }
 

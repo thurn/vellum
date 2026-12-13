@@ -2,7 +2,9 @@
 //! [`crate::verdicts`]).
 
 use ignite_core::ids::Commit;
+use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{Verdict, VerdictKey};
+use ignite_core::traits::{Error, Result};
 
 use super::gate::GateRun;
 use super::verbs::changed_paths;
@@ -18,15 +20,21 @@ pub(super) fn store_lines(
     checks: &Checks,
     tree: &OpenTree,
     gated: &GateRun,
+    before: Result<VerdictKey>,
 ) -> Vec<(String, String)> {
     if !gated.run.passed() {
         return Vec::new();
     }
-    let line = match store(ctx, checks, tree, gated) {
+    let line = match before.and_then(|key| store(ctx, checks, tree, gated, key)) {
         Ok(()) => "stored for this tree".to_owned(),
         Err(error) => format!("not stored: {error}"),
     };
     vec![("verdict".to_owned(), line)]
+}
+
+pub(super) fn snapshot(ctx: &Context, checks: &Checks, tree: &OpenTree) -> Result<VerdictKey> {
+    let head = checks.trees.head(&tree.path)?;
+    verdicts::key_for(ctx, &tree.path, &head)
 }
 
 fn store(
@@ -34,9 +42,14 @@ fn store(
     checks: &Checks,
     tree: &OpenTree,
     gated: &GateRun,
-) -> ignite_core::traits::Result<()> {
+    key: VerdictKey,
+) -> Result<()> {
     let head = checks.trees.head(&tree.path)?;
-    let key = verdicts::key_for(ctx, &tree.path, &head)?;
+    if verdicts::key_for(ctx, &tree.path, &head)? != key {
+        return Err(Error::Conflict(
+            "the tree or its base changed during the gate".to_owned(),
+        ));
+    }
     store_keyed(ctx, checks, tree, gated, key, head)
 }
 
@@ -56,10 +69,57 @@ pub(crate) fn store_keyed(
         machine: ctx.machine.as_str().to_owned(),
         passed_at: ctx.clock.now(),
         families: gated.scoped.clone(),
+        verified_builds: gated.verified_builds(|name| {
+            checks
+                .settings
+                .manifest
+                .families
+                .get(name)
+                .is_some_and(|declared| declared.family.builds)
+        }),
         left_to_tip: u32::try_from(gated.left).unwrap_or(u32::MAX),
         always_not_run: always_not_run(ctx, checks, tree, gated),
     };
     verdicts::remember(ctx, &checks.cache.conn(), &verdict)
+}
+
+impl GateRun {
+    /// Scope includes families that were skipped or deferred. Preserve proof only
+    /// when every scoped build family actually passed every selected check.
+    pub(crate) fn verified_builds(&self, builds: impl Fn(&str) -> bool) -> Vec<String> {
+        let mut verified = Vec::new();
+        if !self.run.passed() {
+            return verified;
+        }
+        for family in self.scoped.iter().filter(|name| builds(name)) {
+            let mut results = self
+                .run
+                .outcomes
+                .iter()
+                .filter(|(name, _)| name.family() == family)
+                .peekable();
+            if results.peek().is_none()
+                || !results.all(|(_, outcome)| *outcome == Outcome::Pass)
+                || self
+                    .known_failing
+                    .iter()
+                    .any(|(name, _)| name.family() == family)
+                || self
+                    .left_by_family
+                    .get(family)
+                    .is_some_and(|left| *left > 0)
+                || self.run.cold_families.contains(family)
+                || self.run.unlisted.contains(family)
+                || self.run.unmeasured.contains(family)
+                || self.deferred.contains(family)
+                || self.carried.contains(family)
+            {
+                return Vec::new();
+            }
+            verified.push(family.clone());
+        }
+        verified
+    }
 }
 
 /// The families in the gate's scope that are in the always set for this change but gave no

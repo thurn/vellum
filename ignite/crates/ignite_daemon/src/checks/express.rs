@@ -78,7 +78,11 @@ pub(super) fn express_reply(
     if !express.covers(&changed) {
         return None;
     }
-    let formatted = format_first(ctx, tree, &changed);
+    // A check has already formatted the tree before choosing a lane.
+    let formatted = match asked {
+        Asked::Named(_) => format_first(ctx, tree, &changed),
+        Asked::Gate => None,
+    };
     let mut reply = reply(&lane.run_in(&tree.path, &express, &changed), &what);
     if let Some(line) = formatted {
         reply.text = format!("{}{}", render(&[line]), reply.text);
@@ -90,7 +94,11 @@ pub(super) fn express_reply(
 /// express commands check formatting, as `ignite land` does, and leaves what they changed
 /// uncommitted. The `format` line it returns names the files they rewrote; `None` when no rule
 /// matched.
-fn format_first(ctx: &Context, tree: &OpenTree, changed: &[String]) -> Option<(String, String)> {
+pub(super) fn format_first(
+    ctx: &Context,
+    tree: &OpenTree,
+    changed: &[String],
+) -> Option<(String, String)> {
     if ctx.config.format.rules.is_empty() {
         return None;
     }

@@ -94,7 +94,11 @@ struct Start {
 /// How the gate was settled before the push, for the reply.
 pub(super) enum Judged {
     /// A stored verdict: how long ago it passed, in seconds, and the families its gate judged.
-    Reused { age_s: f64, families: Vec<String> },
+    Reused {
+        age_s: f64,
+        families: Vec<String>,
+        verified_builds: Vec<String>,
+    },
     /// The gate ran in the ticket tree; the `verdict` line says whether it was stored.
     Ran { gated: Box<GateRun>, stored: String },
 }
@@ -299,12 +303,19 @@ impl Landing {
             let found = if reverted || off.any() || off.has_regressions() {
                 None
             } else {
-                self.gate.verdict(ctx, &key)
+                self.gate
+                    .verdict(ctx, &key)
+                    .filter(|v| crate::verdicts::fresh(ctx, v))
             };
             if let Some(verdict) = found {
                 break Judged::Reused {
                     age_s: ctx.clock.now().seconds_since(verdict.passed_at).max(0.0),
                     families: verdict.families,
+                    verified_builds: if verdict.machine == ctx.machine.as_str() {
+                        verdict.verified_builds
+                    } else {
+                        Vec::new()
+                    },
                 };
             }
             // A conflict already on staging makes this gate's result unusable. Keep a
@@ -472,7 +483,16 @@ impl Landing {
                 Vec::new()
             };
             let mut green = at.head == replayed
-                && matches!(&judged, Judged::Ran { gated, .. } if self.builds_passed(ctx, gated));
+                && match &judged {
+                    Judged::Ran { gated, .. } => self.builds_passed(ctx, gated),
+                    Judged::Reused {
+                        verified_builds, ..
+                    } => {
+                        ctx.config.revert_first()
+                            && !verified_builds.is_empty()
+                            && *verified_builds == replay_builds
+                    }
+                };
             if at.head != replayed {
                 for check in &repairs {
                     if !named.contains(check) {

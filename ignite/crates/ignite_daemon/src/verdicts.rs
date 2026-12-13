@@ -36,18 +36,24 @@ pub fn key_for(ctx: &Context, tree_path: &Path, head: &Commit) -> Result<Verdict
     })
 }
 
+/// Expire a check after two hours. A future timestamp cannot prove freshness.
+pub(crate) fn fresh(ctx: &Context, verdict: &Verdict) -> bool {
+    (0.0..7200.0).contains(&ctx.clock.now().seconds_since(verdict.passed_at))
+}
+
 /// The verdict stored under `key`: the hub's when it has one, otherwise the one in the local
 /// database `db`. A hub that cannot be reached, or that does not know the route, answers
 /// nothing and is not an error.
 pub fn find(ctx: &Context, db: &Connection, key: &VerdictKey) -> Option<Verdict> {
     if let Ok(Some(verdict)) = ctx.hub.verdict(key)
         && verdict.key == *key
+        && fresh(ctx, &verdict)
     {
         return Some(verdict);
     }
     let text = local::get(db, &key.tree, key.base.as_str(), &key.settings).ok()??;
     let verdict: Verdict = serde_json::from_str(&text).ok()?;
-    (verdict.key == *key).then_some(verdict)
+    (verdict.key == *key && fresh(ctx, &verdict)).then_some(verdict)
 }
 
 /// Stores `verdict` at the hub and in the local database `db`. It is an error only when

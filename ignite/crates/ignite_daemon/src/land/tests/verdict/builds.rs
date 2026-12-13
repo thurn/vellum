@@ -3,6 +3,7 @@
 //! refused before they reach staging.
 
 use ignite_core::protocol::client::Exit;
+use ignite_core::traits::Hub;
 
 use super::{World, base_of, in_verdict_mode, store_verdict, world};
 
@@ -120,6 +121,74 @@ fn enable_green(world: &mut World) {
         .hub
         .hub
         .insert_ticket(super::ticket_titled("t.1", "A change"));
+}
+
+#[test]
+fn a_fresh_exact_verdict_carries_build_proof_without_another_gate() {
+    for (machine, family, publish) in [
+        ("m-1", "unit", true),
+        ("m-2", "unit", false),
+        ("m-1", "other", false),
+    ] {
+        let mut world = gated_ticket();
+        enable_green(&mut world);
+        let key = super::key_now(&world, &base_of(&world));
+        let mut verdict = world.hub.verdict(&key).unwrap().unwrap();
+        verdict.machine = machine.to_owned();
+        verdict.verified_builds = vec![family.to_owned()];
+        world.hub.store_verdict(&verdict).unwrap();
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(world.gate.judged.lock().unwrap().is_empty());
+        assert!(world.gate.passes.lock().unwrap().is_empty());
+        assert_eq!(
+            !world.git.repo.lock().unwrap().branch_pushes.is_empty(),
+            publish,
+            "{}",
+            reply.text
+        );
+    }
+}
+
+#[test]
+fn a_verdict_expires_after_two_hours() {
+    for (age, reused) in [(7199.0, true), (7200.0, false)] {
+        let world = gated_ticket();
+        world.clock.advance(age);
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(
+            world.gate.judged.lock().unwrap().is_empty(),
+            reused,
+            "{}",
+            reply.text
+        );
+    }
+}
+
+#[test]
+fn a_new_base_rechecks_a_previously_verified_build() {
+    let mut world = gated_ticket();
+    enable_green(&mut world);
+    let key = super::key_now(&world, &base_of(&world));
+    let mut verdict = world.hub.verdict(&key).unwrap().unwrap();
+    verdict.verified_builds = vec!["unit".to_owned()];
+    world.hub.store_verdict(&verdict).unwrap();
+    world.git.land_other(&[("b.txt", OLD_CALL)]);
+    does_not_compile_with(&world, vec![("b.txt", OLD_CALL)]);
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(world.gate.judged.lock().unwrap().is_empty());
+    assert!(
+        world
+            .gate
+            .checks_runs
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(_, names)| names.iter().any(|n| n == "unit:both"))
+    );
+    assert!(world.git.repo.lock().unwrap().branch_pushes.is_empty());
 }
 
 #[test]

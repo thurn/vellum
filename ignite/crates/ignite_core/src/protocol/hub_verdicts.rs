@@ -43,6 +43,10 @@ pub struct Verdict {
     /// run.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub always_not_run: Vec<String>,
+    /// Build families with complete passing outcomes on this exact tree.
+    /// A verdict from an older writer carries no evidence for advancing green.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub verified_builds: Vec<String>,
 }
 
 /// `POST /reverted`: a tip round reverted one landing because a build check failed with it and
@@ -112,14 +116,17 @@ mod tests {
             families: vec!["rust".to_owned()],
             left_to_tip: 12,
             always_not_run: vec!["windows-only".to_owned()],
+            verified_builds: vec!["rust".to_owned()],
         };
         let text = serde_json::to_string(&verdict).unwrap();
         assert_eq!(serde_json::from_str::<Verdict>(&text).unwrap(), verdict);
 
         let mut value = serde_json::to_value(&verdict).unwrap();
         value.as_object_mut().unwrap().remove("always_not_run");
+        value.as_object_mut().unwrap().remove("verified_builds");
         let parsed: Verdict = serde_json::from_value(value).unwrap();
         assert!(parsed.always_not_run.is_empty());
+        assert!(parsed.verified_builds.is_empty());
         let key_text = serde_json::to_string(&key()).unwrap();
         assert_eq!(
             serde_json::from_str::<VerdictKey>(&key_text).unwrap(),

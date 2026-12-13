@@ -154,37 +154,11 @@ impl Landing {
     }
 
     pub(super) fn builds_passed(&self, ctx: &Context, gate: &GateRun) -> bool {
-        if !ctx.config.revert_first() || !gate.run.passed() {
-            return false;
-        }
         let builds = self.gate.build_families();
-        let mut seen = false;
-        for family in gate.scoped.iter().filter(|name| builds.contains_key(*name)) {
-            let mut results = gate
-                .run
-                .outcomes
-                .iter()
-                .filter(|(name, _)| name.family() == family)
-                .peekable();
-            if results.peek().is_none()
-                || !results.all(|(_, o)| *o == Outcome::Pass)
-                || gate
-                    .known_failing
-                    .iter()
-                    .any(|(name, _)| name.family() == family)
-                || gate
-                    .left_by_family
-                    .get(family)
-                    .is_some_and(|left| *left > 0)
-                || gate.run.cold_families.contains(family)
-                || gate.run.unlisted.contains(family)
-                || gate.run.unmeasured.contains(family)
-            {
-                return false;
-            }
-            seen = true;
-        }
-        seen
+        ctx.config.revert_first()
+            && !gate
+                .verified_builds(|name| builds.contains_key(name))
+                .is_empty()
     }
 
     /// Express commands only prove this release. The product builds

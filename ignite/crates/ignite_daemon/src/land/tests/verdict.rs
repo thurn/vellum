@@ -53,9 +53,8 @@ fn key_now(world: &World, base: &Commit) -> VerdictKey {
     }
 }
 
-/// Stores at the hub a verdict for the ticket tree as it is now, on `base`, as `ignite check`
-/// would have.
-fn store_verdict(world: &World, base: &Commit) {
+/// Stores a legacy verdict for this tree on the given base.
+pub(super) fn store_verdict(world: &World, base: &Commit) {
     let verdict = Verdict {
         key: key_now(world, base),
         head: checked_out(world),
@@ -64,6 +63,7 @@ fn store_verdict(world: &World, base: &Commit) {
         families: vec!["unit".to_owned()],
         left_to_tip: 0,
         always_not_run: Vec::new(),
+        verified_builds: Vec::new(),
     };
     world.hub.store_verdict(&verdict).unwrap();
 }

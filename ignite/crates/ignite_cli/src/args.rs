@@ -61,6 +61,9 @@ pub enum Command {
         /// Print which checks the gate would choose, and why, without running them.
         #[arg(long)]
         plan: bool,
+        /// Leave the working tree unchanged instead of formatting touched files.
+        #[arg(long)]
+        no_format: bool,
         #[arg(long)]
         rerun: bool,
     },

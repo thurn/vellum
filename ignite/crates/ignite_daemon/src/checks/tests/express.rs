@@ -279,4 +279,17 @@ fn the_formatters_run_in_the_tree_before_the_express_commands() {
         "fn a() {}\n"
     );
     assert_eq!(lane.ran_in.lock().unwrap().len(), 1);
+    let verb = CheckVerb {
+        checks: world.checks.clone(),
+        express: Some(lane),
+    };
+    let file = tree.join("ignite/src/lib.rs");
+    std::fs::write(&file, "fn  b() {}\n").unwrap();
+    let reply = verb.run(&world.ctx, &request(&world, "check", &["--no-format"]));
+    assert_eq!(reply.exit, Exit::Success);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "fn  b() {}\n");
+    let reply = verb.run(&world.ctx, &request(&world, "check", &[]));
+    assert_eq!(reply.exit, Exit::Success);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "fn b() {}\n");
+    assert_eq!(reply.text.matches("formatters ran").count(), 1);
 }
