@@ -673,9 +673,11 @@ def test_vm_ensure_serializes_concurrent_starts(
     entered: threading.Event = threading.Event()
 
     def start(
-        cmd: list[str], *, cwd: str, check: bool
+        cmd: list[str], *, cwd: str, check: bool, **_kwargs: Any
     ) -> subprocess.CompletedProcess[str]:
         assert cwd == "/"
+        if cmd[:2] == ["limactl", "shell"]:
+            return subprocess.CompletedProcess(cmd, 0)
         assert cmd[:2] == ["limactl", "start"]
         starts[0] += 1
         entered.set()
