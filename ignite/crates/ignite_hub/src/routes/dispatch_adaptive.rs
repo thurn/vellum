@@ -70,6 +70,25 @@ fn write(conn: &Connection, snapshot: &Snapshot) -> Result<()> {
     meta::set_mark(conn, KEY, &value)
 }
 
+/// Turns the controls on with `resource` paused as of `now`, for tests of other routes.
+#[cfg(test)]
+pub(crate) fn pause_for_test(conn: &Connection, resource: &str, now: Timestamp) -> Result<()> {
+    let mut snapshot = Snapshot {
+        enabled: true,
+        measured: Some(now),
+        ..Snapshot::default()
+    };
+    snapshot.resources.insert(
+        resource.to_owned(),
+        Drain {
+            paused: true,
+            minutes: Some(31.),
+            ..Drain::default()
+        },
+    );
+    write(conn, &snapshot)
+}
+
 pub fn enabled(conn: &Connection) -> Result<bool> {
     Ok(read(conn)?.enabled)
 }
@@ -174,8 +193,11 @@ impl Snapshot {
         os: Option<Os>,
         on_cloud: bool,
     ) -> Option<String> {
+        // A fleet check of a staging failure that a cloud landing found keeps that landing
+        // waiting, so it runs like a ticket holding master back.
         if !self.enabled
             || queue::held::holds_master(t)
+            || t.baseline_verification
             || t.pins.machine.is_some()
             || t.saved_work == SavedWork::Finished
         {

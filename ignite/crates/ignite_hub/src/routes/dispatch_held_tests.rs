@@ -409,6 +409,14 @@ fn checks_only_takes_a_windows_regression_while_an_active_mac_is_heard_from() {
 /// it. When the only Linux machine is checks-only, that machine must still run the request.
 #[test]
 fn checks_only_takes_baseline_verifications_one_at_a_time() {
+    for pressure in [false, true] {
+        baseline_verifications_one_at_a_time(pressure);
+    }
+}
+
+/// With `pressure`, the drain controls are on and Linux builds are paused, which must not hold
+/// back a verification, while a request for master blockers alone still excludes it.
+fn baseline_verifications_one_at_a_time(pressure: bool) {
     let mut conn = open();
     let register = json!({
         "machine": "m-lin", "name": "linux-host", "os": "linux", "cores": 8,
@@ -434,6 +442,9 @@ fn checks_only_takes_baseline_verifications_one_at_a_time() {
         .unwrap();
     }
     pause(&mut conn, &json!("m-lin"), true);
+    if pressure {
+        crate::routes::dispatch::adaptive::pause_for_test(&conn, "linux", at(1.0)).unwrap();
+    }
     let mut linux = free("m-lin", &["local_a", "local_b"]);
     linux["os"] = json!("linux");
     let (_, ordinary) = post(&mut conn, "/next", &linux, at(1.0));
@@ -447,11 +458,15 @@ fn checks_only_takes_baseline_verifications_one_at_a_time() {
         )
         .unwrap();
     }
+    let mut master_only = linux.clone();
+    master_only["master_only"] = json!(true);
+    let (_, excluded) = post(&mut conn, "/next", &master_only, at(1.5));
+    assert_eq!(excluded, Value::Null, "pressure {pressure}: {excluded}");
     let (_, first) = post(&mut conn, "/next", &linux, at(2.0));
     let verifications = [ids[1].as_str(), ids[2].as_str()];
     assert!(
         verifications.contains(&offered(&first).unwrap_or("")),
-        "{first}"
+        "pressure {pressure}: {first}"
     );
     assert_ne!(first["master_blocker"], true);
     // While that reservation holds, the machine gets neither the other verification nor the
