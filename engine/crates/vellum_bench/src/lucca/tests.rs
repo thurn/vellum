@@ -37,9 +37,13 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
+    // Last moved by c6548661bf, which stopped the rollout policy looking ahead from the combo
+    // rule at every priority.
     assert_eq!(
         (files, states),
-        (0x0c4e_123b_158b_c624, 0xf5b1_43cf_540a_7c70)
+        (0x0c4e_123b_158b_c624, 0x9845_84f4_393c_de7e),
+        "the corpus moved: got files {files:#018x}, states {states:#018x}. Repin only after \
+         reverting the change on this commit restores the old pins, and name that change here"
     );
 }
 

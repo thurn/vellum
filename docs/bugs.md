@@ -13,6 +13,15 @@ fixed in the same session. Newest first.
   Unyielding Gatekeeper face up. They check who gets the tapped creature back
   and who creates the Detective.
 
+- **The Lucca corpus pin failed on staging right after a repin landed.** A
+  commit written before c6548661bf ("combo look-ahead at priorities only at the
+  root") was rebased after it and landed the reached-state hash of the tree it
+  was written in, so `corpus_never_changes` failed at that commit with the hash
+  c6548661bf produces. Reverting c6548661bf on that commit restored the old
+  hash, which confirmed no later commit moved the states. The pin now names the
+  commit that last moved it, and its failure message prints both hashes and
+  says to repin only after reverting the suspected change restores the old pin.
+
 - **A random card pick could refer to another card after the game widened.** The
   paused resolution recorded its slot as a number, so changing layouts copied
   the old slot number even when the player's deck started elsewhere. The record
