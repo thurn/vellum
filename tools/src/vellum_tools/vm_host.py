@@ -45,6 +45,7 @@ from pathlib import Path
 
 from . import paths, system
 from .deps import CANNOT_RUN
+from .system import LockHeld
 
 # On Linux the engine's instruction counts run on this machine with no VM. `bench` and
 # `count_gate` then run their guest scripts in a local shell.
@@ -58,6 +59,15 @@ IDLE_MINUTES = 15
 # The name of the file in a machine's folder whose modification time is when it last had no
 # live user.
 IDLE_FILE = "idle"
+
+# How long `stop_idle` waits for a machine's lock, for `limactl list`, and for `limactl stop`.
+# The scheduled `vms-stop-idle` action is stopped after 5 minutes with no output when any of
+# them hangs (a busy Mac, or a `limactl` waiting on a wedged machine), and Ignite then files a
+# ticket. A round that gives up leaves the machine as it was, and the next round, ten minutes
+# later, tries again.
+LOCK_SECONDS = 30
+LIST_SECONDS = 60
+STOP_SECONDS = 120
 
 
 def folder(vm: str) -> Path:
@@ -156,12 +166,16 @@ def prioritize(vm: str) -> None:
 
 
 def running(vm: str) -> bool:
-    listed = subprocess.run(
-        ["limactl", "list", "--format", "{{.Name}} {{.Status}}"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        listed = subprocess.run(
+            ["limactl", "list", "--format", "{{.Name}} {{.Status}}"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=LIST_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        return False
     return f"{vm} Running" in listed.stdout.splitlines()
 
 
@@ -178,20 +192,26 @@ def stop_idle(skip: str = "", now: float | None = None) -> list[str]:
         if vm == skip:
             continue
         here = folder(vm)
-        with system.file_lock(here / "lock"):
-            if live_users(vm) or not running(vm):
-                continue
-            idle = here / IDLE_FILE
-            if not idle.exists():
-                idle.touch()
-                continue
-            if now - idle.stat().st_mtime < IDLE_MINUTES * 60:
-                continue
-            code = subprocess.run(
-                ["limactl", "stop", "--tty=false", vm], capture_output=True, check=False
-            ).returncode
-            if code == 0:
-                stopped.append(vm)
+        try:
+            with system.file_lock(here / "lock", timeout=LOCK_SECONDS):
+                if live_users(vm) or not running(vm):
+                    continue
+                idle = here / IDLE_FILE
+                if not idle.exists():
+                    idle.touch()
+                    continue
+                if now - idle.stat().st_mtime < IDLE_MINUTES * 60:
+                    continue
+                code = subprocess.run(
+                    ["limactl", "stop", "--tty=false", vm],
+                    capture_output=True,
+                    check=False,
+                    timeout=STOP_SECONDS,
+                ).returncode
+                if code == 0:
+                    stopped.append(vm)
+        except (LockHeld, subprocess.TimeoutExpired):
+            continue
     return stopped
 
 

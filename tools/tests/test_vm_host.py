@@ -72,6 +72,19 @@ def test_an_idle_machine_stops_after_the_wait(
     assert limactl.running == set()
 
 
+def test_a_hung_limactl_does_not_hang_the_round(
+    lima: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    vm_host.folder("vellum-bench")
+
+    def hang(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        assert kwargs.get("timeout"), "every limactl call needs a timeout"
+        raise subprocess.TimeoutExpired(cmd, float(str(kwargs["timeout"])))
+
+    monkeypatch.setattr(subprocess, "run", hang)
+    assert vm_host.stop_idle(now=10**9) == []
+
+
 def test_a_machine_with_a_live_user_keeps_running(
     lima: None,
     monkeypatch: pytest.MonkeyPatch,
