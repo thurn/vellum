@@ -438,6 +438,9 @@ pub struct StepUpdate {
     /// know the field ignores it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failed: Vec<String>,
+    /// Bounded gate diagnostics. Older hosts still receive the failed names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gate_notices: Vec<String>,
 }
 
 /// Whether someone has asked the verb to stop.

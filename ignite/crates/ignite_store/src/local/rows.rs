@@ -212,6 +212,13 @@ crate::tables! {
         changed: Option<String>,
     }
 
+    /// A diagnostic only. No gate reads this as a verdict.
+    GateFailure = "gate_failures" {
+        snapshot: String,
+        summary: String,
+        at: i64,
+    }
+
     /// The checks a change's last passing gate chose by score.
     GateChoice = "gate_choices" {
         /// The change's own files, sorted, one per line.

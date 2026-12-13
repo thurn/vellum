@@ -107,7 +107,9 @@ impl Checks {
             self.is_fast_prepass(family, shared.changes.paths, shared.unbuilt)
         });
         // A check must list and run the remaining families even if a fast check fails.
-        if options.verb == "check" && shared.prices.is_none() || fast.is_empty() || rest.is_empty()
+        if options.verb == "check" && !ctx.config.gate.streaming()
+            || fast.is_empty()
+            || rest.is_empty()
         {
             return match self.list_group(ctx, tree, among, options, cold, shared, run) {
                 Ok((prepared, hits)) => PreparedGate::Ready {

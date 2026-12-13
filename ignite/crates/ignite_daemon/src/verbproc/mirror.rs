@@ -51,6 +51,7 @@ fn update_of(link: &Link, activity: &Activity) -> StepUpdate {
         class: work.class,
         ticket: work.ticket,
         failed: view.failed,
+        gate_notices: activity.gate_notices(),
     }
 }
 
@@ -114,5 +115,11 @@ fn mirror(
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => std::thread::sleep(timing.poll),
         }
+    }
+    // A cheap gate can finish between the final activity event and this
+    // thread waking up. Flush the last diagnostic before replying.
+    let update = update_of(link, activity);
+    if !update.gate_notices.is_empty() && sent.as_ref() != Some(&update) {
+        let _ = link.step(&update);
     }
 }

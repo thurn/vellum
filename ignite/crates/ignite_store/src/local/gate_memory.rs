@@ -91,6 +91,36 @@ pub fn set_rate(conn: &Connection, at: i64, rate: f64) -> Result<()> {
     Ok(())
 }
 
+/// The remaining failures of an unchanged working tree. These are display
+/// text only and never evidence for a pass or failure on another invocation.
+pub fn failures(conn: &Connection, snapshot: &str) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT summary FROM gate_failures WHERE snapshot=?1",
+            [snapshot],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn remember_failures(
+    conn: &Connection,
+    snapshot: &str,
+    summary: Option<&str>,
+    at: i64,
+) -> Result<()> {
+    if let Some(text) = summary {
+        conn.execute(
+            "INSERT OR REPLACE INTO gate_failures(snapshot,summary,at) VALUES (?1,?2,?3)",
+            params![snapshot, text, at],
+        )?;
+        conn.execute("DELETE FROM gate_failures WHERE snapshot NOT IN (SELECT snapshot FROM gate_failures ORDER BY at DESC, snapshot LIMIT 64)",[])?;
+    } else {
+        conn.execute("DELETE FROM gate_failures WHERE snapshot=?1", [snapshot])?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

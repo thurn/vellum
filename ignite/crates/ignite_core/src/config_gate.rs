@@ -14,9 +14,18 @@ pub struct Gate {
     /// Optional checks may use only mandatory builds or products held at their exact inputs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub zero_extra_builds: bool,
+    /// Stream a confirmed failure and cancel the other queued gate work.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stream_fail_fast: bool,
     /// CPU minutes for builds, listings and checks together when the build limit is active.
     #[serde(default = "default_minutes", skip_serializing_if = "standard_minutes")]
     pub total_cpu_minutes: u64,
+}
+
+impl Gate {
+    pub fn streaming(&self) -> bool {
+        self.zero_extra_builds && self.stream_fail_fast
+    }
 }
 
 fn default_gate_seconds() -> f64 {
@@ -55,7 +64,13 @@ mod tests {
         assert_eq!(gate.total_cpu_minutes, 12);
         assert!(!gate.zero_extra_builds);
         assert_eq!(serde_json::to_string(&gate).unwrap(), old);
+        assert!(!gate.streaming());
+        gate.stream_fail_fast = true;
+        assert!(!gate.streaming());
         gate.zero_extra_builds = true;
+        assert!(gate.streaming());
+        gate.stream_fail_fast = false;
+        assert!(!gate.streaming());
         assert_ne!(serde_json::to_string(&gate).unwrap(), old);
         gate.zero_extra_builds = false;
         assert_eq!(serde_json::to_string(&gate).unwrap(), old);

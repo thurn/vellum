@@ -200,6 +200,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("schema_33.sql"),
         code: None,
     },
+    Migration {
+        version: 34,
+        sql: include_str!("schema_34.sql"),
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the daemon's write-ahead log is cut back to after a checkpoint.

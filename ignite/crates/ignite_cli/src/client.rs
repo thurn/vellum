@@ -128,6 +128,15 @@ fn send_mode(request: &Request, show_steps: bool, cloud: bool) -> Reply {
 /// The line printed for a progress text from the daemon: `failed <check>` (see the daemon's
 /// `steps::note_failed`) as `failing  <check>`, anything else as a step.
 fn progress_line(text: &str) -> String {
+    for (prefix, label) in [
+        ("First confirmed failure · ", "detail"),
+        ("Gate summary · ", "summary"),
+        ("Previous gate on these files · ", "previous"),
+    ] {
+        if let Some(detail) = text.strip_prefix(prefix) {
+            return format!("{label:<9}{detail}");
+        }
+    }
     match text.strip_prefix("failed ") {
         Some(check) => format!("failing  {check}"),
         None => format!("step     {text}"),
@@ -156,6 +165,10 @@ mod tests {
     #[test]
     fn a_failed_check_prints_on_a_failing_line() {
         assert_eq!(progress_line("failed clippy:x"), "failing  clippy:x");
+        assert_eq!(
+            progress_line("First confirmed failure · unit:a · src/a.py:3\nwrong result"),
+            "detail   unit:a · src/a.py:3\nwrong result"
+        );
         assert_eq!(
             progress_line("running 3 checks of rust"),
             "step     running 3 checks of rust"

@@ -456,7 +456,7 @@ impl Prices {
                 skipped.extend(cut);
             }
             checks.run_families(&self.ctx, tree, families, options, run);
-            if !run.passed() && options.verb != "check" {
+            if !run.passed() && (self.ctx.config.gate.streaming() || options.verb != "check") {
                 break;
             }
         }

@@ -103,6 +103,7 @@ impl Checks {
                 None => pending.push(keyed),
             }
         }
+        super::gate::drain::cached(ctx, stop, run);
         if pending.is_empty() {
             if listed > 0 {
                 self.record(
@@ -320,6 +321,7 @@ impl Checks {
                             .remove(&check)
                             .unwrap_or_else(|| unreachable!("a failed check is in the map"));
                         let failure = failure(&report, &first_output);
+                        super::gate::drain::first(ctx, stop, &failure);
                         finals.push((
                             keyed,
                             Outcome::Fail,
@@ -400,19 +402,7 @@ impl Checks {
                 let _ = supervise::keep(&output.output);
             }
             pending = again;
-            // A confirmed failure is shown to the verb's client now, while slower families still
-            // run. A first failure waits for its rerun, so a check that then passes is never
-            // shown as failing.
-            for (keyed, outcome, ..) in &finals {
-                if *outcome == Outcome::Fail {
-                    crate::steps::note_failed(keyed.listed.check.as_str());
-                }
-            }
-            if let Some(stop) = stop
-                && finals.iter().any(|f| f.1 == Outcome::Fail)
-            {
-                stop.store(true, Ordering::SeqCst);
-            }
+            super::gate::drain::complete(ctx, stop, &finals);
         }
         (finals, first_tries)
     }
@@ -492,8 +482,12 @@ impl Checks {
                 run.finish_keyed(&keyed, family, outcome, failure);
             }
         }
-        self.cache.flaky(&flaky);
-        self.cache.store(&stored);
+        if let Some(pending) = &tree.pending {
+            pending.hold(stored, flaky, !moved.is_empty());
+        } else {
+            self.cache.flaky(&flaky);
+            self.cache.store(&stored);
+        }
     }
 
     /// Runs the family's `run` command for `checks` as [`Checks::run_family`] does, and says

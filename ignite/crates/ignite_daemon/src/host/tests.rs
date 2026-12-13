@@ -754,8 +754,18 @@ fn a_verb_adopted_after_a_restart_ages_from_its_handle_and_says_its_step_is_not_
         class: None,
         ticket: None,
         failed: Vec::new(),
+        gate_notices: vec!["First confirmed failure · unit:a · src/a.py:3".into()],
     };
+    let events = daemon.steps.by_handle(&handle).unwrap().subscribe();
     let state = send(&daemon.registry, &update).unwrap();
+    send(&daemon.registry, &update).unwrap();
+    assert_eq!(
+        events
+            .try_iter()
+            .filter(|text| text.starts_with("First confirmed failure"))
+            .collect::<Vec<_>>(),
+        update.gate_notices
+    );
     assert!(state.daemon_started.is_some());
     assert!(
         daemon

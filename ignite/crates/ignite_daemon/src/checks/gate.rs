@@ -29,6 +29,7 @@ use super::{CheckRun, Checks, Keyed, OpenTree, Prepared, RunOptions, UnfiledRegr
 use crate::server::Context;
 
 mod carried;
+pub(super) mod drain;
 mod notes;
 pub(super) mod pricing;
 
@@ -183,7 +184,9 @@ impl Checks {
         excused: &Excused,
     ) -> GateRun {
         let started = Stopwatch::start(ctx);
+        let snapshot = drain::begin(self, ctx, tree);
         let mut gated = self.gate_stages(ctx, tree, options, carried, excused);
+        drain::finish(self, ctx, tree, options, snapshot, &mut gated.run);
         tree.gate_paths.clear();
         gated.deferred = self.deferred_families(ctx, tree);
         gated.over_budget = self.over_budget(&gated.run.spent, Place::Landing);
@@ -349,7 +352,11 @@ impl Checks {
         }
         let budget = gate_budget(&view.budget(&ctx.config.gate), &gate_plan, unbuilt);
         run.stage(ctx, "running", running);
-        self.remember_digest_passes(ctx, options, changes.paths, &forced_digests, &run);
+        if let Some(pending) = &mut tree.pending {
+            pending.digests = Some((changes.paths.to_vec(), forced_digests));
+        } else {
+            self.remember_digest_passes(ctx, options, changes.paths, &forced_digests, &run);
+        }
         self.remember_rate(ctx, &gate_plan, &run, pre_running_s + running.seconds(ctx));
         GateRun {
             run,
@@ -396,7 +403,7 @@ impl Checks {
     /// Runs every family at once, each on a thread of its own, started in the order given,
     /// which ranks them by the failures they are likely to find first. Once a failure is
     /// confirmed during a landing, no further command starts in any family, and what
-    /// already passed stays in the cache. `check` runs every selected check. What each family
+    /// already passed stays in the cache. A legacy `check` runs every selected check. What each family
     /// found is added to `run` in that order. On 2026-11-19 the gate of a one-card comment change ran its families one after
     /// another for 123 s, though no single family took more than 41 s.
     pub(super) fn run_families(
@@ -407,6 +414,9 @@ impl Checks {
         options: &RunOptions,
         run: &mut CheckRun,
     ) {
+        if ctx.config.gate.streaming() {
+            return drain::queue(self, ctx, tree, families, options, run);
+        }
         let stop = AtomicBool::new(false);
         let stop = (options.verb != "check").then_some(&stop);
         let ran = super::prepare::on_threads(families, |(family, items), own| {

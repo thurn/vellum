@@ -49,6 +49,7 @@ impl StepFeed {
                         .iter()
                         .map(|check| crate::steps::failed_line(check)),
                 );
+                lines.extend(activity.gate_notices());
                 if !lines.is_empty() {
                     return lines;
                 }

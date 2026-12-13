@@ -121,6 +121,7 @@ impl Link {
             class: None,
             ticket: None,
             failed: Vec::new(),
+            gate_notices: Vec::new(),
         };
         Link {
             host,

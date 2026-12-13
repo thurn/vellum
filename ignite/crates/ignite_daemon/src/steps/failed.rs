@@ -1,7 +1,6 @@
 //! The checks a running verb has found failing before it replies.
 //!
-//! `ignite check`, `ignite test` and `ignite land` run every family of checks to the end, because
-//! a landing compares the whole set of failures with the staging baseline. A family that fails in
+//! A failing family can finish while other checks are running. Its failure in
 //! the first minutes would otherwise stay unseen until the slowest family ends. Each failure is
 //! recorded on the activity as it is confirmed, sent to the activity's observers as a progress
 //! line `failed <check>`, and listed in the activity's [`View::failed`](super::View::failed), which
@@ -38,5 +37,25 @@ impl Activity {
 pub fn note_failed(check: &str) {
     if let Some(activity) = current() {
         activity.note_failed(check);
+    }
+}
+
+impl Activity {
+    /// Keep the first diagnostic and the grouped summary until the verb
+    /// process and the daemon agree, including across a daemon restart.
+    pub(crate) fn gate_notice(&self, text: &str) {
+        let mut state = lock(&self.state);
+        if state.finished
+            || state.gate_notices.len() >= 16
+            || state.gate_notices.iter().any(|s| s == text)
+        {
+            return;
+        }
+        let text: String = text.chars().take(4096).collect();
+        state.gate_notices.push(text.clone());
+        state.observers.retain(|o| o.send(text.clone()).is_ok());
+    }
+    pub(crate) fn gate_notices(&self) -> Vec<String> {
+        lock(&self.state).gate_notices.clone()
     }
 }

@@ -464,3 +464,154 @@ fn outside_the_gate_an_unreported_check_is_still_tried_three_times() {
     assert_eq!(run.skipped, 0);
     assert_eq!(run.outcomes.len(), 2);
 }
+
+#[test]
+fn a_confirmed_failure_drains_the_batch_and_cancels_the_queued_build_for_check_and_land() {
+    use crate::steps::{Kind, Work};
+    for verb in ["check", "land"] {
+        let heavy =
+            family("other", "\"deps\"").replace("always = true", "always = true\nlist_needs = []");
+        // The resource keeps this family outside the no-build pre-pass.
+        // Both families must reach the execution queue before the failure.
+        let light =
+            family("unit", "").replace("always = true", "always = true\nresources = [\"local\"]");
+        let manifest = [DEPS.into(), heavy, light].concat();
+        let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = true;
+        world.ctx.config.gate.stream_fail_fast = true;
+        world.git.set_tree_id(&world.dir, "exact-a");
+        *world.launcher.listing.lock().unwrap() = ["unit:a", "unit:b", "unit:c", "other:d"]
+            .map(|check| format!(r#"{{"check":"{check}"}}"#))
+            .join("\n");
+        for check in ["unit:a", "unit:b"] {
+            world.launcher.script(check, &[Some("fail"), Some("fail")]);
+        }
+        let options = RunOptions {
+            verb: verb.to_owned(),
+            ..landing()
+        };
+        let gate = |options: &RunOptions| {
+            let activity = crate::steps::global().begin(Kind::Verb(verb.into()), Work::default());
+            let _activity = activity.enter();
+            let heard = activity.subscribe();
+            let result = world.checks.gate(&world.ctx, &tree(), options);
+            (result, heard.try_iter().collect::<Vec<_>>())
+        };
+        let (gated, events) = gate(&options);
+        assert_eq!(gated.run.skipped, 1, "{gated:?}");
+        assert!(world.builds.requests().is_empty(), "{events:?}");
+        assert_eq!(outcome(&gated.run, "unit:c"), Outcome::Pass);
+        assert_eq!(outcome(&gated.run, "unit:a"), Outcome::Fail);
+        assert_eq!(outcome(&gated.run, "unit:b"), Outcome::Fail);
+        assert_eq!(
+            events
+                .iter()
+                .filter(|text| text.starts_with("failed "))
+                .count(),
+            1
+        );
+        assert!(
+            events
+                .iter()
+                .any(|text| text.starts_with("First confirmed failure · unit:a · src/a.py:3")),
+            "{events:?}"
+        );
+        assert!(
+            events
+                .iter()
+                .any(|text| text.starts_with("Gate summary · unit · 2 failed")
+                    && text.contains("unit:b")),
+            "{events:?}"
+        );
+        let other = if verb == "check" {
+            landing()
+        } else {
+            RunOptions {
+                verb: "check".into(),
+                ticket: None,
+                ..landing()
+            }
+        };
+        let (same, retry) = gate(&other);
+        assert!(
+            retry
+                .iter()
+                .any(|text| text.starts_with("Previous gate on these files")
+                    && text.contains("unit:b")),
+            "{retry:?}"
+        );
+        assert!(!same.run.passed());
+        world.git.set_tree_id(&world.dir, "exact-b");
+        world
+            .git
+            .set_object("src", Oid::new("b".repeat(40)).unwrap());
+        let (repaired, next) = gate(&options);
+        assert!(
+            !next.iter().any(|text| text.starts_with("Previous gate")),
+            "{next:?}"
+        );
+        assert!(repaired.run.passed(), "{repaired:?}");
+        assert_eq!(repaired.run.from_cache, 0, "{repaired:?}");
+        assert!(!world.builds.requests().is_empty());
+    }
+}
+
+#[test]
+fn restoring_files_after_an_edit_during_drain_cannot_resurrect_its_pass_or_failure() {
+    let mut world = world(&family("unit", ""), &["src/a.py"], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.stream_fail_fast = true;
+    world.git.set_tree_id(&world.dir, "original");
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"unit:a\"}\n{\"check\":\"unit:b\"}".into();
+    world
+        .launcher
+        .script("unit:a", &[Some("fail"), Some("fail")]);
+    let git = world.git.clone();
+    let dir = world.dir.clone();
+    let calls = AtomicU64::new(0);
+    *world.launcher.on_run.lock().unwrap() = Some(Box::new(move || {
+        if calls.fetch_add(1, Ordering::SeqCst) == 1 {
+            git.set_tree_id(&dir, "edited-during-rerun");
+        }
+    }));
+    let mixed = world.checks.gate(&world.ctx, &tree(), &landing());
+    assert!(!mixed.run.passed());
+    assert!(
+        mixed
+            .run
+            .incomplete_families
+            .iter()
+            .any(|(cause, _)| cause.contains("source changed")),
+        "{mixed:?}"
+    );
+    assert!(mixed.run.passed_keys.is_empty());
+    assert!(mixed.run.failed_keys.is_empty());
+    *world.launcher.on_run.lock().unwrap() = None;
+    world.git.set_tree_id(&world.dir, "original");
+    let repaired = world.checks.gate(&world.ctx, &tree(), &landing());
+    assert!(repaired.run.passed(), "{repaired:?}");
+    assert_eq!(repaired.run.from_cache, 0, "{repaired:?}");
+    assert_eq!(repaired.run.ran, 2);
+}
+
+#[test]
+fn either_rollback_switch_restores_the_check_verbs_full_report() {
+    for (limited, stream) in [(false, false), (true, false), (false, true)] {
+        let manifest = [DEPS.into(), family("other", "\"deps\""), family("unit", "")].concat();
+        let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = limited;
+        world.ctx.config.gate.stream_fail_fast = stream;
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\":\"unit:a\"}\n{\"check\":\"other:b\"}".into();
+        for check in ["unit:a", "other:b"] {
+            world.launcher.script(check, &[Some("fail"), Some("fail")]);
+        }
+        let options = RunOptions {
+            verb: "check".into(),
+            ..landing()
+        };
+        let result = world.checks.gate(&world.ctx, &tree(), &options);
+        assert_eq!(result.run.failures.len(), 2, "{result:?}");
+    }
+}
