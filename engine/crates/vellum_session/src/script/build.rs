@@ -678,7 +678,12 @@ impl<'a> Builder<'a> {
                 (Subject::Object { slot }, object)
             }
         };
-        let act = if combat {
+        let on_table = self.table.objects.contains_key(&source);
+        // A creature that fights lunges at the other as an attacker strikes its blocker:
+        // Arena plays Kraul Harpooner's fight with its attack spline, rearing back from
+        // `kvVLJ_cS_KE 1:56.8`, landing at `1:57.3` as the table shakes, and drifting home by
+        // `1:58.7`.
+        let act = if combat || (fights && on_table) {
             Act::Strike {
                 source,
                 to,
@@ -686,17 +691,8 @@ impl<'a> Builder<'a> {
                 object,
             }
         } else {
-            let on_table = self.table.objects.contains_key(&source);
-            let creature = on_table.then_some(Subject::Object { slot: source });
-            // Each creature of a fight deals its damage from itself, not from the spell or
-            // ability that made them fight (`kvVLJ_cS_KE 1:56.5`).
-            let from = if fights && creature.is_some() {
-                creature
-            } else {
-                cause.or(creature)
-            };
             Act::Streak {
-                from,
+                from: cause.or(on_table.then_some(Subject::Object { slot: source })),
                 to,
                 stream: Stream::Damage,
                 amount,

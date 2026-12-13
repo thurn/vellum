@@ -1,5 +1,5 @@
-//! `strike`: a creature lunges at what it deals combat damage to and comes back to its place,
-//! as Arena's attackers do. It rears back from what it strikes and rises toward the eye; hangs
+//! `strike`: a creature lunges at what it deals combat damage to, or at the creature it fights,
+//! and comes back to its place, as Arena's attackers do. It rears back from what it strikes and rises toward the eye; hangs
 //! there until the `poise` of its step's phases; dashes to stop just short of what it strikes at
 //! their `hit`, coming down as it goes; stays on it until its band's `stay` of the step; and
 //! drifts back onto its place, fast at first and slowing, by the step's end. It leans toward

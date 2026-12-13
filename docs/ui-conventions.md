@@ -1236,13 +1236,16 @@ restore the old behavior.
   (by-kgc, by-81h). Arena's appears whole with a short glow, about 0.1 s after
   its ability leaves the stack; a batch appears as one group (UrGalw_f35w
   17:38.4, WQiYBv23buw 23:57.0, iRr-GeSF0lI 21:58.3, SN9QFe2kM4Y 14:15.0).
-- **Two creatures fighting.** The two creatures of a fight deal their damage in
-  one step: a streak of damage leaves each creature for the other at the same
-  time, and each creature's damage shows as its streak lands. The spell or
-  ability that made them fight is not where the streaks start. After Take
-  Action, Kraul Harpooner and the flier it fights each deal their damage to the
-  other at once, and the flier is destroyed as the damage lands, about 2.5 s in
-  all (kvVLJ_cS_KE 1:56.5, kvVLJ_cS_KE 1:59.0).
+- **Two creatures fighting.** A fight plays as a strike: the first creature
+  lunges at the other as an attacker does at its blocker, and the other strikes
+  back to meet it half way at the same time, as two creatures that strike each
+  other in combat do. Each creature's damage shows as the blow lands. No streak
+  leaves the spell or ability that made them fight. After Take Action, Kraul
+  Harpooner (power 4) lunges with Arena's attack spline: it rears back and tilts
+  from 1:56.8, hangs until 1:57.1, slams onto the flier at 1:57.3 as the table
+  flashes and shakes, and drifts home by 1:58.7, about 1.9 s in all. The flier
+  does not move. Both creatures' damage marks appear as the blow lands, and the
+  flier is destroyed at 1:59.2 (kvVLJ_cS_KE 1:57.3, kvVLJ_cS_KE 1:58.7).
 - **Two items on the stack.** Only the top item draws its target arrows. Each
   item beneath peeks out to the left of the one over it, and slightly above it,
   by a third of a card's width while the stack is short. All the items beneath

@@ -3038,17 +3038,17 @@
     {
       "kind": "settled",
       "name": "Two creatures fighting",
-      "rule": "The two creatures of a fight deal their damage in one step: a streak of damage leaves each creature for the other at the same time, and each creature's damage shows as its streak lands. The spell or ability that made them fight is not where the streaks start.",
+      "rule": "A fight plays as a strike: the first creature lunges at the other as an attacker does at its blocker, and the other strikes back to meet it half way at the same time, as two creatures that strike each other in combat do. Each creature's damage shows as the blow lands. No streak leaves the spell or ability that made them fight.",
       "arena": {
-        "does": "After Take Action, Kraul Harpooner and the flier it fights each deal their damage to the other at once, and the flier is destroyed as the damage lands, about 2.5 s in all.",
+        "does": "After Take Action, Kraul Harpooner (power 4) lunges with Arena's attack spline: it rears back and tilts from 1:56.8, hangs until 1:57.1, slams onto the flier at 1:57.3 as the table flashes and shakes, and drifts home by 1:58.7, about 1.9 s in all. The flier does not move. Both creatures' damage marks appear as the blow lands, and the flier is destroyed at 1:59.2.",
         "evidence": [
           {
             "recording": "kvVLJ_cS_KE",
-            "time": "1:56.5"
+            "time": "1:57.3"
           },
           {
             "recording": "kvVLJ_cS_KE",
-            "time": "1:59.0"
+            "time": "1:58.7"
           }
         ]
       }

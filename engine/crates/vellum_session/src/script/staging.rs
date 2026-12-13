@@ -191,8 +191,8 @@ fn quiet(event: &GameEvent) -> bool {
 ///
 /// So do the two noncombat damage events of a fight, which the engine deals as one group
 /// ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a): "Each of those
-/// creatures deals damage equal to its power to the other creature"): Arena shows both
-/// creatures dealing their damage at once (`kvVLJ_cS_KE 1:56.5` to `1:59.0`).
+/// creatures deals damage equal to its power to the other creature"): Arena shows the first
+/// creature lunging at the other and both damage marks landing at once (`kvVLJ_cS_KE 1:57.3`).
 ///
 /// A permanent tapped for mana follows the one tapped before it in its beat, ahead of the
 /// mana that one made: the sources of one payment turn together, and no streak of mana,

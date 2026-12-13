@@ -76,7 +76,8 @@ pub enum Act {
         object: ObjectView,
     },
     /// The creature in `source` deals `amount` combat damage to `to`, a player or the
-    /// creature or planeswalker whose record `object` is.
+    /// creature or planeswalker whose record `object` is, or deals its damage to the
+    /// creature it fights.
     Strike {
         source: ObjectId,
         to: Subject,

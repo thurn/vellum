@@ -786,12 +786,11 @@ fn attack_and_block_keyword_triggers_show_the_keyword_alone() {
     );
 }
 
-/// Prey Upon has Craw Wurm fight Balduvian Bears. Both seats see each creature deal its damage
-/// from itself to the other, in one beat, the second streak timed with the first, as Arena
-/// shows a fight (`kvVLJ_cS_KE` 1:56.5 to 1:59.0).
+/// Prey Upon has Craw Wurm fight Balduvian Bears. Both seats see the Wurm strike the Bears and
+/// the Bears strike it back in one beat, the second strike timed with the first so the two meet,
+/// as Arena plays a fight with its attack lunge (`kvVLJ_cS_KE` 1:56.8 to 1:58.7).
 #[test]
-fn a_fights_two_streaks_play_at_one_time() {
-    use vellum_session::script::Stream;
+fn a_fights_two_strikes_play_at_one_time() {
     const SCENARIO: Scenario = Scenario::new("Craw Wurm fights Balduvian Bears")
         .battlefield(P0, &[names::FOREST, names::CRAW_WURM])
         .hand(P0, &[names::PREY_UPON])
@@ -808,24 +807,19 @@ fn a_fights_two_streaks_play_at_one_time() {
             let timings = time_script(script, &table);
             let mut at = 0;
             for beat in &script.beats {
-                let damage: Vec<_> = beat
+                let blows: Vec<_> = beat
                     .iter()
                     .enumerate()
                     .filter_map(|(i, step)| match step.act {
-                        Act::Streak {
-                            from,
-                            to,
-                            stream: Stream::Damage,
-                            ..
-                        } => Some((at + i, from, to)),
+                        Act::Strike { source, to, .. } => Some((at + i, source, to)),
                         _ => None,
                     })
                     .collect();
-                if let [(_, Some(a_from), a_to), (second, b_from, b_to)] = damage[..] {
+                if let [(_, a_source, a_to), (second, b_source, b_to)] = blows[..] {
                     fought = true;
-                    assert!(matches!(a_from, Subject::Object { .. }), "{a_from:?}");
-                    assert_eq!((b_from, b_to), (Some(a_to), a_from));
-                    assert!(timings[second].with, "seat {seat}: the second streak waits");
+                    assert_eq!(a_to, Subject::Object { slot: b_source });
+                    assert_eq!(b_to, Subject::Object { slot: a_source });
+                    assert!(timings[second].with, "seat {seat}: the second strike waits");
                 }
                 at += beat.len();
             }
