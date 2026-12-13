@@ -1,0 +1,149 @@
+{
+  "righteousness": {
+    "kind": "Spell",
+    "effect": {
+      "type": "Pump",
+      "power": {
+        "type": "Fixed",
+        "value": 7
+      },
+      "toughness": {
+        "type": "Fixed",
+        "value": 7
+      },
+      "target": {
+        "type": "Typed",
+        "type_filters": [
+          "Creature"
+        ],
+        "controller": null,
+        "properties": [
+          {
+            "type": "Blocking"
+          }
+        ]
+      }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Target blocking creature gets +7/+7 until end of turn.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  },
+  "divine_verdict": {
+    "kind": "Spell",
+    "effect": {
+      "type": "Destroy",
+      "target": {
+        "type": "Typed",
+        "type_filters": [
+          "Creature"
+        ],
+        "controller": null,
+        "properties": [
+          {
+            "type": "Attacking"
+          },
+          {
+            "type": "Blocking"
+          }
+        ]
+      },
+      "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Destroy target attacking or blocking creature.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  },
+  "eiganjo_seat_of_the_empire": {
+    "kind": "Activated",
+    "effect": {
+      "type": "DealDamage",
+      "amount": {
+        "type": "Fixed",
+        "value": 4
+      },
+      "target": {
+        "type": "Typed",
+        "type_filters": [
+          "Creature"
+        ],
+        "controller": null,
+        "properties": [
+          {
+            "type": "Attacking"
+          },
+          {
+            "type": "Blocking"
+          }
+        ]
+      }
+    },
+    "cost": {
+      "type": "Composite",
+      "costs": [
+        {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "White"
+            ],
+            "generic": 2
+          }
+        },
+        {
+          "type": "Discard",
+          "count": 1,
+          "filter": null,
+          "random": false,
+          "self_ref": true
+        }
+      ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Channel — {2}{W}, Discard this card: It deals 4 damage to target attacking or blocking creature. This ability costs {1} less to activate for each legendary creature you control.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "activation_zone": "Hand",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+      "amount_per": 1,
+      "count": {
+        "type": "Ref",
+        "qty": {
+          "type": "ObjectCount",
+          "filter": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": "You",
+            "properties": [
+              {
+                "type": "HasSupertype",
+                "value": "Legendary"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "forward_result": false
+  }
+}
