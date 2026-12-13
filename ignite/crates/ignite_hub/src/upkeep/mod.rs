@@ -35,14 +35,8 @@
 //!   (`ignite_store::hub::metrics::delete_expired`);
 //! - deletes transcript digest lines a week after they arrived
 //!   (`ignite_store::hub::transcripts::delete_expired`);
-//! - deletes cached check results nobody looked up for 3 days, a few small batches at a time
-//!   (`ignite_store::hub::results::prune`), and each check's daily run counts by stage after
-//!   35 days (`ignite_store::hub::check_run_days::prune`);
-//! - gives up to 16 MiB of the database's free pages back to the filesystem
-//!   (`ignite_store::hub::compaction::release_free_pages`);
-//! - ends the cloud codes and work tokens of tickets that are neither reserved nor assigned,
-//!   and deletes cloud tokens a week after they expired
-//!   (`ignite_store::hub::cloud_tokens::revoke_unheld` and `delete_expired`);
+//! - corrects duplicated batch prices, prunes expired results, aggregates and cloud
+//!   reservations, and returns free database pages to the filesystem;
 //! - once an hour, removes the attachment files of tickets closed long ago or beyond the
 //!   budget, and files a ticket when open tickets alone fill it ([`attachments`]);
 //! - keeps the newest build artifacts of each kind within their budget, and deletes uploads
@@ -463,6 +457,10 @@ impl Upkeep {
         steps.keep(
             "clearing::close_cleared",
             clearing::close_cleared(conn, now).map(|closed| report.tickets_closed = closed),
+        );
+        steps.keep(
+            "checks::repair_batch_costs",
+            ignite_store::hub::checks::repair_batch_costs(conn),
         );
         delete_expired(conn, now, &mut steps, &mut report);
         self.backups(conn, now, &mut steps, &mut report, measure);

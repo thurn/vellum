@@ -15,6 +15,9 @@ use crate::hub::results::parse;
 use crate::hub::rows;
 use crate::{Result, StoreError};
 
+mod batch_costs;
+pub use batch_costs::repair_batch_costs;
+
 /// How many costs a check keeps.
 const COSTS_KEPT: usize = 20;
 

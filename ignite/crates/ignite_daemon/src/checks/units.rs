@@ -156,6 +156,7 @@ pub(super) fn test_costs(units_text: &str) -> TestCosts {
         let cost = ResultCost {
             instructions: line.instructions.map(|n| n.max(0.0) as u64),
             cpu_ms: (line.cpu_s.max(0.0) * 1000.0).round() as u64,
+            test_cpu_ns: Some((line.cpu_s.max(0.0) * 1e9).round() as u64),
             wall_ms: 0,
             shared_by: 0,
         };
@@ -170,7 +171,11 @@ pub(super) fn test_costs(units_text: &str) -> TestCosts {
                     .instructions
                     .zip(cost.instructions)
                     .map(|(a, b)| a + b),
-                cpu_ms: entry.cpu_ms + cost.cpu_ms,
+                cpu_ms: entry.cpu_ms.saturating_add(cost.cpu_ms),
+                test_cpu_ns: entry
+                    .test_cpu_ns
+                    .zip(cost.test_cpu_ns)
+                    .map(|(a, b)| a.saturating_add(b)),
                 ..cost
             }
         };
@@ -276,6 +281,11 @@ mod tests {
         // A retry's process adds to the first.
         let fast = costs["p::all::a::fast"];
         assert_eq!((fast.instructions, fast.cpu_ms), (Some(20), 1000));
+        assert_eq!(fast.test_cpu_ns, Some(1_000_000_000));
+        let brief =
+            test_costs(r#"{"crate":"p::all","mode":"run","cpu_s":0.0000123,"test":"a::brief"}"#);
+        let cost = brief["p::all::a::brief"];
+        assert_eq!((cost.cpu_ms, cost.test_cpu_ns), (0, Some(12_300)));
     }
 
     fn result(wall_s: f64, output: &str, name: &str) -> RunResult {

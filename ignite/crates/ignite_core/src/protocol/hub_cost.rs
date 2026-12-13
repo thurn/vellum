@@ -13,6 +13,10 @@ pub struct ResultCost {
     /// CPU time in milliseconds.
     #[serde(default)]
     pub cpu_ms: u64,
+    /// Measured CPU of this test process, including retries. Even zero is a
+    /// measurement. Older daemons reported only the rounded millisecond count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub test_cpu_ns: Option<u64>,
     /// Wall-clock execution time in milliseconds (excluding queue time). Used to detect checks
     /// whose work runs outside the host process group, such as inside a VM or remote guest.
     #[serde(default)]
@@ -36,6 +40,7 @@ impl ResultCost {
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let wall_ms = (usage.wall_s.max(0.0) * 1000.0 / divisor as f64).round() as u64;
         Self {
+            test_cpu_ns: None,
             instructions: usage.instructions.map(|n| n / divisor),
             cpu_ms,
             wall_ms,
@@ -63,6 +68,15 @@ impl ResultCost {
                 (a, b) => a.or(b),
             },
             cpu_ms: self.cpu_ms.saturating_add(other.cpu_ms),
+            test_cpu_ns: if self == Self::default() {
+                other.test_cpu_ns
+            } else if other == Self::default() {
+                self.test_cpu_ns
+            } else {
+                self.test_cpu_ns
+                    .zip(other.test_cpu_ns)
+                    .map(|(a, b)| a.saturating_add(b))
+            },
             wall_ms: self.wall_ms.saturating_add(other.wall_ms),
             shared_by,
         }
@@ -101,5 +115,21 @@ mod tests {
         );
         let legacy: ResultCost = serde_json::from_str(r#"{"cpu_ms": 7}"#).unwrap();
         assert_eq!((legacy.wall_ms, legacy.shared_by), (0, 0));
+        assert_eq!(legacy.test_cpu_ns, None);
+        assert!(
+            serde_json::to_value(legacy)
+                .unwrap()
+                .get("test_cpu_ns")
+                .is_none()
+        );
+        let test = ResultCost {
+            test_cpu_ns: Some(1500),
+            ..ResultCost::default()
+        };
+        assert_eq!(
+            ResultCost::default().plus(test).plus(test).test_cpu_ns,
+            Some(3000)
+        );
+        assert_eq!(test.plus(batch).test_cpu_ns, None);
     }
 }
