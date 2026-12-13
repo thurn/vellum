@@ -85,7 +85,7 @@ impl TipVerifier {
             {
                 self.exceptions.advisories.push(c.key.clone());
                 skipped.insert(&c.key);
-            } else if after(c) && run.is_none() {
+            } else if !c.witness() && after(c) && run.is_none() {
                 self.exceptions.nightly.push(c.key.clone());
                 skipped.insert(&c.key);
             }

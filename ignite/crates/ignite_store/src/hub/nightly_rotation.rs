@@ -33,6 +33,7 @@ pub(crate) fn select(
     conn: &Connection,
     policy: &Policy,
     pin: &Commit,
+    last_master: Option<&Commit>,
     os: Os,
     checks: &[ResultKey],
 ) -> Result<Vec<ResultKey>> {
@@ -60,6 +61,22 @@ pub(crate) fn select(
         }
         by_family.entry(family).or_insert_with(Vec::new).push(key);
     }
+    // Only a live pin can select. Keep its retries and a promotion whose
+    // report may still be in flight. Each schedule needs the newest due
+    // selection and any earlier target that a verifier is still running.
+    conn.execute(
+        "DELETE FROM nightly_rotation AS old
+         WHERE prefix<>?1 AND prefix<>coalesce(?2,'')
+           AND NOT EXISTS (
+               SELECT 1 FROM native_coverage n WHERE n.active=1
+               AND n.family=old.family AND n.platform=old.platform
+               AND json_extract(n.snapshot,'$.target')=old.prefix)
+           AND (old.promoted_at IS NULL OR old.prefix<>(
+               SELECT prefix FROM nightly_rotation
+               WHERE family=old.family AND platform=old.platform AND promoted_at IS NOT NULL
+               ORDER BY promoted_at DESC, rowid DESC LIMIT 1))",
+        params![pin.as_str(), last_master.map(Commit::as_str)],
+    )?;
     for (family, keys) in by_family {
         let json = serde_json::to_string(&keys).map_err(|e| StoreError::Invalid(e.to_string()))?;
         conn.execute("INSERT OR IGNORE INTO nightly_rotation(prefix,family,platform,keys_json) VALUES(?1,?2,?3,?4)",
@@ -132,7 +149,7 @@ pub(crate) fn promoted(conn: &Connection, pin: &Commit, now: Timestamp) -> Resul
 
 pub(crate) fn assign(conn: &Connection, row: &mut Coverage) -> Result<()> {
     let (prefix,json)=conn.query_row(
-        "SELECT prefix,keys_json FROM nightly_rotation WHERE family=?1 AND platform=?2 AND promoted_at IS NOT NULL AND (?3 IS NULL OR prefix=?3) ORDER BY promoted_at DESC LIMIT 1",
+        "SELECT prefix,keys_json FROM nightly_rotation WHERE family=?1 AND platform=?2 AND promoted_at IS NOT NULL AND (?3 IS NULL OR prefix=?3) ORDER BY promoted_at DESC, rowid DESC LIMIT 1",
         params![row.schedule.family,row.schedule.platform.as_str(),row.target.as_ref().map(Commit::as_str)],
         |r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))?;
     row.target = Some(Commit::new(prefix).map_err(|e| StoreError::Invalid(e.to_string()))?);

@@ -107,6 +107,7 @@ const OUTPUT_LINES: usize = 40;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TipCheckKind {
     Build,
+    Witness,
     Other,
 }
 
@@ -130,6 +131,10 @@ pub struct TipCheck {
 }
 
 impl TipCheck {
+    pub(crate) fn witness(&self) -> bool {
+        self.kind == TipCheckKind::Witness
+    }
+
     pub(crate) fn is_build(&self) -> bool {
         self.kind == TipCheckKind::Build
     }

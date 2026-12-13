@@ -209,6 +209,7 @@ impl<'a> Scope<'a> {
                 if let Some(os) = check.key.platform
                     && self.only.is_none()
                     && !passed
+                    && !check.witness()
                     && !self.witnesses.contains(&check.check)
                     && (defers_family(os, &check.family) || self.fleet_deferred.contains(&os))
                 {

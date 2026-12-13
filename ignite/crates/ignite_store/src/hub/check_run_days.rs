@@ -225,7 +225,7 @@ pub fn stage_history(
     now: Timestamp,
 ) -> Result<ignite_core::score::shares::StageHistory> {
     let mut history = ignite_core::score::shares::StageHistory::default();
-    let since = now.plus_seconds(-29. * 86_400.).day();
+    let since = now.plus_seconds(-30. * 86_400.).day();
     let mut failures=conn.prepare_cached("SELECT DISTINCT check_name FROM check_run_days WHERE failures>0 AND day>=?1 AND (substr(check_name,1,instr(check_name,':')-1)=?2 OR substr(check_name,1,instr(check_name,':')-1)=?3)")?;
     let nightly = format!("{family}-nightly");
     for name in failures.query_map(params![since, family, nightly], |r| r.get::<_, String>(0))? {

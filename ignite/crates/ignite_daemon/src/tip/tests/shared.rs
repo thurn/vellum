@@ -7,7 +7,7 @@ use ignite_core::tipround::shared::Policy;
 use ignite_store::hub::candidate_round;
 use std::sync::Mutex;
 
-fn shared(world: &World) -> (Context, TipVerifier, Arc<Mutex<rusqlite::Connection>>) {
+pub(super) fn shared(world: &World) -> (Context, TipVerifier, Arc<Mutex<rusqlite::Connection>>) {
     world.hub.set_open_regressions(Vec::new());
     let mut ctx = world.ctx("m-1");
     ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Linux);

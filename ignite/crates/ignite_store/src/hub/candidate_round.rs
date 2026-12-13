@@ -756,6 +756,7 @@ fn record(
                 tx,
                 &state.status.policy,
                 commit,
+                state.last_master.as_ref(),
                 *platform,
                 checks,
             )?);

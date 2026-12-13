@@ -11,7 +11,7 @@ use super::*;
 use crate::checks::Scoring;
 
 mod record;
-use record::scored;
+pub(super) use record::scored;
 
 fn ran_with_master(world: &World) -> Vec<(Vec<String>, Commit)> {
     world

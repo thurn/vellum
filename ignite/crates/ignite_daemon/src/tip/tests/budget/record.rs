@@ -1,6 +1,6 @@
 use super::*;
 /// A record of `failures` in 20 runs after changes to `src`, at 100 billion a run.
-pub(super) fn scored(text: &str, failures: u32) -> GateCheck {
+pub(in crate::tip::tests) fn scored(text: &str, failures: u32) -> GateCheck {
     GateCheck {
         last_result: None,
         share: None,

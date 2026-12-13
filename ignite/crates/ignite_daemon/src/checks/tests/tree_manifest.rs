@@ -436,6 +436,7 @@ fn a_nightly_failure_invalidates_the_candidate_discovery_without_a_source_edit()
     world.ctx.config.gate.zero_extra_builds = true;
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.gate.family_shares = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
     world.hub.set_open_regressions(vec![]);
     *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:desktop"}"#.into();
     for _ in 0..2 {
@@ -449,11 +450,25 @@ fn a_nightly_failure_invalidates_the_candidate_discovery_without_a_source_edit()
         .unwrap()
         .failed_30d
         .insert("unit-nightly:small".into());
-    assert_eq!(runnable_here(&world.checks, &world), ["unit:small"]);
+    assert_eq!(
+        runnable_here(&world.checks, &world),
+        ["unit:small", "unit:small-other-seat"]
+    );
+    let witnesses = || {
+        world
+            .checks
+            .regression_checks(&world.ctx, &tree())
+            .unwrap()
+            .checks
+            .into_iter()
+            .all(|check| check.witness())
+    };
+    assert!(witnesses());
     assert_eq!(world.launcher.commands("lister").len(), 2);
     *signals.lock().unwrap() = None;
     *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:full"}"#.into();
     assert_eq!(runnable_here(&world.checks, &world), ["unit:full"]);
+    assert!(witnesses());
     assert_eq!(world.launcher.commands("lister").len(), 3);
 }
 

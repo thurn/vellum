@@ -48,6 +48,7 @@ fn large_native_listings_are_returned_in_request_order_with_missing_slots() {
     let listing = |key: &ListingKey| {
         let checks = (0..6000)
             .map(|index| Listed {
+                candidate_required: false,
                 check: format!("{}:case-{index}", key.family).parse().unwrap(),
                 inputs: (0..16)
                     .map(|part| {

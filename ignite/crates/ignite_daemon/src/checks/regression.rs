@@ -485,6 +485,8 @@ fn add_keyed_checks(
                 machine_relative: family.machine_relative,
                 kind: if family.builds {
                     TipCheckKind::Build
+                } else if family.stage_history && keyed.listed.candidate_required {
+                    TipCheckKind::Witness
                 } else {
                     TipCheckKind::Other
                 },

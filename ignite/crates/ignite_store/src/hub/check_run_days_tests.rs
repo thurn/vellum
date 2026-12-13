@@ -232,6 +232,8 @@ fn discovery_includes_nightly_and_daytime_failures_for_the_last_thirty_days() {
         within.failed_30d,
         ["matrix-nightly:small".into(), "matrix:medium".into()].into()
     );
-    let later = stage_history(&conn, "matrix", at(30).plus_seconds(86400.)).unwrap();
+    let edge = stage_history(&conn, "matrix", at(30).plus_seconds(23. * 3600.)).unwrap();
+    assert_eq!(edge.failed_30d, within.failed_30d);
+    let later = stage_history(&conn, "matrix", at(30).plus_seconds(2. * 86400.)).unwrap();
     assert_eq!(later.failed_30d, ["matrix:medium".into()].into());
 }

@@ -125,7 +125,9 @@ impl ScriptLauncher {
                 .as_array()
                 .is_some_and(|failed| failed.iter().any(|name| name == "unit-nightly:small"))
             {
-                *self.listing.lock().unwrap() = r#"{"check":"unit:small"}"#.into();
+                *self.listing.lock().unwrap() = r#"{"check":"unit:small"}
+{"check":"unit:small-other-seat","candidate_required":true}"#
+                    .into();
             }
         }
         self.listing.lock().unwrap().clone()

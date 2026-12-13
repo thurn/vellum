@@ -101,10 +101,16 @@ pub(super) fn confirm(
     let available: HashSet<_> = exchange(conn, state, pin, os, &[], Timestamp::EPOCH)?
         .into_iter()
         .collect();
-    let rotation: HashSet<_> =
-        crate::hub::tip_coverage::rotation::select(conn, policy, pin, os, &[])?
-            .into_iter()
-            .collect();
+    let rotation: HashSet<_> = crate::hub::tip_coverage::rotation::select(
+        conn,
+        policy,
+        pin,
+        state.last_master.as_ref(),
+        os,
+        &[],
+    )?
+    .into_iter()
+    .collect();
     if !state.attempts.contains_key(&os)
         || advisories.iter().any(|k| !available.contains(k))
         || nightly.iter().any(|k| !rotation.contains(k))

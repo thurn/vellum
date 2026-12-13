@@ -106,6 +106,31 @@ impl Signals {
         Some(snapshot)
     }
 
+    pub(super) fn mark_witnesses(&self, name: &str, listed: &mut [super::Listed]) {
+        if self.stage != RunStage::TipBefore {
+            return;
+        }
+        let files = self
+            .files
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let signals = files.get(name).and_then(Option::as_ref).and_then(|file| {
+            serde_json::from_str::<ignite_core::score::shares::StageHistory>(&file.bytes).ok()
+        });
+        // Unknown history requires the full conservative inventory. A prior
+        // failure belongs to the same check even when the nightly family differs.
+        for check in listed {
+            let key = check.check.as_str();
+            check.candidate_required |= signals.as_ref().is_none_or(|h| {
+                h.failed_30d.contains(key)
+                    || h.required.contains(key)
+                    || key.split_once(':').is_some_and(|(_, suffix)| {
+                        h.failed_30d.contains(&format!("{name}-nightly:{suffix}"))
+                    })
+            });
+        }
+    }
+
     pub(super) fn path(&self, name: &str) -> Option<String> {
         let files = self
             .files

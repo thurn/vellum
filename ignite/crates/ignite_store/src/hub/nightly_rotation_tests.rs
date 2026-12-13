@@ -127,3 +127,54 @@ fn a_harness_advisory_loses_authority_on_key_change_attempt_change_or_rollback()
     publish(&db, &policy).unwrap();
     assert!(apply(&mut db, &confirm(next, "a"), now).is_err());
 }
+
+#[test]
+fn a_new_pin_releases_superseded_nightly_keys_without_losing_active_or_pending_work() {
+    let db = open_in_memory().unwrap();
+    setup(&db);
+    let mut policy = policy(&db).unwrap().unwrap();
+    policy.rotation.insert("unit".into());
+    publish(&db, &policy).unwrap();
+    let now = Timestamp::EPOCH;
+    for prefix in ["aaaa", "bbbb", "cccc", "dddd", "eeee", "ffff"] {
+        db.execute(
+            "INSERT INTO nightly_rotation(prefix, family, platform, keys_json)
+            VALUES (?1,'unit','linux','[]')",
+            [prefix],
+        )
+        .unwrap();
+        if prefix < "dddd" {
+            rotation::promoted(&db, &sha(prefix), now).unwrap();
+        }
+    }
+    db.execute(
+        "UPDATE native_coverage SET snapshot=json_set(snapshot,'$.target','aaaa')
+        WHERE family='unit' AND platform='linux'",
+        [],
+    )
+    .unwrap();
+    rotation::select(
+        &db,
+        &policy,
+        &sha("ffff"),
+        Some(&sha("eeee")),
+        Os::Linux,
+        &[],
+    )
+    .unwrap();
+    let retained: String = db
+        .query_row(
+            "SELECT group_concat(prefix) FROM
+        (SELECT prefix FROM nightly_rotation ORDER BY prefix)",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(retained, "aaaa,cccc,eeee,ffff");
+    let mut row = native::active(&db).unwrap().pop().unwrap();
+    rotation::assign(&db, &mut row).unwrap();
+    assert_eq!(row.target, Some(sha("aaaa")));
+    row.target = None;
+    rotation::assign(&db, &mut row).unwrap();
+    assert_eq!(row.target, Some(sha("cccc")));
+}

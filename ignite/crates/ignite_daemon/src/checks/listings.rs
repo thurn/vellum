@@ -606,6 +606,9 @@ impl Checks {
                 if tree.gate_paths.get(name).is_none() {
                     self.note_listed(name, &listed);
                 }
+                if family.stage_history {
+                    tree.signals.mark_witnesses(name, &mut listed);
+                }
                 refuse_undeclared_inputs(&mut listed, family);
                 if family.machine_relative {
                     for check in &mut listed {
