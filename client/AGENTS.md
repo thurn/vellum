@@ -34,17 +34,18 @@ draws the same frames, and an animation-only frame allocates nothing.
 
 ## Building and testing
 
-This directory has its own Cargo workspace, separate from the engine's. Its root
-manifest is the repository's `Cargo.toml`, so that the engine crates it depends
-on are under the workspace root and its compiled units are the same in every
-worktree. Run Cargo for it from inside `client/`, where
-`client/.cargo/config.toml` keeps its lock file (`client/Cargo.lock`) and its
-build directory (`client/target`). Its lints match the main workspace's. Use
-`just client cargo check -p <crate>` to type-check, and
-`just client cargo-test -p <crate>` to build and run a crate's tests. Tests, the
-recorder and the gate share a build in Cargo's test profile. Use these commands
-to reuse it. Avoid `just client cargo build` and `cargo run`, which compile a
-separate profile.
+The engine and the client are one Cargo workspace, whose manifest and lock file
+are the repository's `Cargo.toml` and `Cargo.lock`. Run Cargo for the client
+from inside `client/`. `client/.cargo/config.toml` puts the client's binaries in
+`client/target` and its compiled units in the shared build directory `target/`
+at the repository root, where the engine's builds put theirs, so the client's
+build reuses every engine crate the engine's builds compiled. The client's
+commands select only the client's packages (`workspace.CLIENT_SCOPE` in
+`tools/src/vellum_tools/workspace.py`). Use `just client cargo check -p <crate>`
+to type-check, and `just client cargo-test -p <crate>` to build and run a
+crate's tests. Tests, the recorder and the gate share a build in Cargo's test
+profile. Use these commands to reuse it. Avoid `just client cargo build` and
+`cargo run`, which compile a separate profile.
 
 Put integration tests in `tests/all/main.rs` with one module per file. Use
 `app_client_tests` for tests of the assembled client and `vellum_inspect_tests`

@@ -18,7 +18,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .. import system, windows_cross
+from .. import paths as repo_paths, system, windows_cross
 from . import paths, release_build, swap_check
 from .swap_check import HostBuild, SwapCheckError, Target
 
@@ -32,7 +32,7 @@ def target_dir() -> Path:
 
 def cargo_flags() -> list[str]:
     """The flags both builds share, after the `--target` that `cargo_command` gives."""
-    flags = ["--locked", "--target-dir", str(target_dir())]
+    flags = ["--locked", *repo_paths.own_target_args(target_dir())]
     for setting in windows_cross.CHECK_PROFILE_CONFIG:
         flags += ["--config", setting]
     return flags

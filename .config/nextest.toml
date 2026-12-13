@@ -1,9 +1,9 @@
-# The fast check's `cargo-test` step (tools/src/vellum_tools/client/test_fit.py): each test's
-# outcome and time as JUnit XML, which the run log reads, as the main workspace's profile does.
+# The engine and client use one workspace. Nextest writes a JUnit report for each side
+# in that side's own target directory.
 [profile.check.junit]
 path = "junit.xml"
 
-# Ignite's `client-test` family (ignite/checks/client.toml): the same JUnit report in its own
+# Ignite's `rust` and `client-test` families write the same report in their own
 # directory, target/nextest/ignite/junit.xml, so that a run of it never overwrites the step's.
 [profile.ignite.junit]
 path = "junit.xml"

@@ -122,8 +122,12 @@ def test_the_workspace_is_the_trees_structure(tmp_path: Path) -> None:
         assert f"\n{name} = " in registry and f'"{name}/scenarios"' in registry
     groups = json.loads((tmp_path / "data" / "set-groups.json").read_text())
     assert [g["crate"] for g in groups["groups"]] == names
-    workspace = (tmp_path / "engine" / "Cargo.toml").read_text()
-    assert 'members = ["cards/*", "crates/vellum_cards", "crates/warm"]' in workspace
+    workspace = (tmp_path / "Cargo.toml").read_text()
+    assert (
+        'members = ["engine/cards/*", "engine/crates/vellum_cards", "engine/crates/warm"]'
+        in workspace
+    )
+    assert (tmp_path / "Cargo.lock").is_file()
     assert "[profile.release]" in workspace
     for copied in scale_workspace.COPIED:
         assert (tmp_path / copied).is_file()

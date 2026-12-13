@@ -1,4 +1,4 @@
-"""The client's source lints: scene-purity, lints-match and data-names."""
+"""The client's source lints: scene-purity and data-names."""
 
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ SCENE_CRATES = (
     "app_screens",
     "app_client",
 )
-LINTS = '[workspace.lints.rust]\nwarnings = "deny"\n'
 
 
 def write(root: Path, rel: str, text: str) -> None:
@@ -97,14 +96,6 @@ def test_client_state_keeps_transient_settings_in_the_registry(
     (found,) = check(tmp_path)
     assert found.startswith(f"{client}:{line}: Client field starting with `{name}`")
     assert "Feature registered in client/features.rs" in found
-
-
-def test_the_lint_tables_must_match(tmp_path: Path) -> None:
-    write(tmp_path, "engine/Cargo.toml", LINTS)
-    write(tmp_path, "Cargo.toml", LINTS)
-    assert purity.lints_match(tmp_path) == []
-    write(tmp_path, "Cargo.toml", LINTS.replace("deny", "warn"))
-    assert len(purity.lints_match(tmp_path)) == 1
 
 
 def test_a_verb_key_names_a_verb_or_a_case(tmp_path: Path) -> None:
