@@ -487,6 +487,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         triggers::CONTROLLERS_END_STEP,
     ),
     ("triggers", names::DRESS_DOWN, triggers::OPPONENTS_STEP),
+    ("triggers", names::COPPER_TABLET, triggers::EACH_UPKEEP),
     ("triggers", names::FALLOWSAGE, triggers::BECOMES_TAPPED),
     ("triggers", names::SHARK_TYPHOON, triggers::CYCLED),
     ("triggers", names::FLESHTAKER, triggers::SACRIFICES),

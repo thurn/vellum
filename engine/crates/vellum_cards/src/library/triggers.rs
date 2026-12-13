@@ -66,6 +66,28 @@ pub const OPPONENTS_STEP: &[Scenario] =
             ]),
     ];
 
+/// "At the beginning of each player's upkeep, this artifact deals 1 damage to that player":
+/// "that player" is the player whose upkeep it is, the controller in their own upkeep and the
+/// opponent in theirs.
+pub const EACH_UPKEEP: &[Scenario] =
+    &[
+        Scenario::new("Copper Tablet deals 1 damage to each player in their own upkeep")
+            .at(1, P0, TurnStep::PostcombatMain)
+            .battlefield(P0, &[names::COPPER_TABLET])
+            .actions(&[
+                advance_to(2, TurnStep::Upkeep),
+                stack(1),
+                Resolve,
+                THEM.life(19),
+                ME.life(20),
+                advance_to(3, TurnStep::Upkeep),
+                stack(1),
+                Resolve,
+                ME.life(19),
+                THEM.life(19),
+            ]),
+    ];
+
 const OVERLORD: &str = names::OVERLORD_OF_THE_MISTMOORS;
 
 /// “Your end step” names the ability controller's turn. The opposing end step

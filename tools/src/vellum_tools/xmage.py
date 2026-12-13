@@ -50,6 +50,7 @@ from .card_facts import (
     as_their_own,
     payment_position,
 )
+from .xmage_start import life_setup
 from .xmage_payment import REPEATED, Payments, cast_choices
 from .xmage_trace import (
     Combat,
@@ -395,6 +396,9 @@ class Exporter:
                 ".useNextSkipStep(player.getId(), PhaseStep.DRAW));"
             )
         self.lines.extend(xmage_java.at_start(self.setup, self.first_turn, self.player))
+        self.lines.extend(
+            life_setup(self.setup, self.first_turn, self.player, self.cards)
+        )
         self.cards.refuse_identical_damage_replacements(self.setup)
         for seat, setup in enumerate(cast(list[Json], self.setup["players"])):
             who = self.player(seat)

@@ -195,7 +195,12 @@ impl Ctx {
         let Some(trigger) = ability.trigger() else {
             return self.body(ability.body());
         };
-        let lead = self.trigger_text(trigger);
+        let mut lead = self.trigger_text(trigger);
+        // "At the beginning of each player's upkeep, this artifact deals 1 damage to that
+        // player": Oracle text says whose step it is when the effect refers to that player.
+        if names_the_steps_player(ability) {
+            lead = lead.replacen("each ", "each player's ", 1);
+        }
         let lead = self.trigger_condition(lead, ability);
         // A state trigger about the object names it, so its instructions say "it": "When
         // Dark Depths has no ice counters on it, sacrifice it." An intervening paid-cost
@@ -634,4 +639,30 @@ pub(super) fn land_types(set: crate::BasicLandTypes, plural: bool) -> String {
         })
         .collect();
     list(&names, "and")
+}
+
+/// Whether `ability` triggers at a step of each player's turn and its effect refers to the
+/// active player as "that player".
+fn names_the_steps_player(ability: &Ability) -> bool {
+    let Some(trigger) = ability.trigger() else {
+        return false;
+    };
+    if !matches!(
+        trigger.event,
+        TriggerEvent::Step(_) | TriggerEvent::FirstStep(_) | TriggerEvent::MainPhase
+    ) || trigger.whose != crate::effect::Players::EachPlayer
+        || trigger.delayed
+        || trigger.next_turn
+        || trigger.exact_turn
+    {
+        return false;
+    }
+    let mut found = false;
+    ability.walk(&mut |node| {
+        found |= matches!(
+            node,
+            crate::walk::Node::Players(crate::effect::Players::ThatPlayer)
+        );
+    });
+    found
 }
