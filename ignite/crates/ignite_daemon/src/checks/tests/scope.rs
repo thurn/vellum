@@ -663,6 +663,8 @@ always = true
 zero_extra_builds_always_when = ["client/**"]"#,
     );
     let mut world = repository_using(&manifest, FakeHistory::default());
+    *world.launcher.nextest_run.lock().unwrap() =
+        r#"{"type":"test","event":"ok","name":"core::core$a"}"#.to_owned();
     world.ctx.config.gate.zero_extra_builds = true;
     let tree = TreeId::new("tree-01").unwrap();
     let daemon = daemon(

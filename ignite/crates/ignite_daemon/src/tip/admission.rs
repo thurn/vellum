@@ -222,7 +222,11 @@ impl TipVerifier {
             .canonical_platform(ctx)
             .ok_or_else(|| Error::Conflict("no canonical platform".into()))?;
         // A scarce reservation must cover displaced witnesses before ordinary work.
-        plan.queued
+        plan.recheck.extend(
+            plan.queued
+                .extract_if(.., |c| self.displaced_catches.contains(&c.check)),
+        );
+        plan.recheck
             .sort_by_key(|c| !self.displaced_catches.contains(&c.check));
         let asked: Vec<_> = plan.recheck.iter().chain(&plan.queued).copied().collect();
         let mut report = RoundBudget {
