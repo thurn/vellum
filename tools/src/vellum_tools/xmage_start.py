@@ -71,7 +71,11 @@ def life_setup(
     if ORDER.index(start) <= ORDER.index("Upkeep"):
         return []
     if not any(
-        a["kind"] == "Triggered" and a.get("trigger") in STEP_TRIGGERS
+        a["kind"] == "Triggered"
+        and a.get("trigger") in STEP_TRIGGERS
+        # Only a trigger of an earlier step fires in XMage's turns before the start: Dress
+        # Down's sacrifice at the end step comes after a Draw start, so no damage precedes it.
+        and ORDER.index(cast(str, a.get("trigger_step", "Untap"))) < ORDER.index(start)
         for seat in cast(list[Json], setup["players"])
         for p in cast(list[Json], seat.get("battlefield", []))
         # Only the face that is up: a back face's abilities, such as Reflection of Kiki-Jiki's

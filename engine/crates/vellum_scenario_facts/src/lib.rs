@@ -13,7 +13,7 @@ use vellum_card::definition::Shape as CardShape;
 use vellum_card::{
     Ability, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef, CastingOption, Condition,
     Effect, Face, FaceIx, Filter, ManaColor, ManaCost, ManaSet, Modification, Objects, Players,
-    Taken, TargetSpec, Words,
+    Taken, TargetSpec, TriggerEvent, Words,
 };
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
@@ -93,6 +93,9 @@ pub struct AbilityFacts {
     /// A triggered ability's event.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trigger: Option<String>,
+    /// The turn step of a step or first-step trigger, such as `End`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trigger_step: Option<String>,
     /// Whether the ability triggers once for a simultaneous group of matching zone changes.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub batched_trigger: bool,
@@ -451,6 +454,10 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         forbids_spending_mana: ability.forbids_spending_mana(),
         split_second: ability.is_split_second(),
         trigger: ability.trigger().map(|trigger| variant(&trigger.event)),
+        trigger_step: ability.trigger().and_then(|trigger| match &trigger.event {
+            TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => Some(variant(step)),
+            _ => None,
+        }),
         batched_trigger: ability.trigger().is_some_and(|trigger| trigger.batched),
         shares_paragraph: ability.shares_paragraph(),
         trigger_if_paid: match ability.condition() {
