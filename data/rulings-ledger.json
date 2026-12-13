@@ -755,6 +755,33 @@
       "covered": "Governed::CastFromLibraryTop"
     }
   ],
+  "Axgard Braggart": [
+    {
+      "published_at": "2021-02-05",
+      "hash": "e1438e6d7230",
+      "covered": "Ability::boast"
+    },
+    {
+      "published_at": "2021-02-05",
+      "hash": "0947fcbe287e",
+      "covered": "Effect::Untap"
+    },
+    {
+      "published_at": "2021-02-05",
+      "hash": "5c36346953c9",
+      "covered": "Ability::boast"
+    },
+    {
+      "published_at": "2021-02-05",
+      "hash": "f5eac6106f40",
+      "covered": "Ability::boast"
+    },
+    {
+      "published_at": "2021-02-05",
+      "hash": "852c6afbd852",
+      "covered": "Ability::boast"
+    }
+  ],
   "Azorius Signet": [],
   "Badgermole Cub": [
     {
@@ -1466,7 +1493,9 @@
     {
       "published_at": "2023-06-16",
       "hash": "86b1b67c604d",
-      "scenario": ["A spell cast without paying its mana cost is countered"]
+      "scenario": [
+        "A spell cast without paying its mana cost is countered"
+      ]
     },
     {
       "published_at": "2023-06-16",
@@ -1491,12 +1520,16 @@
     {
       "published_at": "2023-06-16",
       "hash": "0a689b2a1c34",
-      "scenario": ["Sacrificing Boromir makes another creature the Ring-bearer"]
+      "scenario": [
+        "Sacrificing Boromir makes another creature the Ring-bearer"
+      ]
     },
     {
       "published_at": "2023-06-16",
       "hash": "84fcee8ad277",
-      "scenario": ["Sacrificing Boromir makes another creature the Ring-bearer"]
+      "scenario": [
+        "Sacrificing Boromir makes another creature the Ring-bearer"
+      ]
     }
   ],
   "Boros Reckoner": [
@@ -1656,6 +1689,37 @@
       "untestable": "A pointer to the Eldritch Moon mechanics article, not a ruling about play. The meld rules it explains are shown by the scenarios of Gisela, the Broken Blade."
     }
   ],
+  "Broadside Bombardiers": [
+    {
+      "published_at": "2023-11-10",
+      "hash": "5c36346953c9",
+      "covered": "Ability::boast"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "852c6afbd852",
+      "covered": "Ability::boast"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "f5eac6106f40",
+      "covered": "Ability::boast"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "e1438e6d7230",
+      "scenario": [
+        "Broadside Bombardiers boasts in the end step for 2 plus a sacrificed artifact's mana value"
+      ]
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "f00dc11f2095",
+      "scenario": [
+        "Broadside Bombardiers counts the front face's mana value of a transformed permanent"
+      ]
+    }
+  ],
   "Bruna, the Fading Light": [
     {
       "published_at": "2016-07-13",
@@ -1687,7 +1751,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "6836a6d76b5a",
-      "scenario": ["Night keeps the first creature exiled and day exiles a second"]
+      "scenario": [
+        "Night keeps the first creature exiled and day exiles a second"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -1702,7 +1768,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "94c74d44dc70",
-      "scenario": ["The exiled creature returns when Brutal Cathar leaves"]
+      "scenario": [
+        "The exiled creature returns when Brutal Cathar leaves"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -1727,7 +1795,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "d311ba401a05",
-      "scenario": ["The exiled creature returns when Brutal Cathar leaves"]
+      "scenario": [
+        "The exiled creature returns when Brutal Cathar leaves"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -1737,7 +1807,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "bdb6eaf1517a",
-      "scenario": ["Brutal Cathar leaving before its trigger resolves exiles nothing"]
+      "scenario": [
+        "Brutal Cathar leaving before its trigger resolves exiles nothing"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -3275,7 +3347,9 @@
     {
       "published_at": "2023-06-16",
       "hash": "0a689b2a1c34",
-      "scenario": ["A land entering with no Ring-bearer tempts"]
+      "scenario": [
+        "A land entering with no Ring-bearer tempts"
+      ]
     },
     {
       "published_at": "2023-06-16",
@@ -3285,7 +3359,9 @@
     {
       "published_at": "2023-06-16",
       "hash": "84fcee8ad277",
-      "scenario": ["A land entering with no Ring-bearer tempts"]
+      "scenario": [
+        "A land entering with no Ring-bearer tempts"
+      ]
     },
     {
       "published_at": "2023-06-16",

@@ -444,6 +444,9 @@ fn round_half(value: i64, round_up: bool) -> i64 {
 
 /// The mana value of a permanent as it last existed on the battlefield, from the mana cost of its
 /// copiable values' face up (see CR 202.3): a permanent has one face up, so no halves combine.
+///
+/// A nonmodal double-faced permanent with its back face up counts its front face's mana cost
+/// (see CR 712.6d). A token has no card to count, so its mana value is 0.
 #[allow(
     clippy::disallowed_methods,
     reason = "a permanent's last known mana value is that of the one face it had up"
@@ -452,5 +455,11 @@ fn known_mana_value<L: Layout>(
     t: &crate::table::GameTable,
     row: &vellum_kernel::state::LastKnown<L>,
 ) -> i64 {
-    i64::try_from(row.copiable.face(t).cost.total(0)).unwrap_or(i64::MAX)
+    let up = row.copiable.face(t);
+    let cost = if !up.uses_front_mana_value() || row.is_token() || up.is_melded() {
+        up.cost.total(0)
+    } else {
+        row.copiable.front_face(t).cost.total(0)
+    };
+    i64::try_from(cost).unwrap_or(i64::MAX)
 }

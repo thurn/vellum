@@ -108,7 +108,8 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
 impl super::Ctx {
     /// What a cost took, named by the noun of the part of the ability's cost that took it:
     /// "the sacrificed creature", "the tapped creature" (see CR 608.2k). A cost with no such
-    /// part, or one that takes any permanent, says "the sacrificed permanent".
+    /// part, or one that takes any permanent or a choice between several kinds of permanent
+    /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
     pub(super) fn paid_noun(&mut self, action: CostAction) -> String {
         let base = paid_object(action);
         let filter = self.ability.and_then(|ability| {
@@ -123,7 +124,10 @@ impl super::Ctx {
             })
         });
         match (base.strip_suffix(" permanent"), filter) {
-            (Some(verb), Some(filter)) if filter != crate::filter::Filter::Any => {
+            (Some(verb), Some(filter))
+                if filter != crate::filter::Filter::Any
+                    && !matches!(filter, crate::filter::Filter::AnyOf(_)) =>
+            {
                 let kind = super::filters::Kind::Permanent;
                 format!("{verb} {}", self.noun(filter, kind).singular(kind))
             }
