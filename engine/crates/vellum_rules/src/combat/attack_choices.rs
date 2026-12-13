@@ -19,7 +19,7 @@
 //! [CR 701.43]: https://yawgatog.com/resources/magic-rules/#R70143
 //! [CR 701.43d]: https://yawgatog.com/resources/magic-rules/#R70143d
 
-use vellum_card::{AbilityIx, ObjectAbility, Prompt, Purpose};
+use vellum_card::{Ability, AbilityIx, ObjectAbility, Prompt, Purpose};
 use vellum_kernel::Number as _;
 
 use super::attack_cost::attacking;
@@ -120,7 +120,12 @@ fn exert<L: Layout>(s: &mut State<L>, t: &GameTable, attacker: L::Slot) -> Resul
     let player = s.controller(attacker);
     s.unmark(attacker, ObjectMarks::EXERT);
     s.mark(attacker, ObjectMarks::exerted_by(player))?;
-    let Some((ObjectAbility::Own(_), Some(linked))) = exert_ability(s, t, attacker) else {
+    let Some((at, ability, linked)) = exert_ability(s, t, attacker) else {
+        return Ok(());
+    };
+    // The exert ability did what it says: the permanent was exerted.
+    crate::coverage::hit(ability);
+    let (ObjectAbility::Own(_), Some(linked)) = (at, linked) else {
         return Ok(());
     };
     let (card, face) = s.definition(attacker).record(t);
@@ -163,8 +168,8 @@ fn exert_ability<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-) -> Option<(ObjectAbility, Option<AbilityIx>)> {
-    (s.abilities(t, slot)).find_map(|(at, ability)| Some((at, ability.exert_linked()?)))
+) -> Option<(ObjectAbility, &'static Ability, Option<AbilityIx>)> {
+    (s.abilities(t, slot)).find_map(|(at, ability)| Some((at, ability, ability.exert_linked()?)))
 }
 
 /// The exerted permanents whose exerter's untap step this is ([CR 701.43a]): "you choose to
