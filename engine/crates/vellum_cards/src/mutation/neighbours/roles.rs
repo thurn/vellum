@@ -2,7 +2,7 @@
 //! "unblocked" creatures are each other's neighbours, as a card writer could mistake one for
 //! another.
 
-use vellum_card::Filter;
+use vellum_card::{Ability, Filter};
 
 use super::{Neighbours, leak, leak_slice};
 
@@ -47,4 +47,16 @@ pub(super) fn role_swaps(filter: Filter) -> Neighbours<Filter> {
         }
         _ => Vec::new(),
     }
+}
+
+/// `ability` with one combat role in the filter of its target `j` replaced by another.
+pub(super) fn target_role_swaps(ability: &Ability, j: usize) -> Neighbours<Ability> {
+    role_swaps(ability.targets()[j].filter)
+        .into_iter()
+        .map(|(name, filter)| {
+            let mut specs = ability.targets().to_vec();
+            specs[j].filter = filter;
+            (name, ability.targeting(leak_slice(specs)))
+        })
+        .collect()
 }
