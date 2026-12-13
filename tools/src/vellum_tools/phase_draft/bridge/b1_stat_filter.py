@@ -83,9 +83,7 @@ def stat_property(kind: str) -> Reader:
             )
         if (stat, comparison) in X_CONSTRUCTORS:
             return X_CONSTRUCTORS[(stat, comparison)]
-        return (
-            f"Filter::stat(Stat::{stat}, Comparison::{comparison}, StatValue::X)"
-        )
+        return f"Filter::stat(Stat::{stat}, Comparison::{comparison}, StatValue::X)"
 
     return read
 

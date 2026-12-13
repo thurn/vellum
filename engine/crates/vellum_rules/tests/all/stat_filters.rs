@@ -120,8 +120,7 @@ fn mana_value_x_reads_the_announced_x_and_an_x_cost_on_the_battlefield_is_zero()
     assert!(passes(&g, mana_value_is_x(), bear, 2));
     assert!(!passes(&g, mana_value_is_x(), bear, 1));
     assert!(!passes(&g, mana_value_is_x(), bear, 3));
-    // See CR 107.3b: "If a card in any other zone than the stack has an {X} in its mana cost,
-    // the value of {X} is treated as 0".
+    // See CR 202.3e: "X is treated as 0 while the object is not on the stack".
     let artifact = mine(&mut g, X_ARTIFACT.name);
     assert!(passes(&g, mana_value_is_x(), artifact, 0));
     assert!(!passes(&g, mana_value_is_x(), artifact, 1));
