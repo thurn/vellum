@@ -20,16 +20,23 @@ use crate::tip::{CachedTipSet, ListingPhase, TipCheck, TipCheckKind, TipSet, Unl
 impl Checks {
     /// A gate can inherit a foreign build only if the changed paths
     /// leave that family's build requirements alone.
-    pub(crate) fn builds_covered(&self, paths: &[String], proven: &[String]) -> bool {
+    pub(crate) fn builds_covered(
+        &self,
+        ctx: &Context,
+        paths: &[String],
+        proven: &[String],
+    ) -> bool {
         self.settings
             .manifest
             .families
             .iter()
             .all(|(name, declared)| {
-                let family = &declared.family;
-                if !family.builds
-                    || !family.always_for(paths) && family.touched_gate_inputs(paths).is_empty()
-                {
+                if !declared.family.builds {
+                    return true;
+                }
+                let mut family = declared.family.clone();
+                family.apply_gate_policy(ctx.config.gate.zero_extra_builds);
+                if !family.always_for(paths) && family.touched_gate_inputs(paths).is_empty() {
                     return true;
                 }
                 proven.contains(name)

@@ -47,6 +47,9 @@ pub struct Verdict {
     /// A verdict from an older writer carries no evidence for advancing green.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub verified_builds: Vec<String>,
+    /// Build families kept for the candidate even if the replay changes base.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deferred_builds: Vec<String>,
     /// The next candidate must still run these witnesses after a verdict replay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub displaced_catches: Vec<CheckName>,
@@ -120,6 +123,7 @@ mod tests {
             left_to_tip: 12,
             displaced_catches: Vec::new(),
             always_not_run: vec!["windows-only".to_owned()],
+            deferred_builds: Vec::new(),
             verified_builds: vec!["rust".to_owned()],
         };
         let text = serde_json::to_string(&verdict).unwrap();

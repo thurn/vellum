@@ -2,7 +2,10 @@
 //! A fresh cache hit consumes neither a build nor check CPU. The gate records
 //! a witness for each recent fix it cannot cover, including unlisted families.
 
-use super::{BTreeSet, CheckName, GateCheck, GateInput, GatePlan, Why, cost, unit, Left, Planned, startups, Budget, left_held, choose, units};
+use super::{
+    BTreeSet, Budget, CheckName, GateCheck, GateInput, GatePlan, Left, Planned, Why, choose, cost,
+    left_held, startups, unit, units,
+};
 
 static NO_PAYMENT: BTreeSet<CheckName> = BTreeSet::new();
 
@@ -73,7 +76,11 @@ impl<'a> Choice<'a> {
             self.plan.cold.push(left());
             return;
         }
-        if !forced && !cached && !done && (charge > self.remaining || (recent && charge > self.witnesses)) {
+        if !forced
+            && !cached
+            && !done
+            && (charge > self.remaining || (recent && charge > self.witnesses))
+        {
             self.plan.past_budget.push(left());
             return;
         }

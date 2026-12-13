@@ -431,3 +431,39 @@ fn candidate_recovery_allows_the_repair_and_stops_holding_a_promoted_prefix() {
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     }
 }
+
+#[test]
+fn replay_does_not_compile_a_deferred_client_or_publish_its_green_proof() {
+    for moved in [false, true] {
+        let mut world = gated_ticket();
+        enable_green(&mut world);
+        world.ctx.config.gate.zero_extra_builds = true;
+        world.gate.builds.lock().unwrap().push("client");
+        store_verdict(&world, &base_of(&world));
+        let key = super::key_now(&world, &base_of(&world));
+        let mut verdict = world.hub.verdict(&key).unwrap().unwrap();
+        verdict.families.push("client".to_owned());
+        verdict.deferred_builds.push("client".to_owned());
+        verdict.verified_builds = vec!["unit".to_owned()];
+        verdict.displaced_catches = vec!["client:smoke".parse().unwrap()];
+        world.hub.store_verdict(&verdict).unwrap();
+        if moved {
+            world.git.land_other(&[("b.txt", "independent")]);
+        }
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(world.gate.judged.lock().unwrap().is_empty());
+        assert!(world.git.repo.lock().unwrap().branch_pushes.is_empty());
+        assert_eq!(
+            world.landings()[0].work.displaced_catches,
+            verdict.displaced_catches
+        );
+        let runs = world.gate.checks_runs.lock().unwrap();
+        if moved {
+            assert_eq!(runs.len(), 1);
+            assert_eq!(runs[0].1, ["unit:a", "unit:b", "unit:both", "unit:c"]);
+        } else {
+            assert!(runs.is_empty());
+        }
+    }
+}

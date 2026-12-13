@@ -118,6 +118,7 @@ mod tests {
             families: vec!["unit".to_owned()],
             left_to_tip: 2,
             always_not_run: Vec::new(),
+            deferred_builds: Vec::new(),
             verified_builds: vec!["unit".to_owned()],
             displaced_catches: Vec::new(),
         };

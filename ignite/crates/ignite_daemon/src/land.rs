@@ -580,7 +580,7 @@ impl Landing {
                     }
                     None => {
                         self.builds_passed(ctx, &gated)
-                            && self.gate.builds_covered(&changed, &gated.scoped)
+                            && self.gate.builds_covered(ctx, &changed, &gated.scoped)
                     }
                 };
 

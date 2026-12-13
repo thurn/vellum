@@ -458,6 +458,7 @@ pub(crate) fn landed(
     now: Timestamp,
     test_paths: &[String],
 ) -> Answer {
+    use ignite_store::hub::candidate_round;
     let id = landed.ticket.as_str();
     let mut tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -528,14 +529,10 @@ pub(crate) fn landed(
             .labels
             .iter()
             .any(|l| l == "regression" || l == ignite_core::protocol::tickets::JUSTICIAR_LABEL);
-        ignite_store::hub::candidate_round::accept(&tx, commit, now, repair)
+        let witnesses = &landed.work.displaced_catches;
+        candidate_round::accept(&tx, commit, now, repair)
+            .and_then(|()| candidate_round::accept_catches(&tx, commit, witnesses))
             .map_err(|e| store_failure(&e))?;
-        ignite_store::hub::candidate_round::accept_catches(
-            &tx,
-            commit,
-            &landed.work.displaced_catches,
-        )
-        .map_err(|e| store_failure(&e))?;
         if repair {
             ignite_store::hub::tips::allow_newer_candidate(&tx, commit.as_str())
                 .map_err(|e| store_failure(&e))?;

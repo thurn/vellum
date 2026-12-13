@@ -351,3 +351,22 @@ fn a_listing_and_a_forced_build_exhaust_the_budget_before_optional_checks_start(
     assert!(text.contains("exceeded its CPU budget"), "{text}");
     assert!(text.contains("extra:b"), "{text}");
 }
+
+#[test]
+fn a_downstream_adapter_cannot_compile_a_phone_build_on_its_own() {
+    let manifest = family("phone", "", true).replace(
+        "always = true",
+        r#"always = true
+always_when = ["client/**"]
+builds = true"#,
+    );
+    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.threshold = 0.0;
+    list(&world, &["phone:android".to_owned()]);
+    let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(gated.run.ran, 0);
+    assert_eq!(gated.left, 1);
+    assert!(world.launcher.commands("runner").is_empty());
+}

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use ignite_core::family_budget::{self, Overrun, Place, Spent};
 
-use super::{GateRun, GateBudget, billions_text, part_text};
+use super::{GateBudget, GateRun, billions_text, part_text};
 use crate::checks::Checks;
 
 impl Checks {
@@ -127,4 +127,3 @@ pub(super) fn budget_line(budget: &GateBudget) -> (String, String) {
         ),
     )
 }
-

@@ -72,6 +72,7 @@ pub(crate) fn store_keyed(
         machine: ctx.machine.as_str().to_owned(),
         passed_at: ctx.clock.now(),
         families: gated.scoped.clone(),
+        deferred_builds: gated.deferred_builds.clone(),
         verified_builds: if ctx.config.gate.zero_extra_builds {
             gated.verified_builds(|name| {
                 checks
@@ -96,7 +97,7 @@ impl GateRun {
     /// when every scoped build family actually passed every selected check.
     pub(crate) fn verified_builds(&self, builds: impl Fn(&str) -> bool) -> Vec<String> {
         let mut verified = Vec::new();
-        if !self.run.passed() {
+        if !self.run.passed() || !self.deferred_builds.is_empty() {
             return verified;
         }
         for family in self.scoped.iter().filter(|name| builds(name)) {

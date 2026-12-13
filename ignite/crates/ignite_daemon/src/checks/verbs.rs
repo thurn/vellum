@@ -183,7 +183,9 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
         prices.plan(&mut view, &prepared, &hits, &BTreeSet::new());
     }
     let mut gate_plan = view.plan(&ctx.config.gate);
-    if let Some(prices)=&priced { prices.describe(&mut gate_plan,&run); }
+    if let Some(prices) = &priced {
+        prices.describe(&mut gate_plan, &run);
+    }
     let mut lines = plan::plan_lines(&view, &gate_plan, &ctx.config.gate);
     lines.extend(super::gate::pricing::lines(&gate_plan));
     lines.extend(failure_lines(&run));
@@ -196,6 +198,9 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
             "cached": gate_plan.cached.iter().map(|p| p.check.as_str()).collect::<Vec<_>>(),
             "past_budget": gate_plan.past_budget.len(),
             "cold": gate_plan.cold.len(),
+            "displaced_catches": gate_plan.pricing.as_ref().map(|price| &price.displaced_catches),
+            "deferred_products": gate_plan.pricing.as_ref().map(|price| &price.deferred_products),
+            "estimated_cpu_s": gate_plan.pricing.as_ref().map(|price| price.estimated_cpu_s),
             "tip": gate_plan.tip.len(),
             "held": gate_plan.held.len(),
             "budget_billions": view.budget(&ctx.config.gate).billions(),

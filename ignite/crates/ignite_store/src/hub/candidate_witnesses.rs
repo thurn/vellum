@@ -58,3 +58,12 @@ pub(super) fn required(conn: &Connection, commits: &[Commit]) -> Result<BTreeSet
     }
     Ok(result)
 }
+
+pub(super) fn prefix(history: &[Commit], commit: &Commit) -> Vec<Commit> {
+    history
+        .iter()
+        .take_while(|sha| *sha != commit)
+        .cloned()
+        .chain(std::iter::once(commit.clone()))
+        .collect()
+}

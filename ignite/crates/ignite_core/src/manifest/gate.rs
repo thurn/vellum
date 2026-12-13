@@ -1,0 +1,61 @@
+//! Gate triggers on the manifest of an open tree.
+
+use super::Family;
+
+impl Family {
+    /// Whether a landing gate may consider this family for a change to `changed`. A family
+    /// whose `platforms` is `{ any_of = [...] }` is considered only when the change touches
+    /// one of its `dispatch_paths` (never, when it has none): its inputs alone would make a
+    /// gate on every listed system run it, such as a cross-build for another system on a Mac
+    /// for every change to the client. Every other family is always considered, and the gate
+    /// then decides from its inputs.
+    pub fn gate_admits(&self, changed: &[String]) -> bool {
+        !self.platforms.gated_by_dispatch_paths()
+            || self.dispatch_paths.as_ref().is_some_and(|patterns| {
+                changed.iter().any(|path| {
+                    patterns
+                        .iter()
+                        .any(|pattern| crate::inputs::path_matches(pattern, path))
+                })
+            })
+    }
+
+    /// Whether the family is in the always set for a change to `changed`: `always`, narrowed by
+    /// `always_when` when that names any paths.
+    pub fn always_for(&self, changed: &[String]) -> bool {
+        self.always
+            && (self.always_when.is_empty()
+                || changed.iter().any(|path| {
+                    self.always_when
+                        .iter()
+                        .any(|pattern| crate::inputs::path_matches(pattern, path))
+                }))
+    }
+
+    /// The check-name prefixes in `gate_inputs` whose paths `changed` touches: a check whose
+    /// name starts with one of them runs in the gate. The gate finds these once per family and
+    /// then tests each check's name against them, rather than matching the changed paths again
+    /// for every check.
+    pub fn touched_gate_inputs(&self, changed: &[String]) -> Vec<&str> {
+        self.gate_inputs
+            .iter()
+            .filter(|(_, patterns)| {
+                changed.iter().any(|path| {
+                    patterns
+                        .iter()
+                        .any(|pattern| crate::inputs::path_matches(pattern, path))
+                })
+            })
+            .map(|(prefix, _)| prefix.as_str())
+            .collect()
+    }
+
+    /// Apply the current policy to a fresh copy of a tree's declarations.
+    /// The daemon keeps the original triggers for the next policy reload.
+    pub fn apply_gate_policy(&mut self, zero_extra_builds: bool) {
+        if zero_extra_builds && let Some(paths) = &self.zero_extra_builds_always_when {
+            self.always = !paths.is_empty();
+            self.always_when.clone_from(paths);
+        }
+    }
+}

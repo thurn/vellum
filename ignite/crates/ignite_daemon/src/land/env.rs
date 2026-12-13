@@ -211,7 +211,7 @@ pub trait LandGate: Send + Sync {
         BTreeMap::new()
     }
     /// Whether the proven families include all required builds of these inputs.
-    fn builds_covered(&self, _paths: &[String], _proven: &[String]) -> bool {
+    fn builds_covered(&self, _ctx: &Context, _paths: &[String], _proven: &[String]) -> bool {
         true
     }
     /// Runs every check of one family in `tree` as it is, each from the result cache where it
@@ -254,6 +254,7 @@ pub trait LandGate: Send + Sync {
             families: gated.scoped.clone(),
             left_to_tip: u32::try_from(gated.left).unwrap_or(u32::MAX),
             always_not_run: Vec::new(),
+            deferred_builds: gated.deferred_builds.clone(),
             verified_builds: if ctx.config.gate.zero_extra_builds {
                 let builds = self.build_families();
                 gated.verified_builds(|name| builds.contains_key(name))
@@ -496,8 +497,8 @@ impl LandGate for ChecksGate {
         self.run_checks_and_families(ctx, tree, checks, &[], options)
     }
 
-    fn builds_covered(&self, paths: &[String], proven: &[String]) -> bool {
-        self.checks.builds_covered(paths, proven)
+    fn builds_covered(&self, ctx: &Context, paths: &[String], proven: &[String]) -> bool {
+        self.checks.builds_covered(ctx, paths, proven)
     }
 
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {

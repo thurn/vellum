@@ -69,7 +69,11 @@ fn repository() -> World {
 
 /// [`repository`] with the check history `history`.
 fn repository_with(history: FakeHistory) -> World {
-    let world = world(REPOSITORY, &[], history);
+    repository_using(REPOSITORY, history)
+}
+
+fn repository_using(manifest: &str, history: FakeHistory) -> World {
+    let world = world(manifest, &[], history);
     for (path, c) in [
         ("docs", 'a'),
         ("docs/ignite.md", 'a'),
@@ -641,7 +645,24 @@ fn deleting_a_checks_own_input_forces_it_even_on_a_cold_build() {
 
 #[test]
 fn an_engine_change_only_builds_the_edited_packages_tests() {
-    let mut world = repository();
+    let manifest = REPOSITORY
+        .replace(
+            r#"build = "cargo build --tests""#,
+            r#"build = "cargo build --tests {packages}""#,
+        )
+        .replace(
+            r#"adapter = "nextest""#,
+            r#"adapter = "nextest"
+list = "cargo nextest list {packages}"
+run = "cargo nextest run {packages}""#,
+        );
+    let manifest = manifest.replace(
+        r#"needs = ["client"]"#,
+        r#"needs = ["client"]
+always = true
+zero_extra_builds_always_when = ["client/**"]"#,
+    );
+    let mut world = repository_using(&manifest, FakeHistory::default());
     world.ctx.config.gate.zero_extra_builds = true;
     let tree = TreeId::new("tree-01").unwrap();
     let daemon = daemon(

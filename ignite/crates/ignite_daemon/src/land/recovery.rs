@@ -68,6 +68,26 @@ pub(super) fn require_passes(names: &[CheckName], results: &[CheckVerdict]) -> R
     Ok(())
 }
 
+impl Judged {
+    pub(super) fn displaced_catches(&self) -> &[CheckName] {
+        match self {
+            Self::Reused {
+                displaced_catches, ..
+            } => displaced_catches,
+            Self::Ran { gated, .. } => &gated.displaced_catches,
+        }
+    }
+
+    pub(super) fn deferred_builds(&self) -> &[String] {
+        match self {
+            Self::Reused {
+                deferred_builds, ..
+            } => deferred_builds,
+            Self::Ran { gated, .. } => &gated.deferred_builds,
+        }
+    }
+}
+
 impl Landing {
     /// Step 2: rebases the ticket's branch onto `tip`.
     pub(super) fn rebase(ctx: &Context, held: &TicketTree, tip: &Commit) -> Result<Rebased, Stop> {
@@ -97,13 +117,14 @@ impl Landing {
             return Vec::new();
         }
         let builds = self.gate.build_families();
+        let deferred = judged.deferred_builds();
         let judged = match judged {
             Judged::Reused { families, .. } => families,
             Judged::Ran { gated, .. } => &gated.scoped,
         };
         judged
             .iter()
-            .filter(|family| builds.contains_key(*family))
+            .filter(|family| builds.contains_key(*family) && !deferred.contains(*family))
             .cloned()
             .collect()
     }

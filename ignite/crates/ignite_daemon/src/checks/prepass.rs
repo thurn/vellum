@@ -107,7 +107,8 @@ impl Checks {
             self.is_fast_prepass(family, shared.changes.paths, shared.unbuilt)
         });
         // A check must list and run the remaining families even if a fast check fails.
-        if options.verb == "check" && shared.prices.is_none() || fast.is_empty() || rest.is_empty() {
+        if options.verb == "check" && shared.prices.is_none() || fast.is_empty() || rest.is_empty()
+        {
             return match self.list_group(ctx, tree, among, options, cold, shared, run) {
                 Ok((prepared, hits)) => PreparedGate::Ready {
                     prepared,
@@ -216,7 +217,7 @@ impl Checks {
             options.ticket.as_ref(),
         );
         let fails_at_base = landing_view(&mut fast_view, shared.excused);
-        if let Some(prices)=shared.prices {
+        if let Some(prices) = shared.prices {
             prices.plan(&mut fast_view, &fast_prepared, &fast_hits, &BTreeSet::new());
         }
         let mut fast_plan = fast_view.plan(&ctx.config.gate);

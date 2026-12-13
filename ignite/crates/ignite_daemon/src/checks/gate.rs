@@ -16,7 +16,9 @@ use ignite_core::manifest::{Family, Kind};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::CachedResult;
 
-use notes::{budget_line, carried_line, deferred_line, known_line, over_budget_line, unmeasured_line};
+use notes::{
+    budget_line, carried_line, deferred_line, known_line, over_budget_line, unmeasured_line,
+};
 
 use super::landing_view::landing_view;
 use super::plan;
@@ -39,6 +41,7 @@ pub struct GateRun {
     pub run: CheckRun,
     /// One witness per recent product fix that could not run before landing.
     pub displaced_catches: Vec<CheckName>,
+    pub deferred_builds: Vec<String>,
     pub price_lines: Vec<(String, String)>,
     /// Checks past the budget, needing a product the tree has never built, or below the
     /// threshold, which tip verification runs.
@@ -315,6 +318,10 @@ impl Checks {
                 .as_ref()
                 .map(|p| p.displaced_catches.clone())
                 .unwrap_or_default(),
+            deferred_builds: priced
+                .iter()
+                .flat_map(|p| p.optional_builds.iter().cloned())
+                .collect(),
             price_lines: pricing::lines(&gate_plan),
             left: gate_plan.left().count(),
             left_by_family: left_by_family(&gate_plan),
@@ -387,16 +394,10 @@ impl Checks {
         changed: &[String],
         gate_plan: ignite_core::gate::GatePlan,
     ) -> ignite_core::gate::GatePlan {
-        use ignite_core::gate::Why;
-        let chosen: BTreeSet<CheckName> = gate_plan
-            .run
-            .iter()
-            .chain(&gate_plan.cached)
-            .filter(|planned| gate_plan.pricing.is_some() || planned.why == Why::Scored)
-            .map(|planned| planned.check.clone())
-            .collect();
         let conn = self.cache.conn();
-        super::spent::GateMemory(&conn).chose(ctx.clock.now(), changed, &chosen);
+        let memory = super::spent::GateMemory(&conn);
+        let chosen = pricing::choices(&gate_plan, &memory, changed);
+        memory.chose(ctx.clock.now(), changed, &chosen);
         gate_plan
     }
 
@@ -641,6 +642,12 @@ pub(crate) fn gate_lines(gated: &GateRun) -> Vec<(String, String)> {
         lines.push(budget_line(budget));
     }
     lines.extend(gated.price_lines.clone());
+    if !gated.deferred_builds.is_empty() {
+        lines.push((
+            "deferred".to_owned(),
+            format!("candidate builds {}", gated.deferred_builds.join(", ")),
+        ));
+    }
     lines.extend(over_budget_line(gated));
     lines.push(build_line(run, gated.budget.as_ref()));
     lines.extend(listed_line(run));
@@ -712,10 +719,16 @@ fn tip_line(gated: &GateRun) -> Option<(String, String)> {
         return None;
     }
     let mut parts = Vec::new();
+    let cold = if gated.price_lines.is_empty() {
+        "a product this tree has never built"
+    } else {
+        "a product without a matching input fingerprint"
+    };
     if let Some(budget) = &gated.budget {
+        let missing = format!("needing {cold}");
         for (part, why) in [
             (budget.past_budget, "past the budget"),
-            (budget.cold, "needing a product this tree has never built"),
+            (budget.cold, missing.as_str()),
             (budget.below, "below the threshold"),
             (budget.held, "kept out of the gate by their family's stage"),
         ] {
@@ -727,8 +740,7 @@ fn tip_line(gated: &GateRun) -> Option<(String, String)> {
     if families > 0 {
         let word = if families == 1 { "family" } else { "families" };
         parts.push(format!(
-            "{families} {word} not listed, as listing needs a product this tree has never \
-             built ({})",
+            "{families} {word} not listed, as listing needs {cold} ({})",
             gated.run.cold_families.join(", ")
         ));
     }

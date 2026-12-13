@@ -92,6 +92,7 @@ pub(super) enum Judged {
         age_s: f64,
         families: Vec<String>,
         verified_builds: Vec<String>,
+        deferred_builds: Vec<String>,
         displaced_catches: Vec<CheckName>,
     },
     /// The gate ran in the ticket tree; the `verdict` line says whether it was stored.
@@ -306,6 +307,7 @@ impl Landing {
                 break Judged::Reused {
                     age_s: ctx.clock.now().seconds_since(verdict.passed_at).max(0.0),
                     families: verdict.families,
+                    deferred_builds: verdict.deferred_builds,
                     verified_builds: if ctx.config.gate.zero_extra_builds
                         && verdict.machine == ctx.machine.as_str()
                     {
@@ -545,12 +547,13 @@ impl Landing {
             };
             let files = ctx.git.changed(&onto, &replayed).map_err(io)?;
             green &= Self::check_scope(ctx, &ticket, &files, Some(&lease))?;
+            green &= judged.deferred_builds().is_empty();
             if green {
                 let judged_families = match &judged {
                     Judged::Ran { gated, .. } if at.head == replayed => &gated.scoped,
                     _ => &replay_builds,
                 };
-                green = self.gate.builds_covered(&files, judged_families);
+                green = self.gate.builds_covered(ctx, &files, judged_families);
             }
             let work = LandedWork {
                 commits: self
@@ -563,12 +566,7 @@ impl Landing {
                 // with newer commits for a check that was not run on the replay
                 // (`[revert] replayed`).
                 gated_base: (at.onto != onto).then(|| at.onto.clone()),
-                displaced_catches: match &judged {
-                    Judged::Ran { gated, .. } => gated.displaced_catches.clone(),
-                    Judged::Reused {
-                        displaced_catches, ..
-                    } => displaced_catches.clone(),
-                },
+                displaced_catches: judged.displaced_catches().to_vec(),
                 repair_passes: match &judged {
                     Judged::Ran { gated, .. } => off.repair_passes(&gated.run),
                     Judged::Reused { .. } => Vec::new(),

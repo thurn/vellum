@@ -521,6 +521,7 @@ fn verdicts_are_looked_up_and_stored_by_their_routes() {
         left_to_tip: 1,
         displaced_catches: Vec::new(),
         always_not_run: Vec::new(),
+        deferred_builds: Vec::new(),
         verified_builds: Vec::new(),
     };
     let reply = serde_json::to_string(&verdict).unwrap();

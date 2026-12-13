@@ -458,7 +458,8 @@ impl TipVerifier {
         let mut elsewhere: BTreeMap<Os, Vec<(CheckName, String)>> = BTreeMap::new();
         for check in &checks {
             let verdict = verdicts.get(&check.key).map(|v| v.outcome);
-            let after = after_budget(check)
+            let after = !self.displaced_catches.contains(&check.check)
+                && after_budget(check)
                 && split::budget_eligible(check, &regressions)
                 && !needs_confirmation.contains(&check.key);
             if after && matches!(verdict, None | Some(Outcome::Incomplete)) {

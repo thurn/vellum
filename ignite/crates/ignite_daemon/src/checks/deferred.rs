@@ -76,6 +76,11 @@ impl Checks {
         tree: &TreeId,
         settings: &mut CheckSettings,
     ) {
+        for declared in settings.manifest.families.values_mut() {
+            declared
+                .family
+                .apply_gate_policy(ctx.config.gate.zero_extra_builds);
+        }
         if settings.hostname.starts_with(CLOUD_MACHINE_PREFIX) {
             let machine = self
                 .cloud_config(ctx)

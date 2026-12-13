@@ -194,6 +194,13 @@ fn a_held_round_cannot_force_more_checks_than_the_entire_candidate_can_afford() 
             c
         })
         .collect();
+    let required = check("task60", 'a').check;
+    candidate_round::accept_catches(
+        &store.lock().unwrap(),
+        &tip,
+        std::slice::from_ref(&required),
+    )
+    .unwrap();
     world.work.set_checks(&tip, checks);
     assert!(matches!(
         verifier.verify(&ctx, &tip).unwrap(),
@@ -209,6 +216,7 @@ fn a_held_round_cannot_force_more_checks_than_the_entire_candidate_can_afford() 
         60
     );
     assert_ne!(world.master(), tip);
+    assert!(world.work.runs().iter().any(|r| r.2.contains(&required)));
     let status = candidate_round::status(&store.lock().unwrap())
         .unwrap()
         .unwrap();
@@ -752,4 +760,23 @@ fn promotion_rechecks_the_pin_cache_and_lease_after_another_verifier_finishes() 
                 .all(|(_, _, branch)| branch != "master")
         );
     }
+}
+
+#[test]
+fn an_unlisted_displaced_witness_blocks_promotion_even_if_the_gate_has_rolled_back() {
+    let world = World::new();
+    let tip = commit("bbbb001");
+    world.land(&tip);
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    let (ctx, mut verifier, store) = shared(&world);
+    assert!(!ctx.config.gate.zero_extra_builds);
+    candidate_round::accept_catches(&store.lock().unwrap(), &tip, &[name("client:missing")])
+        .unwrap();
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    world.work.set_checks(&tip, vec![check("ordinary", 'a')]);
+    assert!(matches!(
+        verifier.verify(&ctx, &tip).unwrap(),
+        TipOutcome::Waiting { .. }
+    ));
+    assert_ne!(world.master(), tip);
 }

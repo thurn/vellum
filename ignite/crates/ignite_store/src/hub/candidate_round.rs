@@ -294,12 +294,7 @@ impl State {
                 if self.through.as_ref() != Some(&commit) {
                     self.retry_platform = None;
                 }
-                self.pin_history = history
-                    .iter()
-                    .take_while(|sha| *sha != &commit)
-                    .cloned()
-                    .chain(std::iter::once(commit.clone()))
-                    .collect();
+                self.pin_history = witnesses::prefix(history, &commit);
                 self.through = Some(commit.clone());
                 if urgent == Some(EarlyCut::GreenRestored) {
                     self.broken = None;

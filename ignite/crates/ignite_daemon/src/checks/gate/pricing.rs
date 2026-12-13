@@ -1,22 +1,30 @@
 //! A gate's build permissions apply to listing as well as execution. The same
 //! meter observes each command, including retries, and only the owner's build CPU.
 
-use super::{BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges, GatePlan, Item, OpenTree, Outcome, Prepared, RunOptions, TreeId, plan};
+use super::{
+    BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges,
+    GatePlan, Item, OpenTree, Outcome, Prepared, RunOptions, TreeId, plan,
+};
 use ignite_core::gate::{Allowance, Why};
 use ignite_core::inputs::{self, Area};
 use ignite_core::protocol::Usage;
+use ignite_core::score::BILLIONS_PER_CPU_SECOND;
 use ignite_core::traits::{BuildFor, BuildResult, Builds, CommandSpec, Launcher, RunResult};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub(in crate::checks) struct Prices {
     pub(in crate::checks) ctx: Context,
     pub(in crate::checks) scopes: BTreeMap<String, Vec<String>>,
     meter: Arc<Meter>,
-    families: BTreeMap<String,Vec<String>>,
+    families: BTreeMap<String, Vec<String>>,
+    pub(super) optional_builds: BTreeSet<String>,
 }
 
 struct Meter {
+    sealed: AtomicBool,
+    outputs: PathBuf,
     builds: Arc<dyn Builds>,
     launcher: Arc<dyn Launcher>,
     spent: Mutex<f64>,
@@ -47,18 +55,31 @@ impl Meter {
         packages: &[String],
         who: Option<&BuildFor>,
     ) -> BuildResult {
-        if !self.whole.contains(product) {
+        let sealed = self.sealed.load(Ordering::Relaxed);
+        if sealed || !self.whole.contains(product) {
             let approved = self.packages.get(product).is_some_and(|edited| {
                 !packages.is_empty() && packages.iter().all(|name| edited.contains(name))
             });
-            if !approved {
+            if sealed || !approved {
                 // The planning proof can expire if inputs change. Never turn an
                 // optional request into a build while serving the checks.
                 return if self.builds.current(tree, product, packages) {
                     BuildResult::Current
                 } else {
+                    let output = self
+                        .outputs
+                        .join(format!("stale-gate-{}-{product}.txt", std::process::id()));
+                    let reason = format!(
+                        "{}the inputs of {product} changed during the gate. Run the gate again.",
+                        crate::build::NOT_STARTED
+                    );
+                    if let Err(error) = std::fs::create_dir_all(&self.outputs)
+                        .and_then(|()| std::fs::write(&output, &reason))
+                    {
+                        eprintln!("{reason} {error}");
+                    }
                     BuildResult::Failed {
-                        output: "product inputs changed after planning".into(),
+                        output,
                         usage: Usage::default(),
                     }
                 };
@@ -135,6 +156,7 @@ impl Prices {
         let mut packages = BTreeMap::new();
         let mut scopes = BTreeMap::new();
         let mut families = BTreeMap::new();
+        let mut optional_builds = BTreeSet::new();
         let edited: BTreeSet<_> = changes
             .paths
             .iter()
@@ -149,7 +171,7 @@ impl Prices {
                 .iter()
                 .chain(family.list_needs.iter().flatten());
             products.extend(all.clone().cloned());
-            families.insert(name.to_owned(),all.clone().cloned().collect());
+            families.insert(name.to_owned(), all.clone().cloned().collect());
             let repair = catches.regressions.iter().any(|(check, ticket)| {
                 check.family() == name && Some(ticket) == options.ticket.as_ref()
             });
@@ -157,8 +179,14 @@ impl Prices {
                 whole.extend(all.cloned());
                 continue;
             }
+            if family.builds {
+                // A build check can compile inside its adapter even if its
+                // only declared product is the interpreter used to run it.
+                optional_builds.insert(name.to_owned());
+            }
+            let listing = family.list_needs.as_ref().unwrap_or(&family.needs);
             if Checks::lists_packages(family)
-                && let Some(product) = family.needs.first()
+                && let Some(product) = listing.first()
                 && let Some(declared) = checks.settings.manifest.products.get(product)
             {
                 let dir = declared.dir.as_deref().unwrap_or("");
@@ -173,10 +201,10 @@ impl Prices {
                 if !touched.is_empty() {
                     let selected = ctx.builds.selected(&tree.id, product, &touched);
                     if selected.is_empty() {
-                        whole.extend(all.cloned());
+                        whole.extend(listing.iter().cloned());
                     } else {
                         scopes.insert(name.to_owned(), selected.clone());
-                        for need in all {
+                        for need in listing {
                             packages.insert(need.clone(), selected.clone());
                         }
                     }
@@ -189,6 +217,8 @@ impl Prices {
             .cloned()
             .collect();
         let meter = Arc::new(Meter {
+            sealed: AtomicBool::new(false),
+            outputs: checks.settings.outputs.clone(),
             builds: ctx.builds.clone(),
             launcher: ctx.launcher.clone(),
             spent: Mutex::default(),
@@ -204,6 +234,7 @@ impl Prices {
             scopes,
             meter,
             families,
+            optional_builds,
         })
     }
 
@@ -245,12 +276,20 @@ impl Prices {
                 foreign.insert(item.listed.check.clone());
             }
             let name = &item.listed.check;
-            if self.families.get(name.family()).is_some_and(|needs| needs.iter().any(|need| {
-                !self.meter.whole.contains(need) && !self.meter.current.contains(need) &&
-                self.meter.packages.get(need).is_some_and(|packages| {
-                    item.listed.package.as_ref().is_none_or(|package| !packages.contains(package))
+            if self.optional_builds.contains(name.family())
+                || self.families.get(name.family()).is_some_and(|needs| {
+                    needs.iter().any(|need| {
+                        !self.meter.whole.contains(need)
+                            && !self.meter.current.contains(need)
+                            && self.meter.packages.get(need).is_some_and(|packages| {
+                                item.listed
+                                    .package
+                                    .as_ref()
+                                    .is_none_or(|package| !packages.contains(package))
+                            })
+                    })
                 })
-            })) {
+            {
                 allowance.outside.insert(name.clone());
             }
         }
@@ -258,25 +297,109 @@ impl Prices {
             if foreign.contains(&check.check) {
                 check.cached = false;
             }
-
         }
-        let listed:BTreeSet<_>=prepared.iter().map(|p|p.family.as_str()).collect();
-        let eligible:BTreeSet<_>=view.checks.iter().map(|p|&p.check).collect();
+        let listed: BTreeSet<_> = prepared.iter().map(|p| p.family.as_str()).collect();
+        let eligible: BTreeSet<_> = view.checks.iter().map(|p| &p.check).collect();
         for group in &mut view.recent_product_catches {
-            group.retain(|name| self.families.contains_key(name.family()) && (
-                !listed.contains(name.family()) || self.scopes.contains_key(name.family()) || eligible.contains(name)));
+            group.retain(|name| {
+                self.families.contains_key(name.family())
+                    && (!listed.contains(name.family())
+                        || self.scopes.contains_key(name.family())
+                        || eligible.contains(name))
+            });
         }
         view.allowance = Some(allowance);
     }
 
-    pub(in crate::checks) fn describe(&self, plan:&mut GatePlan,run:&CheckRun) {
-        if let Some(price)=&mut plan.pricing {
+    pub(in crate::checks) fn describe(&self, plan: &mut GatePlan, run: &CheckRun) {
+        if let Some(price) = &mut plan.pricing {
             for name in &run.cold_families {
-                if let Some(products)=self.families.get(name) {
-                    price.deferred_products.extend(products.iter().filter(|p|!self.meter.current.contains(*p) && !self.meter.whole.contains(*p)).cloned());
+                if let Some(products) = self.families.get(name) {
+                    price.deferred_products.extend(
+                        products
+                            .iter()
+                            .filter(|p| {
+                                !self.meter.current.contains(*p) && !self.meter.whole.contains(*p)
+                            })
+                            .cloned(),
+                    );
                 }
             }
         }
+    }
+
+    // Listing and mandatory builds may have cost more than their estimate.
+    // Reprice each batch before starting it. A cached pass in an always
+    // family may have made the family's supposed mandatory build unnecessary.
+    fn fit(
+        &self,
+        tree: &OpenTree,
+        view: &plan::GateView,
+        plan: &mut GatePlan,
+        families: &mut Vec<(String, Vec<Item>)>,
+        recent: bool,
+    ) -> BTreeSet<CheckName> {
+        let mut skipped = BTreeSet::new();
+        let Some(price) = &mut plan.pricing else {
+            return skipped;
+        };
+        let rate = BILLIONS_PER_CPU_SECOND;
+        let mut spare = (price.limit_cpu_s - self.meter.cpu()) * rate - plan.paid_cost;
+        if recent {
+            spare = spare.min(60.0 * rate);
+        }
+        let costs: BTreeMap<_, _> = plan
+            .run
+            .iter()
+            .map(|item| (&item.check, item.cost))
+            .collect();
+        let startup: BTreeMap<_, _> = view
+            .checks
+            .iter()
+            .map(|item| (item.check.family(), item.family_startup.billions(rate)))
+            .collect();
+        let needs: BTreeMap<_, _> = view
+            .checks
+            .iter()
+            .map(|item| (item.check.family(), &item.needs))
+            .collect();
+        for (name, items) in families.iter_mut() {
+            let mut opening = startup.get(name.as_str()).copied().unwrap_or_default();
+            let before = spare;
+            items.retain(|(key, _)| {
+                let check = &key.listed.check;
+                let cost = opening + costs.get(check).copied().unwrap_or_default();
+                if cost > spare {
+                    skipped.insert(check.clone());
+                    return false;
+                }
+                opening = 0.0;
+                spare -= cost;
+                true
+            });
+            if items.is_empty() {
+                continue;
+            }
+            let packages: BTreeSet<_> = items
+                .iter()
+                .filter_map(|(k, _)| k.listed.package.clone())
+                .collect();
+            let packages: Vec<_> = packages.into_iter().collect();
+            let missing: Vec<_> = needs
+                .get(name.as_str())
+                .into_iter()
+                .flat_map(|products| products.iter())
+                .filter(|product| !self.meter.current(&tree.id, product, &packages))
+                .cloned()
+                .collect();
+            if !missing.is_empty() {
+                spare = before;
+                price.deferred_products.extend(missing);
+                skipped.extend(items.drain(..).map(|(k, _)| k.listed.check));
+            }
+        }
+        families.retain(|(_, items)| !items.is_empty());
+        skipped
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -290,7 +413,7 @@ impl Prices {
         plan: &mut GatePlan,
         view: &plan::GateView,
     ) {
-        self.describe(plan,run);
+        self.describe(plan, run);
         let ranks: BTreeMap<_, _> = plan
             .run
             .iter()
@@ -317,15 +440,11 @@ impl Prices {
             }
         }
         let mut skipped = BTreeSet::new();
-        for (rank, families) in groups {
-            if rank >= 2 && self.meter.cpu() >= self.ctx.config.gate.total_cpu_minutes as f64 * 60.0
-            {
-                skipped.extend(
-                    families
-                        .into_iter()
-                        .flat_map(|(_, items)| items.into_iter().map(|(key, _)| key.listed.check)),
-                );
-                continue;
+        for (rank, mut families) in groups {
+            if rank >= 2 {
+                self.meter.sealed.store(true, Ordering::Relaxed);
+                let cut = self.fit(tree, view, plan, &mut families, rank == 3);
+                skipped.extend(cut);
             }
             checks.run_families(&self.ctx, tree, families, options, run);
             if !run.passed() && options.verb != "check" {
@@ -402,13 +521,33 @@ pub(in crate::checks) fn lines(plan: &GatePlan) -> Vec<(String, String)> {
             format!(
                 "{} checks for the candidate including {}",
                 names.len(),
-                names
-                    .iter()
-                    .copied()
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                names.iter().copied().collect::<Vec<_>>().join(", ")
             ),
         ));
     }
     lines
+}
+
+/// Keep an earlier choice chargeable on a retry, but a result that was
+/// already cached before this change has never spent this change's budget.
+pub(super) fn choices(
+    plan: &GatePlan,
+    memory: &crate::checks::spent::GateMemory<'_>,
+    changed: &[String],
+) -> BTreeSet<CheckName> {
+    if plan.pricing.is_none() {
+        return plan
+            .run
+            .iter()
+            .chain(&plan.cached)
+            .filter(|p| p.why == Why::Scored)
+            .map(|p| p.check.clone())
+            .collect();
+    }
+    let paid = memory.paid(changed);
+    plan.run
+        .iter()
+        .chain(plan.cached.iter().filter(|p| paid.contains(&p.check)))
+        .map(|p| p.check.clone())
+        .collect()
 }

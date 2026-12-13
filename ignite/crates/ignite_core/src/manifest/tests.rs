@@ -634,3 +634,27 @@ fn check_inputs_name_paths_of_a_jsonl_family() {
     );
     assert_eq!(load(&nextest).unwrap_err().key, "family.rust.check_inputs");
 }
+
+#[test]
+fn the_priced_gate_uses_only_its_own_trigger_and_rollback_restores_the_legacy_one() {
+    for paths in [r#"["client/**"]"#, "[]"] {
+        let source = RUST.replacen(
+            "needs = [\"rust-tests\"]\n",
+            &format!(
+                "needs = [\"rust-tests\"]\nalways = true\nzero_extra_builds_always_when = {paths}\n"
+            ),
+            1,
+        );
+        let manifest = Manifest::from_files(&files(&[("checks/rust.toml", &source)])).unwrap();
+        let original = &manifest.families["rust"].family;
+        for enabled in [false, true, false] {
+            let mut active = original.clone();
+            active.apply_gate_policy(enabled);
+            assert_eq!(active.always_for(&["engine/a.rs".into()]), !enabled);
+            assert_eq!(
+                active.always_for(&["client/a.rs".into()]),
+                !enabled || paths != "[]"
+            );
+        }
+    }
+}
