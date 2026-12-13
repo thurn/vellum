@@ -411,8 +411,19 @@ fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_plane
     let mut g = pod(4);
     let banner = g.put(Seat::P0, "Test Banner");
     let walker = g.put(Seat::P2, "Test Walker");
-    g.attack(&[(banner, Seat::P1)]);
-    let aim = g.pass_until(DecisionKind::AttackTarget);
+    let d = g.pass_until(DecisionKind::Attacker);
+    g.pick(&d, Opt::attack(banner));
+    let first = g.decide();
+    g.pick(&first, Opt::AttackPlayer(Seat::P1));
+    // Finish the declaration, then pass priority until the trigger asks for a token's target.
+    let aim = loop {
+        let d = g.decide();
+        match d.kind {
+            DecisionKind::AttackTarget => break d,
+            DecisionKind::Attacker => g.pick(&d, Opt::Done),
+            _ => g.pick(&d, Opt::Pass),
+        }
+    };
     let offered: Vec<_> = aim.candidates.options().collect();
     assert_eq!(
         offered,
