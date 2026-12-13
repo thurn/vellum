@@ -216,11 +216,7 @@ pub(super) fn entering<L: Layout>(
                     entry.counters = Some(counters);
                 }
             }
-            Rewrite::Choose(kind, among) => {
-                if let Some(value) = choose_value(s, t, sink, slot, controller, (kind, among))? {
-                    sink.chosen.push((slot, value))?;
-                }
-            }
+            Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event
             // already modified by a copy effect, which it is one of (CR 614.5). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
@@ -624,6 +620,22 @@ pub fn life_to_enter<L: Layout>(
     entry: Entry<L>,
 ) -> Result<Option<u8>, Full> {
     kept_entering(s, t, slot, entry, life_asked)
+}
+
+/// Records the value of `kind` the permanent in `slot` chooses as it enters under `player`'s
+/// control ([`choose_value`]), if it chooses one.
+fn choose<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    chosen: (ChosenKind, Option<&'static Filter>),
+) -> Result<(), Full> {
+    if let Some(value) = choose_value(s, t, sink, slot, player, chosen)? {
+        sink.chosen.push((slot, value))?;
+    }
+    Ok(())
 }
 
 /// The value of `kind` that the permanent in `slot` chooses as it enters under `player`'s

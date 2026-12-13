@@ -37,7 +37,14 @@ pub const ANOTHER: u8 = u8::MAX;
 /// types."
 ///
 /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
-pub const BASIC_LAND_TYPES: [&str; 5] = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+pub const BASIC_LAND_TYPES: [&str; BASIC_LAND_TYPE_COUNT as usize] =
+    ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+
+/// How many basic land types a choice of one offers.
+const BASIC_LAND_TYPE_COUNT: u8 = 5;
+
+/// How many card types a choice of one offers.
+const CARD_TYPE_COUNT: u8 = 9;
 
 /// The card types a choice of one offers, in the rules' order (see [CR 205.2a]): "The card
 /// types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred,
@@ -45,7 +52,7 @@ pub const BASIC_LAND_TYPES: [&str; 5] = ["Plains", "Island", "Swamp", "Mountain"
 /// can contain are offered, as Fertile Imagination's reminder lists them.
 ///
 /// [CR 205.2a]: https://yawgatog.com/resources/magic-rules/#R2052a
-pub const CARD_TYPES: [(Types, &str); 9] = [
+pub const CARD_TYPES: [(Types, &str); CARD_TYPE_COUNT as usize] = [
     (Types::ARTIFACT, "Artifact"),
     (Types::BATTLE, "Battle"),
     (Types::CREATURE, "Creature"),
@@ -114,8 +121,8 @@ impl<L: Layout> ChosenValue<L> {
         let colors = (kind == ChosenKind::Color).then_some(0..5);
         let words = match kind {
             ChosenKind::Word => Some(0..TextWord::COUNT),
-            ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPES.len() as u8),
-            ChosenKind::CardType => Some(0..CARD_TYPES.len() as u8),
+            ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
+            ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
             ChosenKind::Color
             | ChosenKind::CreatureType
             | ChosenKind::CardName

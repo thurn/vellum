@@ -7,6 +7,11 @@ use crate::ChosenKind;
 /// ([`crate::Players::Chosen`]).
 pub(super) const PLAYER: &str = "the chosen player";
 
+/// "As this creature enters, choose a player": `this` chooses a value of `kind` as it enters.
+pub(super) fn as_enters(this: &str, kind: ChosenKind) -> String {
+    format!("as {this} enters, choose {}", self::kind(kind))
+}
+
 /// What a player chooses a value of `kind` as: "a color", "a card name", "an opponent".
 pub(super) const fn kind(kind: ChosenKind) -> &'static str {
     match kind {
