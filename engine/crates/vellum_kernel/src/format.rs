@@ -1,6 +1,6 @@
 //! Rules that define a game's format. The rules engine applies them.
 //!
-//! Implements: CR 903.2, CR 806.2b.
+//! Implements: CR 806.2b, CR 903.2
 
 use vellum_card::TurnStep;
 

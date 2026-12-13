@@ -2,7 +2,7 @@
 //! (the crate's contract, "Players"). Each answer holds for any number of players, and a
 //! caller that asks one of these needs no change when a game seats more.
 //!
-//! Implements: CR 806.2b, CR 903.2. The queries read player sets and order from the game state.
+//! Implements: none. The queries read player sets and order from the game state.
 
 use vellum_card::Zone;
 
@@ -145,7 +145,7 @@ impl<L: Layout> State<L> {
     /// With more players it is the same set (see [CR 802.2]): "all the attacking player's opponents are
     /// defending players during the combat phase."
     ///
-    /// A Commander game uses this option by default (see [CR 903.2]): "The default multiplayer
+    /// A Commander game uses this option by default (see [CR 903.2], implemented by `Format::COMMANDER`): "The default multiplayer
     /// setup is the Free-for-All variant with the attack multiple players option and without the
     /// limited range of influence option." Free-for-All requires one attack option (see
     /// [CR 806.2b]): "Exactly one of the attack left, attack right, and attack multiple players
