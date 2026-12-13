@@ -198,7 +198,6 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

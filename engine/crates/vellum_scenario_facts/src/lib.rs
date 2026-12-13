@@ -684,13 +684,15 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::Search { found, .. } | Effect::SearchZones { found, .. } => {
             out.rest = Some(variant(&found));
         }
-        // "You may pay {1}{C}": the mana, as an "unless" names its cost.
-        Effect::MayPay { cost, .. } => {
-            out.cost = mana_text(cost).map(|mana| CostFacts {
+        // "You may pay {1}{C}": the mana, as an "unless" names its cost. "You may pay 2 life"
+        // or "you may pay {E}{E}{E}": each part as well.
+        Effect::MayPay { cost, .. } if cost.parts().is_empty() => {
+            out.cost = mana_text(cost.mana).map(|mana| CostFacts {
                 mana: Some(mana),
                 parts: Vec::new(),
             });
         }
+        Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
         Effect::DealDamage {
             to: vellum_card::Recipients::Divided { total, .. },
             ..

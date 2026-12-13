@@ -3,8 +3,8 @@
 use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
     Duration, ExceptIx, ExileMatch, Filter, Found, LibraryPosition, LibraryRest, ManaColor,
-    ManaCost, ManaSet, Modification, Objects, Players, PreventSide, Prevention, Prompt, PutOnto,
-    Recipients, Regeneration, Revealed, RuleChange, Stop, Taken, TurnPhase, Types, Zone,
+    ManaSet, Modification, Objects, Players, PreventSide, Prevention, Prompt, PutOnto, Recipients,
+    Regeneration, Revealed, RuleChange, Stop, Taken, TurnPhase, Types, Zone,
 };
 
 /// One or more instructions (CR 609.1). An effect does as much as possible (CR 609.3).
@@ -650,20 +650,15 @@ pub enum Effect {
         kind: CounterKind,
         count: Amount,
     },
-    /// "[Player] may pay [count] [kind] counters". Only a player able to pay is asked. A payment
-    /// sets [`Condition::Did`] for the next instruction, such as an [`Effect::Reflexive`].
-    MayPayCounters {
-        player: Players,
-        kind: CounterKind,
-        count: u8,
-    },
     /// "[Player] may pay any amount of [kind]", from 0 to all they have (see CR 107.1c). The next
     /// instruction reads the number paid as [`Amount::ThatMany`]. Paying more than 0 sets
     /// [`Condition::Did`].
     MayPayAnyCounters { player: Players, kind: CounterKind },
-    /// "[Player] may pay [cost]" as it resolves (see CR 118.12, CR 118.3 and CR 608.2g). A
+    /// "[Player] may pay [cost]" as it resolves (see CR 118.12, CR 118.3 and CR 608.2g): mana,
+    /// life ("you may pay 2 life", Arrogant Poet), mana and life together, or counters a player
+    /// has ("you may pay {E}{E}{E}", Guide of Souls). Only a player able to pay is asked. A
     /// payment sets [`Condition::Did`] for a following "if you do" or "when you do".
-    MayPay { player: Players, cost: ManaCost },
+    MayPay { player: Players, cost: Cost },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).
     DiscardAtRandom { player: Players, count: Amount },
     /// "[Player] shuffles their library" (see CR 701.24a).

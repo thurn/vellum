@@ -4,15 +4,20 @@
 //! ability's cost or trigger condition, it still affects that object even if the object has
 //! changed characteristics." A sacrificed creature is read as it last existed on the
 //! battlefield (CR 608.2h).
+//!
+//! Also a cost an effect offers as it resolves (CR 118.12): "[A player] may [do something].
+//! If [that player] [does, doesn't, or can't], [effect]."
 
-use vellum_scenario::{P0, Scenario};
-use vellum_scenario_types::{ME, Resolve};
+use vellum_engine::TurnStep;
+use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
 const MIREN: &str = names::MIREN_THE_MOANING_WELL;
 const GROWTH: &str = names::GIANT_GROWTH;
 const BEARS: &str = props::GREEN_CREATURE.card;
+const POET: &str = names::ARROGANT_POET;
 
 /// Miren's "You gain life equal to the sacrificed creature's toughness".
 pub const SCENARIOS: &[Scenario] = &[
@@ -39,5 +44,20 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.activates(MIREN, 1),
             Resolve,
             ME.life(25),
+        ]),
+    // Arrogant Poet's "you may pay 2 life. If you do, it gains flying until end of turn":
+    // paid, it flies, so the other player's 2/2 without flying or reach can't block it.
+    Scenario::new("Arrogant Poet attacks, pays 2 life and gains flying")
+        .battlefield(P0, &[POET])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(POET),
+            ME.yes(),
+            ME.life(18),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(18),
+            ME.controls(POET, 1),
         ]),
 ];

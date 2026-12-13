@@ -87,16 +87,6 @@ pub const fn add_player_counters(player: Players, kind: CounterKind, count: u8) 
     }
 }
 
-/// [`Effect::MayPayCounters`]: "[player] may pay [count] [kind] counters". Follow it
-/// with [`super::reflexive`] on [`crate::Condition::Did`] for "when you do".
-pub const fn may_pay_counters(player: Players, kind: CounterKind, count: u8) -> Effect {
-    Effect::MayPayCounters {
-        player,
-        kind,
-        count,
-    }
-}
-
 /// [`Effect::MayPayAnyCounters`]: "[player] may pay any amount of [kind]". A following
 /// instruction reads the number paid as [`Amount::ThatMany`].
 pub const fn may_pay_any_counters(player: Players, kind: CounterKind) -> Effect {
@@ -106,5 +96,15 @@ pub const fn may_pay_any_counters(player: Players, kind: CounterKind) -> Effect 
 /// [`Effect::MayPay`]: "[player] may pay [cost]". Follow it with [`super::if_then`] on
 /// [`super::if_you_do`] for "if you do", or [`super::reflexive`] on it for "when you do".
 pub const fn may_pay(player: Players, cost: crate::ManaCost) -> Effect {
+    Effect::MayPay {
+        player,
+        cost: crate::Cost::mana(cost),
+    }
+}
+
+/// [`Effect::MayPay`] of any cost the load check accepts: "[player] may pay 2 life", "[player]
+/// may pay {E}{E}{E}" or "[player] may pay {2} and 2 life". Follow it with [`super::if_then`] on
+/// [`super::if_you_do`] for "if you do", or [`super::reflexive`] on it for "when you do".
+pub const fn may_pay_cost(player: Players, cost: crate::Cost) -> Effect {
     Effect::MayPay { player, cost }
 }

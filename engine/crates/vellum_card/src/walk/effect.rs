@@ -115,7 +115,6 @@ impl Effect {
                 | Effect::AddCounters { .. }
                 | Effect::Earthbend { .. }
                 | Effect::AddPlayerCounters { .. }
-                | Effect::MayPayCounters { .. }
                 | Effect::MayPayAnyCounters { .. }
                 | Effect::MayPay { .. }
                 | Effect::RemoveCounters { .. }
@@ -185,7 +184,6 @@ impl Effect {
             Effect::DoubleCounters { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemoveAllCounters(_)
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Sequence(_)

@@ -132,7 +132,6 @@ impl Effect {
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -317,7 +316,6 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -430,7 +428,7 @@ impl Effect {
     }
 
     /// The mana its controller must pay for it to do anything: "you may pay [cost]. If you do,
-    /// [the rest]", with nothing else in it ([`Effect::MayPay`] by [`crate::Players::You`],
+    /// [the rest]", with nothing else in it ([`Effect::MayPay`] of mana alone by [`crate::Players::You`],
     /// then only [`Effect::If`] on [`Condition::Did`] with no otherwise). A controller who
     /// can't pay is not asked, and the rest does nothing ([`crate::Ability::rests_on`]).
     pub const fn rests_on(&self) -> Option<crate::ManaCost> {
@@ -444,6 +442,9 @@ impl Effect {
         else {
             return None;
         };
+        if !cost.parts().is_empty() {
+            return None;
+        }
         let mut i = 0;
         while i < rest.len() {
             if !matches!(
@@ -458,7 +459,7 @@ impl Effect {
             }
             i += 1;
         }
-        Some(*cost)
+        Some(cost.mana)
     }
 
     /// The first rule change this starts as it resolves ([`Effect::ChangeRule`]).
@@ -595,7 +596,6 @@ impl Effect {
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

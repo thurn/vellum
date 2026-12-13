@@ -387,16 +387,6 @@ impl Ctx {
                     _ => c.quantity(count, &format!("{} counters", kind.name())),
                 }),
             ],
-            Effect::MayPayCounters {
-                player,
-                kind,
-                count,
-            } => {
-                self.may = true;
-                vec![self.clause(player, ("pay", "pays"), |_| {
-                    super::counter_payment(kind, count)
-                })]
-            }
             Effect::MayPayAnyCounters { player, kind } => {
                 self.may = true;
                 let (paid, counted) = if kind == CounterKind::Energy {
@@ -416,7 +406,7 @@ impl Ctx {
             }
             Effect::MayPay { player, cost } => {
                 self.may = true;
-                vec![self.clause(player, ("pay", "pays"), |_| super::words::mana_text(cost))]
+                vec![self.clause(player, ("pay", "pays"), |_| super::costs::paid(cost))]
             }
             Effect::RemoveCounters {
                 objects,

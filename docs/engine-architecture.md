@@ -994,8 +994,9 @@ machine for every kind (`casting/parts.rs`). `CostAction::ReturnToHand` returns
 a permanent to its owner's hand as a cost, one candidate for each class of
 interchangeable permanents the filter accepts (Daze). `CostPart::PayCounters`
 pays counters from the player, such as energy, and is payable only while the
-player has that many. An optional payment of counters is
-`Effect::MayPayCounters` followed by `Effect::Reflexive`. A payment of any
+player has that many. An optional payment as an effect resolves ("you may pay
+[cost]. If you do") is `Effect::MayPay` with a `Cost` of mana, life, mana and
+life, or counters, followed by `Effect::If` or `Effect::Reflexive`. A payment of any
 amount of counters, as "you may pay any amount of {E}", is
 `Effect::MayPayAnyCounters`: the player picks a number from 0 to the counters
 they have (`Purpose::PayAnyCounters`, asked only when they have some), and the

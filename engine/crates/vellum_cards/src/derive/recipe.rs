@@ -157,11 +157,12 @@ pub(super) fn counter_payment_setup(def: &CardDef) -> [&'static [Counters]; 2] {
         if let Behavior::Data(effect) = ability.body() {
             effect.any(&|instruction| {
                 let payment = match *instruction {
-                    Effect::MayPayCounters {
-                        player,
-                        kind,
-                        count,
-                    } => Some((player, kind, count)),
+                    Effect::MayPay { player, cost } => match *cost.parts() {
+                        [vellum_card::CostPart::PayCounters(kind, count)] => {
+                            Some((player, kind, count))
+                        }
+                        _ => None,
+                    },
                     // Enough for a choice among several amounts, short of every mana value.
                     Effect::MayPayAnyCounters { player, kind } => {
                         Some((player, kind, ANY_AMOUNT_SETUP))

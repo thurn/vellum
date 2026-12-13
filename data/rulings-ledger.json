@@ -701,6 +701,13 @@
       "covered": "TriggerEvent::PlayerAttacks"
     }
   ],
+  "Arrogant Poet": [
+    {
+      "published_at": "2021-04-16",
+      "hash": "26b799e71d4b",
+      "covered": "Effect::MayPay"
+    }
+  ],
   "Ashmouth Hound": [
     {
       "published_at": "2011-09-22",
@@ -5040,7 +5047,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "9fd713ef9564",
-      "covered": "build::may_pay_counters"
+      "covered": "build::may_pay_cost"
     },
     {
       "published_at": "2024-06-07",

@@ -26,6 +26,23 @@ pub fn counter_payment(kind: CounterKind, count: u8) -> String {
     }
 }
 
+/// What a player pays for a cost an effect offers, as the object of "pay": "{4}", "2 life",
+/// "{E}{E}{E}", "{2} and 2 life". Mana comes first, then each part in the order printed.
+pub(super) fn paid(cost: Cost) -> String {
+    let mut paid = Vec::new();
+    if !cost.mana.is_zero() || cost.parts().is_empty() {
+        paid.push(mana_text(cost.mana));
+    }
+    for part in cost.parts() {
+        paid.push(match *part {
+            CostPart::Life(n) => format!("{n} life"),
+            CostPart::PayCounters(kind, n) => counter_payment(kind, n),
+            _ => unreachable!("the load check accepts only mana, life and counters"),
+        });
+    }
+    super::words::list(&paid, "and")
+}
+
 impl Ctx {
     /// Timing, limits and cost changes printed after an activated ability's effect.
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {

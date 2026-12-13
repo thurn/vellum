@@ -59,6 +59,21 @@ const fn die_table(sides: u8, results: &[crate::DieResult]) -> Result<(), Malfor
     }
 }
 
+/// Whether an [`Effect::MayPay`] offers a cost the engine can ask for as it resolves
+/// ([`Malformed::MayPayCost`]): mana alone, N life alone or with mana, or N of the payer's own
+/// counters with no mana.
+const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
+    use crate::cost::CostPart;
+    let no_mana = super::no_mana(cost);
+    match cost.parts() {
+        [] => Ok(()),
+        [CostPart::Life(n)] if *n > 0 => Ok(()),
+        [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
+        // Collecting evidence, with no mana, is the next shape a resolving payment offers.
+        _ => Err(Malformed::MayPayCost),
+    }
+}
+
 /// Whether `ability` is ward with a cost its effect can ask for ([`Malformed::WardCost`]).
 const fn ward_cost_ok(ability: &crate::Ability) -> bool {
     use crate::cost::{Chosen, CostAction, CostPart, Measure};
@@ -474,6 +489,7 @@ impl Scope<'_> {
             }
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
+            Effect::MayPay { cost, .. } => may_pay_cost(cost),
             Effect::Sequence(_)
             | Effect::If { .. }
             | Effect::May { .. }
@@ -551,9 +567,7 @@ impl Scope<'_> {
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
-            | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }

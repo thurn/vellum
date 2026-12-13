@@ -344,11 +344,6 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
             } => counters::add_player_instruction(self, player, kind, count)?,
             Effect::Proliferate => proliferate::instruction(self)?,
-            Effect::MayPayCounters {
-                player,
-                kind,
-                count,
-            } => payment::may_pay_counters(self, player, kind, count)?,
             Effect::MayPayAnyCounters { player, kind } => {
                 payment::may_pay_any_counters(self, player, kind)?
             }
@@ -536,7 +531,6 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

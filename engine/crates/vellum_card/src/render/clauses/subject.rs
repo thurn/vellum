@@ -53,7 +53,6 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::MayCast { player, .. }
         | Effect::UntapUpTo { player, .. }
         | Effect::AddPlayerCounters { player, .. }
-        | Effect::MayPayCounters { player, .. }
         | Effect::MayPayAnyCounters { player, .. }
         | Effect::MayPay { player, .. }
         | Effect::GetEmblem { player, .. }

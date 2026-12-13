@@ -1,10 +1,10 @@
 //! Neighbours of instructions that give a player counters or offer a payment of counters or
 //! mana.
 
-use vellum_card::{Effect, ManaCost};
+use vellum_card::{Cost, Effect, ManaCost};
 
 use super::super::super::Kind;
-use super::super::super::costs::unsigned;
+use super::super::super::costs::{parts, unsigned};
 use super::super::super::operands::{chooser, player_count};
 
 pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -23,34 +23,6 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             },
             add,
         ),
-        Effect::MayPayCounters {
-            player,
-            kind,
-            count,
-        } => {
-            for (name, player) in chooser(player) {
-                add(
-                    Kind::EffectPlayers,
-                    name,
-                    Effect::MayPayCounters {
-                        player,
-                        kind,
-                        count,
-                    },
-                );
-            }
-            for count in unsigned(count) {
-                add(
-                    Kind::Amount,
-                    count.to_string(),
-                    Effect::MayPayCounters {
-                        player,
-                        kind,
-                        count,
-                    },
-                );
-            }
-        }
         Effect::MayPayAnyCounters { player, kind } => {
             for (name, player) in chooser(player) {
                 add(
@@ -64,13 +36,27 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::MayPay { player, cost });
             }
-            for generic in unsigned(cost.generic) {
+            if cost.parts().is_empty() {
+                for generic in unsigned(cost.mana.generic) {
+                    let mana = ManaCost { generic, ..cost.mana };
+                    add(
+                        Kind::Amount,
+                        format!("generic {generic}"),
+                        Effect::MayPay {
+                            player,
+                            cost: Cost::mana(mana),
+                        },
+                    );
+                }
+            }
+            // Life and counters: one more or one fewer of each part, or the part dropped.
+            for (name, parts) in parts(cost.parts()) {
                 add(
                     Kind::Amount,
-                    format!("generic {generic}"),
+                    name,
                     Effect::MayPay {
                         player,
-                        cost: ManaCost { generic, ..cost },
+                        cost: Cost::of(cost.mana, parts),
                     },
                 );
             }

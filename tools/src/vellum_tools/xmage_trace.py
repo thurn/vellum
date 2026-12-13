@@ -418,9 +418,11 @@ def resolution_skips(
         ),
         None,
     )
+    # Life and counters are another matter: XMage asks for them only of a player who can pay.
     if (
         may_pay is not None
         and may_pay.get("player") == "You"
+        and not cast(Json, may_pay.get("cost") or {}).get("parts")
         and (not following or following[0].purpose != "may-pay")
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'

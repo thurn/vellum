@@ -20,7 +20,10 @@ pub static CARD: CardDef = Printed::GuideOfSouls
             add_player_counters(you(), CounterKind::Energy, 1),
         ])),
         Ability::triggered(&Trigger::attack(Players::You)).effect(&sequence(&[
-            may_pay_counters(Players::You, CounterKind::Energy, 3),
+            may_pay_cost(
+                you(),
+                Cost::of(ManaCost::NONE, &[CostPart::PayCounters(CounterKind::Energy, 3)]),
+            ),
             reflexive(Condition::Did, 2),
         ])),
         Ability::triggered(&Trigger::REFLEXIVE)

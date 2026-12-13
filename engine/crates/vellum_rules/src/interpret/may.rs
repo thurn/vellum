@@ -191,7 +191,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AddCounters { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
-        | Effect::MayPayCounters { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }

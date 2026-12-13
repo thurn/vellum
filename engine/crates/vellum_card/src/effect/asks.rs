@@ -16,7 +16,6 @@ impl Effect {
             Effect::Keyword(keyword) => keyword.asks(),
             Effect::May { .. }
             | Effect::Unless { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Discard { .. }
@@ -241,7 +240,6 @@ impl Effect {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::ForEachPlayer { .. }

@@ -234,6 +234,14 @@ impl Ctx {
             // "Whenever this creature blocks, it gets +1/+1 until end of turn."
             || (matches!(trigger.subject, Subject::This)
                 && matches!(trigger.event, TriggerEvent::Blocks))
+            // "Whenever this creature attacks, you may pay 2 life. If you do, it gains flying
+            // until end of turn."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::Attacks)
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::Sequence([Effect::MayPay { .. }, Effect::If { .. }]))
+                ))
             // "When this Spacecraft enters, it deals damage equal to ...", where no intervening
             // "if" has called it "it" already.
             || (matches!(trigger.subject, Subject::This)

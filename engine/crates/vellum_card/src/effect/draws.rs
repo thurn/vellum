@@ -137,7 +137,6 @@ impl Effect {
             | Effect::ManifestDread(_)
             | Effect::May { .. }
             | Effect::MayCast { .. }
-            | Effect::MayPayCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Meld(_)

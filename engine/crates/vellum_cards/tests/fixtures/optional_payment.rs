@@ -9,7 +9,10 @@ pub static PAYER: CardDef = Face::EMPTY
     .power_toughness(2, 2)
     .abilities(&[
         Ability::triggered(&Trigger::attack(you())).effect(&sequence(&[
-            may_pay_counters(you(), CounterKind::Energy, 3),
+            may_pay_cost(
+                you(),
+                Cost::of_parts(&[CostPart::PayCounters(CounterKind::Energy, 3)]),
+            ),
             reflexive(Condition::Did, 1),
         ])),
         Ability::triggered(&Trigger::REFLEXIVE)

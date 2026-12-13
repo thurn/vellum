@@ -9,28 +9,29 @@
 //! player pays or declines in the middle of a resolution: mana ([`may_pay`]), life
 //! ([`may_pay_life`]), or the discard of a card ([`may_discard`]).
 
-use crate::fixed::Full;
 use vellum_card::{
-    Chosen, Cost, CostAction, CostPart, CounterKind, Effect, LibraryPosition, Measure, Objects,
-    Place,
+    Chosen, Cost, CostAction, CostPart, Effect, LibraryPosition, Measure, Objects, Place,
 };
-use vellum_kernel::{Number as _, UnsignedNumber as _};
+use vellum_kernel::Number as _;
 
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
-use crate::decision::{Decision, OPTIONS, Opt};
+use crate::decision::{OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::interpret::choices;
-use crate::interpret::{Outcome, Run, no_primitive};
+use crate::interpret::{Run, no_primitive};
 use crate::layout::{Layout, Queue, index};
 use crate::mana;
 use crate::profile::Payment;
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
+
+mod optional;
+pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
 
 /// Whether `player` has left the game, so that a cost they would pay is not paid (see
 /// [CR 800.4f]): "If an object requires a player who has left the game to pay a cost or choose
@@ -118,121 +119,6 @@ pub(crate) fn may_pay_life<L: Layout>(
 
 /// Whether to pay life so that an [`Effect::Unless`] does not happen.
 pub(crate) const UNLESS_LIFE: Prompt = Prompt::new(Purpose::UnlessPaysLife);
-
-/// A player who can pay may remove their own counters (CR 118.12 and see
-/// CR 107.14). The outcome records whether they did, for a reflexive trigger.
-#[cold]
-#[inline(never)]
-pub(crate) fn may_pay_counters<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    who: Players,
-    kind: CounterKind,
-    count: u8,
-) -> Result<Outcome<L>, Stop> {
-    let Some(player) = run.one(who) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    let none = Bitboard::EMPTY;
-    if !super::parts::counter_payment_fits(game.state, game.table, player, kind, u32::from(count))
-        || !choices::yes_no(
-            game,
-            resolution,
-            player,
-            Prompt::pay_counters(kind, count),
-            none,
-        )?
-    {
-        return Ok(Outcome::NOTHING);
-    }
-    super::parts::pay_player_counters(game.state, game.sink, player, kind, count);
-    Ok(Outcome {
-        did: true,
-        ..Outcome::of(none, u32::from(count))?
-    })
-}
-
-/// A player may pay any number of their own counters of `kind`, from none to all they have
-/// ([CR 107.1c]): "If a rule or ability instructs a player to choose “any number,” that
-/// player may choose any positive number or zero." A player with none pays 0 without being
-/// asked. The outcome's count is the number paid, which the next instruction reads as
-/// [`vellum_card::Amount::ThatMany`], and it records a payment of more than 0 as done.
-///
-/// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
-#[cold]
-#[inline(never)]
-pub(crate) fn may_pay_any_counters<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    who: Players,
-    kind: CounterKind,
-) -> Result<Outcome<L>, Stop> {
-    let Some(player) = run.one(who) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    let available = game.state.player_counters_of(player, kind);
-    if available.is_zero() {
-        return Ok(Outcome::NOTHING);
-    }
-    let max = available.to_u64();
-    let paid = if let Ok(most) = u8::try_from(max)
-        && most <= 128
-    {
-        let prompt = Prompt::pay_any_counters(kind, u16::from(most));
-        choices::number(
-            game,
-            resolution,
-            player,
-            (0..=most).map(L::Count::from),
-            prompt,
-        )?
-    } else {
-        let prompt = Prompt::pay_any_counters(kind, 0);
-        let d = Decision::number_range(player, prompt, available);
-        let answer = resolution.answer_range(game, &d)?;
-        let Some(Opt::Number(paid)) = d.candidates.option(answer) else {
-            return Err(Full::here().into());
-        };
-        paid
-    };
-    if paid > game.state.player_counters_of(player, kind) {
-        return Err(Full::here().into());
-    }
-    super::parts::pay_player_counter_count(game.state, game.sink, player, kind, paid);
-    Ok(Outcome::of_count(Bitboard::EMPTY, paid))
-}
-
-/// The mana an [`Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction
-/// is reached (see CR 118.12). A player who cannot pay is not asked (see CR 118.3), and one
-/// who says yes may activate mana abilities to pay (see CR 608.2g); both are [`may_pay`]'s.
-/// The outcome records whether they paid, for a following "if you do" or "when you do".
-#[cold]
-#[inline(never)]
-pub(crate) fn may_pay_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    who: Players,
-    cost: ManaCost,
-) -> Result<Outcome<L>, Stop> {
-    let Some(player) = run.one(who) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    let none = Bitboard::EMPTY;
-    if !may_pay(
-        game,
-        resolution,
-        player,
-        cost,
-        Prompt::new(Purpose::MayPay),
-        none,
-    )? {
-        return Ok(Outcome::NOTHING);
-    }
-    Ok(Outcome {
-        did: true,
-        ..Outcome::NOTHING
-    })
-}
 
 /// `player` pays the mana cost `cost`, which they can pay, under the profile's payment rules
 /// (§10): by hand, one source tapped or one floating mana spent with each answer until
@@ -682,7 +568,6 @@ fn discards_of<L: Layout>(
         | Effect::AddCounters { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
-        | Effect::MayPayCounters { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
