@@ -145,5 +145,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
     [power, toughness]
         .into_iter()
         .flatten()
-        .fold(Characteristics::NONE, |reads, amount| reads.union(of(amount)))
+        .fold(Characteristics::NONE, |reads, amount| {
+            reads.union(of(amount))
+        })
 }

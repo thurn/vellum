@@ -91,9 +91,7 @@ static FOREST: CardDef = CardDef {
 static SHRINE: CardDef = CardDef {
     name: "Test Shrine",
     shape: vellum_card::definition::Shape::Single,
-    faces: &[Face::EMPTY
-        .cost(mana("{W}{W}"))
-        .types(Types::ENCHANTMENT)],
+    faces: &[Face::EMPTY.cost(mana("{W}{W}")).types(Types::ENCHANTMENT)],
     tokens: &[],
 };
 

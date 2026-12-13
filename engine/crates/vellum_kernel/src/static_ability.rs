@@ -168,10 +168,7 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
             continue;
         };
         let base = matches!(modification, Modification::SetBasePt(..));
-        let defining = matches!(
-            modification,
-            Modification::DefinePt { .. }
-        );
+        let defining = matches!(modification, Modification::DefinePt { .. });
         if defining {
             defines(spec)?;
         }
