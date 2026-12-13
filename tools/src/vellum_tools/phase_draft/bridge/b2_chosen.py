@@ -42,7 +42,7 @@ def chosen_kind(code: Node) -> str:
 
 
 def choose(code: Node, build: Build) -> str:
-    """A choice made while an ability resolves ([CR 608.2d]): the controller chooses."""
+    """A choice made while an ability resolves (CR 608.2d): the controller chooses."""
     kind = chosen_kind(code)
     # A persistent choice is made as the permanent enters, which only a replacement reads.
     code.expect("persist", False, required=True)
