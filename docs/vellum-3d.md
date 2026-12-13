@@ -59,7 +59,10 @@ performance.
   fullscreen mode is a composed window over the display.
 - **C16. Agents can measure frame delivery with scripted input, controlled load
   and frame logs.**
-- **C17. Vellum 3D has its own Cargo workspace and landing checks.**
+- **C17. Vellum 3D has its own landing checks, and shares one Cargo workspace
+  with the engine.** Both sides' builds write their compiled units to one build
+  directory, so the client never compiles an engine crate the engine's builds
+  already compiled.
 - **C18. Prefer a steady frame cadence.** Ask for the highest supported refresh
   rate, then reduce shading or presentation rate when needed.
 
@@ -1449,8 +1452,8 @@ from both seats on desktop and phone alongside available Arena recordings.
 
 The phone targets are set in the iOS project and Android Gradle configuration
 under `rust/vellum3d/crates/vellum_3d/`. Library versions are recorded in the
-workspace's Cargo manifests and lockfile. Keep `wgpu` types within the renderer
-boundary so upgrades stay local.
+workspace's Cargo manifests and the root `Cargo.lock`. Keep `wgpu` types within
+the renderer boundary so upgrades stay local.
 
 ## Out of scope
 

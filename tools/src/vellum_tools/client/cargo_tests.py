@@ -6,12 +6,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .. import workspace
 from . import paths
 
-BUILD = [
+BUILD: list[str] = [
     "test",
     "-q",
-    "--workspace",
+    *workspace.CLIENT_SCOPE,
     "--no-run",
     "--message-format=json-render-diagnostics",
 ]

@@ -178,7 +178,7 @@ def script(*, wait: bool = True) -> str:
     grant = max(1, int(os.environ.get("IGNITE_CORES") or vm.CPUS))
     work = f"""{counts.runtime_script(channel)}{source.take_in_script()}cd {source.SOURCE}/client
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
-CARGO_TARGET_DIR={counts.TARGET} {shlex.join(build)}
+CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {shlex.join(build)}
 # This script holds the machine's lock, so a directory a former run left is stale.
 rm -rf "$HOME"/client-startup.*
 out=$(mktemp -d "$HOME/client-startup.XXXXXX")

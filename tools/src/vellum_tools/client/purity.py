@@ -282,22 +282,6 @@ def recorder_use(root: Path, crate: Path) -> list[str]:
     return found
 
 
-def lint_tables(manifest: Path) -> object:
-    return tomllib.loads(manifest.read_text())["workspace"]["lints"]
-
-
-def lints_match(root: Path) -> list[str]:
-    """A line when the two workspaces' `[workspace.lints]` tables differ."""
-    main = lint_tables(root / "engine" / "Cargo.toml")
-    own = lint_tables(root / "Cargo.toml")
-    if main == own:
-        return []
-    return [
-        "Cargo.toml: [workspace.lints] differs from engine/Cargo.toml's; "
-        "copy the main workspace's table"
-    ]
-
-
 def data_names(root: Path) -> list[str]:
     from .tuning_names import data_names as check
 
@@ -615,7 +599,6 @@ SOURCE_RULES: dict[str, Callable[[Path], list[str]]] = {
     "client-state": client_state,
     "crate-dependencies": partial(check_crates, rule=CrateRule.DEPENDENCIES),
     "toolkit-vocabulary": partial(check_crates, rule=CrateRule.VOCABULARY),
-    "lints-match": lints_match,
     "data-names": data_names,
     "scene-literals": scene_literals,
     "protocol-literals": protocol_literals,
@@ -638,7 +621,6 @@ SOURCE_INPUTS: dict[str, list[str]] = {
     "crate-dependencies": [LEVELS_FILE, "Cargo.toml", CRATE_MANIFESTS],
     # Hash the directory so adding the first toolkit story is covered too.
     "toolkit-vocabulary": [LEVELS_FILE, "client/crates/**"],
-    "lints-match": ["Cargo.toml", "engine/Cargo.toml"],
     "data-names": [
         "data/ui-conventions.json",
         "data/client/verbs.json",

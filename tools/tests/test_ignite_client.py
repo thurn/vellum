@@ -235,11 +235,10 @@ def test_locked_client_resolution_catches_transitive_path_changes(
     assert family["needs"] == ["python-env"]
     inputs = {entry.check: entry.inputs for entry in adapter.LISTS["client-source"]()}
     assert inputs["client-source:lockfile"] == [
-        "client/Cargo.lock",
+        "Cargo.lock",
         "Cargo.toml",
         "client/.cargo/config.toml",
         "client/crates/*/Cargo.toml",
-        "engine/Cargo.toml",
         "engine/crates/*/Cargo.toml",
         "engine/cards/*/Cargo.toml",
         ".cargo/config.toml",
@@ -259,7 +258,10 @@ def test_locked_client_resolution_catches_transitive_path_changes(
         )
         write(f"{name}/src/lib.rs", "")
 
-    write("engine/Cargo.toml", '[workspace]\nmembers = ["crates/*"]\nresolver = "2"\n')
+    write(
+        "Cargo.toml",
+        '[workspace]\nmembers = ["engine/crates/*", "client"]\nresolver = "2"\n',
+    )
     crate("engine/crates/base")
     crate("engine/crates/extra")
     crate("client", '[dependencies]\nbase = { path = "../engine/crates/base" }\n')
@@ -274,7 +276,7 @@ def test_locked_client_resolution_catches_transitive_path_changes(
     assert adapter.source_run(["client-source:lockfile"])[0].outcome == "pass"
     crate("engine/crates/base", '[dependencies]\nextra = { path = "../extra" }\n')
     stale = adapter.source_run(["client-source:lockfile"])[0]
-    assert stale.outcome == "fail" and "client/Cargo.lock" in stale.message
+    assert stale.outcome == "fail" and "Cargo.lock" in stale.message
     subprocess.run(
         ["cargo", "generate-lockfile", "--offline"],
         cwd=tmp_path / "client",

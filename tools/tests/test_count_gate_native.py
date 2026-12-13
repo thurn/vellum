@@ -58,6 +58,23 @@ def test_a_linux_host_runs_the_guest_script_in_a_local_shell_from_the_checkout(
     assert bench.vm_host.vm_failed(255, bench.VM) == 255
 
 
+def test_a_relative_count_can_build_a_base_with_an_engine_lock(
+    native: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = tmp_path / "engine"
+    engine.mkdir()
+    (engine / "Cargo.lock").write_text(
+        '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
+    )
+    monkeypatch.setattr(bench, "toolchain", lambda: "stable")
+    monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
+    monkeypatch.setattr(bench, "count_script", lambda *args, **kwargs: "pwd")
+    assert bench.run_count(["cargo", "bench"], "gate", root=tmp_path) == (
+        0,
+        f"{engine}\n",
+    )
+
+
 def test_lima_builds_with_one_job(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(bench.vm_host, "NATIVE", False)
     monkeypatch.setattr(bench.system, "WINDOWS", False)
@@ -335,8 +352,7 @@ def test_codex_accepts_debian_13_with_pinned_valgrind(
 
     (tmp_path / "valgrind").mkdir()
     (tmp_path / "valgrind/version").write_text("1:3.24.0-3\n")
-    (tmp_path / "engine").mkdir()
-    (tmp_path / "engine/Cargo.lock").write_text(
+    (tmp_path / "Cargo.lock").write_text(
         '[[package]]\nname = "gungraun"\nversion = "0.99.1"\n'
         '[[package]]\nname = "gungraun-runner"\nversion = "0.99.1"\n'
     )
@@ -398,8 +414,7 @@ def test_codex_installs_the_locked_tools_only_when_missing(
             installed_targets if args[0] == "rustup" else "gungraun-runner 0.99.1\n"
         ),
     )
-    (tmp_path / "engine").mkdir()
-    (tmp_path / "engine/Cargo.lock").write_text(
+    (tmp_path / "Cargo.lock").write_text(
         '[[package]]\nname = "gungraun"\nversion = "0.99.1"\n'
         '[[package]]\nname = "gungraun-runner"\nversion = "0.99.1"\n'
     )

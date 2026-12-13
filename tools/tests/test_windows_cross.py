@@ -160,12 +160,12 @@ def test_client_windows_build_uses_dedicated_product_and_narrow_inputs(
     test_family = loaded["family"]["client-windows-test"]
     test_inputs = test_family["inputs"]
     assert isinstance(test_inputs, list)
-    assert "engine/Cargo.lock" not in test_inputs
+    assert "Cargo.lock" not in test_inputs
     assert "data/card-store.tsv" not in test_inputs
     assert "tools/src/vellum_tools/card.py" not in test_inputs
     assert "data/card-store.tsv" in test_family["digest_inputs"]
     assert "client/crates/**" in test_family["digest_inputs"]
-    assert "client/Cargo.lock" in test_family["digest_inputs"]
+    assert "Cargo.lock" in test_family["digest_inputs"]
 
     seen: list[tuple[list[str], object]] = []
 
@@ -281,7 +281,7 @@ def test_windows_test_runs_the_requested_crates_under_wine(
         item["digest"] == item["check"].split(":", 1)[1] for item in listed_checks
     )
     by_check = {item["check"]: item["inputs"] for item in listed_checks}
-    assert "engine/Cargo.lock" in by_check["client-windows-test:vellum_net"]
+    assert "Cargo.lock" in by_check["client-windows-test:vellum_net"]
     assert "data/card-store.tsv" not in by_check["client-windows-test:vellum_net"]
     assert "data/card-store.tsv" not in by_check["client-windows-test:vellum_desktop"]
     for crate in ("vellum_client", "vellum_host", "vellum_telemetry"):
@@ -322,6 +322,8 @@ def test_windows_test_runs_the_requested_crates_under_wine(
         assert command[command.index("--target-dir") + 1] == str(
             workspace / "target" / "windows-build"
         )
+        target = Path(command[command.index("--target-dir") + 1])
+        assert f'build.build-dir="{target.as_posix()}"' in command
         assert env[windows_cross.WINE_RUNNER] == str(wine)
         assert env["WINEPREFIX"] == str(prefix)
         assert env["WINEDEBUG"] == "-all"

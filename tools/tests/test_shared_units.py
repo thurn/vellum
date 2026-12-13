@@ -1,12 +1,12 @@
 """The client's shared build and the engine's builds compile each shared package with the same
-profile settings and features.
+profile settings and features, into one build directory.
 
 Cargo shares a compiled unit between two builds only when the package's path relative to the
 workspace root, its profile settings, its features, its dependencies' units and the lock-file
-versions are all equal. The engine and the client are two workspaces for now, so their paths
-differ and nothing is shared yet; this test keeps everything else equal, so that merging the two
-workspaces changes only the layout. `cargo build --unit-graph` builds nothing, and prints the units
-a command would compile.
+versions are all equal. The engine and the client are the two sides of one workspace with one
+lock file, so the paths and versions are equal; this test keeps the settings and features equal,
+which a profile override or a feature that only one side's builds turn on would split.
+`cargo build --unit-graph` builds nothing, and prints the units a command would compile.
 """
 
 import json
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 
-from vellum_tools import paths
+from vellum_tools import paths, workspace
 from vellum_tools.ignite import client
 
 from .test_cli_build import cli_commands, package_selection
@@ -26,9 +26,9 @@ from .test_cli_build import cli_commands, package_selection
 # What `rust-tests` builds, with every kind of target (`cargo nextest run --no-run` builds them).
 RUST_TESTS_BUILD: list[str] = [
     *["cargo", "build", "--locked", "-q", "--profile", "test", "--all-targets"],
-    *paths.BUILD_SCOPE,
+    *workspace.BUILD_SCOPE,
 ]
-CLIENT_DIR: Path = paths.REPO / "client"
+CLIENT_DIR: Path = paths.CLIENT
 Unit = dict[str, Any]
 # A unit's identity for comparing: package, target, compile mode and platform.
 UnitKey = tuple[str, str, str, str, str | None]
@@ -176,33 +176,46 @@ def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike()
             )
     assert not found, (
         "the engine's and the client's builds give these packages different profile settings or"
-        " features, so merging the workspaces would compile them twice:\n"
+        " features, so the build directory they share holds each of them twice:\n"
         + "\n".join(found)
     )
 
 
-def versions(lock: Path) -> dict[str, set[str]]:
-    found: dict[str, set[str]] = {}
-    for entry in tomllib.loads(lock.read_text())["package"]:
-        if "source" in entry:
-            found.setdefault(entry["name"], set()).add(entry["version"])
-    return found
+def build_dir(side: Path) -> Path:
+    """The build directory that `side`'s `.cargo/config.toml` names, as Cargo resolves it:
+    relative to `side`, the directory that holds `.cargo`."""
+    config = tomllib.loads((side / ".cargo" / "config.toml").read_text())
+    return (side / config["build"]["build-dir"]).resolve()
 
 
-def test_the_lock_files_agree_on_every_shared_package() -> None:
-    engine = versions(paths.ENGINE / "Cargo.lock")
-    client_versions = versions(CLIENT_DIR / "Cargo.lock")
-    # The client's lock file may hold more versions of a package for platforms the engine lacks
-    # (a second `hashbrown`); each package both hold must have the same version in both.
-    differ = {
-        name: (sorted(engine[name]), sorted(client_versions[name]))
-        for name in engine.keys() & client_versions.keys()
-        if not (
-            engine[name] <= client_versions[name]
-            or client_versions[name] <= engine[name]
-        )
+def test_both_sides_compile_into_one_build_directory_and_keep_their_binaries() -> None:
+    # The units are shared only if both sides' builds write them to one directory, and the tools
+    # and checks find each side's binaries in its own `target`.
+    assert build_dir(paths.ENGINE) == build_dir(CLIENT_DIR) == paths.BUILD_DIR.resolve()
+    for side in (paths.ENGINE, CLIENT_DIR):
+        config = tomllib.loads((side / ".cargo" / "config.toml").read_text())
+        assert config["build"]["target-dir"] == "target", side
+    # Each side's builds select its own packages, so neither compiles the other's crates.
+    assert not set(workspace.side_packages(paths.ENGINE)) & set(
+        workspace.side_packages(CLIENT_DIR)
+    )
+    excluded = {
+        client.SHARED_BUILD[i + 1]
+        for i, word in enumerate(client.SHARED_BUILD)
+        if word == "--exclude"
     }
-    assert not differ, f"lock files differ (engine, client): {differ}"
+    assert excluded == set(workspace.side_packages(paths.ENGINE))
+
+
+def test_every_member_package_is_named_as_its_directory() -> None:
+    # `workspace.side_packages` names packages by their directories, so that it reads only the
+    # root manifest; a package named otherwise would be left in the other side's builds.
+    for side in (paths.ENGINE, CLIENT_DIR):
+        for name in workspace.side_packages(side):
+            manifests = list(side.glob(f"*/{name}/Cargo.toml"))
+            assert len(manifests) == 1, name
+            package = tomllib.loads(manifests[0].read_text())["package"]["name"]
+            assert package == name, manifests[0]
 
 
 def test_the_unit_graph_reader_names_packages() -> None:

@@ -53,8 +53,13 @@ VM_OWNER = ".vellum-checkout"
 # The gate shares a warm target among throwaway worktrees.
 GATE_NAME = "count-gate"
 COUNT_BENCHES = ["--bench", "*_counts"]
+# Cargo loads every workspace member's manifest and checks its targets even when the VM
+# builds only the engine benchmark. Include the client crates so it can resolve them.
 COUNT_SOURCES = (
+    "Cargo.toml",
+    "Cargo.lock",
     "engine",
+    "client/crates",
     "rust-toolchain.toml",
     "data",
     "docs/sample-decks",
@@ -544,15 +549,20 @@ if [ ! -d {target} ] && [ -d {VM_TARGETS}/{GATE_NAME} ]; then
   cp -a {VM_TARGETS}/{GATE_NAME} {target}
 fi
 if [ "$(cat {stamp} 2>/dev/null)" != {owner} ]; then
-  cargo clean --quiet --workspace --profile {profile}{target_flag} --target-dir {target}
+  CARGO_BUILD_BUILD_DIR={target} cargo clean --quiet --workspace --profile {profile}{target_flag} --target-dir {target}
   mkdir -p {target} && printf '%s\\n' {owner} >{stamp}
 fi
 {fresh}"""
     if body is None:
-        env = f"CARGO_TARGET_DIR={target} GUNGRAUN_HOME={home}"
+        # The build directory too, or `build-dir` in `engine/.cargo/config.toml` would put the
+        # gate's units in the checkout's shared `target`, under its lock.
+        env = f"CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target} GUNGRAUN_HOME={home}"
         work = " && ".join(f"{env} {shlex.join(c)}" for c in [cargo, *(then or [])])
     else:
-        work = f"export CARGO_TARGET_DIR={target}\nexport GUNGRAUN_HOME={home}\n{body}"
+        work = (
+            f"export CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target}\n"
+            f"export GUNGRAUN_HOME={home}\n{body}"
+        )
     # Parallel Rust compilers can exhaust the Lima guest's default 4 GiB on a cold build.
     roomy = system.WINDOWS or vm_host.NATIVE
     grant = os.environ.get("IGNITE_CORES") if roomy else "1"
@@ -665,9 +675,13 @@ def run_count(
         log("only a Linux host counts a checkout other than this one")
         return 2, ""
     engine = root / "engine"
-    runner = locked_version((engine / "Cargo.lock").read_text(), "gungraun")
+    lock = root / "Cargo.lock"
+    # A relative count can compare against a commit that had a separate engine workspace.
+    if root != paths.REPO and not lock.is_file():
+        lock = engine / "Cargo.lock"
+    runner = locked_version(lock.read_text(), "gungraun")
     if runner is None:
-        log("no gungraun in engine/Cargo.lock")
+        log("no gungraun in Cargo.lock")
         return 2, ""
     mounted = vm_host.NATIVE or (
         not system.WINDOWS and vm_host.vm_sees(paths.ENGINE, VM)

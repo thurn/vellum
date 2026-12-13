@@ -296,9 +296,7 @@ def binary_json(binary: Path, *args: str) -> object:
 def report(manifest: Manifest, card: str | None = None) -> list[Finding]:
     with tempfile.TemporaryDirectory(prefix="vellum-oracle-candidates-") as tmp:
         log = Path(tmp) / "build.log"
-        oracles.run(
-            paths.CLI_BUILD, log, paths.ENGINE, CARGO_TARGET_DIR=str(paths.RUN_TARGET)
-        )
+        oracles.run(paths.CLI_BUILD, log, paths.ENGINE, True, **paths.run_target_vars())
         binary = system.exe(paths.RUN_TARGET / "debug" / "vellum_scenario")
         registry = Registry.from_inventory(
             cast(list[Json], binary_json(binary, "inventory"))

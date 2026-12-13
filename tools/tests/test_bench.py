@@ -130,8 +130,8 @@ def test_counting_holds_the_vm_lock_and_dirs_of_its_own() -> None:
     lock, count = script.index("flock 9"), script.index("cargo bench")
     assert lock < script.index("provision") < script.index("cargo clean") < count
     assert (
-        "CARGO_TARGET_DIR=$HOME/targets/by-1 GUNGRAUN_HOME=$HOME/gungraun/by-1 "
-        in script
+        "CARGO_TARGET_DIR=$HOME/targets/by-1 CARGO_BUILD_BUILD_DIR=$HOME/targets/by-1"
+        " GUNGRAUN_HOME=$HOME/gungraun/by-1 " in script
     )
 
 
@@ -382,7 +382,7 @@ def test_streamed_runs_share_owner_across_worktrees(
         tree = tmp_path / name
         (tree / "engine").mkdir(parents=True)
         (tree / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "stable"\n')
-        (tree / "engine" / "Cargo.lock").write_text(
+        (tree / "Cargo.lock").write_text(
             '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
         )
         monkeypatch.setattr(bench.paths, "REPO", tree)
@@ -480,9 +480,13 @@ def test_the_gate_counts_the_current_files_from_the_guest_filesystem(
     (main / "engine").mkdir(parents=True)
     (main / ".gitignore").write_text("/engine/target/\n")
     (main / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "stable"\n')
-    (main / "engine" / "Cargo.lock").write_text(
+    (main / "Cargo.lock").write_text(
         '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
     )
+    (main / "Cargo.toml").write_text('[workspace]\nmembers = ["client/crates/*"]\n')
+    (main / "client/crates/app/src").mkdir(parents=True)
+    (main / "client/crates/app/Cargo.toml").touch()
+    (main / "client/crates/app/src/lib.rs").touch()
     (main / "engine" / "deleted.rs").touch()
     git = [
         "git",
@@ -543,7 +547,10 @@ def test_the_gate_counts_the_current_files_from_the_guest_filesystem(
         with tarfile.open(fileobj=kwargs["stdin"], mode="r:") as archive:
             assert set(archive.getnames()) == {
                 "rust-toolchain.toml",
-                "engine/Cargo.lock",
+                "Cargo.lock",
+                "Cargo.toml",
+                "client/crates/app/Cargo.toml",
+                "client/crates/app/src/lib.rs",
                 "engine/added file.rs",
             }
             edited = archive.extractfile("rust-toolchain.toml")

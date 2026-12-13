@@ -136,6 +136,8 @@ mod tests {
 
         use socket2::{Domain, SockAddr, Socket, Type};
 
+        const MESSAGE: &[u8] = b"Vellum";
+
         let directory = tempfile::tempdir().expect("a temporary folder for the socket");
         let address = SockAddr::unix(directory.path().join("sock")).expect("a Winsock path");
         let listener = Socket::new(Domain::UNIX, Type::STREAM, None).expect("an AF_UNIX listener");
@@ -148,10 +150,10 @@ mod tests {
         server
             .set_read_timeout(Some(Duration::from_secs(5)))
             .expect("the server read timeout is set");
-        client.write_all(b"Vellum").expect("the client sends");
-        let mut received = [0; 5];
+        client.write_all(MESSAGE).expect("the client sends");
+        let mut received = [0; MESSAGE.len()];
         server.read_exact(&mut received).expect("the server reads");
-        assert_eq!(&received, b"Vellum");
+        assert_eq!(&received, MESSAGE);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 A cloud container's first `rust-tests` build took 2,096 s from cold. Cygnus runs Ubuntu, the
 same OS as a container, so it keeps one warm build of the green commit (`refs/ignite/green`)
-with the container's Cargo settings, packs `engine/target` and `client/target` as
+with the container's Cargo settings, packs `target`, `engine/target` and `client/target` as
 `cloud-target-<commit>.tar.zst`, and uploads it to the hub (`ignite artifact put`), which
 mirrors it to R2. A cloud lease unpacks it and builds only what changed.
 
@@ -43,22 +43,41 @@ import time
 import tomllib
 from collections import deque
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+# The service runs this file alone from the pack's clone, with `cloud_builds.py` beside it on
+# `sys.path`; `vl cloud-pack` and the tests import both as modules of the package.
+if __package__:
+    from .cloud_builds import PACKED, declared_builds
+else:
+    from cloud_builds import PACKED, declared_builds  # pyre-ignore[21]
+
 REPO: Path = Path(__file__).resolve().parents[3]
-# The hash of this file's content as Python loaded it. `build_once` checks out a new green commit
-# after the script starts, which can replace the file on disk, so the running code is remembered.
-RUNNING_HASH: str = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+# The files the service runs: this one and what it imports.
+SCRIPTS: tuple[str, ...] = ("cloud_pack.py", "cloud_builds.py")
+
+
+def scripts_hash(folder: Path) -> str:
+    """The hash of the content of [`SCRIPTS`] in `folder`, a missing one counting as empty."""
+    digest = hashlib.sha256()
+    for name in SCRIPTS:
+        path = folder / name
+        digest.update(path.read_bytes() if path.exists() else b"")
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+# The hash of the scripts as Python loaded them. `build_once` checks out a new green commit after
+# the script starts, which can replace the files on disk, so the running code is remembered.
+RUNNING_HASH: str = scripts_hash(Path(__file__).parent)
 # Set to the commit a process was re-executed for, so it never re-executes twice for one commit.
 REEXEC_VAR: str = "VELLUM_CLOUD_PACK_REEXEC"
 CLONE: Path = Path.home() / "cloud-pack" / "vellum"
 # The folders a container builds into, which `times` leaves out.
-TARGETS: tuple[str, ...] = ("engine/target", "client/target", "ignite/target")
-# The folders the pack holds: each `[product.*]` whose outputs are all under one is built for it.
-# `ignite/target` is not packed: Ignite changes need `fleet`, which the cloud does not offer.
-PACKED: tuple[str, ...] = ("engine/target", "client/target")
+TARGETS: tuple[str, ...] = ("target", "engine/target", "client/target", "ignite/target")
+# The build directory of the units of both sides' builds (`paths.BUILD_DIR`).
+BUILD_DIR: str = "target"
 # When the packed folders reach this many times their size after the last clean build, `build`
 # empties them and builds from cold (Cargo never deletes old units). A clean pack
 # with `CARGO_ENV` is ~2,100 MiB for the engine (+376 MiB for the count gate, +4,608 MiB with
@@ -107,72 +126,8 @@ GATE_COMMAND: str = (
 )
 
 
-@dataclass(frozen=True)
-class Build:
-    """One product's build: its name, the directory it runs in relative to the checkout, and
-    its command with `{packages}` filled in."""
-
-    product: str
-    dir: str
-    command: list[str]
-
-
 def pack_name(commit: str) -> str:
     return f"cloud-target-{commit}.tar.zst"
-
-
-def under_packed(output: str) -> bool:
-    return any(output == p or output.startswith(p + "/") for p in PACKED)
-
-
-def builds(
-    products: dict[str, dict[str, Any]],
-    families: dict[str, dict[str, Any]],
-    skips: Mapping[str, object],
-) -> list[Build]:
-    """The builds a container would run, from the `[product.*]` and `[family.*]` tables of
-    `ignite/checks/*.toml` and `[pool.cloud] skips` of `ignite.toml`: every product whose
-    outputs are all under a packed folder (`PACKED`) and that an unskipped Linux regression
-    family needs. Exploration families such as `fuzz` run on idle cores, outside the landing
-    gate.
-
-    `{packages}` stands for the whole workspace, less the product's `exclude` list, as Ignite
-    fills it in when a caller names no packages, so that the features Cargo resolves (and so
-    the fingerprints) are the ones a container's build of the whole workspace gets."""
-    needed: set[str] = set()
-    for name, family in families.items():
-        platforms = family.get("platforms", "any")
-        linux = platforms == "any" or "linux" in platforms
-        if linux and family.get("kind") == "regression" and name not in skips:
-            needed.update(family.get("needs", []))
-    out = []
-    for name in sorted(needed):
-        product = products.get(name)
-        if product is None or not product.get("outputs"):
-            continue
-        if not all(under_packed(o) for o in product["outputs"]):
-            continue
-        packages = ["--workspace"]
-        for excluded in product.get("exclude", []):
-            packages += ["--exclude", excluded]
-        command = []
-        for word in shlex.split(product["build"]):
-            command += packages if word == "{packages}" else [word]
-        out.append(Build(name, product.get("dir", "."), command))
-    return out
-
-
-def declared_builds(root: Path) -> list[Build]:
-    """[`builds`] from the check files and `ignite.toml` of the checkout at `root`."""
-    products: dict[str, dict[str, Any]] = {}
-    families: dict[str, dict[str, Any]] = {}
-    for path in sorted((root / "ignite/checks").glob("*.toml")):
-        declared = tomllib.loads(path.read_text())
-        products.update(declared.get("product", {}))
-        families.update(declared.get("family", {}))
-    ignite = tomllib.loads((root / "ignite.toml").read_text())
-    skips = ignite.get("pool", {}).get("cloud", {}).get("skips", {})
-    return builds(products, families, skips)
 
 
 def times(root: Path) -> list[tuple[str, int]]:
@@ -250,8 +205,8 @@ def green_commit() -> str:
 
 
 def reexec_if_changed(commit: str) -> None:
-    """Replaces this process with the checked-out `cloud_pack.py` when it differs from the code
-    that is running. The service starts this file from the pack's clone before `green_commit`
+    """Replaces this process with the checked-out `cloud_pack.py` when it or a file it imports
+    ([`SCRIPTS`]) differs from the code that is running. The service starts this file from the pack's clone before `green_commit`
     moves the clone to the new green commit, so without this a change to the file took effect
     one green commit late: on 2026-12-04 a build failed with "`ignite run` is still running"
     because the fix that waits for it was already on green but not in the running code. The
@@ -260,7 +215,7 @@ def reexec_if_changed(commit: str) -> None:
     checked_out = CLONE / "tools/src/vellum_tools/cloud_pack.py"
     if os.environ.get(REEXEC_VAR) == commit or not checked_out.exists():
         return
-    if hashlib.sha256(checked_out.read_bytes()).hexdigest() == RUNNING_HASH:
+    if scripts_hash(checked_out.parent) == RUNNING_HASH:
         return
     print(
         f"cloud-pack: {commit[:10]} changes this script; running the new one",
@@ -521,6 +476,9 @@ def build_gate(root: Path, cargo_home: Path) -> None:
         **CARGO_ENV,
         "CARGO_HOME": str(cargo_home),
         "CARGO_TARGET_DIR": str(GATE_TARGET),
+        # Without it, `build-dir` in `engine/.cargo/config.toml` would put the gate's units in
+        # the packed build directory instead of the gate's own folder.
+        "CARGO_BUILD_BUILD_DIR": str(GATE_TARGET),
     }
     started = time.monotonic()
     print(f"cloud-pack: count gate: {shlex.join(command)}", flush=True)
@@ -542,8 +500,12 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
         clean: int | None = int(CLEAN_SIZE.read_text())
     except (OSError, ValueError):
         clean = None
-    cold = not (root / "engine/target").exists() or needs_clean(
-        packed_bytes(root), clean
+    # Before the workspace merge, both sides kept intermediate units beside their binaries.
+    # A producer with only those directories would ship two stale copies plus the shared one.
+    cold = (
+        not (root / BUILD_DIR).is_dir()
+        or not (root / "engine/target").is_dir()
+        or needs_clean(packed_bytes(root), clean)
     )
     if cold:
         print("cloud-pack: building the packed folders from cold", flush=True)
@@ -564,7 +526,7 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
                 batch(build.command, {**CARGO_ENV, "CARGO_HOME": str(cargo_home)}),
                 root / build.dir,
                 None,
-                root / target,
+                root / BUILD_DIR,
             )
         except Failed as failed:
             if build.dir != "client":
@@ -575,6 +537,7 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
             folders["client/target"] = False
             continue
         folders[target] = True
+        folders[BUILD_DIR] = True
         elapsed = time.monotonic() - started
         print(f"cloud-pack: {build.product} built in {elapsed:.0f} s", flush=True)
     build_gate(root, cargo_home)
@@ -678,8 +641,11 @@ def build_once() -> str | None:
     seconds = time.monotonic() - started
     out = CLONE.parent / f".{name}.part"
     try:
+        # Without `client/target` the pack still holds the client's units in the shared build
+        # directory, which no build tells apart from the engine's.
+        engine_only = tuple(f for f in folders if f != "client/target")
         for packed in (
-            (folders, ("engine/target",)) if "client/target" in folders else (folders,)
+            (folders, engine_only) if "client/target" in folders else (folders,)
         ):
             write_manifest(CLONE, commit, cargo_home, *packed)
             pack(CLONE, out, packed)

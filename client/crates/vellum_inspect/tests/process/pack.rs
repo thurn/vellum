@@ -277,7 +277,7 @@ fn root() -> PathBuf {
         vellum_test_files::read_dir(folder).unwrap();
     }
     vellum_test_files::read("data/client/fixtures.json").unwrap();
-    vellum_test_files::read("client/Cargo.lock").unwrap();
+    vellum_test_files::read("Cargo.lock").unwrap();
     vellum_test_files::root().unwrap().canonicalize().unwrap()
 }
 
@@ -364,18 +364,12 @@ fn the_every_tick_replay_reports_a_recordings_failure() {
 fn the_corpus_and_an_on_demand_pack_are_separate() {
     use std::collections::BTreeSet;
 
-    let debug = std::env::current_exe()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .to_owned();
+    // Cargo puts test binaries under the shared build directory, but the recorder and
+    // inspector are both final binaries in the client's target directory.
+    let recorder = Path::new(env!("CARGO_BIN_EXE_client"))
+        .with_file_name(format!("record{}", std::env::consts::EXE_SUFFIX));
     let record = |arguments: &[&str]| {
-        let output = Command::new(debug.join(format!("record{}", std::env::consts::EXE_SUFFIX)))
-            .args(arguments)
-            .output()
-            .unwrap();
+        let output = Command::new(&recorder).args(arguments).output().unwrap();
         assert!(
             output.status.success(),
             "{}",

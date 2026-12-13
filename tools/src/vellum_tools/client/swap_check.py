@@ -98,8 +98,7 @@ def host_build_command(target_dir: Path) -> list[str]:
         "--features",
         "test-hooks",
         "--locked",
-        "--target-dir",
-        str(target_dir),
+        *repo_paths.own_target_args(target_dir),
         "--message-format",
         "json-render-diagnostics",
     ]
