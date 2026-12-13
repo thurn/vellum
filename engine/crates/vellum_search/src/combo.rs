@@ -270,11 +270,11 @@ pub fn trial<L: Layout>(
 ) -> Option<bool> {
     let mut copy = s.clone();
     x.counts.copied();
-    play(t, &mut copy, d, me, seen, combo, count, x)
+    play(t, &mut copy, d, me, seen, combo, count, &mut x.counts)
 }
 
 /// Plays `combo`'s iterations on `s` from `d`, the decision of `me`, with the opponents
-/// passing, as [`trial`] says, and adds the engine's work to `x`'s counts.
+/// passing, as [`trial`] says, and adds the engine's work to `counts`.
 #[allow(
     clippy::too_many_arguments,
     reason = "the trial's game, its decision, player, step, combo and count, and the asker's counts"
@@ -287,13 +287,13 @@ fn play<L: Layout>(
     seen: StepPosition,
     combo: &ComboDef,
     count: Option<u32>,
-    x: &mut Scratch<L>,
+    counts: &mut Counts,
 ) -> Option<bool> {
     let mut own = Scratch::new();
     // The trial's own chance, so the game's record of what chance produced is left alone.
     own.events.set_chance(Some(Chance::default()));
     let reached = play_on(t, s, d, me, seen, combo, count, &mut own);
-    x.counts.add(&own.counts);
+    counts.add(&own.counts);
     reached
 }
 
@@ -386,14 +386,25 @@ pub fn winning<L: Layout>(
     combos: &[&'static ComboDef],
     x: &mut Scratch<L>,
 ) -> Option<Choice> {
+    winning_counted(t, s, d, combos, &mut x.counts)
+}
+
+/// [`winning`], its trials' engine work added to `counts`.
+fn winning_counted<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    combos: &[&'static ComboDef],
+    counts: &mut Counts,
+) -> Option<Choice> {
     let me = d.decider;
     combos.iter().find_map(|&combo| {
         let first = first_answer(t, s, d, combo)?;
         let mut copy = s.clone();
-        x.counts.copied();
+        counts.copied();
         lift_limits(&mut copy);
         let seen = s.step_position();
-        let won = play(t, &mut copy, d, me, seen, combo, None, x) == Some(true);
+        let won = play(t, &mut copy, d, me, seen, combo, None, counts) == Some(true);
         won.then_some(first)
     })
 }
@@ -424,7 +435,7 @@ pub fn run<L: Layout>(
         let profile = copy.profile();
         lift_limits(&mut copy);
         let seen = s.step_position();
-        if play(t, &mut copy, d, me, seen, combo, None, x) != Some(true) {
+        if play(t, &mut copy, d, me, seen, combo, None, &mut x.counts) != Some(true) {
             return false;
         }
         copy.set_profile(profile);
@@ -530,33 +541,33 @@ pub(crate) fn rule<L: Layout>(
     d: &Decision<L>,
     combos: &[&'static ComboDef],
 ) -> Option<Choice> {
-    let mut x = Scratch::new();
-    let answer = rule_with(t, s, d, combos, &mut x);
+    let mut counts = Counts::default();
+    let answer = rule_with(t, s, d, combos, &mut counts);
     let mut uncharged = UNCHARGED.get();
-    uncharged.add(&x.counts);
+    uncharged.add(&counts);
     UNCHARGED.set(uncharged);
     answer
 }
 
-/// [`rule`], its trials' work added to `x`'s counts.
+/// [`rule`], its trials' work added to `counts`.
 fn rule_with<L: Layout>(
     t: &GameTable,
     s: &State<L>,
     d: &Decision<L>,
     combos: &[&'static ComboDef],
-    x: &mut Scratch<L>,
+    counts: &mut Counts,
 ) -> Option<Choice> {
     let tried = d.kind == DecisionKind::Priority && AFTER_RUN.get();
-    if !tried && let Some(c) = winning(t, s, d, combos, x) {
+    if !tried && let Some(c) = winning_counted(t, s, d, combos, counts) {
         return Some(c);
     }
     if d.kind == DecisionKind::Priority {
-        return defuse(t, s, d, combos, x);
+        return defuse(t, s, d, combos, counts);
     }
     if d.len() <= MOST_TRIED
         && (combos.iter())
             .any(|combo| at_hand(t, s, d.player, combo) && !ready(t, s, d.player, combo))
-        && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, x))
+        && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, counts))
     {
         return Some(c);
     }
@@ -564,10 +575,10 @@ fn rule_with<L: Layout>(
 }
 
 /// A copy of `s` to look ahead on, its decision budgets lifted as [`winning`]'s trials' are,
-/// with the copy counted in `x`.
-fn ahead<L: Layout>(s: &State<L>, x: &mut Scratch<L>) -> State<L> {
+/// with the copy counted in `counts`.
+fn ahead<L: Layout>(s: &State<L>, counts: &mut Counts) -> State<L> {
     let mut copy = s.clone();
-    x.counts.copied();
+    counts.copied();
     lift_limits(&mut copy);
     copy
 }
@@ -581,10 +592,10 @@ fn winning_after<L: Layout>(
     d: &Decision<L>,
     c: Choice,
     combos: &[&'static ComboDef],
-    x: &mut Scratch<L>,
+    counts: &mut Counts,
 ) -> bool {
     let me = d.player;
-    let mut copy = ahead(s, x);
+    let mut copy = ahead(s, counts);
     let seen = s.step_position();
     let mut own = Scratch::new();
     own.events.set_chance(Some(Chance::default()));
@@ -596,13 +607,13 @@ fn winning_after<L: Layout>(
         for _ in 0..MOST_AHEAD {
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
             if next.decider == me && next.kind == DecisionKind::Priority {
-                return Some(winning(t, &copy, &next, combos, &mut own).is_some());
+                return Some(winning_counted(t, &copy, &next, combos, &mut own.counts).is_some());
             }
             c = finish(&next)?;
         }
         Some(false)
     })();
-    x.counts.add(&own.counts);
+    counts.add(&own.counts);
     reached == Some(true)
 }
 
@@ -646,7 +657,7 @@ fn defuse<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     combos: &[&'static ComboDef],
-    x: &mut Scratch<L>,
+    counts: &mut Counts,
 ) -> Option<Choice> {
     if s.stack().is_empty()
         || d.len() > MOST_DEFUSED
@@ -656,12 +667,12 @@ fn defuse<L: Layout>(
         return None;
     }
     let pass = find(d, |o| o == Opt::Pass)?;
-    if !opponent_wins_after(t, s, d, pass, combos, x) {
+    if !opponent_wins_after(t, s, d, pass, combos, counts) {
         return None;
     }
     choices(d)
         .filter(|&c| c != pass)
-        .find(|&c| !opponent_wins_after(t, s, d, c, combos, x))
+        .find(|&c| !opponent_wins_after(t, s, d, c, combos, counts))
 }
 
 /// Whether, after `c` answers `d`, an opponent of its player reaches a priority later in this
@@ -675,10 +686,10 @@ fn opponent_wins_after<L: Layout>(
     d: &Decision<L>,
     c: Choice,
     combos: &[&'static ComboDef],
-    x: &mut Scratch<L>,
+    counts: &mut Counts,
 ) -> bool {
     let me = d.player;
-    let mut copy = ahead(s, x);
+    let mut copy = ahead(s, counts);
     let seen = s.step_position();
     let mut own = Scratch::new();
     own.events.set_chance(Some(Chance::default()));
@@ -691,13 +702,13 @@ fn opponent_wins_after<L: Layout>(
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
             let theirs = next.decider != me;
             if theirs && next.kind == DecisionKind::Priority {
-                if winning(t, &copy, &next, combos, &mut own).is_some() {
+                if winning_counted(t, &copy, &next, combos, &mut own.counts).is_some() {
                     return Some(true);
                 }
             } else if theirs
                 && next.len() <= MOST_TRIED
                 && let Some(a) =
-                    choices(&next).find(|&a| winning_after(t, &copy, &next, a, combos, &mut own))
+                    choices(&next).find(|&a| winning_after(t, &copy, &next, a, combos, &mut own.counts))
             {
                 c = a;
                 continue;
@@ -706,7 +717,7 @@ fn opponent_wins_after<L: Layout>(
         }
         Some(false)
     })();
-    x.counts.add(&own.counts);
+    counts.add(&own.counts);
     reached == Some(true)
 }
 
