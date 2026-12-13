@@ -3505,5 +3505,5 @@ fixed in the same session. Newest first.
   kernel's limit of 65,530 memory mappings (`vm.max_map_count`), and the next
   thread could not start, which failed the `client` build in cloud gates.
   `spawn_named` now joins finished threads before it starts another. Prevention:
-  the test `a_start_joins_the_finished_threads_whose_handles_were_dropped`
-  drops 200 finished handles and checks that the registry keeps at most one.
+  the test `a_start_joins_the_finished_threads_whose_handles_were_dropped` drops
+  200 finished handles and checks that the registry keeps at most one.
