@@ -143,7 +143,10 @@ pub fn named_files_in_repository(text: &str, known: &[String]) -> Vec<String> {
 
 /// Adds known files of crates declared for edits to the ordinary named paths. A bare name
 /// shared by two workspaces needs a file path to establish which workspace the ticket changes.
-pub(super) fn named_implementation_files(text: &str, known: &[String]) -> Vec<String> {
+pub(in crate::routes::dispatch) fn named_implementation_files(
+    text: &str,
+    known: &[String],
+) -> Vec<String> {
     let mut files = named_files_in_repository(text, known);
     let dirs: Vec<String> = edit_crates(text)
         .into_iter()
@@ -216,7 +219,10 @@ pub fn resolve_named_file(path: &str, tracked: &[String]) -> Option<String> {
 }
 
 /// Resolve short paths against the files named by past landings, keeping new files as written.
-pub(super) fn resolved_files(files: &[String], known: &[String]) -> Vec<String> {
+pub(in crate::routes::dispatch) fn resolved_files(
+    files: &[String],
+    known: &[String],
+) -> Vec<String> {
     files
         .iter()
         .map(|file| {

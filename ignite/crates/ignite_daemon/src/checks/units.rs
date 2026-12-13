@@ -41,6 +41,8 @@ pub struct CompileSpan {
 /// try, or a kept listing whose sources had moved) has one entry per listing, its tries summed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ListingTime {
+    /// CPU charged for discovery, including failed attempts.
+    pub cpu_s: f64,
     pub family: String,
     /// Seconds the `list` command ran, waiting for cores excluded.
     pub wall_s: f64,
@@ -58,6 +60,7 @@ impl ListingTime {
     pub(super) fn add_try(&mut self, result: &RunResult, span: Option<CompileSpan>, ended_ms: i64) {
         let wall_s = result.usage.wall_s.max(0.0);
         self.wall_s += wall_s;
+        self.cpu_s += result.usage.cpu_s.max(0.);
         let started_ms = ended_ms - seconds_to_ms(wall_s);
         if let Some(span) = span {
             self.compiled += span.crates;

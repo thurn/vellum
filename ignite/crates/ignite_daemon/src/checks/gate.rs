@@ -1,8 +1,6 @@
-//! The landing gate: which checks a change can affect, listed and run from the cache where
-//! they can be (see "Landing" in `docs/ignite.md`).
+//! The landing gate selects checks affected by the change and reuses exact cache hits.
 //!
-//! Legacy gates score checks within the running budget. Opted-in gates also
-//! account for builds, listing and retries, and retain displaced witnesses.
+//! Opted-in gates charge builds, listings and retries and retain displaced witnesses.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead as _, Read as _};
@@ -30,6 +28,7 @@ use crate::server::Context;
 
 mod carried;
 pub(super) mod drain;
+mod economic_shadow;
 mod notes;
 pub(super) mod pricing;
 
@@ -357,6 +356,7 @@ impl Checks {
         } else {
             self.remember_digest_passes(ctx, options, changes.paths, &forced_digests, &run);
         }
+        economic_shadow::log(ctx, &run, &view, &gate_plan);
         self.remember_rate(ctx, &gate_plan, &run, pre_running_s + running.seconds(ctx));
         GateRun {
             run,

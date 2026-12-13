@@ -361,6 +361,7 @@ fn pick_codex(
     now: Timestamp,
 ) -> Result<Option<TicketId>> {
     let ready = super::super::queue::ready_for_cloud(conn, CLOUD_MACHINE, now)?;
+    let adaptive = super::super::adaptive::load(conn, now)?;
     let preclaim = codex_preclaim_releases(conn, now)?;
     let mut recent_releases = codex_released_recently(conn, now)?;
     recent_releases.extend(preclaim.keys().cloned());
@@ -368,13 +369,15 @@ fn pick_codex(
     let mut eligible: Vec<_> = ready
         .into_iter()
         .filter(|ticket| {
-            setting.takes_ticket(
-                ticket
-                    .pins
-                    .pinned_to_provider(CloudProvider::Codex.as_str()),
-            ) && !preclaim
-                .get(ticket.id.as_str())
-                .is_some_and(|releases| releases.in_cooldown(now))
+            adaptive.blocked(ticket, Some(Os::Linux), true).is_none()
+                && setting.takes_ticket(
+                    ticket
+                        .pins
+                        .pinned_to_provider(CloudProvider::Codex.as_str()),
+                )
+                && !preclaim
+                    .get(ticket.id.as_str())
+                    .is_some_and(|releases| releases.in_cooldown(now))
                 && super::super::cloud_manual::ready_refusal(
                     ticket,
                     routing,
@@ -392,7 +395,7 @@ fn pick_codex(
             .provider
             .as_deref()
             .is_some_and(|pin| pin.eq_ignore_ascii_case(CloudProvider::Codex.as_str()));
-        (released_recently, !pinned_codex)
+        (released_recently, !pinned_codex, adaptive.priority(ticket))
     });
     Ok(eligible.into_iter().next().map(|ticket| ticket.id))
 }

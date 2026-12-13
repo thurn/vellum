@@ -312,6 +312,7 @@ fn effective_gate(ctx: &crate::server::Context, config: &mut Config) {
 pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
     if let Some(mut config) = cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false) {
         effective_gate(ctx, &mut config);
+        ctx.config.pool.adaptive_dispatch = config.pool.adaptive_dispatch;
         ctx.config.gate = config.gate;
         ctx.config.audits = config.audits;
         ctx.config.candidate = config.candidate;
@@ -412,6 +413,8 @@ impl DispatchManifest {
             ignite_core::traits::Clock::now(&ignite_core::time::SystemClock),
         )
         .map_err(|error| error.to_string())?;
+        ignite_hub::routes::dispatch::adaptive::publish(conn, landed.pool.adaptive_dispatch)
+            .map_err(|error| error.to_string())?;
         self.published = Some(commit);
         self.audit_ready = audit_ready;
         Ok(())

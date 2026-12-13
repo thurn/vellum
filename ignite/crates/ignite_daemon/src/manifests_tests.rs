@@ -198,12 +198,13 @@ zero_extra_builds_only = true
         audit_ready: None,
     };
     let hub = ignite_store::hub::open_in_memory().unwrap();
-    for enabled in [false, true, false] {
+    for enabled in [false, true, false, true] {
         let text = format!(
             "{CONFIG}\n[candidate]\nenabled = {enabled}\ncanonical_hosts.linux = \"local\"\n[rules]\nauto_freeze = false\n"
         );
         let text = text.replace("[gate]", &format!("[gate]\nzero_extra_builds = {enabled}"))
             + "rollback_protected = [\"old\"]\n";
+        let text = format!("{text}\n[pool]\nadaptive_dispatch = {enabled}\n");
         std::fs::write(repo.join("ignite.toml"), text).unwrap();
         git(&repo, &["add", "."]);
         git(&repo, &["commit", "-q", "-m", "configuration"]);
@@ -217,6 +218,10 @@ zero_extra_builds_only = true
             .unwrap()
             .unwrap()
             .policy;
+        assert_eq!(
+            ignite_hub::routes::dispatch::adaptive::enabled(&hub).unwrap(),
+            enabled
+        );
         assert_eq!(policy.candidate.enabled, enabled);
         assert_eq!(policy.auto_freeze, !enabled);
         assert_eq!(policy.builds.contains("boundary"), enabled);

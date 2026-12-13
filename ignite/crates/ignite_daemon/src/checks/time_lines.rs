@@ -420,6 +420,7 @@ pub(crate) fn listed_line(run: &CheckRun) -> Option<(String, String)> {
                 ..ListingTime::default()
             });
         total.wall_s += listing.wall_s;
+        total.cpu_s += listing.cpu_s;
         total.compiled += listing.compiled;
         total.compile_s += listing.compile_s;
         total.lock_s += listing.lock_s;
@@ -526,6 +527,7 @@ mod tests {
     ) -> ListingTime {
         ListingTime {
             family: family.to_owned(),
+            cpu_s: 0.,
             wall_s,
             compiled,
             compile_s,

@@ -25,6 +25,7 @@ use super::mix as dispatch_mix;
 use super::queue::{self, held};
 
 pub(super) struct Placement<'a> {
+    adaptive: super::adaptive::Snapshot,
     asker: &'a MachineFree,
     /// Where a ticket that holds `master` back goes, which this comparison leaves out.
     fastest: super::speed::Fastest,
@@ -65,6 +66,7 @@ impl<'a> Placement<'a> {
         now: Timestamp,
     ) -> Result<Self> {
         let mut placement = Self {
+            adaptive: super::adaptive::load(conn, now)?,
             fastest: super::speed::Fastest::load(conn, asker, settings, ready, now)?,
             asker,
             current: None,
@@ -129,6 +131,17 @@ impl<'a> Placement<'a> {
         self.deferred.into_inner()
     }
 
+    pub(super) fn order<'t>(
+        &self,
+        tickets: impl Iterator<Item = &'t ReadyTicket>,
+    ) -> impl Iterator<Item = &'t ReadyTicket> {
+        let mut ordered: Vec<_> = tickets.collect();
+        if self.asker.cloud {
+            ordered.sort_by_key(|t| self.adaptive.priority(t));
+        }
+        ordered.into_iter()
+    }
+
     pub(super) fn defer(
         &self,
         conn: &Connection,
@@ -139,6 +152,19 @@ impl<'a> Placement<'a> {
     ) -> Result<Option<String>> {
         if held::holds_master(ready) {
             return self.fastest.defer(conn, ready, now, &self.deferred);
+        }
+        if let Some(reason) = self
+            .adaptive
+            .blocked(ready, Some(self.asker.os), self.asker.cloud)
+        {
+            return Ok(Some(reason));
+        }
+        if !self.asker.cloud && self.adaptive.prefers_cloud(conn, ready, now)? {
+            self.deferred.borrow_mut().push(ready.id.clone());
+            return Ok(Some(format!(
+                "{} waits one poll for an idle cloud worker",
+                ready.id
+            )));
         }
         let Some(capacity) = &self.current else {
             return Ok(None);

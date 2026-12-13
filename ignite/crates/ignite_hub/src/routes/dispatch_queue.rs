@@ -56,11 +56,12 @@ mod improvements;
 use improvements::improvements_due;
 #[path = "dispatch_shed.rs"]
 pub(super) mod shed;
-use files::{areas, named_implementation_files, resolved_files};
+use files::areas;
 pub use files::{
     crate_directories, edit_crates, named_files, named_files_in_repository, resolve_named_file,
     ticket_needs,
 };
+pub(super) use files::{named_implementation_files, resolved_files};
 
 #[path = "dispatch_choice.rs"]
 pub mod choice;
@@ -234,7 +235,9 @@ fn dispatch_ready(
         })
     };
     let eligible = || dispatch::eligible_tickets(free, &ready, &epic_order, improvements);
-    let candidates = eligible().filter_map(|ticket| Some((ticket, candidate_for(ticket)?)));
+    let candidates = placement
+        .order(eligible())
+        .filter_map(|ticket| Some((ticket, candidate_for(ticket)?)));
     let name = free.name.as_deref().unwrap_or(machine);
     let repair_can_start = |repair: &ReadyTicket| {
         candidate_for(repair).is_some() && capacity.budget.blocked(repair, name).is_none()
@@ -401,7 +404,9 @@ pub fn chain_next(
     let Some(next) = dispatch::chain_next(lane, &ready) else {
         return Ok(None);
     };
-    if !pins::allows_continuation(conn, next, machine, &name, &app)? {
+    if super::adaptive::blocks_chain(conn, next, machine.as_str(), now)?
+        || !pins::allows_continuation(conn, next, machine, &name, &app)?
+    {
         return Ok(None);
     }
     if mix::continuation_blocked(conn, machine.as_str(), &app, next, now)? {
@@ -776,71 +781,10 @@ fn expected_cores(ticket: &Ticket, files: &[String], history: &[Worked], now: Ti
     admission::expected_cores(ticket.cores, &areas(files), history, now)
 }
 
-/// The repository paths that every landed ticket touched, without repeats, standing in for the
-/// list of tracked files that the hub cannot read.
-fn landed_files(conn: &Connection) -> Result<Vec<String>> {
-    let mut statement = conn.prepare("SELECT landed FROM tickets WHERE landed IS NOT NULL")?;
-    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
-    let mut files = BTreeSet::new();
-    for row in rows {
-        if let Ok(work) = serde_json::from_str::<LandedWork>(&row?) {
-            files.extend(work.files);
-        }
-    }
-    Ok(files.into_iter().collect())
-}
-
-/// The machine's landed tickets, as history for expected cores: the areas of the files they
-/// touched, the CPU their records used and the minutes from claim to landing.
-fn history(conn: &Connection, machine: &str) -> Result<Vec<Worked>> {
-    let mut statement = conn.prepare(
-        "SELECT landed, claimed_at, landed_at,
-           (SELECT COALESCE(SUM(cpu_s), 0) FROM records WHERE records.ticket = tickets.id)
-         FROM tickets
-         WHERE machine = ?1 AND landed_at IS NOT NULL AND claimed_at IS NOT NULL",
-    )?;
-    let rows = statement.query_map([machine], |row| {
-        Ok((
-            row.get::<_, Option<String>>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-            row.get::<_, f64>(3)?,
-        ))
-    })?;
-    let mut history = Vec::new();
-    for row in rows {
-        let (landed, claimed_at, landed_at, cpu_s) = row?;
-        let work: Option<LandedWork> = landed.and_then(|text| serde_json::from_str(&text).ok());
-        let (Ok(claimed_at), Ok(landed_at)) = (
-            claimed_at.parse::<Timestamp>(),
-            landed_at.parse::<Timestamp>(),
-        ) else {
-            continue;
-        };
-        history.push(Worked {
-            landed_at,
-            areas: areas(&work.map(|w| w.files).unwrap_or_default()),
-            core_minutes: cpu_s / 60.0,
-            minutes: landed_at.seconds_since(claimed_at) / 60.0,
-        });
-    }
-    Ok(history)
-}
-
-/// Each worker's last ticket's files, as its machine last reported them.
-fn last_files(conn: &Connection, machine: &str) -> Result<Vec<(SessionId, Vec<String>)>> {
-    let mut last = Vec::new();
-    for worker in fleet::workers(conn, machine)? {
-        let (Ok(session), Ok(files)) = (
-            worker.session.parse::<SessionId>(),
-            serde_json::from_str::<Vec<String>>(&worker.files),
-        ) else {
-            continue;
-        };
-        last.push((session, files));
-    }
-    Ok(last)
-}
+#[path = "dispatch_usage_history.rs"]
+mod usage_history;
+pub(super) use usage_history::landed_files;
+use usage_history::{history, last_files};
 
 fn pairs(conn: &Connection, sql: &str) -> Result<Vec<(String, String)>> {
     let mut statement = conn.prepare(sql)?;

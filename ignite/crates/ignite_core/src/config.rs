@@ -413,6 +413,9 @@ impl Default for Improvement {
 /// What the worker pool's apps accept.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PoolConfig {
+    /// Admit new builds by queue drain time and prefer measured cloud work.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub adaptive_dispatch: bool,
     /// The CLI model ID for each provider and ticket tier, as `provider -> tier -> id`.
     #[serde(default)]
     pub models: BTreeMap<String, BTreeMap<String, String>>,

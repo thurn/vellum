@@ -305,6 +305,12 @@ fn pacing(reason: String) -> HandoffWait {
     }
 }
 
+/// The middle band keeps the previous decision. Missing service must not
+/// leave a quiet resource paused forever.
+pub fn drain_paused(was_paused: bool, minutes: Option<f64>) -> bool {
+    minutes.is_some_and(|m| m > 30. || (was_paused && m >= 15.))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

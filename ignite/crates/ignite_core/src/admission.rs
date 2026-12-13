@@ -120,6 +120,54 @@ pub fn fits(free: f64, expected: f64) -> bool {
     expected <= free + EPSILON
 }
 
+/// CPU seconds of completed service in two nested windows. One isolated
+/// command can fill half an hour, so use six hours when the short sample
+/// contains fewer than three observations.
+#[derive(Default)]
+pub struct Service {
+    pub recent: u32,
+    pub half_hour: f64,
+    pub six_hours: f64,
+}
+impl Service {
+    pub fn observe(&mut self, age_s: f64, cpu_s: f64) {
+        if !(0.0..21600.0).contains(&age_s) || !cpu_s.is_finite() || cpu_s <= 0. {
+            return;
+        }
+        self.six_hours += cpu_s;
+        if age_s < 1800. {
+            self.half_hour += cpu_s;
+            self.recent += 1;
+        }
+    }
+
+    /// A resource without measured service cannot estimate a drain time.
+    pub fn minutes_to_drain(&self, pending_cpu_s: f64) -> Option<f64> {
+        let rate = if self.recent >= 3 {
+            self.half_hour / 30.
+        } else {
+            self.six_hours / 360.
+        };
+        (rate > 0.).then(|| pending_cpu_s.max(0.) / rate)
+    }
+}
+
+#[derive(Default, Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct LandingCost {
+    pub cpu_s: f64,
+    pub landings: u32,
+}
+impl LandingCost {
+    pub fn per_landing(&self) -> Option<f64> {
+        (self.landings > 0 && self.cpu_s > 0.).then(|| self.cpu_s / f64::from(self.landings))
+    }
+    pub fn too_expensive(&self, fleet: &Self) -> bool {
+        self.per_landing()
+            .zip(fleet.per_landing())
+            .is_some_and(|(cloud, local)| cloud > 2. * local)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -156,6 +156,7 @@ mod tests;
 #[cfg(test)]
 mod unproven_holds_tests;
 
+use crate::routes::dispatch::adaptive;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -469,6 +470,7 @@ impl Upkeep {
             "checks::repair_batch_costs",
             ignite_store::hub::checks::repair_batch_costs(conn),
         );
+        steps.keep("dispatch::drain", adaptive::refresh(conn, now));
         delete_expired(conn, now, &mut steps, &mut report);
         self.backups(conn, now, &mut steps, &mut report, measure);
         steps.finish()?;
