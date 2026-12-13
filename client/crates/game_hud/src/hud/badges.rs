@@ -354,7 +354,22 @@ fn with_mark(
 
 /// The badge of what `shows`, which `side` holds, and the tip that shows its card.
 fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Option<[Element; 2]> {
-    let (area, snaps) = badge_area(input, side, along)?;
+    let (mut area, snaps) = badge_area(input, side, along)?;
+    if matches!(shows, Shows::Speed(speed) if speed >= MAX_SPEED)
+        && area.x + area.width / 2.0 >= input.window.size.width / 2.0
+    {
+        // The max-speed plate is two slots wide. A row that runs leftwards from the right edge
+        // gives it the slot beside this one, so that it never reaches the corner's menu button.
+        area.x -= area.width + space::S;
+        if input.profile.data().hud.floating_prompt.is_some() {
+            // On a phone the life total stands to its left: stay clear of its number, which is
+            // narrower than the portrait, so that the plate also clears the menu button.
+            let life = super::players::face_centre(side, input.profile);
+            area.x = area
+                .x
+                .max(life.x + size::ICON_BUTTON / 2.0 / 2.0 + space::S);
+        }
+    }
     let tuning = input.data.flat.badge;
     let title = match shows {
         Shows::Designation(designation) => designation.title(),
