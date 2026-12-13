@@ -106,21 +106,25 @@ impl Builder<'_> {
         let combat = match after.and_then(|o| o.combat.as_ref()) {
             Some(&Combat::Attacking {
                 planeswalker,
+                player,
                 target_departed,
                 ..
             }) => Combat::Attacking {
                 planeswalker,
+                player,
                 target_departed,
                 blocked: false,
             },
             _ => Combat::Attacking {
                 planeswalker: None,
+                player: None,
                 target_departed: None,
                 blocked: false,
             },
         };
         let aimless = Combat::Attacking {
             planeswalker: None,
+            player: None,
             target_departed: None,
             blocked: false,
         };

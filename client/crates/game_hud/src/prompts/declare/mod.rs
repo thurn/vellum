@@ -29,11 +29,14 @@ pub(super) fn own(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
 }
 
 /// The spans the table draws for `prompt`, as `Prompts.#mark` does: each of its marks, and,
-/// where its lines are drawn, a line from each creature declared to what it is aimed at, but
-/// none to a player: Arena's attacker at a player shows only its chevron
-/// (`IEXcjBn3BXk 22:16.53`), as the script that declares it draws no line either.
+/// where its lines are drawn, a line from each creature declared to what it is aimed at. At a
+/// table of two none runs to a player: Arena's attacker at a player shows only its chevron
+/// (`IEXcjBn3BXk 22:16.53`), as the script that declares it draws no line either. In a game of
+/// more than two players a line runs to the player too, so that each attacker shows which
+/// opponent it attacks, as the script's lines do once the attack is declared.
 fn spans(prompt: Option<Shown<'_>>) -> impl Iterator<Item = Span> + '_ {
     prompt.into_iter().flat_map(|shown| {
+        let to_players = shown.view.is_some_and(|view| view.players.seats.len() > 2);
         let lines = match &shown.prompt.body {
             ShapeBody::Declare {
                 arrow,
@@ -43,10 +46,10 @@ fn spans(prompt: Option<Shown<'_>>) -> impl Iterator<Item = Span> + '_ {
             } => Some((*arrow, pairs)),
             _ => None,
         };
-        let lines = lines.into_iter().flat_map(|(arrow, pairs)| {
+        let lines = lines.into_iter().flat_map(move |(arrow, pairs)| {
             pairs
                 .iter()
-                .filter(|pair| !matches!(pair.to, Subject::Player { .. }))
+                .filter(move |pair| to_players || !matches!(pair.to, Subject::Player { .. }))
                 .map(move |pair| {
                     Span::Arrow(ArrowSpan {
                         arrow,

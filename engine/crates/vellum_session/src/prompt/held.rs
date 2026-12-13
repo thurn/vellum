@@ -681,8 +681,9 @@ pub(crate) fn named<L: Layout>(
             Subject::Object { slot: wanted },
         ) => ObjectId(slot.num()) == wanted,
         // The player answering is the viewer: in a turn they control for another player
-        // (CR 724.5), not the player the decision belongs to.
-        (Opt::Player(player), Subject::Player { player: wanted }) => {
+        // (CR 724.5), not the player the decision belongs to. An attack on one of several
+        // defending players names that player as the one declaring the attack sees them.
+        (Opt::Player(player) | Opt::AttackPlayer(player), Subject::Player { player: wanted }) => {
             crate::protocol::side_in(s, d.decider, player) == wanted
         }
         // The defending player is not the one declaring the attack.

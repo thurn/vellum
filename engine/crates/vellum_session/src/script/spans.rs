@@ -195,7 +195,7 @@ fn aimed(table: &Table, casting: Option<ObjectId>) -> Vec<Open> {
 }
 
 /// The lines of the combat `table` shows: each blocker's to its attacker, and each attacker's
-/// to the planeswalker it attacks.
+/// to the planeswalker it attacks, or, in a game of more than two players, to the player.
 pub(super) fn combat(table: &Table, aimless: &[ObjectId]) -> Vec<Open> {
     let mut spans = Vec::new();
     let mut want = |arrow, from, to| {
@@ -231,8 +231,21 @@ pub(super) fn combat(table: &Table, aimless: &[ObjectId]) -> Vec<Open> {
                 planeswalker: Some(walker),
                 target_departed,
                 blocked: false,
+                ..
             }) if target_departed != Some(true) && permanent(walker).is_some() => {
                 want(Arrow::Attack, from, Subject::Object { slot: walker });
+            }
+            // In a game of more than two players an attacker's line also runs to the player
+            // it attacks, so that each attacker shows which of several opponents it is aimed
+            // at. Arena has no such game, so this is listed under "Not seen in Arena" in the
+            // UI conventions. The record names the player only in such a game.
+            Some(Combat::Attacking {
+                planeswalker: None,
+                player: Some(player),
+                target_departed,
+                blocked: false,
+            }) if target_departed != Some(true) => {
+                want(Arrow::Attack, from, Subject::Player { player });
             }
             _ => {}
         }

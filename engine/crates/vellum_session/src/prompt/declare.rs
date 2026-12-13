@@ -35,9 +35,9 @@ pub(crate) struct Declare {
     purpose: Purpose,
     arrow: Arrow,
     /// Whether a line is drawn from each creature declared to what it is aimed at: a
-    /// blocker's to its attacker, and an attacker's to a planeswalker. The stage draws no
-    /// line to a player (Arena, `IEXcjBn3BXk 22:16.53`), as the script draws none
-    /// (`script/spans.rs`).
+    /// blocker's to its attacker, and an attacker's to a planeswalker. At a table of two the
+    /// stage draws no line to a player (Arena, `IEXcjBn3BXk 22:16.53`), as the script draws
+    /// none (`script/spans.rs`); in a game of more than two it draws one to each.
     lined: bool,
     /// The creatures that can be declared, each with what it can be aimed at: those the
     /// decision offers, in its order, then the ones that stand for one of those.
@@ -327,6 +327,11 @@ fn aims<L: Layout>(table: &Table<'_, L>, d: &Decision<L>) -> Vec<Subject> {
         match option {
             Opt::Defender(None) => aims.push(Subject::Player {
                 player: Side::OPPONENT,
+            }),
+            // One defending player among several, as the one declaring the attack sees them
+            // (see CR 802.3).
+            Opt::AttackPlayer(player) => aims.push(Subject::Player {
+                player: crate::protocol::side_in(table.s, d.decider, player),
             }),
             Opt::Defender(Some(slot)) => aims.push(Subject::Object {
                 slot: ObjectId(slot.num()),

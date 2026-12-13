@@ -318,6 +318,7 @@ fn a_frame_of_255_attackers_allocates_nothing() {
         card.types = vec![CardType::Creature];
         card.combat = Some(Combat::Attacking {
             planeswalker: None,
+            player: None,
             target_departed: None,
             blocked: false,
         });

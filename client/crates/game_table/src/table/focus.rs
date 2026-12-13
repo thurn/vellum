@@ -91,8 +91,8 @@ impl Focus {
 
 /// The controller of a creature that attacks in `view` but did not in `before`, where an
 /// opponent attacks the viewer, one of the viewer's planeswalkers or a battle the viewer
-/// protects. A creature attacking no planeswalker or battle attacks a player; the view does not say which, so any opponent's attack on a
-/// player counts.
+/// protects. A creature attacking no planeswalker or battle attacks a player: the one its
+/// record names in a game of more than two players, and the viewer at a table of two.
 fn new_attacker(before: Option<&PlayerView>, view: &PlayerView) -> Option<Side> {
     let attacking = |object: &ObjectView| {
         matches!(object.combat, Some(Combat::Attacking { .. }))
@@ -106,6 +106,11 @@ fn new_attacker(before: Option<&PlayerView>, view: &PlayerView) -> Option<Side> 
             .objects
             .iter()
             .any(|other| other.slot == walker && other.table_side() == Side::YOU),
+        // In a game of more than two players the record names the player attacked.
+        Some(Combat::Attacking {
+            player: Some(player),
+            ..
+        }) => player == Side::YOU,
         _ => true,
     };
     let attacked_before = |object: &ObjectView| {

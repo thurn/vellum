@@ -39,7 +39,8 @@ pub(super) enum Written {
 
 impl Written {
     /// Parses "press confirm", "press decline", "press auto", "press passOn" or "press
-    /// option <n>" for a button, "player you" or "player opponent" for a player, "drop
+    /// option <n>" for a button, "player you", "player opponent" or "player <n>" for a player (the `n`th after the
+    /// viewer in turn order), "drop
     /// <pile> <at> <card>" for a card dropped into a pile, "move <item> <at>" for an item of
     /// an order moved, "number <n>" for a number prompt's value or "number <n> <card>" for
     /// that card's share of a division, "entry <index>" for an entry of a catalog, "last
@@ -58,6 +59,9 @@ impl Written {
             ["press", ..] => Err(format!("{text:?}: no such button")),
             ["player", "you"] => Ok(Written::Player(Side::YOU)),
             ["player", "opponent"] => Ok(Written::Player(Side::OPPONENT)),
+            ["player", n] if n.parse::<u8>().is_ok() => {
+                Ok(Written::Player(Side::new(super::number(text, n)?)))
+            }
             ["player", ..] => Err(format!("{text:?}: no such player")),
             ["drop", pile, at, card @ ..] if !card.is_empty() => Ok(Written::Drop {
                 card: card.join(" "),

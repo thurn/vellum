@@ -512,6 +512,7 @@ fn the_table_sets_and_the_stage_dwells_and_announces() {
         damage: 1,
         combat: Some(Combat::Attacking {
             planeswalker: Some(ObjectId(20)),
+            player: None,
             target_departed: None,
             blocked: false,
         }),

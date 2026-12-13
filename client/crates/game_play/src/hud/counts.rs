@@ -168,15 +168,19 @@ pub fn incoming(view: &PlayerView, side: Side) -> Option<i64> {
     for object in &view.objects {
         let Some(Combat::Attacking {
             planeswalker: None,
+            player,
             target_departed,
             blocked,
         }) = &object.combat
         else {
             continue;
         };
+        // In a game of more than two players the record names the player attacked, and an
+        // attack on another player deals `side` nothing.
         if *target_departed == Some(true)
             || pending.contains(&object.slot)
             || object.controller == side
+            || player.is_some_and(|attacked| attacked != side)
         {
             continue;
         }

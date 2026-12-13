@@ -2201,6 +2201,24 @@
       "clicks": ["press option 0"]
     },
     {
+      "name": "commander-pod-4-declare",
+      "board": "commander-pod-4",
+      "until": "first attacker decision for seat 0",
+      "clicks": ["Knight of Grace", "player 1", "Soul Warden", "player 2"]
+    },
+    {
+      "name": "commander-pod-4-blocked",
+      "board": "commander-pod-4-blocked",
+      "until": "first priority decision for seat 0",
+      "where": ["step declareBlockers"]
+    },
+    {
+      "name": "commander-pod-4-split-attack",
+      "board": "commander-pod-4-split-attack",
+      "until": "first blocker decision for seat 0",
+      "clicks": ["Knight of Grace", "Snapcaster Mage", "press confirm"]
+    },
+    {
       "name": "commander-pod-6",
       "board": "commander-pod-6",
       "until": "first priority decision for seat 0 from turn 13",

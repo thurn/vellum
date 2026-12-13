@@ -682,6 +682,11 @@ pub enum Combat {
     Attacking {
         /// The planeswalker or battle it attacks, if it attacks a permanent.
         planeswalker: Option<ObjectId>,
+        /// The player it attacks, in a game that began with more than two players. None at a
+        /// table of two, where the player it attacks is always its controller's opponent, and
+        /// none when it attacks a planeswalker or battle.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        player: Option<Side>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         target_departed: Option<bool>,
         blocked: bool,

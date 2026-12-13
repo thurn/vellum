@@ -583,7 +583,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         granted: super::rules_text::granted_text(t, obs, slot),
         custom_colors: None,
         token_printing: crate::card_records::shown_token_printing(t, obs, slot, &o),
-        combat: combat_view(&o),
+        combat: combat_view(obs, &o),
         note: None,
         pinned: None,
         face: super::FaceName::Front,

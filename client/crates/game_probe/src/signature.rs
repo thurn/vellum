@@ -417,6 +417,7 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
             planeswalker,
             target_departed,
             blocked,
+            ..
         }) => json!([
             "attacking",
             planeswalker.is_some(),

@@ -1,0 +1,10 @@
+{
+  "tests": {
+    "client:commander-pod-4-blocked/you/1440x900/doubled": {
+      "text-overlap": 3
+    },
+    "client:commander-pod-4-declare/you/1440x900/doubled": {
+      "text-overlap": 1
+    }
+  }
+}

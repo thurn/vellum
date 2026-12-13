@@ -203,6 +203,39 @@ pub(super) const COMMANDER: &[Scenario] = &[
             choose(P3, DecisionKind::Target, ADELINE_RESPLENDENT_CATHAR),
             Action::Resolve,
         ]),
+    // The same four seats at the same turn, but the blue seat attacks two players at once:
+    // Snapcaster Mage attacks the first seat and Lord of Atlantis the green seat. The green
+    // seat declares its blockers first, then the first seat, who can block only Snapcaster
+    // Mage (CR 802.4a).
+    black(three("commander-pod-4-split-attack", 4, 10), P3, 40, P1, 12)
+        .at(10, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            Action::answer(P3, DecisionKind::Target, Pick::Player { player: P0 }),
+            choose(P1, DecisionKind::Attacker, SNAPCASTER_MAGE),
+            Action::answer(P1, DecisionKind::AttackTarget, Pick::Player { player: P0 }),
+            choose(P1, DecisionKind::Attacker, LORD_OF_ATLANTIS),
+            Action::answer(P1, DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+        ]),
+    // The four seats of turn 9, where the first seat attacks two players at once: Knight of
+    // Grace attacks the blue seat and Soul Warden the green seat, and Adeline makes a token
+    // attacking each opponent. Both attacked players block, one after the other in turn
+    // order: the blue seat blocks Knight of Grace with Lord of Atlantis, then the green seat
+    // blocks Soul Warden with Tarmogoyf.
+    black(three("commander-pod-4-blocked", 4, 9), P3, 40, P1, 12).actions(&[
+        choose(P0, DecisionKind::Attacker, KNIGHT_OF_GRACE),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+        choose(P0, DecisionKind::Attacker, SOUL_WARDEN),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+        choose(P1, DecisionKind::Blocker, LORD_OF_ATLANTIS),
+        choose(P1, DecisionKind::BlockTarget, KNIGHT_OF_GRACE),
+        Action::answer(P1, DecisionKind::Blocker, Pick::Done),
+        choose(P2, DecisionKind::Blocker, TARMOGOYF),
+        choose(P2, DecisionKind::BlockTarget, SOUL_WARDEN),
+        Action::answer(P2, DecisionKind::Blocker, Pick::Done),
+    ]),
     // Six seats, turn 13: a second blue seat and a second black seat join. The last seat has
     // been dealt 21 combat damage by Adeline, so it loses at the game's first state-based check
     // (CR 704.6c) and has left the game by the time the first seat has priority.

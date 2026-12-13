@@ -39,6 +39,7 @@ fn a_blocker_regroups_when_its_attacker_vanishes() {
     attacker.tapped = true;
     attacker.combat = Some(Combat::Attacking {
         planeswalker: None,
+        player: None,
         target_departed: None,
         blocked: true,
     });

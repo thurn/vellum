@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Attacking and blocking with several players": {
+      "recording": "commander-pod-4-blocked",
+      "at": "end",
+      "shows": "arrow \"attack\""
+    },
     "The desktop table of three to six players": {
       "recording": "commander-pod-4",
       "at": "end",

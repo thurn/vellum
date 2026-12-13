@@ -1805,6 +1805,18 @@ recordings do not show them.
   and Null Rod use the usual handling of activated abilities a rule forbids.
   Damping Sphere uses the existing display of the spell’s current cost and the
   usual mana produced during payment.
+- **Attacking and blocking with several players.** Arena has no free-for-all
+  game, so choosing which of several players a creature attacks uses the flow
+  for choosing between a player and a planeswalker: after a creature is picked,
+  each opponent it can attack is marked, at their life total on the desktop and
+  at their badge on the phone, and clicking one aims the creature at that
+  player. In a game of more than two players each attacker has a line to the
+  player it attacks, while it is being declared and after, which a two-player
+  game draws only to a planeswalker; on the phone a line to an opponent whose
+  board is not shown ends at their badge. Your blockers can block only the
+  creatures attacking you or your planeswalkers, so only those are marked.
+  Opponents who block declare one after another in turn order, each with the
+  two-player block's motion.
 - **Auto Tap on a manual table.** When Auto Tap is on, holding a single spell
   from your hand over your battlefield or the stack gives its payment sources
   the suggested mark. The casting player sees these marks until the spell is

@@ -44,9 +44,10 @@ pub(super) fn face_down_ward<L: Layout>(
         .then(|| format!("Ward {}", vellum_card::render::mana_text(cost.mana)))
 }
 
-/// How the permanent `o` takes part in combat, if it does: which planeswalker or battle an
-/// attacker attacks, whether that target has left, and what a blocker blocks.
-pub(super) fn combat_view<L: Layout>(o: &Object<L>) -> Option<Combat> {
+/// How the permanent `o` takes part in combat, as the viewer of `obs` sees it, if it does:
+/// which planeswalker or battle an attacker attacks, which player it attacks where the game
+/// began with more than two players, whether that target has left, and what a blocker blocks.
+pub(super) fn combat_view<L: Layout>(obs: Observation<'_, L>, o: &Object<L>) -> Option<Combat> {
     match o.combat() {
         CombatRole::Attacking {
             target, blocked, ..
@@ -56,6 +57,12 @@ pub(super) fn combat_view<L: Layout>(o: &Object<L>) -> Option<Combat> {
                     Some(ObjectId(walker.num()))
                 }
                 AttackTarget::Player(_) | AttackTarget::Removed => None,
+            },
+            player: match target {
+                AttackTarget::Player(player) if obs.shown().seated().count() > 2 => {
+                    Some(super::players::side(obs, *player))
+                }
+                _ => None,
             },
             target_departed: (*target == AttackTarget::Removed).then_some(true),
             blocked: *blocked,

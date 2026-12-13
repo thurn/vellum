@@ -445,6 +445,7 @@ fn a_token_wears_a_coin_and_a_stolen_permanent_no_outline() {
 fn attacking(card: &mut vellum_protocol::protocol::ObjectView) {
     card.combat = Some(Combat::Attacking {
         planeswalker: None,
+        player: None,
         target_departed: None,
         blocked: false,
     });
@@ -642,6 +643,7 @@ fn enhanced_combat_emits_vfx_sparks_and_ambient_motion_and_steps_down_cleanly() 
         &creature(Side::YOU, |card| {
             card.combat = Some(Combat::Attacking {
                 planeswalker: None,
+                player: None,
                 target_departed: None,
                 blocked: true,
             });

@@ -149,6 +149,7 @@ fn a_wider_or_lethal_incoming_damage_badge_changes_the_signature() {
     });
     attacker.combat = Some(Combat::Attacking {
         planeswalker: None,
+        player: None,
         target_departed: None,
         blocked: false,
     });
