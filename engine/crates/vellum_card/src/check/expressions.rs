@@ -14,7 +14,8 @@ impl Scope<'_> {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::SubgameNonwinners
-            | Players::GiftRecipient => Ok(()),
+            | Players::GiftRecipient
+            | Players::Chosen => Ok(()),
             Players::Target(target) => match self.target(*target) {
                 Some(TargetKind::Player | TargetKind::PermanentOrPlayer) => Ok(()),
                 Some(

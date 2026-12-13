@@ -268,6 +268,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::ThatPlayer
         | Players::DefendingPlayer
         | Players::GiftRecipient
+        | Players::Chosen
         | Players::SubgameNonwinners
         | Players::EachOther(_) => Err(Unmatched::Whose),
     };

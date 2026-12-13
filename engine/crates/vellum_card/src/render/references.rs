@@ -27,6 +27,7 @@ impl Ctx {
             Players::DefendingPlayer => "defending player".to_owned(),
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
             Players::GiftRecipient => "they".to_owned(),
+            Players::Chosen => super::chosen::PLAYER.to_owned(),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
             Players::ControllerOf(Objects::Target(n)) if self.opponents_target(n) => {
                 "that player".to_owned()
@@ -49,6 +50,7 @@ impl Ctx {
                 | Players::Enchanted
                 | Players::DefendingPlayer
                 | Players::GiftRecipient
+                | Players::Chosen
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::EachOther(_)) => {
@@ -79,6 +81,7 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
+            | Players::Chosen
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
@@ -655,6 +658,7 @@ impl Ctx {
                     | Players::Enchanted
                     | Players::DefendingPlayer
                     | Players::GiftRecipient
+                    | Players::Chosen
                     | Players::SubgameNonwinners
                     | Players::EachOther(_)) => {
                         if self.subject == Some(other) {

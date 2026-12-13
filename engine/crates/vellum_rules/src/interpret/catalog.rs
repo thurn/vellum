@@ -1,5 +1,7 @@
-//! Asking a player for a value of a catalog: a color, a creature type or a card name
-//! ([`ChosenValue`]), in the catalog prompt shape ([`vellum_card::prompt::Shape::Catalog`]).
+//! Asking a player for a value of a catalog: a color, a creature type, a card name, a basic
+//! land type or a card type ([`ChosenValue`]), in the catalog prompt shape
+//! ([`vellum_card::prompt::Shape::Catalog`]). A player is no catalog: it is asked as one pick
+//! among players ([`player_decision`]).
 //!
 //! The question offers one [`Opt::Number`] per value, numbered as [`ChosenValue::candidates`]
 //! numbers them, so a recorded answer names the same value in every run that asks it. A
@@ -25,6 +27,7 @@ use crate::decision::{CatalogPage, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::state::State;
 use crate::table::GameTable;
 
 /// The page from the `start`th value on of the question that asks `player` for the value of
@@ -117,6 +120,37 @@ pub(crate) fn page<L: Layout>(
     }
     let d = Decision::options(player, DecisionKind::ChooseObject, options, prompt).about(about);
     Ok((d, more))
+}
+
+/// The question that asks `chooser` for a player of `kind`, a player or an opponent
+/// ([`ChosenKind::Player`], [`ChosenKind::Opponent`]), about the objects `about`: one pick
+/// ([`Purpose::ChoosePlayer`]) among the players [`ChosenValue::players`] offers, in turn
+/// order from the chooser. `None` where no player can be chosen. A single player is answered
+/// without asking, as every decision with one option is.
+pub(crate) fn player_decision<L: Layout>(
+    s: &State<L>,
+    chooser: Seat,
+    kind: ChosenKind,
+    about: Bitboard<L::Slot>,
+) -> Result<Option<Decision<L>>, Full> {
+    let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for seat in ChosenValue::<L>::players(s, chooser, kind) {
+        options.push(Opt::Player(seat))?;
+    }
+    if options.is_empty() {
+        return Ok(None);
+    }
+    let prompt = Prompt::new(Purpose::ChoosePlayer);
+    let d = Decision::options(chooser, DecisionKind::ChooseObject, options, prompt).about(about);
+    Ok(Some(d))
+}
+
+/// The player the answer `opt` to a [`player_decision`] names.
+pub(crate) fn player_value<L: Layout>(opt: Option<Opt<L>>) -> ChosenValue<L> {
+    let Some(Opt::Player(seat)) = opt else {
+        unreachable!("an answer among the players offered")
+    };
+    ChosenValue::Player(seat)
 }
 
 /// The value of `kind` that the answer `opt` to a [`decision`] of that kind names.

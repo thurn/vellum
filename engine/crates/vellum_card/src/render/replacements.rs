@@ -5,7 +5,7 @@ use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{number, ordinal, with_article};
 use crate::ability::Ability;
-use crate::continuous::{ChosenKind, Draws, Replaced, Replacement, Rewrite};
+use crate::continuous::{Draws, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Players};
 use crate::filter::Filter;
@@ -61,7 +61,7 @@ impl Ctx {
                 "if you don't, it enters tapped".to_owned(),
             ],
             (_, Rewrite::Choose(kind, None)) => {
-                vec![format!("as {this} enters, choose {}", chosen_kind(kind))]
+                vec![format!("as {this} enters, choose {}", super::chosen::kind(kind))]
             }
             // "As this creature enters, choose a nonland card name", as Meddling Mage says.
             (_, Rewrite::Choose(_, Some(among))) => {
@@ -293,6 +293,7 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
+            | Players::Chosen
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::EachOther(_)) => self.player(players),
@@ -335,6 +336,7 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
+            | Players::Chosen
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::EachOther(_)) => format!("{}'s", self.player(players)),
@@ -493,16 +495,6 @@ fn replacement_destination(zone: Zone) -> String {
         | Zone::Command) => {
             format!("put it into its owner's {} instead", zone_name(zone))
         }
-    }
-}
-
-/// What a player chooses a value of `kind` as: "a color", "a card name".
-pub(super) const fn chosen_kind(kind: ChosenKind) -> &'static str {
-    match kind {
-        ChosenKind::Color => "a color",
-        ChosenKind::CreatureType => "a creature type",
-        ChosenKind::CardName => "a card name",
-        ChosenKind::Word => "a color word or a basic land type",
     }
 }
 

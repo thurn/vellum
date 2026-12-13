@@ -4,6 +4,7 @@
 
 use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ChosenValue;
+use crate::ids::Seat;
 use crate::table::GameTable;
 
 impl<L: Layout> State<L> {
@@ -20,6 +21,18 @@ impl<L: Layout> State<L> {
             }
         };
         self.memos.find(Kinds::CHOSEN, slot, chosen)
+    }
+
+    /// The player the permanent in `slot` chose as it entered, as Stuffy Doll's "the chosen
+    /// player" reads it, if it chose one and that player is still in the game (see
+    /// [CR 800.4a]): "When a player leaves the game, all objects ... owned by that player leave
+    /// the game ...". A chosen player who has left is nobody.
+    ///
+    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+    #[inline]
+    pub fn chosen_player(&self, slot: L::Slot) -> Option<Seat> {
+        let seat = self.chosen(slot)?.player()?;
+        self.seated().contains(seat).then_some(seat)
     }
 
     /// The permanents on the battlefield that chose a card name this game can match, with

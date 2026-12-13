@@ -409,4 +409,19 @@ purposes! {
     ///
     /// [CR 702.58a]: https://yawgatog.com/resources/magic-rules/#R70258a
     Graft = "graft" => YesNo,
+    /// A player a permanent chooses as it enters, or a resolution chooses, as Stuffy Doll's
+    /// "As this creature enters, choose a player." and Nyxathid's "choose an opponent". One
+    /// pick among the players offered (see CR 102.1): "A player is one of the people in the
+    /// game."
+    ChoosePlayer = "choose-player" => Pick,
+    /// A basic land type
+    /// ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Of that list,
+    /// Forest, Island, Mountain, Plains, and Swamp are the basic land types." Convincing
+    /// Mirage's "As this Aura enters, choose a basic land type."
+    BasicLandType = "basic-land-type" => Catalog,
+    /// A card type ([CR 205.2a](https://yawgatog.com/resources/magic-rules/#R2052a)): "The
+    /// card types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant,
+    /// kindred, land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard."
+    /// Fertile Imagination's "Choose a card type."
+    CardType = "card-type" => Catalog,
 }

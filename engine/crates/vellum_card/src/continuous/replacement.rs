@@ -592,6 +592,26 @@ pub enum ChosenKind {
     /// ([`crate::TextWord`]): "replacing all instances of one color word with another or one
     /// basic land type with another". No permanent chooses one as it enters.
     Word,
+    /// A player, as Stuffy Doll's "As this creature enters, choose a player." and True-Name
+    /// Nemesis's "choose a player" are. Every player in the game is offered, in turn order
+    /// from the one who chooses.
+    Player,
+    /// An opponent, as Nyxathid's "As this creature enters, choose an opponent." A player
+    /// choice among fewer options: the chooser's opponents
+    /// ([CR 102.2](https://yawgatog.com/resources/magic-rules/#R1022)): "In a two-player
+    /// game, a player's opponent is the other player." It asks nothing in a two-player game,
+    /// where only one opponent can be chosen.
+    Opponent,
+    /// A basic land type, as Convincing Mirage's "As this Aura enters, choose a basic land
+    /// type." ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Of that
+    /// list, Forest, Island, Mountain, Plains, and Swamp are the basic land types."
+    BasicLandType,
+    /// A card type, as Fertile Imagination's "Choose a card type."
+    /// ([CR 205.2a](https://yawgatog.com/resources/magic-rules/#R2052a)): "The card types are
+    /// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
+    /// phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game
+    /// can contain are offered.
+    CardType,
 }
 
 impl ChosenKind {
@@ -602,6 +622,9 @@ impl ChosenKind {
             ChosenKind::CreatureType => Purpose::CreatureType,
             ChosenKind::CardName => Purpose::CardName,
             ChosenKind::Word => Purpose::ReplaceWord,
+            ChosenKind::Player | ChosenKind::Opponent => Purpose::ChoosePlayer,
+            ChosenKind::BasicLandType => Purpose::BasicLandType,
+            ChosenKind::CardType => Purpose::CardType,
         }
     }
 
@@ -612,6 +635,10 @@ impl ChosenKind {
             Purpose::CreatureType => Some(ChosenKind::CreatureType),
             Purpose::CardName | Purpose::CardNameOfKind => Some(ChosenKind::CardName),
             Purpose::ReplaceWord | Purpose::NewWord => Some(ChosenKind::Word),
+            // An opponent is a player chosen among fewer options.
+            Purpose::ChoosePlayer => Some(ChosenKind::Player),
+            Purpose::BasicLandType => Some(ChosenKind::BasicLandType),
+            Purpose::CardType => Some(ChosenKind::CardType),
             Purpose::Priority
             | Purpose::Proliferate
             | Purpose::CommandZone

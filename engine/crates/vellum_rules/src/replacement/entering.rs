@@ -14,6 +14,8 @@
 //!
 //! [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 
+mod choose;
+
 use vellum_card::prompt::Purpose;
 use vellum_card::{Amount, ChosenKind, Filter, Prompt};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
@@ -215,8 +217,9 @@ pub(super) fn entering<L: Layout>(
                 }
             }
             Rewrite::Choose(kind, among) => {
-                let value = choose_value(s, t, sink, slot, controller, (kind, among))?;
-                sink.chosen.push((slot, value))?;
+                if let Some(value) = choose_value(s, t, sink, slot, controller, (kind, among))? {
+                    sink.chosen.push((slot, value))?;
+                }
             }
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event
             // already modified by a copy effect, which it is one of (CR 614.5). `EntersUnless`
@@ -626,7 +629,9 @@ pub fn life_to_enter<L: Layout>(
 /// The value of `kind` that the permanent in `slot` chooses as it enters under `player`'s
 /// control ([`Rewrite::Choose`]), among the names of cards `among` accepts if it says, asked
 /// through the record of answers ([`answer`]). A catalog longer than one decision holds is
-/// asked a page at a time ([`catalog::entering_page`]), each page a question of its own.
+/// asked a page at a time ([`catalog::entering_page`]), each page a question of its own. A
+/// player is one pick among the players offered ([`choose::player`]), and none is chosen where
+/// none can be.
 fn choose_value<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -634,7 +639,10 @@ fn choose_value<L: Layout>(
     slot: L::Slot,
     player: Seat,
     (kind, among): (ChosenKind, Option<&'static Filter>),
-) -> Result<ChosenValue<L>, Full> {
+) -> Result<Option<ChosenValue<L>>, Full> {
+    if matches!(kind, ChosenKind::Player | ChosenKind::Opponent) {
+        return choose::player(s, sink, slot, player, kind);
+    }
     let mut start = 0;
     loop {
         let (d, more) = catalog::entering_page(t, player, (kind, among), slot, start)?;
@@ -643,7 +651,7 @@ fn choose_value<L: Layout>(
             start += catalog::PAGE;
             continue;
         }
-        return Ok(catalog::value(kind, chosen));
+        return Ok(Some(catalog::value(kind, chosen)));
     }
 }
 

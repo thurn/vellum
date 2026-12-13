@@ -5,7 +5,7 @@
 
 use vellum_card::{ChosenKind, Purpose};
 use vellum_engine::card::{Castings, FaceIx, ObjectAbility};
-use vellum_engine::chosen::ChosenValue;
+use vellum_engine::chosen::{BASIC_LAND_TYPES, CARD_TYPES, ChosenValue};
 use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Seat, State};
 
 use std::fmt::Write;
@@ -157,8 +157,8 @@ pub(crate) fn pick<L: Layout>(
     })
 }
 
-/// The name of the creature type a decision of `d` numbers `n`, as [`Pick::Named`] picks it:
-/// the oracles name the type, not Vellum's number for it. A color stays a number, which they
+/// The name of the creature type, basic land type or card type a decision of `d` numbers `n`,
+/// as [`Pick::Named`] picks it: the oracles name the type, not Vellum's number for it. A color stays a number, which they
 /// read in the rules' order, a word of a text change a number, which the harness reads in
 /// Vellum's order, and a card name a card ([`Pick::Card`]).
 pub(crate) fn value_name<L: Layout>(
@@ -181,7 +181,12 @@ pub(crate) fn value_name<L: Layout>(
     }
     let kind = ChosenKind::of_purpose(d.prompt.purpose)?;
     Some(match ChosenValue::<L>::of_number(kind, n)? {
-        ChosenValue::Color(_) | ChosenValue::Name(_) | ChosenValue::Word(_) => return None,
+        ChosenValue::Color(_)
+        | ChosenValue::Name(_)
+        | ChosenValue::Word(_)
+        | ChosenValue::Player(_) => return None,
+        ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)],
+        ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1,
         ChosenValue::CreatureType(Some(n)) => t
             .subtypes()
             .subtype(n)
