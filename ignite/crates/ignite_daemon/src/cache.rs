@@ -33,6 +33,7 @@ use ignite_store::local::{listings, outbox as queue, passes, results, rows};
 
 use crate::outbox;
 
+mod operation;
 mod waits;
 
 /// The hash a listing that must not be kept is stored under on this machine. A listing hash is
@@ -255,6 +256,7 @@ impl ResultCache {
                 "verb-timing",
                 vec![serde_json::json!({
                     "ticket": ticket,
+                    "operation_id": self.operation_id(Some(ticket), waited.work.session.as_ref()),
                     "handle": handle,
                     "session": waited.work.session,
                     "tree": waited.work.tree,

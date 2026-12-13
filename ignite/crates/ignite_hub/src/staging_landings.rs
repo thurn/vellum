@@ -115,6 +115,7 @@ pub fn close_if_landed(
         switch_on: Vec::new(),
         retire: Vec::new(),
         still_failing: Vec::new(),
+        gate_failures: Vec::new(),
         release: None,
     };
     match crate::routes::dispatch::landed(conn, &landed, now, &check.config.test_paths) {

@@ -1,7 +1,7 @@
 //! CLI workers take reservations, receive messages, and resume when their commands finish.
 
 use ignite_core::config::CliProgram;
-use ignite_core::protocol::hub::Reservation;
+use ignite_core::protocol::hub::{Claim, Reservation};
 use ignite_core::protocol::tell::told_text;
 use ignite_core::traits::Clock;
 
@@ -612,10 +612,22 @@ fn file_test_lane(hub: &dyn ignite_core::traits::Hub) -> (TicketId, TicketId) {
     (filed.results[0].id.clone(), filed.results[1].id.clone())
 }
 
+fn claim_first(rig: &Rig, ticket: &TicketId, session: &ignite_core::ids::SessionId) -> Claim {
+    let claim = Claim {
+        ticket: ticket.clone(),
+        machine: rig.ctx.machine.clone(),
+        session: session.clone(),
+        tree: "tree-01".parse().unwrap(),
+        code: None,
+    };
+    rig.ctx.hub.claim(&claim).unwrap();
+    claim
+}
+
 #[test]
 fn a_lost_landing_reply_delivers_the_lane_successor_once_the_cli_turn_ends() {
     use ignite_core::ids::Commit;
-    use ignite_core::protocol::hub::{Claim, Landed};
+    use ignite_core::protocol::hub::Landed;
     use ignite_core::protocol::tickets::{LandedWork, Status};
 
     use crate::land::records::{LandingRecord, RecordState, Records};
@@ -633,14 +645,7 @@ fn a_lost_landing_reply_delivers_the_lane_successor_once_the_cli_turn_ends() {
     rig.ctx.hub = Arc::new(http.client());
 
     let (first, second) = file_test_lane(rig.ctx.hub.as_ref());
-    let claim = Claim {
-        ticket: first.clone(),
-        machine: rig.ctx.machine.clone(),
-        session: worker.clone(),
-        tree: "tree-01".parse().unwrap(),
-        code: None,
-    };
-    rig.ctx.hub.claim(&claim).unwrap();
+    let claim = claim_first(&rig, &first, &worker);
     let dir = ignite_core::test_files::temp_dir()
         .join(format!("ignite-lane-landing-{}", std::process::id()));
     let records = Records::new(&dir);
@@ -663,6 +668,7 @@ fn a_lost_landing_reply_delivers_the_lane_successor_once_the_cli_turn_ends() {
             switch_on: Vec::new(),
             retire: Vec::new(),
             still_failing: Vec::new(),
+            gate_failures: Vec::new(),
             release: None,
         },
         commit,

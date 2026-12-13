@@ -6,14 +6,121 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use ignite_core::manifest::Family;
-use ignite_core::protocol::Usage;
 use ignite_core::protocol::hub::CompileUnit;
+use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildFor, BuildResult};
 
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
 use crate::server::Context;
 
+pub(super) struct BuildRequest {
+    who: BuildFor,
+    recheck: bool,
+}
+
+/// Whom a command's builds are for: its class, ticket, session and reserve, and the family that
+/// needs them when one does. A run that ignores cached results (`--rerun`) also builds again
+/// where a failure is remembered.
+pub(super) fn build_for(options: &RunOptions, family: Option<&str>) -> BuildRequest {
+    BuildRequest {
+        recheck: options.rerun || options.verb == "replay",
+        who: BuildFor {
+            class: options.class,
+            ticket: options.ticket.clone().or_else(crate::steps::ticket),
+            session: options.session.clone(),
+            retry_failure: options.rerun,
+            reserve: options.reserve,
+            family: family.map(str::to_owned),
+        },
+    }
+}
+
 impl Checks {
+    /// Where cargo-nextest runs: the directory of the first product the family needs.
+    pub(super) fn nextest_dir(&self, tree: &OpenTree, family: &Family) -> PathBuf {
+        family
+            .needs
+            .first()
+            .and_then(|n| self.settings.manifest.products.get(n))
+            .and_then(|p| p.dir.as_deref())
+            .map_or_else(|| tree.path.clone(), |dir| tree.path.join(dir))
+    }
+
+    /// The packages a `nextest` family's command selects to list or run the checks of
+    /// `packages`: those the build of the first product it needs selects for them
+    /// ([`ignite_core::traits::Builds::selected`]), so the command compiles nothing that build
+    /// did not. None, standing for the whole workspace, when `packages` is empty.
+    pub(super) fn selected(
+        ctx: &Context,
+        tree: &OpenTree,
+        family: &Family,
+        packages: &[String],
+    ) -> Vec<String> {
+        match family.needs.first() {
+            Some(product) if !packages.is_empty() => {
+                ctx.builds.selected(&tree.id, product, packages)
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// The packages a `nextest` family's whole-workspace command leaves out: those a whole
+    /// build of the first product it needs leaves out, so it selects what that build selects.
+    pub(super) fn nextest_exclude(
+        &self,
+        family: &Family,
+        graph: &ignite_core::inputs::CrateGraph,
+    ) -> Vec<String> {
+        family
+            .needs
+            .first()
+            .and_then(|n| self.settings.manifest.products.get(n))
+            .map(|p| crate::build::whole_exclude(p, graph))
+            .unwrap_or_default()
+    }
+
+    /// Explain the planner's original request, even if the build manager
+    /// later chooses a whole-workspace build to reuse dependency features.
+    fn build_reason(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        product: &str,
+        packages: &[String],
+        request: &BuildRequest,
+    ) -> &'static str {
+        if request.who.class == Class::Tip {
+            return "tip-candidate";
+        }
+        if request.recheck {
+            return "recheck";
+        }
+        if !packages.is_empty() {
+            let changed = super::verbs::changed_paths(self, ctx, tree).unwrap_or_default();
+            if changed.iter().any(|path| {
+                matches!(ignite_core::inputs::area(path, &tree.graph), ignite_core::inputs::Area::Package(name) if packages.contains(&name))
+            }) {
+                return "edited-package";
+            }
+        }
+        let manifest = &self.settings.manifest;
+        if packages.is_empty()
+            && (request
+                .who
+                .family
+                .as_ref()
+                .and_then(|name| manifest.families.get(name))
+                .is_some_and(|declared| declared.family.builds)
+                || manifest
+                    .products
+                    .get(product)
+                    .is_some_and(|p| p.build.split_whitespace().any(|arg| arg == "check")))
+        {
+            return "workspace-typecheck";
+        }
+        "downstream-check"
+    }
+
     /// Makes each product the family needs current. `Err` holds a failed build's output.
     pub(super) fn build(
         &self,
@@ -21,7 +128,7 @@ impl Checks {
         tree: &OpenTree,
         family: &Family,
         packages: &[String],
-        who: &BuildFor,
+        who: &BuildRequest,
         run: &mut CheckRun,
     ) -> std::result::Result<(), PathBuf> {
         self.build_products(ctx, tree, &family.needs, packages, who, run)
@@ -41,12 +148,12 @@ impl Checks {
         tree: &OpenTree,
         products: &[String],
         packages: &[String],
-        who: &BuildFor,
+        who: &BuildRequest,
         run: &mut CheckRun,
     ) -> std::result::Result<(), (String, PathBuf)> {
         for product in products {
             let asked = super::time_lines::Stopwatch::start(ctx);
-            let result = ctx.builds.ensure_for(&tree.id, product, packages, who);
+            let result = ctx.builds.ensure_for(&tree.id, product, packages, &who.who);
             match result {
                 // Hashing the product's inputs, or waiting for another build that writes its
                 // outputs, which then left it current.
@@ -63,7 +170,8 @@ impl Checks {
                         cpu_s: usage.cpu_s,
                         queued_s: usage.queued_s,
                     });
-                    self.record_build(ctx, tree, product, who, &usage, units);
+                    let reason = self.build_reason(ctx, tree, product, packages, who);
+                    self.record_build(ctx, tree, product, &who.who, &usage, units, reason);
                 }
                 BuildResult::Failed { output, .. } => {
                     // Every family that needs a product gets its remembered failure, which
@@ -80,6 +188,7 @@ impl Checks {
 
     /// Sends the hub a record of one product's build, verb `build` and the product as its
     /// family, holding the build's compile units.
+    #[allow(clippy::too_many_arguments)]
     fn record_build(
         &self,
         ctx: &Context,
@@ -88,6 +197,7 @@ impl Checks {
         who: &BuildFor,
         usage: &Usage,
         compile_units: Vec<CompileUnit>,
+        reason: &str,
     ) {
         let options = RunOptions {
             verb: "build".to_owned(),
@@ -105,6 +215,7 @@ impl Checks {
             &options,
             usage,
             "build",
+            Some(reason),
             None,
             compile_units,
         );

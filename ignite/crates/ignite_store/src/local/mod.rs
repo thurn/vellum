@@ -13,6 +13,7 @@ pub mod grants;
 pub mod handle_stops;
 pub mod handles;
 pub mod listings;
+pub mod operation;
 pub mod outbox;
 pub mod passes;
 pub mod plan_usage;

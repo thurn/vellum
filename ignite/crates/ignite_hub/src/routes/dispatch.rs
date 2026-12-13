@@ -27,6 +27,9 @@ use ignite_store::hub::{edges, findings, fleet, session_titles, tickets};
 
 use super::{Request, Response};
 
+#[path = "gate_observation.rs"]
+mod gate_observation;
+
 #[path = "dispatch_columns.rs"]
 mod columns;
 use crate::upkeep::regressions;
@@ -123,6 +126,7 @@ pub fn handle(
         | "/next"
         | "/reservations/refuse"
         | "/claims"
+        | "/gate/failures"
         | "/landed"
         | "/release"
         | "/release/recover"
@@ -218,6 +222,7 @@ fn route(
                 claim(conn, &ticket_claim, now)
             }
         }
+        "/gate/failures" => gate_observation::record(conn, request),
         "/landed" => {
             let mut parsed: Landed = body(request)?;
             same_machine(request, &parsed.machine)?;
@@ -496,6 +501,7 @@ pub(crate) fn landed(
     )
     .map_err(|e| store_failure(&e))?;
     let fix = LandingFix {
+        gate: LandingFix::gate_outcomes(&tx, landed, test_paths).map_err(|e| store_failure(&e))?,
         outcome: FixOutcome::classify(
             &landed.work.files,
             test_paths,

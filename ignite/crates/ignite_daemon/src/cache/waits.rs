@@ -31,7 +31,8 @@ impl ResultCache {
             ignite: ignite.to_owned(),
             at: waited.at,
             bytes_freed: None,
-            operation_id: None,
+            operation_id: self
+                .operation_id(waited.work.ticket.as_ref(), waited.work.session.as_ref()),
             build_reason: None,
             disk: None,
             compile_units: Vec::new(),

@@ -99,6 +99,37 @@ const TREE_WAIT_S: f64 = 30.0 * 60.0;
 const TREE_POLL_S: f64 = 15.0;
 
 impl Landing {
+    fn replay_verdicts(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        candidate: &Rebased,
+        recheck: &Recheck<'_>,
+        options: &RunOptions,
+    ) -> Result<Vec<CheckVerdict>, Stop> {
+        let replay = self.run_waiting(
+            ctx,
+            &format!("{holder}:replay"),
+            &candidate.head,
+            recheck.checks,
+            recheck.families,
+            options,
+        );
+        if steps::stop_requested() {
+            return Err(stopped());
+        }
+        replay.map_err(|error| {
+            refused(
+                candidate,
+                recheck
+                    .planned()
+                    .iter()
+                    .map(|check| (check, Outcome::Incomplete, error.to_string())),
+                "run ignite land again",
+            )
+        })
+    }
+
     /// Leases a landing tree at `commit` for `families`, waiting up to [`TREE_WAIT_S`] while
     /// every one is busy. `Err` when none came free in that time, the lease failed, or the
     /// landing was stopped.
@@ -156,27 +187,12 @@ impl Landing {
         switch_on: &[CheckName],
     ) -> Result<Checked, Stop> {
         steps::step(format!("checking replay {}", short(&candidate.head)));
-        let replay = self.run_waiting(
-            ctx,
-            &format!("{holder}:replay"),
-            &candidate.head,
-            recheck.checks,
-            recheck.families,
-            options,
-        );
-        if steps::stop_requested() {
-            return Err(stopped());
-        }
-        let replay = replay.map_err(|error| {
-            refused(
-                candidate,
-                recheck
-                    .planned()
-                    .iter()
-                    .map(|check| (check, Outcome::Incomplete, error.to_string())),
-                "run ignite land again",
-            )
-        })?;
+        let replay_options = RunOptions {
+            verb: "replay".into(),
+            ..options.clone()
+        };
+        let options = &replay_options;
+        let replay = self.replay_verdicts(ctx, holder, candidate, recheck, options)?;
         let checks = &recheck.judged(&replay);
         if checks.iter().all(|check| {
             matches!(
@@ -228,6 +244,11 @@ impl Landing {
             .flatten()
             .filter(|result| result.outcome == Outcome::Fail)
             .collect();
+        let existing: Vec<_> = confirmed
+            .iter()
+            .map(|verdict| verdict.check.clone())
+            .collect();
+        self.gate.gate_history(options, &failed, &existing);
         let mut excused = Excused::new();
         let unfiled = if confirmed.is_empty() {
             BTreeMap::new()

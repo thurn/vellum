@@ -2,10 +2,11 @@
 //! regression and flaky records. A reopened ticket can record a new outcome on its next close.
 
 use rusqlite::{Connection, params};
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hub::flaky_triage;
 use ignite_core::ids::{CheckName, Commit};
-use ignite_core::protocol::hub::{CheckFix, FixOutcome, FixSource};
+use ignite_core::protocol::hub::{CheckFix, FixOutcome, FixSource, GateObservation, Landed};
 use ignite_core::time::Timestamp;
 
 use crate::hub::{findings, rows, tips};
@@ -22,10 +23,70 @@ pub(super) fn allow_gate(tx: &rusqlite::Transaction<'_>) -> Result<()> {
 /// A later close after reopening the ticket must ignore this attempt's landing.
 pub struct LandingFix {
     pub outcome: FixOutcome,
+    pub gate: BTreeMap<CheckName, FixOutcome>,
     pub commit: Option<Commit>,
     /// Commits the same ticket landed before this close, for older regression reports that
     /// did not record which ticket landed their culprit.
     pub prior_commits: Vec<Commit>,
+}
+
+fn gate_key(ticket: &str) -> String {
+    format!("gate_failures:{ticket}")
+}
+
+fn pending_gate(conn: &Connection, ticket: &str) -> Result<BTreeSet<CheckName>> {
+    Ok(super::meta::get(conn, &gate_key(ticket))?.unwrap_or_default())
+}
+
+/// Save each confirmed failure on the hub so a replacement worker can
+/// finish the same ticket on another machine without losing attribution.
+pub fn observe_gate(conn: &rusqlite::Transaction<'_>, update: &GateObservation) -> Result<()> {
+    let ticket = update.ticket.as_str();
+    let mut pending = pending_gate(conn, ticket)?;
+    pending.extend(update.failed.iter().cloned());
+    for name in &update.baseline {
+        pending.remove(name);
+    }
+    super::meta::put(conn, &gate_key(ticket), &pending)
+}
+
+impl LandingFix {
+    /// A file named by one check can be product code for another. Match the
+    /// entire path or its test suffix as the gate does for edited checks.
+    pub fn gate_outcomes(
+        conn: &Connection,
+        landed: &Landed,
+        test_paths: &[String],
+    ) -> Result<BTreeMap<CheckName, FixOutcome>> {
+        if landed.work.files.is_empty() || landed.work.commits.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let mut pending = pending_gate(conn, landed.ticket.as_str())?;
+        pending.extend(landed.gate_failures.iter().cloned());
+        Ok(pending
+            .iter()
+            .filter(|check| !landed.still_failing.contains(check))
+            .map(|check| {
+                let own = check.as_str().split_once(':').map_or("", |(_, path)| path);
+                let tests = landed.work.files.iter().all(|file| {
+                    own.strip_prefix(file)
+                        .is_some_and(|rest| rest.is_empty() || rest.starts_with([':', '/']))
+                        || landed.test_only_files.contains(file)
+                        || test_paths
+                            .iter()
+                            .any(|pattern| ignite_core::inputs::path_matches(pattern, file))
+                });
+                (
+                    check.clone(),
+                    if tests {
+                        FixOutcome::TestOnly
+                    } else {
+                        FixOutcome::Product
+                    },
+                )
+            })
+            .collect())
+    }
 }
 
 /// Records one outcome per active check on the ticket, and credits exploration families for a
@@ -38,10 +99,29 @@ pub(super) fn record_close(
     now: Timestamp,
     landing: Option<&LandingFix>,
 ) -> Result<()> {
+    // A later reopening starts with no outstanding gate failures.
+    conn.execute("DELETE FROM meta WHERE key = ?1", [gate_key(ticket)])?;
     let outcome = landing.map_or(FixOutcome::None, |fix| fix.outcome);
     let commit = landing
         .and_then(|fix| fix.commit.as_ref())
         .map(Commit::as_str);
+    if let Some(fix) = landing {
+        for (name, gate_outcome) in &fix.gate {
+            conn.execute(
+                "INSERT INTO check_fix_outcomes
+                    (close_seq, check_name, ticket, at, outcome, source, fixing_commit)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'gate', ?6)",
+                params![
+                    close_seq,
+                    name.as_str(),
+                    ticket,
+                    now.to_string(),
+                    gate_outcome.as_str(),
+                    commit
+                ],
+            )?;
+        }
+    }
     let prior_commits = landing.map_or(&[][..], |fix| fix.prior_commits.as_slice());
     let prior_commits = serde_json::to_string(prior_commits)
         .map_err(|error| StoreError::Invalid(error.to_string()))?;

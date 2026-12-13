@@ -38,6 +38,7 @@ fn write_pushing(world: &World, commit: &Commit, at: Option<Timestamp>) -> Landi
             switch_on: Vec::new(),
             retire: Vec::new(),
             still_failing: Vec::new(),
+            gate_failures: Vec::new(),
             release: None,
         },
         commit: commit.clone(),

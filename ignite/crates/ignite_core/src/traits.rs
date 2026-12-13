@@ -393,6 +393,10 @@ pub trait Hub: Send + Sync {
     }
     fn claim(&self, claim: &Claim) -> Result<TicketBrief>;
     fn landed(&self, landed: &Landed) -> Result<LandedReply>;
+    /// Keep gate attribution when a released ticket moves to another machine.
+    fn gate_observation(&self, _observation: &crate::protocol::hub::GateObservation) -> Result<()> {
+        Ok(())
+    }
     fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply>;
     fn feed(&self, since: Seq, wait_s: u32) -> Result<FeedBatch>;
     fn records(&self, batch: &[Record]) -> Result<()>;

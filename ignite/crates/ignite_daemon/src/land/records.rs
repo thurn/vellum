@@ -206,3 +206,29 @@ impl Records {
         Ok(closed)
     }
 }
+
+impl super::Landing {
+    /// A gate may have found failures that also exist on the unmodified
+    /// branch. Exclude those before crediting a later change with the repair.
+    pub(super) fn observe_gate(
+        &self,
+        options: &crate::checks::RunOptions,
+        gated: &crate::checks::GateRun,
+        excused: &crate::checks::Excused,
+    ) {
+        let failed: Vec<_> = gated
+            .run
+            .outcomes
+            .iter()
+            .filter(|(_, outcome)| *outcome == ignite_core::protocol::Outcome::Fail)
+            .map(|(name, _)| name.clone())
+            .collect();
+        let baseline: Vec<_> = excused
+            .keys()
+            .chain(gated.unfiled_regressions.keys())
+            .chain(gated.known_failing.iter().map(|(check, _)| check))
+            .cloned()
+            .collect();
+        self.gate.gate_history(options, &failed, &baseline);
+    }
+}

@@ -317,6 +317,14 @@ impl Hub for HubClient {
         self.post("/claims", claim)
     }
 
+    fn gate_observation(
+        &self,
+        observation: &ignite_core::protocol::hub::GateObservation,
+    ) -> Result<()> {
+        let _: serde_json::Value = self.post("/gate/failures", observation)?;
+        Ok(())
+    }
+
     fn landed(&self, landed: &Landed) -> Result<LandedReply> {
         self.post("/landed", landed)
     }

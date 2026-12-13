@@ -431,6 +431,7 @@ impl Landing {
                     continue;
                 }
             };
+            self.observe_gate(&options, &gated, &excused);
             if !gated.run.passed() {
                 let failed = failed_gate(&staging, &at, &gated, &held.path);
                 let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
@@ -578,6 +579,7 @@ impl Landing {
                     switch_on.clone(),
                     retire.clone(),
                     still_failing.clone(),
+                    self.gate.gate_history(&options, &[], &[]),
                 ),
                 commit: replayed.clone(),
                 state: RecordState::Pushing,
@@ -735,6 +737,7 @@ pub(super) fn landed_message(
     switch_on: Vec<CheckName>,
     retire: Vec<CheckName>,
     still_failing: Vec<CheckName>,
+    gate_failures: Vec<CheckName>,
 ) -> Landed {
     let test_paths = &ctx.config.repository.test_paths;
     let matches = |patterns: &[String], file: &str| {
@@ -779,6 +782,7 @@ pub(super) fn landed_message(
         switch_on,
         retire,
         still_failing,
+        gate_failures,
         release: None,
     }
 }

@@ -11,7 +11,7 @@ use ignite_core::ids::{CheckName, Commit, RecordId};
 use ignite_core::manifest::{Adapter, Family};
 use ignite_core::protocol::hub::{CachedResult, IncompleteReason, NewResult, ResultCost};
 use ignite_core::protocol::{Class, Outcome, Usage};
-use ignite_core::traits::{BuildFor, CommandSpec, Error, Reserve, RunResult};
+use ignite_core::traits::{CommandSpec, Error, Reserve, RunResult};
 
 use super::flaky::{self, FirstTry};
 use super::prepare::moved_inputs;
@@ -32,19 +32,7 @@ pub(super) fn interrupted(output: &RunResult) -> bool {
         || (output.exit != Some(0) && supervise::ResultFile::ended_from_outside(&output.output))
 }
 
-/// Whom a command's builds are for: its class, ticket, session and reserve, and the family that
-/// needs them when one does. A run that ignores cached results (`--rerun`) also builds again
-/// where a failure is remembered.
-pub(super) fn build_for(options: &RunOptions, family: Option<&str>) -> BuildFor {
-    BuildFor {
-        class: options.class,
-        ticket: options.ticket.clone(),
-        session: options.session.clone(),
-        retry_failure: options.rerun,
-        reserve: options.reserve,
-        family: family.map(str::to_owned),
-    }
-}
+pub(super) use super::products::build_for;
 
 /// Whether the verb was stopped or the landing gate found a confirmed failure.
 fn stopped(stop: Option<&AtomicBool>) -> bool {
@@ -124,6 +112,7 @@ impl Checks {
                     options,
                     &Usage::default(),
                     "cached",
+                    None,
                     None,
                     Vec::new(),
                 );
@@ -678,49 +667,6 @@ impl Checks {
         }
     }
 
-    /// Where cargo-nextest runs: the directory of the first product the family needs.
-    pub(super) fn nextest_dir(&self, tree: &OpenTree, family: &Family) -> PathBuf {
-        family
-            .needs
-            .first()
-            .and_then(|n| self.settings.manifest.products.get(n))
-            .and_then(|p| p.dir.as_deref())
-            .map_or_else(|| tree.path.clone(), |dir| tree.path.join(dir))
-    }
-
-    /// The packages a `nextest` family's command selects to list or run the checks of
-    /// `packages`: those the build of the first product it needs selects for them
-    /// ([`ignite_core::traits::Builds::selected`]), so the command compiles nothing that build
-    /// did not. None, standing for the whole workspace, when `packages` is empty.
-    pub(super) fn selected(
-        ctx: &Context,
-        tree: &OpenTree,
-        family: &Family,
-        packages: &[String],
-    ) -> Vec<String> {
-        match family.needs.first() {
-            Some(product) if !packages.is_empty() => {
-                ctx.builds.selected(&tree.id, product, packages)
-            }
-            _ => Vec::new(),
-        }
-    }
-
-    /// The packages a `nextest` family's whole-workspace command leaves out: those a whole
-    /// build of the first product it needs leaves out, so it selects what that build selects.
-    pub(super) fn nextest_exclude(
-        &self,
-        family: &Family,
-        graph: &ignite_core::inputs::CrateGraph,
-    ) -> Vec<String> {
-        family
-            .needs
-            .first()
-            .and_then(|n| self.settings.manifest.products.get(n))
-            .map(|p| crate::build::whole_exclude(p, graph))
-            .unwrap_or_default()
-    }
-
     /// Runs one command of the family through the launcher, with its class in [`CLASS_ENV`] and
     /// a hang limit from its slowest pass, and records its cost. `command` is [`LIST`] or
     /// [`RUN`].
@@ -813,6 +759,7 @@ impl Checks {
             options,
             &result.usage,
             &options.verb,
+            None,
             outcome,
             units,
         );

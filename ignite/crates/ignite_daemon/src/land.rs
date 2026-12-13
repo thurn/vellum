@@ -523,6 +523,7 @@ impl Landing {
                     run,
                 )));
             }
+            self.observe_gate(&options, &gated, &excused);
             if !gated.run.passed() {
                 let failed = failed_gate(&staging, &rebased, &gated, &gate_tree.path);
                 return Err(format_onto(timeline.onto(
@@ -614,6 +615,7 @@ impl Landing {
                 settled.switch_on,
                 settled.retire,
                 settled.still_failing,
+                self.gate.gate_history(&options, &[], &[]),
             );
             // The hub queues a commit that passed the release family for a fleet machine to
             // publish, in case this landing's own push to the release ref is refused (see

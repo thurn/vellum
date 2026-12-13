@@ -196,6 +196,19 @@ pub struct TicketBrief {
     pub epic_design: Option<crate::protocol::tickets::EpicDesign>,
 }
 
+/// A failed gate can outlive the worker that ran it. The current holder
+/// reports failures and removes any it confirmed on the unchanged baseline.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GateObservation {
+    pub ticket: TicketId,
+    pub machine: MachineId,
+    pub session: SessionId,
+    #[serde(default)]
+    pub failed: Vec<CheckName>,
+    #[serde(default)]
+    pub baseline: Vec<CheckName>,
+}
+
 /// `POST /landed`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Landed {
@@ -236,6 +249,9 @@ pub struct Landed {
     /// those checks wait for their own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub still_failing: Vec<CheckName>,
+    /// Checks that failed during an earlier gate of this ticket's current claim.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gate_failures: Vec<CheckName>,
     /// The landed commit, when it changed Ignite's source and every check of the release family
     /// passed on it, so it may move the release ref. The hub queues it until a fleet machine
     /// publishes it (see [`release_queue`]). `None` when the landing judged no release or the

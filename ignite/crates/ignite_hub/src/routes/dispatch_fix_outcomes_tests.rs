@@ -729,3 +729,51 @@ fn repair_evidence_requires_a_recorded_failure_and_a_same_platform_pass_on_its_l
     ask.commit = "cccc".parse().unwrap();
     assert!(query(&mut conn, &ask).is_empty());
 }
+
+#[test]
+fn a_landing_attributes_each_gate_failure_once_using_its_own_path() {
+    let mut conn = open();
+    register(&mut conn);
+    let ticket = file(&mut conn, &[("change", &[], &[])])[0].to_string();
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(&ticket, "a"), at(1.0)).0,
+        200
+    );
+    let mut body = landed(&ticket, "a", "fixed");
+    body["work"]["files"] = json!(["suite/case.rs", "tests/expected.txt"]);
+    body["gate_failures"] = json!([
+        "unit:suite/case.rs::smoke",
+        "unit:suite/case.rs::smoke",
+        "unit:other/case.rs"
+    ]);
+    for second in [2.0, 3.0] {
+        assert_eq!(
+            post_with_test_paths(
+                &mut conn,
+                "/landed",
+                &body,
+                at(second),
+                &["tests/**".to_owned()]
+            )
+            .0,
+            200
+        );
+    }
+    let fixes = fix_outcomes::between(&conn, start(), at(4.0), None).unwrap();
+    assert_eq!(fixes.len(), 2);
+    for row in fixes {
+        assert_eq!(row.source, FixSource::Gate);
+        assert_eq!(row.ticket.as_str(), ticket);
+        assert_eq!(row.fixing_commit.unwrap().as_str(), "3a9e4c1");
+        assert_eq!(row.at, at(2.0));
+        let expected = match row.check.as_str() {
+            "unit:suite/case.rs::smoke" => FixOutcome::TestOnly,
+            "unit:other/case.rs" => FixOutcome::Product,
+            other => panic!("{other}"),
+        };
+        assert_eq!(row.outcome, expected);
+    }
+}
+
+#[path = "gate_reclaim_tests.rs"]
+mod gate_reclaim;

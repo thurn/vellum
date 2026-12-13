@@ -167,6 +167,7 @@ fn record_repair(
             switch_on: Vec::new(),
             retire: Vec::new(),
             still_failing: Vec::new(),
+            gate_failures: Vec::new(),
             release: None,
         })
         .unwrap();

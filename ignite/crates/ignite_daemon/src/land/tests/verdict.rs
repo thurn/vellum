@@ -519,6 +519,7 @@ fn land_on_tip(world: &World, changes: &[(&str, &str)]) -> (Commit, TicketId) {
             switch_on: Vec::new(),
             retire: Vec::new(),
             still_failing: Vec::new(),
+            gate_failures: Vec::new(),
             release: None,
         })
         .unwrap();

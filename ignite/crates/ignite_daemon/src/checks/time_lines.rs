@@ -67,17 +67,18 @@ impl Checks {
         options: &RunOptions,
         usage: &Usage,
         verb: &str,
+        build_reason: Option<&str>,
         outcome: Option<Outcome>,
         compile_units: Vec<CompileUnit>,
     ) -> Option<RecordId> {
+        let ticket = options.ticket.clone().or_else(crate::steps::ticket);
+        let operation_id = self
+            .cache
+            .operation_id(ticket.as_ref(), options.session.as_ref());
         #[allow(clippy::cast_precision_loss)]
         let record = Record {
             machine: ctx.machine.clone(),
-            ticket: options.ticket.clone().or_else(|| {
-                (verb == "test")
-                    .then(|| crate::steps::current()?.work().ticket)
-                    .flatten()
-            }),
+            ticket,
             session: options.session.clone(),
             tree: Some(tree.id.clone()),
             verb: verb.to_owned(),
@@ -98,8 +99,8 @@ impl Checks {
             ignite: self.settings.ignite.clone(),
             at: ctx.clock.now(),
             bytes_freed: None,
-            operation_id: None,
-            build_reason: None,
+            operation_id,
+            build_reason: build_reason.map(str::to_owned),
             disk: None,
             compile_units,
         };
@@ -123,6 +124,17 @@ impl Checks {
         } else {
             Outcome::Incomplete
         };
+        if options.verb == "check" {
+            let failed: Vec<_> = run
+                .outcomes
+                .iter()
+                .filter(|(_, verdict)| *verdict == Outcome::Fail)
+                .map(|(check, _)| check.clone())
+                .collect();
+            let ticket = options.ticket.clone().or_else(crate::steps::ticket);
+            self.cache
+                .operation(ticket.as_ref(), options.session.as_ref(), &failed, &[]);
+        }
         self.record_gate_spans(tree, options, Some((gate, outcome)), &run.stages);
     }
 
@@ -152,6 +164,9 @@ impl Checks {
             .clone()
             .or_else(|| crate::steps::current()?.work().ticket);
         let Some(ticket) = ticket else { return };
+        let operation_id = self
+            .cache
+            .operation_id(Some(&ticket), options.session.as_ref());
         let overall = gate.map(|(stage, outcome)| (stage, Some(outcome)));
         let phases = stages
             .iter()
@@ -165,6 +180,7 @@ impl Checks {
                     "ticket": ticket,
                     "session": options.session,
                     "tree": tree,
+                    "operation_id": operation_id,
                     "verb": options.verb,
                     "phase": stage.name,
                     "outcome": outcome,

@@ -749,3 +749,6 @@ fn a_landing_leaves_out_its_own_check_that_fails_at_its_base_unless_it_edits_it(
         ]
     );
 }
+
+#[path = "operation_tests.rs"]
+mod operation;

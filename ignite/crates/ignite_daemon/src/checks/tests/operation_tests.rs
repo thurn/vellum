@@ -1,0 +1,141 @@
+//! Command records and durable recovery across the ticket's separate verbs.
+
+use super::*;
+use crate::land::env::{ChecksGate, LandGate};
+use ignite_core::traits::BuildResult;
+
+fn ticket_options(verb: &str) -> RunOptions {
+    RunOptions {
+        verb: verb.into(),
+        class: if matches!(verb, "land" | "replay") {
+            Class::Land
+        } else {
+            Class::Agent
+        },
+        session: Some("session_one".parse().unwrap()),
+        ticket: Some("tk.1".parse().unwrap()),
+        ..options(false)
+    }
+}
+
+#[test]
+fn a_restarted_daemon_keeps_gate_failures_and_the_same_operation_through_replay() {
+    let manifest = MANIFEST
+        .split("[family.rs]")
+        .next()
+        .unwrap()
+        .replace("kind =", "always = true\nkind =");
+    let world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.to_string();
+    let path = world.dir.join("daemon.sqlite");
+    let open = || {
+        daemon(
+            &world,
+            ignite_store::local::open(&path).unwrap(),
+            FakeTrees::new(&world.dir, &["src/a.py"]),
+        )
+    };
+    let tree = TreeId::new("tree-01").unwrap();
+    let check = name("unit:a");
+    let selected = std::slice::from_ref(&check);
+    let first = open();
+    world
+        .launcher
+        .script("unit:a", &[Some("fail"), Some("fail")]);
+    let gate = first.gate(&world.ctx, &tree, &ticket_options("check"));
+    assert!(!gate.run.passed(), "{gate:?}");
+    drop(first);
+    let checks = open();
+    let landing = ChecksGate {
+        checks: checks.clone(),
+    };
+    let options = ticket_options("land");
+    assert_eq!(landing.gate_history(&options, &[], &[]), selected);
+    for verb in ["test", "land", "replay"] {
+        let mut run = ticket_options(verb);
+        run.rerun = true;
+        assert!(checks.run(&world.ctx, &tree, selected, &run).passed());
+    }
+    let records = world.hub.stored_records();
+    let first = records
+        .iter()
+        .find(|r| r.verb == "check")
+        .unwrap()
+        .operation_id
+        .as_deref()
+        .unwrap();
+    assert_eq!(first.len(), 36);
+    for verb in ["test", "land", "replay"] {
+        let record = records.iter().find(|r| r.verb == verb).unwrap();
+        assert_eq!(record.operation_id.as_deref(), Some(first));
+    }
+    assert_eq!(landing.gate_history(&options, &[], &[]), selected);
+    assert!(landing.gate_history(&options, &[], selected).is_empty());
+    let mut next = options;
+    next.session = Some("session_two".parse().unwrap());
+    assert_ne!(
+        checks
+            .cache()
+            .operation_id(next.ticket.as_ref(), next.session.as_ref())
+            .as_deref(),
+        Some(first)
+    );
+}
+
+#[test]
+fn the_planner_records_each_cause_of_a_build() {
+    let manifest = MANIFEST.replace("make deps", "cargo check --workspace");
+    let world = world(&manifest, &["src/main.rs"], FakeHistory::default());
+    let id = TreeId::new("tree-01").unwrap();
+    let mut tree = world.checks.open(&world.ctx, &id).unwrap().1;
+    tree.graph.packages.push(ignite_core::inputs::Package {
+        name: "edited".into(),
+        dir: "src".into(),
+        dep_dirs: vec![],
+        runtime_dep_dirs: vec![],
+        root: String::new(),
+        workspace: String::new(),
+    });
+    for (verb, packages, reason) in [
+        ("check", vec!["edited".into()], "edited-package"),
+        ("check", vec![], "workspace-typecheck"),
+        ("land", vec!["dependent".into()], "downstream-check"),
+        ("replay", vec![], "recheck"),
+        ("tip", vec![], "tip-candidate"),
+    ] {
+        let mut run = ticket_options(verb);
+        if verb == "tip" {
+            run.class = Class::Tip;
+            run.ticket = None;
+            run.session = None;
+        }
+        let who = execute::build_for(&run, Some("unit"));
+        world.builds.script(
+            &id,
+            "deps",
+            BuildResult::Built {
+                usage: Usage::default(),
+                units: vec![],
+            },
+        );
+        world
+            .checks
+            .build_products(
+                &world.ctx,
+                &tree,
+                &["deps".into()],
+                &packages,
+                &who,
+                &mut CheckRun::default(),
+            )
+            .unwrap();
+        let records = world.hub.stored_records();
+        let last = records.last().unwrap();
+        assert_eq!(last.verb, "build");
+        assert_eq!(last.build_reason.as_deref(), Some(reason));
+        if verb != "tip" {
+            assert!(last.operation_id.is_some());
+            assert_eq!(last.operation_id, records[0].operation_id);
+        }
+    }
+}

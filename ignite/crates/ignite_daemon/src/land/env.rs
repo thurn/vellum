@@ -158,6 +158,17 @@ pub struct CheckVerdict {
 
 /// The landing gate.
 pub trait LandGate: Send + Sync {
+    /// Update the claim's durable history and return the failures to credit
+    /// on landing. Scripted gates need no persistent storage.
+    fn gate_history(
+        &self,
+        _options: &RunOptions,
+        _failed: &[CheckName],
+        _baseline: &[CheckName],
+    ) -> Vec<CheckName> {
+        Vec::new()
+    }
+
     /// Runs the always set and the gate in `tree` as it is, judging again only the families
     /// `carried` does not carry over from an earlier pass that passed, and leaving out the
     /// checks in `excused` as known to fail.
@@ -404,6 +415,24 @@ pub struct ChecksGate {
 }
 
 impl LandGate for ChecksGate {
+    fn gate_history(
+        &self,
+        options: &RunOptions,
+        failed: &[CheckName],
+        baseline: &[CheckName],
+    ) -> Vec<CheckName> {
+        self.checks
+            .cache()
+            .operation(
+                options.ticket.as_ref(),
+                options.session.as_ref(),
+                failed,
+                baseline,
+            )
+            .map(|op| op.failures.into_iter().collect())
+            .unwrap_or_default()
+    }
+
     fn run(
         &self,
         ctx: &Context,
