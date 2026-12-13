@@ -10,6 +10,7 @@ use vellum_protocol::protocol::Status;
 
 use super::Message;
 use crate::hud::HudIn;
+use kit_base::tokens::size;
 use kit_ui::element::Element;
 use kit_ui::widgets::{button, dock_sized};
 
@@ -37,6 +38,10 @@ pub(super) fn button_for((offer, label): &(u16, String)) -> Element {
 }
 
 /// The button that starts the combo numbered `offer`, sized as the desktop dock's buttons are.
+/// Its words name a card, which can be long, so the button keeps the dock's standard width and
+/// shrinks its words to fit (`Style::fit`) instead of widening the dock. The dock grows to the
+/// left, and a wider dock once stood over the right end of the hand, whose cards the priority
+/// lets the player play.
 pub(super) fn docked(offer: &(u16, String)) -> Element {
-    dock_sized(button_for(offer))
+    dock_sized(button_for(offer)).max_width(size::BUTTON_WIDTH)
 }
