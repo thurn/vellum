@@ -586,6 +586,21 @@
       "recording": "trove-tracker/encore-makes-a-hasty-copy-that-attacks-and-is-sacrificed-at-the-end-step",
       "at": "end",
       "shows": "the encore copy attacking"
+    },
+    "Station and the station threshold": {
+      "recording": "warmaker-gunship/stationed-twice-by-3-power-creatures-is-a-43-flier-1",
+      "at": "end",
+      "shows": "card \"Warmaker Gunship\" battlefield.yours.creatures"
+    },
+    "Job select": {
+      "recording": "warriors-sword/arrives-with-a-hero-warrior-it-is-attached-to",
+      "at": "end",
+      "shows": "The Equipment is attached to its Hero Warrior token."
+    },
+    "Firebending mana": {
+      "recording": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
+      "at": "end",
+      "shows": "Floating mana kept until end of combat is drawn in gold."
     }
   }
 }
