@@ -40,13 +40,29 @@ fn a_hairline_shadow_shows_only_past_its_box() {
     for limits in BOTH {
         let mut renderer = renderer(limits);
         let records = [shadow_of(&below, 0.0), shadow_of(&above, 0.0)];
-        let (picture, _) = draw_in(Tier::Baseline, &mut renderer, overhead(), (200, 200), &records);
+        let (picture, _) = draw_in(
+            Tier::Baseline,
+            &mut renderer,
+            overhead(),
+            (200, 200),
+            &records,
+        );
         for x in [-78.0, 0.0, 78.0] {
             // Each line covers the row of pixels just past the box.
-            assert!(lit(picture.overhead(x, -20.5)), "{limits:?}: no line below at {x}");
-            assert!(lit(picture.overhead(x, 20.5)), "{limits:?}: no line above at {x}");
+            assert!(
+                lit(picture.overhead(x, -20.5)),
+                "{limits:?}: no line below at {x}"
+            );
+            assert!(
+                lit(picture.overhead(x, 20.5)),
+                "{limits:?}: no line above at {x}"
+            );
             for y in [-17.0, 0.0, 17.0] {
-                assert_eq!(picture.overhead(x, y), [0, 0, 0], "{limits:?} at ({x}, {y})");
+                assert_eq!(
+                    picture.overhead(x, y),
+                    [0, 0, 0],
+                    "{limits:?} at ({x}, {y})"
+                );
             }
         }
         assert_eq!(picture.overhead(0.0, -23.0), [0, 0, 0], "{limits:?}");
@@ -62,7 +78,13 @@ fn a_shadow_shows_past_a_round_corner() {
     for limits in BOTH {
         let mut renderer = renderer(limits);
         let records = [shadow_of(&above, 10.0)];
-        let (picture, _) = draw_in(Tier::Baseline, &mut renderer, overhead(), (200, 200), &records);
+        let (picture, _) = draw_in(
+            Tier::Baseline,
+            &mut renderer,
+            overhead(),
+            (200, 200),
+            &records,
+        );
         // Inside the shadow's top left corner and outside the box's.
         assert!(lit(picture.overhead(-77.5, 17.5)), "{limits:?}");
         assert_eq!(picture.overhead(0.0, 10.0), [0, 0, 0], "{limits:?}");
@@ -76,7 +98,13 @@ fn a_blurred_shadow_shows_on_every_side() {
     for limits in BOTH {
         let mut renderer = renderer(limits);
         let records = [shadow_of(&around, 0.0)];
-        let (picture, _) = draw_in(Tier::Baseline, &mut renderer, overhead(), (200, 200), &records);
+        let (picture, _) = draw_in(
+            Tier::Baseline,
+            &mut renderer,
+            overhead(),
+            (200, 200),
+            &records,
+        );
         for (x, y) in [(0.0, 22.0), (0.0, -22.0), (-82.0, 0.0), (82.0, 0.0)] {
             assert!(lit(picture.overhead(x, y)), "{limits:?} at ({x}, {y})");
         }
