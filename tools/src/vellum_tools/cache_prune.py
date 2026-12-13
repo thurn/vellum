@@ -29,10 +29,10 @@ STAMP = "prune.stamp"
 # Directories under the cache root whose entries are expensive to rebuild: removed by age only.
 AGE_ONLY = ("publish", "oracles", "llvm")
 # Entries of `b3d/` whose name is a content hash or a checkout-path hash.
-HASHED = re.compile(
+HASHED: re.Pattern[str] = re.compile(
     r"^(ignite-cards-recordings-.+|recordings-.+|corpus-.+|build-[0-9a-f]{16}(\.lock)?)$"
 )
-BUILD_DIR = re.compile(r"^build-[0-9a-f]{16}$")
+BUILD_DIR: re.Pattern[str] = re.compile(r"^build-[0-9a-f]{16}$")
 
 
 @dataclass(frozen=True)
