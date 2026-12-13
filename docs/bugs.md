@@ -31,6 +31,23 @@ fixed in the same session. Newest first.
   puts the same number in both kinds of entries and checks a replay. A separate
   retry test checks that replacing an ineligible pick in a search deal leaves
   the next player answer in place.
+- **Restarting a Commander game lost the commanders.** In a four-seat Commander
+  tournament, P3 activated Karn Liberated's last ability after P1 had lost. The
+  game ended on the invariant "a deck card is nowhere" at P0's commander slot.
+  `State::restart` built the new game from each remaining player's library slots
+  (`in_game_card_slots`), which leave out the commander, whose slot comes after
+  the library. The new game's command zone store was also empty, so no card was
+  a commander any more. A player who had left the game before the restart also
+  lost the ownership of their cards, which the same invariant rejects. A restart
+  now puts each commander back into the command zone as a game's start does (CR
+  903.6), keeps one that Karn carries in exile (CR 728.5), and keeps a departed
+  player's cards and commander out of the game but still theirs
+  (`State::keep_departed_cards`). Prevention: the Karn Liberated scenario
+  "Karn's restart puts each commander back in the command zone", in a three-seat
+  game where one player concedes first. The invariant itself caught the bug, but
+  only at the end of a tournament game, because tournaments check invariants
+  only there. `vellum_cli play` now keeps the transcript up to the failing
+  decision, so a replay shows which move lost the card.
 
 - **Transforming a permanent could stop a game in a debug build.** The engine
   looked up abilities that trigger on either entry or transformation in the same

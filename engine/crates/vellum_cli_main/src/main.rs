@@ -422,7 +422,16 @@ fn play_commander(f: &Flags) -> Result<(), String> {
         true,
         Some(&mut transcript),
         &mut watch,
-    )?;
+    );
+    // A game stopped by an error, such as a violated invariant, keeps its transcript up to the
+    // decision that found it, so the moves that led there can be read.
+    let played = match (played, &f.out) {
+        (Err(e), Some(path)) => {
+            std::fs::write(path, transcript.text()).map_err(|w| format!("{path}: {w}"))?;
+            return Err(format!("{e}; transcript to that point in {path}"));
+        }
+        (played, _) => played?,
+    };
     let summary = format!(
         "{} decks: {:?} on turn {} after {} decisions in {:.1}s",
         f.decks.join(", "),

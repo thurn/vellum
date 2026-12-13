@@ -47,7 +47,47 @@ pub mod scenarios {
     const ARTIFACT: &str = Prop::Equipment;
     const KEEP: DecisionKind = DecisionKind::KeepOrMulligan;
 
+    /// P0's commander.
+    const MINE: &str = Prop::Vanilla;
+    /// P1's commander.
+    const THEIRS: &str = Prop::Flier;
+    /// P2's commander, whose owner concedes before the restart.
+    const GONE: &str = Prop::GreenCreature;
+
+    /// A three-seat Commander game in P0's main phase: P0's commander is on the battlefield
+    /// beside Karn with enough loyalty to restart, P1's waits in the command zone, and P2
+    /// concedes before Karn's ability resolves.
+    const POD: Scenario = Scenario::new("Commander pod")
+        .seats(3)
+        .format(GameFormat::Commander)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .command_zone(P0, &[])
+        .commander(P0, MINE)
+        .commander_casts(P0, 2)
+        .command_zone(P1, &[THEIRS])
+        .command_zone(P2, &[GONE])
+        .permanents(
+            P0,
+            &[Permanent::new(KARN).counters(CounterKind::Loyalty, 14)],
+        )
+        .battlefield(P0, &[MINE])
+        .library(P0, &[Card::Plains; 8])
+        .library(P1, &[Card::Island; 8])
+        .library(P2, &[Card::Forest; 8]);
+
     pub const SCENARIOS: &[Scenario] = &[
+        POD.titled("Karn's restart puts each commander back in the command zone")
+            .actions(&[
+                Action::Concede { player: P2 },
+                ME.activates(KARN, 2),
+                Resolve,
+                ME.answers(KEEP, Pick::Keep),
+                THEM.answers(KEEP, Pick::Keep),
+                ME.has(Zone::Command, MINE, 1),
+                ME.controls(MINE, 0),
+                THEM.has(Zone::Command, THEIRS, 1),
+                Player(P2).has(Zone::Command, GONE, 0),
+            ]),
         Scenario::new("Karn restarts with the linked non-Aura permanent cards")
             .at(4, P1, TurnStep::PrecombatMain)
             .life(P0, 8)

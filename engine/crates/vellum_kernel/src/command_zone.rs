@@ -374,24 +374,59 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn deal_commanders(&mut self, t: &GameTable) {
+        self.put_commanders(t, |_| Zone::Command);
+    }
+
+    /// The slot of each of `player`'s commanders, the slots after their library, with its card.
+    pub(crate) fn commander_slots(
+        t: &GameTable,
+        player: Seat,
+    ) -> impl Iterator<Item = (L::Slot, L::Card)> + '_ {
+        let first = t.deck_len(player);
+        t.commander::<L::Card>(player)
+            .enumerate()
+            .map(move |(i, card)| (L::Slot::deck(player, first + i), card))
+    }
+
+    /// Puts each seat's commanders where `zone` says, as the game is dealt or restarted: the
+    /// command zone, as [CR 903.6] does at the start of every game; exile, for a commander
+    /// the restarting effect leaves there ([CR 728.5]): "Some effects that restart the game
+    /// allow some cards to be exempt from this procedure. These cards are not in their owner's
+    /// deck as the new game begins."; or nowhere, for the commander of a player who has left
+    /// the game. Each is still its owner's commander, which is an attribute of the card
+    /// ([CR 903.3]): "The card retains this designation even when it changes zones." The new
+    /// game counts no casts and no commander damage yet.
+    ///
+    /// [CR 903.6]: https://yawgatog.com/resources/magic-rules/#R9036
+    /// [CR 728.5]: https://yawgatog.com/resources/magic-rules/#R7285
+    /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn put_commanders(&mut self, t: &GameTable, zone: impl Fn(L::Slot) -> Zone) {
         for player in self.seated().in_seat_order() {
-            let first = t.deck_len(player);
-            for (i, card) in t.commander::<L::Card>(player).enumerate() {
-                let slot = L::Slot::deck(player, first + i);
+            for (slot, card) in Self::commander_slots(t, player) {
+                let zone = zone(slot);
                 *self.object_mut(slot) = Object {
                     card,
-                    zone: Zone::Command,
+                    zone,
                     owner: Some(player),
                     base_controller: player,
                     ..Object::EMPTY
                 };
+                if zone == Zone::Exile {
+                    self.zones.members[player.index()][Zone::Exile.index()].insert(slot);
+                }
                 let Some(c) = self.command.get_mut() else {
                     return;
                 };
                 c.commanders.insert(slot);
-                c.in_zone.insert(slot);
-                for known in seated_entries(self.seated(), &mut self.knowledge) {
-                    known.insert(slot);
+                if zone == Zone::Command {
+                    c.in_zone.insert(slot);
+                }
+                if zone != Zone::Nowhere {
+                    for known in seated_entries(self.seated(), &mut self.knowledge) {
+                        known.insert(slot);
+                    }
                 }
             }
         }

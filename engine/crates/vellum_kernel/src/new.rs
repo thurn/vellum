@@ -259,6 +259,12 @@ impl<L: Layout> State<L> {
                 }
             }
         }
+        if table.has_commanders() {
+            self.restart_commanders(&mut next, table, carried);
+        }
+        if self.has_departures() {
+            self.keep_departed_cards(&mut next, table);
+        }
         for player in next.zone_owners(Zone::Library).in_seat_order() {
             let list = next.pile_of(player);
             let objects = &next.objects;
@@ -276,6 +282,54 @@ impl<L: Layout> State<L> {
         next.outer = std::mem::take(&mut self.outer);
         *self = next;
         Ok(())
+    }
+
+    /// Puts the commanders of the players still in the game into the command zone of the game
+    /// `self` restarts into, `next` ([`State::put_commanders`]), as at the start of every game,
+    /// except a commander the restarting effect carries, which stays in exile (see CR 728.5).
+    /// The commander of a player who has left stays out of the game with them
+    /// ([`State::keep_departed_cards`]).
+    #[cold]
+    fn restart_commanders(&self, next: &mut Self, table: &GameTable, carried: Bitboard<L::Slot>) {
+        next.put_commanders(table, |slot| {
+            let previous = self.object(slot);
+            if !previous.owner().is_some_and(|p| self.players().contains(p)) {
+                Zone::Nowhere
+            } else if previous.zone == Zone::Exile && carried.contains(slot) {
+                Zone::Exile
+            } else {
+                Zone::Command
+            }
+        });
+    }
+
+    /// Keeps the cards of each player who has left the game out of the game `self` restarts
+    /// into, `next`, and still theirs, as they were when the player left ([CR 800.4a]): "When
+    /// a player leaves the game, all objects (see rule 109) owned by that player leave the
+    /// game". A restart deals only the players still in the game. Their commanders stay out
+    /// as the other commanders are put into the new game ([`State::restart_commanders`]).
+    ///
+    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+    #[cold]
+    fn keep_departed_cards(&self, next: &mut Self, table: &GameTable) {
+        let players = self.players();
+        for player in self.seated().in_seat_order() {
+            if players.contains(player) {
+                continue;
+            }
+            for slot in self.in_game_card_slots(table, player) {
+                let previous = self.object(slot);
+                if previous.owner() == Some(player) && !previous.is_token() {
+                    *next.object_mut(slot) = Object {
+                        card: self.card_really_is(slot),
+                        zone: Zone::Nowhere,
+                        owner: Some(player),
+                        base_controller: player,
+                        ..Object::EMPTY
+                    };
+                }
+            }
+        }
     }
 
     /// A state with no objects, before the game begins, seating two players.
