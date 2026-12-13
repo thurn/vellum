@@ -12,9 +12,9 @@ with, and the modification time of every tracked file and directory, which unpac
 
 `build` keeps its own clone at `$HOME/cloud-pack/vellum`, which fetches the green commit from
 the public repository, and returns at once when the hub already has that commit's pack, so the
-systemd timer that `install` sets up (`tools/cloud/cloud-pack.timer`) can run it every 10
-minutes. The timer runs this file from that clone, never from a working checkout. It needs only
-the standard library.
+systemd timer that `install` sets up (`tools/cloud/cloud-pack.timer`) runs it one minute
+after the last run ends. The timer runs this file from that clone, never from a working
+checkout. It needs only the standard library.
 
 The pack also holds the count gate's build (`count-gate/`), so that a container's landing runs
 the `counts` checks without compiling the benchmarks, which took 7 minutes on cygnus on
@@ -75,13 +75,12 @@ RUNNING_HASH: str = scripts_hash(Path(__file__).parent)
 REEXEC_VAR: str = "VELLUM_CLOUD_PACK_REEXEC"
 CLONE: Path = Path.home() / "cloud-pack" / "vellum"
 # The folders a container builds into, which `times` leaves out.
-TARGETS: tuple[str, ...] = ("target", "engine/target", "client/target", "ignite/target")
+TARGETS: tuple[str, ...] = (*PACKED, "ignite/target")
 # The build directory of the units of both sides' builds (`paths.BUILD_DIR`).
 BUILD_DIR: str = "target"
 # When the packed folders reach this many times their size after the last clean build, `build`
-# empties them and builds from cold (Cargo never deletes old units). A clean pack
-# with `CARGO_ENV` is ~2,100 MiB for the engine (+376 MiB for the count gate, +4,608 MiB with
-# `client/target` at zstd level 9), so the hub's 16,384 MiB budget leaves little room for growth.
+# empties them and builds from cold (Cargo never deletes old units). The limit applies to
+# the combined size, including the shared units only once and the count gate outside the tree.
 GROWTH_LIMIT: float = 1.5
 # The pack's compressor. On 1.5 GB of `deps`, level 9 took 6.4 s (1.3 s for level 3) and made 12%
 # less; level 15 took 28 s for 3% more.
@@ -226,8 +225,8 @@ def reexec_if_changed(commit: str) -> None:
     os.execv(sys.executable, [sys.executable, str(checked_out), *sys.argv[1:]])
 
 
-def hub_has(name: str) -> bool:
-    """Whether the hub stores `name`; retried like [`upload`], as exit 4 means unreachable."""
+def artifacts() -> list[dict[str, Any]]:
+    """List the hub artifacts with the same retries as [`upload`] when the hub is unreachable."""
     command = ["ignite", "artifact", "list", "--json"]
     for attempt in range(UPLOAD_ATTEMPTS):
         ls = subprocess.run(command, capture_output=True, text=True)
@@ -236,7 +235,24 @@ def hub_has(name: str) -> bool:
         time.sleep(UPLOAD_PAUSE)
     if ls.returncode != 0:
         raise Failed(f"artifact list exited {ls.returncode}", ls.stderr.splitlines())
-    return any(a["name"] == name for a in json.loads(ls.stdout)["artifacts"])
+    return json.loads(ls.stdout)["artifacts"]
+
+
+def hub_has(name: str) -> bool:
+    return any(a["name"] == name for a in artifacts())
+
+
+def size(_args: argparse.Namespace) -> int:
+    """Report the compressed byte count of each published pack without starting a build."""
+    try:
+        packs = artifacts()
+    except Failed as failed:
+        print(f"cloud-pack: {failed.step}", file=sys.stderr)
+        return 1
+    for item in packs:
+        if item["name"].startswith("cloud-target-"):
+            print(f"{item['name']} {item['bytes']} bytes")
+    return 0
 
 
 def batch(command: list[str], env: Mapping[str, str] | None = None) -> list[str]:
@@ -515,8 +531,7 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
             shutil.rmtree(GATE_TARGET)
     folders: dict[str, bool] = {}
     for build in declared_builds(root):
-        target = "client/target" if build.dir == "client" else "engine/target"
-        if folders.get(target) is False:
+        if build.dir == "client" and folders.get("client/target") is False:
             continue
         started = time.monotonic()
         print(f"cloud-pack: {build.product}: {shlex.join(build.command)}", flush=True)
@@ -526,7 +541,8 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
                 batch(build.command, {**CARGO_ENV, "CARGO_HOME": str(cargo_home)}),
                 root / build.dir,
                 None,
-                root / BUILD_DIR,
+                # The first output holds Cargo's units. Clippy has its own build directory.
+                root / build.outputs[0],
             )
         except Failed as failed:
             if build.dir != "client":
@@ -536,8 +552,9 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
             print(f"cloud-pack: {failed.step}; omitting client/target", flush=True)
             folders["client/target"] = False
             continue
-        folders[target] = True
-        folders[BUILD_DIR] = True
+        for folder in PACKED:
+            if any(o == folder or o.startswith(folder + "/") for o in build.outputs):
+                folders[folder] = True
         elapsed = time.monotonic() - started
         print(f"cloud-pack: {build.product} built in {elapsed:.0f} s", flush=True)
     build_gate(root, cargo_home)
@@ -641,11 +658,10 @@ def build_once() -> str | None:
     seconds = time.monotonic() - started
     out = CLONE.parent / f".{name}.part"
     try:
-        # Without `client/target` the pack still holds the client's units in the shared build
-        # directory, which no build tells apart from the engine's.
-        engine_only = tuple(f for f in folders if f != "client/target")
+        # Keep all the units in the shared build directory when omitting the client binaries.
+        without_client_bins = tuple(f for f in folders if f != "client/target")
         for packed in (
-            (folders, engine_only) if "client/target" in folders else (folders,)
+            (folders, without_client_bins) if "client/target" in folders else (folders,)
         ):
             write_manifest(CLONE, commit, cargo_home, *packed)
             pack(CLONE, out, packed)
@@ -747,12 +763,15 @@ def install(_args: argparse.Namespace) -> int:
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = sub.add_parser(
         "cloud-pack",
-        help="build and upload the green commit's engine build for cloud workers",
+        help="build, upload and measure the engine and client builds for cloud workers",
     )
     verbs = p.add_subparsers(dest="verb", required=True)
     verbs.add_parser(
         "build", help="build the green commit and upload its pack"
     ).set_defaults(func=build)
+    verbs.add_parser(
+        "size", help="list the compressed sizes of published cloud packs"
+    ).set_defaults(func=size)
     verbs.add_parser(
         "install", help="install and enable the systemd timer that runs build"
     ).set_defaults(func=install)
@@ -763,4 +782,6 @@ if __name__ == "__main__":
     # library alone, so it needs no Python environment of any checkout.
     if sys.argv[1:] == ["build"]:
         sys.exit(build(argparse.Namespace()))
-    sys.exit("usage: cloud_pack.py build")
+    if sys.argv[1:] == ["size"]:
+        sys.exit(size(argparse.Namespace()))
+    sys.exit("usage: cloud_pack.py build|size")

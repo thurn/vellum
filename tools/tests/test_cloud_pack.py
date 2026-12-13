@@ -1,3 +1,5 @@
+import argparse
+import json
 import os
 import re
 import subprocess
@@ -18,7 +20,7 @@ CHECKS: str = """
 build = "cargo nextest run --no-run --locked {packages}"
 exclude = ["slow_crate"]
 dir = "engine"
-outputs = ["engine/target"]
+outputs = ["target", "engine/target"]
 
 [product.lints]
 build = "cargo clippy"
@@ -32,7 +34,7 @@ outputs = ["ignite/target"]
 [product.app]
 build = "cargo build"
 dir = "client"
-outputs = ["client/target"]
+outputs = ["target", "client/target"]
 
 [product.python-env]
 build = "uv sync"
@@ -41,17 +43,17 @@ outputs = ["tools/.venv"]
 [product.mac-only]
 build = "cargo build -p mac"
 dir = "engine"
-outputs = ["engine/target"]
+outputs = ["target", "engine/target"]
 
 [product.fuzz-tests]
 build = "cargo test --release --no-run -p search"
 dir = "engine"
-outputs = ["engine/target"]
+outputs = ["target", "engine/target"]
 
 [product.skipped-only]
 build = "cargo build -p skipped"
 dir = "engine"
-outputs = ["engine/target"]
+outputs = ["target", "engine/target"]
 
 [family.rust]
 kind = "regression"
@@ -109,13 +111,18 @@ def test_builds_cover_packed_products_for_enabled_linux_regression_families(
         (crate / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n')
     got = cloud_builds.builds(declared["product"], declared["family"], skips, tmp_path)
     assert got == [
-        cloud_builds.Build("app", "client", ["cargo", "build"]),
-        cloud_builds.Build("lints", ".", ["cargo", "clippy"]),
+        cloud_builds.Build(
+            "app", "client", ["cargo", "build"], ("target", "client/target")
+        ),
+        cloud_builds.Build(
+            "lints", ".", ["cargo", "clippy"], ("engine/target/clippy",)
+        ),
         cloud_builds.Build(
             "rust-tests",
             "engine",
             ["cargo", "nextest", "run", "--no-run", "--locked"]
             + ["--workspace", "--exclude", "slow_crate", "--exclude", "kit"],
+            ("target", "engine/target"),
         ),
     ]
 
@@ -157,6 +164,81 @@ def test_skipping_client_test_excludes_its_product() -> None:
     skips = {"client-test": "deferred", "skipped": "too slow in a container"}
     got = cloud_builds.builds(declared["product"], declared["family"], skips)
     assert "app" not in [b.product for b in got]
+
+
+@pytest.mark.skipif(
+    sys.platform != "linux", reason="the producer runs GNU tar on Linux"
+)
+def test_pack_keeps_shared_units_and_both_sets_of_binaries(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = tmp_path / "vellum"
+    checks = root / "ignite/checks"
+    checks.mkdir(parents=True)
+    (checks / "products.toml").write_text(CHECKS)
+    (root / "ignite.toml").write_text('[pool.cloud]\nskips.skipped = "too slow"\n')
+    git(root, "init", "-q")
+    gate = tmp_path / cloud_pack.GATE_PACKED
+    monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
+    monkeypatch.setattr(cloud_pack, "GATE_TARGET", gate)
+    monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: gate.mkdir())
+    monkeypatch.setattr(cloud_pack, "ZSTD", "gzip")
+    outputs = {
+        "app": "client/target/debug/app",
+        "lints": "engine/target/clippy/debug/cache",
+        "rust-tests": "engine/target/debug/tests",
+    }
+
+    def build(
+        step: str, command: list[str], cwd: Path, env: None, target: Path
+    ) -> None:
+        assert target == root / (
+            "engine/target/clippy" if step == "lints" else "target"
+        )
+        binary = root / outputs[step]
+        binary.parent.mkdir(exist_ok=True, parents=True)
+        binary.write_bytes(b"b")
+        cache = target / "debug"
+        (cache / "incremental").mkdir(exist_ok=True, parents=True)
+        (cache / "incremental/stale").write_bytes(b"unused")
+        (cache / "deps").mkdir(exist_ok=True)
+        (cache / "deps/shared.rlib").write_bytes(b"unit")
+
+    monkeypatch.setattr(cloud_pack, "build_retrying_link", build)
+    folders = cloud_pack.run_builds(root, tmp_path)
+    cloud_pack.write_manifest(root, "a" * 40, tmp_path, *folders)
+    manifest = json.loads((root / cloud_pack.MANIFEST).read_text())
+    assert dict(manifest["sizes"]) == {
+        "target": 4,
+        "engine/target": 6,
+        "client/target": 1,
+        "count-gate": 0,
+    }
+    archive = tmp_path / "pack.tar.gz"
+    cloud_pack.pack(root, archive, folders)
+    members = subprocess.check_output(["tar", "-tzf", archive], text=True).splitlines()
+    assert members[0] == cloud_pack.MANIFEST
+    assert members.count("target/debug/deps/shared.rlib") == 1
+    assert set(outputs.values()) <= set(members)
+    assert not any("incremental/" in name for name in members)
+
+
+def test_size_reports_only_published_target_packs(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    name = cloud_pack.pack_name("a" * 40)
+    monkeypatch.setattr(
+        cloud_pack,
+        "artifacts",
+        lambda: [
+            {"name": name, "bytes": 3_606_940_276},
+            {"name": "ignite-linux.tar.zst", "bytes": 42},
+        ],
+    )
+    assert cloud_pack.size(argparse.Namespace()) == 0
+    assert capsys.readouterr().out == f"{name} 3606940276 bytes\n"
 
 
 def test_run_builds_omits_client_target_when_no_client_build_is_declared(
@@ -275,11 +357,12 @@ def test_an_upload_the_hub_drops_is_run_again(
 
 
 def test_the_engine_and_client_target_folders_are_packed() -> None:
+    assert cloud_builds.under_packed("target/debug/deps")
     assert cloud_builds.under_packed("engine/target")
     assert cloud_builds.under_packed("client/target/debug")
     assert not cloud_builds.under_packed("ignite/target")
     assert not cloud_builds.under_packed("client/target2")
-    assert "client/target" in cloud_pack.TARGETS
+    assert set(cloud_builds.PACKED) <= set(cloud_pack.TARGETS)
 
 
 @pytest.mark.parametrize("fallback_fails", [False, True])
@@ -337,6 +420,8 @@ def test_times_list_tracked_files_and_directories_but_not_targets(
     root = tmp_path / "repo"
     (root / "engine/cards/set").mkdir(parents=True)
     (root / "engine/target/debug").mkdir(parents=True)
+    (root / "target/debug/deps").mkdir(parents=True)
+    (root / "target/debug/deps/lib.rlib").touch()
     (root / "engine/cards/set/card.rs").write_text("card")
     (root / "engine/Cargo.toml").write_text("[workspace]")
     (root / "engine/target/debug/out").write_text("built")
