@@ -85,7 +85,9 @@ fn a_large_budget_shortfall_keeps_the_last_conflict_and_infrastructure_failure()
     assert_eq!(issue.missing_results, 236_933);
     assert_eq!(issue.broken_commit, Some(commit));
     failure.repair = Some("t.2".into());
-    assert_eq!(issue.obstacles, [infra, failure]);
+    let cap = ignite_core::tipround::shared::MAX_OBSTACLES;
+    assert_eq!(issue.omitted_obstacles as usize, 236_933 - cap);
+    assert_eq!(issue.obstacles[cap..], [infra, failure]);
     let (details, key): (String, String) = conn
         .query_row(
             "SELECT details, failure_signature FROM incidents WHERE state='active'",
@@ -93,15 +95,28 @@ fn a_large_budget_shortfall_keeps_the_last_conflict_and_infrastructure_failure()
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .unwrap();
-    assert!(details.len() < 4096 && key.len() < 100);
+    assert!(details.len() < 12 * 1024 && key.len() < 100);
 
+    load_legacy(&conn, &details, &legacy);
+    let reply = apply(&mut conn, &Command::Recovery, now).unwrap();
+    assert!(serde_json::to_vec(&reply).unwrap().len() < 12 * 1024);
+    assert_eq!(reply.recovery.unwrap(), issue);
+    assert_eq!(status(&conn).unwrap().unwrap().recovery.unwrap(), issue);
+}
+
+fn load_legacy(conn: &Connection, details: &str, legacy: &str) {
     // Simulate a pre-upgrade row, including the absence of both new counts.
-    let mut old: serde_json::Value = serde_json::from_str(&details).unwrap();
+    let mut old: serde_json::Value = serde_json::from_str(details).unwrap();
     old.as_object_mut().unwrap().remove("pending_missing");
     old["view"]
         .as_object_mut()
         .unwrap()
         .remove("missing_results");
+    old.as_object_mut().unwrap().remove("pending_omitted");
+    old["view"]
+        .as_object_mut()
+        .unwrap()
+        .remove("omitted_obstacles");
     old["view"]["obstacles"] = serde_json::json!([]);
     let old = old
         .to_string()
@@ -111,8 +126,4 @@ fn a_large_budget_shortfall_keeps_the_last_conflict_and_infrastructure_failure()
         [old],
     )
     .unwrap();
-    let reply = apply(&mut conn, &Command::Recovery, now).unwrap();
-    assert!(serde_json::to_vec(&reply).unwrap().len() < 4096);
-    assert_eq!(reply.recovery.unwrap(), issue);
-    assert_eq!(status(&conn).unwrap().unwrap().recovery.unwrap(), issue);
 }

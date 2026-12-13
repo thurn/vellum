@@ -8,7 +8,7 @@ use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{
     AcceptedLanding,
-    shared::{MISSING_RESULT, Obstacle, Policy, Recovery},
+    shared::{MAX_OBSTACLES, MISSING_RESULT, Obstacle, Policy, Recovery},
 };
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -36,6 +36,8 @@ pub struct Incident {
     pending: Vec<Obstacle>,
     #[serde(default)]
     pending_missing: u64,
+    #[serde(default)]
+    pending_omitted: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -113,8 +115,18 @@ impl Incident {
     pub fn refresh_repairs(&mut self, conn: &Connection) -> Result<()> {
         let v = &mut self.view;
         let open = repairs(conn)?;
-        v.missing_results += summarize(&mut v.obstacles, &open);
-        self.pending_missing += summarize(&mut self.pending, &open);
+        summarize(
+            &mut v.obstacles,
+            &open,
+            &mut v.missing_results,
+            &mut v.omitted_obstacles,
+        );
+        summarize(
+            &mut self.pending,
+            &open,
+            &mut self.pending_missing,
+            &mut self.pending_omitted,
+        );
         if !self.running && !self.retried {
             v.owner = v
                 .obstacles
@@ -235,6 +247,7 @@ pub(super) fn start(
                 owner: None,
                 obstacles: Vec::new(),
                 missing_results: 0,
+                omitted_obstacles: 0,
                 resource: "required checks".into(),
                 next_action: String::new(),
                 deadline: now.plus_seconds(STALE),
@@ -252,6 +265,7 @@ pub(super) fn start(
             timeline: Vec::new(),
             pending: Vec::new(),
             pending_missing: 0,
+            pending_omitted: 0,
             path: Vec::new(),
         },
     };
@@ -269,6 +283,7 @@ pub(super) fn start(
     issue.view.estimated_reserved_finish_at = None;
     issue.pending.clear();
     issue.pending_missing = 0;
+    issue.pending_omitted = 0;
     issue.note(now, "The hub pinned this candidate.");
     issue.save(conn, ACTIVE)
 }
@@ -293,13 +308,28 @@ fn missing(block: &Obstacle) -> bool {
 
 /// Count only reports with no verdict or action. In particular a build
 /// failure and an open repair must remain visible even with no input paths.
-fn summarize(blocks: &mut Vec<Obstacle>, open: &HashMap<String, String>) -> u64 {
-    let before = blocks.len();
+fn summarize(
+    blocks: &mut Vec<Obstacle>,
+    open: &HashMap<String, String>,
+    total: &mut u64,
+    omitted: &mut u32,
+) {
+    let mut missing_count = 0;
     blocks.retain_mut(|block| {
         block.repair = open.get(block.check.as_str()).cloned();
-        !missing(block)
+        if !missing(block) {
+            return true;
+        }
+        missing_count += 1;
+        if missing_count <= MAX_OBSTACLES {
+            return true;
+        }
+        *omitted = omitted.saturating_add(1);
+        false
     });
-    (before - blocks.len()) as u64
+    // The count includes the retained examples. Do not count those again
+    // each time the hub reads a report or refreshes its repair owners.
+    *total = (*total).max(missing_count as u64);
 }
 
 pub(super) fn blocked(conn: &Connection, commit: &Commit, obstacles: &[Obstacle]) -> Result<()> {
@@ -309,11 +339,16 @@ pub(super) fn blocked(conn: &Connection, commit: &Commit, obstacles: &[Obstacle]
     };
     let open = repairs(conn)?;
     let mut seen: HashSet<_> = issue.pending.iter().cloned().collect();
+    let mut samples = issue.pending.iter().filter(|b| missing(b)).count();
     for obstacle in obstacles {
         let repair = open.get(obstacle.check.as_str());
         if repair.is_none() && missing(obstacle) {
             issue.pending_missing += 1;
-            continue;
+            if samples >= MAX_OBSTACLES {
+                issue.pending_omitted = issue.pending_omitted.saturating_add(1);
+                continue;
+            }
+            samples += 1;
         }
         let mut block = obstacle.clone();
         block.repair = repair.cloned();
@@ -349,7 +384,8 @@ pub(super) fn finished(
     }
     v.obstacles = obstacles;
     v.missing_results = std::mem::take(&mut issue.pending_missing);
-    v.resource = v.obstacles.first().map_or_else(
+    v.omitted_obstacles = std::mem::take(&mut issue.pending_omitted);
+    v.resource = v.obstacles.iter().find(|b| !missing(b)).map_or_else(
         || {
             if broken {
                 "machine build failure".into()

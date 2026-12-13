@@ -233,6 +233,10 @@ pub struct BuildRepair {
     pub landed: Commit,
 }
 
+/// Keep a few examples of missing results. A repair, an input conflict
+/// or an infrastructure failure must remain visible even after the sample fills.
+pub const MAX_OBSTACLES: usize = 32;
+
 /// The original report for a check with no local or peer result.
 pub const MISSING_RESULT: &str = "missing listing or peer result";
 
@@ -273,4 +277,12 @@ pub struct Recovery {
     pub ticket: Option<String>,
     pub green_broken_at: Option<Timestamp>,
     pub broken_commit: Option<Commit>,
+    /// Reports outside the sample. Older hubs also counted other omitted causes.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub omitted_obstacles: u32,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(count: &u32) -> bool {
+    *count == 0
 }
