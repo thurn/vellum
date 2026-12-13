@@ -45,15 +45,15 @@ fn vs_shadow(
 // the map is lit. Called in uniform control flow, so that it may sample the map.
 fn lit_by_key(light_position: vec4<f32>) -> f32 {
     let ndc = light_position.xyz / light_position.w;
-    let uv = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+    let uv = ndc.xy * vec2<f32>(0.5, -0.5) + 0.5;
     let texel = 1.0 / vec2<f32>(textureDimensions(shadow_map));
     let half_texel = texel * 0.5;
     let depth = ndc.z;
     var reached = 0.0;
-    reached += textureSampleCompareLevel(shadow_map, shadow_sampler, uv + vec2<f32>(-half_texel.x, -half_texel.y), depth);
+    reached += textureSampleCompareLevel(shadow_map, shadow_sampler, uv - half_texel, depth);
     reached += textureSampleCompareLevel(shadow_map, shadow_sampler, uv + vec2<f32>(half_texel.x, -half_texel.y), depth);
     reached += textureSampleCompareLevel(shadow_map, shadow_sampler, uv + vec2<f32>(-half_texel.x, half_texel.y), depth);
-    reached += textureSampleCompareLevel(shadow_map, shadow_sampler, uv + vec2<f32>(half_texel.x, half_texel.y), depth);
+    reached += textureSampleCompareLevel(shadow_map, shadow_sampler, uv + half_texel, depth);
     reached *= 0.25;
     let inside = all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0)) && depth >= 0.0 && depth <= 1.0;
     reached = select(1.0, reached, inside);

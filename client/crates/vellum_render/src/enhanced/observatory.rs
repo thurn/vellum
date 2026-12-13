@@ -3,7 +3,7 @@
 mod model;
 
 use kit_base::data::lighting::ShadowMap;
-use kit_frame::frame::{Band, Frame, Material, Vfx, sprites};
+use kit_frame::frame::{Band, Draw, Frame, Material, Vfx, sprites};
 use wgpu::util::DeviceExt;
 
 use super::{DEPTH, SAMPLES, SHADER, Shadow};
@@ -35,7 +35,7 @@ pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f3
 // Allow for the inboard lip and the shoulders that taper away from the
 // lens. In particular, a shared library can occupy the entire left margin.
 pub(super) fn sights(frame: &Frame, scale: f32) -> [f32; 4] {
-    let mut ends = [484.0_f32; 2];
+    let mut ends = [427.0_f32; 2];
     let half = frame.card * (0.5 / scale);
     for draw in &frame.draws[..frame.opaque as usize] {
         if draw.material != Material::Card as u8 {
@@ -43,10 +43,13 @@ pub(super) fn sights(frame: &Frame, scale: f32) -> [f32; 4] {
         }
         let m = draw.model;
         let near = m[7].abs() / scale - half.x * m[4].abs() - half.y * m[5].abs();
-        if near < 100.0 {
+        if near < 245.0 {
             let far = m[3].abs() / scale + half.x * m[0].abs() + half.y * m[1].abs();
             let side = usize::from(m[3] > 0.0);
-            let clearance = 26.0 - (near - 32.0).max(0.0) * 0.8;
+            // The train reaches 49 units inboard and 172 along the side.
+            // Let the carriage follow the edge of a spreading row, easing
+            // back into view as a card passes the end of the slot.
+            let clearance = 58.0 - (near - 172.0).max(0.0) * 2.5;
             ends[side] = ends[side].max(far + clearance);
         }
     }
@@ -58,8 +61,40 @@ pub(super) fn sights(frame: &Frame, scale: f32) -> [f32; 4] {
         .iter()
         .find(|d| d.is_vfx() && d.uv[0] == Vfx::Ambient as u16)
         .map_or(0.0, |d| d.params[0]);
-    let moon = -350.0 + 15.0 * (seconds * std::f32::consts::TAU / 100.0).sin();
-    [ends[0], ends[1], moon, 0.0]
+    let moon = -350.0 + 44.0 * (seconds * std::f32::consts::TAU / 10.0).sin();
+    [ends[0], ends[1], moon, seconds]
+}
+
+// Only a card held over the board belongs in the glass. Previews, trays
+// and hidden faces must never become visible through a reflection.
+pub(super) fn held(frame: &Frame) -> Option<&Draw> {
+    let start = frame.bands[Band::Dragged as usize] as usize;
+    let end = frame.bands[Band::Foreground as usize] as usize;
+    frame.draws[start..end].iter().find(|d| {
+        d.material == Material::Card as u8
+            && !d.is_edge_only()
+            && d.tint[3] > 127
+            && d.model[10] > 0.0
+    })
+}
+
+// The centre and the inverse axes project a reflection ray into card UVs.
+pub(super) fn mirror(frame: &Frame) -> [[f32; 4]; 3] {
+    let Some(draw) = held(frame) else {
+        return [[0.; 4]; 3];
+    };
+    let m = draw.model;
+    let axis = |i: usize, width: f32| {
+        let v = glam::Vec3::new(m[i], m[i + 4], m[i + 8]);
+        (v / (width * v.length_squared()).max(0.0001))
+            .extend(width * v.length())
+            .to_array()
+    };
+    [
+        [m[3], m[7], m[11], f32::from(draw.layer)],
+        axis(0, frame.card.x),
+        axis(1, frame.card.y),
+    ]
 }
 
 // Only the brightest burst or orb lights the scenery. The source follows
@@ -90,6 +125,7 @@ pub(super) struct Scene {
     count: u32,
     surface: wgpu::RenderPipeline,
     caster: wgpu::RenderPipeline,
+    pub(super) cards: super::Pipelines,
 }
 
 impl Scene {
@@ -141,7 +177,7 @@ impl Scene {
                     buffers: &[Some(wgpu::VertexBufferLayout {
                         array_stride: size_of::<model::Vertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2],
+                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Float32x3],
                     })],
                 },
                 fragment: (!caster).then_some(wgpu::FragmentState {
@@ -173,12 +209,24 @@ impl Scene {
             count: mesh.len() as u32,
             surface: pipeline(false),
             caster: pipeline(true),
+            cards: super::pipeline_set(
+                device,
+                &[frame, light],
+                &super::Shape {
+                    shader: &shader,
+                    entry_points: ("vs_lit", "fs_observatory"),
+                    format,
+                    samples: SAMPLES,
+                },
+            ),
         }
     }
 
     pub(super) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, caster: bool) {
         pass.set_pipeline(if caster { &self.caster } else { &self.surface });
         pass.set_vertex_buffer(0, self.vertices.slice(..));
-        pass.draw(0..self.count, 0..1);
+        // The first quad is slate. It receives shadows, but would seal the wheel wells
+        // if the uncut quad cast a shadow in the depth-only pass.
+        pass.draw(if caster { 6 } else { 0 }..self.count, 0..1);
     }
 }

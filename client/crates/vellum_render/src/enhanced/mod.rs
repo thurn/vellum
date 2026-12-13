@@ -68,6 +68,7 @@ pub(crate) struct Lit {
     /// A flash on the table, in table coordinates and linear RGB.
     flash: [[f32; 4]; 2],
     sights: [f32; 4],
+    mirror: [[f32; 4]; 3],
 }
 
 impl Lit {
@@ -88,12 +89,13 @@ impl Lit {
             fill: lights.fill.to_array(),
             shade,
             sights: floor.map_or([0.0; 4], |_| observatory::sights(frame, shade[1])),
+            mirror: floor.map_or([[0.; 4]; 3], |_| observatory::mirror(frame)),
             flash: floor.map_or([[0.0; 4]; 2], |_| observatory::flash(frame)),
         }
     }
 }
 
-const _: () = assert!(LIT == 176);
+const _: () = assert!(LIT == 224);
 
 /// The four-sample color and depth targets of the main pass, and their size.
 struct Targets {
@@ -308,17 +310,24 @@ impl Enhanced {
             pass.set_bind_group(1, group, &[]);
             count::begin(counter, &mut pass);
             if let Some(scene) = self.observatory.as_ref().filter(|_| instrument) {
-                pass.set_bind_group(0, &draws.slot.bind_groups[0], &[]);
+                let faces =
+                    observatory::held(draws.frame).map_or(0, |draw| draw.texture_array() as usize);
+                pass.set_bind_group(0, &draws.slot.bind_groups[faces], &[]);
                 pass.set_viewport(0.0, 0.0, draws.width as f32, draws.height as f32, 0.5, 1.0);
                 scene.draw(&mut pass, false);
                 draw_calls += 1;
             }
+            let pipelines = self
+                .observatory
+                .as_ref()
+                .filter(|_| instrument)
+                .map_or(&self.pipelines, |scene| &scene.cards);
             draw_calls += draws.record_with(&mut pass, |run| {
                 (!run.pass.is_layer()).then(|| {
                     if run.vfx {
                         self.vfx.pipeline(run.pass)
                     } else {
-                        &self.pipelines[run.pass as usize]
+                        &pipelines[run.pass as usize]
                     }
                 })
             });

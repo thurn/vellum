@@ -17,27 +17,16 @@ struct Lit {
     shade: vec4<f32>,
     flash: vec4<f32>,
     flash_color: vec4<f32>,
-    // Distances to the left and right sights and the signed x of the crescent.
+    // Distances to the left and right sights, the crescent x and ambient seconds.
     sights: vec4<f32>,
+    held: vec4<f32>,
+    across: vec4<f32>,
+    along: vec4<f32>,
 };
 
 @group(1) @binding(0) var<uniform> lit: Lit;
 @group(1) @binding(1) var shadow_map: texture_depth_2d;
 @group(1) @binding(2) var shadow_sampler: sampler_comparison;
-
-// `VertexOut`, and where the vertex is for lighting.
-// Project the dome opening along the key onto both paper and slate. Sampling
-// this broad light at the card vertices keeps fine detail off the printed face.
-fn moonlight(point: vec3<f32>) -> f32 {
-    let at = point.xy - (point.z-lit.shade.w) * lit.key.xy / max(lit.key.z, 0.0001);
-    let dome = (at / vec2<f32>(lit.shade.y*515.0, lit.shade.z) + vec2<f32>(0,0.68))
-        / vec2<f32>(1.3,1.49);
-    let r = length(dome);
-    let frame = smoothstep(0.018,0.062,abs(r-1.0));
-    let rib = smoothstep(0.065,0.38,abs(sin(atan2(dome.x,dome.y)*15.0)));
-    let roof = mix(1.0,0.14+0.86*rib,smoothstep(0.78,1.02,r));
-    return (0.12+0.88*frame)*roof;
-}
 
 struct LitOut {
     @builtin(position) clip: vec4<f32>,
@@ -85,10 +74,6 @@ fn vs_lit(v: VertexIn) -> LitOut {
         if (out.material == TABLE && v.params.z != 0.0) {
             out.clip = OUTSIDE;
         }
-        if (out.material == CARD) {
-            let light = mix(vec3<f32>(0.85,0.88,0.93), vec3<f32>(0.99,1.0,1.0), moonlight(position));
-            out.tint = vec4<f32>(v.tint.rgb * light, v.tint.a);
-        }
     }
     if (out.material == TABLE && v.params.w < 0.0) {
         out.uv = table_image_uv(position.xy);
@@ -107,8 +92,7 @@ fn vs_lit(v: VertexIn) -> LitOut {
     return out;
 }
 
-@fragment
-fn fs_lit(in: LitOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+fn lit_surface(in: LitOut, front: bool, shadow: f32) -> vec4<f32> {
     // As in `fs`: a card seen from behind shows its back, upside down.
     let back = in.material == CARD && !front;
     let layer = select(in.layers.x, in.layers.y, back);
@@ -117,7 +101,6 @@ fn fs_lit(in: LitOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f
     // the shadow map too.
     let face = textureSampleBias(pictures, picture_sampler, uv, i32(layer), PICTURE_LOD_BIAS);
     let mesh_pixel = fwidth(in.mesh_uv);
-    let shadow = lit_by_key(in.light_position);
     // The side of the record seen faces the other way when it is seen from behind.
     let normal = select(-in.normal, in.normal, front);
     let view = normalize(lit.eye.xyz - in.world);
@@ -135,5 +118,11 @@ fn fs_lit(in: LitOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f
         case BOX_SHADOW: { color = shade_box_shadow(in.mesh_uv, mesh_pixel, in.tint, in.rect, in.layers.x, in.params); }
         default: {}
     }
+    return color;
+}
+
+@fragment
+fn fs_lit(in: LitOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    let color = lit_surface(in, front, lit_by_key(in.light_position));
     return color * (1.0 - in.edge);
 }

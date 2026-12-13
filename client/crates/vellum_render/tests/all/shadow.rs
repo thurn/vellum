@@ -314,24 +314,31 @@ fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
     let resting = small_card(Vec3::new(-94.0, -7.0, 0.0));
     let covered = draw(&mut renderer, Tier::Enhanced, &[resting, floor]);
     let paper = draw(&mut renderer, Tier::Enhanced, &[resting]);
-    let lens = empty.at(6, 102);
+    let lens = empty.at(17, 102);
     assert!(lens[2] > lens[0], "{lens:?}");
     assert!(super::enhanced::within(
         covered.at(6, 107),
         paper.at(6, 107),
         18
     ));
+    // Moving the pile inboard exposes the left carriage again.
+    let open_again = draw(
+        &mut renderer,
+        Tier::Enhanced,
+        &[small_card(Vec3::new(-53., -7., 0.)), floor],
+    );
+    assert_eq!(open_again.at(17, 102), lens);
     // The top of the bezel is only a few pixels wide at this resolution.
     let brightest = |picture: &Picture| {
         (93..99)
-            .flat_map(|y| (1..11).map(move |x| picture.at(x, y)[0]))
+            .flat_map(|y| (12..22).map(move |x| picture.at(x, y)[0]))
             .max()
             .unwrap()
     };
     let bezel = brightest(&empty);
     let slate = brightest(&covered);
     assert!(bezel > slate.saturating_add(30), "{bezel} to {slate}");
-    assert_eq!(empty.at(194, 98), covered.at(194, 98));
+    assert_eq!(empty.at(183, 98), covered.at(183, 98));
 }
 
 // The four-millimetre sprite and its bloom cannot reach the sample on the
@@ -357,4 +364,71 @@ fn a_flash_lights_the_slate_outside_its_sprite() {
     let during = draw(&mut renderer, Tier::Enhanced, &[floor, burst]).at(130, 117);
     assert!(during[0] > before[0] + 5, "{before:?} became {during:?}");
     assert_eq!(&before[1..], &during[1..]);
+}
+
+// A transparent ambient quad supplies only a clock. Sweep the roof over a
+// stationary card and bare slate, then rewind to the identical frame.
+#[test]
+fn the_roof_crosses_paper_and_slate_on_the_same_clock() {
+    let mut renderer = enhanced();
+    renderer.enable_observatory();
+    let mut at = |seconds| {
+        let clock = Draw::vfx(
+            Affine3A::IDENTITY,
+            [0; 4],
+            kit_frame::frame::Vfx::Ambient,
+            [seconds, 0., 0., 1.],
+        );
+        let floor = Draw::tabletop(Affine3A::from_scale(Vec3::splat(8.)), [255; 4]);
+        draw(
+            &mut renderer,
+            Tier::Enhanced,
+            &[
+                (Band::Opaque, card(Vec3::new(0., 0., 0.5), 2, [255; 4])),
+                (Band::Opaque, floor),
+                (Band::TableMarks, clock),
+            ],
+        )
+    };
+    let start = at(0.);
+    let later = at(1.25);
+    assert_eq!(start.pixels, at(0.).pixels);
+    for region in [75..125, 135..165, 10..24] {
+        let changes = region
+            .clone()
+            .flat_map(|x| (65..135).map(move |y| (x, y)))
+            .filter(|&(x, y)| !super::enhanced::within(start.at(x, y), later.at(x, y), 15))
+            .count();
+        assert!(changes > 50, "{changes} pixels changed in {region:?}");
+    }
+}
+
+#[test]
+fn only_a_held_card_lights_and_reflects_in_the_instrument() {
+    let mut renderer = enhanced();
+    renderer.enable_observatory();
+    let mut render = |band, face| {
+        let floor = Draw::tabletop(Affine3A::from_scale(Vec3::splat(8.)), [255; 4]);
+        draw(
+            &mut renderer,
+            Tier::Enhanced,
+            &[
+                (Band::Opaque, floor),
+                (band, card(Vec3::new(-42., 0., 24.), face, [255; 4])),
+            ],
+        )
+    };
+    let preview = render(Band::LayerCards, 1);
+    let held = render(Band::Dragged, 1);
+    let other = render(Band::Dragged, 2);
+    // Below the card's bottom edge, outside the shadow.
+    let open = preview.at(56, 161);
+    let lit = held.at(56, 161);
+    assert!(lit[2] > open[2] + 15, "{open:?} to {lit:?}");
+    // Changing only the face changes the reflected image in the brass or glass.
+    assert!((12..24).any(|x| (94..108).any(|y| !super::enhanced::within(
+        held.at(x, y),
+        other.at(x, y),
+        6
+    ))));
 }
