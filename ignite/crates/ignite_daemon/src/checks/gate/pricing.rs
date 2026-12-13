@@ -162,7 +162,7 @@ impl Prices {
             .iter()
             .filter_map(|path| match inputs::area(path, &tree.graph) {
                 Area::Package(name) => Some(name),
-                _ => None,
+                Area::Directory(_) => None,
             })
             .collect();
         for &(name, family) in among {

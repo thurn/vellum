@@ -35,6 +35,15 @@ pub(super) mod pricing;
 /// A check the gate chose, with its cached result when the plan takes it from the cache.
 type Item = (Keyed, Option<CachedResult>);
 
+struct GateScope<'a> {
+    run: CheckRun,
+    among: Vec<(&'a str, &'a Family)>,
+    changes: GateChanges<'a>,
+    catches: plan::GateCatches,
+    scoped: Vec<String>,
+    carried: Vec<String>,
+}
+
 /// What the landing gate ran: the checks it chose, and how many it left to tip verification.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GateRun {
@@ -240,8 +249,34 @@ impl Checks {
                 ..GateRun::default()
             };
         }
-        // A family listed even if that builds a product the tree has never built: one in the
-        // always set for this change, or one holding a required regression or deleted-input check.
+        let scope = GateScope {
+            run,
+            among,
+            changes,
+            catches,
+            scoped,
+            carried,
+        };
+        self.run_scoped_gate(ctx, tree, options, excused, scope)
+    }
+
+    fn run_scoped_gate(
+        &self,
+        ctx: &Context,
+        tree: &mut OpenTree,
+        options: &RunOptions,
+        excused: &Excused,
+        scope: GateScope<'_>,
+    ) -> GateRun {
+        let GateScope {
+            mut run,
+            among,
+            mut changes,
+            catches,
+            scoped,
+            carried,
+        } = scope;
+        let required = required_families(&catches, options);
         let priced = pricing::Prices::new(self, ctx, tree, &among, &changes, &catches, options);
         let ctx = priced.as_ref().map_or(ctx, |terms| &terms.ctx);
         let unbuilt = unbuilt(ctx, tree, among.iter().map(|(_, family)| *family));
@@ -670,7 +705,7 @@ pub(crate) fn gate_lines(gated: &GateRun) -> Vec<(String, String)> {
     lines.extend(scope_line(run));
     lines.extend(carried_line(gated));
     lines.extend(known_line(gated));
-    lines.extend(tip_line(gated));
+    lines.extend(notes::tip_line(gated));
     lines.extend(deferred_line(gated));
     lines.extend(unmeasured_line(gated));
     lines
@@ -710,48 +745,6 @@ fn build_line(run: &CheckRun, budget: Option<&GateBudget>) -> (String, String) {
         "build".to_owned(),
         format!("{seconds:.0} s building {count} {word}{cold}"),
     )
-}
-
-/// The `tip` line: what the gate left to tip verification, and why.
-fn tip_line(gated: &GateRun) -> Option<(String, String)> {
-    let families = gated.run.cold_families.len();
-    if gated.left == 0 && families == 0 {
-        return None;
-    }
-    let mut parts = Vec::new();
-    let cold = if gated.price_lines.is_empty() {
-        "a product this tree has never built"
-    } else {
-        "a product without a matching input fingerprint"
-    };
-    if let Some(budget) = &gated.budget {
-        let missing = format!("needing {cold}");
-        for (part, why) in [
-            (budget.past_budget, "past the budget"),
-            (budget.cold, missing.as_str()),
-            (budget.below, "below the threshold"),
-            (budget.held, "kept out of the gate by their family's stage"),
-        ] {
-            if part.0 > 0 {
-                parts.push(format!("{} {why}", part_text(part)));
-            }
-        }
-    }
-    if families > 0 {
-        let word = if families == 1 { "family" } else { "families" };
-        parts.push(format!(
-            "{families} {word} not listed, as listing needs {cold} ({})",
-            gated.run.cold_families.join(", ")
-        ));
-    }
-    Some((
-        "tip".to_owned(),
-        format!(
-            "{} checks left to tip verification: {}",
-            plan::thousands(gated.left),
-            parts.join("; ")
-        ),
-    ))
 }
 
 /// The `stopped` line: what the gate did not list or run because it stopped at the first fault.

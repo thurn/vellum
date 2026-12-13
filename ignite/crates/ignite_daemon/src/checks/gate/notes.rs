@@ -127,3 +127,45 @@ pub(super) fn budget_line(budget: &GateBudget) -> (String, String) {
         ),
     )
 }
+
+/// The `tip` line: what the gate left to tip verification, and why.
+pub(super) fn tip_line(gated: &GateRun) -> Option<(String, String)> {
+    let families = gated.run.cold_families.len();
+    if gated.left == 0 && families == 0 {
+        return None;
+    }
+    let mut parts = Vec::new();
+    let cold = if gated.price_lines.is_empty() {
+        "a product this tree has never built"
+    } else {
+        "a product without a matching input fingerprint"
+    };
+    if let Some(budget) = &gated.budget {
+        let missing = format!("needing {cold}");
+        for (part, why) in [
+            (budget.past_budget, "past the budget"),
+            (budget.cold, missing.as_str()),
+            (budget.below, "below the threshold"),
+            (budget.held, "kept out of the gate by their family's stage"),
+        ] {
+            if part.0 > 0 {
+                parts.push(format!("{} {why}", part_text(part)));
+            }
+        }
+    }
+    if families > 0 {
+        let word = if families == 1 { "family" } else { "families" };
+        parts.push(format!(
+            "{families} {word} not listed, as listing needs {cold} ({})",
+            gated.run.cold_families.join(", ")
+        ));
+    }
+    Some((
+        "tip".to_owned(),
+        format!(
+            "{} checks left to tip verification: {}",
+            super::plan::thousands(gated.left),
+            parts.join("; ")
+        ),
+    ))
+}
