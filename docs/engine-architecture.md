@@ -74,10 +74,10 @@ appendix, with the keystone cards and the measurements behind them.
   12 Performance cores with 64 KiB, 128-byte cache lines, 64 GiB of memory. A 20
   KiB state and its scratch buffers fit in L1 on either kind of core.
 
-**Non-goals.** Hidden decklists, WebAssembly, parsing
-Oracle text (**P1**), any mode that plays a different game from the real one,
-and the cards **P16** leaves out: dexterity cards, un-cards, Alchemy cards and
-cards that only matter during a draft.
+**Non-goals.** Hidden decklists, WebAssembly, parsing Oracle text (**P1**), any
+mode that plays a different game from the real one, and the cards **P16** leaves
+out: dexterity cards, un-cards, Alchemy cards and cards that only matter during
+a draft.
 
 **The rules surface the cube needed.** Written for the earlier cube target; the
 supported decks' own list is drawn up once they are chosen. From the cube's card
@@ -251,15 +251,15 @@ makes the call again in `Large`, where the game stays. Effect data is the same
 for every layout, and only its interpreter is compiled for each; a Rust body,
 where a card has one, is a generic function instantiated once per layout
 (`custom_body`). The slot and index types are the layout's too (`Layout::Slot`,
-`Layout::Index`): `Large` has 2,048 slots (`LargeSlot`, a `u16`, with
-2,048-bit bitboards: six decks of 256 slots, then a shared pool for tokens and
-copies from slot 1,536), and grows the queues nested in other values (a stack
-entry's targets, a player's emblems, a paused resolution's choice record, a
-decision's options). Numeric quantities also widen in `Large`: `Pt` (`i8` to
-`i64`), `Life` (`i16` to `i64`), `Count` and `Mana` (`u8` to `u64`), and
-`ManaSupply` (`u16` to `i64`). Three layout-specific types —
-`Layout::Multiplicity`, `Layout::StackedMask`, and `Layout::Batch` — are `()` in
-`Small` so `State<Small>` pays zero bytes and zero hot-path branches, and carry
+`Layout::Index`): `Large` has 2,048 slots (`LargeSlot`, a `u16`, with 2,048-bit
+bitboards: six decks of 256 slots, then a shared pool for tokens and copies from
+slot 1,536), and grows the queues nested in other values (a stack entry's
+targets, a player's emblems, a paused resolution's choice record, a decision's
+options). Numeric quantities also widen in `Large`: `Pt` (`i8` to `i64`), `Life`
+(`i16` to `i64`), `Count` and `Mana` (`u8` to `u64`), and `ManaSupply` (`u16` to
+`i64`). Three layout-specific types — `Layout::Multiplicity`,
+`Layout::StackedMask`, and `Layout::Batch` — are `()` in `Small` so
+`State<Small>` pays zero bytes and zero hot-path branches, and carry
 copy-on-write token stacks and batched stack entries in `Large`. Two more carry
 what only a game of more than two players or a Commander game needs:
 `Layout::Seating` (`vellum_kernel/src/seating.rs`) records who was dealt in and
@@ -271,14 +271,13 @@ table with commanders is refused (`Misfit::Commanders`), so neither costs a byte
 or a branch. `LargeSeating` holds the seated and the departed as player sets;
 `Command` is a lazy store in `Large`, hashed only while it holds a commander, so
 a game without one hashes as it did before the store. Per-player tables are
-`L::PerPlayer`, with an entry per `Seat::ALL` (`P0` to `P5`); a walk over players
-uses `State::players()` (the seated minus the departed) or `State::seated()` and
-writes only seated entries. So `ObjectRef`,
-`Decision`, `Opt`, `Pending` and `Event` take the layout as a parameter, and
-`Relayout` moves any of them to the other layout by slot number; the session
-keeps its own copies in `Large`. The mana solver (§10) grows too: in `Large` a
-payment holds any number of classes of interchangeable sources, plans and spent
-units.
+`L::PerPlayer`, with an entry per `Seat::ALL` (`P0` to `P5`); a walk over
+players uses `State::players()` (the seated minus the departed) or
+`State::seated()` and writes only seated entries. So `ObjectRef`, `Decision`,
+`Opt`, `Pending` and `Event` take the layout as a parameter, and `Relayout`
+moves any of them to the other layout by slot number; the session keeps its own
+copies in `Large`. The mana solver (§10) grows too: in `Large` a payment holds
+any number of classes of interchangeable sources, plans and spent units.
 
 ### 4.2 Objects and slots
 
@@ -1660,11 +1659,11 @@ combos is built (§20, "Known-combo shortcuts").
 opening hand, the mulligan, who skips the first draw, the turn's steps, land
 plays, the hand limit, which zones each player has, the roles of a player's
 decklists (library, sideboard) and the losses. It has three values:
-`Format::CONSTRUCTED`, constructed with two to six players, `Format::SHARED_DECK`,
-in which both players draw from one library and share one graveyard, and
-`Format::COMMANDER`, described below. A `Format` is
-one private byte. A getter whose answer is the same for both values (`seats`,
-`teams`, `starting_life`, `opening_hand`, `maximum_hand`, `lands_each_turn`,
+`Format::CONSTRUCTED`, constructed with two to six players,
+`Format::SHARED_DECK`, in which both players draw from one library and share one
+graveyard, and `Format::COMMANDER`, described below. A `Format` is one private
+byte. A getter whose answer is the same for both values (`seats`, `teams`,
+`starting_life`, `opening_hand`, `maximum_hand`, `lands_each_turn`,
 `starting_player`, `first_draw`, `turn`, `losses`) returns a constant and never
 reads the byte, so the WU mirror's count did not move when it held one. The
 getters that differ are read at setup, at a mulligan or when each player draws:
@@ -1746,9 +1745,9 @@ a 100-card deck led by a commander, at 40 life. The format's `seats()` is a
 deck), and `GameTable::for_seats` builds a table of that many seats; a table
 that seats more than two, or has commanders, only fits `Large`
 (`Misfit::TooManySeats`, `Misfit::Commanders`). A game of two in `Small` is
-unchanged: every hash, and `size_of::<State<Small>>()`, are as before seats grew.
-The product plays two to four seats (one human against AI seats, or all AI);
-five and six run but get no AI or layout tuning.
+unchanged: every hash, and `size_of::<State<Small>>()`, are as before seats
+grew. The product plays two to four seats (one human against AI seats, or all
+AI); five and six run but get no AI or layout tuning.
 
 - **Seats and turn order.** A `Seat` is `P0` to `P5` (`Seat::MAX`).
   `State::players()` is everyone still in the game, `State::seated()` everyone
@@ -1759,11 +1758,12 @@ five and six run but get no AI or layout tuning.
   stack or the battlefield. A commander starts in a slot of its owner's deck
   past the library's (the `deck_len + i`th), so no shuffle or redeal moves it,
   and is in the command zone as the game begins. A player's color identity is
-  fixed in the table before the game (`GameTable::commander_identity`, CR 903.4a).
+  fixed in the table before the game (`GameTable::commander_identity`, CR
+  903.4a).
 - **Casting and the tax.** A commander is cast from the command zone like a
   spell cast under a permission from exile, and costs {2} more for each earlier
-  cast from there (`vellum_rules/src/casting/commander.rs`, CR 903.8). The
-  casts are counted per commander in the `Command` store.
+  cast from there (`vellum_rules/src/casting/commander.rs`, CR 903.8). The casts
+  are counted per commander in the `Command` store.
 - **Returning.** A commander put into a graveyard or exile may be put into the
   command zone as a state-based action, and one that would be put into a hand or
   library may go there instead, as a replacement effect (CR 903.9a, 903.9b,
@@ -1777,27 +1777,27 @@ five and six run but get no AI or layout tuning.
   player or planeswalker for each attacker (`Opt::AttackPlayer`, CR 506.2a,
   802.2), each defending player declares blockers (802.3), and damage is dealt
   to each defender. The decision-per-turn limit of a game scales with its seats.
-- **Leaving.** A player loses or concedes, and in a game that goes on they
-  leave it (`vellum_rules/src/game/leave.rs`, CR 800.4): the objects they own
-  go to `Zone::Nowhere`, effects that give them control end, what is left under
-  their control is exiled, their triggered abilities are never put on the
-  stack, and priority and decisions pass to the next player in turn order. A
-  designation such as the monarch passes on first. Everything this reads sits
-  behind `State::has_departures`, which is false in `Small`, and the leaving
-  code is `#[cold]`. A game of two ends instead.
+- **Leaving.** A player loses or concedes, and in a game that goes on they leave
+  it (`vellum_rules/src/game/leave.rs`, CR 800.4): the objects they own go to
+  `Zone::Nowhere`, effects that give them control end, what is left under their
+  control is exiled, their triggered abilities are never put on the stack, and
+  priority and decisions pass to the next player in turn order. A designation
+  such as the monarch passes on first. Everything this reads sits behind
+  `State::has_departures`, which is false in `Small`, and the leaving code is
+  `#[cold]`. A game of two ends instead.
 - **The cost.** A game that does not use Commander or leaving pays only the
   layout types of §4.1; the count gate measures it.
 
 What each other mode would still need ("value" means a value an existing getter
 of `Format` would return):
 
-| Mode             | Values of `Format`                     | Still to build                                                                                                                                                      |
-| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Commander        | `Format::COMMANDER`                    | Nothing: built, as described above                                                                                                                                  |
-| Two-Headed Giant | Teams of two (`Teams` needs a variant) | Life shared by a team (life is per player); a shared turn; team blocks                                                                                              |
-| Planechase       | None                                   | A planar `DeckRole` variant; the planar die as a special action; plane and phenomenon cards as objects in the command zone                                          |
-| Archenemy        | None                                   | `Teams` and `DeckRole` variants for one against many and a scheme deck; scheme cards                                                                                |
-| DanDân           | `Format::SHARED_DECK`                  | Nothing: built, as described above                                                                                                                                  |
+| Mode             | Values of `Format`                     | Still to build                                                                                                             |
+| ---------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Commander        | `Format::COMMANDER`                    | Nothing: built, as described above                                                                                         |
+| Two-Headed Giant | Teams of two (`Teams` needs a variant) | Life shared by a team (life is per player); a shared turn; team blocks                                                     |
+| Planechase       | None                                   | A planar `DeckRole` variant; the planar die as a special action; plane and phenomenon cards as objects in the command zone |
+| Archenemy        | None                                   | `Teams` and `DeckRole` variants for one against many and a scheme deck; scheme cards                                       |
+| DanDân           | `Format::SHARED_DECK`                  | Nothing: built, as described above                                                                                         |
 
 A subgame and a restart each take one starting player and carry no seat count,
 and the sideboard is per seat, keyed by `DeckRole::Sideboard`.
@@ -2457,27 +2457,27 @@ replays it in `Large` (`wide.rs`, `mcts/tree.rs`).
 
 **More than two players.** Search keeps one value per seat (max-n,
 `vellum_search/src/eval.rs`): each player is assumed to play for their own
-chance of winning, so a tree node adds the reward of the player who moves
-there, and a finished game scores each seat by the same rule. The evaluation
-gives each player still in the game a linear score of eight features and takes
-the softmax; for two players that is the logistic of the difference of scores,
-as fitted. Attacks and harmful effects are aimed by *threat*
+chance of winning, so a tree node adds the reward of the player who moves there,
+and a finished game scores each seat by the same rule. The evaluation gives each
+player still in the game a linear score of eight features and takes the softmax;
+for two players that is the logistic of the difference of scores, as fitted.
+Attacks and harmful effects are aimed by *threat*
 (`vellum_search/src/threat.rs`): the opponent the agent can kill, or else the
 one with the highest sum of their permanents' card values, half a point a card
 in hand and a tenth of a point a life point, plus 5 if one of their commanders
-has dealt the agent 15 or more commander damage. With one opponent that
-opponent is the answer, read without weighing anything. A rollout in a game of
-more than two stops at its tree's share of the work, or 1,000 steps where that
-is less, and evaluates the position there, since a rollout to the end of a
-four-player game of 100-card decks took thousands of steps. A step budget makes
-a seed reproduce a move; a *deadline* (`stop::while_timed`,
-`Effort::Deadline`) makes the search stop after a time limit and play the best
-candidate found, falling back to the rollout policy's choice if no candidate has
-a completed iteration. Only the AI seats of an interactive game of more than two
-players get one (§19.2), since with three AI seats searching in turn a step
-budget would make the human wait for each. A deadline makes the move depend on
-the machine's speed, so tournaments, fixtures and tests never set one, and a
-replay records the moves a deadline chose.
+has dealt the agent 15 or more commander damage. With one opponent that opponent
+is the answer, read without weighing anything. A rollout in a game of more than
+two stops at its tree's share of the work, or 1,000 steps where that is less,
+and evaluates the position there, since a rollout to the end of a four-player
+game of 100-card decks took thousands of steps. A step budget makes a seed
+reproduce a move; a *deadline* (`stop::while_timed`, `Effort::Deadline`) makes
+the search stop after a time limit and play the best candidate found, falling
+back to the rollout policy's choice if no candidate has a completed iteration.
+Only the AI seats of an interactive game of more than two players get one
+(§19.2), since with three AI seats searching in turn a step budget would make
+the human wait for each. A deadline makes the move depend on the machine's
+speed, so tournaments, fixtures and tests never set one, and a replay records
+the moves a deadline chose.
 
 **Node storage** beyond replay from the root is a later decision. At about
 10,000 new nodes per second per thread, a 20 KiB state in every node would be
@@ -2533,17 +2533,16 @@ seat or none (`human: None` plays all seats as agents, viewed from `P0`), and
 each other seat has its own agent with its own decision counter, seeded from
 `SplitMix64(seed)` in seat order, so a game of two keeps the seeds it had. The
 protocol names players by `Side`, a seat's position in turn order as the viewer
-sees it, with the viewer first (`Players::seats`; a game of two still
-serializes as `{you, opponent}`, so old recordings load). A `PlayerView` adds
-what a larger table needs: each player's `left` (why they left), hand size,
-command zone, commander tax and commander damage, and the `LeftGame` event. A
-human who has left a game that goes on gets no more decisions and keeps
-receiving views, so they can watch; conceding twice ends the session. A game of
-more than two gives each AI seat a time limit instead of a step budget
-(`vellum_session/src/ai.rs`, `effort`): `DEFAULT_DEADLINE`, 1 second, at the
-default effort, and 0.25 to 4 seconds along the start screen's effort slider.
-Replays record the format, every deck and sideboard, the human's seat and each
-agent.
+sees it, with the viewer first (`Players::seats`; a game of two still serializes
+as `{you, opponent}`, so old recordings load). A `PlayerView` adds what a larger
+table needs: each player's `left` (why they left), hand size, command zone,
+commander tax and commander damage, and the `LeftGame` event. A human who has
+left a game that goes on gets no more decisions and keeps receiving views, so
+they can watch; conceding twice ends the session. A game of more than two gives
+each AI seat a time limit instead of a step budget (`vellum_session/src/ai.rs`,
+`effort`): `DEFAULT_DEADLINE`, 1 second, at the default effort, and 0.25 to 4
+seconds along the start screen's effort slider. Replays record the format, every
+deck and sideboard, the human's seat and each agent.
 
 The human plays under the smart stops of §15 by default. A setting switches to
 the exact profile, which offers every priority. Milestone 1 offers a game
@@ -2703,7 +2702,7 @@ missing from the list were about how the rebuild was run.
 | K4  | Struct fields hold only what the Comprehensive Rules give that thing. What a card creates lives in three stores: Effects, Memos and Trackers (§4.5).                                                                                                                                              | Each one-card flag hand-rolled its own duration, expiry, layout conversion, save description and observation.                                                                                |
 | K5  | The rules library is free functions over `Game` and `Resolution`, in modules named for the Comprehensive Rules (`actions::scry`, `tokens`).                                                                                                                                                       | An agent reading "Scry 2" or a rule number finds the file by name, and each file stays small.                                                                                                |
 | K6  | `vellum_kernel` owns the state. Its fields are private; other crates use typed mutators, queries and order-free sets (its `lib.rs` is the contract).                                                                                                                                              | Ten of the first 17 logged bugs needed a chokepoint nothing enforced. A crate boundary enforces it at compile time.                                                                          |
-| K7  | Card data says what the card says ("each opponent", "defending player"). The kernel's API reaches players through sets and orders, never a two-player shortcut; multiplayer rules ask the same API (§12.4).                                                                                                  | Card data cannot be re-audited cheaply.                                                                                                                                                      |
+| K7  | Card data says what the card says ("each opponent", "defending player"). The kernel's API reaches players through sets and orders, never a two-player shortcut; multiplayer rules ask the same API (§12.4).                                                                                       | Card data cannot be re-audited cheaply.                                                                                                                                                      |
 | K8  | Card files are grouped by first-printing set, in a crate per release year (halves or quarters of a year past 1,200 cards), with every registry generated at build time (§6.2).                                                                                                                    | A set is how work is batched, a one-card edit rebuilds one crate, and parallel agents never edit a shared list. A one-card rebuild depends on the crate's size (measurements below).         |
 | K9  | Generic agents derive card knowledge from definitions (`values.rs`, `estimate.rs`). Hand-tuned numbers survive only as a per-deck overlay (`vellum_search/src/overlay/`).                                                                                                                         | A table keyed by card name cannot cover the pool. The overlay keeps the WU mirror's strength.                                                                                                |
 | K10 | A prompt is one of about ten shapes plus a purpose from a closed list (§7.1).                                                                                                                                                                                                                     | Half the old prompt kinds served one card. A shape is built once, so a new card needs no protocol or UI change.                                                                              |
