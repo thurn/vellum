@@ -1,6 +1,6 @@
 //! `GET /ledger?hours=<n>`: the fleet's accounts over the last `n` hours (24 when absent), for
 //! the vizier and anyone else who balances the pool's work. The reply is
-//! `{"hours": n, "parts": [{"name", "title", "lines", "data"}]}` with five parts in this order:
+//! `{"hours": n, "parts": [{"name", "title", "lines", "data"}]}` with six parts in this order:
 //!
 //! - `mix`: per class of ticket, worker-hours, dollars, tickets landed and tickets closed with
 //!   nothing landed.
@@ -8,6 +8,7 @@
 //! - `filers`: automatic tickets by kind, filed and closed with nothing landed.
 //! - `costly`: the ten tickets that cost the most.
 //! - `quality`: landings, repairs per 100 landings, reverts and what repairs cost.
+//! - `progress`: product changes reaching master per staffed hour and seven-day escapes.
 //!
 //! A ticket's class is the first that applies: `round` when its parent is a meta-ticket (a copy
 //! of a scheduled ticket); `fault` when it is labelled `justiciar`, `incident` or `hub`; `repair`
@@ -20,9 +21,10 @@
 //! A part whose queries fail is the one line `unavailable: <error>`, and the other parts are
 //! still answered.
 //!
-//! The route only reads, with plain `SELECT`s that never take the write lock, and every query
-//! reads `tickets`, `edges`, `ticket_spend`, `ticket_releases` or the `landing_recoveries` view,
-//! never the large `records`, `results`, `metrics` or `transcript_lines` tables.
+//! The ledger reads ticket and promotion evidence without a write lock or a scan
+//! of the large per-command, per-check or transcript tables.
+
+mod progress;
 
 use std::collections::HashMap;
 
@@ -71,7 +73,11 @@ const REVERTS_SQL: &str = "SELECT count(*) FROM landing_recoveries \
 
 /// The queries, for the test that reads their plans.
 #[cfg(test)]
-const QUERIES: [&str; 5] = [
+const QUERIES: [&str; 9] = [
+    progress::STAFFED,
+    progress::PROMOTIONS,
+    progress::DELIVERIES,
+    progress::ESCAPES,
     TICKETS_SQL,
     SPEND_SQL,
     BLOCKED_SQL,
@@ -135,6 +141,11 @@ pub fn ledger(conn: &Connection, hours: f64, now: Timestamp) -> Value {
             "quality",
             &title("quality", hours),
             both().and_then(|(t, s)| quality(conn, &period, t, s)),
+        ),
+        part(
+            "progress",
+            &title("progress", hours),
+            both().and_then(|(t, s)| progress::report(conn, &period, t, s)),
         ),
     ];
     json!({ "hours": hours, "parts": parts })

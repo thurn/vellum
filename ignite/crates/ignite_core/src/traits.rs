@@ -443,6 +443,10 @@ pub trait Hub: Send + Sync {
     }
     /// Sets a tip's verification state (`POST /tips/verified`).
     fn tip_verified(&self, verified: &TipVerified) -> Result<()>;
+    /// A successful push can include evidence for each commit the verifier advanced.
+    fn tip_promoted(&self, report: &crate::protocol::promotion::VerifiedPrefix) -> Result<()> {
+        self.tip_verified(&report.verified)
+    }
     /// Records failures for diagnostics while a tip is still running.
     fn tip_check_failures(&self, failures: &TipCheckFailures) -> Result<()> {
         let _ = failures;

@@ -3,6 +3,8 @@
 // The tests pass JSON by value and compare against owned IDs, as the ported tests did.
 #![allow(clippy::needless_pass_by_value, clippy::cloned_ref_to_slice_refs)]
 
+#[path = "hub_tickets/acceptance.rs"]
+mod acceptance;
 mod common;
 #[path = "hub_tickets/filer_deps.rs"]
 mod filer_deps;

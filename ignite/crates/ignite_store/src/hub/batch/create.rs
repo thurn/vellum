@@ -85,6 +85,9 @@ impl Run<'_> {
             Some(parent) => self.take_child_id(parent)?,
             None => roots::allocate(self.conn, self.filer.letter(fields))?,
         };
+        tickets::acceptance::assign(&id, parent.as_ref(), fields, &mut changes);
+        let assigned = changes.get("acceptance_id").and_then(Value::as_str);
+        super::fields::check_contract(self.conn, None, fields, assigned)?;
         self.seq += 1;
         let ticket = tickets::blank(
             parse_id(&id)?,

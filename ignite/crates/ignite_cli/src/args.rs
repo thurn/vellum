@@ -290,9 +290,8 @@ pub enum Command {
         #[command(subcommand)]
         command: GateCommand,
     },
-    /// Print the fleet's accounts from the hub: spend by class of ticket, the standalone
-    /// tickets nobody holds, automatic tickets by kind, the costliest tickets and repairs per
-    /// 100 landings.
+    /// Print spending, ticket activity, repairs and accepted product changes per staffed
+    /// fleet hour. Include the seven-day escape rate for fully observed promotions.
     Ledger {
         /// How many hours back to count.
         #[arg(long, default_value_t = 24.0)]

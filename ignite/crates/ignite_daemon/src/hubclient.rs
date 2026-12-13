@@ -1,16 +1,8 @@
 //! The daemon's HTTP client for the hub, on `ureq`.
 //!
-//! Every request carries the machine's token as `Authorization: Bearer <token>` and the writer as
-//! `X-Actor`. A request that cannot reach the hub, or that the hub answers with a server error,
-//! is tried again a few times; after that it fails with [`Error::Unreachable`], which verbs
-//! report with exit code 4.
-//!
-//! A request the hub answers with 401 is sent once more after the client reads the token again
-//! from the machine's identity file, when it was given one ([`HubClient::reading_token_from`]):
-//! an `ignite install` that registered the machine again while the daemon or a verb process ran
-//! may have saved a token other than the one they read at their start.
-//!
-//! [`too_large`] identifies a body the caller can split and send again.
+//! Requests identify the machine and writer. Transient failures are retried, as is a
+//! rejected token when a new installation has replaced the identity file. [`too_large`]
+//! identifies a body the caller can split and send again.
 
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
@@ -503,6 +495,14 @@ impl Hub for HubClient {
 
     fn tip_verified(&self, verified: &TipVerified) -> Result<()> {
         let _: serde_json::Value = self.post("/tips/verified", verified)?;
+        Ok(())
+    }
+
+    fn tip_promoted(
+        &self,
+        report: &ignite_core::protocol::promotion::VerifiedPrefix,
+    ) -> Result<()> {
+        let _: serde_json::Value = self.post("/tips/verified", report)?;
         Ok(())
     }
 

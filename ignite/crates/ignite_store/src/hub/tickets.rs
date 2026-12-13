@@ -7,6 +7,8 @@
 //! Readiness needs every live ticket and all of their ancestors, so each read that reports it
 //! loads that set (a few hundred rows) and hands it to [`ignite_core::ready`].
 
+pub(crate) mod acceptance;
+
 use std::collections::HashSet;
 
 use rusqlite::types::{Value as SqlValue, ValueRef};

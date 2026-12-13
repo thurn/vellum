@@ -274,6 +274,39 @@ pub fn unclaimed(
     Ok(TipUnclaimedReply { checks })
 }
 
+/// A repeated report cannot move the original promotion into a later ledger window.
+/// A failed, legacy or inconsistent report supplies no prefix evidence.
+pub fn verified_prefix(
+    conn: &mut Connection,
+    report: &ignite_core::protocol::promotion::VerifiedPrefix,
+    now: Timestamp,
+) -> Result<()> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let verdict = &report.verified;
+    verified(&tx, verdict, now)?;
+    if verdict.state == TipState::Verified
+        && let Some(commits) = &report.promoted
+        && commits
+            .last()
+            .is_some_and(|entry| entry.commit == verdict.commit)
+    {
+        let mut insert = tx.prepare(
+            "INSERT OR IGNORE INTO promoted_commits (commit_sha, prefix_sha, promoted_at, product)
+             VALUES (?1, ?2, ?3, ?4)",
+        )?;
+        for entry in commits {
+            insert.execute(params![
+                entry.commit.as_str(),
+                verdict.commit.as_str(),
+                now.to_string(),
+                entry.product
+            ])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 /// Sets a tip's state. `verified` and `failed` also record when verification finished, and
 /// mark every older tip still `seen` or `verifying` as `superseded`: tips in between are never
 /// verified one by one, and leaving them `verifying` showed stale work on the dashboard and

@@ -36,6 +36,7 @@ mod moves;
 pub mod postmortem;
 pub(crate) mod roots;
 
+use fields::edits;
 use roots::Filer;
 
 /// The outcome of a batch: applied, or refused at one precondition or operation.
@@ -517,6 +518,7 @@ impl<'a> Run<'a> {
             ("closed_at", Value::Null),
             ("close_reason", Value::Null),
         ]);
+        tickets::acceptance::freeze(self.conn, ticket, &mut changes)?;
         let restarted = ticket.status != Status::InProgress;
         if ticket.assignee.as_deref() != Some(self.actor) || restarted {
             changes.insert("claimed_at".to_owned(), self.at.clone());
@@ -567,6 +569,12 @@ impl<'a> Run<'a> {
         metadata: Option<BTreeMap<String, Value>>,
     ) -> Step<OperationResult> {
         let mut changes = Self::field_changes(fields, labels, ticket.needs_os)?;
+        fields::check_contract(
+            self.conn,
+            Some(ticket),
+            fields,
+            ticket.acceptance_id.as_deref(),
+        )?;
         let was_meta = ticket.ticket_type == TicketType::Meta;
         if fields
             .ticket_type
@@ -733,34 +741,6 @@ impl<'a> Run<'a> {
         )?;
         Ok(())
     }
-}
-
-/// The labels and metadata an update leaves, when it adds or removes any: its `set` value or
-/// the ticket's, with labels added and removed and metadata keys set and unset.
-#[allow(clippy::type_complexity)]
-fn edits(
-    ticket: &Ticket,
-    set: Option<&TicketFields>,
-    (add_labels, remove_labels): (&[String], &[String]),
-    (set_meta, unset_meta): (&BTreeMap<String, Value>, &[String]),
-) -> (Option<Vec<String>>, Option<BTreeMap<String, Value>>) {
-    let labels = (!add_labels.is_empty() || !remove_labels.is_empty()).then(|| {
-        let base = set.and_then(|s| s.labels.clone());
-        let mut next = base.unwrap_or_else(|| ticket.labels.clone());
-        next.extend(add_labels.iter().cloned());
-        next.retain(|label| !remove_labels.contains(label));
-        next
-    });
-    let metadata = (!set_meta.is_empty() || !unset_meta.is_empty()).then(|| {
-        let base = set.and_then(|s| s.metadata.clone());
-        let mut next = base.unwrap_or_else(|| ticket.metadata.clone());
-        next.extend(set_meta.clone());
-        for key in unset_meta {
-            next.remove(key);
-        }
-        next
-    });
-    (labels, metadata)
 }
 
 /// The result of an operation that closed nothing and asked for no ready list.

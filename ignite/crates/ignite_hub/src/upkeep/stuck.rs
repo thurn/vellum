@@ -93,6 +93,13 @@ pub fn audit(
         signature: Signature::of_subject(check, "audit"),
         evidence: format!("{}#{}", report.key.hash, report.rerun_record.0),
         fields: TicketFields {
+            metadata: Some(
+                [(
+                    "audit".to_owned(),
+                    serde_json::json!({"commit": report.commit}),
+                )]
+                .into(),
+            ),
             title: Some(format!("Cache audit disagreed: {check}")),
             body: Some(body),
             ticket_type: Some(TicketType::Bug),

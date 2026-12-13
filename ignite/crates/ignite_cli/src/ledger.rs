@@ -60,10 +60,11 @@ mod tests {
         let reply = json!({"hours": 24.0, "parts": [
             {"name": "mix", "title": "last 24 h: worker-hours", "lines": ["epic work 1.0 h"], "data": []},
             {"name": "costly", "title": "the ten", "lines": ["unavailable: no such table"], "data": null},
+            {"name": "progress", "title": "last 24 h", "lines": ["2 product acceptances in 1.00 staffed fleet hours"], "data": {"accepted": 2}},
         ]});
         assert_eq!(
             super::text(&reply),
-            "mix: last 24 h: worker-hours\nepic work 1.0 h\ncostly: the ten\nunavailable: no such table\n"
+            "mix: last 24 h: worker-hours\nepic work 1.0 h\ncostly: the ten\nunavailable: no such table\nprogress: last 24 h\n2 product acceptances in 1.00 staffed fleet hours\n"
         );
     }
 }

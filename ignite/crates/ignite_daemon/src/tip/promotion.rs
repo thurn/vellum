@@ -2,8 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use ignite_core::config::Config;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::hub::{ResultKey, TipState, TipVerified};
+use ignite_core::protocol::promotion::{PromotedCommit, VerifiedPrefix};
 use ignite_core::traits::{Push, Result};
 
 use super::{Listed, TipOutcome, TipSet, TipVerifier, Unlisted};
@@ -73,8 +75,11 @@ impl TipVerifier {
         failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
         let repository = &ctx.config.repository;
-        match ctx.git.push(&ctx.repo, tip, &repository.master)? {
-            Push::Pushed { .. } => {}
+        let promoted = match ctx.git.push(&ctx.repo, tip, &repository.master)? {
+            Push::Pushed { .. } => self
+                .master_at_start
+                .as_ref()
+                .and_then(|base| self.promoted_commits(ctx, base, tip)),
             Push::Rejected { reason } => {
                 // Another machine may have verified a later tip and moved `master` past this
                 // one first. `master` then holds the tip already, so it is verified; reporting
@@ -87,9 +92,17 @@ impl TipVerifier {
                 if !moved_past {
                     return Ok(self.master_stuck(ctx, tip, &reason));
                 }
+                None
             }
-        }
-        self.record_verified(ctx, tip, regression_passes, listings, failed_descendant)
+        };
+        self.record_prefix(
+            ctx,
+            tip,
+            regression_passes,
+            listings,
+            failed_descendant,
+            promoted,
+        )
     }
 
     /// Reports once that `master` refused the tip, and waits on it.
@@ -109,7 +122,7 @@ impl TipVerifier {
         }
     }
 
-    /// Records `tip` as verified with the hub and clears the waiting state.
+    /// An already verified tip tells us nothing new about which commits reached master.
     pub(super) fn record_verified(
         &mut self,
         ctx: &Context,
@@ -118,26 +131,49 @@ impl TipVerifier {
         listings: Listings,
         failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
+        self.record_prefix(
+            ctx,
+            tip,
+            regression_passes,
+            listings,
+            failed_descendant,
+            None,
+        )
+    }
+
+    /// Records `tip` as verified with the hub and clears the waiting state.
+    fn record_prefix(
+        &mut self,
+        ctx: &Context,
+        tip: &Commit,
+        regression_passes: Vec<ResultKey>,
+        listings: Listings,
+        failed_descendant: Option<&Commit>,
+        promoted: Option<Vec<PromotedCommit>>,
+    ) -> Result<TipOutcome> {
         // A listing at an earlier landing says nothing of a descendant's checks.
         let listings = if failed_descendant.is_none() {
             listings
         } else {
             Listings::default()
         };
-        ctx.hub.tip_verified(&TipVerified {
-            commit: tip.clone(),
-            machine: ctx.machine.clone(),
-            state: TipState::Verified,
-            // A pass at an earlier landing cannot prove a descendant's regression fixed.
-            regression_passes: Some(if failed_descendant.is_none() {
-                regression_passes
-            } else {
-                Vec::new()
-            }),
-            regression_absences: Some(listings.absent),
-            regression_listed: Some(listings.listed),
-            failure: None,
-            failed_descendant: failed_descendant.cloned(),
+        ctx.hub.tip_promoted(&VerifiedPrefix {
+            promoted,
+            verified: TipVerified {
+                commit: tip.clone(),
+                machine: ctx.machine.clone(),
+                state: TipState::Verified,
+                // A pass at an earlier landing cannot prove a descendant's regression fixed.
+                regression_passes: Some(if failed_descendant.is_none() {
+                    regression_passes
+                } else {
+                    Vec::new()
+                }),
+                regression_absences: Some(listings.absent),
+                regression_listed: Some(listings.listed),
+                failure: None,
+                failed_descendant: failed_descendant.cloned(),
+            },
         })?;
         if failed_descendant.is_none() {
             self.waiting_since.clear();
@@ -146,4 +182,74 @@ impl TipVerifier {
         }
         Ok(TipOutcome::Verified)
     }
+
+    /// Measure only an actual push. A missing Git object loses coverage for the ledger, never
+    /// the verdict. Use the same test and harness exclusions as the landing itself.
+    pub(super) fn promoted_commits(
+        &self,
+        ctx: &Context,
+        base: &Commit,
+        tip: &Commit,
+    ) -> Option<Vec<PromotedCommit>> {
+        let history = self.work.candidate_history(ctx, base, tip).ok()?;
+        // The promoted prefix defines its own product paths. An operator can add
+        // or remove the key without a daemon restart.
+        let config = ctx
+            .git
+            .read_file(tip, "ignite.toml")
+            .ok()
+            .flatten()
+            .and_then(|text| Config::parse("ignite.toml", &text).ok())
+            .filter(|config| !config.repository.product_paths.is_empty());
+        let mut previous = base;
+        let mut evidence = Vec::new();
+        for commit in &history {
+            let product = config
+                .as_ref()
+                .and_then(|config| is_product(ctx, config, previous, commit));
+            evidence.push(PromotedCommit {
+                commit: commit.clone(),
+                product,
+            });
+            previous = commit;
+        }
+        Some(evidence)
+    }
+}
+
+fn is_product(ctx: &Context, config: &Config, previous: &Commit, commit: &Commit) -> Option<bool> {
+    let subject = ctx.git.subject(&ctx.repo, commit).ok()?;
+    let kind = subject.split([':', '(', '!']).next()?;
+    if matches!(kind, "style" | "test" | "docs" | "chore" | "revert") {
+        return Some(false);
+    }
+    let repo = &config.repository;
+    let files = ctx
+        .git
+        .changed(previous, commit)
+        .ok()?
+        .into_iter()
+        .filter(|path| {
+            repo.product_paths
+                .iter()
+                .any(|pattern| ignite_core::inputs::path_matches(pattern, path))
+                && !std::path::Path::new(path)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
+                && !config
+                    .express
+                    .as_ref()
+                    .is_some_and(|e| e.covers(std::slice::from_ref(path)))
+                && !repo
+                    .test_paths
+                    .iter()
+                    .chain(&repo.harness_paths)
+                    .any(|pattern| ignite_core::inputs::path_matches(pattern, path))
+        })
+        .collect::<Vec<_>>();
+    if files.is_empty() {
+        return Some(false);
+    }
+    let tests = ctx.git.test_only_files(previous, commit, &files).ok()?;
+    Some(files.iter().any(|file| !tests.contains(file)))
 }

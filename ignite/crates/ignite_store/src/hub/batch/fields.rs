@@ -1,6 +1,7 @@
 //! Converts validated ticket fields to the column changes shared by creates and updates.
 
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 
 use ignite_core::config::Os;
 use ignite_core::ids::TicketId;
@@ -17,6 +18,13 @@ impl Run<'_> {
         edited_labels: Option<Vec<String>>,
         existing_os: Option<Os>,
     ) -> Step<Map<String, Value>> {
+        if fields
+            .acceptance_id
+            .as_deref()
+            .is_some_and(|name| name.trim().is_empty())
+        {
+            return rejected("acceptance_id must have a value");
+        }
         if fields.title.as_deref() == Some("") {
             return rejected("title must have a value");
         }
@@ -189,4 +197,63 @@ pub(super) fn metadata_change(before: &Value, after: &Value) -> Value {
         }
     }
     json!([old, new])
+}
+
+/// Older callers can supply an already frozen contract. Keep it on import,
+/// but reject changes or a second allocation once any member has the weight.
+pub(super) fn check_contract(
+    conn: &rusqlite::Connection,
+    ticket: Option<&Ticket>,
+    fields: &TicketFields,
+    assigned: Option<&str>,
+) -> Step<()> {
+    if let Some(ticket) = ticket
+        && let Some(weight) = ticket.frozen_weight
+    {
+        if fields.frozen_weight.is_some_and(|new| new != weight)
+            || (fields.acceptance_id.is_some() && ticket.acceptance_id != fields.acceptance_id)
+        {
+            return rejected("an acceptance and its weight cannot change after dispatch");
+        }
+        return Ok(());
+    }
+    if fields.frozen_weight.is_some_and(|weight| weight > 0)
+        && let Some(id) = fields.acceptance_id.as_deref().or(assigned)
+        && conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM tickets WHERE acceptance_id=?1 AND frozen_weight IS NOT NULL)",
+            [id],
+            |row| row.get::<_, bool>(0),
+        )?
+    {
+        return rejected("this acceptance already has its frozen estimate");
+    }
+    Ok(())
+}
+
+/// The labels and metadata an update leaves, when it adds or removes any: its `set` value or
+/// the ticket's, with labels added and removed and metadata keys set and unset.
+#[allow(clippy::type_complexity)]
+pub(super) fn edits(
+    ticket: &Ticket,
+    set: Option<&TicketFields>,
+    (add_labels, remove_labels): (&[String], &[String]),
+    (set_meta, unset_meta): (&BTreeMap<String, Value>, &[String]),
+) -> (Option<Vec<String>>, Option<BTreeMap<String, Value>>) {
+    let labels = (!add_labels.is_empty() || !remove_labels.is_empty()).then(|| {
+        let base = set.and_then(|s| s.labels.clone());
+        let mut next = base.unwrap_or_else(|| ticket.labels.clone());
+        next.extend(add_labels.iter().cloned());
+        next.retain(|label| !remove_labels.contains(label));
+        next
+    });
+    let metadata = (!set_meta.is_empty() || !unset_meta.is_empty()).then(|| {
+        let base = set.and_then(|s| s.metadata.clone());
+        let mut next = base.unwrap_or_else(|| ticket.metadata.clone());
+        next.extend(set_meta.clone());
+        for key in unset_meta {
+            next.remove(key);
+        }
+        next
+    });
+    (labels, metadata)
 }

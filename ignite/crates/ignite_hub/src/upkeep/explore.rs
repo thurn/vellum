@@ -37,6 +37,13 @@ pub fn find(
         signature,
         evidence,
         fields: TicketFields {
+            metadata: Some(
+                [(
+                    "exploration".to_owned(),
+                    serde_json::json!({"commit": find.commit}),
+                )]
+                .into(),
+            ),
             title: Some(format!("Investigate {family} findings")),
             body: Some(body),
             acceptance: Some(

@@ -29,7 +29,7 @@ use ignite_core::protocol::hub::{
     JusticiarCleared, JusticiarReport, LandingsReply, LandingsRequest, LookupReply, LookupRequest,
     MetricsImport, NewResult, RecordBatch, RegressionMove, RegressionMoved, RegressionRetire,
     RegressionRetired, ReportFiled, RevertFiled, Reverted, StoreRequest, TipCheckFailures,
-    TipClaim, TipVerified, TipWaiting, TipWaitingFiled,
+    TipClaim, TipWaiting, TipWaitingFiled,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::TipCandidateUpdate;
@@ -510,10 +510,11 @@ fn regression_repairs(conn: &Connection, ask: &TipCheckFailures) -> Result<Respo
 /// regressions a verified tip fixed.
 fn tip_verified(
     conn: &mut Connection,
-    verified: &TipVerified,
+    report: &ignite_core::protocol::promotion::VerifiedPrefix,
     now: Timestamp,
 ) -> Result<Response, Response> {
-    tips::verified(conn, verified, now).map_err(|e| store_failure(&e))?;
+    let verified = &report.verified;
+    tips::verified_prefix(conn, report, now).map_err(|e| store_failure(&e))?;
     // The tip is recorded whatever this finds, so a failure here is only reported.
     if let Err(error) = regressions::confirm_by_tip(conn, verified, now) {
         eprintln!(

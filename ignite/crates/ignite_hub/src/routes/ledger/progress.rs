@@ -1,0 +1,366 @@
+//! Product credit belongs to a planned acceptance, even when several tickets
+//! deliver it. The evidence is the verified master's actual commit list.
+//! Neither a timestamp nor a successful staging gate proves membership.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use ignite_core::time::Timestamp;
+use rusqlite::{Connection, params};
+use serde_json::{Value, json};
+
+use super::{Lines, Period, Spend, Tickets};
+
+const WEEK: f64 = 7.0 * 24.0 * 3600.0;
+
+/// Current delivery, plus the delivery preceding each revert. A retry after a
+/// revert restores credit at its original time. It cannot earn a second unit.
+pub(super) const DELIVERIES: &str = "
+    SELECT id, acceptance_id, frozen_weight, json_extract(landed,'$.commits'),
+           json_type(metadata,'$.reverted') = 'object', NULL,
+           type IN ('epic','milestone') OR (status='closed' AND landed_at IS NULL AND EXISTS (
+             SELECT 1 FROM tickets child WHERE child.parent = t.id AND child.acceptance_id=t.acceptance_id
+           ))
+    FROM tickets t WHERE type != 'meta'
+      AND (acceptance_id IS NOT NULL OR landed_at IS NOT NULL)
+    UNION ALL
+    SELECT r.ticket, t.acceptance_id, 0, json_extract(h.change,'$.landed[1].commits'),
+           1, r.reverted_at, 0
+    FROM landing_recoveries r
+    JOIN tickets t ON t.id = r.ticket
+    JOIN history h ON h.ticket = r.ticket AND json_extract(h.change,'$.landed_at[1]') = r.previous_landed_at";
+
+pub(super) const PROMOTIONS: &str = "SELECT commit_sha, promoted_at, product FROM promoted_commits";
+
+/// Windows can overlap across machines. Count their union once, including time
+/// waiting for checks, a queue or a freeze. A parked worker with only idle or
+/// person segments contributes nothing. Active claims cover work that has not
+/// sent a spend window yet.
+pub(super) const STAFFED: &str = "
+    SELECT start, end, data FROM ticket_spend
+    WHERE julianday(end) > julianday(?1, ?2) AND julianday(start) < julianday(?1)
+    UNION ALL
+    SELECT coalesce((SELECT max(end) FROM ticket_spend s
+                      WHERE s.ticket=t.id AND s.end > t.claimed_at), t.claimed_at),
+           coalesce(t.landed_at,t.closed_at,?1), NULL
+    FROM tickets t WHERE t.claimed_at IS NOT NULL
+      AND (t.status='in_progress' OR t.landed_at IS NOT NULL)
+      AND julianday(coalesce(t.landed_at,t.closed_at,?1)) > julianday(?1,?2)";
+
+pub(super) const ESCAPES: &str = "
+    SELECT r.first_bad, t.created_at, 'regression'
+    FROM regressions r JOIN tickets t ON t.id=r.ticket
+    UNION ALL
+    SELECT json_extract(metadata,'$.bug_report.commit'), created_at, 'player'
+    FROM tickets WHERE json_type(metadata,'$.bug_report.commit')='text'
+    UNION ALL
+    SELECT json_extract(metadata,'$.audit.commit'), created_at, 'audit'
+    FROM tickets WHERE json_type(metadata,'$.audit.commit')='text'
+    UNION ALL
+    SELECT json_extract(metadata,'$.exploration.commit'), created_at, 'exploration'
+    FROM tickets WHERE json_type(metadata,'$.exploration.commit')='text'";
+
+fn time(text: &str) -> rusqlite::Result<Timestamp> {
+    Timestamp::parse(text).map_err(|_| rusqlite::Error::InvalidQuery)
+}
+
+fn staffed(
+    conn: &Connection,
+    period: &Period,
+    start: Timestamp,
+    now: Timestamp,
+) -> rusqlite::Result<f64> {
+    let mut stmt = conn.prepare(STAFFED)?;
+    let mut rows = stmt.query(params![period.now, period.since])?;
+    let mut spans = Vec::new();
+    while let Some(row) = rows.next()? {
+        let from = time(&row.get::<_, String>(0)?)?;
+        let to = time(&row.get::<_, String>(1)?)?.min(now);
+        let window: Value = row
+            .get::<_, Option<String>>(2)?
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default();
+        let mut at = from;
+        for segment in window["time"].as_array().into_iter().flatten() {
+            let (Some(group), Some(seconds)) = (segment["g"].as_str(), segment["s"].as_f64())
+            else {
+                continue;
+            };
+            if seconds <= 0.0 || group.is_empty() {
+                continue;
+            }
+            if let Some(offset) = segment["t"].as_f64() {
+                at = from.plus_seconds(offset.max(0.0));
+            }
+            let until = at.plus_seconds(seconds).min(to);
+            if !matches!(group, "person" | "idle" | "parked") {
+                spans.push((at, until));
+            }
+            at = until;
+        }
+        if at == from {
+            spans.push((from, to));
+        }
+    }
+    spans.sort_unstable();
+    let mut through = start;
+    let mut hours = 0.0;
+    for (from, to) in spans {
+        if to > through.max(from) {
+            hours += to.seconds_since(through.max(from)) / 3600.0;
+            through = to;
+        }
+    }
+    Ok(hours)
+}
+
+#[derive(Default)]
+struct Member {
+    intervals: Vec<(Timestamp, Option<Timestamp>)>,
+    current: bool,
+    commits: BTreeSet<String>,
+}
+
+#[derive(Default)]
+struct Acceptance {
+    members: BTreeMap<String, Member>,
+    weight: u64,
+    product: bool,
+}
+
+impl Acceptance {
+    /// A split cannot be complete in a prefix where a previous piece has
+    /// already been reverted. Only the start of a delivery can complete it.
+    fn first_complete(&self) -> Option<Timestamp> {
+        self.members
+            .values()
+            .flat_map(|member| member.intervals.iter().map(|(start, _)| *start))
+            .filter(|at| {
+                self.members.values().all(|member| {
+                    member
+                        .intervals
+                        .iter()
+                        .any(|(from, until)| from <= at && until.is_none_or(|end| *at < end))
+                })
+            })
+            .min()
+    }
+}
+
+struct Promotion {
+    at: Timestamp,
+    product: Option<bool>,
+}
+
+#[derive(Default)]
+struct Work {
+    groups: BTreeMap<String, Acceptance>,
+    raw: BTreeSet<String>,
+    unknown: usize,
+}
+
+fn collect(
+    conn: &Connection,
+    tickets: &Tickets,
+    start: Timestamp,
+    now: Timestamp,
+) -> rusqlite::Result<Work> {
+    let mut promotions = BTreeMap::new();
+    let mut stmt = conn.prepare(PROMOTIONS)?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        promotions.insert(
+            row.get::<_, String>(0)?,
+            Promotion {
+                at: time(&row.get::<_, String>(1)?)?,
+                product: row.get(2)?,
+            },
+        );
+    }
+    let mut work = Work::default();
+    let mut stmt = conn.prepare(DELIVERIES)?;
+    let mut rows = stmt.query([])?;
+    let by_id: BTreeMap<_, _> = tickets.all.iter().map(|t| (t.id.as_str(), t)).collect();
+    while let Some(row) = rows.next()? {
+        let id: String = row.get(0)?;
+        let Some(ticket) = by_id.get(id.as_str()) else {
+            continue;
+        };
+        if matches!(
+            tickets.class.get(&id),
+            Some(&("repair" | "round" | "fault"))
+        ) || ticket.labels.iter().any(|label| {
+            matches!(
+                label.as_str(),
+                "upkeep"
+                    | "test-only"
+                    | "cache-audit"
+                    | "documentation"
+                    | "docs"
+                    | "repair"
+                    | "infrastructure"
+                    | "infra"
+                    | "research"
+                    | "maintenance"
+                    | "tooling"
+            )
+        }) {
+            continue;
+        }
+        let acceptance: Option<String> = row.get(1)?;
+        let commits: Vec<String> = row
+            .get::<_, Option<String>>(3)?
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default();
+        let revoked = row.get::<_, Option<bool>>(4)?.unwrap_or(false);
+        let until = row
+            .get::<_, Option<String>>(5)?
+            .map(|s| time(&s))
+            .transpose()?;
+        let proofs: Vec<_> = commits
+            .iter()
+            .filter_map(|sha| promotions.get(sha))
+            .collect();
+        if until.is_none()
+            && ticket.in_period.landed
+            && (acceptance.is_none()
+                || commits.is_empty()
+                || commits.len() != proofs.len()
+                || proofs.iter().any(|p| p.product.is_none()))
+        {
+            work.unknown += 1;
+        }
+        for sha in &commits {
+            if promotions
+                .get(sha)
+                .is_some_and(|p| p.product == Some(true) && p.at >= start && p.at <= now)
+            {
+                work.raw.insert(sha.clone());
+            }
+        }
+        let Some(key) = acceptance else { continue };
+        let group = work.groups.entry(key).or_default();
+        group.weight += u64::from(row.get::<_, Option<u32>>(2)?.unwrap_or_default());
+        // A container can carry the original estimate after a split. Its
+        // children, not a second landing on the container, prove delivery.
+        if row.get::<_, bool>(6)? {
+            continue;
+        }
+        let member = group.members.entry(id).or_default();
+        if revoked && until.is_none() {
+            // The history row below supplies the end of this interval.
+            continue;
+        }
+        let Some(at) = proofs.iter().map(|p| p.at).max() else {
+            continue;
+        };
+        if at > now || until.is_some_and(|end| at >= end) || commits.len() != proofs.len() {
+            continue;
+        }
+        member.intervals.push((at, until));
+        member.current |= !revoked && ticket.status == "closed";
+        member.commits.extend(commits);
+        group.product |= proofs.iter().any(|p| p.product == Some(true));
+    }
+    Ok(work)
+}
+
+/// The denominator is the cohort whose full seven days ended in this window.
+/// A revert must not remove a defective acceptance from that denominator.
+fn summary(
+    conn: &Connection,
+    period: &Period,
+    tickets: &Tickets,
+    spend: &Spend,
+) -> rusqlite::Result<Lines> {
+    let now = time(&period.now)?;
+    let start = conn.query_row(
+        "SELECT strftime('%Y-%m-%dT%H:%M:%fZ',?1,?2)",
+        params![period.now, period.since],
+        |row| time(&row.get::<_, String>(0)?),
+    )?;
+    let staffed = staffed(conn, period, start, now)?;
+    let work = collect(conn, tickets, start, now)?;
+    let mut reports = BTreeMap::<String, Vec<_>>::new();
+    let mut stmt = conn.prepare(ESCAPES)?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        reports
+            .entry(row.get(0)?)
+            .or_default()
+            .push((time(&row.get::<_, String>(1)?)?, row.get::<_, String>(2)?));
+    }
+    let (mut accepted, mut minutes, mut mature, mut escaped) = (0_u64, 0_u64, 0_u64, 0_u64);
+    let mut sources = BTreeMap::<&str, u64>::new();
+    for group in work.groups.values() {
+        if !group.product {
+            continue;
+        }
+        let Some(first) = group.first_complete() else {
+            continue;
+        };
+        if first >= start && group.members.values().all(|member| member.current) {
+            accepted += 1;
+            minutes += group.weight;
+        }
+        let through = first.plus_seconds(WEEK);
+        if through < start || through > now {
+            continue;
+        }
+        mature += 1;
+        let defects: BTreeSet<_> = group
+            .members
+            .values()
+            .flat_map(|m| &m.commits)
+            .filter_map(|commit| reports.get(commit))
+            .flatten()
+            .filter(|(at, _)| *at >= first && *at < through)
+            .map(|(_, source)| source.as_str())
+            .collect();
+        if !defects.is_empty() {
+            escaped += 1;
+        }
+        for source in defects {
+            *sources.entry(source).or_default() += 1;
+        }
+    }
+    let rate = |count: u64| (staffed > 0.0).then(|| count as f64 / staffed);
+    let per_100 = (mature > 0).then(|| 100.0 * escaped as f64 / mature as f64);
+    let show = |n: Option<f64>| n.map_or_else(|| "n/a".to_owned(), |x| format!("{x:.2}"));
+    let raw = work.raw.len() as u64;
+    let cost = spend.dollars.values().sum::<f64>();
+    let lines = vec![
+        format!(
+            "{accepted} product acceptances in {staffed:.2} staffed fleet hours ({} per hour). Total spend including maintenance was ${cost:.2}.",
+            show(rate(accepted))
+        ),
+        format!(
+            "{raw} product commits ({} per hour), {minutes} frozen estimate minutes ({} per hour). {} landings lack complete evidence.",
+            show(rate(raw)),
+            show(rate(minutes)),
+            work.unknown
+        ),
+        format!(
+            "{escaped} of {mature} acceptances had a reported escape in their first seven days ({} per 100).",
+            show(per_100)
+        ),
+    ];
+    Ok((
+        lines,
+        json!({
+            "staffed_hours":staffed, "accepted":accepted,"accepted_per_hour":rate(accepted),
+            "product_commits":raw,"product_commits_per_hour":rate(raw),
+            "frozen_minutes":minutes,"frozen_minutes_per_hour":rate(minutes),
+            "unproven_landings":work.unknown,"total_dollars":cost,
+            "cohort_7d":{"mature":mature,"escaped":escaped,"per_100":per_100,"sources":sources}
+        }),
+    ))
+}
+
+pub(super) fn report(
+    conn: &Connection,
+    period: &Period,
+    tickets: &Tickets,
+    spend: &Spend,
+) -> Result<Lines, String> {
+    summary(conn, period, tickets, spend).map_err(|error| error.to_string())
+}

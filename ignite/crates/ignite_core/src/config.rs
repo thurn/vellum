@@ -299,6 +299,10 @@ pub struct Repository {
     /// that the check is invalid.
     #[serde(default)]
     pub harness_paths: Vec<String>,
+    /// Paths eligible for product credit after test and harness exclusions. Without
+    /// this declaration the ledger knows the promoted commits but not their class.
+    #[serde(default)]
+    pub product_paths: Vec<String>,
 }
 
 /// The prefix of a released ticket's saved work when `repository.saved` is unset.

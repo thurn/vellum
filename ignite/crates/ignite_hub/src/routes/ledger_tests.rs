@@ -160,7 +160,17 @@ fn mix_adds_up_hours_dollars_and_outcomes_by_class() {
         .iter()
         .map(|part| part["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["mix", "standalone", "filers", "costly", "quality"]);
+    assert_eq!(
+        names,
+        [
+            "mix",
+            "standalone",
+            "filers",
+            "costly",
+            "quality",
+            "progress"
+        ]
+    );
     // The lines the vizier's script printed for the same tickets.
     assert_eq!(
         lines(&reply, "mix"),
@@ -434,4 +444,198 @@ fn no_query_reads_the_large_tables() {
             }
         }
     }
+}
+
+fn delivered(conn: &Connection, id: &str, acceptance: &str, commit: &str, weight: u32) {
+    ticket(
+        conn,
+        id,
+        "task",
+        "closed",
+        &[("landed_at", "'2026-11-17T07:00:00Z'")],
+    );
+    conn.execute(
+        "UPDATE tickets SET acceptance_id=?2, frozen_weight=?3, landed=?4 WHERE id=?1",
+        rusqlite::params![
+            id,
+            acceptance,
+            weight,
+            json!({"commits":[commit]}).to_string()
+        ],
+    )
+    .unwrap();
+}
+
+fn promote(conn: &Connection, commit: &str, at: &str) {
+    conn.execute("INSERT INTO promoted_commits (commit_sha,prefix_sha,promoted_at,product) VALUES (?1, 'prefix', ?2,1)", [commit,at]).unwrap();
+}
+
+fn progress(conn: &mut Connection) -> Value {
+    let result = ledger(conn, "");
+    let result = part(&result, "progress");
+    assert!(result["data"].is_object(), "{result}");
+    result["data"].clone()
+}
+
+#[test]
+fn a_verified_prefix_must_hold_every_part_and_only_earns_its_weight_once() {
+    let mut conn = hub::open_in_memory().unwrap();
+    delivered(&conn, "TA", "behavior", "aaaa", 80);
+    delivered(&conn, "TB", "behavior", "bbbb", 0);
+    // This acceptance landed earlier than the verified ancestor. Its SHA never reached master.
+    delivered(&conn, "TC", "later", "cccc", 50);
+    promote(&conn, "aaaa", "2026-11-17T08:00:00Z");
+    assert_eq!(progress(&mut conn)["accepted"], 0);
+    promote(&conn, "bbbb", "2026-11-17T09:00:00Z");
+    let result = progress(&mut conn);
+    assert_eq!(result["accepted"], 1);
+    assert_eq!(result["frozen_minutes"], 80);
+    assert_eq!(result["product_commits"], 2);
+    assert_eq!(result["unproven_landings"], 1);
+    // A bundle can include more than one separately planned acceptance.
+    delivered(&conn, "TD", "independent", "bbbb", 20);
+    let result = progress(&mut conn);
+    assert_eq!(result["accepted"], 2);
+    assert_eq!(result["product_commits"], 2);
+}
+
+fn original_and_revert(conn: &Connection) {
+    let landed = "2026-11-17T07:00:00Z";
+    let reverted = "2026-11-17T09:30:00Z";
+    let before = json!({"landed_at":[null,landed], "landed":[null,{"commits":["aaaa"]}]});
+    let after = json!({"metadata":[{},{"reverted":{"revert":"cccc"}}]});
+    for (seq, at, change) in [(1, landed, before), (2, reverted, after)] {
+        conn.execute(
+            "INSERT INTO history (ticket, seq, actor, at, change) VALUES ('TA', ?1, 'hub', ?2, ?3)",
+            rusqlite::params![seq, at, change.to_string()],
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn reverting_withdraws_credit_until_the_restoration_is_itself_promoted() {
+    let mut conn = hub::open_in_memory().unwrap();
+    delivered(&conn, "TA", "behavior", "aaaa", 60);
+    promote(&conn, "aaaa", "2026-11-17T08:00:00Z");
+    assert_eq!(progress(&mut conn)["accepted"], 1);
+    conn.execute(
+        "UPDATE tickets SET metadata=?1 WHERE id='TA'",
+        [json!({"reverted":{"revert":"cccc"}}).to_string()],
+    )
+    .unwrap();
+    original_and_revert(&conn);
+    assert_eq!(progress(&mut conn)["accepted"], 0);
+    conn.execute(
+        "UPDATE tickets SET metadata='{}', landed=?1 WHERE id='TA'",
+        [json!({"commits":["bbbb"]}).to_string()],
+    )
+    .unwrap();
+    assert_eq!(progress(&mut conn)["accepted"], 0);
+    promote(&conn, "bbbb", "2026-11-17T11:30:00Z");
+    assert_eq!(progress(&mut conn)["accepted"], 1);
+    // Restoring a previous acceptance does not earn it again in a later period.
+    assert_eq!(
+        part(&ledger(&mut conn, "hours=1"), "progress")["data"]["accepted"],
+        0
+    );
+}
+
+#[test]
+fn a_split_accrues_only_when_all_its_parts_coexist() {
+    let mut conn = hub::open_in_memory().unwrap();
+    original_and_revert(&conn);
+    delivered(&conn, "TA", "behavior", "dddd", 0);
+    delivered(&conn, "TB", "behavior", "bbbb", 0);
+    ticket(
+        &conn,
+        "behavior",
+        "task",
+        "closed",
+        &[("acceptance_id", "'behavior'"), ("frozen_weight", "60")],
+    );
+    conn.execute(
+        "UPDATE tickets SET parent='behavior' WHERE id IN ('TA','TB')",
+        [],
+    )
+    .unwrap();
+    promote(&conn, "aaaa", "2026-11-17T08:00:00Z");
+    promote(&conn, "bbbb", "2026-11-17T10:00:00Z");
+    assert_eq!(progress(&mut conn)["accepted"], 0);
+    promote(&conn, "dddd", "2026-11-17T11:30:00Z");
+    let report = ledger(&mut conn, "hours=1");
+    let data = &part(&report, "progress")["data"];
+    assert_eq!(data["accepted"], 1);
+    assert_eq!(data["frozen_minutes"], 60);
+}
+
+#[test]
+fn staffed_time_counts_overlapping_work_and_queue_waits_once_and_excludes_idle_time() {
+    let mut conn = hub::open_in_memory().unwrap();
+    delivered(&conn, "TA", "first", "aaaa", 60);
+    delivered(&conn, "TB", "repair", "bbbb", 30);
+    conn.execute(
+        "UPDATE tickets SET labels='[\"regression\"]' WHERE id='TB'",
+        [],
+    )
+    .unwrap();
+    for sha in ["aaaa", "bbbb"] {
+        promote(&conn, sha, "2026-11-17T10:30:00Z");
+    }
+    spend_with_time(
+        &conn,
+        "TA",
+        "2026-11-17T08:00:00Z",
+        4.0,
+        5.0,
+        &json!([{"g":"idle","s":3600},{"g":"model","s":3600},{"g":"queue","s":3600},{"g":"person","s":3600}]),
+    );
+    spend(&conn, "TB", "2026-11-17T09:30:00Z", 1.0, 7.0);
+    let result = progress(&mut conn);
+    assert_eq!(result["staffed_hours"], 2.0);
+    assert_eq!(result["accepted_per_hour"], 0.5);
+    assert_eq!(result["frozen_minutes_per_hour"], 30.0);
+    assert_eq!(result["total_dollars"], 12.0);
+}
+
+#[test]
+fn the_escape_rate_counts_each_mature_acceptance_once_across_reports() {
+    let mut conn = hub::open_in_memory().unwrap();
+    for id in ["a", "b", "c", "d"] {
+        delivered(&conn, id, id, id, 15);
+        promote(
+            &conn,
+            id,
+            if id == "d" {
+                "2026-11-17T11:00:00Z"
+            } else {
+                "2026-11-10T11:00:00Z"
+            },
+        );
+    }
+    for (id, metadata) in [
+        ("R1", json!({"bug_report":{"commit":"a"}})),
+        ("R2", json!({"audit":{"commit":"b"}})),
+    ] {
+        ticket(&conn, id, "bug", "open", &[]);
+        conn.execute(
+            "UPDATE tickets SET metadata=?1 WHERE id=?2",
+            [&metadata.to_string(), id],
+        )
+        .unwrap();
+    }
+    conn.execute(
+        "INSERT INTO regressions (check_name,ticket,first_bad,last_good,state)
+        VALUES ('family:item','R1','a','0000','fixed')",
+        [],
+    )
+    .unwrap();
+    let result = progress(&mut conn);
+    let cohort = &result["cohort_7d"];
+    assert_eq!(cohort["mature"], 3);
+    assert_eq!(cohort["escaped"], 2);
+    assert_eq!(
+        cohort["sources"],
+        json!({"audit":1,"player":1,"regression":1})
+    );
 }

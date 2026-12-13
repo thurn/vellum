@@ -28,6 +28,7 @@ pub mod fleet;
 pub mod host;
 pub mod hub;
 pub mod machine_state;
+pub mod promotion;
 pub mod returning;
 pub mod tell;
 pub mod tickets;

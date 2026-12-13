@@ -255,6 +255,7 @@ mod tests {
             saved: Some("refs/ignite/tickets/".to_owned()),
             test_paths: Vec::new(),
             harness_paths: Vec::new(),
+            product_paths: Vec::new(),
         }
     }
 
