@@ -122,7 +122,7 @@ impl Format {
     /// Commander (see [CR 903.1]): "each deck is led by a legendary creature designated as that
     /// deck’s commander." A game seats two to six.
     ///
-    /// A Commander game of more than two players is a Free-for-All game (see [CR 903.2]): "A
+    /// A Commander game of more than two players is a Free-for-All game ([CR 903.2]): "A
     /// Commander game may be a two-player game or a multiplayer game. The default multiplayer
     /// setup is the Free-for-All variant with the attack multiple players option and without the
     /// limited range of influence option." The options are the defaults of [CR 806.2b]: "Exactly
