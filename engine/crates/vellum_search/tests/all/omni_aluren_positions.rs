@@ -167,7 +167,7 @@ fn own_positions() -> Vec<Position> {
     ]
 }
 
-/// Positions where the agent casts its pieces, digs for them, or stops its loop.
+/// Positions where the agent casts its pieces, digs for them with Stock Up, or stops its loop.
 fn digging_positions() -> Vec<Position> {
     let main = Scenario::setup()
         .at(3, P0, TurnStep::PrecombatMain)
@@ -189,6 +189,54 @@ fn digging_positions() -> Vec<Position> {
             want: Want::Cast(ALUREN),
             champion: true,
         },
+        Position {
+            scenario: main
+                .titled("Stock Up with Aluren in hand finds Acererak: take it")
+                .battlefield(P0, &[TROPICAL_ISLAND, ISLAND, ISLAND])
+                .hand(P0, &[STOCK_UP, ALUREN, PONDER])
+                .library(
+                    P0,
+                    &[
+                        ISLAND,
+                        POLLUTED_DELTA,
+                        ACERERAK_THE_ARCHLICH,
+                        FOREST,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                    ],
+                ),
+            setup: vec![ME.casts(STOCK_UP), Resolve],
+            next: ME.picks(ACERERAK_THE_ARCHLICH),
+            want: Want::Pick(ACERERAK_THE_ARCHLICH),
+            // The search takes Forest first, and its rollouts then take Acererak by the rollout
+            // policy's combo rule, so the two first picks score alike at the root.
+            champion: false,
+        },
+        Position {
+            scenario: main
+                .titled("At Dark Pool with an empty library: don't venture into the Temple")
+                .battlefield(P0, &[ALUREN, TROPICAL_ISLAND])
+                .hand(P0, &[ACERERAK_THE_ARCHLICH])
+                .library(P0, &[]),
+            setup: TO_DARK_POOL.to_vec(),
+            next: ME.passes(),
+            want: Want::Not(ACERERAK_THE_ARCHLICH),
+            champion: true,
+        },
+    ]
+}
+
+/// Positions where the agent chooses which cards Brainstorm puts back.
+fn brainstorm_positions() -> Vec<Position> {
+    let main = Scenario::setup()
+        .at(3, P0, TurnStep::PrecombatMain)
+        .library(P0, &DEEP)
+        .library(P1, &DEEP);
+    vec![
         Position {
             scenario: main
                 .titled("Brainstorm with Aluren in hand and Acererak drawn: keep both")
@@ -240,44 +288,6 @@ fn digging_positions() -> Vec<Position> {
             setup: vec![ME.casts(BRAINSTORM), Resolve],
             next: ME.picks(ISLAND),
             want: Want::Keep(&[ALUREN]),
-            champion: true,
-        },
-        Position {
-            scenario: main
-                .titled("Stock Up with Aluren in hand finds Acererak: take it")
-                .battlefield(P0, &[TROPICAL_ISLAND, ISLAND, ISLAND])
-                .hand(P0, &[STOCK_UP, ALUREN, PONDER])
-                .library(
-                    P0,
-                    &[
-                        ISLAND,
-                        POLLUTED_DELTA,
-                        ACERERAK_THE_ARCHLICH,
-                        FOREST,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                    ],
-                ),
-            setup: vec![ME.casts(STOCK_UP), Resolve],
-            next: ME.picks(ACERERAK_THE_ARCHLICH),
-            want: Want::Pick(ACERERAK_THE_ARCHLICH),
-            // The search takes Forest first, and its rollouts then take Acererak by the rollout
-            // policy's combo rule, so the two first picks score alike at the root.
-            champion: false,
-        },
-        Position {
-            scenario: main
-                .titled("At Dark Pool with an empty library: don't venture into the Temple")
-                .battlefield(P0, &[ALUREN, TROPICAL_ISLAND])
-                .hand(P0, &[ACERERAK_THE_ARCHLICH])
-                .library(P0, &[]),
-            setup: TO_DARK_POOL.to_vec(),
-            next: ME.passes(),
-            want: Want::Not(ACERERAK_THE_ARCHLICH),
             champion: true,
         },
     ]
@@ -337,6 +347,7 @@ fn their_positions() -> Vec<Position> {
 fn positions() -> Vec<Position> {
     let mut all = own_positions();
     all.extend(digging_positions());
+    all.extend(brainstorm_positions());
     all.extend(their_positions());
     all
 }

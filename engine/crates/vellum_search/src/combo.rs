@@ -707,8 +707,8 @@ fn opponent_wins_after<L: Layout>(
                 }
             } else if theirs
                 && next.len() <= MOST_TRIED
-                && let Some(a) =
-                    choices(&next).find(|&a| winning_after(t, &copy, &next, a, combos, &mut own.counts))
+                && let Some(a) = choices(&next)
+                    .find(|&a| winning_after(t, &copy, &next, a, combos, &mut own.counts))
             {
                 c = a;
                 continue;

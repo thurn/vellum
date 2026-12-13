@@ -10,6 +10,46 @@ use crate::mcts::smart;
 
 use super::{RolloutPolicy, Softmax};
 
+/// The policy's combo entries, as the rollout loops and the turn search read them.
+impl RolloutPolicy {
+    /// The combo entries the game's decklists can run.
+    pub(crate) fn combos(&self) -> &[&'static vellum_engine::card::ComboDef] {
+        &self.combos
+    }
+
+    /// Whether a combo of the game's wins from `d`, a priority of its own player's, played on `s`
+    /// itself ([`crate::combo::run`]): a simulated line then ends as that player's win.
+    #[inline]
+    pub(crate) fn runs_combo<L: Layout>(
+        &self,
+        t: &GameTable,
+        s: &mut State<L>,
+        d: &Decision<L>,
+        x: &mut Scratch<L>,
+    ) -> bool {
+        !self.combos.is_empty() && crate::combo::run(t, s, d, &self.combos, x)
+    }
+
+    /// Adds the engine work the combo rule's trials did for this thread's answers since the
+    /// last charge to `x`'s counts: the policy answers without a scratch, so a search charges
+    /// it after asking ([`crate::combo::charge`]).
+    #[inline]
+    pub(crate) fn charge_combos<L: Layout>(&self, x: &mut Scratch<L>) {
+        if !self.combos.is_empty() {
+            crate::combo::charge(x);
+        }
+    }
+
+    /// Forgets the combo rule's work that nobody charged, such as an answer given outside a
+    /// search, so a rollout starting now pays only for its own ([`crate::combo::forget_work`]).
+    #[inline]
+    pub(crate) fn forget_combo_work(&self) {
+        if !self.combos.is_empty() {
+            crate::combo::forget_work();
+        }
+    }
+}
+
 /// The rollout policy as an inline answer source (§7.3): a resolving body asks it and runs on,
 /// so a rollout never pauses.
 pub struct Inline<'a> {
