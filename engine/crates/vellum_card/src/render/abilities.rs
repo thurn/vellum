@@ -220,8 +220,11 @@ impl Ctx {
             || (matches!(trigger.subject, Subject::This)
                 && matches!(trigger.event, TriggerEvent::IsDealtDamage { .. }))
             // "Whenever this creature becomes the target of a spell or ability you control for
-            // the first time each turn, put a +1/+1 counter on it."
+            // the first time each turn, put a +1/+1 counter on it." Damage the object deals
+            // names it again: "Whenever Bonecrusher Giant becomes the target of a spell,
+            // Bonecrusher Giant deals 2 damage to that spell's controller."
             || (matches!(trigger.subject, Subject::This)
+                && !matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. }))
                 && matches!(
                     trigger.event,
                     TriggerEvent::BecomesTarget

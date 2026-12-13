@@ -3805,3 +3805,12 @@ fixed in the same session. Newest first.
   `a_token_created_attacking_one_opponent_is_not_offered_another_opponents_planeswalker`
   in `vellum_rules/tests/all/multiplayer/combat.rs`. No lint or type can tell
   which players an option belongs to, so the scenario is the guard.
+
+- **Bonecrusher Giant's trigger rendered "it deals 2 damage".** The render
+  rule that makes a "becomes the target" trigger call its object "it"
+  (`render/abilities.rs`, added for "put a +1/+1 counter on it") also applied to
+  a body that deals damage, so the card-text check saw "it deals" where Oracle
+  text repeats the card's name. That rule now skips a body that is `DealDamage`.
+  Prevention: the `card-text` check for Bonecrusher Giant compares the rendered
+  text with Oracle text, and the one for Venerated Rotpriest covers the
+  counter case.
