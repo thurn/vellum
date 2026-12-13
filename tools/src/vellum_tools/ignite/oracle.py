@@ -371,7 +371,7 @@ def scoped(
         return entries, None
     from . import stage_history
 
-    history = stage_history.read()
+    history: stage_history.History = stage_history.read()
     required, optional = [], []
     for entry in entries:
         if any(check_name(family, entry, e) in history.required for e in ENGINES):
@@ -402,7 +402,7 @@ def scoped(
     prior = [
         score for name, score in history.scores.items() if name.startswith("oracle:")
     ]
-    initial = median(prior) if prior else 0.0
+    initial: float = median(prior) if prior else 0.0
 
     def rank(entry: dict[str, object]) -> tuple[bool, float, str]:
         names = [check_name(family, entry, e) for e in ENGINES]

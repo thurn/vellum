@@ -6,6 +6,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,7 @@ def read() -> History:
     path = os.environ.get("IGNITE_STAGE_HISTORY")
     if not path:
         return History()
-    raw = json.loads(Path(path).read_text())
+    raw: dict[str, Any] = json.loads(Path(path).read_text())
 
     def names(key: str) -> frozenset[str]:
         items = raw.get(key, [])

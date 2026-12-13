@@ -489,7 +489,7 @@ def test_scoped_oracle_lists_filter_before_export_and_protect_repair_witnesses(
     monkeypatch.setattr(adapter, "card_paths", lambda _: files)
     monkeypatch.setattr(adapter, "dump", lambda *args: ENTRIES)
     monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
-    exports = []
+    exports: list[list[dict[str, object]]] = []
 
     def export(entries: list[dict[str, object]]) -> dict[str, str]:
         exports.append(entries)
@@ -548,7 +548,7 @@ def test_advisory_requires_a_current_explicit_harness_result(
     rows = adapter.report("oracle", "forge", result, wanted, "candidate")
     by_name = {adapter.parse_name(r["check"])[1]: r for r in rows}
     for stage in ("gate", "nightly", "legacy"):
-        same = {
+        same: dict[str, object] = {
             "scenarios": [
                 scenario("unable", status="unsupported", reason="unsupported setup")
             ]

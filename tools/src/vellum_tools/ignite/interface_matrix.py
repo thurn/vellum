@@ -97,36 +97,38 @@ def select(
         return ((name, False) for name in names)
     if stage not in {"candidate", "gate"}:
         raise ValueError(f"Unexpected interface stage {stage}")
-    history = stage_history.read()
+    history: stage_history.History = stage_history.read()
     if stage == "candidate" and not history.known:
         # No proof that other sizes are clean. A narrower result cannot stand in
         # for the failures that a disconnected worker might have missed.
         return ((name, True) for name in names)
-    edited = (
+    edited: set[bytes] = (
         windows(root, "edited", history.paths)
         if stage == "candidate" and history.paths
         else set()
     )
-    chosen = windows(root, stage, history.paths)
+    chosen: set[bytes] = windows(root, stage, history.paths)
     recent: set[tuple[str, str]] = set()
     for check in history.failed | history.required:
         family, _, name = check.partition(":")
         if family in {"client-interface", "client-interface-nightly"}:
             recording, _, window = split(name)[0].rsplit("/", 2)
             recent.add((recording, window))
-    changed = history.paths if stage == "gate" else frozenset()
-    crates = {
+    changed: frozenset[str] = history.paths if stage == "gate" else frozenset()
+    crates: set[str] = {
         p.split("/")[2]
         for p in changed
         if p.startswith("client/crates/") and p.count("/") >= 3
     }
-    only_features = bool(crates) and all(
+    only_features: bool = bool(crates) and all(
         p.startswith("client/crates/") for p in changed
     )
-    only_cards = bool(changed) and all(
+    only_cards: bool = bool(changed) and all(
         p.startswith("engine/cards/") and p.endswith(".rs") for p in changed
     )
-    represented = {name.split("/")[1] for name in names if name.startswith("story/")}
+    represented: set[str] = {
+        name.split("/")[1] for name in names if name.startswith("story/")
+    }
 
     def mandatory(name: str) -> bool:
         recording, _, window = split(name)[0].rsplit("/", 2)

@@ -18,7 +18,7 @@ from vellum_tools.client import pack, trend
 from vellum_tools.ignite import RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
 
-MANIFEST = paths.REPO / "ignite" / "checks" / "client.toml"
+MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
 
 
 def manifest() -> dict[str, dict[str, dict[str, object]]]:
@@ -665,7 +665,7 @@ def test_window_stages_keep_breakpoints_failures_and_named_witnesses(
 def test_one_client_batch_groups_the_same_recording_and_seat(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    calls = []
+    calls: list[list[str]] = []
 
     def replay(args: list[str], input: str) -> dict[str, object]:
         calls.append(input.splitlines())
