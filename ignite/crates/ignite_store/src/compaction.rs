@@ -256,7 +256,16 @@ mod tests {
 
         assert_eq!(pragma(&conn, "auto_vacuum").unwrap(), INCREMENTAL as u64);
         assert_eq!(pragma(&conn, "freelist_count").unwrap(), 0);
-        assert!(done.after + free <= done.before + 4096, "{done:?}");
+        // Incremental vacuum adds a pointer map starting on page two. Each
+        // entry takes five bytes. As the hub schema grows, the retained pages
+        // can require more than one map even with an empty free list.
+        let page = pragma(&conn, "page_size").unwrap();
+        let maps = (done.after / page - 1).div_ceil(page / 5 + 1);
+        assert!(done.after + free <= done.before + maps * page, "{done:?}");
+        let kept: i64 = conn
+            .query_row("SELECT count(*) FROM filler", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(kept, 2_000);
         assert_eq!(file_bytes(&path), done.after);
         // Free pages made later are given back by upkeep.
         conn.execute("DELETE FROM filler", []).unwrap();
