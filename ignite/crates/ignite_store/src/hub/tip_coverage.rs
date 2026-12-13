@@ -18,6 +18,9 @@ use serde::{Deserialize, Serialize};
 use super::{feed, fleet_settings, meta, tips};
 use crate::{Result, StoreError};
 
+#[path = "native_coverage.rs"]
+pub mod native;
+
 const KEY: &str = "tip_coverage";
 
 /// Each platform's stored coverage, without the fleet's machines.

@@ -4,10 +4,8 @@
 //!
 //! - The verifier needs an exact result for each required input hash and platform.
 //!   A covering check can stand in for another check when it covers all its inputs.
-//! - The set is claimed from the hub in batches of one family's checks, so two machines never
-//!   run the same batch. A batch holds about a minute of recorded cost, cut alike on every
-//!   machine from costs the hub fixes for the tip. Checks only this machine's platform can run
-//!   go first. Each family is listed once and several families run at once (see `families`).
+//! - The hub coordinates batches of about a minute so machines share work.
+//!   Local checks go first. Families can run concurrently (see `families`).
 //! - Each round sends the hub a record of where its time went (see `meter`).
 //! - With `repository.green` set, the build checks run before any other, and `green` moves to
 //!   the tip once they pass (see `green`).
@@ -16,14 +14,10 @@
 //!   before it holds `master`, so a fault of one run, or of Ignite, heals.
 //! - If the tip fails, a bounded search can move `master` to an earlier landing whose
 //!   required checks already passed, or select an earlier landing to qualify (see `ancestor`).
-//! - A check that stays `incomplete` through its attempts is reported to the hub once, which
-//!   files a ticket, and is not run again by this machine for an hour, then two, and so on up
-//!   to a day. The hold also leaves its batch unclaimed, so the claim lapses and another
-//!   machine can take it. `master` keeps waiting for the check.
-//! - Nothing a round meets sticks silently: a family that cannot be listed, a check whose inputs
-//!   cannot be resolved and a push that moves `master` but is refused are reported to the hub
-//!   once per tip, and the tip waits. Telemetry the hub refuses is logged and never fails a
-//!   round.
+//! - Repeatedly incomplete checks file a ticket. Their host backs off for
+//!   an hour at first, doubling to a day, and lets another machine try.
+//! - The hub records missing listings, unresolved inputs and refused
+//!   promotions once per tip. A telemetry failure is only logged.
 //! - In candidate mode the hub coalesces new landings during a round. The canonical
 //!   verifiers finish independent families and search their failures together. Earlier
 //!   prefixes require exact cached passes, even for checks that the failed tip passed.
@@ -32,11 +26,8 @@
 //! - With `[revert] broken_build` set, a failing build check whose search ends at one landing
 //!   can revert that landing. With `[revert] stall_minutes` set, a required non-build failure
 //!   can also revert a landing if `master` is stalled (see `revert`).
-//! - When the tips since the last verified commit have waited [`MACHINE_WAIT_S`] for checks
-//!   only another platform's machines can run, the hub is told once per tip and platform, and
-//!   files a P1 ticket naming those machines. `master` keeps waiting. When no machine of that
-//!   platform declared in `ignite.toml` runs a waited check's family at all, the hub is told at
-//!   once, and the round's outcome names the family.
+//! - Missing platforms wait up to [`MACHINE_WAIT_S`] before the hub files a ticket.
+//!   The hub hears immediately if no machine can run a required family.
 
 mod admission;
 mod ancestor;
@@ -288,6 +279,15 @@ pub trait TipWork: Send + Sync {
     }
     /// The regression checks of `phase` at `commit`, as this machine can list them.
     fn checks(&self, ctx: &Context, commit: &Commit, phase: ListingPhase) -> Result<TipSet>;
+    fn candidate_checks(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        phase: ListingPhase,
+        _witnesses: &BTreeSet<CheckName>,
+    ) -> Result<TipSet> {
+        self.checks(ctx, commit, phase)
+    }
     /// Keys the checks at `commit` using only listings already in the cache.
     fn cached_checks(&self, _ctx: &Context, _commit: &Commit) -> Result<Option<CachedTipSet>> {
         Ok(None)

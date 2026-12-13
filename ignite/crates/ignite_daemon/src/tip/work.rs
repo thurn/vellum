@@ -272,6 +272,23 @@ impl TipWork for CheckTipWork {
         })?
     }
 
+    fn candidate_checks(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        phase: ListingPhase,
+        witnesses: &std::collections::BTreeSet<CheckName>,
+    ) -> Result<TipSet> {
+        if witnesses.is_empty() {
+            return self.checks(ctx, commit, phase);
+        }
+        let products = self.products_for(|_| true);
+        self.at(ctx, commit, &products, |tree| {
+            self.checks
+                .regression_with_witnesses(ctx, tree, phase, witnesses)
+        })?
+    }
+
     fn check_states(
         &self,
         _ctx: &Context,

@@ -1,0 +1,311 @@
+//! The current policy assigns each native sweep to one host. Only the owner
+//! of the latest attempt on the pinned master can report coverage for it.
+
+use crate::{Result, StoreError};
+use ignite_core::ids::MachineId;
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::native::{Coverage, Reply, Request, Schedule};
+use rusqlite::{Connection, TransactionBehavior, params};
+
+pub fn active(conn: &Connection) -> Result<Vec<Coverage>> {
+    // A dashboard may be reading a snapshot taken by an older hub.
+    if !conn.table_exists(None, "native_coverage")? {
+        return Ok(Vec::new());
+    }
+    let mut read = conn.prepare_cached(
+        "SELECT snapshot FROM native_coverage WHERE active=1 ORDER BY family,platform",
+    )?;
+    let mut rows = Vec::new();
+    for text in read.query_map([], |row| row.get::<_, String>(0))? {
+        rows.push(serde_json::from_str(&text?).map_err(|e| StoreError::Invalid(e.to_string()))?);
+    }
+    Ok(rows)
+}
+
+fn save(conn: &Connection, row: &Coverage) -> Result<()> {
+    let json = serde_json::to_string(row).map_err(|e| StoreError::Invalid(e.to_string()))?;
+    conn.execute(
+        "INSERT INTO native_coverage(family,platform,active,snapshot) VALUES (?1,?2,1,?3)
+        ON CONFLICT(family,platform) DO UPDATE SET active=1,snapshot=excluded.snapshot",
+        params![row.schedule.family, row.schedule.platform.as_str(), json],
+    )?;
+    Ok(())
+}
+
+/// Publish in the same transaction as the candidate policy. Do not reset a
+/// due date, an assignment or a partially verified prefix on each landing.
+pub(crate) fn publish(conn: &Connection, schedules: &[Schedule], now: Timestamp) -> Result<()> {
+    let prior = active(conn)?;
+    if prior.len() == schedules.len() && prior.iter().all(|c| schedules.contains(&c.schedule)) {
+        return Ok(());
+    }
+    conn.execute("UPDATE native_coverage SET active=0 WHERE active=1", [])?;
+    for schedule in schedules {
+        let row = prior
+            .iter()
+            .find(|r| r.schedule == *schedule)
+            .cloned()
+            .unwrap_or_else(|| Coverage::new(schedule.clone(), now));
+        save(conn, &row)?;
+    }
+    Ok(())
+}
+
+pub fn apply(
+    conn: &mut Connection,
+    writer: &MachineId,
+    request: &Request,
+    now: Timestamp,
+) -> Result<Reply> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let machine = crate::hub::fleet::machines(&tx)?
+        .into_iter()
+        .find(|row| row.id == writer.as_str())
+        .ok_or_else(|| StoreError::Rejected("unregistered native verifier".into()))?;
+    let owned = active(&tx)?.into_iter().filter(|r| {
+        r.schedule.platform.as_str() == machine.os
+            && r.schedule
+                .host
+                .as_ref()
+                .is_some_and(|h| h.eq_ignore_ascii_case(&machine.name))
+    });
+    let mut reply = Reply::default();
+    match request {
+        Request::Claim { master } => {
+            if let Some(mut row) = owned
+                .filter(|r| r.due <= now && r.next_try <= now)
+                .min_by_key(|r| (r.due, r.started))
+            {
+                reply.reserve = row.reserve(now);
+                if row.target.is_none() {
+                    row.target = Some(master.clone());
+                    row.started = Some(now);
+                }
+                // Never reuse an assignment from a previous policy, even when
+                // rollback and reactivation occur in the same clock tick.
+                row.attempt =
+                    tx.query_row("SELECT (random() & 9223372036854775807) | 1", [], |r| {
+                        r.get(0)
+                    })?;
+                row.next_try = now.plus_seconds(1800.0);
+                save(&tx, &row)?;
+                reply.job = Some(row);
+            }
+        }
+        Request::Report {
+            family,
+            platform,
+            target,
+            attempt,
+            passed,
+            total,
+            failed,
+            incomplete,
+            missing_manifest,
+        } => {
+            let mut row = owned
+                .into_iter()
+                .find(|r| {
+                    r.schedule.family == *family
+                        && r.schedule.platform == *platform
+                        && r.attempt != 0
+                        && r.attempt == *attempt
+                        && r.target.as_ref() == Some(target)
+                })
+                .ok_or_else(|| {
+                    StoreError::Rejected("the native sweep was replaced or disabled".into())
+                })?;
+            if (*missing_manifest && (*total != 0 || incomplete.is_none()))
+                || passed > total
+                || failed
+                    .as_ref()
+                    .is_some_and(|name| name.family() != family || passed >= total)
+            {
+                return Err(StoreError::Rejected("inconsistent native coverage".into()));
+            }
+            row.measured = Some(now);
+            row.attempt = 0;
+            row.passed = *passed;
+            row.total = *total;
+            row.failure = failed
+                .as_ref()
+                .map(ToString::to_string)
+                .or_else(|| incomplete.as_deref().map(|s| s.chars().take(512).collect()));
+            if *total > 0 && passed == total && row.failure.is_none() {
+                row.verified = Some(target.clone());
+                row.passed_at = Some(now);
+                row.due = now.plus_seconds(f64::from(row.schedule.hours) * 3600.0);
+                row.next_try = row.due;
+                row.target = None;
+                row.started = None;
+            } else {
+                row.next_try = now.plus_seconds(300.0);
+                // A confirmed failure needs another master before a repair
+                // can pass. An interruption resumes at the pinned commit.
+                if failed.is_some() || *missing_manifest {
+                    row.target = None;
+                    row.started = None;
+                }
+            }
+            save(&tx, &row)?;
+        }
+    }
+    tx.commit()?;
+    Ok(reply)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hub::{fleet, open_in_memory};
+    use ignite_core::{config::Os, ids::Commit, protocol::hub::MachineRegister};
+
+    fn now(seconds: f64) -> Timestamp {
+        Timestamp::EPOCH.plus_seconds(seconds)
+    }
+    fn schedule() -> Schedule {
+        Schedule {
+            family: "ios".into(),
+            host: Some("primary".into()),
+            platform: Os::Macos,
+            hours: 6,
+        }
+    }
+    fn claim(master: &str) -> Request {
+        Request::Claim {
+            master: Commit::new(master).unwrap(),
+        }
+    }
+    fn report(job: &Coverage, passed: u32) -> Request {
+        Request::Report {
+            family: job.schedule.family.clone(),
+            platform: job.schedule.platform,
+            target: job.target.clone().unwrap(),
+            attempt: job.attempt,
+            passed,
+            total: 2,
+            failed: None,
+            incomplete: None,
+            missing_manifest: false,
+        }
+    }
+    fn setup() -> (Connection, MachineId, MachineId) {
+        let conn = open_in_memory().unwrap();
+        publish(&conn, &[schedule()], now(0.0)).unwrap();
+        let host = MachineId::new("m-1").unwrap();
+        let peer = MachineId::new("m-2").unwrap();
+        for (id, name) in [(&host, "primary"), (&peer, "other")] {
+            fleet::register(
+                &conn,
+                &MachineRegister {
+                    machine: id.clone(),
+                    name: name.into(),
+                    os: Os::Macos,
+                    cores: 4,
+                    memory_mb: 4096,
+                    families: Vec::new(),
+                    version: String::new(),
+                },
+                now(0.0),
+            )
+            .unwrap();
+        }
+        (conn, host, peer)
+    }
+    #[test]
+    fn a_retry_keeps_its_master_and_rejects_old_or_foreign_reports() {
+        let (mut conn, host, peer) = setup();
+        assert!(
+            apply(&mut conn, &peer, &claim("aaaa"), now(1.0))
+                .unwrap()
+                .job
+                .is_none()
+        );
+        let first = apply(&mut conn, &host, &claim("aaaa"), now(2.0))
+            .unwrap()
+            .job
+            .unwrap();
+        assert!(apply(&mut conn, &peer, &report(&first, 2), now(3.0)).is_err());
+        apply(&mut conn, &host, &report(&first, 1), now(4.0)).unwrap();
+        assert!(apply(&mut conn, &host, &report(&first, 2), now(5.0)).is_err());
+        publish(&conn, &[schedule()], now(6.0)).unwrap();
+        let row = active(&conn).unwrap().pop().unwrap();
+        assert_eq!(row.verified, None);
+        assert_eq!((row.passed, row.total), (1, 2));
+        let retry = apply(&mut conn, &host, &claim("bbbb"), now(304.0))
+            .unwrap()
+            .job
+            .unwrap();
+        assert_eq!(first.target, retry.target);
+        let next = apply(&mut conn, &host, &claim("cccc"), now(21600.0)).unwrap();
+        assert!(next.reserve);
+        let next = next.job.unwrap();
+        assert_eq!(retry.target, next.target);
+        assert!(apply(&mut conn, &host, &report(&retry, 2), now(21601.0)).is_err());
+        apply(&mut conn, &host, &report(&next, 2), now(21602.0)).unwrap();
+        assert!(
+            apply(&mut conn, &host, &claim("dddd"), now(43201.0))
+                .unwrap()
+                .job
+                .is_none()
+        );
+        let later = apply(&mut conn, &host, &claim("dddd"), now(43202.0))
+            .unwrap()
+            .job
+            .unwrap();
+        assert_eq!(later.verified, first.target);
+        assert_eq!(later.target.unwrap().as_str(), "dddd");
+    }
+    #[test]
+    fn an_older_dashboard_snapshot_and_a_rolled_back_policy_have_no_sweeps() {
+        assert!(
+            active(&Connection::open_in_memory().unwrap())
+                .unwrap()
+                .is_empty()
+        );
+        let (mut conn, host, _) = setup();
+        let first = apply(&mut conn, &host, &claim("aaaa"), now(1.0))
+            .unwrap()
+            .job
+            .unwrap();
+        publish(&conn, &[], now(1.0)).unwrap();
+        assert!(active(&conn).unwrap().is_empty());
+        assert!(apply(&mut conn, &host, &report(&first, 2), now(1.0)).is_err());
+        publish(&conn, &[schedule()], now(1.0)).unwrap();
+        let retry = apply(&mut conn, &host, &claim("aaaa"), now(1.0))
+            .unwrap()
+            .job
+            .unwrap();
+        assert!(apply(&mut conn, &host, &report(&first, 2), now(2.0)).is_err());
+        assert!(apply(&mut conn, &host, &report(&retry, 3), now(3.0)).is_err());
+        assert!(active(&conn).unwrap()[0].repair(now(86401.0)));
+    }
+
+    #[test]
+    fn a_missing_declaration_waits_for_the_next_master_and_never_certifies_the_old_one() {
+        let (mut conn, host, _) = setup();
+        let job = apply(&mut conn, &host, &claim("aaaa"), now(1.0))
+            .unwrap()
+            .job
+            .unwrap();
+        let mut pending = report(&job, 0);
+        if let Request::Report {
+            missing_manifest,
+            total,
+            incomplete,
+            ..
+        } = &mut pending
+        {
+            *missing_manifest = true;
+            *total = 0;
+            *incomplete = Some("this master does not include the family".into());
+        }
+        apply(&mut conn, &host, &pending, now(3.0)).unwrap();
+        let next = apply(&mut conn, &host, &claim("bbbb"), now(303.0))
+            .unwrap()
+            .job
+            .unwrap();
+        assert_eq!(next.target.unwrap().as_str(), "bbbb");
+        assert!(next.verified.is_none());
+    }
+}

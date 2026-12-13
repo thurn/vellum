@@ -461,3 +461,79 @@ fn a_ticket_no_machine_could_ever_take_says_why() {
     );
     assert_eq!(waiting.matches("No machine could ever take it").count(), 1);
 }
+
+#[test]
+fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
+    use ignite_core::tipround::{
+        native::{Request as Sweep, Schedule},
+        shared::Policy,
+    };
+    use ignite_store::hub::{candidate_round, tip_coverage::native};
+    let mut conn = seeded();
+    let now = Timestamp::parse(NOW).unwrap();
+    let mut policy = Policy::default();
+    policy.candidate.enabled = true;
+    let schedule = |family: &str, hours| Schedule {
+        family: family.to_owned(),
+        hours,
+        host: Some("jarvis".into()),
+        platform: Os::Macos,
+    };
+    let at = now.plus_seconds(-600.0);
+    candidate_round::publish_schedules(
+        &conn,
+        &policy,
+        &[schedule("a-smoke", 6), schedule("matrix", 24)],
+        at,
+    )
+    .unwrap();
+    let machine = MachineId::new("m-j").unwrap();
+    let target = ignite_core::ids::Commit::new("aaaa777").unwrap();
+    for passed in [4, 3] {
+        let job = native::apply(
+            &mut conn,
+            &machine,
+            &Sweep::Claim {
+                master: target.clone(),
+            },
+            at,
+        )
+        .unwrap()
+        .job
+        .unwrap();
+        native::apply(
+            &mut conn,
+            &machine,
+            &Sweep::Report {
+                family: job.schedule.family,
+                platform: Os::Macos,
+                target: target.clone(),
+                attempt: job.attempt,
+                passed,
+                total: 4,
+                failed: None,
+                missing_manifest: false,
+                incomplete: (passed < 4).then(|| "<offline>".into()),
+            },
+            at,
+        )
+        .unwrap();
+    }
+    let body = page(&conn, "/");
+    for text in [
+        "Candidate and master coverage",
+        "6h Platform Smoke",
+        "24h Rolling Matrix Coverage",
+        "verified master aaaa777",
+        "10 min ago",
+        "matrix · macos · jarvis",
+        "75.0%",
+        "3/4 passed",
+        "&lt;offline&gt;",
+    ] {
+        assert!(body.contains(text), "missing {text}");
+    }
+    assert!(!body.contains("<offline>"));
+    candidate_round::publish(&conn, &Policy::default()).unwrap();
+    assert!(!page(&conn, "/").contains("Platform Smoke"));
+}

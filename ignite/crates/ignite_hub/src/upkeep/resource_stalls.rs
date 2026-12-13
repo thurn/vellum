@@ -87,6 +87,22 @@ impl Invariant {
 
 pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     let mut filed = Vec::new();
+    for row in ignite_store::hub::tip_coverage::native::active(conn)? {
+        if !row.repair(now) {
+            continue;
+        }
+        let family = &row.schedule.family;
+        let platform = row.schedule.platform.as_str();
+        let host = row.schedule.host.as_deref().unwrap_or("no eligible host");
+        filed.push(justiciar::file_resource_stall(
+            conn,
+            &format!("native-sweep/{platform}/{family}"),
+            row.due.millis().to_string(),
+            format!("Restore {family} coverage on {platform}"),
+            format!("The scheduled checks of `{family}` on {platform} are at least a day overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. Restore the host or its capacity and verify a full sweep on master. If the required platform remains offline, record an explicit operator waiver before closing this ticket.",row.passed,row.total,row.failure.as_deref().unwrap_or("unavailable")),
+            now,
+        )?);
+    }
     for machine in fleet::machines(conn)? {
         let samples = samples(conn, &machine.id, now)?;
         let Some(latest) = fresh_latest(&samples, now) else {
@@ -397,4 +413,41 @@ fn report(
         body,
         now,
     )
+}
+
+#[test]
+fn one_overdue_native_family_creates_one_host_repair_until_recovered() {
+    use ignite_core::tipround::{native::Schedule, shared::Policy};
+    use ignite_store::hub::{candidate_round, open_in_memory};
+    let mut conn = open_in_memory().unwrap();
+    let mut policy = Policy::default();
+    policy.candidate.enabled = true;
+    let now = Timestamp::EPOCH;
+    candidate_round::publish_schedules(
+        &conn,
+        &policy,
+        &[Schedule {
+            family: "ios".into(),
+            platform: Os::Macos,
+            host: None,
+            hours: 6,
+        }],
+        now,
+    )
+    .unwrap();
+    assert!(
+        file(&mut conn, now.plus_seconds(86399.0))
+            .unwrap()
+            .is_empty()
+    );
+    let first = file(&mut conn, now.plus_seconds(86400.0)).unwrap();
+    let later = file(&mut conn, now.plus_seconds(172_800.0)).unwrap();
+    assert_eq!(first[0].ticket, later[0].ticket);
+    assert_eq!(later[0].change, super::filing::Change::Unchanged);
+    candidate_round::publish(&conn, &Policy::default()).unwrap();
+    assert!(
+        file(&mut conn, now.plus_seconds(172_801.0))
+            .unwrap()
+            .is_empty()
+    );
 }

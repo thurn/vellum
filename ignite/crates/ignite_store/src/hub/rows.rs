@@ -3,6 +3,13 @@
 //! protocol's types is the job of each table's module.
 
 crate::tables! {
+    NativeCoverage = "native_coverage" {
+        family: String,
+        platform: String,
+        active: i64,
+        snapshot: String,
+    }
+
     Incident = "incidents" {
         oldest_outstanding_landing: String,
         failure_signature: String,

@@ -234,3 +234,22 @@ fn a_workspace_in_each_directory_gives_the_arguments_of_before() {
         ["rules", "ui"]
     );
 }
+
+#[test]
+fn an_overdue_native_sweep_does_not_take_the_candidate_build_reserve() {
+    let f=fixture("native-sweep",false);
+    let who=BuildFor{
+        class:Class::Idle,ticket:None,session:None,retry_failure:false,
+        reserve:Some(Reserve::TipRound),family:Some("native".into())
+    };
+    let result=f.manager.ensure_for(&tree(),"tests",&names(&["b"]),&who);
+    assert!(matches!(result,BuildResult::Built{..}),"{result:?}");
+    f.launcher.with(|launched|{
+        assert!(!launched.runs.is_empty());
+        for spec in &launched.runs {
+            assert_eq!(spec.reserve,Some(Reserve::TipRound));
+            assert_eq!(spec.cores,1);
+            assert!(!spec.grows);
+        }
+    });
+}

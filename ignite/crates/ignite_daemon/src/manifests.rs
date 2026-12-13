@@ -325,15 +325,21 @@ impl DispatchManifest {
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
+        let schedules = ignite_core::tipround::native::schedules(&landed, &manifest);
         policy.builds.extend(
             manifest
                 .families
                 .iter()
-                .filter(|(_, d)| d.family.builds)
+                .filter(|(_, d)| d.family.builds && !d.family.scheduled(&landed))
                 .map(|(name, _)| name.clone()),
         );
-        ignite_store::hub::candidate_round::publish(conn, &policy)
-            .map_err(|error| error.to_string())?;
+        ignite_store::hub::candidate_round::publish_schedules(
+            conn,
+            &policy,
+            &schedules,
+            ignite_core::traits::Clock::now(&ignite_core::time::SystemClock),
+        )
+        .map_err(|error| error.to_string())?;
         self.published = Some(commit);
         Ok(())
     }

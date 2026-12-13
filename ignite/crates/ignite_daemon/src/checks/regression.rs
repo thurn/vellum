@@ -1,6 +1,9 @@
 //! The regression checks that tip verification needs a pass for, keyed at one commit (see "Tip
 //! verification" in `docs/ignite.md`).
 
+#[path = "native.rs"]
+mod native;
+
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -32,6 +35,7 @@ impl Checks {
             .iter()
             .all(|(name, declared)| {
                 if !declared.family.builds
+                    || declared.family.scheduled(&ctx.config)
                     || (declared.family.zero_extra_builds_only
                         && !ctx.config.gate.zero_extra_builds)
                 {
@@ -75,6 +79,34 @@ impl Checks {
     ) -> Result<TipSet> {
         let (checks, tree) = self.open(ctx, tree)?;
         Ok(checks.regression_in(ctx, &tree, phase, false, class))
+    }
+
+    /// A gate may have displaced specific recent catches before the family
+    /// became scheduled. Keep only those names in the candidate's obligation.
+    pub(crate) fn regression_with_witnesses(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        phase: ListingPhase,
+        witnesses: &std::collections::BTreeSet<CheckName>,
+    ) -> Result<TipSet> {
+        let (mut checks, tree) = self.open(ctx, tree)?;
+        let mut scheduled = std::collections::BTreeSet::new();
+        for check in witnesses {
+            if let Some(declaration) = checks.settings.manifest.families.get_mut(check.family())
+                && declaration.family.scheduled(&ctx.config)
+            {
+                scheduled.insert(check.family());
+                declaration.family.native_tier = ignite_core::manifest::NativeTier::Candidate;
+            }
+        }
+        let mut set = checks.regression_in(ctx, &tree, phase, false, Class::Tip);
+        let required = |check: &TipCheck| {
+            !scheduled.contains(check.family.as_str()) || witnesses.contains(&check.check)
+        };
+        set.checks.retain(required);
+        set.off.retain(required);
+        Ok(set)
     }
 
     /// The families the manifest declares of kind exploration, by name.
@@ -127,7 +159,9 @@ impl Checks {
             .families
             .iter()
             .filter(|(_, declared)| {
-                declared.family.kind == Kind::Regression && phase.includes(declared.family.builds)
+                declared.family.kind == Kind::Regression
+                    && phase.includes(declared.family.builds)
+                    && !(class == Class::Tip && declared.family.scheduled(&ctx.config))
             })
             .map(|(name, declared)| (name.as_str(), &declared.family))
             .collect();

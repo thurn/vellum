@@ -186,3 +186,122 @@ inputs = ["src"]
     };
     assert_ne!(key(&next), key(&first));
 }
+
+#[test]
+fn scheduled_builds_leave_candidates_only_while_enabled_and_named_witnesses_still_run() {
+    let mut world = world(
+        r#"
+[family.ios]
+kind="regression"
+adapter="jsonl"
+platforms=["macos"]
+builds=true
+native_tier="scheduled"
+list="lister ios"
+run="runner {checks}"
+inputs=["src"]
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"ios:a\"}\n{\"check\":\"ios:b\"}\n".into();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    let active = world.checks.regression_checks(&world.ctx, &tree()).unwrap();
+    assert!(active.checks.is_empty());
+    assert!(lists(&world, "ios").is_empty());
+    let name = CheckName::new("ios:b").unwrap();
+    let required = world
+        .checks
+        .regression_with_witnesses(
+            &world.ctx,
+            &tree(),
+            ListingPhase::All,
+            &[name.clone()].into(),
+        )
+        .unwrap();
+    assert_eq!(required.checks.len(), 1, "{required:?}");
+    assert_eq!(required.checks[0].check, name);
+    world.ctx.config.gate.zero_extra_builds = false;
+    assert_eq!(
+        world
+            .checks
+            .regression_checks(&world.ctx, &tree())
+            .unwrap()
+            .checks
+            .len(),
+        2
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = false;
+    assert_eq!(
+        world
+            .checks
+            .regression_checks(&world.ctx, &tree())
+            .unwrap()
+            .checks
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn native_sweeps_reserve_one_core_but_cannot_certify_a_family_with_a_disabled_check() {
+    let mut history = FakeHistory::default();
+    let off = CheckName::new("ios:b").unwrap();
+    history.replies.insert(
+        "ios".into(),
+        CheckStatsReply {
+            startup_billions: None,
+            startup_cpu_s: None,
+            family: "ios".into(),
+            family_rate: 0.0,
+            runs: None,
+            checks: vec![CheckStats {
+                last_result: None,
+                check: off,
+                family: "ios".into(),
+                state: CheckState::Off,
+                areas: Vec::new(),
+                median_cost: None,
+                unit: "cpu_s".into(),
+            }],
+        },
+    );
+    let mut world = world(
+        r#"
+[family.ios]
+kind="regression"
+adapter="jsonl"
+platforms=["macos"]
+native_tier="scheduled"
+list="lister ios"
+run="runner {checks}"
+inputs=["src"]
+"#,
+        &[],
+        history,
+    );
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"ios:a\"}\n{\"check\":\"ios:b\"}\n".into();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    let report = world
+        .checks
+        .run_native(&world.ctx, &tree(), "ios", true)
+        .unwrap();
+    assert_eq!((report.0, report.1), (1, 2), "{report:?}");
+    assert!(report.3.is_some());
+    let commands = world.launcher.runs.lock().unwrap();
+    assert!(commands.iter().any(|spec| spec.args[0] == "runner"));
+    for command in commands.iter() {
+        assert_eq!(command.cores, 1);
+        assert_eq!(
+            command.reserve,
+            Some(ignite_core::traits::Reserve::TipRound)
+        );
+        assert!(!command.grows);
+        assert!(!command.args.contains(&"ios:b".to_owned()));
+    }
+}

@@ -177,7 +177,7 @@ impl Prices {
             let repair = catches.regressions.iter().any(|(check, ticket)| {
                 check.family() == name && Some(ticket) == options.ticket.as_ref()
             });
-            if family.always_for(changes.paths) || repair {
+            if (family.always_for(changes.paths) && !family.scheduled(&ctx.config)) || repair {
                 whole.extend(all.cloned());
                 continue;
             }

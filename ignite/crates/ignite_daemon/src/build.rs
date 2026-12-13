@@ -267,6 +267,8 @@ struct Plan {
     reads_crates: bool,
     /// The reserve the build's command may draw on ([`BuildFor::reserve`]).
     reserve: Option<Reserve>,
+    /// The single core allocated to an overdue platform sweep also bounds its builds.
+    scheduled_reserve: bool,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -387,6 +389,7 @@ impl BuildManager {
             exclude,
             reads_crates,
             reserve: None,
+            scheduled_reserve: false,
         })
     }
 
@@ -421,11 +424,16 @@ impl BuildManager {
             env,
             // A build runs in the class of the work that asked for it and is charged to its
             // ticket: a landing's builds are `land` work, tip verification's are `tip` work.
-            class: crate::steps::class().unwrap_or(self.settings.class),
-            cores,
+            class: if plan.scheduled_reserve {
+                Class::Tip
+            } else {
+                crate::steps::class().unwrap_or(self.settings.class)
+            },
+            cores: if plan.scheduled_reserve { 1 } else { cores },
             resources: Vec::new(),
             // A compiling build grows only where a jobserver can pass the growth to Cargo.
-            grows: crate::supervise::grows_here(plan.product.grows, plan.product.uses_build_slot()),
+            grows: !plan.scheduled_reserve
+                && crate::supervise::grows_here(plan.product.grows, plan.product.uses_build_slot()),
             tree: Some(plan.request.tree.clone()),
             ticket: crate::steps::ticket(),
             hang_limit_s: Some(BUILD_HANG_LIMIT_S),
@@ -655,7 +663,7 @@ impl Builds for BuildManager {
     }
 
     fn ensure(&self, tree: &TreeId, product: &str, packages: &[String]) -> BuildResult {
-        self.ensure_retrying(tree, product, packages, false, None)
+        self.ensure_retrying(tree, product, packages, false, None, false)
     }
 
     /// The class, ticket and session come from the calling thread's activity (see `spec`); the
@@ -668,7 +676,14 @@ impl Builds for BuildManager {
         packages: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        self.ensure_retrying(tree, product, packages, who.retry_failure, who.reserve)
+        self.ensure_retrying(
+            tree,
+            product,
+            packages,
+            who.retry_failure,
+            who.reserve,
+            who.class == Class::Idle && who.reserve == Some(Reserve::TipRound),
+        )
     }
 
     fn current(&self, tree: &TreeId, product: &str, packages: &[String]) -> bool {

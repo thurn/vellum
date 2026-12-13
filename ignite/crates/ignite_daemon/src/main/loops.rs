@@ -15,6 +15,8 @@ use ignite_core::protocol::Class;
 use ignite_core::time::SystemClock;
 use ignite_core::traits::{Error, Result};
 
+#[path = "native_loop.rs"]
+mod native;
 use super::DaemonOptions;
 use super::selfupdate::SelfUpdate;
 use crate::checks::Checks;
@@ -49,10 +51,7 @@ const TIP_RETRY: Duration = Duration::from_secs(10);
 /// How often the main checkout is fast-forwarded and its check manifests read again.
 const MAIN_EVERY: Duration = Duration::from_secs(30);
 
-/// How long each loop may go without finishing a round before `ignite doctor` calls it stuck.
-/// Each is far longer than the loop's own period, so that a slow hub or a long job is not
-/// reported, and only a loop that has stopped is. A round of tip verification may run for an
-/// hour, because it runs the checks.
+/// Allow a long verification round before reporting a stuck loop.
 const TIP_STALLS_AFTER: Duration = Duration::from_hours(3);
 const CLAIMS_STALL_AFTER: Duration = Duration::from_mins(10);
 const IDLE_STALLS_AFTER: Duration = Duration::from_mins(10);
@@ -121,6 +120,7 @@ impl Parts {
         };
         self.spawn_sender(db, server.clone());
         self.spawn_tip(server.clone());
+        self.spawn_native(server.clone());
         self.spawn_main(server.clone());
         self.spawn_claims();
         self.spawn_idle(server.clone());

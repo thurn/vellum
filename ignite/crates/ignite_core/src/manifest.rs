@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Os;
 
+mod native;
+pub use native::NativeTier;
+
 /// Whether a family's checks verify commits or search for new bugs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -137,6 +140,12 @@ pub struct Family {
     pub kind: Kind,
     pub adapter: Adapter,
     pub platforms: Platforms,
+    /// Scheduled families verify a pinned master when the new gate is active.
+    #[serde(default, skip_serializing_if = "NativeTier::candidate")]
+    pub native_tier: NativeTier,
+    /// Hours between successful scheduled passes. A zero interval is invalid.
+    #[serde(default = "native::interval", skip_serializing_if = "native::ordinary")]
+    pub schedule_hours: std::num::NonZeroU16,
     /// Platforms that verify this family after master moves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub defer_platforms: Vec<Os>,

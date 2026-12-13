@@ -15,6 +15,18 @@ use ignite_core::traits::Result;
 use super::{TipCheck, TipRun, TipVerifier, Unlisted};
 use crate::server::Context;
 
+impl TipVerifier {
+    pub(super) fn candidate_checks(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        phase: super::ListingPhase,
+    ) -> Result<super::TipSet> {
+        self.work
+            .candidate_checks(ctx, tip, phase, &self.displaced_catches)
+    }
+}
+
 pub(super) type Deferrals = BTreeMap<Os, Vec<CheckName>>;
 
 pub(super) struct Required {

@@ -733,3 +733,23 @@ fn listing_inputs_opt_in_only_with_repository_paths() {
         assert!(error.to_string().contains("list_inputs"));
     }
 }
+
+#[test]
+fn old_manifests_keep_candidate_coverage_and_short_or_unknown_schedules_are_rejected() {
+    let read = |fields: &str| {
+        Manifest::from_files(&files(&[(
+            "checks/rust.toml",
+            &RUST.replace("kind =", &format!("{fields}\nkind =")),
+        )]))
+    };
+    let manifest = read("").unwrap();
+    let family = &manifest.families["rust"].family;
+    assert_eq!(family.native_tier, NativeTier::Candidate);
+    assert_eq!(family.schedule_hours.get(), 6);
+    assert!(read("native_tier = \"nightly\"").is_err());
+    assert!(read("schedule_hours = 0").is_err());
+    let manifest = read("native_tier = \"scheduled\"\nschedule_hours = 24").unwrap();
+    let family = &manifest.families["rust"].family;
+    assert_eq!(family.native_tier, NativeTier::Scheduled);
+    assert_eq!(family.schedule_hours.get(), 24);
+}

@@ -32,6 +32,7 @@ use ignite_core::protocol::tickets::{
 use ignite_core::tipround::{
     LastTipRound, TipBudgetPlan, TipCandidate, TipCandidateUpdate, TipCosts, TipCostsRequest,
     TipCoverage, TipCoverageUpdate, TipRound, TipRoundFiled, TipSelection, TipSelectionUpdate,
+    native, shared,
 };
 use ignite_core::traits::{Error, Hub, Result};
 
@@ -413,10 +414,10 @@ impl Hub for HubClient {
         self.post_large("/tips/unclaimed", ask)
     }
 
-    fn candidate_round(
-        &self,
-        command: &ignite_core::tipround::shared::Command,
-    ) -> Result<ignite_core::tipround::shared::Reply> {
+    fn native_sweep(&self, request: &native::Request) -> Result<native::Reply> {
+        self.post("/tips/native", request)
+    }
+    fn candidate_round(&self, command: &shared::Command) -> Result<shared::Reply> {
         self.post("/tips/shared", command)
     }
 

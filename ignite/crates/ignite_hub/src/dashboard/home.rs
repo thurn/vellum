@@ -383,12 +383,17 @@ fn page(
     let owed_part = if owed_lines.is_empty() {
         String::new()
     } else {
-        entries.push(("Tip coverage".into(), "tip-coverage".into(), None, 0));
+        let title = if owed_lines[0].starts_with("<strong>Candidate</strong>") {
+            "Candidate and master coverage"
+        } else {
+            "Tip coverage"
+        };
+        entries.push((title.into(), "tip-coverage".into(), None, 0));
         let lines: String = owed_lines
             .iter()
             .map(|line| format!("<p>{line}</p>"))
             .collect();
-        c::part("Tip coverage", &lines, "tip-coverage", None)
+        c::part(title, &lines, "tip-coverage", None)
     };
     entries.extend([
         ("Active".into(), "active".into(), Some(active.len()), 0),

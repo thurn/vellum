@@ -768,3 +768,6 @@ fn the_round_records_exact_outside_and_cache_decisions_for_portable_checks() {
         ],
     );
 }
+
+#[path = "native_coverage.rs"]
+mod native;

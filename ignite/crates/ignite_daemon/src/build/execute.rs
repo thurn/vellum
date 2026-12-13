@@ -20,6 +20,7 @@ impl BuildManager {
         packages: &[String],
         retry_failure: bool,
         reserve: Option<ignite_core::traits::Reserve>,
+        scheduled_reserve: bool,
     ) -> BuildResult {
         // A tree whose lease is copying another tree's build has its target directories replaced.
         self.run_before_compiling(tree, product);
@@ -28,7 +29,11 @@ impl BuildManager {
             return self.failure(product, &stopped);
         }
         let plan = match self.plan(tree, product, packages) {
-            Ok(plan) => Plan { reserve, ..plan },
+            Ok(plan) => Plan {
+                reserve,
+                scheduled_reserve,
+                ..plan
+            },
             Err(error) => {
                 // An operating-system failure says nothing about the change.
                 let marker = if matches!(error, ignite_core::traits::Error::Io(_)) {
@@ -57,7 +62,14 @@ impl BuildManager {
             // rebuild them back. The whole workspace is built instead: it holds the subset's
             // binaries, built with the workspace's own features.
             Ok(_) => match self.plan(tree, product, &[]) {
-                Ok(whole) => self.build(&Plan { reserve, ..whole }, retry_failure),
+                Ok(whole) => self.build(
+                    &Plan {
+                        reserve,
+                        scheduled_reserve,
+                        ..whole
+                    },
+                    retry_failure,
+                ),
                 Err(error) => self.failure(product, &format!("cannot build {product}: {error}")),
             },
             Err(failed) => failed,

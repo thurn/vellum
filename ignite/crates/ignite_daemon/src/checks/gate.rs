@@ -230,7 +230,10 @@ impl Checks {
         let regression: Vec<(&str, &Family)> = self
             .families()
             .filter(|(_, f)| f.kind == Kind::Regression)
-            .filter(|(name, f)| f.gate_admits(changes.paths) || required.contains(name))
+            .filter(|(name, f)| {
+                (!f.scheduled(&ctx.config) && f.gate_admits(changes.paths))
+                    || required.contains(name)
+            })
             .collect();
         let (mut among, left_out) = self.scope_with_deletions(ctx, tree, &regression, &mut changes);
         tree.select_gate_paths(ctx, &mut among, &changes, &required);

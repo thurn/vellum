@@ -150,19 +150,13 @@ pub trait Builds: Send + Sync {
         let _ = tree;
     }
 
-    /// The products `tree` holds, for any packages and inputs, whose output directories all lie
-    /// in `dirs` (paths relative to the tree's root). A lease seeding its tree prefers the donor
-    /// holding the most of them: a product the donor never built is built cold in the copy.
-    /// An implementation that cannot tell holds none.
+    /// A seed donor reports products whose output directories are all under `dirs`.
     fn held_in(&self, tree: &TreeId, dirs: &[String]) -> BTreeSet<String> {
         let _ = (tree, dirs);
         BTreeSet::new()
     }
 
-    /// Records, after `from`'s directories `dirs` were copied into `to`, that `to` holds each
-    /// product [`Builds::held_in`] names for `from`, at inputs no request matches: the copy's
-    /// units are there, so [`Builds::has_built`] is true and `to` can be a donor in turn, but
-    /// the next request still runs the build, which finds the copied units current.
+    /// A copied product is warm for seeding but has no matching input proof.
     fn copy_held(&self, from: &TreeId, to: &TreeId, dirs: &[String]) {
         let _ = (from, to, dirs);
     }
@@ -460,6 +454,12 @@ pub trait Hub: Send + Sync {
     fn tip_check_failures(&self, failures: &TipCheckFailures) -> Result<()> {
         let _ = failures;
         Ok(())
+    }
+    fn native_sweep(
+        &self,
+        _request: &crate::tipround::native::Request,
+    ) -> Result<crate::tipround::native::Reply> {
+        Err(not_supported("scheduled native checks"))
     }
     /// Poll or update a coalesced round. An older hub cannot reserve its shared budget.
     fn candidate_round(

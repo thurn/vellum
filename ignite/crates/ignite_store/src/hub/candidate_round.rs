@@ -80,7 +80,25 @@ pub fn enabled(conn: &Connection) -> Result<bool> {
 }
 
 pub fn publish(conn: &Connection, policy: &Policy) -> Result<()> {
+    publish_schedules(conn, policy, &[], Timestamp::EPOCH)
+}
+
+pub fn publish_schedules(
+    conn: &Connection,
+    policy: &Policy,
+    schedules: &[ignite_core::tipround::native::Schedule],
+    now: Timestamp,
+) -> Result<()> {
     let tx = conn.unchecked_transaction()?;
+    super::tip_coverage::native::publish(
+        &tx,
+        if policy.candidate.enabled {
+            schedules
+        } else {
+            &[]
+        },
+        now,
+    )?;
     if !policy.candidate.enabled && enabled(&tx)? {
         tx.execute("DELETE FROM meta WHERE key = ?1", [KEY])?;
         if let Some(mut selected) = super::tips::candidate(&tx)? {

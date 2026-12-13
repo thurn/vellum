@@ -45,7 +45,7 @@ pub const COOLDOWN_SECONDS: f64 = 7.0 * 86_400.0;
 /// The response if this module owns the request's path.
 pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
     let method = match request.path.as_str() {
-        "/tips/shared" | "/tips/costs" | "/tips/rounds" => "POST",
+        "/tips/native" | "/tips/shared" | "/tips/costs" | "/tips/rounds" => "POST",
         "/tips/rounds/last" | "/rates" => "GET",
         _ => return None,
     };
@@ -57,6 +57,15 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         return Some(failure(401, "writes need a registered machine's token"));
     }
     let answer = match request.path.as_str() {
+        "/tips/native" => body(request).and_then(|command| {
+            let writer = writer.expect("a POST has a writer");
+            ignite_store::hub::tip_coverage::native::apply(conn, &writer.machine, &command, now)
+                .map(|reply| Response::json(200, &json!(reply)))
+                .map_err(|error| match error {
+                    StoreError::Rejected(reason) => failure(409, &reason),
+                    other => failure(500, &other.to_string()),
+                })
+        }),
         "/tips/shared" => body(request).and_then(|command| {
             let writer = writer.expect("a POST has a writer");
             ignite_store::hub::candidate_round::apply_by(conn, &writer.machine, &command, now)
