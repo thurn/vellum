@@ -523,3 +523,11 @@ def test_a_card_named_only_in_a_comment_is_not_a_reference() -> None:
         '/* Card::Divination */ const B: &str = "Lightning // Bolt";\n'
     )
     assert adapter.references(text) == {"opt", "lightningbolt"}
+
+
+def test_every_input_a_check_prints_is_in_check_inputs(repo: Path) -> None:
+    """Ignite judges the family without a listing by its `check_inputs`, and refuses a check
+    that prints an input they do not name."""
+    declared = tomllib.loads(MANIFEST.read_text())["family"]["script"]["check_inputs"]
+    printed = {i for c in adapter.script_checks(repo, []) for i in c.get("inputs", [])}
+    assert printed and printed <= set(declared)
