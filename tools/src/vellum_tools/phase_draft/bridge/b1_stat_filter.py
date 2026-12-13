@@ -47,7 +47,9 @@ STAT_WITH_X: re.Pattern[str] = re.compile(r"\b(?:mana value|power|toughness) X\b
 
 
 def stat_property(kind: str) -> Reader:
-    stat, comparison, constructor = KINDS[kind]
+    stat: str = KINDS[kind][0]
+    comparison: str = KINDS[kind][1]
+    constructor: str = KINDS[kind][2]
 
     def read(node: Node, build: Build) -> str:
         value = Node(node.take("value"), "target property.value")
