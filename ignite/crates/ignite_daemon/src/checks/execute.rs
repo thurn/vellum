@@ -209,7 +209,7 @@ impl Checks {
                 pending.clear();
                 break;
             }
-            let (reported, output, record, unbuilt) = self.run_family_built(
+            let Some(commands) = self.run_family(
                 ctx,
                 tree,
                 name,
@@ -218,40 +218,186 @@ impl Checks {
                 options,
                 run,
                 &mut repaired,
-            );
-            run.spend(name, &output.usage);
-            // When the verb is stopped, nextest reports the signalled test as failed. Leave
-            // this attempt unanswered, including any failures still waiting for confirmation.
-            if interrupted(&output) {
+            ) else {
                 run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
                 break;
-            }
-            if !unbuilt && super::unstarted::looks_unstarted(&reported, &output, pending.len()) {
-                // The cause is gone by the time anyone looks, so the machine is described now.
-                let machine = super::unstarted::Machine::read(&tree.path);
-                super::unstarted::record(&output, &reported, &machine);
-            }
-            if unbuilt {
-                // Running it again would fail the same way: the checks wait on the build, which
-                // the round reports once, and are never held off as if they had hung.
-                let product = family.needs.first().map_or(name, String::as_str);
-                if !run.build_failures.iter().any(|(p, _)| p == product) {
-                    run.build_failures
-                        .push((product.to_owned(), output.output.clone()));
+            };
+            let mut again = Vec::new();
+            let mut requests = pending.into_iter();
+            for super::split::Command {
+                count: shares,
+                reported,
+                output,
+                record,
+                unbuilt,
+            } in commands
+            {
+                let pending = requests.by_ref().take(shares);
+                if !unbuilt && super::unstarted::looks_unstarted(&reported, &output, shares) {
+                    // The cause is gone by the time anyone looks, so the machine is described now.
+                    let machine = super::unstarted::Machine::read(&tree.path);
+                    super::unstarted::record(&output, &reported, &machine);
                 }
-                let _ = supervise::keep(&output.output);
-                let shares = pending.len();
-                for keyed in pending.drain(..) {
-                    let cost = costs.remove(&keyed.listed.check).unwrap_or_default();
+                if unbuilt {
+                    // Running it again would fail the same way: the checks wait on the build, which
+                    // the round reports once, and are never held off as if they had hung.
+                    let product = family.needs.first().map_or(name, String::as_str);
+                    if !run.build_failures.iter().any(|(p, _)| p == product) {
+                        run.build_failures
+                            .push((product.to_owned(), output.output.clone()));
+                    }
+                    let _ = supervise::keep(&output.output);
+                    for keyed in pending {
+                        let cost = costs.remove(&keyed.listed.check).unwrap_or_default();
+                        let failure = Failure {
+                            check: keyed.listed.check.clone(),
+                            outcome: Outcome::Incomplete,
+                            at: None,
+                            message: Some(super::BUILD_FAILED.to_owned()),
+                            output: Some(output.output.display().to_string()),
+                            reason: Some(IncompleteReason::BuildFailed),
+                        };
+                        let cost = cost.plus(ResultCost::share_of(&output.usage, shares));
+                        finals.push((
+                            keyed,
+                            Outcome::Incomplete,
+                            Some(failure),
+                            None,
+                            cost,
+                            record,
+                        ));
+                    }
+                    continue;
+                }
+                let mut judged = output.hung;
+                // A signal that ended the whole command ended every check that failed in it.
+                let killed = output.exit.is_none() && !output.hung;
+                let failed_in_command = flaky::failed_checks(&reported);
+                for keyed in pending {
+                    let check = keyed.listed.check.clone();
+                    let report = reported.iter().find(|r| r.check == check);
+                    let cost = {
+                        let total = costs.entry(check.clone()).or_default();
+                        let attempt = report
+                            .and_then(|r| r.cost)
+                            .unwrap_or_else(|| ResultCost::share_of(&output.usage, shares));
+                        *total = total.plus(attempt);
+                        *total
+                    };
+                    let unfinished = report
+                        .is_some_and(|r| r.outcome == Outcome::Incomplete && r.reason.is_none());
+                    let gave_up = match report.map(|r| (r.outcome, r.reason)) {
+                        Some((Outcome::Pass, _)) => {
+                            match failed.remove(&check) {
+                                // A flaky check carries the failed run's output.
+                                Some((_, first_output, first_record)) => {
+                                    finals.push((
+                                        keyed,
+                                        Outcome::Flaky,
+                                        None,
+                                        Some(first_output),
+                                        cost,
+                                        first_record,
+                                    ));
+                                }
+                                None => {
+                                    finals.push((keyed, Outcome::Pass, None, None, cost, record));
+                                }
+                            }
+                            continue;
+                        }
+                        // The adapter says the check flaked inside one run. That is reported as
+                        // flaky and never cached, whether or not an earlier run failed.
+                        Some((Outcome::Flaky, _)) => {
+                            let first = failed.remove(&check);
+                            let first_record = first.as_ref().map_or(record, |(_, _, r)| *r);
+                            let first_output = Some(
+                                first
+                                    .map_or_else(|| output.output.clone(), |(_, output, _)| output),
+                            );
+                            judged = true;
+                            finals.push((
+                                keyed,
+                                Outcome::Flaky,
+                                None,
+                                first_output,
+                                cost,
+                                first_record,
+                            ));
+                            continue;
+                        }
+                        Some((Outcome::Fail, _)) if failed.contains_key(&check) => {
+                            let (report, first_output, first_record) = failed
+                                .remove(&check)
+                                .unwrap_or_else(|| unreachable!("a failed check is in the map"));
+                            let failure = failure(&report, &first_output);
+                            super::gate::drain::first(ctx, stop, &failure);
+                            finals.push((
+                                keyed,
+                                Outcome::Fail,
+                                Some(failure),
+                                Some(first_output),
+                                cost,
+                                first_record,
+                            ));
+                            judged = true;
+                            continue;
+                        }
+                        Some((Outcome::Fail, _)) => {
+                            let report = report.cloned().unwrap_or_else(|| unreachable!());
+                            let interrupted = report.interrupted || killed;
+                            first_tries.insert(
+                                check.clone(),
+                                FirstTry {
+                                    interrupted,
+                                    failed_in_command,
+                                },
+                            );
+                            failed.insert(check, (report, output.output.clone(), record));
+                            again.push(keyed);
+                            judged = true;
+                            continue;
+                        }
+                        Some((Outcome::Incomplete, Some(reason @ IncompleteReason::CannotRun))) => {
+                            reason
+                        }
+                        // A check whose last step passed before the command ended is run again
+                        // alone, whatever ended the command, so it falls to the retries below.
+                        _ if output.hung && !unfinished => IncompleteReason::Hung,
+                        _ => {
+                            judged = true;
+                            let count = tries.entry(check.clone()).or_insert(0);
+                            *count += 1;
+                            if *count < TRIES {
+                                again.push(keyed);
+                                continue;
+                            }
+                            IncompleteReason::Unreported
+                        }
+                    };
+                    judged = true;
+                    if let Some((report, first_output, first_record)) = failed.remove(&check) {
+                        // It failed on these inputs and no later run said otherwise.
+                        let failure = failure(&report, &first_output);
+                        finals.push((
+                            keyed,
+                            Outcome::Fail,
+                            Some(failure),
+                            Some(first_output),
+                            cost,
+                            first_record,
+                        ));
+                        continue;
+                    }
+                    let said = report.and_then(|r| r.message.clone());
                     let failure = Failure {
-                        check: keyed.listed.check.clone(),
+                        check: check.clone(),
                         outcome: Outcome::Incomplete,
                         at: None,
-                        message: Some(super::BUILD_FAILED.to_owned()),
+                        message: Some(incomplete_message(gave_up, said, &ctx.machine)),
                         output: Some(output.output.display().to_string()),
-                        reason: Some(IncompleteReason::BuildFailed),
+                        reason: Some(gave_up),
                     };
-                    let cost = cost.plus(ResultCost::share_of(&output.usage, shares));
                     finals.push((
                         keyed,
                         Outcome::Incomplete,
@@ -261,146 +407,12 @@ impl Checks {
                         record,
                     ));
                 }
-                break;
-            }
-            let mut judged = output.hung;
-            // A signal that ended the whole command ended every check that failed in it.
-            let killed = output.exit.is_none() && !output.hung;
-            let failed_in_command = flaky::failed_checks(&reported);
-            let mut again = Vec::new();
-            let shares = pending.len();
-            for keyed in pending {
-                let check = keyed.listed.check.clone();
-                let report = reported.iter().find(|r| r.check == check);
-                let cost = {
-                    let total = costs.entry(check.clone()).or_default();
-                    let attempt = report
-                        .and_then(|r| r.cost)
-                        .unwrap_or_else(|| ResultCost::share_of(&output.usage, shares));
-                    *total = total.plus(attempt);
-                    *total
-                };
-                let unfinished =
-                    report.is_some_and(|r| r.outcome == Outcome::Incomplete && r.reason.is_none());
-                let gave_up = match report.map(|r| (r.outcome, r.reason)) {
-                    Some((Outcome::Pass, _)) => {
-                        match failed.remove(&check) {
-                            // A flaky check carries the failed run's output.
-                            Some((_, first_output, first_record)) => {
-                                finals.push((
-                                    keyed,
-                                    Outcome::Flaky,
-                                    None,
-                                    Some(first_output),
-                                    cost,
-                                    first_record,
-                                ));
-                            }
-                            None => finals.push((keyed, Outcome::Pass, None, None, cost, record)),
-                        }
-                        continue;
-                    }
-                    // The adapter says the check flaked inside one run. That is reported as
-                    // flaky and never cached, whether or not an earlier run failed.
-                    Some((Outcome::Flaky, _)) => {
-                        let first = failed.remove(&check);
-                        let first_record = first.as_ref().map_or(record, |(_, _, r)| *r);
-                        let first_output = first.map(|(_, output, _)| output);
-                        finals.push((
-                            keyed,
-                            Outcome::Flaky,
-                            None,
-                            first_output,
-                            cost,
-                            first_record,
-                        ));
-                        continue;
-                    }
-                    Some((Outcome::Fail, _)) if failed.contains_key(&check) => {
-                        let (report, first_output, first_record) = failed
-                            .remove(&check)
-                            .unwrap_or_else(|| unreachable!("a failed check is in the map"));
-                        let failure = failure(&report, &first_output);
-                        super::gate::drain::first(ctx, stop, &failure);
-                        finals.push((
-                            keyed,
-                            Outcome::Fail,
-                            Some(failure),
-                            Some(first_output),
-                            cost,
-                            first_record,
-                        ));
-                        judged = true;
-                        continue;
-                    }
-                    Some((Outcome::Fail, _)) => {
-                        let report = report.cloned().unwrap_or_else(|| unreachable!());
-                        let interrupted = report.interrupted || killed;
-                        first_tries.insert(
-                            check.clone(),
-                            FirstTry {
-                                interrupted,
-                                failed_in_command,
-                            },
-                        );
-                        failed.insert(check, (report, output.output.clone(), record));
-                        again.push(keyed);
-                        judged = true;
-                        continue;
-                    }
-                    Some((Outcome::Incomplete, Some(reason @ IncompleteReason::CannotRun))) => {
-                        reason
-                    }
-                    // A check whose last step passed before the command ended is run again
-                    // alone, whatever ended the command, so it falls to the retries below.
-                    _ if output.hung && !unfinished => IncompleteReason::Hung,
-                    _ => {
-                        judged = true;
-                        let count = tries.entry(check.clone()).or_insert(0);
-                        *count += 1;
-                        if *count < TRIES {
-                            again.push(keyed);
-                            continue;
-                        }
-                        IncompleteReason::Unreported
-                    }
-                };
-                judged = true;
-                if let Some((report, first_output, first_record)) = failed.remove(&check) {
-                    // It failed on these inputs and no later run said otherwise.
-                    let failure = failure(&report, &first_output);
-                    finals.push((
-                        keyed,
-                        Outcome::Fail,
-                        Some(failure),
-                        Some(first_output),
-                        cost,
-                        first_record,
-                    ));
-                    continue;
+                if judged {
+                    // The output of a failed, flaky or incomplete run is kept longer.
+                    let _ = supervise::keep(&output.output);
                 }
-                let said = report.and_then(|r| r.message.clone());
-                let failure = Failure {
-                    check: check.clone(),
-                    outcome: Outcome::Incomplete,
-                    at: None,
-                    message: Some(incomplete_message(gave_up, said, &ctx.machine)),
-                    output: Some(output.output.display().to_string()),
-                    reason: Some(gave_up),
-                };
-                finals.push((
-                    keyed,
-                    Outcome::Incomplete,
-                    Some(failure),
-                    None,
-                    cost,
-                    record,
-                ));
             }
-            if judged {
-                // The output of a failed, flaky or incomplete run is kept longer.
-                let _ = supervise::keep(&output.output);
-            }
+            debug_assert!(requests.next().is_none());
             pending = again;
             super::gate::drain::complete(ctx, stop, &finals);
         }
@@ -490,7 +502,7 @@ impl Checks {
         }
     }
 
-    /// Runs the family's `run` command for `checks` as [`Checks::run_family`] does, and says
+    /// Runs one part of a split command, recovering damaged products, and says
     /// whether the Cargo build that a cargo-nextest run starts failed, so no check ran.
     ///
     /// A cargo-nextest run builds whatever is out of date before it tests. A build ended partway
@@ -498,7 +510,7 @@ impl Checks {
     /// build products (see `crate::build::repair`) is cleared and run once more, at most once
     /// per `repaired`. The first run's time is added to `run`.
     #[allow(clippy::too_many_arguments)]
-    fn run_family_built(
+    pub(super) fn run_family_built(
         &self,
         ctx: &Context,
         tree: &OpenTree,
@@ -511,7 +523,7 @@ impl Checks {
     ) -> (Vec<Reported>, RunResult, Option<RecordId>, bool) {
         if family.adapter != Adapter::Nextest {
             let (reported, output, record) =
-                self.run_family(ctx, tree, name, family, checks, options);
+                self.run_family_once(ctx, tree, name, family, checks, options);
             let targets = self.target_dirs(tree, family);
             if !*repaired
                 && repair::retry_damaged_run(&tree.path, tree.id.as_str(), name, &targets, &output)
@@ -519,7 +531,7 @@ impl Checks {
                 *repaired = true;
                 run.spend(name, &output.usage);
                 let (reported, output, record) =
-                    self.run_family(ctx, tree, name, family, checks, options);
+                    self.run_family_once(ctx, tree, name, family, checks, options);
                 return (reported, output, record, false);
             }
             return (reported, output, record, false);
@@ -528,7 +540,8 @@ impl Checks {
         for target in &targets {
             repair::clear_if_suspect(target);
         }
-        let (reported, output, record) = self.run_family(ctx, tree, name, family, checks, options);
+        let (reported, output, record) =
+            self.run_family_once(ctx, tree, name, family, checks, options);
         if repair::mark_if_ended(&output, &targets) {
             return (reported, output, record, false);
         }
@@ -550,23 +563,11 @@ impl Checks {
             tree.id,
             failure.crates.join(", ")
         );
-        let (reported, output, record) = self.run_family(ctx, tree, name, family, checks, options);
+        let (reported, output, record) =
+            self.run_family_once(ctx, tree, name, family, checks, options);
         let ended = repair::mark_if_ended(&output, &targets);
         let unbuilt = !ended && build_failure(&reported, &output).is_some();
         (reported, output, record, unbuilt)
-    }
-
-    /// The target directories of the products `family` needs, in `tree`.
-    fn target_dirs(&self, tree: &OpenTree, family: &Family) -> Vec<PathBuf> {
-        let mut dirs: Vec<PathBuf> = family
-            .needs
-            .iter()
-            .filter_map(|n| self.settings.manifest.products.get(n))
-            .flat_map(|p| p.outputs.iter().map(|o| tree.path.join(o)))
-            .collect();
-        dirs.sort();
-        dirs.dedup();
-        dirs
     }
 
     /// Runs the family's `run` command once for `checks` and reads what it reported, with the

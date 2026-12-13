@@ -10,16 +10,17 @@
 //! Linux also refuses any one argument over 128 KiB (`MAX_ARG_STRLEN`, 131,072 bytes), and a
 //! `nextest` family's filter is one argument: the `rust` family's filter for 1,766 tests was
 //! 186 KB, and its command never started. So on every platform the checks are run in as many commands as keep each line under
-//! [`MAX_COMMAND_LINE`], one after another, and their reports are joined.
+//! [`MAX_COMMAND_LINE`], one after another, and each result stays with its own command.
 
 use std::ops::Range;
+use std::path::PathBuf;
 
 use ignite_core::ids::RecordId;
 use ignite_core::manifest::{Adapter, Family};
 use ignite_core::traits::RunResult;
 
 use super::execute::interrupted;
-use super::{Checks, Keyed, OpenTree, Reported, RunOptions, adapters};
+use super::{CheckRun, Checks, Keyed, OpenTree, Reported, RunOptions, adapters};
 use crate::server::Context;
 
 /// The longest command line a family's run may have, in bytes: Windows's 32,767-character limit
@@ -38,10 +39,33 @@ const MAX_COMMAND_LINE: usize = if cfg!(windows) {
 #[cfg(target_os = "linux")]
 const _: () = assert!(MAX_COMMAND_LINE < 131_072);
 
+/// Each command owns a contiguous slice of the request, including the
+/// checks it never reported. The hub may assign an ID to just one slice.
+pub(super) struct Command {
+    pub count: usize,
+    pub reported: Vec<Reported>,
+    pub output: RunResult,
+    pub record: Option<RecordId>,
+    pub unbuilt: bool,
+}
+
 impl Checks {
-    /// Runs the family's `run` command for `checks` and reads what it reported, with the ID the
-    /// hub gave the run's record if it took it. A run that one command line cannot hold is split
-    /// (see the module comment).
+    /// The target directories of the products `family` needs, in `tree`.
+    pub(super) fn target_dirs(&self, tree: &OpenTree, family: &Family) -> Vec<PathBuf> {
+        let mut dirs: Vec<PathBuf> = family
+            .needs
+            .iter()
+            .filter_map(|n| self.settings.manifest.products.get(n))
+            .flat_map(|p| p.outputs.iter().map(|o| tree.path.join(o)))
+            .collect();
+        dirs.sort();
+        dirs.dedup();
+        dirs
+    }
+
+    /// Run every part before judging any reports. As with a single command,
+    /// cancellation leaves the entire attempt unanswered.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn run_family(
         &self,
         ctx: &Context,
@@ -50,31 +74,42 @@ impl Checks {
         family: &Family,
         checks: &[Keyed],
         options: &RunOptions,
-    ) -> (Vec<Reported>, RunResult, Option<RecordId>) {
+        run: &mut CheckRun,
+        repaired: &mut bool,
+    ) -> Option<Vec<Command>> {
         let fixed = adapters::words(family.run.as_deref().unwrap_or_default())
             .iter()
             .map(|word| word.len() + 1)
             .sum();
         let lengths: Vec<usize> = checks.iter().map(|k| check_length(family, k)).collect();
         let parts = chunks(fixed, &lengths, MAX_COMMAND_LINE);
-        let split = parts.len() > 1;
-        let mut joined: Option<(Vec<Reported>, RunResult, Option<RecordId>)> = None;
+
+        let mut commands = Vec::with_capacity(parts.len());
         for part in parts {
-            let (reported, result, record) =
-                self.run_family_once(ctx, tree, name, family, &checks[part], options);
-            let stopped = split && interrupted(&result);
-            joined = Some(match joined {
-                None => (reported, result, record),
-                Some((mut all, before, first)) => {
-                    all.extend(reported);
-                    (all, join(before, result, stopped), first.or(record))
-                }
-            });
-            if stopped {
-                break;
+            let count = part.len();
+            let (reported, output, record, unbuilt) = self.run_family_built(
+                ctx,
+                tree,
+                name,
+                family,
+                &checks[part],
+                options,
+                run,
+                repaired,
+            );
+            run.spend(name, &output.usage);
+            if interrupted(&output) {
+                return None;
             }
+            commands.push(Command {
+                count,
+                reported,
+                output,
+                record,
+                unbuilt,
+            });
         }
-        joined.unwrap_or_else(|| self.run_family_once(ctx, tree, name, family, checks, options))
+        Some(commands)
     }
 }
 
@@ -108,38 +143,6 @@ fn chunks(fixed: usize, lengths: &[usize], max: usize) -> Vec<Range<usize>> {
         parts.push(start..lengths.len());
     }
     parts
-}
-
-/// Two commands of one run as one, with their usage added up. An interrupted command's output
-/// takes precedence over the first failure so the caller can detect the cancellation.
-fn join(first: RunResult, second: RunResult, stopped: bool) -> RunResult {
-    let failed = |r: &RunResult| r.hung || r.exit != Some(0);
-    let first_failed = failed(&first);
-    let usage = ignite_core::protocol::Usage {
-        queued_s: first.usage.queued_s + second.usage.queued_s,
-        wall_s: first.usage.wall_s + second.usage.wall_s,
-        cpu_s: first.usage.cpu_s + second.usage.cpu_s,
-        instructions: first
-            .usage
-            .instructions
-            .zip(second.usage.instructions)
-            .map(|(a, b)| a + b),
-        peak_mb: first.usage.peak_mb.max(second.usage.peak_mb),
-    };
-    let hung = !stopped && (first.hung || second.hung);
-    if !stopped && (first_failed || !failed(&second)) {
-        RunResult {
-            usage,
-            hung,
-            ..first
-        }
-    } else {
-        RunResult {
-            usage,
-            hung,
-            ..second
-        }
-    }
 }
 
 #[cfg(test)]

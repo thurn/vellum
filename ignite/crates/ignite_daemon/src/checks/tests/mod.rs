@@ -86,6 +86,7 @@ struct ScriptLauncher {
     /// What a cargo-nextest run's tests record as opened, in the directory `IGNITE_READS` names.
     nextest_reads: Mutex<String>,
     runs: Mutex<Vec<CommandSpec>>,
+    runner_usage: Mutex<VecDeque<Usage>>,
     files: AtomicU64,
     /// Called when a family's `run` command starts, to change the tree under it.
     on_run: Mutex<Option<Box<dyn Fn() + Send>>>,
@@ -217,12 +218,15 @@ impl Launcher for ScriptLauncher {
         RunResult {
             exit,
             output,
-            usage: Usage {
-                wall_s: 1.0,
-                cpu_s: 2.0,
-                instructions: Some(6_000_000_000),
-                ..Usage::default()
-            },
+            usage: (spec.args[0] == "runner")
+                .then(|| self.runner_usage.lock().unwrap().pop_front())
+                .flatten()
+                .unwrap_or(Usage {
+                    wall_s: 1.0,
+                    cpu_s: 2.0,
+                    instructions: Some(6_000_000_000),
+                    ..Usage::default()
+                }),
             hung,
         }
     }
@@ -554,6 +558,7 @@ fn cached(world: &World, check: &str) -> Option<Outcome> {
 }
 
 mod cache_behavior;
+mod split_commands;
 
 const NEXTEST_LISTING: &str = r#"{"rust-suites": {"core": {"binary-id": "core", "binary-name": "core", "package-name": "core", "testcases": {"a": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#;
 
