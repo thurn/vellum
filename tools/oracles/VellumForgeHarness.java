@@ -2648,6 +2648,22 @@ public final class VellumForgeHarness {
                 }
                 return word;
             }
+            // Vellum's basic land type (purpose "basic-land-type") and card type (purpose
+            // "card-type"), each picked by its name.
+            JsonObject typePick = run.takeFollowingFor(player, "basic-land-type");
+            if (typePick == null) {
+                typePick = run.takeFollowingFor(player, "card-type");
+            }
+            if (typePick != null && typePick.has("name")) {
+                String named = typePick.get("name").getAsString();
+                if (!validTypes.contains(named) && named.equals("Kindred") && validTypes.contains("Tribal")) {
+                    named = "Tribal";
+                }
+                if (!validTypes.contains(named)) {
+                    throw new StepFailed("type " + named + " among " + validTypes.size() + " offered");
+                }
+                return named;
+            }
             JsonObject pick = run.takeFollowingFor(player, "creature-type");
             if (pick == null || !pick.has("name")) {
                 return super.chooseSomeType(kindOfType, sa, validTypes, isOptional);
@@ -3025,6 +3041,18 @@ public final class VellumForgeHarness {
                         }
                     }
                 }
+            }
+            // Vellum's choice of a player (purpose "choose-player", an `Opt::Player`), as "As this
+            // creature enters, choose a player." asks.
+            JsonObject playerPick = run.takeFollowingFor(player, "choose-player");
+            if (playerPick != null) {
+                Player chosenPlayer = run.game.getRegisteredPlayers().get(playerPick.get("player").getAsInt());
+                for (T option : options) {
+                    if (option == chosenPlayer) {
+                        return option;
+                    }
+                }
+                throw new StepFailed("player " + chosenPlayer + " among " + options);
             }
             // The legend rule can ask before the script's next target or card choice.
             if (sa != null && sa.getApi() == ApiType.InternalLegendaryRule) {

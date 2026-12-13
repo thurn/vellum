@@ -83,6 +83,12 @@ impl Pick {
                 PartName::Count | PartName::Pick,
             ) => Some(Pick::Objects(Box::new(Objects::targets(table, decision)))),
             (Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget, _) => None,
+            // A player a permanent or a resolution chooses is picked on the player's avatar,
+            // as a target player is (Arena's "(Stuffy Doll) Choose a player.",
+            // `jD7VqaT8VC8 16:31.5`).
+            (Purpose::ChoosePlayer, _) => {
+                Some(Pick::Objects(Box::new(Objects::targets(table, decision))))
+            }
             // A yes or no before a pick of permanents is the pick, picked where they lie, as
             // Arena's "Sacrifice a creature?" over Decline and Submit 0 (`XYkigNjhINU 33:11.0`).
             (_, PartName::Whether)

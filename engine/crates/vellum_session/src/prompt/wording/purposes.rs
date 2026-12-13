@@ -205,6 +205,12 @@ impl Holes<'_> {
             },
             Purpose::Color => Said::picks(Msg::prompt_color_title()),
             Purpose::CreatureType => Said::picks(Msg::prompt_creature_type_title()),
+            Purpose::ChoosePlayer => Said::picks(self.source.map_or_else(
+                Msg::prompt_choose_player_title,
+                Msg::prompt_choose_player_named,
+            )),
+            Purpose::BasicLandType => Said::picks(Msg::prompt_basic_land_type_title()),
+            Purpose::CardType => Said::picks(Msg::prompt_card_type_title()),
             Purpose::CardName | Purpose::CardNameOfKind => Said::arranges(
                 self.source
                     .map_or_else(Msg::prompt_card_name_title, Msg::prompt_card_name_named),

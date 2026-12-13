@@ -215,6 +215,20 @@ prompt-color =
 prompt-creature-type =
     .title = Choose Creature Type
 
+# Arena: jD7VqaT8VC8 16:31.5 ("(Stuffy Doll) Choose a player.", each player's avatar a
+# target). Without a source the heading drops the parenthesis.
+prompt-choose-player =
+    .title = Choose a player.
+    .named = ({ $source }) Choose a player.
+
+# Composed: on "Choose Color"; no recording shows a basic land type chosen.
+prompt-basic-land-type =
+    .title = Choose Basic Land Type
+
+# Composed: on "Choose Color"; no recording shows a card type chosen.
+prompt-card-type =
+    .title = Choose Card Type
+
 # Arena: xc8o0M3H124 8:47.0 (Pithing Needle), 4NAmeM3Eoj4 17:27.0 (Disruptor Flute). A
 # name of a kind ("a nonland card name") has the same heading.
 prompt-card-name =

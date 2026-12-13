@@ -47,6 +47,7 @@ mod cast_with_objects;
 mod casting;
 mod choose_cards;
 mod chosen;
+mod chosen_players;
 mod class_level;
 mod class_protection;
 mod colors_spent;

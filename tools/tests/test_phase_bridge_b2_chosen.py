@@ -1,0 +1,120 @@
+"""The reader of Phase's `Choose` effect: an as-enters choice and a resolution choice."""
+
+import copy
+import json
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from vellum_tools import card_store, phase_draft
+from vellum_tools.phase_draft import effects
+
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b2_chosen.json"
+
+
+@pytest.fixture
+def phase() -> dict[str, card_store.Json]:
+    return cast(dict[str, card_store.Json], json.loads(FIXTURE.read_text()))
+
+
+def replacement_of(card: card_store.Json, index: int = 0) -> card_store.Json:
+    return cast(list[card_store.Json], card["replacements"])[index]
+
+
+def resolution_effect(card: card_store.Json) -> card_store.Json:
+    ability = cast(list[card_store.Json], card["abilities"])[0]
+    return cast(card_store.Json, ability["effect"])
+
+
+def read_effect(raw: card_store.Json) -> str:
+    return effects.effect(
+        phase_draft.Node(copy.deepcopy(raw), "effect"), phase_draft.Build(), None
+    )
+
+
+@pytest.mark.parametrize(
+    ("card", "kind"),
+    [
+        ("stuffy_doll", "Player"),
+        ("nyxathid", "Opponent"),
+        ("convincing_mirage", "BasicLandType"),
+    ],
+)
+def test_an_as_enters_choice_is_a_choose_as_enters_replacement(
+    phase: dict[str, card_store.Json], card: str, kind: str
+) -> None:
+    assert phase_draft.replacement(replacement_of(phase[card])).expression() == (
+        f"Ability::replacing(&Replacement::choose_as_enters(ChosenKind::{kind}))"
+    )
+
+
+def test_a_color_choice_leaves_the_enters_tapped_replacement_alone(
+    phase: dict[str, card_store.Json],
+) -> None:
+    heart = phase["coldsteel_heart"]
+    expressions = {
+        phase_draft.replacement(raw).expression()
+        for raw in cast(list[card_store.Json], heart["replacements"])
+    }
+    assert expressions == {
+        "Ability::replacing(&Replacement::ENTERS_TAPPED)",
+        "Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Color))",
+    }
+
+
+@pytest.mark.parametrize(
+    ("card", "kind"), [("fertile_imagination", "CardType"), ("addle", "Color")]
+)
+def test_a_choice_during_resolution_is_a_choose_value_effect(
+    phase: dict[str, card_store.Json], card: str, kind: str
+) -> None:
+    assert read_effect(resolution_effect(phase[card])) == (
+        f"choose_value(you(), ChosenKind::{kind})"
+    )
+
+
+def test_a_land_type_choice_is_rejected(phase: dict[str, card_store.Json]) -> None:
+    # "Choose a land type" is not a basic land type.
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.replacement(replacement_of(phase["shimmer"]))
+    assert raised.value.node_kind == "effect:Choose.choice_type"
+    resolution = copy.deepcopy(resolution_effect(phase["addle"]))
+    resolution["choice_type"] = "LandType"
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        read_effect(resolution)
+    assert raised.value.node_kind == "effect:Choose.choice_type"
+
+
+def test_a_choice_in_the_wrong_place_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    persistent = copy.deepcopy(resolution_effect(phase["addle"]))
+    persistent["persist"] = True
+    with pytest.raises(phase_draft.Unsupported, match="persist"):
+        read_effect(persistent)
+    not_persisted = copy.deepcopy(replacement_of(phase["nyxathid"]))
+    cast(card_store.Json, cast(card_store.Json, not_persisted["execute"])["effect"])[
+        "persist"
+    ] = False
+    with pytest.raises(phase_draft.Unsupported, match="persist"):
+        phase_draft.replacement(not_persisted)
+
+
+def test_a_conditional_as_enters_choice_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    conditional = copy.deepcopy(replacement_of(phase["stuffy_doll"]))
+    conditional["valid_card"] = {"type": "Any"}
+    with pytest.raises(phase_draft.Unsupported, match="valid_card"):
+        phase_draft.replacement(conditional)
+
+
+def test_the_chosen_player_clause_stays_unsupported(
+    phase: dict[str, card_store.Json],
+) -> None:
+    # Phase writes the "chosen player" damage target as a `ParentTarget`, which names no
+    # player, so no reader can tell it from a parent's target.
+    trigger = cast(list[card_store.Json], phase["stuffy_doll"]["triggers"])[0]
+    with pytest.raises(phase_draft.Unsupported):
+        phase_draft.triggered(trigger)

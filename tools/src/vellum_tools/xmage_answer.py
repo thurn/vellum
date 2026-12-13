@@ -524,6 +524,13 @@ def queue_answer(
                 )
                 exporter.emit(f"setChoiceAmount({who}, {amounts});")
                 exporter.mana_distribution.clear()
+    elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
+        # XMage's `ChoosePlayerEffect` and `ChooseOpponentEffect` take a player target.
+        exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
+    elif action.get("purpose", p.purpose) == "basic-land-type" and what == "Named":
+        exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
+    elif action.get("purpose", p.purpose) == "card-type" and what == "Named":
+        exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
     elif action.get("purpose", p.purpose) == "creature-type" and what == "Named":
         exporter.emit(f"setChoice({who}, {java_string(creature_type(pick['name']))});")
     elif action.get("purpose", p.purpose) == "mutate" and what in ("Yes", "No"):
