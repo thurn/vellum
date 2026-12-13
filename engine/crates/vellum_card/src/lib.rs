@@ -87,6 +87,7 @@ pub use effect::{
     Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
+pub use facts::Quantities;
 pub use filter::{Filter, Stat, StatValue};
 pub use ids::{Seat, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
