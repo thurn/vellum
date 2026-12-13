@@ -420,6 +420,12 @@ def cast_answers(
             "Multikicker",
             # The aftermath half is cast by its name from the graveyard, and nothing is asked.
             "Aftermath",
+            # The keyed ways are spell abilities XMage's cast command selects.
+            "Spectacle",
+            "Surge",
+            "WebSlinging",
+            "Sneak",
+            "JumpStart",
         ):
             answers.append(("", None))
         elif not option["alternative"]:

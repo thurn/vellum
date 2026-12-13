@@ -657,6 +657,12 @@ SPELL_SUFFIX = {
     "Warp": " with Warp",
     "Blitz": " with Blitz",
     "Bestow": " using bestow",
+    # The keyed ways (`CostKeyword`), each a spell ability of its own in XMage.
+    "Spectacle": " with spectacle",
+    "Surge": " with surge",
+    "WebSlinging": " with Web-slinging",
+    "Sneak": " with Sneak",
+    "JumpStart": " with jump-start",
 }
 
 

@@ -22,7 +22,8 @@ FACE_DOWN = 255
 # Face down with ward {2}: a cloaked permanent, or a spell cast with disguise.
 FACE_DOWN_WARD = 254
 
-# Every keyword a casting option's description may have, in the order of `OptionKind`.
+# Every keyword a casting option's description may have, in the order of `OptionKind`. A
+# keyed option (`OptionKind::Keyed`) is named by its `CostKeyword`.
 OPTION_KEYWORDS: tuple[str, ...] = (
     "Kicker",
     "Offspring",
@@ -56,11 +57,17 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Gift",
     "Megamorph",
     "Disguise",
+    # `OptionKind::Keyed`, named by its `CostKeyword`.
+    "Spectacle",
+    "Surge",
+    "WebSlinging",
+    "Sneak",
+    "JumpStart",
 )
 
 # The options that cast a card from its owner's graveyard (`CastingOption::from_graveyard`).
 GRAVEYARD_KEYWORDS: frozenset[str] = frozenset(
-    {"Escape", "Flashback", "Disturb", "Retrace", "Aftermath"}
+    {"Escape", "Flashback", "Disturb", "Retrace", "Aftermath", "JumpStart"}
 )
 
 # The options that cast a card face down, each turned face up for its cost.
