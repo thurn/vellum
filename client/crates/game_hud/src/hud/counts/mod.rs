@@ -335,6 +335,28 @@ impl CountFloats {
                 );
             }
         }
+        // The opponent's counter badges (poison, energy) stand under the right of their total,
+        // where a change that floats beside the orb passes, and the bounds above leave a change
+        // no room over them: the safe area's top and the incoming damage badge hold it low. The
+        // change that would be drawn through them stands past their right edge instead. A change
+        // over or under the total itself is not beside the orb, and keeps its place.
+        if side != Side::YOU {
+            if let Some(row) = layer.float_size(floats::PLAYER_COUNTERS[at]) {
+                let centre = table.life_centre(side);
+                let corner = centre + table.counter_offset(side)
+                    - Vec2::new(size::PLAYER_COUNTER_WIDTH / 2.0, row.y / 2.0);
+                let top = centre.y + total_offset.y - align.y * change_size.y;
+                let left = centre.x + total_offset.x - align.x * change_size.x;
+                let beside = left < corner.x + row.x && corner.x < left + change_size.x;
+                let level = top < corner.y + row.y && corner.y < top + change_size.y;
+                let over_total = left < centre.x + life_size.x / 2.0
+                    && centre.x - life_size.x / 2.0 < left + change_size.x;
+                if beside && level && !over_total {
+                    let right = corner.x + row.x + COUNTER_CLEARANCE;
+                    total_offset.x = right + align.x * change_size.x - centre.x;
+                }
+            }
+        }
         layer.anchor_float(
             floats::LIFE_CHANGE[at],
             HudAnchor::Life(side).at(Vec2::ZERO, align, total_offset),
@@ -575,6 +597,9 @@ impl CountFloats {
 
 /// Keep the desktop gain above the position where it overlaps the "Your draw" toggle.
 const GAIN_CLEARANCE: f32 = 2.0;
+
+/// The room between a life change and the opponent's counter badges under it.
+const COUNTER_CLEARANCE: f32 = 2.0;
 
 /// The most characters of a life change, sign included, that fit beside the orb in the space
 /// between it and the step stops to its left.
