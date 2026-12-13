@@ -61,6 +61,5 @@ pub const BLOCKING_ONLY: &[Scenario] = &[Scenario::new(
     THEM.casts(names::RIGHTEOUSNESS),
     THEM.deciding(DecisionKind::Target, 2),
     THEM.targets(BEARS),
-    Resolve,
     THEM.pt(BEARS, 9, 9),
 ])];
