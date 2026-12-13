@@ -6,15 +6,15 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
-- **A random card pick could refer to another card after the game widened.**
-  The paused resolution recorded its slot as a number, so changing layouts
-  copied the old slot number even when the player's deck started elsewhere.
-  The record now distinguishes slots from numeric outcomes and keeps random
-  picks separate from player choices. The kernel test
+- **A random card pick could refer to another card after the game widened.** The
+  paused resolution recorded its slot as a number, so changing layouts copied
+  the old slot number even when the player's deck started elsewhere. The record
+  now distinguishes slots from numeric outcomes and keeps random picks separate
+  from player choices. The kernel test
   `widening_relocates_random_cards_but_keeps_rolls_and_player_choices_distinct`
-  puts the same number in both kinds of entries and checks a replay.
-  A separate retry test checks that replacing an ineligible pick in a search
-  deal leaves the next player answer in place.
+  puts the same number in both kinds of entries and checks a replay. A separate
+  retry test checks that replacing an ineligible pick in a search deal leaves
+  the next player answer in place.
 
 - **Transforming a permanent could stop a game in a debug build.** The engine
   looked up abilities that trigger on either entry or transformation in the same
@@ -3777,6 +3777,7 @@ fixed in the same session. Newest first.
   `a_creature_another_player_took_stays_until_the_control_change_ends` in
   `vellum_rules/tests/all/multiplayer/leave.rs`. No type can tell a default
   controller from a controller after the layers, so the test is the guard.
+
 - **A token created attacking one opponent was offered another opponent's
   planeswalker.** In a four-player game, Adeline, Resplendent Cathar's attack
   trigger made a token for each opponent "attacking that player or a
