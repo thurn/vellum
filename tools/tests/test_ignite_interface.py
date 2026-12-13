@@ -626,18 +626,10 @@ def test_window_stages_keep_breakpoints_failures_and_named_witnesses(
     assert adapter.main(["client-interface", "list", "--stage", "candidate"]) == 0
     rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert len(rows) == 9
-    assert [row["check"] for row in rows if row.get("candidate_required")] == [
-        f"client-interface:{name}"
-        for name in (
-            names[5],
-            names[5] + "/doubled",
-            names[5].replace("/you/", "/them/"),
-        )
-    ]
-    assert all(
-        "candidate_required" not in row or row["candidate_required"] is True
-        for row in rows
-    )
+    # Admission cannot rotate out any selected candidate variant.
+    assert all(row.get("candidate_required") is True for row in rows)
+    gate_rows = adapter.interface_list("gate")
+    assert not any(row.candidate_required for row in gate_rows)
     monkeypatch.setattr(adapter, "test_names", lambda: names)
     for stage in ("nightly", "author", "legacy"):
         assert checks(stage) == names

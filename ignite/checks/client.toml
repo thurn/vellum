@@ -119,9 +119,37 @@ stage = "gate"
 cpu_minutes = 0.4
 kind = "regression"
 zero_extra_builds_only = true
+# A change to the protocol or message crates runs this check in the gate, except an edit that only
+# touches files the `cargo check` of `vellum_client` never compiles: a unit-test module declared
+# `#[cfg(test)]` (`script/timing/rules.rs`, `script/timing/tests.rs` and `script/timing/tests/`)
+# or an integration-test directory (`tests/`). An edit to protocol timing tests alone once forced
+# this 700 CPU-second build, which ran past the gate's 720 CPU-second limit. Path patterns have no
+# exclusion, so every other file of the two crates is named here. A new source file needs a `mod`
+# line in a file named below (or in a test file, where it is test-only too), so it still triggers
+# the check. The crates' own test binaries are listed and run by the Rust test families, which hash
+# the whole crates, and `inputs` below still hashes them too, so a test-only edit still changes
+# the keys of the checks that read it.
 zero_extra_builds_always_when = [
-  "engine/crates/vellum_protocol/**",
-  "engine/crates/vellum_messages/**",
+  "engine/crates/vellum_protocol/Cargo.toml",
+  "engine/crates/vellum_protocol/build.rs",
+  "engine/crates/vellum_protocol/wire_schema.rs",
+  "engine/crates/vellum_protocol/src/*.rs",
+  "engine/crates/vellum_protocol/src/prompt/**",
+  "engine/crates/vellum_protocol/src/protocol/**",
+  "engine/crates/vellum_protocol/src/script/*.rs",
+  "engine/crates/vellum_protocol/src/script/timing.rs",
+  "engine/crates/vellum_protocol/src/script/timing/acts.rs",
+  "engine/crates/vellum_protocol/src/script/timing/batch.rs",
+  "engine/crates/vellum_protocol/src/script/timing/bolt.rs",
+  "engine/crates/vellum_protocol/src/script/timing/cases.rs",
+  "engine/crates/vellum_protocol/src/script/timing/conventions.rs",
+  "engine/crates/vellum_protocol/src/script/timing/effects.rs",
+  "engine/crates/vellum_protocol/src/script/timing/mill.rs",
+  "engine/crates/vellum_protocol/src/script/timing/own.rs",
+  "engine/crates/vellum_messages/Cargo.toml",
+  "engine/crates/vellum_messages/build.rs",
+  "engine/crates/vellum_messages/build/**",
+  "engine/crates/vellum_messages/src/**",
 ]
 adapter = "jsonl"
 platforms = "any"

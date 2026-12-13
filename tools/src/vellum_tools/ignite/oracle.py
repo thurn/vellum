@@ -548,6 +548,9 @@ def report(
     applied first, as `vl oracle` applies them."""
     stale = set(oracles.apply_gaps(engine, result))
     out: list[dict[str, str]] = []
+    from . import stage_history
+
+    earlier = stage_history.read().failed
     for s in cast(list[dict[str, object]], result["scenarios"]):
         label = oracle_exports.label(s)
         if engine in wanted.get(label, set()):
@@ -560,8 +563,16 @@ def report(
                     "outcome": "fail",
                     "message": "unsupported without an explanation",
                 }
+                # The first explicit report still blocks. Only a second one, after the
+                # check failed within the past 30 days, is an advisory.
+                name = check_name(family, s, engine)
+                repeated = any(
+                    f"{prefix}:{name.partition(':')[2]}" in earlier
+                    for prefix in (family, "oracle", "oracle-nightly")
+                )
                 if (
-                    isinstance(reason, str)
+                    repeated
+                    and isinstance(reason, str)
                     and reason.strip()
                     and not (s.get("failures") or s.get("failure"))
                 ):

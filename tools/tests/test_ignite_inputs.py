@@ -399,6 +399,57 @@ def test_the_lightweight_client_check_is_a_cargo_product_for_only_the_public_int
     )
 
 
+def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> None:
+    """Edits to protocol timing tests once forced the 700 CPU-second boundary build into the
+    gate. The trigger now excludes exactly the test-only files, and nothing else."""
+    checks = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
+    globs = checks["family"]["client-boundary"]["zero_extra_builds_always_when"]
+
+    def triggers(path: str) -> bool:
+        return any(pattern(glob).fullmatch(path) for glob in globs)
+
+    protocol = REPO / "engine/crates/vellum_protocol"
+    messages = REPO / "engine/crates/vellum_messages"
+    test_only = {
+        "engine/crates/vellum_protocol/src/script/timing/rules.rs",
+        "engine/crates/vellum_protocol/src/script/timing/tests.rs",
+        "engine/crates/vellum_protocol/src/script/timing/tests/examples.rs",
+    }
+    # Each of those files is reached only through a `#[cfg(test)]` module declaration.
+    timing = (protocol / "src/script/timing.rs").read_text()
+    for module in ("rules", "tests"):
+        assert f"#[cfg(test)]\nmod {module};" in timing
+    for crate in (protocol, messages):
+        for file in sorted(crate.rglob("*")):
+            if not file.is_file():
+                continue
+            path = file.relative_to(REPO).as_posix()
+            integration = "/tests/" in path and not path.startswith(
+                "engine/crates/vellum_protocol/src/"
+            )
+            if path in test_only or integration:
+                assert not triggers(path), path
+            else:
+                assert triggers(path), path
+    # Real API changes, and files nobody has added yet, still require the boundary check.
+    for path in (
+        "engine/crates/vellum_protocol/src/protocol/view.rs",
+        "engine/crates/vellum_protocol/src/protocol/new_module.rs",
+        "engine/crates/vellum_protocol/src/lib.rs",
+        "engine/crates/vellum_protocol/src/script/timing.rs",
+        "engine/crates/vellum_protocol/src/script/timing/acts.rs",
+        "engine/crates/vellum_messages/src/lib.rs",
+        "engine/crates/vellum_messages/build/generate.rs",
+        "engine/crates/vellum_protocol/Cargo.toml",
+    ):
+        assert triggers(path), path
+    # The family still hashes the whole crates, so a test-only edit is not lost.
+    inputs = checks["family"]["client-boundary"]["inputs"]
+    assert {"engine/crates/vellum_protocol/**", "engine/crates/vellum_messages/**"} <= set(
+        inputs
+    )
+
+
 def test_warm_python_does_not_make_a_compiling_adapter_free() -> None:
     families = {
         name: declaration

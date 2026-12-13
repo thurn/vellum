@@ -527,7 +527,7 @@ def test_scoped_oracle_lists_filter_before_export_and_protect_repair_witnesses(
 
 
 def test_advisory_requires_a_current_explicit_harness_result(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(
         adapter.oracles, "EXPORTER_GAPS", {("forge", "Trinket Mage", "gap"): "recorded"}
@@ -545,6 +545,11 @@ def test_advisory_requires_a_current_explicit_harness_result(
         f"Trinket Mage / {key}": {"forge"}
         for key in ("unable", "unknown", "gap", "comparison", "known", "missing")
     }
+    first = adapter.report("oracle", "forge", result, wanted, "candidate")
+    assert all("advisory" not in row for row in first)
+    history = tmp_path / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    history.write_text(json.dumps({"failed_30d": [first[0]["check"]]}))
     rows = adapter.report("oracle", "forge", result, wanted, "candidate")
     by_name = {adapter.parse_name(r["check"])[1]: r for r in rows}
     for stage in ("gate", "nightly", "legacy"):

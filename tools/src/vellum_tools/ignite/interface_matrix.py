@@ -150,4 +150,8 @@ def select(
             return not changed.isdisjoint(cards.get(recording, []))
         return True
 
-    return ((name, mandatory(name)) for name in names if include(name))
+    # Every selected candidate variant is required, so admission under the family's small CPU
+    # share cannot rotate one out and leave the candidate with fewer sizes than it selected.
+    # A required variant that does not fit blocks the candidate. The gate keeps its
+    # ordinary, rotatable selection.
+    return ((name, stage == "candidate") for name in names if include(name))
