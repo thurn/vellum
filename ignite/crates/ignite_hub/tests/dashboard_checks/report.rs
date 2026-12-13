@@ -161,7 +161,6 @@ fn build_reports_reject_unbounded_or_ambiguous_requests() {
 fn fleet_separates_both_kinds_of_repair_from_other_outcomes_and_includes_older_builds() {
     let conn = hub::open_in_memory().unwrap();
     for (seq, source, outcome) in [
-        (1, "gate", "product"),
         (2, "gate", "product"),
         (3, "regression", "test-only"),
         (4, "flaky", "product"),
@@ -170,6 +169,12 @@ fn fleet_separates_both_kinds_of_repair_from_other_outcomes_and_includes_older_b
     ] {
         conn.execute("INSERT INTO check_fix_outcomes (close_seq,check_name,ticket,at,source,outcome) VALUES (?1,'gone:check','T',?2,?3,?4)",rusqlite::params![seq,NOW,source,outcome]).unwrap();
     }
+    conn.execute(
+        "INSERT INTO gate_fix_outcomes (close_seq,check_name,ticket,at,source,outcome)
+         VALUES (1,'gone:check','T',?1,'gate','product')",
+        [NOW],
+    )
+    .unwrap();
     seed_record(&conn, "build", "land", Some("desktop"), 3.5, 0.5);
     let id = seed_record(&conn, "build", "tip", Some("mobile"), 7.25, 1.5);
     conn.execute(

@@ -21,7 +21,7 @@
 //!   an hour of its own, while the same landing had already held `master` back for hours. A
 //!   check switched back on after that earliest hold began keeps its own start, so a fix that
 //!   has not landed yet is not switched off again at once.
-//! - Its record is `check_fix_outcomes`. Any `product` outcome is evidence of a real defect,
+//! - Its record is `check_fix_history`. Any `product` outcome is evidence of a real defect,
 //!   except for a check in one of the `[rules] budgets` families, whose product fixes are
 //!   performance work to get back under a limit, and a check named in `[rules] adequacy`, whose
 //!   fixes strengthen other tests.
@@ -385,10 +385,10 @@ fn caught_a_defect(conn: &Connection, rules: &Rules, check: &str) -> Result<bool
     }
     Ok(conn.query_row(
         "SELECT EXISTS (
-             SELECT 1 FROM check_fix_outcomes o
+             SELECT 1 FROM check_fix_history o
              WHERE o.check_name = ?1 AND o.outcome = 'product'
                AND NOT EXISTS (
-                   SELECT 1 FROM check_fix_outcomes peer
+                   SELECT 1 FROM check_fix_history peer
                    WHERE peer.ticket = o.ticket AND peer.close_seq = o.close_seq
                      AND CASE WHEN instr(peer.check_name, ':') > 0
                               THEN substr(peer.check_name, 1, instr(peer.check_name, ':') - 1)

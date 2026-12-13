@@ -71,6 +71,25 @@ fn a_pass_with_nothing_new_skips_the_flaky_scan_and_a_new_flake_is_handled() {
 }
 
 #[test]
+fn gate_outcomes_never_file_a_regression_remedy() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    list_check(&mut conn, "rust:a");
+    add_close(&conn, 1, "rust:a", clock.now());
+    for (seq, table) in [(2, "check_fix_outcomes"), (3, "gate_fix_outcomes")] {
+        conn.execute(
+            &format!("INSERT INTO {table}
+                (close_seq,check_name,ticket,at,outcome,source,first_bad,fixing_commit,remedy_ticket)
+             VALUES (?1,'rust:a','REG02',?2,'test-only','gate','aaaa','bbbb','')"),
+            params![seq, clock.now().to_string()],
+        ).unwrap();
+    }
+    let handled = invalid_checks::regressions(&mut conn, &Rules::default(), clock.now()).unwrap();
+    assert!(handled.filed.is_empty() && handled.switched_off.is_empty());
+    assert_eq!(fix_outcomes::pending_remedy_mark(&conn).unwrap(), "2|0");
+}
+
+#[test]
 fn a_pass_with_no_new_fix_outcome_skips_the_scan_and_a_new_one_is_handled() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();

@@ -106,7 +106,7 @@ pub fn recover_imported_flakes(
                    AND (length(other.hash) = 64 OR other.command != ''
                         OR other.output != '' OR other.always != 0))
                AND NOT EXISTS (SELECT 1 FROM check_fix_outcomes o WHERE o.check_name = f.check_name
-                   AND o.remedy_ticket IS NOT NULL)
+                   AND o.source='regression' AND o.remedy_ticket IS NOT NULL)
                AND NOT EXISTS (SELECT 1 FROM check_state_changes s WHERE s.check_name = f.check_name)
              GROUP BY f.check_name ORDER BY f.check_name",
         )?;
@@ -145,7 +145,7 @@ pub fn flaky_ticket(conn: &Connection, check: &str) -> Result<Option<String>> {
                    WHERE check_name = ?1 AND filed IS NOT NULL AND {}
                    UNION ALL
                    SELECT remedy_ticket, at FROM check_fix_outcomes
-                   WHERE check_name = ?1 AND remedy_ticket != ''
+                   WHERE check_name = ?1 AND source='regression' AND remedy_ticket != ''
                  ) ORDER BY at DESC LIMIT 1",
                 not_machine_fault()
             ),
@@ -197,7 +197,7 @@ pub fn flaky_checks(conn: &Connection) -> Result<Vec<FlakyCheck>> {
                 OR EXISTS (SELECT 1 FROM flaky f WHERE f.check_name = c.name AND {fault})
                 OR EXISTS (SELECT 1 FROM check_state_changes s WHERE s.check_name = c.name)
                 OR EXISTS (SELECT 1 FROM check_fix_outcomes o
-                           WHERE o.check_name = c.name AND o.remedy_ticket != '')
+                           WHERE o.check_name = c.name AND o.source='regression' AND o.remedy_ticket != '')
              ORDER BY c.name",
             fault = not_machine_fault()
         ))?;

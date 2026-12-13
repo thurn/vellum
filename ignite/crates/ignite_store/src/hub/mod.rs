@@ -538,6 +538,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("cloud_executable.sql"),
         code: None,
     },
+    Migration {
+        version: 93,
+        sql: include_str!("gate_fix_outcomes.sql"),
+        code: Some(fix_outcomes::separate_gate),
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a
@@ -547,9 +552,10 @@ pub const JOURNAL_SIZE_LIMIT: i64 = 256 * 1024 * 1024;
 /// Opens (creating if needed) and migrates the hub's database. Its waits for the write lock
 /// queue in this process (see [`write_queue`]).
 pub fn open(path: &Path) -> Result<Connection> {
-    let conn = migrate::open(path, MIGRATIONS)?;
+    let mut conn = migrate::open(path, MIGRATIONS)?;
     conn.pragma_update(None, "journal_size_limit", JOURNAL_SIZE_LIMIT)?;
     write_queue::install(&conn)?;
+    fix_outcomes::resume_after_rollback(&mut conn)?;
     Ok(conn)
 }
 

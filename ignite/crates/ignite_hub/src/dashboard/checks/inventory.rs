@@ -106,11 +106,12 @@ pub fn family_rows(
          WHERE f.at >= ?1 GROUP BY c.family",
         &since,
     )?;
+    let history = ignite_store::hub::fix_outcomes::history(conn)?;
     let outcome = |name: &str| {
         per_family::<i64>(
             conn,
             &format!(
-                "SELECT c.family, COUNT(*) FROM check_fix_outcomes o
+                "SELECT c.family, COUNT(*) FROM {history} o
                  JOIN checks c ON c.name = o.check_name
                  WHERE o.at >= ?1 AND o.outcome = '{name}' GROUP BY c.family"
             ),

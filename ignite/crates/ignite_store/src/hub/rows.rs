@@ -512,6 +512,20 @@ crate::tables! {
         remedy_ticket: Option<String>,
     }
 
+    /// Gate fixes are kept apart so older hubs can decode the original table.
+    GateFixOutcome = "gate_fix_outcomes" {
+        close_seq: i64,
+        check_name: String,
+        ticket: String,
+        at: String,
+        outcome: String,
+        source: String,
+        first_bad: Option<String>,
+        fixing_commit: Option<String>,
+        failure_output: Option<String>,
+        remedy_ticket: Option<String>,
+    }
+
     /// Each class's rate of check commands for one day, in billions of instructions per second.
     ClassRate = "class_rates" { day: String, class: String, rate: Option<f64> }
 

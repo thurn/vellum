@@ -38,10 +38,10 @@ pub(super) fn decide(
     }
     let since = now.plus_seconds(-30.0 * 86_400.0);
     let (repairs, products, flaky): (bool, bool, bool) = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM check_fix_outcomes
+        "SELECT EXISTS(SELECT 1 FROM check_fix_history
                        WHERE check_name=?1 AND at BETWEEN ?2 AND ?3
                          AND outcome IN ('test-only','harness','none')),
-                EXISTS(SELECT 1 FROM check_fix_outcomes
+                EXISTS(SELECT 1 FROM check_fix_history
                        WHERE check_name=?1 AND at BETWEEN ?2 AND ?3 AND outcome='product'),
                 EXISTS(SELECT 1 FROM flaky WHERE check_name=?1 AND at BETWEEN ?2 AND ?3)",
         params![check, since.to_string(), now.to_string()],

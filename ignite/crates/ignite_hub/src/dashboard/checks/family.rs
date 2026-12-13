@@ -104,11 +104,12 @@ pub fn part(
         family,
         &since,
     )?;
+    let history = ignite_store::hub::fix_outcomes::history(conn)?;
     let outcome = |name: &str| {
         per_check(
             conn,
             &format!(
-                "SELECT o.check_name, COUNT(*) FROM check_fix_outcomes o
+                "SELECT o.check_name, COUNT(*) FROM {history} o
                  JOIN checks c ON c.name = o.check_name
                  WHERE c.family = ?1 AND o.at >= ?2 AND o.outcome = '{name}'
                  GROUP BY o.check_name"

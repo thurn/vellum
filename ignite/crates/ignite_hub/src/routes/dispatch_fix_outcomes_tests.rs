@@ -43,14 +43,22 @@ fn gate_history_is_sent_only_to_clients_that_request_it() {
     conn.execute(
         "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
          VALUES (1, 'unit:a', 'T1', ?1, 'product', 'regression'),
+                (1, 'unit:a', 'T1', ?1, 'product', 'flaky'),
                 (1, 'unit:a', 'T1', ?1, 'product', 'gate')",
+        [at(1.0).to_string()],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO gate_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+         VALUES (2, 'unit:a', 'T1', ?1, 'product', 'gate')",
         [at(1.0).to_string()],
     )
     .unwrap();
     for query in [("check", "unit:a"), ("outcome", "product")] {
         let old = history(&mut conn, query, at(2.0));
-        assert_eq!(old.len(), 1);
-        assert_eq!(old[0].source, FixSource::Regression);
+        assert_eq!(old.len(), 2);
+        assert_eq!(old[0].source, FixSource::Flaky);
+        assert_eq!(old[1].source, FixSource::Regression);
     }
     let reply = crate::routes::checks::fixes(
         &conn,
@@ -62,10 +70,11 @@ fn gate_history_is_sent_only_to_clients_that_request_it() {
     )
     .unwrap_or_else(|response| panic!("fixes failed with status {}", response.status));
     let fixes: Vec<CheckFix> = serde_json::from_slice(&reply.body).unwrap();
-    assert_eq!(fixes.len(), 2);
-    assert_eq!(fixes[0].source, FixSource::Gate);
+    assert_eq!(fixes.len(), 4);
     assert_eq!(json!(fixes[0])["source"], "gate");
-    assert_eq!(fixes[1].source, FixSource::Regression);
+    assert_eq!(fixes[1].source, FixSource::Flaky);
+    assert_eq!(fixes[2].source, FixSource::Gate);
+    assert_eq!(fixes[3].source, FixSource::Regression);
 }
 
 #[test]
@@ -760,6 +769,15 @@ fn a_landing_attributes_each_gate_failure_once_using_its_own_path() {
             200
         );
     }
+    let counts: (i64, i64) = conn
+        .query_row(
+            "SELECT (SELECT count(*) FROM check_fix_outcomes WHERE source='gate'),
+                (SELECT count(*) FROM gate_fix_outcomes)",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(counts, (0, 2));
     let fixes = fix_outcomes::between(&conn, start(), at(4.0), None).unwrap();
     assert_eq!(fixes.len(), 2);
     for row in fixes {

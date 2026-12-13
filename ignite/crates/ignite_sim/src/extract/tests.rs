@@ -262,6 +262,8 @@ INSERT INTO regressions (check_name, ticket, first_bad, last_good, state, culpri
   ('rust:a', 'T7', '{product}', 'base', 'fixed', 'T1'), ('rust:z', 'T4', 'x', 'y', 'fixed', NULL);
 INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source) VALUES
   (1, 'rust:a', 'T7', '2026-12-03T00:00:00.000Z', 'product', 'regression');
+INSERT INTO gate_fix_outcomes (close_seq, check_name, ticket, at, outcome, source) VALUES
+  (1, 'rust:a', 'T7', '2026-12-03T00:00:00.000Z', 'product', 'gate');
 INSERT INTO emergency_history (at, kind, ticket) VALUES
   ('2026-12-05T00:00:00.000Z', 'declare', 'J1'), ('2026-11-01T00:00:00.000Z', 'declare', 'J0');
 INSERT INTO checks (name, family, kind, state, check_group) VALUES
@@ -517,7 +519,10 @@ fn tips_and_repairs_are_those_of_the_window() {
         regressions,
         ["rust:a fixed Some(\"2026-12-03T00:00:00.000Z\")"]
     );
-    assert_eq!(lines(&s.fix_outcomes, |f| f.ticket.clone()), ["T7"]);
+    assert_eq!(
+        lines(&s.fix_outcomes, |f| format!("{} {}", f.ticket, f.source)),
+        ["T7 gate", "T7 regression"]
+    );
     assert_eq!(
         lines(&s.emergencies, |e| format!("{:?}", e.ticket)),
         ["Some(\"J1\")"]

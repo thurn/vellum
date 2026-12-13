@@ -69,3 +69,37 @@ fn a_gate_failure_is_visible_on_its_ticket_after_work_ends() {
         .unwrap();
     assert_eq!(send_failure(report, &body).status, 401);
 }
+
+#[test]
+fn cloud_gate_history_requires_an_explicit_opt_in() {
+    let hubs = Hubs::start("gate-history");
+    let id = hubs.create("Cloud work", None);
+    let tokens = hubs.session(&id);
+    for (table, source) in [
+        ("check_fix_outcomes", "regression"),
+        ("gate_fix_outcomes", "gate"),
+    ] {
+        hubs.db()
+            .execute(
+                &format!(
+                    "INSERT INTO {table} (close_seq,check_name,ticket,at,source,outcome)
+                      VALUES (1,'unit:a',?1,?2,?3,'product')"
+                ),
+                rusqlite::params![id.as_str(), now().to_string(), source],
+            )
+            .unwrap();
+    }
+    let read = |extra| {
+        let path = format!("/checks/fix-outcomes?outcome=product{extra}");
+        let reply = hubs.cloud("GET", &path, Some(&tokens.work), b"");
+        assert_eq!(reply.status, 200, "{}", reply.text());
+        reply.json().as_array().unwrap().clone()
+    };
+    let old = read("");
+    assert_eq!(old.len(), 1);
+    assert_eq!(old[0]["source"], "regression");
+    let current = read("&include_gate=1");
+    assert_eq!(current.len(), 2);
+    assert_eq!(current[0]["source"], "gate");
+    assert_eq!(current[1], old[0]);
+}

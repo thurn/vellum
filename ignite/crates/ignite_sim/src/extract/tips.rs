@@ -1,6 +1,6 @@
 //! The tip verification and repair tables: `tips`, `tip_rounds`, `tip_round_spans`,
 //! `tip_costs`, `regressions`, `fix_outcomes`, `reverts`, `emergencies`, `flakes` and
-//! `explore`, from the hub tables of those names (`check_fix_outcomes`, `landing_recoveries`,
+//! `explore`, from the hub tables of those names (`check_fix_history`, `landing_recoveries`,
 //! `emergency_history` and `flaky` for the renamed ones).
 //!
 //! - A tip whose verification finished after the window's end reads as still `verifying`.
@@ -200,9 +200,22 @@ fn regressions(src: &Source<'_>, all: &All) -> Result<Vec<Regression>, SnapshotE
 
 fn fix_outcomes(src: &Source<'_>) -> Result<Vec<FixOutcome>, SnapshotError> {
     let (warm, to) = src.bounds();
+    // Snapshots taken before gate fixes moved into a separate table have no view.
+    let combined: bool = src.conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='view' AND name='check_fix_history')",
+        [],
+        |row| row.get(0),
+    )?;
+    let history = if combined {
+        "check_fix_history"
+    } else {
+        "check_fix_outcomes"
+    };
     let rows = src.all(
-        "SELECT check_name, ticket, at, outcome, source, first_bad, fixing_commit
-         FROM check_fix_outcomes WHERE at >= ?1 AND at < ?2 ORDER BY at, close_seq, check_name",
+        &format!(
+            "SELECT check_name, ticket, at, outcome, source, first_bad, fixing_commit
+         FROM {history} WHERE at >= ?1 AND at < ?2 ORDER BY at, close_seq, check_name, source"
+        ),
         params![warm, to],
         |r| {
             Ok((

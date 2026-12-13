@@ -48,6 +48,12 @@ fn dropping_a_renamed_check_leaves_its_counterpart_alone() {
     checks::set_state(&conn, "rust:new_cards::a", CheckState::Off).unwrap();
     for name in ["rust:old_cards::a", "rust:new_cards::a"] {
         conn.execute(
+            "INSERT INTO gate_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+             VALUES (1, ?1, 'T1', 'x', 'product', 'gate')",
+            [name],
+        )
+        .unwrap();
+        conn.execute(
             "INSERT INTO flaky (check_name, hash, commit_sha, machine, at)
              VALUES (?1, 'h', 'c', 'm', '2026-12-01T00:00:00.000Z')",
             [name],
@@ -69,4 +75,12 @@ fn dropping_a_renamed_check_leaves_its_counterpart_alone() {
         .query_row("SELECT COUNT(*) FROM flaky", [], |row| row.get(0))
         .unwrap();
     assert_eq!(flaky, 1);
+    let checks: String = conn
+        .query_row(
+            "SELECT group_concat(check_name) FROM check_fix_history",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(checks, "rust:new_cards::a");
 }

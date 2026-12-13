@@ -38,6 +38,7 @@ pub fn drop_rows(conn: &Connection, checks: &[String]) -> Result<()> {
             "flaky",
             "check_state_changes",
             "check_fix_outcomes",
+            "gate_fix_outcomes",
             "check_stats",
             "check_costs",
             "regressions",

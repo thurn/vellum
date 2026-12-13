@@ -52,6 +52,8 @@ pub const ID_COLUMNS: &[(&str, &str)] = &[
     ("attachments", "ticket"),
     ("check_fix_outcomes", "ticket"),
     ("check_fix_outcomes", "remedy_ticket"),
+    ("gate_fix_outcomes", "ticket"),
+    ("gate_fix_outcomes", "remedy_ticket"),
     ("check_retirements", "ticket"),
     ("cloud_tokens", "ticket"),
     ("cloud_usage", "ticket"),
@@ -171,7 +173,15 @@ pub fn violations(conn: &Connection) -> Result<Vec<(String, Option<String>)>> {
 /// under the current ID, such as an image attached again after the move, keeps the old ID.
 pub fn follow_aliases(transaction: &Transaction<'_>) -> Result<()> {
     for (table, column) in ID_COLUMNS {
-        if *table == "aliases" {
+        // This migration runs before the gate table exists on a fresh database.
+        if *table == "aliases"
+            || (*table == "gate_fix_outcomes"
+                && !transaction.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?1)",
+                    [table],
+                    |r| r.get::<_, bool>(0),
+                )?)
+        {
             continue;
         }
         transaction.execute(

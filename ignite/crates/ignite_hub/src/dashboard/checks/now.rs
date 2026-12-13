@@ -363,8 +363,9 @@ fn tiles(
         [],
         |row| row.get(0),
     )?;
+    let history = ignite_store::hub::fix_outcomes::history(conn)?;
     let bugs: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM check_fix_outcomes WHERE at > '' AND outcome = 'product'",
+        &format!("SELECT COUNT(*) FROM {history} WHERE at > '' AND outcome = 'product'"),
         [],
         |row| row.get(0),
     )?;

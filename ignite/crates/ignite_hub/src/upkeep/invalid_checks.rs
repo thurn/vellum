@@ -139,7 +139,7 @@ pub(super) fn regressions(
     let pending = {
         let mut query = conn.prepare(
             "SELECT close_seq, check_name, ticket, first_bad, fixing_commit, failure_output
-             FROM check_fix_outcomes WHERE remedy_ticket = '' ORDER BY close_seq, check_name",
+             FROM check_fix_outcomes WHERE source='regression' AND remedy_ticket = '' ORDER BY close_seq, check_name",
         )?;
         query
             .query_map([], |row| {

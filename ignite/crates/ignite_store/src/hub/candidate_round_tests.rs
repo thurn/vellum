@@ -299,11 +299,12 @@ fn seed_recent_repairs(conn: &Connection) {
     conn.execute_batch(
         "INSERT INTO tickets(id,title,created_at,created_by,updated_at,version)
           VALUES ('tk.2','Repair','now','agent','now',1), ('tk.0','Other repair','now','agent','now',1);
-        INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,source,outcome) VALUES
+        INSERT INTO gate_fix_outcomes(close_seq,check_name,ticket,at,source,outcome) VALUES
          (1,'unit:a','tk.0','1970-01-01T00:00:00.000Z','gate','test-only'),
+         (4,'unit:b','tk.0','1970-01-01T00:00:00.000Z','gate','product');
+        INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,source,outcome) VALUES
          (2,'unit:a','tk.0','1969-11-30T00:00:00.000Z','regression','product'),
          (3,'unit:b','tk.0','1970-01-01T00:00:00.000Z','regression','harness'),
-         (4,'unit:b','tk.0','1970-01-01T00:00:00.000Z','gate','product'),
          (5,'unit:c','tk.0','1970-01-01T00:00:00.000Z','regression','none'),
          (6,'unit:d','tk.0','1969-11-30T00:00:00.000Z','regression','test-only');
         INSERT INTO flaky(check_name,hash,commit_sha,machine,at) VALUES

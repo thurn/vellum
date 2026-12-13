@@ -19,6 +19,61 @@ pub(super) fn allow_gate(tx: &rusqlite::Transaction<'_>) -> Result<()> {
     Ok(())
 }
 
+/// A previous release could both read and write gate rows in the original table.
+/// Preserve its latest copy if it repeated the same observation after rollback.
+pub(super) fn separate_gate(tx: &rusqlite::Transaction<'_>) -> Result<()> {
+    const COLUMNS: &str = "close_seq, check_name, ticket, at, outcome, source, first_bad,
+                           fixing_commit, failure_output, remedy_ticket";
+    let rows = format!("SELECT {COLUMNS} FROM check_fix_outcomes WHERE source='gate'");
+    tx.execute(
+        &format!("INSERT OR REPLACE INTO gate_fix_outcomes ({COLUMNS}) {rows}"),
+        [],
+    )?;
+    let missing: bool = tx.query_row(
+        &format!("SELECT EXISTS({rows} EXCEPT SELECT {COLUMNS} FROM gate_fix_outcomes)"),
+        [],
+        |r| r.get(0),
+    )?;
+    if missing {
+        return Err(StoreError::Invalid(
+            "the copy of gate fixes is incomplete".into(),
+        ));
+    }
+    tx.execute("DELETE FROM check_fix_outcomes WHERE source='gate'", [])?;
+    Ok(())
+}
+
+/// Reopening an upgraded database after a rollback skips schema migrations.
+/// Normally the partial index is empty and this only reads it.
+pub(super) fn resume_after_rollback(conn: &mut Connection) -> Result<()> {
+    let pending: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM check_fix_outcomes INDEXED BY gate_fixes_to_move
+                       WHERE source='gate')",
+        [],
+        |r| r.get(0),
+    )?;
+    if pending {
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        separate_gate(&tx)?;
+        tx.commit()?;
+    }
+    Ok(())
+}
+
+/// Read-only snapshots can precede the split. Reading them must never migrate the database.
+pub fn history(conn: &Connection) -> rusqlite::Result<&'static str> {
+    let present: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='view' AND name='check_fix_history')",
+        [],
+        |r| r.get(0),
+    )?;
+    Ok(if present {
+        "check_fix_history"
+    } else {
+        "check_fix_outcomes"
+    })
+}
+
 /// The classification and tip of a landing closing a ticket in the current transaction.
 /// A later close after reopening the ticket must ignore this attempt's landing.
 pub struct LandingFix {
@@ -108,7 +163,7 @@ pub(super) fn record_close(
     if let Some(fix) = landing {
         for (name, gate_outcome) in &fix.gate {
             conn.execute(
-                "INSERT INTO check_fix_outcomes
+                "INSERT INTO gate_fix_outcomes
                     (close_seq, check_name, ticket, at, outcome, source, fixing_commit)
                  VALUES (?1, ?2, ?3, ?4, ?5, 'gate', ?6)",
                 params![
@@ -183,7 +238,7 @@ pub fn between(
     end: Timestamp,
     check: Option<&CheckName>,
 ) -> Result<Vec<CheckFix>> {
-    let all = format!("{SELECT} WHERE at BETWEEN ?1 AND ?2");
+    let all = format!("{SELECT} {} WHERE at BETWEEN ?1 AND ?2", history(conn)?);
     let start = start.to_string();
     let end = end.to_string();
     match check {
@@ -200,7 +255,10 @@ pub fn between(
 pub fn products(conn: &Connection) -> Result<Vec<CheckFix>> {
     read(
         conn,
-        &format!("{SELECT} WHERE outcome = 'product' {ORDER}"),
+        &format!(
+            "{SELECT} {} WHERE outcome = 'product' {ORDER}",
+            history(conn)?
+        ),
         [],
     )
 }
@@ -211,7 +269,7 @@ pub fn products(conn: &Connection) -> Result<Vec<CheckFix>> {
 pub fn pending_remedy_mark(conn: &Connection) -> Result<String> {
     let (newest, waiting): (Option<i64>, i64) = conn.query_row(
         "SELECT (SELECT max(close_seq) FROM check_fix_outcomes),
-                (SELECT count(*) FROM check_fix_outcomes WHERE remedy_ticket = '')",
+                (SELECT count(*) FROM check_fix_outcomes WHERE remedy_ticket = '' AND source='regression')",
         [],
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
@@ -221,7 +279,7 @@ pub fn pending_remedy_mark(conn: &Connection) -> Result<String> {
 const SELECT: &str =
     "SELECT close_seq, check_name, ticket, at, outcome, source, first_bad, fixing_commit,
             failure_output, remedy_ticket
-     FROM check_fix_outcomes";
+     FROM";
 const ORDER: &str = "ORDER BY at DESC, close_seq DESC, check_name, source";
 
 fn read(conn: &Connection, sql: &str, args: impl rusqlite::Params) -> Result<Vec<CheckFix>> {

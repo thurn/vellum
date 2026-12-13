@@ -23,12 +23,13 @@ pub(super) fn panels(
     window: &Window,
     now: Timestamp,
 ) -> Result<String, ReadError> {
-    let mut query = conn.prepare_cached(
-        "SELECT source, outcome, COUNT(*) FROM check_fix_outcomes
+    let history = ignite_store::hub::fix_outcomes::history(conn)?;
+    let mut query = conn.prepare_cached(&format!(
+        "SELECT source, outcome, COUNT(*) FROM {history}
          WHERE at BETWEEN ?1 AND ?2 AND (?3 IS NULL OR
            substr(check_name,1,instr(check_name,':')-1) = ?3)
          GROUP BY source, outcome",
-    )?;
+    ))?;
     let mut repairs = Repairs::default();
     let mut rows = query.query(params![window.since.to_string(), now.to_string(), family])?;
     while let Some(row) = rows.next()? {

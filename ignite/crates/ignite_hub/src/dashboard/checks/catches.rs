@@ -47,10 +47,11 @@ pub fn by(
         Key::Family => "c.family",
         Key::Check => "o.check_name",
     };
+    let history = ignite_store::hub::fix_outcomes::history(conn)?;
     let mut select = conn.prepare_cached(&format!(
         "SELECT {column}, o.fixing_commit, o.ticket, MAX(o.at),
                 group_concat(DISTINCT o.first_bad), group_concat(DISTINCT o.check_name), group_concat(DISTINCT o.source)
-         FROM check_fix_outcomes o JOIN checks c ON c.name = o.check_name
+         FROM {history} o JOIN checks c ON c.name = o.check_name
          WHERE o.at >= ?1 AND o.outcome = 'product' AND (?2 IS NULL OR c.family = ?2)
          GROUP BY {column}, o.fixing_commit, o.ticket
          ORDER BY MAX(o.at) DESC, o.ticket"

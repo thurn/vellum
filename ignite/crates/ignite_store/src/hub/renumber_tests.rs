@@ -51,6 +51,13 @@ fn the_migration_renumbers_moved_tickets_under_their_parents_and_keeps_their_old
         [],
     )
     .unwrap();
+    conn.execute(
+        "INSERT INTO gate_fix_outcomes
+         (close_seq, check_name, ticket, at, outcome, source, remedy_ticket)
+         VALUES (1, 'unit:a', 'TQ44S.113', 'x', 'product', 'gate', 'TQ44S.113.1')",
+        [],
+    )
+    .unwrap();
     let before = feed::current(&conn).unwrap();
     let transaction = conn
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -84,6 +91,14 @@ fn the_migration_renumbers_moved_tickets_under_their_parents_and_keeps_their_old
         .query_row("SELECT ticket FROM comments", [], |r| r.get(0))
         .unwrap();
     assert_eq!(commented, "EME7A.2");
+    let gate: (String, String) = conn
+        .query_row(
+            "SELECT ticket, remedy_ticket FROM check_fix_history",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(gate, ("EME7A.2".into(), "EME7A.2.1".into()));
     // Each renamed ticket is announced at one new feed position, for the mirrors.
     let announced: i64 = conn
         .query_row(

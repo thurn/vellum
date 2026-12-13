@@ -173,12 +173,12 @@ CREATE TABLE regressions (
   closed TEXT
 );
 
-CREATE TABLE fix_outcomes (        -- check_fix_outcomes
+CREATE TABLE fix_outcomes (        -- check_fix_history
   check_name TEXT NOT NULL,
   ticket TEXT NOT NULL,
   at TEXT NOT NULL,
   outcome TEXT NOT NULL,           -- product|test-only|none
-  source TEXT NOT NULL,            -- regression|flaky
+  source TEXT NOT NULL,            -- regression|flaky|gate
   first_bad TEXT,
   fixing_commit TEXT
 );
