@@ -29,7 +29,7 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, PlacedGlyph, Text, TypeStyle, glyph_key};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, SHIELD, STUN, WARP,
+    BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MONSTROUS, SADDLED, SHIELD, STUN, WARP,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -105,6 +105,7 @@ pub struct Badges {
     warp: Option<Sprite>,
     earthbend: Option<Sprite>,
     monstrous: Option<Sprite>,
+    saddled: Option<Sprite>,
     chain: Option<Sprite>,
     /// Where the atlas holds the marks of stun and shield counters' discs.
     stun: Option<Sprite>,
@@ -202,6 +203,7 @@ impl Badges {
             (WARP, &mut self.warp),
             (EARTHBEND, &mut self.earthbend),
             (MONSTROUS, &mut self.monstrous),
+            (SADDLED, &mut self.saddled),
             (CHAIN, &mut self.chain),
             (STUN, &mut self.stun),
             (SHIELD, &mut self.shield),
@@ -378,6 +380,7 @@ impl Badges {
                 designated(object, DesignationView::Monstrous),
                 self.monstrous,
             ),
+            (designated(object, DesignationView::Saddled), self.saddled),
         ];
         for ((_, icon), nth) in marks.into_iter().filter(|(shown, _)| *shown).zip(0..) {
             self.write_corner_icon(icon, (corner, nth), (card, on), &mut left, builder);

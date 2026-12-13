@@ -230,6 +230,7 @@ impl Display for Pool {
             red,
             green,
             colorless,
+            ..
         } = self.0;
         let symbols = [
             ("W", white),

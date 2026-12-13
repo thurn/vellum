@@ -56,7 +56,20 @@ pub(super) fn life_total(
 /// two seats holding the same mana have names of their own.
 pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
     // The name is a tree label for tests and tools, not text a player reads.
-    let name = format!("{} {}", whose(side), mana(pool));
+    let kept = pool.until_end_of_combat;
+    let name = format!(
+        "{} {}{}",
+        whose(side),
+        mana(pool),
+        if kept { " until end of combat" } else { "" }
+    );
+    // Mana kept until end of combat is drawn in the gold of a plaque, so it reads as set apart
+    // from mana that empties at the end of the step.
+    let ink = if kept {
+        kit_base::tokens::badge::PLAQUE_GOLD
+    } else {
+        color::LIFE
+    };
     holder()
         .name(&name)
         .gap(size::POOL_GAP)
@@ -69,7 +82,7 @@ pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
             let words = format!("{{{symbol}}}{}", compact_unsigned(count));
             let mut entry = text(&words)
                 .style(type_style::FLOATING_MANA)
-                .color(color::LIFE)
+                .color(ink)
                 .shrink(0.0);
             #[expect(clippy::cast_possible_truncation, reason = "a short text")]
             entry.spans.push(Span {
