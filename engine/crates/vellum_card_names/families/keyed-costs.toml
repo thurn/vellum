@@ -1,0 +1,8 @@
+# Spells cast for a keyword's cost from the hand: spectacle and surge after another spell or a
+# loss of life (Lightning Bolt), web-slinging and sneak returning a creature (Grizzly Bears),
+# and cleave's rewritten text.
+cards = [
+    "Crush of Tentacles",
+    "Lightning Bolt",
+    "Grizzly Bears",
+]

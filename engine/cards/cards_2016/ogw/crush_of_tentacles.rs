@@ -10,18 +10,92 @@
 
 use crate::prelude::*;
 
+use crate::tokens::OCTOPUS;
+
 pub static CARD: CardDef = Printed::CrushOfTentacles
-    .abilities(&[Ability::spell()
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::Not(&Filter::Types(Types::LAND)),
-        ))
-        .effect(&return_to_hand(target()))])
-    .card();
+    .casting(&[CastingOption::keyed(
+        CostKeyword::Surge,
+        mana("{3}{U}{U}"),
+    )])
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        return_to_hand(permanents(Filter::Not(&Filter::Types(Types::LAND)))),
+        if_then(
+            Condition::Paid(CastingKind::Surge),
+            &create_tokens(you(), &OCTOPUS, 1),
+        ),
+    ]))])
+    .card()
+    .creating(&[&OCTOPUS]);
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
+    use crate::tokens::OCTOPUS_TOKEN;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const CRUSH: &str = Card::CrushOfTentacles;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The first spell of the turn: surge is not offered, only the {4}{U}{U} cast and
+        // passing. Every nonland permanent returns to its owner's hand, and no Octopus comes.
+        Scenario::new("cast first in the turn, it has no surge offer and makes no Octopus")
+            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(P0, &[Prop::Vanilla])
+            .battlefield(P1, &[Prop::Flier])
+            .hand(P0, &[CRUSH])
+            .actions(&[
+                ME.deciding(DecisionKind::Priority, 2),
+                ME.casts(CRUSH),
+                Resolve,
+                ME.has(Zone::Hand, Prop::Vanilla, 1),
+                THEM.has(Zone::Hand, Prop::Flier, 1),
+                ME.controls(Card::Island, 6),
+                ME.controls(OCTOPUS_TOKEN, 0),
+            ]),
+        // After Lightning Bolt, surge is offered: {3}{U}{U} from five Islands, and the 8/8
+        // Octopus is created after the permanents have left.
+        Scenario::new("cast for its surge cost after Lightning Bolt, it makes an 8/8 Octopus")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[Card::Mountain])
+            .battlefield(P0, &[Card::Island; 5])
+            .battlefield(P1, &[Prop::Flier])
+            .hand(P0, &[Card::LightningBolt, CRUSH])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+                Action::Cast {
+                    player: P0,
+                    card: CRUSH,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                THEM.has(Zone::Hand, Prop::Flier, 1),
+                ME.token_pt(OCTOPUS_TOKEN, 8, 8),
+                ME.controls(OCTOPUS_TOKEN, 1),
+            ]),
+        // After Lightning Bolt, cast for its mana cost instead: the surge cost was not paid,
+        // so no Octopus.
+        Scenario::new("cast for its mana cost after Lightning Bolt, it makes no Octopus")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[Card::Mountain])
+            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(P1, &[Prop::Flier])
+            .hand(P0, &[Card::LightningBolt, CRUSH])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets_player(THEM),
+                Resolve,
+                Action::Cast {
+                    player: P0,
+                    card: CRUSH,
+                    face: FaceIx::FRONT,
+                    costs: Castings::NONE,
+                },
+                Resolve,
+                THEM.has(Zone::Hand, Prop::Flier, 1),
+                ME.controls(OCTOPUS_TOKEN, 0),
+            ]),
+    ];
 }

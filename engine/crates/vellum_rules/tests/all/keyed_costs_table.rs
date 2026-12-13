@@ -14,41 +14,47 @@ use crate::facade::ids::Slot;
 use crate::facade::state::{TurnStep, Zone};
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
-/// A sorcery that costs {4} and does nothing, with one keyed way to cast it.
-const fn sorcery(name: &'static str, casting: &'static [CastingOption]) -> CardDef {
-    vellum_card::card(
-        name,
-        &[Face {
-            types: Types::SORCERY,
-            cost: ManaCost::generic(4),
-            casting,
-            abilities: &[Ability::spell()],
-            has_mana_cost: true,
-            ..Face::EMPTY
-        }],
-    )
-}
-
 /// "Spectacle {1}"
-static SPECTACLE: CardDef = sorcery(
+static SPECTACLE: CardDef = vellum_card::card(
     "Test Spectacle",
-    &[CastingOption::keyed(
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::generic(4),
+        casting: &[CastingOption::keyed(
         CostKeyword::Spectacle,
         ManaCost::generic(1),
     )],
+        abilities: &[Ability::spell()],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
 );
 /// "Surge {1}"
-static SURGE: CardDef = sorcery(
+static SURGE: CardDef = vellum_card::card(
     "Test Surge",
-    &[CastingOption::keyed(CostKeyword::Surge, ManaCost::generic(1))],
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::generic(4),
+        casting: &[CastingOption::keyed(CostKeyword::Surge, ManaCost::generic(1))],
+        abilities: &[Ability::spell()],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
 );
 /// Both "Spectacle {1}" and "Surge {1}".
-static BOTH: CardDef = sorcery(
+static BOTH: CardDef = vellum_card::card(
     "Test Spectacle Surge",
-    &[
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::generic(4),
+        casting: &[
         CastingOption::keyed(CostKeyword::Spectacle, ManaCost::generic(1)),
         CastingOption::keyed(CostKeyword::Surge, ManaCost::generic(1)),
     ],
+        abilities: &[Ability::spell()],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
 );
 
 /// A 2/2 creature that costs {4}, with "Web-slinging {1}".
@@ -96,9 +102,36 @@ static JUMP: CardDef = vellum_card::card(
 
 /// Free sorceries: one deals 1 damage to each opponent, one gives each opponent 5 life, one
 /// makes its caster lose 1 life, and one does nothing.
-static PING: CardDef = free("Test Keyed Ping", &deal_damage_to(Players::EachOpponent, 1));
-static HEAL: CardDef = free("Test Keyed Heal", &gain_life(Players::EachOpponent, 5));
-static SELF_PING: CardDef = free("Test Keyed Self Ping", &lose_life(Players::You, 1));
+static PING: CardDef = vellum_card::card(
+    "Test Keyed Ping",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::NONE,
+        abilities: &[Ability::spell().effect(&deal_damage_to(Players::EachOpponent, 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static HEAL: CardDef = vellum_card::card(
+    "Test Keyed Heal",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::NONE,
+        abilities: &[Ability::spell().effect(&gain_life(Players::EachOpponent, 5))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static SELF_PING: CardDef = vellum_card::card(
+    "Test Keyed Self Ping",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::NONE,
+        abilities: &[Ability::spell().effect(&lose_life(Players::You, 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 static NOTHING: CardDef = vellum_card::card(
     "Test Keyed Nothing",
     &[Face {
@@ -110,18 +143,6 @@ static NOTHING: CardDef = vellum_card::card(
     }],
 );
 
-const fn free(name: &'static str, effect: &'static vellum_card::Effect) -> CardDef {
-    vellum_card::card(
-        name,
-        &[Face {
-            types: Types::SORCERY,
-            cost: ManaCost::NONE,
-            abilities: &[Ability::spell().effect(effect)],
-            has_mana_cost: true,
-            ..Face::EMPTY
-        }],
-    )
-}
 
 /// "Counter target spell." for {0}.
 static COUNTER: CardDef = vellum_card::card(
