@@ -33,6 +33,7 @@ mod auras;
 mod block_keywords;
 mod blocked_by;
 mod card;
+mod chosen;
 mod chosen_put;
 mod clauses;
 mod conditions;

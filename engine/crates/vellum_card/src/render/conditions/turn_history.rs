@@ -28,7 +28,8 @@ impl Ctx {
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer
-            | Players::GiftRecipient) => {
+            | Players::GiftRecipient
+            | Players::Chosen) => {
                 (self.player(other), if positive { "has" } else { "hasn't" })
             }
         };
@@ -71,7 +72,8 @@ impl Ctx {
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer
-            | Players::GiftRecipient) => {
+            | Players::GiftRecipient
+            | Players::Chosen) => {
                 (self.player(other), if positive { "was" } else { "wasn't" })
             }
         };

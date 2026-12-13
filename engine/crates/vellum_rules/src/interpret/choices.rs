@@ -172,6 +172,24 @@ pub fn catalog<L: Layout>(
     catalog_among(game, resolution, player, kind, prompt, about, |_| true)
 }
 
+/// Asks `player` for a player of `kind`, a player or an opponent, about the objects `about`:
+/// one pick among the players offered ([`crate::interpret::catalog::player_decision`]), never
+/// a catalog. `None` where no player can be chosen.
+pub(crate) fn player<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    kind: ChosenKind,
+    about: Bitboard<L::Slot>,
+) -> Result<Option<ChosenValue<L>>, Stop> {
+    use crate::interpret::catalog::{player_decision, player_value};
+    let Some(d) = player_decision(game.state, player, kind, about)? else {
+        return Ok(None);
+    };
+    let c = resolution.answer(game, &d)?;
+    Ok(Some(player_value(d.candidates.option(c))))
+}
+
 /// Asks `player` for one of the values of `kind` that `keep` takes, by number, as `prompt`
 /// says: a [`Shape::Catalog`] narrowed by an answer before it, as a text change's new word
 /// is one of the kind of the word it replaces. A catalog longer than one decision holds is

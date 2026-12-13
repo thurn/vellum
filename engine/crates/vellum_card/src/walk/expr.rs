@@ -106,7 +106,8 @@ impl Players {
             | Players::SubgameNonwinners
             | Players::Enchanted
             | Players::DefendingPlayer
-            | Players::GiftRecipient => {}
+            | Players::GiftRecipient
+            | Players::Chosen => {}
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => objects.walk(visit),
             Players::EachOther(players) => players.walk(visit),
         }

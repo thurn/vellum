@@ -167,7 +167,8 @@ impl Ctx {
                         | Players::EachOther(_)
                         | Players::Enchanted
                         | Players::DefendingPlayer
-                        | Players::GiftRecipient => format!("{noun} {who} controls"),
+                        | Players::GiftRecipient
+                        | Players::Chosen => format!("{noun} {who} controls"),
                     }
                 } else {
                     self.objects(objects)
@@ -411,6 +412,7 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
+            | Players::Chosen
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::EachOther(_) => format!("{who} casts"),

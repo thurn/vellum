@@ -160,6 +160,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Paid(_)) => Capability::ReadsPaid.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
+        Node::Players(Players::Chosen) => Capability::ReadsChosen.bit(),
         Node::Players(Players::ControllerOf(Objects::TriggeredOn))
         | Node::Amount(
             Amount::Power(Objects::TriggeredOn) | Amount::Toughness(Objects::TriggeredOn),

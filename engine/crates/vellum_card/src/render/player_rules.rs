@@ -90,7 +90,8 @@ impl Ctx {
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer
-            | Players::GiftRecipient) => {
+            | Players::GiftRecipient
+            | Players::Chosen) => {
                 self.stated(other, ("can't", "can't"), |_| "gain life".to_owned())
             }
         };

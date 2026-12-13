@@ -1,5 +1,5 @@
-//! A value a permanent chose as it entered: a color, a creature type or a card name
-//! ([`vellum_card::Replacement::choose_as_enters`]).
+//! A value a permanent chose as it entered: a color, a creature type, a card name, a player,
+//! a basic land type or a card type ([`vellum_card::Replacement::choose_as_enters`]).
 //!
 //! See [CR 614.12a](https://yawgatog.com/resources/magic-rules/#R61412a): "If a replacement effect
 //! that modifies how a permanent enters the battlefield requires a choice, that choice is made
@@ -7,25 +7,55 @@
 //! ([`crate::Memo::Chosen`]) until it leaves the battlefield, and its abilities read it
 //! ([`State::chosen`]).
 //!
-//! Each kind of value is a catalog, numbered so that a prompt's candidate is a number
-//! ([`ChosenValue::candidates`]): a color by its place in [`Colors::EACH`], a creature type by
-//! the game's number for it, a card name by its number in the game table. A creature type
+//! Each kind of value but a player is a catalog, numbered so that a prompt's candidate is a
+//! number ([`ChosenValue::candidates`]): a color by its place in [`Colors::EACH`], a creature
+//! type by the game's number for it, a card name by its number in the game table, a basic land
+//! type by its place in [`BASIC_LAND_TYPES`] and a card type by its place in [`CARD_TYPES`]. A
+//! player is offered as a player ([`ChosenValue::players`]) and numbered by its seat. A creature type
 //! or a name no card of the game has would have the same consequences as every other such
 //! one, since nothing in the game reads it, so one candidate, [`ANOTHER`], stands for them all.
 //!
 //! Implements: none. Encodes the values a player can choose as a permanent enters.
 
-use vellum_card::{ChosenKind, Colors, TextWord};
+use vellum_card::{ChosenKind, Colors, TextWord, Types};
 
-use crate::ids::CardId;
+use crate::ids::{CardId, Seat};
 use crate::layout::{Layout, Small};
 use crate::relayout::card;
+use crate::state::State;
 use crate::table::GameTable;
+use crate::PlayerSet;
 
 /// The number of the candidate that stands for every creature type or card name the game has
 /// no card of. No subtype number is this high, and no game index a name is offered by
 /// ([`ChosenValue::candidates`]).
 pub const ANOTHER: u8 = u8::MAX;
+
+/// The basic land types in the order a choice of one offers them, the order of the mana each
+/// one's intrinsic ability makes ([`vellum_card::BasicLandTypes`]), by name. See
+/// [CR 205.3i]: "Of that list, Forest, Island, Mountain, Plains, and Swamp are the basic land
+/// types."
+///
+/// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+pub const BASIC_LAND_TYPES: [&str; 5] = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+
+/// The card types a choice of one offers, in the order of [CR 205.2a]: "The card types are
+/// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
+/// phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game can
+/// contain are offered, as Fertile Imagination's reminder lists them.
+///
+/// [CR 205.2a]: https://yawgatog.com/resources/magic-rules/#R2052a
+pub const CARD_TYPES: [(Types, &str); 9] = [
+    (Types::ARTIFACT, "Artifact"),
+    (Types::BATTLE, "Battle"),
+    (Types::CREATURE, "Creature"),
+    (Types::ENCHANTMENT, "Enchantment"),
+    (Types::INSTANT, "Instant"),
+    (Types::KINDRED, "Kindred"),
+    (Types::LAND, "Land"),
+    (Types::PLANESWALKER, "Planeswalker"),
+    (Types::SORCERY, "Sorcery"),
+];
 
 /// A value a permanent chose as it entered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -43,6 +73,12 @@ pub enum ChosenValue<L: Layout = Small> {
     /// ([`vellum_card::TextWord`]), by its number, which a byte holds where the word would
     /// take more room in a memo.
     Word(u8),
+    /// A player, as Stuffy Doll chooses one, or an opponent, as Nyxathid does.
+    Player(Seat),
+    /// A basic land type, by its place in [`BASIC_LAND_TYPES`].
+    BasicLandType(u8),
+    /// A card type, by its place in [`CARD_TYPES`].
+    CardType(u8),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -61,18 +97,31 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::CreatureType(_) => ChosenKind::CreatureType,
             ChosenValue::Name(_) => ChosenKind::CardName,
             ChosenValue::Word(_) => ChosenKind::Word,
+            ChosenValue::Player(_) => ChosenKind::Player,
+            ChosenValue::BasicLandType(_) => ChosenKind::BasicLandType,
+            ChosenValue::CardType(_) => ChosenKind::CardType,
         }
     }
 
     /// The numbers of the values of `kind` a player may choose in the game of `t`, in the
     /// order a prompt lists them: the five colors; the creature types the game numbers, then
     /// [`ANOTHER`]; the names of the game's cards in game order, then [`ANOTHER`]; the ten
-    /// words of [`TextWord`].
+    /// words of [`TextWord`]; the five basic land types; the nine card types. A player is no
+    /// catalog, and offers none here ([`ChosenValue::players`]).
     pub fn candidates(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_ {
         // One chain of the four catalogs, all but one empty: a boxed iterator would allocate
         // at every question, on the hot path.
         let colors = (kind == ChosenKind::Color).then_some(0..5);
-        let words = (kind == ChosenKind::Word).then_some(0..TextWord::COUNT);
+        let words = match kind {
+            ChosenKind::Word => Some(0..TextWord::COUNT),
+            ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPES.len() as u8),
+            ChosenKind::CardType => Some(0..CARD_TYPES.len() as u8),
+            ChosenKind::Color
+            | ChosenKind::CreatureType
+            | ChosenKind::CardName
+            | ChosenKind::Player
+            | ChosenKind::Opponent => None,
+        };
         let creature_types = (kind == ChosenKind::CreatureType)
             .then(|| t.subtypes().creature_types().map(|(n, _)| n));
         // The prompt uses byte values and reserves ANOTHER for the generic choice.
@@ -88,8 +137,32 @@ impl<L: Layout> ChosenValue<L> {
             .chain(another)
     }
 
+    /// The players `chooser` may choose for `kind` in the game of `s`, in turn order from the
+    /// chooser: every player in the game for a player, the chooser's opponents for an
+    /// opponent (see [CR 102.2]): "In a two-player game, a player's opponent is the other
+    /// player." No player for a kind that is no player.
+    ///
+    /// [CR 102.2]: https://yawgatog.com/resources/magic-rules/#R1022
+    pub fn players(
+        s: &State<L>,
+        chooser: Seat,
+        kind: ChosenKind,
+    ) -> impl Iterator<Item = Seat> + Clone + use<L> {
+        let players = match kind {
+            ChosenKind::Player => s.seated(),
+            ChosenKind::Opponent => s.opponents_of(chooser),
+            ChosenKind::Color
+            | ChosenKind::CreatureType
+            | ChosenKind::CardName
+            | ChosenKind::Word
+            | ChosenKind::BasicLandType
+            | ChosenKind::CardType => PlayerSet::NOBODY,
+        };
+        s.players_in_turn_order_from(chooser, players)
+    }
+
     /// The value of `kind` that candidate number `n` stands for, if any
-    /// ([`ChosenValue::candidates`]).
+    /// ([`ChosenValue::candidates`]), or for a player the player in seat `n`.
     pub fn of_number(kind: ChosenKind, n: u8) -> Option<ChosenValue<L>> {
         let named = (n != ANOTHER).then_some(n);
         Some(match kind {
@@ -99,6 +172,15 @@ impl<L: Layout> ChosenValue<L> {
                 ChosenValue::Word(n)
             }
             ChosenKind::CreatureType => ChosenValue::CreatureType(named),
+            ChosenKind::Player | ChosenKind::Opponent => ChosenValue::Player(Seat::try_new(n)?),
+            ChosenKind::BasicLandType => {
+                BASIC_LAND_TYPES.get(usize::from(n))?;
+                ChosenValue::BasicLandType(n)
+            }
+            ChosenKind::CardType => {
+                CARD_TYPES.get(usize::from(n))?;
+                ChosenValue::CardType(n)
+            }
             ChosenKind::CardName => match named {
                 Some(n) => ChosenValue::Name(Some(L::Card::try_from_index(usize::from(n))?)),
                 None => ChosenValue::Name(None),
@@ -106,7 +188,7 @@ impl<L: Layout> ChosenValue<L> {
         })
     }
 
-    /// The number of the candidate it is ([`ChosenValue::candidates`]).
+    /// The number of the candidate it is ([`ChosenValue::candidates`]), or a player's seat.
     pub fn number(self) -> u8 {
         let byte = |i: usize| u8::try_from(i).expect("a chosen value's number fits a byte");
         match self {
@@ -117,12 +199,14 @@ impl<L: Layout> ChosenValue<L> {
             ),
             ChosenValue::CreatureType(n) => n.unwrap_or(ANOTHER),
             ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
-            ChosenValue::Word(n) => n,
+            ChosenValue::Word(n) | ChosenValue::BasicLandType(n) | ChosenValue::CardType(n) => n,
+            ChosenValue::Player(seat) => seat.get(),
         }
     }
 
-    /// What it is called: "Red", "Goblin", "Counterspell", or for a value no card of the game
-    /// has, "Another creature type" or "Another card".
+    /// What it is called: "Red", "Goblin", "Counterspell", "Swamp", "Creature", or for a value
+    /// no card of the game has, "Another creature type" or "Another card". A player is called
+    /// by seat, "Player 1"; a session shows the player's name instead.
     pub fn name(self, t: &GameTable) -> String {
         match self {
             ChosenValue::Color(color) => (Colors::EACH.iter().zip(Colors::NAMES))
@@ -142,6 +226,9 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Word(n) => TextWord::of_number(n)
                 .map_or("No word", TextWord::name)
                 .to_owned(),
+            ChosenValue::Player(seat) => format!("Player {}", seat.index() + 1),
+            ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)].to_owned(),
+            ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1.to_owned(),
         }
     }
 
@@ -159,7 +246,26 @@ impl<L: Layout> ChosenValue<L> {
     pub fn word(self) -> Option<TextWord> {
         match self {
             ChosenValue::Word(n) => TextWord::of_number(n),
-            ChosenValue::Color(_) | ChosenValue::CreatureType(_) | ChosenValue::Name(_) => None,
+            ChosenValue::Color(_)
+            | ChosenValue::CreatureType(_)
+            | ChosenValue::Name(_)
+            | ChosenValue::Player(_)
+            | ChosenValue::BasicLandType(_)
+            | ChosenValue::CardType(_) => None,
+        }
+    }
+
+    /// The player it is, if it is one.
+    #[inline]
+    pub fn player(self) -> Option<Seat> {
+        match self {
+            ChosenValue::Player(seat) => Some(seat),
+            ChosenValue::Color(_)
+            | ChosenValue::CreatureType(_)
+            | ChosenValue::Name(_)
+            | ChosenValue::Word(_)
+            | ChosenValue::BasicLandType(_)
+            | ChosenValue::CardType(_) => None,
         }
     }
 
@@ -168,7 +274,12 @@ impl<L: Layout> ChosenValue<L> {
     pub(crate) fn holds(self) -> bool {
         match self {
             ChosenValue::Color(color) => color.0.is_power_of_two(),
-            ChosenValue::CreatureType(_) | ChosenValue::Name(_) | ChosenValue::Word(_) => true,
+            ChosenValue::CreatureType(_)
+            | ChosenValue::Name(_)
+            | ChosenValue::Word(_)
+            | ChosenValue::Player(_)
+            | ChosenValue::BasicLandType(_)
+            | ChosenValue::CardType(_) => true,
         }
     }
 
@@ -180,6 +291,9 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::CreatureType(n) => ChosenValue::CreatureType(n),
             ChosenValue::Name(c) => ChosenValue::Name(c.map(card)),
             ChosenValue::Word(word) => ChosenValue::Word(word),
+            ChosenValue::Player(seat) => ChosenValue::Player(seat),
+            ChosenValue::BasicLandType(n) => ChosenValue::BasicLandType(n),
+            ChosenValue::CardType(n) => ChosenValue::CardType(n),
         }
     }
 }

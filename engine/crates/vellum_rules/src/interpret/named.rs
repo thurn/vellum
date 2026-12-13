@@ -51,6 +51,12 @@ pub(crate) fn instruction<L: Layout>(
     };
     let (game, resolution) = run.resolving();
     let value = match among {
+        None if matches!(kind, ChosenKind::Player | ChosenKind::Opponent) => {
+            match choices::player(game, resolution, player, kind, Bitboard::EMPTY)? {
+                Some(value) => value,
+                None => return Ok(Outcome::NOTHING),
+            }
+        }
         None => choices::catalog(game, resolution, player, kind, Bitboard::EMPTY)?,
         Some(&filter) => {
             let t = game.table;

@@ -587,6 +587,18 @@ impl<L: Layout> Scene<'_, L> {
                 .filter(|&source| self.s.is_current(source))
                 .and_then(|source| self.s.gift_to(source.slot))
                 .map_or(PlayerSet::NOBODY, PlayerSet::only),
+            // "The chosen player": the one this resolution chose, else the one the source
+            // chose as it entered (see CR 614.12a: "that choice is made before the permanent
+            // enters the battlefield"). A chosen player who has left the game is nobody.
+            Players::Chosen => match self.registers.chosen.and_then(ChosenValue::player) {
+                Some(seat) if self.s.seated().contains(seat) => PlayerSet::only(seat),
+                Some(_) => PlayerSet::NOBODY,
+                None => self
+                    .source()
+                    .filter(|&source| self.s.is_current(source))
+                    .and_then(|source| self.s.chosen_player(source.slot))
+                    .map_or(PlayerSet::NOBODY, PlayerSet::only),
+            },
             Players::Enchanted => self
                 .source()
                 .and_then(|source| self.s.object(source.slot).enchanted_player())

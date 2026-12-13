@@ -173,6 +173,7 @@ pub(super) fn matches(
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
+            | Players::Chosen
             | Players::EachOther(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)

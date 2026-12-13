@@ -274,6 +274,14 @@ pub enum Players {
     ///
     /// [CR 702.174d]: https://yawgatog.com/resources/magic-rules/#R702174d
     GiftRecipient,
+    /// "The chosen player": the player the source chose as it entered
+    /// ([`crate::Replacement::choose_as_enters`] of [`crate::ChosenKind::Player`] or
+    /// [`crate::ChosenKind::Opponent`]), which it remembers, or within a resolution that chose
+    /// one ([`crate::Effect::ChooseValue`]), the one it chose. Nobody where none was chosen or
+    /// the chosen player has left the game. Stuffy Doll's "it deals that much damage to the
+    /// chosen player", Nyxathid's "the chosen player's hand", True-Name Nemesis's "protection
+    /// from the chosen player".
+    Chosen,
 }
 
 /// What damage is dealt to
@@ -368,7 +376,8 @@ impl Players {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::DefendingPlayer
-            | Players::GiftRecipient => true,
+            | Players::GiftRecipient
+            | Players::Chosen => true,
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
                 objects.needs_a_resolution()
             }
@@ -391,7 +400,8 @@ impl Players {
             | Players::SubgameNonwinners
             | Players::Enchanted
             | Players::DefendingPlayer
-            | Players::GiftRecipient => false,
+            | Players::GiftRecipient
+            | Players::Chosen => false,
         }
     }
 }

@@ -70,7 +70,7 @@ impl Ctx {
                 kind,
                 among: None,
             } => {
-                let what = super::replacements::chosen_kind(kind);
+                let what = super::chosen::kind(kind);
                 vec![self.clause(player, ("choose", "chooses"), |_| what.to_owned())]
             }
             // "Choose a nonland card name", as Cabal Therapy says.
