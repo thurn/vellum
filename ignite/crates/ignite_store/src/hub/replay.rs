@@ -124,7 +124,7 @@ fn control(conn: &Connection, fix: &Fix, failed: Option<Timestamp>) -> Result<Op
 type Window = BTreeMap<String, Prior>;
 
 /// A check may have many stages and days. Aggregate its runs with the
-/// check_name/day index, then stream the entire family in value order.
+/// `check_name`, `day` index, then stream the entire family in value order.
 /// Retain only the prefixes needed to judge the observed defects. Dropping
 /// even one earlier check would make the remaining budget look larger.
 fn window(
@@ -271,6 +271,14 @@ fn snapshot(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Proje
             prior: None,
         });
     }
+    ranks(conn, report, &first)
+}
+
+fn ranks(
+    conn: &Connection,
+    mut report: Projection,
+    first: &BTreeMap<String, Timestamp>,
+) -> Result<Projection> {
     if !conn.table_exists(None, "check_run_days")? {
         return Ok(report);
     }
