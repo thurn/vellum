@@ -382,7 +382,7 @@
     "note": "A chosen battlefield cost selects a permanent its payer controls, and a tap cost can only tap an untapped permanent. The renderer omits those constraints. It says \"shuffle\" for the controller's own library and ends that sentence before the exile, and it names the library only once it has said \"the top card\": the same instructions in the same order.",
     "diff": [
       "Urza, Lord High Artificer: tap an [-untapped-] artifact [-you control-] : add {U} .",
-      "Urza, Lord High Artificer: {5} : shuffle [-your library , then-] {+.+} exile the top card {+of your library+} . until end of turn , you may play that card without paying its mana cost ."
+      "Urza, Lord High Artificer: {5} : shuffle [-your library , then-] {+.+} exile the top card {+of your library+} . you may play that card without paying its mana cost until end of turn ."
     ]
   },
   "Urza's Saga": {
@@ -610,11 +610,11 @@
   },
   "Ugin, Eye of the Storms": {
     "reason": "wording",
-    "note": "Oracle says \"permanent that's one or more colors\"; the renderer says \"colored permanent\", which is the same test (a colored object has one or more colors). Oracle puts \"Until end of turn\" first and says \"those cards\"; the renderer ends the sentence with \"this turn\" and says \"them\". Same cards, same duration, same free cast.",
+    "note": "Oracle says \"permanent that's one or more colors\"; the renderer says \"colored permanent\", which is the same test (a colored object has one or more colors). Oracle says \"until end of turn\" (written first, which the comparison moves to the end) and \"those cards\"; the renderer says \"them this turn\". Same cards, same duration, same free cast.",
     "diff": [
       "Ugin, Eye of the Storms: when you cast ~ , exile up to one target {+colored+} permanent [-that's one or more colors-] .",
       "Ugin, Eye of the Storms: whenever you cast a colorless spell , exile up to one target {+colored+} permanent [-that's one or more colors-] .",
-      "Ugin, Eye of the Storms: -11 : search your library for any number of colorless nonland cards , exile them , then shuffle . [-until end of turn ,-] you may cast [-those cards-] {+them this turn+} without paying their mana costs ."
+      "Ugin, Eye of the Storms: -11 : search your library for any number of colorless nonland cards , exile them , then shuffle . you may cast [-those cards-] {+them this turn+} without paying their mana costs [-until end of turn-] ."
     ]
   },
   "Ad Nauseam": {

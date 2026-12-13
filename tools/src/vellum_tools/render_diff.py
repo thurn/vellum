@@ -304,6 +304,46 @@ def share_spell_noun(text: str, context: Context) -> str:
     return SPELL_PAIR.sub(r"\1 or \2 spell", text)
 
 
+# "Until end of turn," at the start of a sentence: at the start of the text, a line, or after
+# an ability's cost or another sentence.
+LEADING_DURATION: re.Pattern[str] = re.compile(r"(^|\n|[.:] )[Uu]ntil end of turn, ")
+
+
+def trail_duration(text: str, context: Context) -> str:
+    """Moves "until end of turn" from the start of a sentence to its end: Oracle writes
+    "Until end of turn, creatures you control gain ..." on some cards and "... until end of
+    turn" on most, and the renderer says the second. Both name the same duration of one
+    continuous effect (CR 611.2a). The sentence ends at its first period outside quotation
+    marks, so a quoted ability it grants stays whole. "Until end of turn, creatures you control
+    gain "When this creature dies, draw a card."" becomes "creatures you control gain "When
+    this creature dies, draw a card." until end of turn."""
+    out: list[str] = []
+    at = 0
+    while match := LEADING_DURATION.search(text, at):
+        out.append(text[at : match.start()] + match.group(1))
+        quoted = False
+        end = match.end()
+        tail = ""
+        while end < len(text) and text[end] != "\n":
+            if text[end] == '"':
+                quoted = not quoted
+                if not quoted and text[end - 1] == ".":
+                    # A quoted ability that ends the sentence: its period is inside the quote.
+                    end += 1
+                    tail = "."
+                    break
+            elif text[end] == "." and not quoted:
+                break
+            end += 1
+        if not tail and (end >= len(text) or text[end] != "."):
+            # No sentence end to move it to: leave the sentence as Oracle wrote it.
+            out.append(text[match.start() + len(match.group(1)) : end])
+        else:
+            out.append(text[match.end() : end] + " until end of turn" + tail)
+        at = end
+    return "".join(out) + text[at:]
+
+
 Normalization = Callable[[str, Context], str]
 
 # The normalizations, in the order they run.
@@ -317,6 +357,7 @@ NORMALIZATIONS: list[Normalization] = [
     neuter_pronouns,
     drop_implied_control,
     share_spell_noun,
+    trail_duration,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,

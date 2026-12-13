@@ -478,11 +478,12 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
 /// (see [CR 603.2]): "Whenever a game event or game state matches a triggered ability's trigger
 /// event, that ability automatically triggers."
 ///
-/// A trigger that looks back in time, "dies" or "leaves the battlefield", is refused: it is
-/// matched against the permanent just before it left (see [CR 603.10a]), when what a permanent
-/// was granted would have to be kept for the permanent that left. A state trigger, a chapter
-/// ability, a Class level and a mutation are matched on paths of their own, which read only a
-/// face's own abilities, so they are refused too.
+/// A trigger that looks back in time, "dies" or "leaves the battlefield", is matched against
+/// the permanents of the event just before they leave (see [CR 603.10a]), while the table of
+/// grants still says what each was granted (`vellum_rules`' `look_back_granted`). One that
+/// triggers on "one or more" of them is matched on a path of its own, which reads only a
+/// face's own abilities, so it is refused, as are a state trigger, a chapter ability, a Class
+/// level and a mutation, for the same reason.
 ///
 /// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
 /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
@@ -506,6 +507,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::TurnedFaceUp
             | EventKind::Blocked),
         )) => Some(kind),
+        Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(
             Some(
                 EventKind::Dies

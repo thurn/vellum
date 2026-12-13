@@ -352,6 +352,24 @@ const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          player, and a sorcery is cast only on its controller's own turn, so that player is the \
          caster either way",
     ),
+    (
+        "Mastery of the Unseen",
+        "ability 1",
+        "Players::EachPlayer",
+        "manifest_top(&Players::You, n) names the player whose library it takes and the player who manifests by one `Players`, and the mutant changes only the second to each player. \"You\" are among each player, so you still manifest the top of your own library and no other player manifests anything",
+    ),
+    (
+        "Whisperwood Elemental",
+        "ability 0",
+        "Players::EachPlayer",
+        "manifest_top(&Players::You, n) names the player whose library it takes and the player who manifests by one `Players`, and the mutant changes only the second to each player. \"You\" are among each player, so you still manifest the top of your own library and no other player manifests anything",
+    ),
+    (
+        "Whisperwood Elemental",
+        "granted ability 0",
+        "Players::EachPlayer",
+        "manifest_top(&Players::You, n) names the player whose library it takes and the player who manifests by one `Players`, and the mutant changes only the second to each player. \"You\" are among each player, so you still manifest the top of your own library and no other player manifests anything",
+    ),
 ];
 
 /// Mutants of cards with no hand-written scenarios that their generated scenarios kill only at

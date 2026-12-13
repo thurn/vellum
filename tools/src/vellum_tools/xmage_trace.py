@@ -583,7 +583,7 @@ class Combat:
                 defender = export.opponent(cast(int, action["player"]))
         targets[card] = defender
         export.emit(
-            f"attack({export.turn(p.turn)}, {who}, {java_string(card)}, {defender});"
+            f"attack({export.turn(p.turn)}, {who}, {java_string(p.object_name(card))}, {defender});"
         )
         if defender in PLAYERS:
             # XMage asks whether to pay a cost to attack a player once for each attacker and
@@ -678,8 +678,10 @@ class Combat:
             raise Unsupported(f"a block among {len(attackers)} declared attackers")
         blocks = self.blocks.setdefault(p.turn, {})
         blocks[card] = attacker
+        # A face-down creature, such as a manifested card, has no name in XMage.
+        blocker, blocked = p.object_name(card), p.object_name(attacker)
         export.emit(
-            f"block({export.turn(p.turn)}, {who}, {java_string(card)}, {java_string(attacker)});"
+            f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
         )
         amount = trample_amount(self.faces, attacker, card)
         has_exact_pick = any(

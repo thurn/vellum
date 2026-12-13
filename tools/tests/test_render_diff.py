@@ -100,6 +100,23 @@ def test_unify_mana_symbols_upper_cases_orders_hybrids_and_splits_runs() -> None
     )
 
 
+def test_trail_duration_moves_a_leading_until_end_of_turn_past_a_quoted_ability() -> (
+    None
+):
+    text = (
+        'Sacrifice ~: Until end of turn, creatures you control gain "When this creature '
+        'dies, draw a card." Draw a card.\nUntil end of turn, ~ gains flying.'
+    )
+    # The sentence ends with the quoted ability's period, so the duration follows the quote
+    # and the sentence after it is untouched.
+    assert render_diff.trail_duration(text, PLAIN) == (
+        'Sacrifice ~: creatures you control gain "When this creature dies, draw a card." '
+        "until end of turn. Draw a card.\n~ gains flying until end of turn."
+    )
+    unended = "Until end of turn, ~ gains flying"
+    assert render_diff.trail_duration(unended, PLAIN) == unended
+
+
 def test_lower_sentence_starts() -> None:
     text = "Draw a card. A spell costs {1} more. X can't be 0.\n~ gains flying."
     assert render_diff.lower_sentence_starts(text, PLAIN) == (

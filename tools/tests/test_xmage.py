@@ -1455,6 +1455,43 @@ def test_a_block_target_among_multiple_attackers_is_exported() -> None:
     assert id(target) in writer.taken
 
 
+def test_a_face_down_blocker_is_named_as_xmage_names_it() -> None:
+    attacker, blocker = "Wetland Sambar", "Island"
+    blocker_pick: card_facts.Json = {
+        "player": 1,
+        "kind": "Blocker",
+        "pick": {"pick": "Card", "card": blocker},
+    }
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [blocker_pick],
+        "cards": {},
+    }
+    export = xmage_java.Export(card=attacker, scenario="blocks", method="blocks")
+    faces = xmage_java.Faces.load(card_store.STORE, [attacker, blocker])
+    writer = xmage.Exporter(entry, faces, export)
+    position = xmage.Position(
+        turn=1,
+        step="DeclareBlockers",
+        decider=1,
+        kind="Blocker",
+        purpose="block",
+        stack=[],
+        flips=[],
+        taps=[],
+        forced=[],
+        flashback=[],
+        face_down=[blocker],
+        creatures=[1, 1],
+    )
+    writer.trace = [position]
+    writer.combat.attackers[1] = [attacker]
+    writer.answer(blocker_pick, position)
+    assert export.body == [
+        'block(1, playerB, "[face_down_creature]", "Wetland Sambar");'
+    ]
+
+
 @pytest.mark.parametrize(
     ("pick", "expected"),
     [

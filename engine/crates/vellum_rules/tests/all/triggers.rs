@@ -673,14 +673,59 @@ fn losing_all_abilities_removes_a_granted_trigger_only_from_before() {
     }
 }
 
-/// A granted "dies" trigger would have to be matched against the permanent as it last
-/// existed, which the table of grants does not keep, so no table is built with one.
+/// A game of Bears, Wakes and a Hush at its first turn, and the starting player.
+fn waking_game() -> (GameTable, State, Seat) {
+    let deck: &Decklist = &[
+        (2, "Test Bear"),
+        (2, "Test Wake"),
+        (1, "Test Hush"),
+        (20, "Test Land"),
+    ];
+    let t = GameTable::new(Format::CONSTRUCTED, &GRANTING, [deck; 2]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    (t, s, p)
+}
+
+/// A granted "dies" trigger looks back at the creature as it was just before it died
+/// (CR 603.10a), while it still had the grant, so each row of the table of grants it had
+/// triggers once. Each trigger's source is the creature that died, and it resolves after the
+/// creature has left.
 #[test]
-fn a_granted_dies_trigger_is_refused() {
-    let deck: &Decklist = &[(1, "Test Wake"), (20, "Test Land")];
-    let refused = GameTable::new(Format::CONSTRUCTED, &GRANTING, [deck; 2]).err();
-    assert_eq!(
-        refused,
-        Some(vellum_kernel::table::TableError::Granted { card: "Test Wake" })
+fn a_granted_dies_trigger_fires_once_for_each_row_as_the_creature_dies() {
+    let (t, mut s, p) = waking_game();
+    let mut x = Scratch::new();
+    let bear = put(&t, &mut s, &mut x, p, "Test Bear");
+    put(&t, &mut s, &mut x, p, "Test Wake");
+    put(&t, &mut s, &mut x, p, "Test Wake");
+    let died = s.object_ref(bear);
+    move_together(&t, &mut s, &mut x, &[bear], Zone::Graveyard);
+    assert_eq!(s.triggers().len(), 2);
+    for tr in s.triggers() {
+        assert_eq!(tr.of.source, Some(died));
+        assert_eq!(tr.info.object, Some(died));
+    }
+    let life = s.player(p).life();
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(s.player(p).life(), life + 2);
+}
+
+/// A granted "dies" trigger is about the creature that has it, so it does not trigger when
+/// the creature is exiled, nor when another creature dies.
+#[test]
+fn a_granted_dies_trigger_is_only_of_its_own_death() {
+    let (t, mut s, p) = waking_game();
+    let mut x = Scratch::new();
+    let bear = put(&t, &mut s, &mut x, p, "Test Bear");
+    put(&t, &mut s, &mut x, p, "Test Wake");
+    move_together(&t, &mut s, &mut x, &[bear], Zone::Exile);
+    assert!(s.triggers().is_empty(), "exiled, it did not die");
+    put(&t, &mut s, &mut x, p, "Test Hush");
+    let other = put(&t, &mut s, &mut x, p, "Test Bear");
+    move_together(&t, &mut s, &mut x, &[other], Zone::Graveyard);
+    assert!(
+        s.triggers().is_empty(),
+        "a Hush after the Wake removes the granted trigger (CR 613.7)"
     );
 }

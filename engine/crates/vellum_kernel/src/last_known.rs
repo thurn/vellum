@@ -304,9 +304,10 @@ impl<L: Layout> State<L> {
         }
         let o = self.object(slot);
         // The abilities other objects granted it are bits naming rows of the table of grants,
-        // which the layers write again once it has left, so the row keeps none: no ability
-        // that looks back reads a granted ability (the card table refuses a granted one that
-        // would, `listener::read_when_granted`).
+        // which the layers write again once it has left, so the row keeps none. A granted
+        // ability that looks back is matched before the permanent leaves, while the table of
+        // grants still holds its row (`vellum_rules`' `look_back_granted`), and resolves from
+        // the granting card's grants, so nothing reads it from this row.
         let derived = Derived {
             granted: Default::default(),
             ..derived

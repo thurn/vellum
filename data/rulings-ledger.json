@@ -12844,6 +12844,78 @@
       ]
     }
   ],
+  "Whisperwood Elemental": [
+    {
+      "published_at": "2014-11-24",
+      "hash": "b08e3ceab503",
+      "untestable": "Revealing a leaving face-down permanent is a physical-play requirement, which the engine does not model."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "6a079940aa07",
+      "untestable": "The engine turns a permanent face up in place as the same object; no interaction of this card distinguishes it, and no scenario attaches an Aura or Equipment."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "e643cd7210fb",
+      "untestable": "Looking at a face-down permanent is a physical-play requirement, which the engine does not model."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "62a6f7439a80",
+      "scenario": ["At the beginning of its controller's end step, it manifests the top card"]
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "0f854529071b",
+      "untestable": "Needs a double-faced creature card to manifest, and the scenario stand-ins have none."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "2dc1a92bb733",
+      "untestable": "No scenario taps a manifested permanent before turning it up; the engine's turn-up changes only characteristics."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "612d028adaeb",
+      "untestable": "Needs an effect that removes a manifested creature's abilities, and no implemented card in this file does."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "ff639fefba1b",
+      "untestable": "No scenario turns a manifested card face up, and the engine turns a permanent face up in place without a zone change."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "c39518184309",
+      "scenario": ["A creature that enters after the ability resolves does not gain the trigger"]
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "15f87f001a60",
+      "covered": "Effect::manifest_top"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "836221eff3cb",
+      "untestable": "Face-down permanents have no name in the engine, so no scenario can ask whether two share one."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "d131ae03d437",
+      "covered": "Effect::manifest_top"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "86b119634770",
+      "untestable": "Needs a manifested card with morph; the rules test in vellum_rules/tests/all/face_down.rs shows both ways to turn one face up."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "f9fdaa79041c",
+      "untestable": "Physical-play requirement about marking and ordering face-down cards, which the engine does not model."
+    }
+  ],
   "Wild Growth": [
     {
       "published_at": "2004-10-04",

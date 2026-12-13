@@ -430,6 +430,7 @@ impl Ctx {
                 );
             }
             Filter::Token => noun.adjectives.push("nontoken".to_owned()),
+            Filter::FaceDown => noun.adjectives.push("face-up".to_owned()),
             Filter::Commander => noun.adjectives.push("noncommander".to_owned()),
             Filter::Whose(players) => {
                 let who = self.controls(*players, false);
@@ -458,7 +459,6 @@ impl Ctx {
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
-            | Filter::FaceDown
             | Filter::Saddled
             | Filter::ManaValueIs(_)
             | Filter::ManaValueGreaterThan(_)

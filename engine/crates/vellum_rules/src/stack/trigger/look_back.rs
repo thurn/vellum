@@ -97,6 +97,9 @@ fn match_leaving_triggers<L: Layout>(
     let mask = Listens::LEAVING;
     if t.listens_away().intersects(mask) {
         other_zones::look_back_away(s, t, leaving.clone())?;
+        if t.listens_granted().intersects(mask) && !s.grant_rows().is_empty() {
+            other_zones::look_back_granted(s, t, leaving.clone())?;
+        }
     }
     // In a game with mutate, a card under a merged permanent may listen where no permanent's
     // face does.
@@ -132,6 +135,7 @@ fn match_leaving_triggers<L: Layout>(
                             AbilityRef { ability, ..of },
                             &words,
                             object,
+                            false,
                         )?;
                     }
                 }
@@ -372,7 +376,9 @@ pub(super) fn look_back_kinds(to: Zone, reason: Reason) -> impl Iterator<Item = 
 /// are those of its source. The trigger carries the permanent and the player who controls it,
 /// who for a sacrifice is the player who sacrificed it (see CR 701.21a), and whom a sacrifice
 /// trigger's players must include. An exploit trigger, indexed with the sacrifice triggers, waits
-/// for no zone change ([`super::exploited`]).
+/// for no zone change ([`super::exploited`]). A `granted` ability keeps `words`, those of the
+/// effect that grants it, for its resolution, as one matched as its event happens does
+/// ([`super::fire_through`]).
 pub(super) fn look_back<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -380,6 +386,7 @@ pub(super) fn look_back<L: Layout>(
     mut of: AbilityRef<L, TriggeredAbility>,
     words: &Words,
     left: ObjectRef<L>,
+    granted: bool,
 ) -> Result<(), Full> {
     // An exploit trigger is indexed under the sacrifice event too, but matches through
     // `super::exploited`; a sacrifice trigger hears only the players its `whose` names.
@@ -414,13 +421,18 @@ pub(super) fn look_back<L: Layout>(
         of = with_departing_costs(s, t, of, left);
     }
     let info = TriggerInfo::new(Some(left), s.controller(left.slot), L::Count::ZERO);
+    let words = if granted {
+        Some(s.capture_ability_words(*words)?)
+    } else {
+        None
+    };
     enqueue(
         s,
         t,
         PendingTrigger {
             of,
             info,
-            words: None,
+            words,
             batch,
         },
     )
