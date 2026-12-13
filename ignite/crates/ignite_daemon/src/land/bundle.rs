@@ -14,12 +14,28 @@ impl Landing {
         tip: &Commit,
         work: &mut LandedWork,
     ) -> Result<(), Stop> {
+        let lease = self
+            .trees
+            .continuation(ctx.tree.as_ref().unwrap_or(&held.tree))
+            .map_err(|e| Box::new(error_reply(&e)))?;
+        if let Some(state) = &lease.stack {
+            self.verify_stack(ctx, held, state)?;
+        }
+        if !lease.bundle {
+            return Ok(());
+        }
         let detail = ctx
             .hub
             .ticket(&held.ticket)
             .map_err(|e| Box::new(error_reply(&e)))?;
         if detail.bundle.is_empty() {
-            return Ok(());
+            return Err(stop(
+                Exit::Conflict,
+                &[line(
+                    "refused",
+                    "The hub cannot confirm the current bundle membership.",
+                )],
+            ));
         }
         let commits = self
             .trees
@@ -35,7 +51,7 @@ impl Landing {
             })
             .collect::<Vec<_>>();
         if detail.ticket.session != held.session
-            || detail.ticket.tree.as_ref() != Some(&held.tree)
+            || detail.ticket.tree.as_ref() != ctx.tree.as_ref()
             || detail.ticket.machine.as_ref() != Some(&ctx.machine)
             || !commits.iter().map(|c| &c.commit).eq(&work.commits)
             || !valid_bundle(&detail.bundle, &actual, &work.commits, &work.files)

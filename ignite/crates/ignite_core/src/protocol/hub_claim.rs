@@ -42,3 +42,35 @@ pub struct TicketBrief {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub epic_design: Option<crate::protocol::tickets::EpicDesign>,
 }
+
+/// A single successor can use the original checkout during a private
+/// worker's landing. A retry must use the same lease and frozen parent.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum StackAction {
+    Begin,
+    Ready,
+    Pause,
+    Inspect,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StackRequest {
+    pub machine: MachineId,
+    pub session: SessionId,
+    pub tree: TreeId,
+    pub parent: TicketId,
+    pub commit: crate::ids::Commit,
+    pub action: StackAction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pressure: Option<crate::dispatch_pressure::DispatchPressure>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StackReply {
+    pub child: TicketId,
+    pub paused: bool,
+    pub published: Option<crate::ids::Commit>,
+    pub discarded_cpu_s: f64,
+    pub wait_saved_s: f64,
+}

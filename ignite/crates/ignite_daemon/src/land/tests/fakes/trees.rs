@@ -13,6 +13,7 @@ use crate::land::env::{GateTree, LandTrees, TicketTree};
 /// Ticket trees in a map, and free landing trees in a list.
 #[derive(Default)]
 pub struct TestTrees {
+    pub continuation: Mutex<crate::trees::continuation::Lease>,
     pub git: Arc<TestGit>,
     pub tickets: Mutex<HashMap<TreeId, TicketTree>>,
     pub branches: Mutex<HashMap<PathBuf, String>>,
@@ -42,6 +43,24 @@ pub struct TestTrees {
 }
 
 impl LandTrees for TestTrees {
+    fn lease_stamp(&self, _tree: &TreeId) -> Result<String> {
+        Ok("first".to_owned())
+    }
+    fn continuation(&self, _tree: &TreeId) -> Result<crate::trees::continuation::Lease> {
+        Ok(self.continuation.lock().unwrap().clone())
+    }
+    fn transfer(
+        &self,
+        _from: &TicketId,
+        s: &crate::trees::continuation::Stack,
+        bundle: bool,
+    ) -> Result<()> {
+        *self.continuation.lock().unwrap() = crate::trees::continuation::Lease {
+            bundle,
+            stack: Some(s.clone()),
+        };
+        Ok(())
+    }
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>> {
         Ok(self.tickets.lock().unwrap().get(tree).cloned())
     }

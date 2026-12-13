@@ -16,6 +16,7 @@ pub mod rebase;
 pub mod refs;
 pub mod replay;
 pub mod save;
+pub mod stack;
 pub mod tracked;
 pub mod treehash;
 pub mod upkeep;

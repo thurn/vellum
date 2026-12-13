@@ -159,7 +159,7 @@ pub struct Reservation {
 
 #[path = "hub_claim.rs"]
 mod claim;
-pub use claim::{Claim, DependencyNote, TicketBrief};
+pub use claim::{Claim, DependencyNote, StackAction, StackReply, StackRequest, TicketBrief};
 
 /// A failed gate can outlive the worker that ran it. The current holder
 /// reports failures and removes any it confirmed on the unchanged baseline.

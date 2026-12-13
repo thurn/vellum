@@ -16,7 +16,7 @@ fn planned(n: usize) -> (Connection, Vec<TicketId>, Value) {
     let tasks = (0..n).map(|i| format!("Task {i}")).collect::<Vec<_>>();
     let specs: Vec<_> = tasks
         .iter()
-        .map(|t| (t.as_str(), &["slice:adapter"][..], &[][..]))
+        .map(|t| (t.as_str(), &["slice:adapter", "lane:adapter"][..], &[][..]))
         .collect();
     let ids = file(&mut db, &specs);
     for (i, id) in ids.iter().enumerate() {
@@ -51,6 +51,15 @@ fn take(db: &mut Connection, request: &Value, n: usize) {
 fn a_bundle_keeps_one_reservation_and_each_commit_owner_through_rollback_and_retries() {
     let (mut db, ids, request) = planned(5);
     take(&mut db, &request, 4);
+    for field in ["tree", "accept_bundle"] {
+        let mut stale = request.clone();
+        stale[field] = if field == "tree" {
+            json!("tree-02")
+        } else {
+            json!(false)
+        };
+        assert_eq!(post(&mut db, "/claims", &stale, at(2.)).0, 409);
+    }
     let id = ids[0].as_str();
     let members = slices::members(&db, id).unwrap();
     assert_eq!(members.len(), 4);
@@ -76,6 +85,7 @@ fn a_bundle_keeps_one_reservation_and_each_commit_owner_through_rollback_and_ret
     done["work"]["commits"] = json!(["abc1234", "abc1235", "abc1236", "abc1237"]);
     for _ in 0..2 {
         let (status, response) = post(&mut db, "/landed", &done, at(5.));
+        assert!(slices::members(&db, id).unwrap().is_empty());
         assert_eq!(status, 200, "{response}");
     }
     for (i, m) in members.iter().enumerate() {
@@ -147,4 +157,45 @@ fn a_warm_build_needs_a_fresh_report_with_a_shorter_queue_than_the_build() {
     assert!(warm_products(&db, &ticket, at(3.)).unwrap().is_empty());
     adaptive::publish(&db, false).unwrap();
     assert!(warm_products(&db, &ticket, at(1.)).unwrap().is_empty());
+}
+
+#[test]
+fn a_successor_checks_every_commit_of_its_parent_bundle_and_uses_the_last_one() {
+    let (mut db, ids, request) = planned(5);
+    take(&mut db, &request, 4);
+    let id = ids[0].as_str();
+    let mut done = landed(id, SESSION, "One gate");
+    let mut stack = request;
+    stack["parent"] = json!(id);
+    stack["pressure"] = done["pressure"].clone();
+    stack["commit"] = json!("a".repeat(40));
+    for action in ["begin", "ready"] {
+        stack["action"] = json!(action);
+        let (code, reply) = post(&mut db, "/stacks", &stack, at(3.));
+        assert_eq!(code, 200, "{reply}");
+        assert_eq!(reply["child"], ids[4].as_str());
+    }
+    let members = slices::members(&db, id).unwrap();
+    done["work"]["files"] = json!(
+        members
+            .iter()
+            .flat_map(|m| m.files.clone())
+            .collect::<Vec<_>>()
+    );
+    done["work"]["bundle"] = json!(members);
+    done["work"]["commits"] = json!(["abc1234", "abc1235", "abc1236", "abc1237"]);
+    let (code, reply) = post(&mut db, "/landed", &done, at(4.));
+    assert_eq!(code, 200, "{reply}");
+    stack["action"] = json!("inspect");
+    let (_, reply) = post(&mut db, "/stacks", &stack, at(5.));
+    assert_eq!(reply["published"], "abc1237", "{reply}");
+    db.execute(
+        "UPDATE tickets SET status='open' WHERE id=?1",
+        [ids[1].as_str()],
+    )
+    .unwrap();
+    assert_eq!(post(&mut db, "/stacks", &stack, at(6.)).0, 409);
+    db.execute("UPDATE tickets SET status='closed',landed=json_set(landed,'$.commits[0]','abc1238') WHERE id=?1",[ids[1].as_str()]).unwrap();
+    let (_, reply) = post(&mut db, "/stacks", &stack, at(7.));
+    assert_eq!(reply["published"], "abc1238", "{reply}");
 }

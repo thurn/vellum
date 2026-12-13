@@ -363,82 +363,9 @@ pub(super) fn peer_free_build_handoffs(
     Ok(held.budget.free_build_handoffs())
 }
 
-/// Lane hand-offs can start ordinary work, so only an Active machine can continue a chain, and
-/// no pause of every machine may hold.
-pub(super) fn chain_machine(
-    conn: &Connection,
-    machine: &MachineId,
-    now: Timestamp,
-) -> Result<Option<String>> {
-    let name = fleet::name_of(conn, machine.as_str())?.unwrap_or_else(|| machine.to_string());
-    let active = fleet_settings::settings(conn)?.machine(&name).state == MachineState::Active;
-    Ok((active && fleet::fleet_pause(conn, now)? == fleet::FleetPause::None).then_some(name))
-}
-
-/// The next ready ticket of the `lane:` chain `lane`, reserved for the session that finished
-/// the previous one, or `None`. A chain's next ticket skips the dispatch order and the share,
-/// but not a pause or the rules of which tickets are offered.
-pub fn chain_next(
-    conn: &Connection,
-    lane: &str,
-    machine: &MachineId,
-    session: &SessionId,
-    provider: Option<&str>,
-    now: Timestamp,
-    pressure: Option<&DispatchPressure>,
-) -> Result<Option<Reservation>> {
-    let Some(name) = chain_machine(conn, machine, now)? else {
-        return Ok(None);
-    };
-    let snapshot = Snapshot::load(conn, now)?;
-    let history = history(conn, machine.as_str())?;
-    let landed = landed_files(conn)?;
-    let ready = snapshot.ready_tickets(conn, &history, &landed, now, None)?;
-    // A room-based claim records its provider even if the daemon has not yet
-    // reported the session. Older claims may still need the heartbeat's worker row.
-    let app = match provider {
-        Some(provider) => provider.to_owned(),
-        None => fleet::workers(conn, machine.as_str())?
-            .into_iter()
-            .find(|worker| worker.session == session.as_str())
-            .map(|worker| worker.app)
-            .unwrap_or_default(),
-    };
-    let Some(next) = dispatch::chain_next(lane, &ready) else {
-        return Ok(None);
-    };
-    if super::adaptive::blocks_chain(conn, next, machine.as_str(), now)?
-        || !pins::allows_continuation(conn, next, machine, &name, &app)?
-    {
-        return Ok(None);
-    }
-    if mix::continuation_blocked(conn, machine.as_str(), &app, next, now)? {
-        return Ok(None);
-    }
-    if capacity::read(
-        conn,
-        machine.as_str(),
-        &history,
-        &landed,
-        now,
-        &snapshot.requirements,
-        Budget::new(pressure, None, now),
-    )?
-    .budget
-    .blocked(next, &name)
-    .is_some()
-    {
-        return Ok(None);
-    }
-    let candidate = Candidate {
-        ticket: next.id.clone(),
-        kind: next.kind,
-        session: Some(session.clone()),
-        provider: (!app.is_empty()).then_some(app),
-        master_blocker: held::holds_master(next),
-    };
-    reserve(conn, machine, candidate, now).map(Some)
-}
+#[path = "dispatch_chain.rs"]
+mod chain;
+pub(super) use chain::{candidate_for_chain, chain_machine, chain_next};
 
 /// The parts of a ticket that place it in a group.
 struct Node {

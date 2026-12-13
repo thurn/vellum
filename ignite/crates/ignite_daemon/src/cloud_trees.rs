@@ -491,6 +491,25 @@ impl crate::host::LandingTrees for CloudLandTrees {
 }
 
 impl LandTrees for CloudLandTrees {
+    fn lease_stamp(&self, _tree: &TreeId) -> Result<String> {
+        Err(Error::Invalid(
+            "Cloud cannot stack a second ticket in its only checkout".to_owned(),
+        ))
+    }
+    fn continuation(&self, _tree: &TreeId) -> Result<crate::trees::continuation::Lease> {
+        Ok(crate::trees::continuation::Lease::default())
+    }
+    fn transfer(
+        &self,
+        _from: &TicketId,
+        _stack: &crate::trees::continuation::Stack,
+        _bundle: bool,
+    ) -> Result<()> {
+        Err(ignite_core::traits::Error::Invalid(
+            "This machine cannot continue an in-tree stack".into(),
+        ))
+    }
+
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>> {
         self.inner.ticket_tree(tree)
     }

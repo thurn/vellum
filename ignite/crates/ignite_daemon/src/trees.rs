@@ -24,6 +24,7 @@
 
 mod branch;
 mod checkout_only;
+pub mod continuation;
 pub use checkout_only::CHECKOUT_TREE;
 mod choice;
 mod disk;

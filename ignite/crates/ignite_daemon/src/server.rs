@@ -39,6 +39,7 @@ use ignite_store::local::{rows, trees};
 
 use crate::handles::{Handles, WaitVerb, lock};
 
+mod held;
 mod late;
 mod outdated;
 mod overdue;
@@ -542,31 +543,6 @@ impl Server {
             format!(
                 "conflict {id} is not leased to {asker} (it is {now}); only the session that \
                  holds a tree may use it"
-            ),
-        ))
-    }
-
-    /// Refuses `verb` from a tree in which a verb that holds the tree, such as `land`, is
-    /// still running. A daemon that restarted into a new release resumes a landing on its own,
-    /// so the session that started it may not know it is still running; a second landing
-    /// started beside it would rebase, build and push over the first.
-    fn refuse_while_held(&self, ctx: &Context, verb: &str) -> Option<Reply> {
-        let tree = ctx.tree.as_ref()?;
-        let (handle, running) =
-            self.handles
-                .running_in(tree)
-                .into_iter()
-                .find(|(_, running)| {
-                    self.registry
-                        .get(running)
-                        .is_some_and(|v| v.holds_the_tree())
-                })?;
-        Some(Reply::text(
-            Exit::Conflict,
-            format!(
-                "conflict {running} {handle} is still running in {tree}; `ignite {verb}` waits \
-                 until it ends\n\
-                 next     ignite wait {handle} (or ignite stop {handle} to end it)"
             ),
         ))
     }

@@ -119,3 +119,45 @@ fn a_commit_the_repository_lacks_is_not_held() {
     let unknown = Commit::new("1234567890abcdef1234567890abcdef12345678").unwrap();
     assert!(!repo.holds(&repo.head(), &unknown));
 }
+
+#[test]
+fn a_stacked_successor_preserves_local_edits_and_replays_only_the_child() {
+    use crate::stack::{replay, resume, start};
+    let repo = Repo::new("replay-child");
+    let path = &repo.0;
+    git(path, &["config", "user.name", "t"]);
+    git(path, &["config", "user.email", "t@example.com"]);
+    let at = repo.head();
+    let parent = repo.commit("parent", "before", "parent");
+    assert!(start(path, "main", "child", &at).is_err());
+    start(path, "main", "child", &parent).unwrap();
+    fs::write(path.join("edits"), "untracked").unwrap();
+    assert!(resume(path, "child", "main").is_err());
+    assert!(replay(path, "child", &parent, &at).is_err());
+    assert_eq!(fs::read_to_string(path.join("edits")).unwrap(), "untracked");
+    let child = repo.commit("child", "important", "child");
+    resume(path, "child", "main").unwrap();
+    assert!(start(path, "main", "child", &parent).is_err());
+    repo.switch("repair", &at);
+    let repaired = repo.commit("parent", "after", "repair");
+    resume(path, "repair", "child").unwrap();
+    replay(path, "child", &parent, &repaired).unwrap();
+    let done = repo.head();
+    assert!(crate::refs::is_ancestor(path, &repaired, &done).unwrap());
+    assert!(!crate::refs::is_ancestor(path, &parent, &done).unwrap());
+    assert_eq!(fs::read_to_string(path.join("edits")).unwrap(), "untracked");
+    assert_eq!(fs::read_to_string(path.join("parent")).unwrap(), "after");
+    assert_eq!(fs::read_to_string(path.join("child")).unwrap(), "important");
+    assert_eq!(
+        git(
+            path,
+            &[
+                "rev-parse",
+                &format!("refs/ignite/stack-backups/child/{child}")
+            ]
+        ),
+        child.as_str()
+    );
+    replay(path, "child", &parent, &repaired).unwrap();
+    assert_eq!(repo.head(), done);
+}

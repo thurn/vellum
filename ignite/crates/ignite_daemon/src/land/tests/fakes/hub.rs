@@ -25,6 +25,7 @@ use ignite_core::traits::{Clock, Error, Hub, Result};
 /// fail as an outage would.
 pub struct LeaseHub {
     pub hub: FakeHub,
+    pub pending_stack: Mutex<Option<ignite_core::protocol::hub::StackReply>>,
     pub clock: Arc<FakeClock>,
     /// Tests of the baseline attribution workflow can use the hub's real regression routes.
     pub regression_db: Mutex<Option<rusqlite::Connection>>,
@@ -90,6 +91,25 @@ impl LeaseHub {
 }
 
 impl Hub for LeaseHub {
+    fn stack(
+        &self,
+        req: &ignite_core::protocol::hub::StackRequest,
+    ) -> Result<ignite_core::protocol::hub::StackReply> {
+        let mut stack = self.pending_stack.lock().unwrap();
+        let s = stack
+            .as_mut()
+            .ok_or_else(|| Error::Conflict("The parent was reverted".into()))?;
+        if req.action == ignite_core::protocol::hub::StackAction::Pause {
+            s.paused = true;
+        }
+        s.published = self
+            .hub
+            .landings()
+            .iter()
+            .find(|l| l.ticket == req.parent)
+            .and_then(|l| l.work.commits.last().cloned());
+        Ok(s.clone())
+    }
     fn candidate_round(
         &self,
         command: &ignite_core::tipround::shared::Command,

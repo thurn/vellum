@@ -498,7 +498,8 @@ impl<'a> Run<'a> {
     fn claim(&mut self, index: usize, ticket: &Ticket) -> Step<()> {
         let reserved = self.conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM reservations WHERE ticket = ?1 AND expires_at > ?2)
-             OR EXISTS(SELECT 1 FROM dispatch_slices WHERE member=?1 AND leader!=member)",
+             OR EXISTS(SELECT 1 FROM dispatch_slices WHERE member=?1 AND leader!=member)
+             OR EXISTS(SELECT 1 FROM dispatch_stacks WHERE child=?1 AND published IS NULL)",
             params![ticket.id.as_str(), self.now.to_string()],
             |row| row.get::<_, bool>(0),
         )?;

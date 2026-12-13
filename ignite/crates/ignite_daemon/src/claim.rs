@@ -42,7 +42,6 @@ mod unlanded_tests;
 mod watch_tests;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -482,29 +481,10 @@ impl Claims {
             session: session.clone(),
             tree: leased.tree.clone(),
         };
-        let brief = match self.desk.claim(&claim) {
+        let brief = match self.confirm_lease(&claim, &lease_id, detail.as_ref(), req.pid) {
             Ok(brief) => brief,
-            Err(error) => {
-                // The tree is freed without the hub or the network: only a local failure of the
-                // reset leaves it leased, and then the tick retries it.
-                let reset = self.reset_tree(&leased.tree, req.pid);
-                let mut reply = failure(&error, "claim refused");
-                if let Err(reset) = reset {
-                    let _ = write!(reply.text, "\nreset    {} failed: {reset}", leased.tree);
-                }
-                return reply;
-            }
+            Err(reply) => return *reply,
         };
-        // An ad hoc ticket's tree was leased under a placeholder; it takes the number the hub
-        // gave the ticket, so that landing it records and closes that ticket.
-        if brief.ticket.id != lease_id
-            && let Err(error) = self.trees.set_ticket(&leased.tree, &brief.ticket.id)
-        {
-            eprintln!(
-                "ignite: {} keeps the name {lease_id}, not {}: {error}",
-                leased.tree, brief.ticket.id
-            );
-        }
         self.remember(&brief, &leased, &base.how, &session, detail.as_ref(), now);
         let tree = brief::TreeView {
             tree: &leased.tree,
@@ -521,40 +501,6 @@ impl Claims {
             text: brief::render(&brief, &tree),
             json: Some(brief::json(&brief, &tree)),
             handle: None,
-        }
-    }
-
-    /// Claims at the hub a ticket whose tree a previous daemon leased to `session`, when this
-    /// daemon has not seen its claim: a `start` that waited for a free tree and was run again
-    /// after a restart finds the tree the waiting lease got meanwhile, which nobody has claimed
-    /// at the hub yet. A claim of a ticket the session already holds is answered with its brief,
-    /// so a ticket that was claimed is not harmed.
-    fn claim_restored(&self, ctx: &Context, target: &Target, id: &TicketId, session: &SessionId) {
-        self.forget_released();
-        let restored = {
-            let state = lock(&self.state);
-            state
-                .held
-                .values()
-                .find(|h| &h.ticket == id && &h.session == session && h.brief.is_none())
-                .map(|h| h.tree.clone())
-        };
-        let Some(tree) = restored else {
-            return;
-        };
-        let claim = ClaimRequest {
-            target: target.clone(),
-            machine: ctx.machine.clone(),
-            session: session.clone(),
-            tree: tree.clone(),
-        };
-        match self.desk.claim(&claim) {
-            Ok(brief) => {
-                if let Some(held) = lock(&self.state).held.get_mut(&tree) {
-                    held.brief = Some(brief);
-                }
-            }
-            Err(error) => eprintln!("ignite: cannot claim {id} for the tree {tree}: {error}"),
         }
     }
 
@@ -725,7 +671,13 @@ fn held_from_row(row: &rows::Tree, now: Timestamp) -> Option<Held> {
         session: SessionId::new(row.session.clone()?).ok()?,
         tree: TreeId::new(row.id.clone()).ok()?,
         path: PathBuf::from(&row.path),
-        branch: row.branch.clone().unwrap_or_default(),
+        branch: row
+            .branch
+            .as_deref()
+            .unwrap_or_default()
+            .trim_start_matches("bundle:")
+            .trim_start_matches("stack:ready:")
+            .to_owned(),
         at: None,
         base: None,
         brief: None,
@@ -769,6 +721,9 @@ impl Verb for BriefVerb {
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
         match self.0.held_for(req) {
+            Ok(held) if held.branch.starts_with("stack:") => {
+                lease::stack_brief(ctx, &held, &self.0)
+            }
             Ok(held) => self.0.brief_reply(&held, &ctx.config.repository.staging),
             Err(reply) => reply,
         }

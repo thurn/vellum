@@ -285,6 +285,31 @@ impl<T> RemoteLandTrees<T> {
 }
 
 impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
+    // The original ticket lease lives in the same local database even
+    // when the parent gate uses a remote host lease on a spare tree.
+    fn lease_stamp(&self, tree: &TreeId) -> Result<String> {
+        self.local.lease_stamp(tree)
+    }
+    fn continuation(&self, tree: &TreeId) -> Result<crate::trees::continuation::Lease> {
+        self.local.continuation(tree)
+    }
+    fn transfer(
+        &self,
+        from: &TicketId,
+        stack: &crate::trees::continuation::Stack,
+        bundle: bool,
+    ) -> Result<()> {
+        self.local.transfer(from, stack, bundle)
+    }
+    fn commit_paths(
+        &self,
+        path: &Path,
+        from: &Commit,
+        to: &Commit,
+    ) -> Result<Vec<ignite_git::changed::CommitPaths>> {
+        self.local.commit_paths(path, from, to)
+    }
+
     fn dispatch_pressure(
         &self,
     ) -> Result<Option<ignite_core::dispatch_pressure::DispatchPressure>> {
@@ -476,5 +501,71 @@ impl RemoteBuilds {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::trees::continuation::{Phase, Stack};
+    use crate::verbproc::tests::{T0, timing};
+    use ignite_core::{
+        fakes::{FakeClock, FakeHost},
+        protocol::{
+            host::{Hello, PROTOCOL_VERSION},
+            hub::{StackAction, StackRequest},
+        },
+    };
+
+    #[test]
+    fn a_land_process_uses_the_local_checkout_marker_across_handoffs() {
+        let handle = ignite_core::ids::Handle::new("L-99").unwrap();
+        let remote = Arc::new(Remote {
+            link: Arc::new(Link::new(
+                Arc::new(FakeHost::default()),
+                Hello {
+                    handle: handle.clone(),
+                    protocol: PROTOCOL_VERSION,
+                    executable: "1a2b3c4".to_owned(),
+                    pid: 42,
+                },
+                timing(),
+            )),
+            ids: Arc::new(RequestIds::new(handle)),
+            clock: Arc::new(FakeClock::new(T0)),
+            notes: PathBuf::new(),
+        });
+        let local = crate::land::TestTrees::default();
+        local.continuation.lock().unwrap().bundle = true;
+        let trees = RemoteLandTrees {
+            remote,
+            local,
+            cloud: false,
+        };
+        let tree = TreeId::new("tree-01").unwrap();
+        assert!(trees.continuation(&tree).unwrap().bundle);
+        let base = Commit::new("a".repeat(40)).unwrap();
+        let state = Stack {
+            request: StackRequest {
+                machine: "m-1".parse().unwrap(),
+                session: "local_a".parse().unwrap(),
+                tree: tree.clone(),
+                parent: "t.1".parse().unwrap(),
+                commit: base.clone(),
+                action: StackAction::Begin,
+                pressure: None,
+            },
+            leased_at: trees.lease_stamp(&tree).unwrap(),
+            parent_branch: "topic".to_owned(),
+            child: "t.2".parse().unwrap(),
+            child_branch: "child".to_owned(),
+            base,
+            phase: Phase::Running,
+        };
+        trees.transfer(&state.request.parent, &state, true).unwrap();
+        assert_eq!(
+            trees.continuation(&tree).unwrap().stack.unwrap().child,
+            state.child
+        );
     }
 }

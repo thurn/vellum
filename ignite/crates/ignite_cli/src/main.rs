@@ -211,7 +211,16 @@ fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
     let session = client::session_from_env(|name| std::env::var(name).ok())
         .filter(|_| !client::UNRECORDED_VERBS.contains(&verb));
     let mut request = client::request(verb, raw, current_dir(), session);
-    if cli.detach {
+    let stacking = matches!(
+        cli.command,
+        Command::Land {
+            asynchronous: true,
+            ..
+        }
+    );
+    if stacking {
+        request.wait_s = 2;
+    } else if cli.detach {
         request.wait_s = 0;
     }
     // In a cloud session, the verb goes to a daemon started in this process.
@@ -239,6 +248,13 @@ fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
         }
         Ok(None) => {}
         Err(reply) => return reply,
+    }
+    if stacking {
+        let mut reply = client::send(&request);
+        if reply.exit == Exit::Running {
+            reply.text.push_str("\nnext     Run ignite brief. Start editing only after it reports the stacked branch. Wait for the parent before landing.");
+        }
+        return reply;
     }
     if !cli.detach && !cli.json && client::SHOWS_STEPS.contains(&verb) {
         client::send_showing_steps(&request)

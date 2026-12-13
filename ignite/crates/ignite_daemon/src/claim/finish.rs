@@ -180,6 +180,24 @@ impl Claims {
         Ok(())
     }
 
+    fn check_transfer(&self, held: &Held) -> Result<()> {
+        if held.branch.starts_with("stack:")
+            || tree_rows::get(&lock(&self.db), held.tree.as_str())
+                .map_err(|e| Error::Io(e.to_string()))?
+                .is_some_and(|r| {
+                    r.branch
+                        .as_deref()
+                        .is_some_and(crate::trees::continuation::pending)
+                })
+        {
+            return Err(Error::Conflict(
+                "Commit local edits and run ignite sync to finish the parent handoff first."
+                    .to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Saves the work before preparing the request to return its lease.
     pub(super) fn prepare_release(
         &self,
@@ -189,6 +207,7 @@ impl Claims {
         needs: Option<String>,
         cause: ReleaseCause,
     ) -> Result<ReleaseRequest> {
+        self.check_transfer(held)?;
         let saved = self.trees.save(&held.tree, &held.ticket)?;
         Ok(ReleaseRequest {
             ticket: held.ticket.clone(),
@@ -298,6 +317,7 @@ impl Claims {
         release: ReleaseRequest,
         caller: Option<u32>,
     ) -> Result<Given> {
+        self.check_transfer(held)?;
         let released = self.desk.release(&release);
         let ended = match released {
             Ok(()) => Ended::Taken,
@@ -323,6 +343,9 @@ impl Claims {
             Ok(held) => held,
             Err(reply) => return reply,
         };
+        if let Err(error) = self.check_transfer(&held) {
+            return failure(&error, "The stack remains in your checkout");
+        }
         if !discard && let Some(refused) = self.refuse_unlanded(&held) {
             return refused;
         }
@@ -434,8 +457,12 @@ impl Claims {
     /// not claimed yet. The tree's work is saved first, like a release; if the save fails the
     /// ticket stays held and the next tick tries again.
     pub(super) fn free_lost_tickets(&self) {
+        self.forget_released();
         let held: Vec<Held> = lock(&self.state).held.values().cloned().collect();
         for held in held {
+            if held.branch.starts_with("stack:") {
+                continue;
+            }
             let gone = match self.at_hub(&held.ticket, &held.session) {
                 AtHub::Closed => "closed",
                 AtHub::Lost if held.at.is_some() => "no longer held",
@@ -464,6 +491,7 @@ impl Claims {
         let Some(held) = held else {
             return Ok(None);
         };
+        self.check_transfer(&held)?;
         let saved = self.trees.save(&held.tree, &held.ticket)?;
         if let Some(error) = self.free(&held, None) {
             eprintln!("ignite: {} not reset: {error}", held.tree);
@@ -474,6 +502,7 @@ impl Claims {
     /// Saves a tree's work and frees it, for a ticket nobody on this machine holds any more.
     /// A failed save keeps the ticket held.
     pub(super) fn free_saved(&self, held: &Held) -> std::result::Result<(), String> {
+        self.check_transfer(held).map_err(|e| e.to_string())?;
         if let Err(error) = self.trees.save(&held.tree, &held.ticket) {
             return Err(format!("{} not saved: {error}", held.tree));
         }
@@ -538,6 +567,16 @@ impl Claims {
             let Ok(Some(row)) = row else { continue };
             let leased = row.state == tree_rows::State::Leased.as_str()
                 && row.session.as_deref() == Some(session.as_str());
+            if leased && let Some(new) = super::held_from_row(&row, self.clock.now()) {
+                let mut state = lock(&self.state);
+                if state
+                    .held
+                    .get(&tree)
+                    .is_some_and(|held| held.ticket != new.ticket || held.branch != new.branch)
+                {
+                    state.held.insert(tree.clone(), new);
+                }
+            }
             if !leased {
                 let mut state = lock(&self.state);
                 if let Some(held) = state.held.remove(&tree) {

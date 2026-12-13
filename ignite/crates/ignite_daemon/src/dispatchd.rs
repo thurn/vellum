@@ -122,6 +122,10 @@ pub trait Host: Send + Sync {
     ) -> Option<ignite_core::dispatch_pressure::DispatchPressure> {
         None
     }
+    /// A parent repair and its paused successor still share the checkout.
+    fn pending_handoff(&self, _session: &SessionId) -> bool {
+        false
+    }
     /// Every ticket with a local tree lease. A desktop session can hold multiple trees.
     fn ticket_holders(&self) -> Vec<(SessionId, TicketId)>;
     /// Whether a tree still records this lease, including while it is being returned.

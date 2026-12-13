@@ -376,6 +376,14 @@ pub trait Hub: Send + Sync {
             .next(free)?
             .map_or(NextReply::Nothing(None), NextReply::Reserved))
     }
+    fn stack(
+        &self,
+        _request: &crate::protocol::hub::StackRequest,
+    ) -> Result<crate::protocol::hub::StackReply> {
+        Err(Error::Invalid(
+            "This hub does not support in-tree speculation".into(),
+        ))
+    }
     fn claim(&self, claim: &Claim) -> Result<TicketBrief>;
     fn landed(&self, landed: &Landed) -> Result<LandedReply>;
     /// Keep gate attribution when a released ticket moves to another machine.

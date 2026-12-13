@@ -264,6 +264,12 @@ impl Hub for HubClient {
         self.post("/next", &free)
     }
 
+    fn stack(
+        &self,
+        request: &ignite_core::protocol::hub::StackRequest,
+    ) -> Result<ignite_core::protocol::hub::StackReply> {
+        self.post("/stacks", request)
+    }
     fn claim(&self, claim: &Claim) -> Result<TicketBrief> {
         let mut request = serde_json::json!(claim);
         request["accept_bundle"] = true.into();

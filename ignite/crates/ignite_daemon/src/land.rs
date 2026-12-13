@@ -72,7 +72,9 @@ mod recovery;
 mod release;
 mod replies;
 mod resolve;
+mod stack;
 mod timeline;
+mod tree;
 mod watch;
 
 #[cfg(test)]
@@ -208,115 +210,25 @@ impl Landing {
         crate::manifests::refresh_tip_policy(&mut current);
         let ctx = &current;
         self.deliver_pending(ctx, |_, _| {}, || self.trees.dispatch_pressure());
-        self.land_in_mode(ctx, req, args)
+        self.stacked_or_regular(ctx, req, args)
             .unwrap_or_else(|stop| *stop)
-    }
-
-    fn sync(&self, ctx: &Context) -> Reply {
-        let run = || -> Result<Reply, Stop> {
-            let held = self.held_tree(ctx, false)?;
-            let (tip, onto) =
-                crate::claim::green_or_tip(ctx).map_err(|e| Box::new(error_reply(&e)))?;
-            let lines = match Self::rebase(ctx, &held, &tip)? {
-                Rebased {
-                    landed_since: 0, ..
-                } => {
-                    vec![line(
-                        "current",
-                        format!("already at {onto} {}", short(&tip)),
-                    )]
-                }
-                Rebased { landed_since, .. } => vec![line(
-                    "rebased",
-                    format!(
-                        "onto {onto} {} ({landed_since} commits landed since)",
-                        short(&tip)
-                    ),
-                )],
-            };
-            Ok(Reply::text(Exit::Success, render(&lines)))
-        };
-        run().unwrap_or_else(|stop| *stop)
-    }
-
-    /// Step 1: the ticket tree the request came from, held by the asking session and on its
-    /// ticket's branch. With `whole`, no file in it may be neither committed nor ignored either;
-    /// `ignite sync` leaves that to the rebase, which refuses only edits to tracked files.
-    fn held_tree(&self, ctx: &Context, whole: bool) -> Result<TicketTree, Stop> {
-        let Some(tree) = &ctx.tree else {
-            return Err(stop(Exit::Usage, &[line("failed", "not in a build tree")]));
-        };
-        let held = self
-            .trees
-            .ticket_tree(tree)
-            .map_err(|e| Box::new(error_reply(&e)))?
-            .ok_or_else(|| {
-                stop(
-                    Exit::Conflict,
-                    &[line(
-                        "conflict",
-                        format!("{tree} is not leased to a ticket"),
-                    )],
-                )
-            })?;
-        if held.session.is_none() || held.session != ctx.session {
-            let holder = held
-                .session
-                .as_ref()
-                .map_or("no session".to_owned(), |s| format!("session {s}"));
-            return Err(stop(
-                Exit::Conflict,
-                &[line(
-                    "conflict",
-                    format!("{} is held by {holder}, not this one", held.ticket),
-                )],
-            ));
-        }
-        let branch = self
-            .trees
-            .branch(&held.path)
-            .map_err(|e| Box::new(error_reply(&e)))?;
-        if let Some(wanted) = &held.branch
-            && branch.as_ref() != Some(wanted)
-        {
-            let on = branch.map_or("a detached HEAD".to_owned(), |b| format!("branch {b}"));
-            return Err(stop(
-                Exit::Usage,
-                &[
-                    line("refused", format!("{} is on {on}", held.tree)),
-                    line("next", format!("git switch {wanted}, then try again")),
-                ],
-            ));
-        }
-        if !whole {
-            return Ok(held);
-        }
-        let stray = self
-            .trees
-            .uncommitted(&held.path)
-            .map_err(|e| Box::new(error_reply(&e)))?;
-        if !stray.is_empty() {
-            let mut lines = vec![line(
-                "refused",
-                format!("{} files are neither committed nor ignored", stray.len()),
-            )];
-            lines.extend(stray.iter().take(10).map(|path| line("", path.clone())));
-            if stray.len() > 10 {
-                lines.push(line("", format!("and {} more", stray.len() - 10)));
-            }
-            lines.push(line(
-                "next",
-                "commit them, or move scratch output to your session's scratch folder",
-            ));
-            return Err(stop(Exit::Usage, &lines));
-        }
-        Ok(held)
     }
 
     /// The whole landing. `Err` is any reply but a landing.
     #[allow(clippy::too_many_lines)]
     fn land_checked(&self, ctx: &Context, req: &Request, args: &LandArgs) -> Result<Reply, Stop> {
-        let held = self.held_tree(ctx, true)?;
+        self.land_at(ctx, req, args, &self.held_tree(ctx, true)?)
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn land_at(
+        &self,
+        ctx: &Context,
+        req: &Request,
+        args: &LandArgs,
+        held: &TicketTree,
+    ) -> Result<Reply, Stop> {
+        let isolated = ctx.tree.as_ref() != Some(&held.tree);
         let mut off = self.off_checks(ctx, &held.ticket, args);
         let ticket = held.ticket.clone();
         let session = held.session.clone().ok_or_else(|| {
@@ -336,16 +248,16 @@ impl Landing {
         let mut interrupted = None;
         match self.records.get(&ticket).map_err(io)? {
             Some(record) if record.state == RecordState::Pushed => {
-                return Ok(self.finish(ctx, req, &held, &record));
+                return Ok(self.finish(ctx, req, held, &record));
             }
             Some(record) => interrupted = Some(record),
             None => {}
         }
 
-        self.refuse_if_frozen(ctx, &held, &session, &ticket, false)?;
+        self.refuse_if_frozen(ctx, held, &session, &ticket, false)?;
         let repairs = recovery::checked_repairs(ctx, &ticket)?;
         let mut lease: Option<HeldLease> = None;
-        let mut home = GateHome::new(self.trees.clone(), &held);
+        let mut home = GateHome::new(self.trees.clone(), held);
         let mut last_passed: Option<Passed> = None;
         let mut last_expressed: Option<Expressed> = None;
         let mut passes = 0;
@@ -384,13 +296,13 @@ impl Landing {
                 {
                     record.state = RecordState::Pushed;
                     self.records.write(&record).map_err(io)?;
-                    return Ok(self.finish(ctx, req, &held, &record));
+                    return Ok(self.finish(ctx, req, held, &record));
                 }
                 // The interrupted push never landed: start again from nothing.
                 self.records.remove(&record.landed.ticket).map_err(io)?;
             }
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
-            let mut rebased = Self::rebase(ctx, &held, &tip)?;
+            let mut rebased = Self::rebase(ctx, held, &tip)?;
             first_landed_since.get_or_insert(rebased.landed_since);
             if rebased.head == rebased.onto {
                 return Err(nothing_to_land(&staging));
@@ -398,7 +310,7 @@ impl Landing {
             passes += 1;
             let mut changed = ctx.git.changed(&rebased.onto, &rebased.head).map_err(io)?;
             if formatted.is_none() {
-                formatted = self.format_changes(ctx, &held, &mut rebased, &mut changed)?;
+                formatted = self.format_changes(ctx, held, &mut rebased, &mut changed)?;
             }
             let format_onto = |reply: Reply| match &formatted {
                 Some(done) => Box::new(done.onto(reply)),
@@ -418,13 +330,13 @@ impl Landing {
             // in one shared tree under one lock, and on 2026-11-18 eight of them queued behind
             // each other for up to 32 minutes: each one that lost the race for the tip while it
             // waited ran its commands again.
-            let gate_tree = match express {
-                Some(_) => GateTree {
+            let gate_tree = match (isolated, &express) {
+                (true, _) | (_, Some(_)) => GateTree {
                     tree: held.tree.clone(),
                     path: held.path.clone(),
                 },
-                None => home
-                    .for_pass(&holder, &rebased, &held, &changed)
+                (false, None) => home
+                    .for_pass(&holder, &rebased, held, &changed)
                     .map_err(io)?,
             };
             let options = RunOptions {
@@ -572,7 +484,7 @@ impl Landing {
                 lease = None;
                 continue;
             }
-            let heard = self.refuse_if_frozen(ctx, &held, &session, &ticket, true)?;
+            let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true)?;
             let green = Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?
                 && Self::green_parent(ctx, &rebased.onto)
                 && match &expressed {
@@ -606,7 +518,7 @@ impl Landing {
                 displaced_catches: gated.displaced_catches.clone(),
                 emergency_heard: Some(heard),
             };
-            self.bundle(ctx, &held, &rebased.onto, &rebased.head, &mut work)?;
+            self.bundle(ctx, held, &rebased.onto, &rebased.head, &mut work)?;
             let settled = off.settle(&ticket)?;
             let mut landed = by_verdict::landed_message(
                 ctx,
@@ -630,7 +542,7 @@ impl Landing {
                 commit: rebased.head.clone(),
                 state: RecordState::Pushing,
                 written_at: Some(ctx.clock.now()),
-                tree: Some(held.tree.clone()),
+                tree: (!isolated).then(|| held.tree.clone()),
             };
             // A push cut short may or may not have reached the remote, so from here on the
             // landing refuses `ignite stop`, `ignite close` and `ignite release`.
@@ -679,7 +591,7 @@ impl Landing {
             drop(lease);
             // The ticket closes and its tree is freed before the release branch moves, which
             // needs neither.
-            let settled = self.settle(ctx, req, &held, &record);
+            let settled = self.settle(ctx, req, held, &record);
             let release = self.move_release(ctx, &gate_tree, &rebased.head, verdict);
             home.release(Some(&rebased.head));
             let summary = Summary {
@@ -744,6 +656,13 @@ impl Landing {
                 Err(Error::Unreachable(_)) => "the ticket closes when the hub returns".to_owned(),
                 Err(error) => format!("the hub refused the record ({error}); it is kept"),
             };
+        if ctx.tree.as_ref() != Some(&held.tree) {
+            return Settled {
+                closed,
+                released: "The session keeps its successor checkout".to_owned(),
+                problems: Vec::new(),
+            };
+        }
         let mut problems = Vec::new();
         let released = match self.trees.release_ticket(&held.tree, park_at, req.pid) {
             Ok(()) => format!("{} released", held.tree),

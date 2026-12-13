@@ -13,6 +13,7 @@ mod publish;
 mod races;
 mod release;
 mod repo;
+mod stack;
 mod verdict;
 mod watch;
 
@@ -97,6 +98,7 @@ fn world_with(
     let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
     let hub = Arc::new(LeaseHub {
         hub: FakeHub::default(),
+        pending_stack: Mutex::default(),
         clock: clock.clone(),
         regression_db: Mutex::new(None),
         leases: Mutex::new(HashMap::new()),

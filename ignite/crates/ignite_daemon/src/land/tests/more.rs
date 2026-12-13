@@ -715,3 +715,18 @@ fn a_held_check_the_change_broke_still_refuses_the_landing() {
     assert_eq!(world.git.tip_now(), tip);
     assert!(world.landings().is_empty());
 }
+
+#[test]
+fn asynchronous_land_requires_the_switch_and_a_single_explicit_request() {
+    let world = world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "edited")]);
+    for flag in ["--async", "--fresh", "--allow-off-checks"] {
+        assert_eq!(land_with_args(&world, &["--async", flag]).exit, Exit::Usage);
+    }
+    let reply = land_with_args(&world, &["--async"]);
+    assert_eq!(reply.exit, Exit::Conflict);
+    assert!(reply.text.contains("adaptive dispatch"));
+    assert!(world.landings().is_empty());
+    assert!(world.trees.released.lock().unwrap().is_empty());
+    assert_eq!(world.land_as("tree-01", "local_a").exit, Exit::Success);
+}

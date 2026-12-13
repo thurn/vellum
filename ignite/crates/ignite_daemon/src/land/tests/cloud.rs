@@ -74,6 +74,7 @@ impl Container {
         let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
         let hub = Arc::new(LeaseHub {
             hub: FakeHub::default(),
+            pending_stack: Mutex::default(),
             clock: clock.clone(),
             regression_db: Mutex::new(Some(ignite_store::hub::open_in_memory().unwrap())),
             leases: Mutex::new(HashMap::new()),

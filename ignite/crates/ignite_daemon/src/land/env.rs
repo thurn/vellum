@@ -47,6 +47,15 @@ pub trait LandTrees: Send + Sync {
         Ok(None)
     }
 
+    /// A handoff must refer to the original lease, even across a process restart.
+    fn lease_stamp(&self, tree: &TreeId) -> Result<String>;
+    fn continuation(&self, tree: &TreeId) -> Result<crate::trees::continuation::Lease>;
+    fn transfer(
+        &self,
+        from: &TicketId,
+        stack: &crate::trees::continuation::Stack,
+        bundle: bool,
+    ) -> Result<()>;
     /// The ticket tree `tree` and its ticket; `None` when no ticket holds it.
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>>;
     /// The branch checked out in `path`; `None` for a detached `HEAD`.
@@ -279,6 +288,20 @@ pub struct MachineTrees {
 }
 
 impl LandTrees for MachineTrees {
+    fn lease_stamp(&self, tree: &TreeId) -> Result<String> {
+        self.trees.lease_stamp(tree)
+    }
+    fn continuation(&self, tree: &TreeId) -> Result<crate::trees::continuation::Lease> {
+        self.trees.continuation(tree)
+    }
+    fn transfer(
+        &self,
+        from: &TicketId,
+        stack: &crate::trees::continuation::Stack,
+        bundle: bool,
+    ) -> Result<()> {
+        self.trees.transfer(from, stack, bundle)
+    }
     fn ticket_tree(&self, tree: &TreeId) -> Result<Option<TicketTree>> {
         let status = self.trees.status()?;
         let Some(row) = status
@@ -304,7 +327,11 @@ impl LandTrees for MachineTrees {
                 .map(SessionId::new)
                 .transpose()
                 .map_err(invalid)?,
-            branch: row.branch,
+            branch: row.branch.map(|name| {
+                name.trim_start_matches("bundle:")
+                    .trim_start_matches("stack:ready:")
+                    .to_owned()
+            }),
         }))
     }
 

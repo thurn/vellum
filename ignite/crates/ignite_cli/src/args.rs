@@ -71,6 +71,9 @@ pub enum Command {
     Sync,
     /// Rebase, run the gate, land the commits, close the ticket and release the tree.
     Land {
+        /// Run this gate in a landing checkout and stack one same-worker successor.
+        #[arg(long = "async")]
+        asynchronous: bool,
         /// The note dependent tickets will read; the landed commits' subjects when omitted.
         #[arg(short = 'm', long = "message")]
         note: Option<String>,

@@ -225,6 +225,12 @@ impl HeadlessDispatch {
         if self.host.ending_ticket(session) {
             return pass("a land, release or close of the session is still running");
         }
+        if self.host.pending_handoff(session) {
+            return Reply::text(
+                Exit::Success,
+                "block    Commit edits on this branch and run ignite sync to finish the parent handoff.",
+            );
+        }
         // A lookup that fails proves nothing, so the session is let go rather than blocked.
         let needs_person = match ctx.hub.ticket(&ticket) {
             Ok(detail) if has_emergency_label(&detail.ticket.labels) => {

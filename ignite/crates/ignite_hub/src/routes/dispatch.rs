@@ -60,6 +60,8 @@ mod usage;
 mod queue;
 #[path = "dispatch_slices.rs"]
 mod slices;
+#[path = "dispatch_stacks.rs"]
+mod stacks;
 
 #[path = "dispatch_mix.rs"]
 mod mix;
@@ -131,6 +133,7 @@ pub fn handle(
         | "/next"
         | "/reservations/refuse"
         | "/claims"
+        | "/stacks"
         | "/gate/failures"
         | "/landed"
         | "/release"
@@ -214,6 +217,7 @@ fn route(
             machines::next(conn, &parsed, now)
         }
         "/reservations/refuse" => machines::refuse_reservation(conn, request, &body(request)?),
+        "/stacks" => stacks::route(conn, request, now),
         "/claims" => {
             let value: Value = body(request)?;
             if value.get("summary").is_some() {
@@ -320,6 +324,16 @@ fn claim_reserved(
         // A retry after a lost reply: the first claim already succeeded and took the
         // reservation, so answer as it did.
         let brief = brief(&tx, id)?;
+        if !brief.companions.is_empty()
+            && (!accepts
+                || ticket.tree.as_ref() != Some(&claim.tree)
+                || ticket.machine.as_ref() != Some(&claim.machine))
+        {
+            return Err(conflict(
+                "The current bundle requires its original worker checkout",
+                None,
+            ));
+        }
         tx.commit().map_err(sql_failure)?;
         return Ok(Response::json(200, &json!(brief)));
     }
@@ -507,13 +521,7 @@ pub(crate) fn landed(
     switch_on_fixed(&tx, landed, now)?;
     settle(&mut tx, landed, now, &fix)?;
     release_queue::queue(&mut tx, landed, now)?;
-    free_worker(
-        &tx,
-        &landed.machine,
-        &landed.session,
-        Some(&landed.work.files),
-        None,
-    )?;
+    let transferred = stacks::finish(&mut tx, landed, now, provider.as_deref())?;
     let ticket = load(&tx, id)?;
     if let Some(commit) = landed.work.commits.last() {
         let repair = ticket
@@ -529,7 +537,7 @@ pub(crate) fn landed(
                 .map_err(|e| store_failure(&e))?;
         }
     }
-    let lane = label(&ticket.labels, "lane:").filter(|_| !landed.defer_successor);
+    let lane = label(&ticket.labels, "lane:").filter(|_| !transferred && !landed.defer_successor);
     let next = match lane {
         Some(lane) => queue::chain_next(
             &tx,
@@ -585,6 +593,7 @@ fn close(conn: &mut Connection, close: &Close, now: Timestamp) -> Answer {
     let ticket = load(&tx, id)?;
     if !(ticket.status == Status::Closed && ticket.session.as_ref() == Some(&close.session)) {
         holds(&ticket, &close.session)?;
+        stacks::release(&tx, &ticket, now)?;
         slices::release(&tx, id, close.session.as_str(), now)?;
         if let Some(refusal) =
             crate::upkeep::freeze::close_refusal(&tx, id).map_err(|e| store_failure(&e))?
