@@ -33,7 +33,11 @@ static LIMIT: CardDef = card(
             players: Players::EachOpponent,
             what: Governed::CastSpells(Filter::All(&[
                 Filter::Not(&Filter::Types(Types::CREATURE)),
-                Filter::ManaValueGreaterThan(&LAND_COUNT),
+                Filter::stat(
+                    vellum_card::Stat::ManaValue,
+                    vellum_card::Comparison::MoreThan,
+                    vellum_card::StatValue::Amount(&LAND_COUNT),
+                ),
             ])),
             when: When::Never,
         })])],
@@ -313,7 +317,11 @@ static FIXED_LIMIT: CardDef = CardDef {
         types: Types::ARTIFACT,
         abilities: &[Ability::rule_change(&RuleChange {
             players: Players::EachPlayer,
-            what: Governed::CastSpells(Filter::ManaValueGreaterThan(&Amount::Fixed(3))),
+            what: Governed::CastSpells(Filter::stat(
+                vellum_card::Stat::ManaValue,
+                vellum_card::Comparison::MoreThan,
+                vellum_card::StatValue::Amount(&Amount::Fixed(3)),
+            )),
             when: When::Never,
         })],
         has_mana_cost: true,

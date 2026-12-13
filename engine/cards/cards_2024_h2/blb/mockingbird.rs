@@ -13,7 +13,11 @@ use crate::prelude::*;
 static SPENT_ON_THIS: Amount = Amount::ManaSpent(Objects::This);
 static COPYABLE: Filter = Filter::All(&[
     Filter::Types(Types::CREATURE),
-    Filter::ManaValueAtMostOf(&SPENT_ON_THIS),
+    Filter::stat(
+        Stat::ManaValue,
+        Comparison::AtMost,
+        StatValue::Amount(&SPENT_ON_THIS),
+    ),
 ]);
 
 pub static CARD: CardDef = Printed::Mockingbird

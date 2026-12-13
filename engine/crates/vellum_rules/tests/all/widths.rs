@@ -430,7 +430,7 @@ fn mana_pool_reaching_256_stalls_in_small_and_is_exact_in_large() {
 fn stack_mana_value_counts_every_x_and_checks_narrow_effect_amounts() {
     use crate::facade::state::{StackEntry, StackItem, TargetPlaces};
     use vellum_card::{CardDef, Castings, Face, ManaCost, Words, card};
-    use vellum_kernel::filter::{Evaluate, Filter, matches_cast_face};
+    use vellum_kernel::filter::{Evaluate, matches_cast_face};
     use vellum_kernel::format::Format;
 
     const COST: ManaCost = ManaCost {
@@ -461,7 +461,7 @@ fn stack_mana_value_counts_every_x_and_checks_narrow_effect_amounts() {
     let mut scratch = Scratch::new();
     small.put_on_stack(&mut scratch.events, entry).unwrap();
 
-    let filter = Filter::ManaValueAtMost(255);
+    let filter = vellum_card::prelude::mana_value_at_most(127);
     assert_eq!(small.mana_value(&t, slot), 301);
     assert!(!filter.matches(&small, &t, slot, p, &Words::NONE));
     assert!(!matches_cast_face(&filter, &FACE, p, &Words::NONE, 150));
@@ -489,7 +489,7 @@ fn stack_mana_value_counts_every_x_and_checks_narrow_effect_amounts() {
 fn split_card_mana_value_counts_both_halves_above_255() {
     use vellum_card::definition::Shape;
     use vellum_card::{CardDef, Face, ManaCost, Words, card_with_shape};
-    use vellum_kernel::filter::{Evaluate, Filter, matches_outside};
+    use vellum_kernel::filter::{Evaluate, matches_outside};
     use vellum_kernel::format::Format;
 
     const SPLIT: Shape = Shape::Split { fuse: false };
@@ -513,7 +513,7 @@ fn split_card_mana_value_counts_both_halves_above_255() {
     let s = State::new(&t, 1, crate::facade::Profile::EXACT).unwrap();
     let p = Seat::P0;
     let slot = find(&s, &t, p, CARD.name);
-    let filter = Filter::ManaValueAtMost(255);
+    let filter = vellum_card::prelude::mana_value_at_most(127);
     assert_eq!(s.mana_value(&t, slot), 300);
     assert!(!filter.matches(&s, &t, slot, p, &Words::NONE));
     assert!(!matches_outside(&filter, &CARD, p, &Words::NONE, 0));
@@ -1045,13 +1045,15 @@ fn a_fixed_base_power_above_i8_max_widens_instead_of_clamping() {
 #[test]
 fn toughness_threshold_reads_printed_and_layer_seven_values() {
     use vellum_card::Words;
-    use vellum_kernel::filter::{Evaluate, Filter};
+    use vellum_kernel::filter::Evaluate;
 
     let (t, mut s, p) = game();
     let bear = put(&mut s, &t, p, "Test Bear");
     let card = card_of(&s, &t, bear);
     let perm = s.permanent_at(bear).unwrap();
-    let matches = |s: &State, n| Filter::ToughnessAtMost(n).matches(s, &t, bear, p, &Words::NONE);
+    let matches = |s: &State, n| {
+        vellum_card::prelude::toughness_at_most(n).matches(s, &t, bear, p, &Words::NONE)
+    };
 
     refresh(&mut s, &t);
     assert!(matches(&s, 2));

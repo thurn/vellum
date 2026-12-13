@@ -477,7 +477,7 @@ fn copy_to_enter<L: Layout>(
 /// ([`copy_to_enter`]).
 type ChosenCopy<L> = (Copiable<L>, <L as Layout>::Count);
 
-/// Evaluates the amount in an entering-as-a-copy filter ([`Filter::ManaValueAtMostOf`])
+/// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])
 /// before the permanent enters (CR 614.12): `Amount::ManaSpent(Objects::This)` reads the mana
 /// spent carried from the stack spell on [`Entry`].
 #[cold]

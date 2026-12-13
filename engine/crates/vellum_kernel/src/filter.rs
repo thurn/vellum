@@ -7,7 +7,9 @@ mod combined;
 
 pub use vellum_card::Filter;
 use vellum_card::definition::Shape;
-use vellum_card::{CardDef, Colors, Face, FaceIx, Keywords, Players, Words};
+use vellum_card::{
+    CardDef, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue, Words,
+};
 
 pub(crate) use self::combined::passes_so_far;
 use self::combined::{combined, unblocked};
@@ -176,32 +178,26 @@ impl Evaluate for Filter {
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.definition(slot).name(t) == name,
-            Filter::ManaValueAtMost(n) => s.mana_value(t, slot) <= u64::from(n),
+            Filter::Stat { stat, cmp, value } => {
+                let have = match stat {
+                    Stat::ManaValue => i64::try_from(s.mana_value(t, slot)).unwrap_or(i64::MAX),
+                    Stat::Power => crate::layout::Number::to_i64(s.power(t, slot)),
+                    Stat::Toughness => crate::layout::Number::to_i64(s.toughness(t, slot)),
+                };
+                cmp.holds_wide(have, stat_value(value, x))
+            }
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
-            // The reader passes the power of the filter's source (or evaluated amount) where it
-            // would pass X.
-            Filter::ManaValueAtMostX
-            | Filter::ManaValueAtMostPower
-            | Filter::ManaValueAtMostOf(_) => s.mana_value(t, slot) <= u64::from(x),
-            // The reader passes the amount, read for the filter's source, where it would pass X.
-            Filter::ManaValueIs(_) => s.mana_value(t, slot) == u64::from(x),
             // Only a resolution names the other object or chooses a name, and its interpreter
             // reads the names itself (`vellum_rules`' `Scene::passing`): here there is no object
             // or name to compare with.
-            Filter::SameNameAs(_) | Filter::HasChosenName | Filter::ManaValueGreaterThan(_) => {
-                false
-            }
-            Filter::PowerAtMost(n) => s.power(t, slot) <= L::Pt::from(n),
-            Filter::PowerAtLeast(n) => s.power(t, slot) >= L::Pt::from(n),
-            Filter::ToughnessAtMost(n) => s.toughness(t, slot) <= L::Pt::from(n),
+            Filter::SameNameAs(_) | Filter::HasChosenName => false,
             Filter::InZone(zone) => o.zone == zone,
             // The filters of a few mechanics are read out of line too, so the common ones'
             // match stays as small as it was.
             Filter::Not(_)
             | Filter::All(_)
             | Filter::AnyOf(_)
-            | Filter::PowerLessThanThis
             | Filter::Unpaired
             | Filter::Renowned
             | Filter::RingBearer(_)
@@ -236,6 +232,20 @@ pub fn mana_cost_is<L: Layout>(
 #[inline(never)]
 fn copy_lacks_mana_cost<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     s.copiable(slot).lacks_mana_cost(t)
+}
+
+/// The number a [`Filter::Stat`] compares with: its printed number, or else `x`, which the
+/// filter's reader evaluated for it (the spell's X, the source's power or an amount). A
+/// negative number compares as one (see [CR 107.1b]): "If a calculation or comparison needs to
+/// use a negative value, it does so."
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+#[inline]
+const fn stat_value(value: StatValue, x: u32) -> i64 {
+    match value {
+        StatValue::Number(n) => n as i64,
+        StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => x as i64,
+    }
 }
 
 /// Tests a card that a wish could bring in. No zone effects or status apply here
@@ -317,20 +327,19 @@ fn matches_printed(
             keywords.define_colors(combined).is_empty() == matches!(filter, Filter::Colorless)
         }
         Filter::Whose(players) | Filter::Owned(players) => is_for(players, owner, owner),
-        Filter::ManaValueAtMost(n) => mana_value() <= u64::from(n),
+        Filter::Stat { stat, cmp, value } => {
+            let have = match stat {
+                Stat::ManaValue => i64::try_from(mana_value()).unwrap_or(i64::MAX),
+                Stat::Power => i64::from(front.power.unwrap_or(0)),
+                Stat::Toughness => i64::from(front.toughness.unwrap_or(0)),
+            };
+            cmp.holds_wide(have, stat_value(value, x))
+        }
         // A split card's mana cost is its two halves' together (see CR 709.4b), which is never
         // one cost of a list such as {0} and {1}, so only a card of one face is compared.
         Filter::ManaCostIs(costs) => {
             back.is_none() && front.has_mana_cost && costs.contains(&front.cost)
         }
-        Filter::ManaValueAtMostX | Filter::ManaValueAtMostPower | Filter::ManaValueAtMostOf(_) => {
-            mana_value() <= u64::from(x)
-        }
-        Filter::ManaValueIs(_) => mana_value() == u64::from(x),
-        Filter::PowerAtMost(n) => front.power.unwrap_or(0) <= n,
-        Filter::PowerLessThanThis => i64::from(front.power.unwrap_or(0)) < i64::from(x),
-        Filter::PowerAtLeast(n) => front.power.unwrap_or(0) >= n,
-        Filter::ToughnessAtMost(n) => front.toughness.unwrap_or(0) <= n,
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
@@ -347,7 +356,6 @@ fn matches_printed(
         | Filter::Commander
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::ManaValueGreaterThan(_)
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -419,7 +427,12 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported land count
         // contains one controller filter, which the casting rule reads for the caster.
-        if let Filter::ManaValueGreaterThan(amount) = filter {
+        if let Filter::Stat {
+            cmp: Comparison::MoreThan,
+            value: StatValue::Amount(amount),
+            ..
+        } = filter
+        {
             bound_casting_player = amount.counts_casters_lands();
         } else if let Filter::Whose(players) = filter {
             read &= std::mem::take(&mut bound_casting_player) || reads(players);
@@ -428,14 +441,27 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     read
 }
 
-/// How many [`Filter::ManaValueIs`] terms appear directly in `filter`'s boolean structure,
+/// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
+/// Chalice of the Void's cast trigger says, which only the cast-trigger matcher evaluates.
+const fn equals_amount(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Stat {
+            cmp: Comparison::Equal,
+            value: StatValue::Amount(_),
+            ..
+        }
+    )
+}
+
+/// How many [`Filter::Stat`] terms "equal to" an amount ([`equals_amount`]) appear directly in `filter`'s boolean structure,
 /// without descending into an amount or object expression inside it.
-fn direct_mana_value_is(filter: &Filter) -> usize {
+fn direct_equals_amount(filter: &Filter) -> usize {
     match filter {
-        Filter::ManaValueIs(_) => 1,
-        Filter::Not(inner) => direct_mana_value_is(inner),
+        Filter::Stat { .. } => usize::from(equals_amount(filter)),
+        Filter::Not(inner) => direct_equals_amount(inner),
         Filter::All(filters) | Filter::AnyOf(filters) => {
-            filters.iter().map(direct_mana_value_is).sum()
+            filters.iter().map(direct_equals_amount).sum()
         }
         Filter::Any
         | Filter::Types(_)
@@ -459,33 +485,24 @@ fn direct_mana_value_is(filter: &Filter) -> usize {
         | Filter::HasChosenName
         | Filter::Named(_)
         | Filter::SameNameAs(_)
-        | Filter::ManaValueAtMost(_)
         | Filter::ManaCostIs(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueAtMostOf(_)
-        | Filter::ManaValueGreaterThan(_)
         | Filter::InZone(_) => 0,
     }
 }
 
-/// Whether every [`Filter::ManaValueIs`] on `def` appears as a single direct term of a cast
+/// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single direct term of a cast
 /// trigger's subject filter. Only the cast-trigger matcher evaluates its amount; everywhere
 /// else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
 pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
     let mut total = 0usize;
     def.filters(&mut |filter| {
-        if matches!(filter, Filter::ManaValueIs(_)) {
+        if equals_amount(filter) {
             total += 1;
         }
     });
@@ -507,7 +524,7 @@ pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
             if let vellum_card::Subject::A(filter) | vellum_card::Subject::Another(filter) =
                 trigger.subject
             {
-                let count = direct_mana_value_is(&filter);
+                let count = direct_equals_amount(&filter);
                 if count > 1 {
                     return false;
                 }

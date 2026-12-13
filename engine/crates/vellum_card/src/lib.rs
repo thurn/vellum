@@ -87,7 +87,7 @@ pub use effect::{
     Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
-pub use filter::Filter;
+pub use filter::{Filter, Stat, StatValue};
 pub use ids::{Seat, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use mana::{
@@ -112,6 +112,10 @@ pub mod prelude {
     pub use crate::backup;
     pub use crate::effect::build::*;
     pub use crate::effect::{row, row_up};
+    pub use crate::filter::stat::{
+        mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_is,
+        mana_value_is_x, power_at_least, power_at_most, toughness_at_least, toughness_at_most,
+    };
     pub use crate::phrases::cant_gain_life;
     pub use crate::phrases::{
         amass, blocked_by, bolster, clash_with_an_opponent, connives, connives_n,
@@ -134,7 +138,7 @@ pub mod prelude {
         Objects, OpeningHand, OptionKind, Place, PlayerDesignation, PlayerRules, Players,
         PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Recipients,
         Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP,
-        SizedTokens, SourceClass, SpellCost, StackEffect, Stop, Subtype, Subtypes, Supertypes,
+        SizedTokens, SourceClass, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes,
         Taken, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay,
         Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card,
         card_with_shape, mana,

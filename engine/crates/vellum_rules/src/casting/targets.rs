@@ -167,23 +167,14 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::ManaValueAtMost(_)
+            | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
             | Filter::Keywords(_)
-            | Filter::ManaValueAtMostPower
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::ManaValueAtMostOf(_)
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
             | Filter::Not(_)
@@ -287,7 +278,7 @@ fn candidates_through<L: Layout>(
 }
 
 /// The number a target filter compares mana values with: X, or for a filter that compares
-/// with its source's power ([`Filter::ManaValueAtMostPower`]), that power, read as the
+/// with its source's power ([`vellum_card::StatValue::SourcePower`]), that power, read as the
 /// filter is. None where no object can pass, as below a negative power.
 #[inline]
 fn compared_with<L: Layout>(

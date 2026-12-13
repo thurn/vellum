@@ -1,7 +1,7 @@
 //! The const queries that list every [`Filter`] variant, apart from `filter.rs` so that a new
 //! variant grows the enum and these matches without crossing the source file limit.
 
-use super::Filter;
+use super::{Filter, Stat, StatValue};
 
 impl Filter {
     /// Whether this accepts at most one permanent of each player's: their Ring-bearer
@@ -21,10 +21,10 @@ impl Filter {
     }
 
     /// Whether this compares with the power of the object it is printed on
-    /// ([`Filter::ManaValueAtMostPower`]), itself or through a filter it is made of.
+    /// ([`StatValue::SourcePower`]), itself or through a filter it is made of.
     pub const fn reads_source_power(&self) -> bool {
         match self {
-            Filter::ManaValueAtMostPower | Filter::PowerLessThanThis => true,
+            Filter::Stat { value, .. } => matches!(value, StatValue::SourcePower),
             Filter::Not(filter) => filter.reads_source_power(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -58,15 +58,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
-            | Filter::ManaValueAtMost(_)
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::ManaValueAtMostOf(_)
             | Filter::Keywords(_)
             | Filter::Renowned
             | Filter::Unpaired
@@ -82,12 +74,10 @@ impl Filter {
     /// can change about which objects pass, directly or through a continuous effect.
     pub const fn reads_tapped_or_size(&self) -> bool {
         match self {
-            Filter::Tapped
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostPower
-            | Filter::PowerLessThanThis => true,
+            Filter::Tapped => true,
+            Filter::Stat { stat, value, .. } => {
+                !matches!(stat, Stat::ManaValue) || matches!(value, StatValue::SourcePower)
+            }
             Filter::Not(filter) => filter.reads_tapped_or_size(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -120,12 +110,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
-            | Filter::ManaValueAtMost(_)
             | Filter::ManaCostIs(_)
-            | Filter::ManaValueAtMostX
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::ManaValueAtMostOf(_)
             | Filter::Keywords(_)
             | Filter::Renowned
             | Filter::Unpaired
@@ -136,11 +121,11 @@ impl Filter {
         }
     }
 
-    /// The amount this compares mana value with ([`Filter::ManaValueIs`] or
-    /// [`Filter::ManaValueAtMostOf`]), itself or through a filter it is made of.
+    /// The amount this compares a stat with ([`StatValue::Amount`]), itself or through a
+    /// filter it is made of.
     pub const fn reads_amount(&self) -> Option<&'static crate::Amount> {
         match self {
-            Filter::ManaValueIs(amount) | Filter::ManaValueAtMostOf(amount) => Some(amount),
+            Filter::Stat { value, .. } => value.amount(),
             Filter::Not(filter) => filter.reads_amount(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -174,16 +159,8 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
-            | Filter::ManaValueAtMost(_)
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
-            | Filter::ManaValueAtMostPower
-            | Filter::ManaValueGreaterThan(_)
             | Filter::Keywords(_)
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
@@ -219,20 +196,11 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
-            | Filter::ManaValueAtMost(_)
+            | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
             | Filter::Keywords(_)
-            | Filter::ManaValueAtMostPower
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::ManaValueAtMostOf(_)
             | Filter::Not(_)
             | Filter::AnyOf(_)
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
@@ -278,18 +246,9 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::ManaValueAtMost(_)
+            | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
-            | Filter::ManaValueAtMostPower
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::ManaValueAtMostOf(_)
             | Filter::Keywords(_)
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
@@ -321,25 +280,20 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::ManaValueAtMost(_)
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
             | Filter::Keywords(_)
-            | Filter::ManaValueAtMostPower
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::InZone(_) => false,
-            Filter::ManaValueAtMostX | Filter::HasChosenName => true,
+            Filter::HasChosenName => true,
             Filter::SameNameAs(objects) => objects.needs_a_resolution(),
-            Filter::ManaValueIs(amount) | Filter::ManaValueAtMostOf(amount) => {
-                amount.needs_a_resolution()
-            }
+            Filter::Stat { value, .. } => match value {
+                StatValue::X => true,
+                StatValue::Amount(amount) => amount.needs_a_resolution(),
+                StatValue::Number(_) | StatValue::SourcePower => false,
+            },
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.needs_a_resolution()
             }

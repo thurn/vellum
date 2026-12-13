@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::ChordOfCalling
     .keywords(Keywords::CONVOKE)
     .abilities(&[Ability::spell().effect(&search(
         you(),
-        Filter::All(&[Filter::Types(Types::CREATURE), Filter::ManaValueAtMostX]),
+        Filter::All(&[Filter::Types(Types::CREATURE), mana_value_at_most_x()]),
         Found::OntoBattlefield,
     ))])
     .card();

@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::HiddenDragonslayer
     .abilities(&[Ability::triggered(&Trigger::TURNED_FACE_UP)
         .target(&TargetSpec::permanent(Filter::All(&[
             Filter::Types(Types::CREATURE),
-            Filter::PowerAtLeast(4),
+            power_at_least(4),
             Filter::Whose(&Players::EachOpponent),
         ])))
         .effect(&destroy(target()))])

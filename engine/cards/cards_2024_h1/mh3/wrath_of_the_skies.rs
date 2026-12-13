@@ -22,7 +22,11 @@ pub static CARD: CardDef = Printed::WrathOfTheSkies
                     .union(Types::CREATURE)
                     .union(Types::ENCHANTMENT),
             ),
-            Filter::ManaValueAtMostOf(&Amount::ThatMany),
+            Filter::stat(
+                Stat::ManaValue,
+                Comparison::AtMost,
+                StatValue::Amount(&Amount::ThatMany),
+            ),
         ]))),
     ]))])
     .card();

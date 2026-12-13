@@ -4,6 +4,7 @@
 
 use crate::card::{Face, Words};
 use crate::filter::Filter;
+use vellum_card::{Comparison, Stat, StatValue};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
 pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
@@ -29,7 +30,11 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
             .any(|&filter| accepts_composed(filter, face, x)),
         // See CR 202.3e: "X is treated as the number chosen for it while the object is on
         // the stack." A caller evaluating a card outside the stack passes zero.
-        Filter::ManaValueAtMost(n) => face.cost.total(x) <= u64::from(n),
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Number(n),
+        } => u64::try_from(n).is_ok_and(|n| face.cost.total(x) <= n),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::Named(name) => face.name == name,
         Filter::Whose(_)
@@ -44,21 +49,13 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Tapped
         | Filter::Token
         | Filter::Commander
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
+        | Filter::Stat { .. }
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::InZone(_) => {

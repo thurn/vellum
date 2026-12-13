@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::TrinketMage
         you(),
         &search(
             you(),
-            Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::ManaValueAtMost(1)]),
+            Filter::All(&[Filter::Types(Types::ARTIFACT), mana_value_at_most(1)]),
             Found::RevealToHand,
         ),
     ))])

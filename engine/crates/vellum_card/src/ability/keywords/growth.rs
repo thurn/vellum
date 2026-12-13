@@ -12,7 +12,7 @@
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Effect, KeywordEffect, Objects, Players};
-use crate::filter::Filter;
+use crate::filter::{Filter, Stat, StatValue};
 use crate::index::SpecIx;
 use crate::target::TargetSpec;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
@@ -59,7 +59,7 @@ pub(crate) static EVOLVE_COUNTER: Effect = Effect::AddCounters {
 static MENTOR_TARGET: TargetSpec = TargetSpec::permanent(Filter::All(&[
     Filter::Types(Types::CREATURE),
     Filter::Attacking,
-    Filter::PowerLessThanThis,
+    Filter::stat(Stat::Power, Comparison::LessThan, StatValue::SourcePower),
 ]));
 
 /// Mentor's effect, "put a +1/+1 counter on target attacking creature".

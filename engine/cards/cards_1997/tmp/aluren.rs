@@ -12,7 +12,7 @@ pub static CARD: CardDef = Printed::Aluren
     .abilities(&[Ability::rule_change(
         &RuleChange::cast_without_paying_as_instant(
             Players::EachPlayer,
-            Filter::All(&[creature(), Filter::ManaValueAtMost(3)]),
+            Filter::All(&[creature(), mana_value_at_most(3)]),
             None,
         ),
     )])

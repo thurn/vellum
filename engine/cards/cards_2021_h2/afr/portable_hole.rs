@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::PortableHole
         .target(&TargetSpec::permanent(Filter::All(&[
             nonland(),
             Filter::Whose(&Players::EachOpponent),
-            Filter::ManaValueAtMost(2),
+            mana_value_at_most(2),
         ])))
         .effect(&exile_until_this_leaves(target()))])
     .card();

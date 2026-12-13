@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Reads rule changes when a spell would be countered.
 
+use vellum_card::{Comparison, Stat, StatValue};
 use vellum_card::{Filter, Governed, Objects, RuleChange, Words};
 use vellum_kernel::effects::{Affects, Payload};
 use vellum_kernel::reference::Spell;
@@ -73,8 +74,12 @@ fn matches_spell<L: Layout>(
         | Filter::Colorless
         | Filter::Colored
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
-        | Filter::ManaCostIs(_) => filter.matches(s, t, spell.slot(), you, words),
+        | Filter::ManaCostIs(_)
+        | Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Number(_),
+        } => filter.matches(s, t, spell.slot(), you, words),
         Filter::Keywords(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
@@ -86,20 +91,12 @@ fn matches_spell<L: Layout>(
         | Filter::Commander
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
+        | Filter::Stat { .. }
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::Unblocked

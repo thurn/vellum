@@ -5,8 +5,9 @@ use super::{Checked, Malformed, Scope, both};
 use crate::continuous::{
     BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
 };
+use crate::effect::Comparison;
 use crate::effect::Objects;
-use crate::filter::Filter;
+use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
 
 /// Whether the engine can count the spells a [`Governed::SpellCap`] caps: every spell, which
@@ -76,7 +77,12 @@ impl Scope<'_> {
     }
 
     const fn check_cast_limits(self, filter: &Filter) -> Checked {
-        if let Filter::ManaValueGreaterThan(amount) = filter {
+        if let Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::MoreThan,
+            value: StatValue::Amount(amount),
+        } = filter
+        {
             return Scope {
                 for_a_player: true,
                 ..self
@@ -84,6 +90,9 @@ impl Scope<'_> {
             .amount(amount);
         }
         if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+            if filter.stat_values() > 1 {
+                return Err(Malformed::TwoStatValues);
+            }
             let mut i = 0;
             while i < filters.len() {
                 if let Err(malformed) = self.check_cast_limits(&filters[i]) {

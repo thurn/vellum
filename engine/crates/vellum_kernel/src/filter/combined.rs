@@ -51,9 +51,6 @@ pub(super) fn combined<L: Layout>(
         Filter::Not(f) => !f.matches_x(s, t, slot, you, words, x),
         Filter::All(fs) => fs.iter().all(|f| f.matches_x(s, t, slot, you, words, x)),
         Filter::AnyOf(fs) => fs.iter().any(|f| f.matches_x(s, t, slot, you, words, x)),
-        // The reader passes the power of the filter's source where it would pass X, as for
-        // `ManaValueAtMostPower`.
-        Filter::PowerLessThanThis => crate::layout::Number::to_i64(s.power(t, slot)) < i64::from(x),
         // See CR 702.112b: "Only permanents can be or become renowned." The mark ends with its
         // permanent, so a card elsewhere has none.
         Filter::Renowned => s.marks(slot).contains(crate::memos::ObjectMarks::RENOWNED),
@@ -92,17 +89,9 @@ pub(super) fn combined<L: Layout>(
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
+        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
@@ -152,25 +141,16 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
+        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
         | Filter::InZone(_) => filter.matches(s, t, slot, you, words),
     }
 }

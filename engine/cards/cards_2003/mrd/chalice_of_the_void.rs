@@ -17,7 +17,11 @@ pub static CARD: CardDef = Printed::ChaliceOfTheVoid
         )),
         Ability::triggered(&Trigger::casts(
             each_player(),
-            Filter::ManaValueIs(&Amount::Counters(Objects::This, CounterKind::Charge)),
+            Filter::stat(
+                Stat::ManaValue,
+                Comparison::Equal,
+                StatValue::Amount(&Amount::Counters(Objects::This, CounterKind::Charge)),
+            ),
         ))
         .effect(&counter(Objects::TriggeredOn)),
     ])

@@ -51,7 +51,7 @@ pub enum Unmatched {
     /// Its event is not matched against that subject: an object other than the one the
     /// ability is on attacking or dealing damage, the object itself being cast or
     /// discarded, a subject for an event that is about no object, or a mana value compared
-    /// with an amount ([`Filter::ManaValueIs`]) for anything but a spell being cast.
+    /// with an amount ([`vellum_card::StatValue::Amount`]) for anything but a spell being cast.
     Subject,
     /// Its event is not matched for those players: any but "you", "each opponent" and "each
     /// player", or any but "each player" for an event no player does.
@@ -273,7 +273,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     subject.and(whose)?;
     // Only the matcher of a cast reads the amount a spell's mana value is compared with
-    // (`vellum_rules`' trigger matcher, [`Filter::ManaValueIs`]).
+    // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]).
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
         && filter.reads_amount().is_some()
         && kind != EventKind::Cast

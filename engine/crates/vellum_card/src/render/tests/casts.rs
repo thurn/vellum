@@ -5,13 +5,17 @@ use crate::prelude::{
 use crate::render::render_ability;
 
 /// Chalice of the Void's second ability: a cast trigger whose spell's mana value is compared
-/// with an amount read for the artifact ([`Filter::ManaValueIs`]).
+/// with an amount read for the artifact ([`crate::StatValue::Amount`]).
 #[test]
 fn a_mana_value_equal_to_an_amount_renders_as_its_oracle_sentence() {
     static CHARGE: Amount = Amount::Counters(Objects::This, CounterKind::Charge);
     static CHALICE: Ability = Ability::triggered(&Trigger::casts(
         Players::EachPlayer,
-        Filter::ManaValueIs(&CHARGE),
+        Filter::stat(
+            crate::Stat::ManaValue,
+            crate::Comparison::Equal,
+            crate::StatValue::Amount(&CHARGE),
+        ),
     ))
     .effect(&counter(Objects::TriggeredOn));
     assert_eq!(
@@ -55,7 +59,11 @@ fn a_fixed_cast_limit_renders_the_first_prohibited_mana_value() {
         players: Players::EachPlayer,
         what: Governed::CastSpells(Filter::All(&[
             Filter::Not(&Filter::Types(Types::CREATURE)),
-            Filter::ManaValueGreaterThan(&Amount::Fixed(3)),
+            Filter::stat(
+                crate::Stat::ManaValue,
+                crate::Comparison::MoreThan,
+                crate::StatValue::Amount(&Amount::Fixed(3)),
+            ),
         ])),
         when: When::Never,
     });

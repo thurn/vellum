@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, Condition, CostPart, Draws, Filter, Governed, Limit, Node,
-    Objects, PlayerRules, Players, RuleChange, TriggerEvent, Zone,
+    Objects, PlayerRules, Players, RuleChange, StatValue, TriggerEvent, Zone,
 };
 
 use super::face::counter_capabilities;
@@ -147,12 +147,14 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::CastSpellOfColor(..)) => Capability::SpellColorsCast.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
-        Node::Filter(Filter::ManaValueAtMostPower | Filter::PowerLessThanThis) => {
-            Capability::ReadsSourcePower.bit()
-        }
-        Node::Filter(Filter::ManaValueIs(_) | Filter::ManaValueAtMostOf(_)) => {
-            Capability::ManaValueAmount.bit()
-        }
+        Node::Filter(Filter::Stat {
+            value: StatValue::SourcePower,
+            ..
+        }) => Capability::ReadsSourcePower.bit(),
+        Node::Filter(Filter::Stat {
+            value: StatValue::Amount(_),
+            ..
+        }) => Capability::ManaValueAmount.bit(),
         Node::Filter(Filter::SameNameAs(_) | Filter::HasChosenName) => Capability::SameName.bit(),
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
         Node::Objects(Objects::Paid(_)) => Capability::ReadsPaid.bit(),

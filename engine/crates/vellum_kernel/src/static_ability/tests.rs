@@ -60,7 +60,14 @@ fn a_static_ability_over_the_permanents_a_filter_accepts_is_applied() {
     assert_eq!(applied(&spec(CREATURES_YOU_CONTROL, None)), Ok(()));
     let untapped_cheap = Objects::All {
         zone: Zone::Battlefield,
-        filter: Filter::All(&[Filter::Not(&Filter::Tapped), Filter::ManaValueAtMost(2)]),
+        filter: Filter::All(
+            &const {
+                [
+                    Filter::Not(&Filter::Tapped),
+                    vellum_card::prelude::mana_value_at_most(2),
+                ]
+            },
+        ),
     };
     assert_eq!(applied(&spec(untapped_cheap, None)), Ok(()));
     let in_hand = Objects::All {
@@ -82,7 +89,7 @@ fn a_static_ability_that_needs_a_resolution_is_refused() {
         at_least(Amount::Counters(Objects::Those, CounterKind::Time), 1),
         at_least(Amount::Power(target), 4),
         Condition::Is(target, Filter::Any),
-        Condition::Is(Objects::This, Filter::ManaValueAtMostX),
+        Condition::Is(Objects::This, vellum_card::prelude::mana_value_at_most_x()),
         Condition::Is(Objects::This, Filter::Whose(&Players::ThatPlayer)),
         Condition::All(&[Condition::Paid(CastingKind::Evoke), Condition::Did]),
         Condition::Not(&Condition::Did),

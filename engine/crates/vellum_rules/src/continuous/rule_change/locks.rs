@@ -282,21 +282,12 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::ManaValueAtMost(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
+        | Filter::Stat { .. }
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking

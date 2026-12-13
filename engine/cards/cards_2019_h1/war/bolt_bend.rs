@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::BoltBend
         ))
         .on_the_stack()
         .only_if(&exists(&permanents(Filter::All(&[
-            Filter::All(&[Filter::Types(Types::CREATURE), Filter::PowerAtLeast(4)]),
+            Filter::All(&[Filter::Types(Types::CREATURE), power_at_least(4)]),
             Filter::Whose(&Players::You),
         ])))),
         Ability::spell()

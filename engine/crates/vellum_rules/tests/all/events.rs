@@ -2223,14 +2223,14 @@ fn a_transformed_permanent_has_its_front_faces_mana_value() {
     let prodigy = find(&s, &t, Seat::P0, "Test Prodigy");
     s.board().place(prodigy, Zone::Battlefield).unwrap();
     s.board().set_face(prodigy, FaceIx::BACK);
-    assert!(!Filter::ManaValueAtMost(1).matches(
+    assert!(!vellum_card::prelude::mana_value_at_most(1).matches(
         &s,
         &t,
         prodigy,
         Seat::P0,
         &crate::facade::card::Words::NONE
     ));
-    assert!(Filter::ManaValueAtMost(2).matches(
+    assert!(vellum_card::prelude::mana_value_at_most(2).matches(
         &s,
         &t,
         prodigy,
@@ -2248,7 +2248,7 @@ fn a_transformed_permanent_has_its_front_faces_mana_value() {
     });
     let copy = copy.expect("a token copy");
     assert_eq!(s.object(copy).face(), FaceIx::BACK);
-    assert!(Filter::ManaValueAtMost(0).matches(
+    assert!(vellum_card::prelude::mana_value_at_most(0).matches(
         &s,
         &t,
         copy,

@@ -72,7 +72,7 @@ static OBSERVER: CardDef = card(
             TriggerEvent::Enters,
             Subject::A(Filter::All(&[
                 creature_you_control(),
-                Filter::PowerAtMost(0),
+                vellum_card::prelude::power_at_most(0),
             ])),
         ))
         .effect(&gain_life(you(), 1))],

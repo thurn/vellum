@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::ThievingSkydiver
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .target(&TargetSpec::permanent(Filter::All(&[
             Filter::Types(Types::ARTIFACT),
-            Filter::ManaValueAtMostX,
+            mana_value_at_most_x(),
         ])))
         .only_if(&Condition::Paid(CastingKind::Kicker))
         .effect(&sequence(&[

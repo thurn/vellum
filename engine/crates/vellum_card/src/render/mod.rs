@@ -184,7 +184,7 @@ struct Ctx {
     /// ("mana value 3 or less" for X = 3). Unset, X is written as the letter.
     x: Option<u8>,
     /// Whether the ability being written said "mana value X or less" for the power of its
-    /// object ([`crate::Filter::ManaValueAtMostPower`]), so that its paragraph ends
+    /// object ([`crate::StatValue::SourcePower`]), so that its paragraph ends
     /// ", where X is this creature's power" ([`Ctx::paragraph`]).
     power_is_x: bool,
     /// The ability being written, so that a copy exception giving that same ability says

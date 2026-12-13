@@ -166,11 +166,14 @@ pub enum Malformed {
     /// count of the cards exiled with the permanent (those exiled to pay its spell's cost),
     /// which is all the engine reads as a permanent enters.
     EntersWith,
-    /// [`Filter::ManaValueIs`] anywhere outside a cast trigger's subject (`Trigger::casts`):
-    /// only the cast-trigger matcher evaluates its [`Amount`].
-    ManaValueIs,
-    /// A comparison reserved for an upper limit on the mana value of a spell being cast.
-    ManaValueGreaterThan,
+    /// A [`Filter::Stat`] that compares with an [`crate::StatValue::Amount`] where nothing
+    /// evaluates that amount: "equal to" an amount works only as a cast trigger's subject
+    /// (`Trigger::casts`), whose matcher evaluates it, and "greater than" an amount only in a
+    /// rule that prohibits casting spells.
+    StatValue(crate::StatValue),
+    /// A filter that compares stats with two values other than a printed number, which its
+    /// reader can't pass: it passes one evaluated number.
+    TwoStatValues,
     /// An instruction that needs its ability's source object (`Effect::DealDamage`,
     /// `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`,
     /// `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`) in an
@@ -372,11 +375,11 @@ impl Malformed {
             Malformed::Everywhere => {
                 "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change only types, subtypes or colors, or grant escape: elsewhere, use `Objects::All` with a zone"
             }
-            Malformed::ManaValueGreaterThan => {
-                "`Filter::ManaValueGreaterThan` works only in a rule that prohibits casting spells"
+            Malformed::StatValue(_) => {
+                "`Filter::Stat` compares \"equal to\" an `StatValue::Amount` only as the subject filter of a cast trigger (`Trigger::casts`), and \"greater than\" one only in a rule that prohibits casting spells: elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"
             }
-            Malformed::ManaValueIs => {
-                "`Filter::ManaValueIs` works only as the subject filter of a cast trigger (`Trigger::casts`): elsewhere, use `Filter::ManaValueAtMost` or `Filter::ManaValueAtMostX`, or escalate the card in `data/card-escalations.json`"
+            Malformed::TwoStatValues => {
+                "a filter compares stats with at most one value other than `StatValue::Number`, since its reader passes one evaluated number: escalate the card in `data/card-escalations.json`"
             }
             Malformed::NeedsSource => {
                 "a dungeon room, an emblem's ability or a designation's ability has no source object, so it cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"

@@ -32,23 +32,14 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
+        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::InZone(_) => false,
@@ -82,23 +73,14 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
+        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::InZone(_) => false,

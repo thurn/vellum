@@ -7,6 +7,7 @@ use super::{
     Objects, Rewrite, Scope, SpecIx, TargetKind, Zone, admits_everywhere, both, flanking, moved_by,
     no_mana, trigger, valid_rule,
 };
+use crate::{Comparison, StatValue};
 
 impl Scope<'_> {
     pub(super) const fn ability(self) -> Checked {
@@ -550,10 +551,23 @@ impl Scope<'_> {
         match filter {
             Filter::Whose(players) | Filter::Owned(players) => self.players(players),
             Filter::Not(filter) => self.filter(filter),
-            Filter::All(filters) | Filter::AnyOf(filters) => self.filters(filters),
-            Filter::ManaValueIs(_) => Err(Malformed::ManaValueIs),
-            Filter::ManaValueGreaterThan(_) => Err(Malformed::ManaValueGreaterThan),
-            Filter::ManaValueAtMostOf(amount) => self.amount(amount),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                if filter.stat_values() > 1 {
+                    Err(Malformed::TwoStatValues)
+                } else {
+                    self.filters(filters)
+                }
+            }
+            Filter::Stat {
+                cmp,
+                value: value @ StatValue::Amount(amount),
+                ..
+            } => match cmp {
+                Comparison::Equal | Comparison::MoreThan => Err(Malformed::StatValue(*value)),
+                Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => {
+                    self.amount(amount)
+                }
+            },
             Filter::SameNameAs(objects) => self.objects(objects),
             Filter::Any
             | Filter::Types(_)
@@ -574,15 +588,9 @@ impl Scope<'_> {
             | Filter::Commander
             | Filter::HasChosenName
             | Filter::Named(_)
-            | Filter::ManaValueAtMost(_)
+            | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
             | Filter::Keywords(_)
-            | Filter::ManaValueAtMostPower
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)

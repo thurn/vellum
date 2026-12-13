@@ -4,21 +4,23 @@
 
 use super::{Ctx, Noun};
 use crate::BasicLandTypes;
-use crate::filter::Filter;
+use crate::effect::Comparison;
+use crate::filter::{Filter, Stat};
 use crate::render::words::{colors, list};
 
 impl Ctx {
     /// Adds the one phrase that `filters`, read as "any of", say together, and returns whether
     /// it did. Returns false for alternatives that are plain nouns.
     pub(super) fn add_special_alternatives(&mut self, noun: &mut Noun, filters: &[Filter]) -> bool {
-        if let [
-            Filter::PowerAtMost(power),
-            Filter::ToughnessAtMost(toughness),
-        ]
-        | [
-            Filter::ToughnessAtMost(toughness),
-            Filter::PowerAtMost(power),
-        ] = filters
+        if let [first, second] = filters
+            && let (Some((Comparison::AtMost, power)), Some((Comparison::AtMost, toughness))) =
+                match first.stat_number(Stat::Power) {
+                    Some(power) => (Some(power), second.stat_number(Stat::Toughness)),
+                    None => (
+                        second.stat_number(Stat::Power),
+                        first.stat_number(Stat::Toughness),
+                    ),
+                }
             && power == toughness
         {
             noun.suffix(format!("with power or toughness {power} or less"));

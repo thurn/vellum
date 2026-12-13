@@ -75,7 +75,9 @@ static WEIGHER: CardDef = vellum_card::definition::card(
             &const {
                 Trigger::sacrifices(
                     Players::You,
-                    Subject::A(Filter::All(&[CREATURE, Filter::PowerAtLeast(3)])),
+                    Subject::A(Filter::All(
+                        &const { [CREATURE, vellum_card::prelude::power_at_least(3)] },
+                    )),
                 )
             },
         )

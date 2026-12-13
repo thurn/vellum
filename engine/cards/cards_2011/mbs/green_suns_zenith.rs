@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::GreenSunsZenith
             Filter::All(&[
                 Filter::Types(Types::CREATURE),
                 Filter::Colors(Colors::GREEN),
-                Filter::ManaValueAtMostX,
+                mana_value_at_most_x(),
             ]),
             Found::OntoBattlefield,
         ),

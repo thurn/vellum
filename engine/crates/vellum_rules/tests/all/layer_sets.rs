@@ -101,7 +101,7 @@ static WALL: CardDef = CardDef {
             filter: Filter::All(&[
                 Filter::Types(Types::CREATURE),
                 Filter::Not(&Filter::Tapped),
-                Filter::ManaValueAtMost(0),
+                vellum_card::prelude::mana_value_at_most(0),
             ]),
         },
         condition: None,

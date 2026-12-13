@@ -184,9 +184,9 @@ fn a_companion_condition_and_a_graveyard_permission() {
     const PERMANENT: Filter = Filter::Types(Types::PERMANENT);
     static CONDITION: DeckCondition = DeckCondition {
         each: PERMANENT,
-        has: Filter::ManaValueAtMost(2),
+        has: crate::prelude::mana_value_at_most(2),
     };
-    static SMALL: Filter = Filter::All(&[PERMANENT, Filter::ManaValueAtMost(2)]);
+    static SMALL: Filter = Filter::All(&[PERMANENT, crate::prelude::mana_value_at_most(2)]);
     assert_eq!(
         render_ability(&Ability::companion(&CONDITION)),
         "Companion — Each permanent card in your starting deck has mana value 2 or less."
@@ -214,7 +214,7 @@ fn a_filter_renders_as_a_noun_phrase() {
                     Filter::All(&[
                         Filter::Not(&Filter::Types(Types::LAND)),
                         Filter::Whose(&Players::EachOpponent),
-                        Filter::ManaValueAtMost(2),
+                        crate::prelude::mana_value_at_most(2),
                     ]),
                 )])
                 .effect(&HOLE)])],
@@ -424,7 +424,10 @@ fn an_alternative_cost_rule_renders_as_oracle_text_says_it() {
         RuleChange::cast_without_paying(Players::EachPlayer, Filter::Types(Types::CREATURE), None);
     static AS_INSTANT: RuleChange = RuleChange::cast_without_paying_as_instant(
         Players::EachPlayer,
-        Filter::All(&[Filter::Types(Types::CREATURE), Filter::ManaValueAtMost(3)]),
+        Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            crate::prelude::mana_value_at_most(3),
+        ]),
         None,
     );
     assert_eq!(

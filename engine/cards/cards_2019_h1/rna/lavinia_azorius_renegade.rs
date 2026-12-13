@@ -20,7 +20,11 @@ pub static CARD: CardDef = Printed::LaviniaAzoriusRenegade
             players: Players::EachOpponent,
             what: Governed::CastSpells(Filter::All(&[
                 Filter::Not(&Filter::Types(Types::CREATURE)),
-                Filter::ManaValueGreaterThan(&LANDS_CASTING_PLAYER_CONTROLS),
+                Filter::stat(
+                    Stat::ManaValue,
+                    Comparison::MoreThan,
+                    StatValue::Amount(&LANDS_CASTING_PLAYER_CONTROLS),
+                ),
             ])),
             when: When::Never,
         }),

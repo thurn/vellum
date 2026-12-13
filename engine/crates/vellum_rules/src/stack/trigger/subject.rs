@@ -72,7 +72,7 @@ impl<L: Layout> MatchSubject<'_, L> {
     }
 
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
-    /// filter may compare the spell's mana value with an amount ([`Filter::ManaValueIs`]). The
+    /// filter may compare the spell's mana value with an amount ([`vellum_card::StatValue::Amount`]). The
     /// amount is read now, for the ability's source, as the spell is cast (see [CR 603.2]):
     /// "Whenever a game event or game state matches a triggered ability's trigger event, that
     /// ability automatically triggers." Nothing reads it again: a counter put on the source

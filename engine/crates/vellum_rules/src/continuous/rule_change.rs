@@ -212,23 +212,14 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
+        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::Not(_)

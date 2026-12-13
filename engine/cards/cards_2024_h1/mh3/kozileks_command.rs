@@ -42,7 +42,7 @@ pub static CARD: CardDef = Printed::KozileksCommand
                 &exile(target()),
                 &[TargetSpec::permanent(Filter::All(&[
                     creature(),
-                    Filter::ManaValueAtMostX,
+                    mana_value_at_most_x(),
                 ]))],
             ),
             Mode::new(

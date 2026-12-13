@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::WarpingWail
                 &exile(target()),
                 &[TargetSpec::permanent(Filter::All(&[
                     creature(),
-                    Filter::AnyOf(&[Filter::PowerAtMost(1), Filter::ToughnessAtMost(1)]),
+                    Filter::AnyOf(&[power_at_most(1), toughness_at_most(1)]),
                 ]))],
             ),
             Mode::new(

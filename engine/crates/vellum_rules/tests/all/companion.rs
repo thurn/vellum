@@ -18,7 +18,8 @@ use vellum_kernel::format::Format;
 /// "A permanent spell with mana value 2 or less" and "each permanent card in your starting
 /// deck has mana value 2 or less".
 const PERMANENT: Filter = Filter::Types(Types::PERMANENT);
-const SMALL_PERMANENT: Filter = Filter::All(&[PERMANENT, Filter::ManaValueAtMost(2)]);
+const SMALL_PERMANENT: Filter =
+    Filter::All(&[PERMANENT, vellum_card::prelude::mana_value_at_most(2)]);
 
 static COMPANION: CardDef = CardDef {
     name: "Test Companion",
@@ -32,7 +33,7 @@ static COMPANION: CardDef = CardDef {
         abilities: &[
             Ability::companion(&DeckCondition {
                 each: PERMANENT,
-                has: Filter::ManaValueAtMost(2),
+                has: vellum_card::prelude::mana_value_at_most(2),
             }),
             Ability::cast_from_graveyard_each_turn(&SMALL_PERMANENT),
         ],

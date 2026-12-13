@@ -3,6 +3,7 @@
 //! Implements: none. Reads rules already in force (see CR 601.3).
 
 use std::cell::Cell;
+use vellum_card::{Comparison, Stat, StatValue};
 
 use vellum_card::{Amount, Governed, Types};
 
@@ -98,7 +99,12 @@ pub(crate) fn prohibits_cast_at_x<L: Layout>(
 /// A cast restriction combines printed characteristics with the proposed mana value.
 /// Only the upper limit reads the proposed X, so crossing it can only add a prohibition.
 fn prohibits_face(filter: Filter, face: &Face, x: u64, lands: &impl Fn() -> u64) -> bool {
-    if let Filter::ManaValueGreaterThan(amount) = filter {
+    if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp: Comparison::MoreThan,
+        value: StatValue::Amount(amount),
+    } = filter
+    {
         let limit = if let Amount::Fixed(n) = amount {
             u64::from(*n)
         } else {

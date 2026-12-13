@@ -111,48 +111,15 @@ pub enum Filter {
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     HasChosenName,
-    ManaValueAtMost(u8),
-    /// Power N or less: "creature an opponent controls with power 3 or less". A permanent's
-    /// power is its derived one, after continuous effects
-    /// ([CR 613.4](https://yawgatog.com/resources/magic-rules/#R6134)); elsewhere it is the
-    /// face's.
-    PowerAtMost(i8),
-    /// Mana value X or less, X being the value of the spell or ability whose target this is
-    /// (Thieving Skydiver's "target artifact with mana value X or less").
-    ManaValueAtMostX,
-    /// Mana value less than or equal to the power of the object the filter is printed on,
-    /// as Arcane Proxy's "instant or sorcery card with mana value less than or equal to this
-    /// creature's power". The power is read whenever the filter is, so a target that the
-    /// creature's power has fallen below is illegal as the ability resolves (see
-    /// [CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)); once the creature has
-    /// left the battlefield, its last known power is used
-    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)). Only a target's
-    /// filter says it, and a filter has this or [`Filter::ManaValueAtMostX`], never both: the
-    /// target rules read the power where they would read X.
-    ManaValueAtMostPower,
-    /// Mana value equal to an amount read for the object the filter is printed on, as the
-    /// spell of Chalice of the Void's "Whenever a player casts a spell with mana value equal to
-    /// the number of charge counters on this artifact" or the target of Sanctum Prelate's
-    /// chosen number. A spell's mana value counts its X ([CR 202.3e]).
-    ///
-    /// Only a cast trigger's spell says it ([`crate::Trigger::casts`]), where it is read once,
-    /// as the spell is cast: a counter added to Chalice of the Void after the trigger changes
-    /// nothing. The trigger's reader evaluates the amount for the ability's source and passes
-    /// it where it would pass X, as for [`Filter::ManaValueAtMostPower`].
-    ///
-    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
-    ManaValueIs(&'static crate::Amount),
-    /// Mana value greater than a fixed number or the number of lands the caster controls.
-    /// Only a prohibition on casting spells can use this filter. For an X spell, it compares
-    /// the mana value of the face being cast with the proposed X (see [CR 202.3e]).
-    ///
-    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
-    ManaValueGreaterThan(&'static crate::Amount),
-    /// Mana value less than or equal to an evaluated amount: Mockingbird's "creature on the
-    /// battlefield with mana value less than or equal to the amount of mana spent to cast this
-    /// creature", or Wrath of the Skies's "with mana value less than or equal to the amount of
-    /// {E} paid this way".
-    ManaValueAtMostOf(&'static crate::Amount),
+    /// Has a mana value, power or toughness that compares with a number as `cmp` says:
+    /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
+    /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],
+    /// [`StatValue`]). The snake-case constructors in [`stat`] build the common ones.
+    Stat {
+        stat: Stat,
+        cmp: crate::effect::Comparison,
+        value: StatValue,
+    },
     /// Its printed mana cost is exactly one of these, as Urza's Saga's "artifact card with
     /// mana cost {0} or {1}" says ([CR 202.1a]): "The mana cost of an object represents what
     /// a player must spend from their mana pool to cast that card." This is no test of mana
@@ -181,28 +148,8 @@ pub enum Filter {
     ///
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
     Unblocked,
-    /// Toughness N or less. A permanent's toughness is derived after continuous effects
-    /// ([CR 613.4](https://yawgatog.com/resources/magic-rules/#R6134)): "Within layer 7,
-    /// apply effects in a series of sublayers in the order described below." Elsewhere,
-    /// the filter reads the face's toughness.
-    ToughnessAtMost(i8),
     /// Entered the battlefield this turn and is still the same permanent.
     EnteredThisTurn,
-    /// Power N or greater, as casualty's "a creature with power N or greater" and Ruthless
-    /// Technomancer's "a creature with power 2 or greater" say. It reads power as
-    /// [`Filter::PowerAtMost`] does.
-    PowerAtLeast(i8),
-    /// Power less than the power of the object the filter is printed on, as mentor's "target
-    /// attacking creature with power less than this creature's power" ([CR 702.134a]) and
-    /// Wildwood Mentor's and Tajic, Legion's Edge's "lesser power" say. The power is read as
-    /// [`Filter::ManaValueAtMostPower`] reads it: whenever the filter is, so a target whose
-    /// power has risen to the source's is illegal as the ability resolves (see [CR 608.2b]),
-    /// and the source's last known power once it has left the battlefield. Only a target's
-    /// filter says it, and never beside [`Filter::ManaValueAtMostX`].
-    ///
-    /// [CR 702.134a]: https://yawgatog.com/resources/magic-rules/#R702134a
-    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
-    PowerLessThanThis,
     /// Is renowned ([CR 702.112b]): "Renowned is a designation that has no rules meaning other
     /// than to act as a marker that the renown ability and other spells and abilities can
     /// identify." Only a permanent can be, as Enshrouding Mist's "If it's renowned" and
@@ -253,16 +200,29 @@ pub enum Filter {
 }
 
 mod queries;
+pub mod stat;
+
+pub use stat::{Stat, StatValue};
+
+// A `Filter` is held by value in slices of every card's targets and effects, so a variant that
+// grows it grows them all.
+const _: () = assert!(size_of::<Filter>() == 24);
 
 impl Filter {
     /// Whether this filter includes a comparison that can cap the X of a spell being cast.
     pub fn has_cast_mana_value_limit(&self) -> bool {
-        matches!(self, Filter::ManaValueGreaterThan(_))
-            || if let Filter::All(filters) | Filter::AnyOf(filters) = self {
-                filters.iter().any(Self::has_cast_mana_value_limit)
-            } else {
-                false
+        matches!(
+            self,
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: crate::effect::Comparison::MoreThan,
+                value: StatValue::Amount(_),
             }
+        ) || if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Self::has_cast_mana_value_limit)
+        } else {
+            false
+        }
     }
 
     /// Has `subtype`, as the card's text prints it.

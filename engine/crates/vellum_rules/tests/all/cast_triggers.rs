@@ -26,7 +26,11 @@ static CHALICE: CardDef = CardDef {
         types: Types::ARTIFACT,
         abilities: &[Ability::triggered(&Trigger::casts(
             Players::EachPlayer,
-            Filter::ManaValueIs(&CHARGE),
+            Filter::stat(
+                vellum_card::Stat::ManaValue,
+                vellum_card::Comparison::Equal,
+                vellum_card::StatValue::Amount(&CHARGE),
+            ),
         ))
         .effect(&counter(Objects::TriggeredOn))],
         has_mana_cost: true,
@@ -282,7 +286,7 @@ fn a_spell_that_cant_be_countered_stays_when_targeted_by_a_counterspell() {
     assert_eq!(g.s.object(creature).zone(), Zone::Battlefield);
 }
 
-/// Only a cast trigger's subject evaluates [`Filter::ManaValueIs`]. Using it in a target,
+/// Only a cast trigger's subject evaluates [`vellum_card::StatValue::Amount`]. Using it in a target,
 /// effect or condition filter is refused both by [`CardDef::check`] and when building a
 /// [`crate::facade::GameTable`], rather than silently comparing mana value against X (usually 0).
 #[test]
@@ -298,7 +302,11 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
             cost: ManaCost::new(1, [0; 6]),
             types: Types::INSTANT,
             abilities: &[Ability::spell()
-                .target(&TargetSpec::permanent(Filter::ManaValueIs(&CHARGE)))
+                .target(&TargetSpec::permanent(Filter::stat(
+                    vellum_card::Stat::ManaValue,
+                    vellum_card::Comparison::Equal,
+                    vellum_card::StatValue::Amount(&CHARGE),
+                )))
                 .effect(&exile(target()))],
             has_mana_cost: true,
             ..Face::EMPTY
@@ -313,7 +321,11 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
             types: Types::INSTANT,
             abilities: &[Ability::spell().effect(&exile(Objects::All {
                 zone: Zone::Battlefield,
-                filter: Filter::ManaValueIs(&CHARGE),
+                filter: Filter::stat(
+                    vellum_card::Stat::ManaValue,
+                    vellum_card::Comparison::Equal,
+                    vellum_card::StatValue::Amount(&CHARGE),
+                ),
             }))],
             has_mana_cost: true,
             ..Face::EMPTY
@@ -327,7 +339,14 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
             cost: ManaCost::new(1, [0; 6]),
             types: Types::ARTIFACT,
             abilities: &[Ability::triggered(&Trigger::ENTERS)
-                .only_if(&Condition::Is(Objects::This, Filter::ManaValueIs(&CHARGE)))
+                .only_if(&Condition::Is(
+                    Objects::This,
+                    Filter::stat(
+                        vellum_card::Stat::ManaValue,
+                        vellum_card::Comparison::Equal,
+                        vellum_card::StatValue::Amount(&CHARGE),
+                    ),
+                ))
                 .effect(&gain_life(you(), 1))],
             has_mana_cost: true,
             ..Face::EMPTY
@@ -339,7 +358,14 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
 
     assert_eq!(CHALICE.check(), Ok(()));
     for card in [&BAD_TARGET, &BAD_EFFECT, &BAD_CONDITION] {
-        assert_eq!(card.check(), Err(Malformed::ManaValueIs), "{}", card.name);
+        assert_eq!(
+            card.check(),
+            Err(Malformed::StatValue(vellum_card::StatValue::Amount(
+                &CHARGE
+            ))),
+            "{}",
+            card.name
+        );
         let built = GameTable::new(
             Format::CONSTRUCTED,
             &BAD_CARDS,

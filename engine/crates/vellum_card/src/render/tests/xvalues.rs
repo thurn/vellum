@@ -81,7 +81,7 @@ fn a_prompt_names_x_as_its_announced_value() {
     static ALL: [Filter; 3] = [
         Filter::Types(Types::CREATURE),
         Filter::Colors(Colors::GREEN),
-        Filter::ManaValueAtMostX,
+        crate::prelude::mana_value_at_most_x(),
     ];
     let filter = Filter::All(&ALL);
     let words = crate::Words::NONE;

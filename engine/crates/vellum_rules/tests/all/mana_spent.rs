@@ -1,5 +1,5 @@
 //! Exact mana spent tracking on spells (`Amount::ManaSpent`, `Condition::SpentMana`) and
-//! dynamic mana-value filters (`Filter::ManaValueAtMostOf`): total mana spent with X, taxes,
+//! dynamic mana-value filters (`Filter::Stat` with `StatValue::Amount`): total mana spent with X, taxes,
 //! and free casts; per-color pip counts on hybrid spells (auto-pay and manual); zero-mana-spent
 //! cast triggers; and `Small` -> `Large` overflow.
 
@@ -20,7 +20,11 @@ use crate::facade::{
 static SPENT_THIS: Amount = Amount::ManaSpent(Objects::This);
 static COPY_FILTER: Filter = Filter::All(&[
     Filter::Types(Types::CREATURE),
-    Filter::ManaValueAtMostOf(&SPENT_THIS),
+    Filter::stat(
+        vellum_card::Stat::ManaValue,
+        vellum_card::Comparison::AtMost,
+        vellum_card::StatValue::Amount(&SPENT_THIS),
+    ),
 ]);
 
 /// {X}{U} 1/1: "You may have this creature enter as a copy of any creature on the battlefield

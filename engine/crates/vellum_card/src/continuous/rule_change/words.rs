@@ -154,23 +154,14 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::ManaValueAtMost(_)
+        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Saddled
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::Not(_)
         | Filter::All(_)
         | Filter::AnyOf(_)

@@ -19,7 +19,10 @@
 //!
 //! Implements: none. Checks static ability definitions and reads their conditions.
 
-use vellum_card::{Amount, Behavior, CardDef, Filter, LayerSpec, Modification, Objects, Zone};
+use vellum_card::{
+    Amount, Behavior, CardDef, Comparison, Filter, LayerSpec, Modification, Objects, Stat,
+    StatValue, Zone,
+};
 
 mod condition;
 mod emblems;
@@ -315,30 +318,26 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
         | Filter::ManaCostIs(_)
+        | Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Number(_),
+        }
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
         | Filter::InZone(_) => true,
         // The layers have no resolution X input and do not watch changes to combat roles or
         // attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
-        Filter::ManaValueAtMostX
+        | Filter::Stat { .. }
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking

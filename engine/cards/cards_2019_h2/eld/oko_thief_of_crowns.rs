@@ -46,7 +46,7 @@ pub static CARD: CardDef = Printed::OkoThiefOfCrowns
                 TargetSpec::permanent(Filter::All(&[
                     creature(),
                     Filter::Whose(&Players::EachOpponent),
-                    Filter::PowerAtMost(3),
+                    power_at_most(3),
                 ])),
             ])
             .effect(&exchange_control(nth_target(0), nth_target(1))),

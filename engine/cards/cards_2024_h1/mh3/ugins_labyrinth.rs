@@ -10,8 +10,7 @@
 
 use crate::prelude::*;
 
-static IMPRINTABLE: Filter =
-    Filter::All(&[Filter::Colorless, Filter::Not(&Filter::ManaValueAtMost(6))]);
+static IMPRINTABLE: Filter = Filter::All(&[Filter::Colorless, mana_value_at_least(7)]);
 
 static A_CARD_IS_EXILED: Condition = Condition::Compare(
     Amount::Count(&exiled_with_this()),

@@ -2,7 +2,9 @@
 //!
 //! Implements: none. Validates the spell filters used by rule changes.
 
-use vellum_card::{AbilityCost, AbilitySources, Amount, Filter, Governed, When};
+use vellum_card::{
+    AbilityCost, AbilitySources, Amount, Comparison, Filter, Governed, Stat, StatValue, When,
+};
 
 use super::{RuleKind, Unchecked};
 
@@ -56,7 +58,12 @@ pub(super) fn of_casting(
 /// An upper limit must stay violated as X grows. A negated upper limit or a second
 /// mana-value comparison can require a different search for legal X choices.
 fn of_cast_prohibition(filter: Filter) -> bool {
-    if let Filter::ManaValueGreaterThan(amount) = filter {
+    if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp: Comparison::MoreThan,
+        value: StatValue::Amount(amount),
+    } = filter
+    {
         matches!(amount, Amount::Fixed(_)) || amount.counts_casters_lands()
     } else if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
         filters.iter().copied().all(of_cast_prohibition)
@@ -82,7 +89,11 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Colored
         | Filter::Named(_)
         | Filter::ManaCostIs(_) => true,
-        Filter::ManaValueAtMost(_) => allow_mana_value_at_most,
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Number(_),
+        } => allow_mana_value_at_most,
         Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Attacking
@@ -95,21 +106,13 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Tapped
         | Filter::Token
         | Filter::Commander
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
+        | Filter::Stat { .. }
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::InZone(_) => false,

@@ -12,7 +12,7 @@ pub static CARD: CardDef = Printed::ItThatHeraldsTheEnd
     .abilities(&[
         Ability::rule_change(&RuleChange::spell_costs(
             Players::You,
-            Filter::All(&[Filter::Colorless, Filter::Not(&Filter::ManaValueAtMost(6))]),
+            Filter::All(&[Filter::Colorless, mana_value_at_least(7)]),
             SpellCost::Less(1),
         )),
         Ability::static_ability(&LayerSpec {

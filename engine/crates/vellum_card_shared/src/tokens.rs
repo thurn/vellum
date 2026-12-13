@@ -395,7 +395,8 @@ pub static WICKED_ROLE: CardDef = Token::Wicked
     .card();
 
 /// "If its toughness is 3 or less", the Young Hero Role's intervening "if".
-static TOUGHNESS_AT_MOST_3: Condition = Condition::Is(Objects::This, Filter::ToughnessAtMost(3));
+static TOUGHNESS_AT_MOST_3: Condition =
+    Condition::Is(Objects::This, vellum_card::prelude::toughness_at_most(3));
 
 /// The Young Hero Role token
 /// ([CR 111.10r](https://yawgatog.com/resources/magic-rules/#R11110r)): "A Young Hero Role token is

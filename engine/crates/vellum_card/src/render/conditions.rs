@@ -687,23 +687,14 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::ManaValueAtMost(_)
+        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::Not(_)
         | Filter::All(_)
         | Filter::AnyOf(_)

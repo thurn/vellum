@@ -1,0 +1,101 @@
+//! The wording of [`Filter::Stat`]: "with mana value 4 or greater", "with power X or less",
+//! "with mana value less than or equal to this creature's power".
+
+use super::{Ctx, Noun};
+use crate::effect::Comparison;
+use crate::filter::{Filter, Stat, StatValue};
+
+impl Ctx {
+    /// Adds "with [stat] [cmp] [value]" to `noun`.
+    pub(super) fn add_stat(
+        &mut self,
+        noun: &mut Noun,
+        stat: Stat,
+        cmp: Comparison,
+        value: StatValue,
+    ) {
+        let name = match stat {
+            Stat::ManaValue => "mana value",
+            Stat::Power => "power",
+            Stat::Toughness => "toughness",
+        };
+        let phrase = match value {
+            StatValue::Number(n) => number_phrase(cmp, &n.to_string()),
+            StatValue::X => {
+                let x = self.x.map_or_else(|| "X".to_owned(), |x| x.to_string());
+                number_phrase(cmp, &x)
+            }
+            // An attack trigger's Oracle text names X and says what it is at the end of the
+            // sentence, as Guardian Scalelord's "return target nonland permanent card with
+            // mana value X or less from your graveyard to the battlefield, where X is this
+            // creature's power"; Arcane Proxy's enters trigger says "less than or equal to".
+            StatValue::SourcePower
+                if stat == Stat::ManaValue
+                    && cmp == Comparison::AtMost
+                    && self
+                        .trigger
+                        .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Attacks) =>
+            {
+                self.power_is_x = true;
+                number_phrase(cmp, "X")
+            }
+            StatValue::SourcePower => {
+                let power = format!("{}'s power", self.this);
+                amount_phrase(cmp, &power)
+            }
+            StatValue::Amount(amount) if stat == Stat::ManaValue && cmp == Comparison::MoreThan => {
+                noun.suffix(self.mana_value_above(*amount));
+                return;
+            }
+            StatValue::Amount(amount) => {
+                let amount = self.amount(*amount);
+                amount_phrase(cmp, &amount)
+            }
+        };
+        noun.suffix(format!("with {name} {phrase}"));
+    }
+
+    /// Adds what "not [inner]" says of a stat where a lower bound reads better than a negated
+    /// upper one: "with mana value 7 or greater". Returns whether it did.
+    pub(super) fn add_negated_stat(&mut self, noun: &mut Noun, inner: Filter) -> bool {
+        let Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value,
+        } = inner
+        else {
+            return false;
+        };
+        match value {
+            StatValue::Number(n) if n < i8::MAX => {
+                noun.suffix(format!("with mana value {} or greater", n + 1));
+            }
+            StatValue::Amount(amount) => noun.suffix(self.mana_value_above(*amount)),
+            StatValue::Number(_) | StatValue::X | StatValue::SourcePower => return false,
+        }
+        true
+    }
+}
+
+/// A comparison with a number or X: "4 or less", "4 or greater", "4", "greater than 4".
+fn number_phrase(cmp: Comparison, n: &str) -> String {
+    match cmp {
+        Comparison::AtMost => format!("{n} or less"),
+        Comparison::AtLeast => format!("{n} or greater"),
+        Comparison::Equal => n.to_owned(),
+        Comparison::MoreThan => format!("greater than {n}"),
+        Comparison::LessThan => format!("less than {n}"),
+    }
+}
+
+/// A comparison with an amount said in words: "less than or equal to this creature's power",
+/// "equal to the number of charge counters on this artifact".
+fn amount_phrase(cmp: Comparison, amount: &str) -> String {
+    match cmp {
+        Comparison::AtMost => format!("less than or equal to {amount}"),
+        Comparison::AtLeast => format!("greater than or equal to {amount}"),
+        Comparison::Equal => format!("equal to {amount}"),
+        Comparison::MoreThan => format!("greater than {amount}"),
+        Comparison::LessThan => format!("less than {amount}"),
+    }
+}

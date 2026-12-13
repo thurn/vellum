@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// from your graveyard".
 const SPELL_CARD: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[
     instant_or_sorcery(),
-    Filter::ManaValueAtMostPower,
+    Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
     yours(),
 ]));
 

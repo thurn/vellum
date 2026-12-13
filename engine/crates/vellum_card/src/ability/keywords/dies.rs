@@ -94,12 +94,12 @@ pub(crate) static SOULSHIFT_RETURN: Effect = Effect::May {
 static SOULSHIFT_FILTERS: [[Filter; 3]; SOULSHIFT_MOST as usize + 1] = {
     let mut filters = [[
         Filter::Subtype(Subtype::Spirit),
-        Filter::ManaValueAtMost(0),
+        crate::filter::stat::mana_value_at_most(0),
         Filter::Whose(&Players::You),
     ]; SOULSHIFT_MOST as usize + 1];
     let mut n: u8 = 1;
     while n <= SOULSHIFT_MOST {
-        filters[n as usize][1] = Filter::ManaValueAtMost(n);
+        filters[n as usize][1] = crate::filter::stat::mana_value_at_most(n as i8);
         n += 1;
     }
     filters

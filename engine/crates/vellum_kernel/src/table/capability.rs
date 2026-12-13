@@ -163,7 +163,7 @@ pub enum Capability {
     /// ([`crate::Memo::Cast`]).
     RemembersCast,
     /// A card's target filter compares with the power of its source
-    /// ([`vellum_card::Filter::ManaValueAtMostPower`], [`vellum_card::Filter::PowerLessThanThis`]),
+    /// ([`vellum_card::StatValue::SourcePower`]),
     /// so choosing and checking targets reads
     /// that power.
     ReadsSourcePower,
@@ -319,7 +319,7 @@ pub enum Capability {
     /// each player's emblems.
     EmblemStatics,
     /// A cast trigger's spell compares its mana value with an amount
-    /// ([`vellum_card::Filter::ManaValueIs`]), as Chalice of the Void's "a spell with mana value
+    /// ([`vellum_card::StatValue::Amount`]), as Chalice of the Void's "a spell with mana value
     /// equal to the number of charge counters on this artifact", so matching a cast reads that
     /// amount for the ability's source.
     ManaValueAmount,

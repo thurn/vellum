@@ -4,8 +4,8 @@ use super::Ctx;
 use super::abilities::sentences;
 use super::words::{capitalized, keywords};
 use crate::{
-    Ability, Amount, Behavior, CastFace, CastTerms, Condition, Designation, Duration, Effect,
-    Filter, Modification, Objects, Players, Regeneration, Room,
+    Ability, Amount, Behavior, CastFace, CastTerms, Comparison, Condition, Designation, Duration,
+    Effect, Filter, Modification, Objects, Players, Regeneration, Room, Stat, StatValue,
 };
 
 impl Ctx {
@@ -38,7 +38,15 @@ impl Ctx {
             condition: revolt @ Condition::PermanentLeftBattlefield(_),
             then:
                 Effect::If {
-                    condition: Condition::Is(revolt_target, Filter::ManaValueAtMost(revolt_limit)),
+                    condition:
+                        Condition::Is(
+                            revolt_target,
+                            Filter::Stat {
+                                stat: Stat::ManaValue,
+                                cmp: Comparison::AtMost,
+                                value: StatValue::Number(revolt_limit),
+                            },
+                        ),
                     then:
                         Effect::Destroy {
                             objects: revolt_object,
@@ -48,7 +56,15 @@ impl Ctx {
                 },
             otherwise:
                 Some(Effect::If {
-                    condition: Condition::Is(base_target, Filter::ManaValueAtMost(base_limit)),
+                    condition:
+                        Condition::Is(
+                            base_target,
+                            Filter::Stat {
+                                stat: Stat::ManaValue,
+                                cmp: Comparison::AtMost,
+                                value: StatValue::Number(base_limit),
+                            },
+                        ),
                     then:
                         base_effect @ Effect::Destroy {
                             objects: base_object,

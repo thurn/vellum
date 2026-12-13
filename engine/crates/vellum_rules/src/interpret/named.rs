@@ -13,6 +13,7 @@
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
+use vellum_card::StatValue;
 use vellum_card::{ChosenKind, Filter, Objects, Players, Words};
 
 use crate::bitboard::Bitboard;
@@ -130,11 +131,17 @@ impl<L: Layout> Scene<'_, L> {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::HasChosenName => self.has_the_chosen_name(slot),
-            Filter::ManaValueAtMostOf(amount) => self
+            // The amount is evaluated here, for the resolving ability, and compared as X is.
+            Filter::Stat {
+                value: StatValue::Amount(amount),
+                ..
+            } => self
                 .value(*amount)
                 .ok()
-                .and_then(|limit| u64::try_from(limit).ok())
-                .is_some_and(|limit| self.s.mana_value(self.t, slot) <= limit),
+                .and_then(|limit| u32::try_from(limit).ok())
+                .is_some_and(|limit| {
+                    filter.matches_x(self.s, self.t, slot, self.you(), words, limit)
+                }),
             Filter::Not(filter) => !self.passes_by_name(*filter, slot, words),
             Filter::All(filters) => filters.iter().all(|&f| self.passes_by_name(f, slot, words)),
             Filter::AnyOf(filters) => filters.iter().any(|&f| self.passes_by_name(f, slot, words)),
@@ -155,21 +162,13 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::ManaValueAtMost(_)
+            | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
-            | Filter::ManaValueAtMostPower
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::Unblocked

@@ -216,7 +216,7 @@ static CREATURE: CardDef = CardDef {
 
 static REDUCTION: RuleChange = RuleChange::spell_costs(
     Players::You,
-    Filter::Not(&Filter::ManaValueAtMost(6)),
+    Filter::Not(&vellum_card::prelude::mana_value_at_most(6)),
     SpellCost::Less(1),
 );
 static REDUCER: CardDef = CardDef {

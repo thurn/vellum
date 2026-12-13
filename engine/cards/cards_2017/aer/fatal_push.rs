@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::FatalPush
         .effect(&if_else(
             Condition::PermanentLeftBattlefield(Players::You),
             &if_then(
-                Condition::Is(target(), Filter::ManaValueAtMost(4)),
+                Condition::Is(target(), mana_value_at_most(4)),
                 &destroy(target()),
             ),
             &if_then(
-                Condition::Is(target(), Filter::ManaValueAtMost(2)),
+                Condition::Is(target(), mana_value_at_most(2)),
                 &destroy(target()),
             ),
         ))

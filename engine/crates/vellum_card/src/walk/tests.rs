@@ -14,7 +14,7 @@ static ABILITY: Ability = Ability::triggered(&Trigger::casts(
 ))
 .effect(&crate::effect::build::destroy(Objects::All {
     zone: Zone::Battlefield,
-    filter: Filter::ManaValueAtMost(2),
+    filter: crate::prelude::mana_value_at_most(2),
 }))
 .targeting(&[TargetSpec::one(
     TargetKind::Permanent,
@@ -33,18 +33,10 @@ static ABILITY: Ability = Ability::triggered(&Trigger::casts(
 fn a_walk_meets_every_filter_of_an_ability_and_those_inside_them() {
     let mut met = Vec::new();
     ABILITY.filters(&mut |filter| met.push(format!("{filter:?}")));
-    let outer = |debug: &str| debug.split('(').next().unwrap().to_owned();
+    let outer = |debug: &str| debug.split(['(', ' ']).next().unwrap().to_owned();
     assert_eq!(
         met.iter().map(|debug| outer(debug)).collect::<Vec<_>>(),
-        [
-            "All",
-            "Tapped",
-            "Types",
-            "Not",
-            "Types",
-            "Whose",
-            "ManaValueAtMost"
-        ]
+        ["All", "Tapped", "Types", "Not", "Types", "Whose", "Stat"]
     );
 }
 

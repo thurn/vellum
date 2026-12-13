@@ -15,6 +15,7 @@ mod alternatives;
 mod card_types;
 mod combat;
 mod divided;
+mod stat;
 mod target;
 mod zone;
 pub(super) use card_types::names_noncreatures;
@@ -290,40 +291,7 @@ impl Ctx {
             }
             // "All cards with that name", as Cabal Therapy says of the name it chose.
             Filter::HasChosenName => noun.suffix("with that name".to_owned()),
-            Filter::ManaValueAtMost(n) => noun.suffix(format!("with mana value {n} or less")),
-            Filter::ManaValueAtMostX => {
-                let x = self.x.map_or_else(|| "X".to_owned(), |x| x.to_string());
-                noun.suffix(format!("with mana value {x} or less"));
-            }
-            // An attack trigger's Oracle text names X and says what it is at the end of the
-            // sentence, as Guardian Scalelord's "return target nonland permanent card with
-            // mana value X or less from your graveyard to the battlefield, where X is this
-            // creature's power"; Arcane Proxy's enters trigger says "less than or equal to".
-            Filter::ManaValueAtMostPower
-                if self
-                    .trigger
-                    .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Attacks) =>
-            {
-                self.power_is_x = true;
-                noun.suffix("with mana value X or less".to_owned());
-            }
-            Filter::ManaValueAtMostPower => noun.suffix(format!(
-                "with mana value less than or equal to {}'s power",
-                self.this
-            )),
-            Filter::ManaValueIs(amount) => {
-                let amount = self.amount(*amount);
-                noun.suffix(format!("with mana value equal to {amount}"));
-            }
-            Filter::ManaValueGreaterThan(n) => noun.suffix(self.mana_value_above(*n)),
-            Filter::ManaValueAtMostOf(amount) => {
-                let amount = self.amount(*amount);
-                noun.suffix(format!("with mana value less than or equal to {amount}"));
-            }
-            Filter::PowerAtMost(n) => noun.suffix(format!("with power {n} or less")),
-            Filter::PowerLessThanThis => {
-                noun.suffix(format!("with power less than {}'s power", self.this));
-            }
+            Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
             // "A Ring-bearer you control": the designation is its controller's (CR 701.54e).
@@ -333,22 +301,12 @@ impl Ctx {
             }
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
-            Filter::PowerAtLeast(n) => noun.suffix(format!("with power {n} or greater")),
-            Filter::ToughnessAtMost(n) => noun.suffix(format!("with toughness {n} or less")),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
                 let each: Vec<String> = costs.iter().map(|&c| super::words::mana_text(c)).collect();
                 noun.suffix(format!("with mana cost {}", list(&each, "or")));
             }
             Filter::Not(inner) => self.add_negated(noun, *inner, kind),
-            Filter::All(
-                [
-                    Filter::ManaValueAtMost(max),
-                    Filter::Not(Filter::ManaValueAtMost(below)),
-                ],
-            ) if below.checked_add(1) == Some(*max) => {
-                noun.suffix(format!("with mana value {max}"));
-            }
             Filter::All(filters) => {
                 for &each in filters {
                     self.add(noun, each, kind);
@@ -360,13 +318,7 @@ impl Ctx {
 
     /// Negated filter clause, with natural wording for mana-value lower bounds.
     fn add_negated(&mut self, noun: &mut Noun, inner: Filter, kind: Kind) {
-        if let Filter::ManaValueAtMost(n) = inner
-            && n < u8::MAX
-        {
-            noun.suffix(format!("with mana value {} or greater", n + 1));
-        } else if let Filter::ManaValueAtMostOf(amount) = inner {
-            noun.suffix(self.mana_value_above(*amount));
-        } else {
+        if !self.add_negated_stat(noun, inner) {
             self.add_not(noun, inner, kind);
         }
     }
@@ -450,22 +402,13 @@ impl Ctx {
             }
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
             Filter::Any
-            | Filter::ManaValueAtMost(_)
+            | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
             | Filter::Keywords(_)
-            | Filter::ManaValueAtMostPower
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::Saddled
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::ManaValueAtMostOf(_)
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
             | Filter::InZone(_)

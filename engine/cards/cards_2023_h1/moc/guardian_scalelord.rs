@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// power of the creature the trigger is on, which is the backup target when it is granted.
 const RETURNED: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[
     Filter::Types(Types::NONLAND_PERMANENT),
-    Filter::ManaValueAtMostPower,
+    Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
     yours(),
 ]));
 

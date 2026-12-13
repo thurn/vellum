@@ -183,7 +183,10 @@ static FREE_LOOKOUT: CardDef = CardDef {
 /// Any player may cast creature spells with mana value 3 or less for free and with flash.
 static FREE_FLASH: RuleChange = RuleChange::cast_without_paying_as_instant(
     Players::EachPlayer,
-    Filter::All(&[Filter::Types(Types::CREATURE), Filter::ManaValueAtMost(3)]),
+    Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        vellum_card::prelude::mana_value_at_most(3),
+    ]),
     None,
 );
 

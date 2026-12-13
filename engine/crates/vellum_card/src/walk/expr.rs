@@ -29,15 +29,8 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::ManaValueAtMost(_)
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
             | Filter::Keywords(_)
-            | Filter::ManaValueAtMostPower
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::FaceDown
@@ -46,9 +39,11 @@ impl Filter {
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.walk(visit);
             }
-            Filter::ManaValueIs(amount)
-            | Filter::ManaValueAtMostOf(amount)
-            | Filter::ManaValueGreaterThan(amount) => amount.walk(visit),
+            Filter::Stat { value, .. } => {
+                if let crate::StatValue::Amount(amount) = value {
+                    amount.walk(visit);
+                }
+            }
             Filter::SameNameAs(objects) => objects.walk(visit),
             Filter::Not(filter) => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {

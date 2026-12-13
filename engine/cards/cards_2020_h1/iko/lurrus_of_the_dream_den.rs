@@ -19,12 +19,9 @@ pub static CARD: CardDef = Printed::LurrusOfTheDreamDen
     .abilities(&[
         Ability::companion(&DeckCondition {
             each: PERMANENT,
-            has: Filter::ManaValueAtMost(2),
+            has: mana_value_at_most(2),
         }),
-        Ability::cast_from_graveyard_each_turn(&Filter::All(&[
-            PERMANENT,
-            Filter::ManaValueAtMost(2),
-        ])),
+        Ability::cast_from_graveyard_each_turn(&Filter::All(&[PERMANENT, mana_value_at_most(2)])),
     ])
     .card();
 

@@ -20,7 +20,7 @@ pub static CARD: CardDef = card_with_shape(
         )
         .abilities(&[Ability::rule_change(&RuleChange {
             players: Players::EachOpponent,
-            what: Governed::CastSpells(Filter::ManaValueAtMost(3)),
+            what: Governed::CastSpells(mana_value_at_most(3)),
             when: When::Never,
         })])],
 );

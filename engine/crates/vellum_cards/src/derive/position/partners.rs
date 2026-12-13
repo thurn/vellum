@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, CostAction, CostPart, Face, FaceIx, Filter, Node, Players, Seat, Subtype, Types, Zone,
+    CardDef, CostAction, CostPart, Face, FaceIx, Filter, Node, Players, Seat, Stat, StatValue,
+    Subtype, Types, Zone,
 };
 use vellum_scenario::{P0, P1, Permanent};
 
@@ -236,19 +237,20 @@ pub(in crate::derive) fn printed(
         | Filter::Commander => false,
         Filter::Token => permanent.token,
         Filter::Named(name) => face.name == name,
-        Filter::ManaValueAtMost(value) => face.cost.mana_value() <= value,
+        Filter::Stat {
+            stat,
+            cmp,
+            value: StatValue::Number(n),
+        } => match stat {
+            Stat::ManaValue => Some(i64::from(face.cost.mana_value())),
+            Stat::Power => face.power.map(i64::from),
+            Stat::Toughness => face.toughness.map(i64::from),
+        }
+        .is_some_and(|have| cmp.holds_wide(have, i64::from(n))),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
-        Filter::PowerAtMost(power) => face.power.is_some_and(|p| p <= power),
-        Filter::PowerAtLeast(power) => face.power.is_some_and(|p| p >= power),
-        Filter::ToughnessAtMost(toughness) => face.toughness.is_some_and(|t| t <= toughness),
         Filter::InZone(expected) => zone == expected,
         Filter::Keywords(keywords) => face.keywords.contains(keywords),
-        Filter::ManaValueAtMostX
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
+        Filter::Stat { .. }
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::Whose(_)
@@ -307,12 +309,16 @@ mod tests {
     #[test]
     fn chooses_a_tapped_creature_within_the_bound_and_an_untapped_contrast() {
         let def = CARDS.get(crate::names::PORTABLE_HOLE).unwrap();
-        let filter = Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::ManaValueAtMost(2),
-            Filter::Tapped,
-            Filter::Whose(&Players::EachOpponent),
-        ]);
+        let filter = Filter::All(
+            &const {
+                [
+                    Filter::Types(Types::CREATURE),
+                    vellum_card::prelude::mana_value_at_most(2),
+                    Filter::Tapped,
+                    Filter::Whose(&Players::EachOpponent),
+                ]
+            },
+        );
         assert_eq!(sides(filter).collect::<Vec<_>>(), [P1]);
         let [matching, contrasting] = pair(def, &[], filter, P1, true, &|_| false);
         let matching = matching.unwrap();

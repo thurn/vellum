@@ -129,7 +129,7 @@ pub enum TableError {
     /// A card of the game, or a token or emblem one makes, has a mana change
     /// ([`vellum_card::ManaChange`]) that the engine does not support yet.
     ManaChange { card: &'static str },
-    /// A card uses [`vellum_card::Filter::ManaValueIs`] outside a cast trigger's subject.
+    /// A card uses [`vellum_card::StatValue::Amount`] "equal to" outside a cast trigger's subject.
     ManaValue { card: &'static str },
 }
 

@@ -50,8 +50,8 @@ fn toughness_threshold_and_shared_power_threshold_render_as_oracle_text() {
     use crate::effect::build::{exile, target};
     use crate::{Ability, Filter, TargetSpec};
 
-    const TOUGHNESS: Filter = Filter::ToughnessAtMost(1);
-    const EITHER: Filter = Filter::AnyOf(&[Filter::PowerAtMost(1), TOUGHNESS]);
+    const TOUGHNESS: Filter = crate::prelude::toughness_at_most(1);
+    const EITHER: Filter = Filter::AnyOf(&[crate::prelude::power_at_most(1), TOUGHNESS]);
     const EFFECT: crate::Effect = exile(target());
     const TOUGHNESS_TARGET: TargetSpec = TargetSpec::permanent(Filter::All(&[
         Filter::Types(crate::Types::CREATURE),

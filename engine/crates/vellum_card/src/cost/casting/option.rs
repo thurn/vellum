@@ -4,7 +4,8 @@
 use crate::Ability;
 use crate::characteristics::Types;
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
-use crate::filter::Filter;
+use crate::effect::Comparison;
+use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
@@ -268,10 +269,38 @@ pub static CASUALTY_PARTS: [[CostPart; 1]; 4] =
 /// "Sacrifice a creature with power `n` or greater".
 const fn casualty(n: i8) -> CostPart {
     CostPart::sacrifice(Filter::All(match n {
-        1 => &[Filter::Types(Types::CREATURE), Filter::PowerAtLeast(1)],
-        2 => &[Filter::Types(Types::CREATURE), Filter::PowerAtLeast(2)],
-        3 => &[Filter::Types(Types::CREATURE), Filter::PowerAtLeast(3)],
-        _ => &[Filter::Types(Types::CREATURE), Filter::PowerAtLeast(4)],
+        1 => &[
+            Filter::Types(Types::CREATURE),
+            Filter::Stat {
+                stat: Stat::Power,
+                cmp: Comparison::AtLeast,
+                value: StatValue::Number(1),
+            },
+        ],
+        2 => &[
+            Filter::Types(Types::CREATURE),
+            Filter::Stat {
+                stat: Stat::Power,
+                cmp: Comparison::AtLeast,
+                value: StatValue::Number(2),
+            },
+        ],
+        3 => &[
+            Filter::Types(Types::CREATURE),
+            Filter::Stat {
+                stat: Stat::Power,
+                cmp: Comparison::AtLeast,
+                value: StatValue::Number(3),
+            },
+        ],
+        _ => &[
+            Filter::Types(Types::CREATURE),
+            Filter::Stat {
+                stat: Stat::Power,
+                cmp: Comparison::AtLeast,
+                value: StatValue::Number(4),
+            },
+        ],
     }))
 }
 

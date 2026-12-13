@@ -9,12 +9,6 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SpellSnare
     .abilities(&[Ability::spell()
-        .target(&TargetSpec::one(
-            TargetKind::Spell,
-            Filter::All(&[
-                Filter::ManaValueAtMost(2),
-                Filter::Not(&Filter::ManaValueAtMost(1)),
-            ]),
-        ))
+        .target(&TargetSpec::one(TargetKind::Spell, mana_value_is(2)))
         .effect(&counter(target()))])
     .card();

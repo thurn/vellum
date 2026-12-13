@@ -36,19 +36,12 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::ManaValueAtMost(_)
-        | Filter::PowerAtMost(_)
-        | Filter::ManaValueAtMostX
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
+        | Filter::Stat { .. }
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::ManaCostIs(_)
         | Filter::Not(_)
         | Filter::InZone(_)
@@ -56,8 +49,6 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
-        | Filter::ToughnessAtMost(_)
-        | Filter::EnteredThisTurn
-        | Filter::PowerAtLeast(_) => None,
+        | Filter::EnteredThisTurn => None,
     }
 }

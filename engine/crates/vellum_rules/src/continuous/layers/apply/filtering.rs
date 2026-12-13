@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Filter evaluation for the layer effects in the parent module.
 
+use vellum_card::{Comparison, Stat, StatValue};
 use vellum_kernel::derive::Rederive;
 
 use super::Reader;
@@ -42,7 +43,11 @@ pub(super) fn passes<L: Layout>(
         Filter::Commander => s.is_commander(s.battlefield()[i]),
         // A name is a copiable value, settled before the layers this function serves.
         Filter::Named(name) => s.definition(s.battlefield()[i]).name(t) == name,
-        Filter::ManaValueAtMost(n) => s.mana_value(t, s.battlefield()[i]) <= u64::from(n),
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Number(n),
+        } => u64::try_from(n).is_ok_and(|n| s.mana_value(t, s.battlefield()[i]) <= n),
         // A mana cost is a copiable value too.
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         // The layers apply to permanents, which are on the battlefield.
@@ -56,22 +61,14 @@ pub(super) fn passes<L: Layout>(
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
-        Filter::ManaValueAtMostX
+        Filter::Stat { .. }
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking
@@ -123,19 +120,12 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::ManaValueAtMost(_)
         | Filter::ManaCostIs(_)
-        | Filter::ManaValueAtMostX
         | Filter::Keywords(_)
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::InZone(_) => Characteristics::NONE,
@@ -145,8 +135,12 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::ColorWords(_) | Filter::Colorless | Filter::Colored => Characteristics::COLORS,
         Filter::Whose(_) | Filter::RingBearer(_) => Characteristics::CONTROLLER,
         // The card table refuses it in a layer effect ([`passes`]), but these filters would read power or toughness.
-        Filter::PowerAtMost(_) | Filter::PowerAtLeast(_) | Filter::ToughnessAtMost(_) => {
-            Characteristics::PT
+        Filter::Stat { stat, value, .. } => {
+            if stat == Stat::ManaValue && value != StatValue::SourcePower {
+                Characteristics::NONE
+            } else {
+                Characteristics::PT
+            }
         }
         Filter::Not(filter) => filter_reads(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => filters

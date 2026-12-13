@@ -3,7 +3,7 @@
 
 use vellum_card::{
     Ability, CardDef, Castings, ChosenKind, Colors, CopyException, ExceptIx, FACE_DOWN, Face,
-    FaceIx, Filter, Keywords, ManaCost, ObjectAbility, Types, Words,
+    FaceIx, Keywords, ManaCost, ObjectAbility, Types, Words,
     Zone::{self, Battlefield, Graveyard, Hand, Nowhere, Stack},
 };
 use vellum_kernel::chosen::ChosenValue;
@@ -419,7 +419,7 @@ fn a_split_card_combines_its_halves_only_off_the_stack() {
         })
         .collect();
     assert_eq!(names, ["Test Red", "Test Blue", "Another card"]);
-    let two_or_less = Filter::ManaValueAtMost(2);
+    let two_or_less = vellum_card::prelude::mana_value_at_most(2);
     assert!(!two_or_less.matches(&s, &t, card, Seat::P0, &Words::NONE));
     assert!(
         CARDS

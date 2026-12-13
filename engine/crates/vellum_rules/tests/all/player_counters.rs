@@ -193,7 +193,11 @@ const SWEEP: Effect = destroy(permanents(Filter::All(&[
             .union(Types::CREATURE)
             .union(Types::ENCHANTMENT),
     ),
-    Filter::ManaValueAtMostOf(&Amount::ThatMany),
+    Filter::stat(
+        vellum_card::Stat::ManaValue,
+        vellum_card::Comparison::AtMost,
+        vellum_card::StatValue::Amount(&Amount::ThatMany),
+    ),
 ])));
 
 /// A land, so that its own sweep leaves it: get {E}; get {E}{E}, then pay any amount of {E}

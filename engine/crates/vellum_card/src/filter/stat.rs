@@ -1,0 +1,161 @@
+//! [`Filter::Stat`]: an object's mana value, power or toughness compared with a number.
+
+use super::Filter;
+use crate::Amount;
+use crate::effect::Comparison;
+
+/// A number characteristic of an object that a [`Filter::Stat`] reads ([CR 202.3]): "The mana
+/// value of an object is a number equal to the total amount of mana in its mana cost,
+/// regardless of color." Power and toughness are the numbers of [CR 208.1]: "A creature card
+/// has two numbers separated by a slash printed in its lower right corner. The first number is
+/// its power (the amount of damage it deals in combat); the second is its toughness".
+///
+/// A permanent's are its derived ones, after continuous effects ([CR 613.4]); elsewhere they are
+/// the face's. A spell on the stack counts the announced X of its mana cost ([CR 202.3e]).
+///
+/// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
+/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+/// [CR 208.1]: https://yawgatog.com/resources/magic-rules/#R2081
+/// [CR 613.4]: https://yawgatog.com/resources/magic-rules/#R6134
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Stat {
+    ManaValue,
+    Power,
+    Toughness,
+}
+
+/// What a [`Filter::Stat`] compares the object's number with.
+///
+/// A filter holds at most one value that is not a [`StatValue::Number`], because its reader
+/// passes one evaluated number for it (`check`'s `Malformed::TwoStatValues`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StatValue {
+    /// A printed number: Disdainful Stroke's "spell with mana value 4 or greater", casualty's
+    /// "a creature with power N or greater". A comparison with a negative power uses the
+    /// negative number ([CR 107.1b]): "If a calculation or comparison needs to use a negative
+    /// value, it does so."
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    Number(i8),
+    /// The X of the spell or ability whose target or effect this filter is part of: Thieving
+    /// Skydiver's and Repeal's "with mana value X or less" and "with mana value X". Only where
+    /// that ability has an X.
+    X,
+    /// The power of the object the filter is printed on: Arcane Proxy's "with mana value less
+    /// than or equal to this creature's power", mentor's "with power less than this creature's
+    /// power" ([CR 702.134a]), Guardian Scalelord. The power is read whenever the filter is, so
+    /// a target that has stopped passing is illegal as the ability resolves (see [CR 608.2b]);
+    /// once the source has left the battlefield, its last known power is used
+    /// ([CR 608.2h]). Only the targets and effects of a permanent's ability say it.
+    ///
+    /// [CR 702.134a]: https://yawgatog.com/resources/magic-rules/#R702134a
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    SourcePower,
+    /// An amount that the filter's reader evaluates and passes in: Chalice of the Void's cast
+    /// trigger "a spell with mana value equal to the number of charge counters on this
+    /// artifact", Mockingbird's "with mana value less than or equal to the amount of mana spent
+    /// to cast this creature", and a prohibition on casting spells with mana value greater
+    /// than the number of lands the caster controls. Only a cast trigger's subject, an effect
+    /// the interpreter reads, a casting prohibition and a spell cost evaluate it.
+    Amount(&'static Amount),
+}
+
+impl StatValue {
+    /// The amount this reads, if it is one ([`StatValue::Amount`]).
+    pub const fn amount(self) -> Option<&'static Amount> {
+        if let StatValue::Amount(amount) = self {
+            Some(amount)
+        } else {
+            None
+        }
+    }
+}
+
+impl Filter {
+    /// "With [stat] [cmp] [value]": the general constructor of [`Filter::Stat`].
+    pub const fn stat(stat: Stat, cmp: Comparison, value: StatValue) -> Filter {
+        Filter::Stat { stat, cmp, value }
+    }
+
+    /// How many [`Filter::Stat`] values other than [`StatValue::Number`] this filter holds,
+    /// itself or through the filters it is made of (`check`'s `Malformed::TwoStatValues`).
+    pub const fn stat_values(&self) -> usize {
+        match self {
+            Filter::Stat {
+                value: StatValue::Number(_),
+                ..
+            } => 0,
+            Filter::Stat { .. } => 1,
+            Filter::Not(filter) => filter.stat_values(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut total = 0;
+                let mut i = 0;
+                while i < filters.len() {
+                    total += filters[i].stat_values();
+                    i += 1;
+                }
+                total
+            }
+            _ => 0,
+        }
+    }
+
+    /// The comparison of this filter's stat, if it is a [`Filter::Stat`] of `stat` with a
+    /// printed number: `Some((AtMost, 2))` for "with mana value 2 or less".
+    pub const fn stat_number(&self, stat: Stat) -> Option<(Comparison, i8)> {
+        match *self {
+            Filter::Stat {
+                stat: s,
+                cmp,
+                value: StatValue::Number(n),
+            } if s as u8 == stat as u8 => Some((cmp, n)),
+            _ => None,
+        }
+    }
+}
+
+/// "With mana value N or less".
+pub const fn mana_value_at_most(n: i8) -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::Number(n))
+}
+
+/// "With mana value N or greater".
+pub const fn mana_value_at_least(n: i8) -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Number(n))
+}
+
+/// "With mana value N".
+pub const fn mana_value_is(n: i8) -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Number(n))
+}
+
+/// "With mana value X or less".
+pub const fn mana_value_at_most_x() -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::X)
+}
+
+/// "With mana value X".
+pub const fn mana_value_is_x() -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::X)
+}
+
+/// "With power N or less".
+pub const fn power_at_most(n: i8) -> Filter {
+    Filter::stat(Stat::Power, Comparison::AtMost, StatValue::Number(n))
+}
+
+/// "With power N or greater".
+pub const fn power_at_least(n: i8) -> Filter {
+    Filter::stat(Stat::Power, Comparison::AtLeast, StatValue::Number(n))
+}
+
+/// "With toughness N or less".
+pub const fn toughness_at_most(n: i8) -> Filter {
+    Filter::stat(Stat::Toughness, Comparison::AtMost, StatValue::Number(n))
+}
+
+/// "With toughness N or greater".
+pub const fn toughness_at_least(n: i8) -> Filter {
+    Filter::stat(Stat::Toughness, Comparison::AtLeast, StatValue::Number(n))
+}

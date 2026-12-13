@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::Spellseeker
         you(),
         &search(
             you(),
-            Filter::All(&[instant_or_sorcery(), Filter::ManaValueAtMost(2)]),
+            Filter::All(&[instant_or_sorcery(), mana_value_at_most(2)]),
             Found::RevealToHand,
         ),
     ))])

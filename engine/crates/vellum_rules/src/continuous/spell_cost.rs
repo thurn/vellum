@@ -6,6 +6,7 @@
 
 use vellum_card::mana::SymbolCount;
 use vellum_card::{Amount, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
+use vellum_card::{Comparison, Stat, StatValue};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::layout::UnsignedNumber as _;
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
@@ -211,8 +212,12 @@ fn last_drop_in_filter(
     change: SpellCost,
 ) -> Option<u64> {
     match filter {
-        Filter::ManaValueAtMost(n) => {
-            let remaining = u64::from(n).checked_sub(face.cost.total(0))?;
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Number(n),
+        } => {
+            let remaining = u64::try_from(n).ok()?.checked_sub(face.cost.total(0))?;
             let x = remaining / u64::from(face.cost.x) + 1;
             let before = accepts(whole, face, x - 1);
             let after = accepts(whole, face, x);
@@ -247,20 +252,12 @@ fn last_drop_in_filter(
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
-        | Filter::PowerAtMost(_)
-        | Filter::PowerAtLeast(_)
-        | Filter::ToughnessAtMost(_)
-        | Filter::ManaValueAtMostX
-        | Filter::ManaValueAtMostPower
-        | Filter::PowerLessThanThis
+        | Filter::Stat { .. }
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
-        | Filter::ManaValueIs(_)
-        | Filter::ManaValueGreaterThan(_)
-        | Filter::ManaValueAtMostOf(_)
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking

@@ -248,22 +248,13 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::ManaValueAtMost(_)
+            | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
-            | Filter::PowerAtMost(_)
-            | Filter::PowerAtLeast(_)
-            | Filter::ToughnessAtMost(_)
-            | Filter::ManaValueAtMostX
-            | Filter::ManaValueAtMostPower
-            | Filter::PowerLessThanThis
             | Filter::Renowned
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
-            | Filter::ManaValueIs(_)
-            | Filter::ManaValueGreaterThan(_)
-            | Filter::ManaValueAtMostOf(_)
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
             | Filter::Not(_)
