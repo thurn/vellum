@@ -631,7 +631,8 @@
     "An opponent's commander": {
       "recording": "commander-pod-4",
       "at": "end",
-      "shows": "card \"Urza, Lord High Artificer\" #267 hand.theirs"
+      "layout": "phone",
+      "shows": "The focused opponent's commander, Griselbrand, stands face up in the badge strip right of the opponents' badges, and that opponent's hand cards are not drawn."
     }
   }
 }

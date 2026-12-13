@@ -10,7 +10,7 @@ use kit_space::arrange::{
 use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
 
 use super::place::{Placement, Rest, turn};
-use super::{Camera, HandData, Layout, Place, RowWindow, TableShape};
+use super::{Camera, Group, HandData, Layout, Place, RowWindow, TableShape};
 
 pub(super) fn hand(
     placement: &mut Placement,
@@ -18,6 +18,98 @@ pub(super) fn hand(
     (side, scroll): (Side, usize),
     layout: &Layout,
     camera: &Camera,
+    cache: Option<&mut HandFits>,
+) {
+    let data = layout.region(side).hand;
+    fan(
+        placement,
+        objects,
+        (side, scroll),
+        (data, layout, camera),
+        cache,
+    );
+}
+
+/// Places the members of `group`, a hand the phone pager hides, that it draws all the same
+/// (`Layout::shows_member`): the focused opponent's command zone cards. It lays them in a fan of
+/// their own, so that no gap stands where the hidden cards rest, each at least as wide as a press needs on its own: the phone's
+/// touch target less the press margin around a table card (`kit_scene::hit`), so the fan stands
+/// clear of other targets by that margin. Upright, the fan stands in the badge strip a margin
+/// right of the last badge, its top level with theirs. On a landscape phone the strip is shorter
+/// than a card and the rows begin just below it, and with five opponents the badges fill the
+/// strip, so there the fan stands in the column of the opponent's piles instead, its left edge
+/// level with their library's and its top two press margins below it.
+pub(super) fn command_fan(
+    placement: &mut Placement,
+    members: &[&ObjectView],
+    group: Group,
+    layout: &Layout,
+    camera: &Camera,
+) {
+    let (Some(pager), Group::Hand(side)) = (layout.pager, group) else {
+        return;
+    };
+    if layout.shows_group(group) {
+        return;
+    }
+    let objects: Vec<&ObjectView> = (members.iter().copied())
+        .filter(|object| layout.shows_member(group, object))
+        .collect();
+    if objects.is_empty() {
+        return;
+    }
+    let region = layout.region(side);
+    let mut data = region.hand;
+    let card = camera.data.card;
+    let width = camera.window.size.height * data.height * card.width / card.height;
+    let margin = kit_scene::hit::PRESS_MARGIN;
+    // A point to spare, as a card laid at exactly the size can measure a hair under it.
+    let least = layout.target - 2.0 * margin + 1.0;
+    if width > 0.0 && width < least {
+        data.height *= least / width;
+    }
+    fan(placement, &objects, (side, 0), (data, layout, camera), None);
+    let rest = |placement: &Placement, object: &ObjectView| placement.get(object.slot).copied();
+    let corners = (objects.iter())
+        .filter_map(|object| rest(placement, object))
+        .flat_map(|rest| camera.card_box(&rest.pose).0);
+    let (low, high) = corners.fold(
+        (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY)),
+        |(low, high), corner| (low.min(corner), high.max(corner)),
+    );
+    if !low.is_finite() {
+        return;
+    }
+    let badges = pager.badges.as_slice().iter().filter(|b| b.width > 0.0);
+    let (top, after) = badges.fold((f32::INFINITY, f32::NEG_INFINITY), |(top, after), b| {
+        (top.min(b.y), after.max(b.x + b.width))
+    });
+    let left = after + pager.gap.max(margin);
+    let window = camera.window.size;
+    let in_strip = window.height > window.width && left + (high.x - low.x) + margin <= pager.end;
+    let to = if in_strip && top.is_finite() {
+        Vec2::new(left, top)
+    } else {
+        let library = camera.on_table(region.piles[0]).extend(0.0);
+        let centre = camera.to_screen(library);
+        let points = region.pile_scale * camera.points_per_millimetre(library);
+        let half = 0.5 * points * Vec2::new(card.width, card.height);
+        centre + Vec2::new(-half.x, half.y + 2.0 * margin)
+    };
+    for object in &objects {
+        if let Some(mut moved) = rest(placement, object) {
+            camera.move_in_screen(&mut moved.pose, to - low);
+            placement.set(object.slot, moved);
+        }
+    }
+}
+
+/// Places `objects` in `side`'s hand fan, laid out from `data`.
+fn fan(
+    placement: &mut Placement,
+    objects: &[&ObjectView],
+    (side, scroll): (Side, usize),
+    (mut data, layout, camera): (HandData, &Layout, &Camera),
     cache: Option<&mut HandFits>,
 ) {
     let count = objects.len();
@@ -30,7 +122,6 @@ pub(super) fn hand(
     // A hand in a turned region hangs from the window's top edge, as the two-player table's
     // opponent's does, and one in an upright region stands at the bottom edge.
     let turned = layout.region(side).turned();
-    let mut data = layout.region(side).hand;
     let scroll = if yours { scroll } else { 0 };
     if layout.shape == TableShape::SharedPiles {
         data.back_left = None;

@@ -1790,8 +1790,13 @@ recordings do not show them.
   keeps its chooser marks.
 - **An opponent's commander.** An opponent's commander in the command zone lies
   face up at the end of their hand row, among the backs of the cards in their
-  hand, as your own lies in yours. The recordings show the opponent's commander
-  only by name on their nameplate.
+  hand, as your own lies in yours. On the phone in a game of more than two
+  players, which hides opponents' hands, the focused opponent's command zone
+  cards stand face up on their own, at touch size: on an upright phone in the
+  badge strip right of the badges, and on a landscape phone, or where the badges
+  fill the strip, below that opponent's library. Hovering or pressing an
+  opponent's commander shows it whole in the inspector, as a permanent is shown.
+  The recordings show the opponent's commander only by name on their nameplate.
 - **An optional mana payment during resolution.** A resolving ability that
   offers a mana payment asks "Pay {cost}?" with "Pay {cost}" and "Decline" in
   the existing yes-or-no prompt. Accepting continues to mana payment when the

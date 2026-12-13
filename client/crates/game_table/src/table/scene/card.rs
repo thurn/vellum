@@ -83,7 +83,7 @@ impl Table {
         let interactive = state & StateBits::FACE_DOWN == 0
             && object.copies > 0
             && !name.is_empty()
-            && self.pressable(slot, object.place, waiting)
+            && self.pressable(slot, (object.place, shown.zone), waiting)
             && !self.layout.too_small_to_press(object.place);
         let mut look = Look::new(object.pose, face, full, state, interactive);
         let on = Subject::Object {

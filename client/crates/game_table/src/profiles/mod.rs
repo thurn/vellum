@@ -128,10 +128,24 @@ impl<'a> Profile<'a> {
                         Vec2::new(badge.x + badge.width / 2.0, badge.y + badge.height / 2.0);
                     layout.regions[side].anchor.life = self.window.size.ndc(centre.x, centre.y);
                 }
-                layout.pager = Some(Pager { focus, badges });
+                let (end, gap) = self.badge_room().unwrap_or_default();
+                layout.pager = Some(Pager {
+                    focus,
+                    badges,
+                    end,
+                    gap,
+                });
             }
         }
         layout
+    }
+
+    /// The right end of the room the phone pager's badge strip may use, in logical points from
+    /// the window's left, and the gap between its badges. None for a profile with no badge strip.
+    fn badge_room(self) -> Option<(f32, f32)> {
+        let (sizes, strip) = (self.data.table.bands?, self.data.badges?);
+        let (_, right) = phone::column(self.window, sizes);
+        Some((right - strip.right, strip.gap))
     }
 
     /// Where each opponent's badge stands in the phone pager's strip, in logical points, by
@@ -142,10 +156,10 @@ impl<'a> Profile<'a> {
     pub fn badges(self, seats: usize) -> Option<PerSide<Rect>> {
         let table = &self.data.table;
         let (sizes, strip) = (table.bands?, self.data.badges?);
-        let (_, right) = phone::column(self.window, sizes);
+        let (end, _) = self.badge_room()?;
         let left = self.window.safe_area.left + strip.left;
         let opponents = seats.saturating_sub(1).max(1) as f32;
-        let room = right - strip.right - left;
+        let room = end - left;
         let width = ((room - strip.gap * (opponents - 1.0)) / opponents).min(strip.width);
         let band = phone::strip_with(self.window, Side::OPPONENT, (sizes, table.camera.card));
         let top = (band.middle() - strip.height / 2.0).max(self.window.safe_area.top);

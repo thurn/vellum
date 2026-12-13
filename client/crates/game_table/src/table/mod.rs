@@ -41,7 +41,7 @@ mod tray;
 mod tray_layout;
 
 use glam::Vec2;
-use vellum_protocol::protocol::{PlayerView, RowName, Side, ZoneName};
+use vellum_protocol::protocol::{ObjectView, PlayerView, RowName, Side, ZoneName};
 
 use crate::profiles::TableBands;
 pub use clearance::row_area;
@@ -344,6 +344,11 @@ pub struct Pager {
     pub focus: Side,
     /// Each opponent's badge, in logical points, by side. The viewer's entry is empty.
     pub badges: PerSide<Rect>,
+    /// The right end of the room the strip may use, in logical points from the window's left,
+    /// clear of the buttons at the window's right.
+    pub end: f32,
+    /// The gap between two badges, in logical points.
+    pub gap: f32,
 }
 
 impl Layout {
@@ -368,6 +373,17 @@ impl Layout {
             } => self.shows(side),
             Group::Pile { side: None, .. } | Group::Stack => true,
         }
+    }
+
+    /// Whether the table draws `object`, a member of `group`: every member of a group it draws
+    /// (`shows_group`), and also, on the phone pager, the focused opponent's command zone cards,
+    /// which it draws face up where their hand would lie, so the player can see and inspect the
+    /// commander that opponent has waiting.
+    #[must_use]
+    pub fn shows_member(&self, group: Group, object: &ObjectView) -> bool {
+        self.shows_group(group)
+            || matches!(group, Group::Hand(side) if self.shows(side))
+                && object.zone == ZoneName::Command
     }
 
     /// `side`'s region.

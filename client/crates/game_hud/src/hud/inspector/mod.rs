@@ -395,7 +395,8 @@ impl Inspector {
     /// (`Inspector::pinned`), or else the hovered card, at rest and not held, on the game screen
     /// or the manual table's with no sheet open, when it is one the web interface's `Controls`
     /// inspects. A card in the viewer's hand rises in the fan to be read instead, unless it is
-    /// face down or its click was just refused; a finger, which raises no card, sees it whole. An
+    /// face down or its click was just refused; a finger, which raises no card, sees it whole. A
+    /// card in an opponent's command zone, at the end of their hand row, is read whole. An
     /// exiled card in the fan can show a permission tip beside its raised face. A
     /// face-down card shows its face only to a viewer who knows it, whose view names it (UI
     /// Conventions, "Inspecting a face-down manual card"): one with no name has no face to find.
@@ -431,10 +432,12 @@ impl Inspector {
             });
         let read = match zone {
             ZoneName::Battlefield | ZoneName::Stack => true,
-            ZoneName::Hand => {
-                side == Some(Side::YOU)
-                    && (face_down || pinned.is_some() || refusal.is_some() || permission_tip)
+            // An opponent's commander lies face up at the end of their hand row, and is read
+            // as a card on the battlefield is.
+            ZoneName::Hand if side != Some(Side::YOU) => {
+                !face_down && object.is_some_and(|object| object.zone == ZoneName::Command)
             }
+            ZoneName::Hand => face_down || pinned.is_some() || refusal.is_some() || permission_tip,
             ZoneName::Graveyard | ZoneName::Exile | ZoneName::Library => {
                 element.state.has(StateBits::SHOWN) && !face_down
             }

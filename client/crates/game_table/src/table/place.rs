@@ -34,7 +34,7 @@ mod under;
 pub use under::{has_attachments, host_slot, names_host, tucked_cards};
 
 use super::RowWindow;
-use super::hands::{HandFits, hand};
+use super::hands::{HandFits, command_fan, hand};
 use super::pile::{PILE_SLOTS, PileShown, lay_pile, lay_unseen_exile};
 use super::rows::{NameIds, face_up};
 use super::stack::{OnStack, on_stack, place_stack, spells};
@@ -733,6 +733,7 @@ fn lay(
         Group::Hand(side) => {
             let h = (side, scroll.hand);
             hand(placement, objects, h, layout, camera, hands);
+            command_fan(placement, objects, group, layout, camera);
         }
         Group::Row { side, row } => {
             let offset = scroll.battlefield[side_index(side)][row_index(row)];
@@ -763,14 +764,14 @@ fn lay(
     let h = zones.handling.as_ref();
     lifted::lay(h, group, objects, (layout, camera, lift), placement);
     if !layout.shows_group(group) {
-        hide(placement, objects);
+        hide(placement, group, objects, layout);
     }
 }
 
-/// Leaves `objects` out of what the table draws, where they rest: the cards of a board the
-/// phone pager does not show (`Layout::shows_group`).
-fn hide(placement: &mut Placement, objects: &[&ObjectView]) {
-    for object in objects {
+/// Leaves the members of `group` that `layout` does not draw out of what the table draws, where
+/// they rest: the cards of a board the phone pager does not show (`Layout::shows_member`).
+fn hide(placement: &mut Placement, group: Group, objects: &[&ObjectView], layout: &Layout) {
+    for object in objects.iter().filter(|o| !layout.shows_member(group, o)) {
         if let Some(Some(rest)) = placement.rests.get_mut(usize::from(object.slot.0)) {
             rest.visible = false;
         }

@@ -250,7 +250,19 @@ impl Table {
     /// The table takes no card presses while a card released by the tray or pointer waits
     /// for its own step (`waiting`, from `handed_waiting`). The card can cover the battlefield
     /// until it starts to move.
-    pub(super) fn pressable(&self, slot: usize, place: crate::table::Place, waiting: bool) -> bool {
+    ///
+    /// On the phone pager a card in an opponent's command zone (`zone`) also takes a press,
+    /// which inspects it, as the pager draws it where that opponent's hand would lie
+    /// (`Layout::shows_member`) and a phone has no pointer to hover it with.
+    pub(super) fn pressable(
+        &self,
+        slot: usize,
+        (place, zone): (crate::table::Place, vellum_protocol::protocol::ZoneName),
+        waiting: bool,
+    ) -> bool {
+        let takes = super::takes_pointer(place)
+            || (zone == vellum_protocol::protocol::ZoneName::Command
+                && self.layout().pager.is_some());
         match self.held {
             _ if self.covered() => false,
             // While the opening shows the hand, its overlay takes the pointer from the whole
@@ -261,7 +273,7 @@ impl Table {
             // A card tucked in the stack at an end of a scrolling fan is pressed once it is
             // scrolled out; a press on the stack goes to its top card.
             Some(_) => self.in_tray(slot) && !self.tray_tucked(slot),
-            None => !waiting && !self.prompt_covers && super::takes_pointer(place),
+            None => !waiting && !self.prompt_covers && takes,
         }
     }
 
