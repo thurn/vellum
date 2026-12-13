@@ -82,22 +82,28 @@ impl Ctx {
 
     /// "Your", "an opponent's": whose turn a [`Condition::During`] asks for.
     fn turn_owner(&mut self, players: Players) -> String {
-        match players {
-            Players::EachOpponent => "an opponent's".to_owned(),
-            other => self.possessive(other),
+        if players == Players::EachOpponent {
+            "an opponent's".to_owned()
+        } else {
+            self.possessive(players)
         }
     }
 }
 
 /// A step after "during your": "upkeep", "end step", "declare attackers step".
 fn own_step(step: TurnStep) -> &'static str {
-    match step {
-        TurnStep::BeginningOfCombat => step_noun(step),
-        other => step_name(other),
+    if step == TurnStep::BeginningOfCombat {
+        step_noun(step)
+    } else {
+        step_name(step)
     }
 }
 
 /// "Before attackers are declared", "before blockers are declared", "before the end step".
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other step is named by its noun"
+)]
 fn before(step: TurnStep) -> String {
     match step {
         TurnStep::DeclareAttackers => "before attackers are declared".to_owned(),
