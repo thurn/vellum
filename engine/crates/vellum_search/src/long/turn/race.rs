@@ -1,7 +1,7 @@
 //! With [`crate::Options::race`], the budgeted turn search stops scoring root moves that the
 //! leader clearly beats, and spends the work on more worlds for the rest.
 
-use super::{Choice, mean_and_error};
+use super::{Choice, Layout, LongSearch, MIN_SCORING_WORLDS, mean_and_error};
 
 /// Scoring worlds between checks for roots to drop, after the first
 /// [`super::MIN_SCORING_WORLDS`].
@@ -9,6 +9,16 @@ pub(super) const RACE_INTERVAL: u16 = 16;
 /// A root is dropped when the leader's mean lead over it, in the worlds both were scored in,
 /// exceeds this many standard errors of the paired difference.
 const RACE_ERRORS: f64 = 3.0;
+
+/// The scoring worlds the default answer needs before the search's choice may replace it: a
+/// miniature search's whole count ([`super::Miniature::scoring_worlds`]), and otherwise
+/// [`MIN_SCORING_WORLDS`].
+pub(super) fn least_worlds<L: Layout>(agent: &LongSearch<L>) -> u16 {
+    agent
+        .settings
+        .miniature
+        .map_or(MIN_SCORING_WORLDS, |m| m.scoring_worlds)
+}
 
 /// The scored root with the highest mean reward, or `default` when none was scored.
 ///

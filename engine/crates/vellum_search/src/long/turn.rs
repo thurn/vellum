@@ -25,7 +25,7 @@ mod race;
 mod report;
 mod wide;
 use beam::{Beam, Line};
-use race::{RACE_INTERVAL, best, race_out};
+use race::{RACE_INTERVAL, best, least_worlds, race_out};
 pub use report::TurnReport;
 #[doc(hidden)]
 pub use wide::turn_replayed;
@@ -35,15 +35,6 @@ const PROPOSAL_WORLDS: u64 = 24;
 const MIN_SCORING_WORLDS: u16 = 48;
 const DEFAULT_SCORING_WORLDS: u16 = 4_096;
 
-/// The scoring worlds the default answer needs before the search's choice may replace it: a
-/// miniature search's whole count ([`super::Miniature::scoring_worlds`]), and otherwise
-/// [`MIN_SCORING_WORLDS`].
-fn least_worlds<L: Layout>(agent: &LongSearch<L>) -> u16 {
-    agent
-        .settings
-        .miniature
-        .map_or(MIN_SCORING_WORLDS, |m| m.scoring_worlds)
-}
 const WIDTH: usize = 8;
 
 impl<L: Layout> LongSearch<L> {
