@@ -83,9 +83,7 @@ pub(super) fn designations<L: Layout>(
     if memos.iter().any(|memo| memo == Memo::Monstrous) {
         out.push(DesignationView::Monstrous);
     }
-    let saddled = |memo: Memo<L>| {
-        matches!(memo, Memo::Marks(m) if m.contains(vellum_engine::state::ObjectMarks::SADDLED))
-    };
+    let saddled = |memo: Memo<L>| matches!(memo, Memo::Marks(m) if m.contains(vellum_engine::state::ObjectMarks::SADDLED));
     if memos.iter().any(saddled) {
         out.push(DesignationView::Saddled);
     }
