@@ -22,7 +22,7 @@ use vellum_engine::{Choice, Decision, Format, GameTable, Observation, Opt, Scrat
 use vellum_scenario::Live;
 use vellum_scenario::prelude::*;
 use vellum_search::combo;
-use vellum_search::{APP_OPPONENT, Agent, AgentDecision, LongSearch, Settings};
+use vellum_search::{APP_OPPONENT, Agent, AgentDecision, ExpertAgent, LongSearch, Settings};
 
 /// The seed of the champion's search.
 const SEED: u64 = 7;
@@ -132,9 +132,9 @@ fn own_positions() -> Vec<Position> {
             setup: vec![],
             next: ME.passes(),
             want: Want::Cast(SHOW_AND_TELL),
-            // The search plays Acererak instead: its rollouts reach the same combo either way
-            // within its budget, and the rollout policy's combo rule does not answer the root.
-            champion: false,
+            // The search alone plays Acererak instead, as its rollouts reach the same combo either
+            // way; the root's combo rule looks ahead through Show and Tell and answers it.
+            champion: true,
         },
         Position {
             scenario: main
@@ -212,9 +212,9 @@ fn digging_positions() -> Vec<Position> {
             setup: vec![ME.casts(STOCK_UP), Resolve],
             next: ME.picks(ACERERAK_THE_ARCHLICH),
             want: Want::Pick(ACERERAK_THE_ARCHLICH),
-            // The search takes Forest first, and its rollouts then take Acererak by the rollout
-            // policy's combo rule, so the two first picks score alike at the root.
-            champion: false,
+            // The search alone takes Forest first, as its rollouts take Acererak afterwards
+            // either way; the root's combo rule takes the piece.
+            champion: true,
         },
         Position {
             scenario: main
@@ -263,7 +263,7 @@ fn brainstorm_positions() -> Vec<Position> {
             // The search puts Acererak back on top, where it is drawn next turn, and values the
             // two lines alike; the rollout policy's combo rule, which keeps pieces, does not
             // answer the root.
-            champion: false,
+            champion: true,
         },
         Position {
             scenario: main
@@ -495,4 +495,15 @@ fn winning_has_no_answer_at_dark_pool_with_an_empty_library() {
     let (_, _, c, work) = winning_at(&p);
     assert_eq!(c, None);
     assert!(work > 0, "the trial's engine work is counted");
+}
+
+/// The expert's first rule is the combo rule: with Aluren in play and Acererak in hand, it casts
+/// Acererak.
+#[test]
+fn the_expert_casts_acererak_with_aluren_in_play() {
+    let p = titled("Aluren in play and Acererak in hand: run the loop");
+    let (live, d) = decide(&p);
+    let mut expert = ExpertAgent::new(live.table(), SEED);
+    let c = expert.choose(Observation::new(live.state(), d.decider), &d, AgentDecision(0));
+    assert!(right(&live, &d, c, Want::Cast(ACERERAK_THE_ARCHLICH)));
 }
