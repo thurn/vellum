@@ -7,7 +7,9 @@ use vellum_cards::names::{
     THOUGHTSEIZE, TOMB_OF_ANNIHILATION, TROPICAL_ISLAND, VEIL_OF_SUMMER,
 };
 use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::{Decklist, Format, GameTable, Outcome, Profile, Scratch, Seat, State};
+use vellum_engine::{
+    Decklist, Format, GameTable, Outcome, Profile, Scratch, Seat, StallReason, State,
+};
 use vellum_scenario::prelude::*;
 use vellum_search::{Agent, Budget, GreedyAgent, Mcts, Sight};
 
@@ -360,8 +362,15 @@ fn play_seeded_game(table: &GameTable, seed: u64, agents: &mut [impl Agent; 2]) 
             state.check_invariants(table).unwrap();
         },
     );
+    // `DecisionsPerTurn` is the engine ending a loop that the cheap agent keeps choosing: with
+    // Aluren in play it recasts a free creature that returns to its hand, and a player may
+    // repeat an optional loop (CR 104.4b ends only a loop that no player can stop). That ends
+    // the game on the engine's budget; any other stall is a bug.
     assert!(
-        matches!(outcome, Outcome::Win(_) | Outcome::Draw),
+        matches!(
+            outcome,
+            Outcome::Win(_) | Outcome::Draw | Outcome::Stalled(StallReason::DecisionsPerTurn)
+        ),
         "seed {seed}: {outcome:?}"
     );
     outcome

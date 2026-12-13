@@ -49,6 +49,37 @@ pub fn line_height(style: TypeStyle) -> f32 {
     style.size * style.line_height
 }
 
+/// The column of two-line captions above a face: each is an optional heading over a detail
+/// line, shrunk to fit `share` down to `least` points.
+fn captions_above<'a>(
+    captions: Option<impl Iterator<Item = (&'a str, String)>>,
+    upper: f32,
+    share: f32,
+    scale: f32,
+    text_scale: f32,
+    least: f32,
+    enabled: bool,
+) -> Element {
+    column()
+        .min_height(upper * scale)
+        .justify_content(Justify::End)
+        .align_items(Align::Center)
+        .children(captions.into_iter().flatten().map(|(heading, detail)| {
+            let line = |words: &str, style| {
+                let mut label = caption_text(words, style, share, scale, enabled)
+                    .min_height(line_height(style) * scale * text_scale);
+                label.style.fit = true;
+                label.style.fit_least = least;
+                label
+            };
+            column()
+                .align_items(Align::Center)
+                .children((!heading.is_empty()).then(|| line(heading, type_style::BODY)))
+                .child(line(&detail, type_style::WAY_CAPTION))
+                .child(Element::new(Role::Region).height(space::S * scale))
+        }))
+}
+
 /// A card button with optional two-line captions. Without captions, the option's label
 /// goes below the face. An empty list leaves the face to speak for itself.
 #[must_use]
@@ -123,26 +154,8 @@ pub fn card_button<'a>(
                 .line_clamp(2),
             )
     });
-    let caption_above = (upper > 0.0).then(|| {
-        column()
-            .min_height(upper * scale)
-            .justify_content(Justify::End)
-            .align_items(Align::Center)
-            .children(captions.into_iter().flatten().map(|(heading, detail)| {
-                let line = |words: &str, style| {
-                    let mut label = caption_text(words, style, share, scale, enabled)
-                        .min_height(line_height(style) * scale * text_scale);
-                    label.style.fit = true;
-                    label.style.fit_least = least;
-                    label
-                };
-                column()
-                    .align_items(Align::Center)
-                    .children((!heading.is_empty()).then(|| line(heading, type_style::BODY)))
-                    .child(line(&detail, type_style::WAY_CAPTION))
-                    .child(Element::new(Role::Region).height(space::S * scale))
-            }))
-    });
+    let caption_above = (upper > 0.0)
+        .then(|| captions_above(captions, upper, share, scale, text_scale, least, enabled));
     // A badge keeps to one line, shrinking to fit over its face, so that every face in a row
     // starts at the same height whatever its badge says, such as a dungeon room's name.
     let badge = badge.map(|label| {
