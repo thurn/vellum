@@ -437,6 +437,7 @@ impl Comparison {
     }
 
     /// Compares evaluated quantities that can exceed a signed 32-bit integer.
+    #[inline]
     pub const fn holds_wide(self, left: i64, right: i64) -> bool {
         match self {
             Comparison::AtLeast => left >= right,

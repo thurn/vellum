@@ -178,14 +178,16 @@ impl Evaluate for Filter {
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.definition(slot).name(t) == name,
-            Filter::Stat { stat, cmp, value } => {
-                let have = match stat {
-                    Stat::ManaValue => i64::try_from(s.mana_value(t, slot)).unwrap_or(i64::MAX),
-                    Stat::Power => crate::layout::Number::to_i64(s.power(t, slot)),
-                    Stat::Toughness => crate::layout::Number::to_i64(s.toughness(t, slot)),
-                };
-                cmp.holds_wide(have, stat_value(value, x))
-            }
+            // Mana value is the stat most filters compare, so it stays in this match; power and
+            // toughness are read out of line.
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp,
+                value,
+            } => cmp.holds_wide(
+                i64::try_from(s.mana_value(t, slot)).unwrap_or(i64::MAX),
+                stat_value(value, x),
+            ),
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             // Only a resolution names the other object or chooses a name, and its interpreter
@@ -198,6 +200,7 @@ impl Evaluate for Filter {
             Filter::Not(_)
             | Filter::All(_)
             | Filter::AnyOf(_)
+            | Filter::Stat { .. }
             | Filter::Unpaired
             | Filter::Renowned
             | Filter::RingBearer(_)
@@ -241,7 +244,7 @@ fn copy_lacks_mana_cost<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 ///
 /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
 #[inline]
-const fn stat_value(value: StatValue, x: u32) -> i64 {
+pub(super) const fn stat_value(value: StatValue, x: u32) -> i64 {
     match value {
         StatValue::Number(n) => n as i64,
         StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => x as i64,
