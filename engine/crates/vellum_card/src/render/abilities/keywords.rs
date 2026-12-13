@@ -239,9 +239,10 @@ fn plot(ability: &Ability, reminder: bool) -> Option<String> {
 }
 
 impl Ctx {
-    /// Living weapon's and job select's whole ability: "When this Equipment enters, create
-    /// [a token], then attach this Equipment to it." Living weapon's token is a Phyrexian Germ
-    /// (CR 702.92a), and job select's a Hero (CR 702.182a). With another token the ability is
+    /// Living weapon's, job select's and For Mirrodin!'s whole ability: "When this Equipment
+    /// enters, create [a token], then attach this Equipment to it." Living weapon's token is a
+    /// Phyrexian Germ (CR 702.92a), job select's a Hero (CR 702.182a) and For Mirrodin!'s a
+    /// Rebel (CR 702.163a). With another token the ability is
     /// said in full.
     fn attach_to_new_token(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
         let Behavior::Data(Effect::Sequence(
@@ -273,6 +274,8 @@ impl Ctx {
             "Living weapon"
         } else if named("Hero") {
             "Job select"
+        } else if named("Rebel") {
+            "For Mirrodin!"
         } else {
             return None;
         };

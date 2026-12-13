@@ -79,18 +79,23 @@ const DECK: &Decklist = &[
 ];
 
 /// A game stopped at the active player's first precombat main phase.
-struct Game {
-    t: GameTable,
-    s: State,
-    x: Scratch,
-    me: Seat,
+pub(crate) struct Game {
+    pub(crate) t: GameTable,
+    pub(crate) s: State,
+    pub(crate) x: Scratch,
+    pub(crate) me: Seat,
     /// A decision reached and not yet answered.
     pending: Option<Decision>,
 }
 
 impl Game {
     fn new() -> Self {
-        let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+        Self::of(&CARDS, DECK)
+    }
+
+    /// A game of `cards`, each player with `deck`.
+    pub(crate) fn of(cards: &'static CardTable, deck: &'static Decklist) -> Self {
+        let t = GameTable::new(Format::CONSTRUCTED, cards, [deck, deck]).unwrap();
         let profile = Profile {
             breakpoint: Some(Breakpoint {
                 turn: 1,
@@ -113,7 +118,7 @@ impl Game {
 
     /// Puts a card named `name` of `player`'s onto the battlefield, as if it had been there
     /// since the turn began.
-    fn put(&mut self, player: Seat, name: &str) -> Slot {
+    pub(crate) fn put(&mut self, player: Seat, name: &str) -> Slot {
         let cards = self.s.zone(ZoneKey::Of(player, Zone::Library))
             | self.s.zone(ZoneKey::Of(player, Zone::Hand));
         let slot = crate::fixture_slots(cards)
@@ -129,7 +134,7 @@ impl Game {
         slot
     }
 
-    fn decide(&mut self) -> Decision {
+    pub(crate) fn decide(&mut self) -> Decision {
         if let Some(d) = self.pending.take() {
             return d;
         }
@@ -139,7 +144,7 @@ impl Game {
         }
     }
 
-    fn choose(&mut self, d: &Decision, opt: Opt) {
+    pub(crate) fn choose(&mut self, d: &Decision, opt: Opt) {
         let i = (0..d.len() as u16)
             .find(|&i| d.candidates.option(Choice(i)) == Some(opt))
             .unwrap_or_else(|| panic!("{opt:?} not offered: {d:?}"));
@@ -148,7 +153,7 @@ impl Game {
 
     /// Moves to combat and declares `attackers`, attacking the opponent, and stops in the
     /// declare attackers step. Returns how many abilities triggered on the declaration.
-    fn attack(&mut self, attackers: &[Slot]) -> usize {
+    pub(crate) fn attack(&mut self, attackers: &[Slot]) -> usize {
         let turn = self.s.turn().number();
         self.s.set_profile(Profile {
             breakpoint: Some(Breakpoint {
@@ -176,7 +181,7 @@ impl Game {
 
     /// Puts the waiting triggers on the stack, `first` (a source and the number of its ability)
     /// first when it is among them, and resolves them all.
-    fn resolve(&mut self, first: Option<(Slot, u8)>) {
+    pub(crate) fn resolve(&mut self, first: Option<(Slot, u8)>) {
         loop {
             let d = self.decide();
             if self.s.stack().is_empty() && self.s.triggers().is_empty() {
@@ -202,7 +207,7 @@ impl Game {
         }
     }
 
-    fn pt(&self, slot: Slot) -> (i64, i64) {
+    pub(crate) fn pt(&self, slot: Slot) -> (i64, i64) {
         (
             i64::from(self.s.power(&self.t, slot)),
             i64::from(self.s.toughness(&self.t, slot)),
