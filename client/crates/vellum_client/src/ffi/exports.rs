@@ -166,7 +166,6 @@ pub extern "C" fn vellum_build_info() -> *const c_char {
             let info = serde_json::json!({
                 "commit": env!("VELLUM_COMMIT"),
                 "save_format": SAVE_FORMAT,
-                "table_format": vellum_table::save::FORMAT,
                 "settings_version": crate::settings::VERSION,
             });
             CString::new(info.to_string()).unwrap_or_default()

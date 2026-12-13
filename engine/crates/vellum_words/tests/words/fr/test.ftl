@@ -5,7 +5,7 @@ prompt-discard-cards =
         [one] Défaussez { $count } carte.
        *[other] Défaussez { $count } cartes.
     }
-table-rewound = Retour à l’entrée { NUMBER($entry) }
+hud-notices-game = Partie { NUMBER($number) }
 log-plays-first = { LIST($player, $cause, $most) } commencent
-error-save-joined-table = Impossible d’enregistrer : { $cause }
+error-cause = Impossible d’enregistrer : { $cause }
 hud-library = Bibliothèque

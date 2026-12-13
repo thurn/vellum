@@ -16,8 +16,8 @@ use kit_ui::input::{
 };
 use vellum_client::app::swap::{IDLE_INTERVAL_NS, SwapWatch, UpdateSource, updated_to};
 use vellum_protocol::GameUpdate;
-use vellum_protocol::protocol::{LinkState, LossReason, OutcomeView, Side, Status};
-use vellum_protocol::testing::{ScriptBuilder, ViewBuilder, lobby, table};
+use vellum_protocol::protocol::{LossReason, OutcomeView, Side, Status};
+use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 use vellum_update::Current;
 
 /// One second in nanoseconds, the unit of the host clock.
@@ -121,22 +121,6 @@ fn game_update(status: Status) -> Input {
     }))
 }
 
-pub(super) fn connected_table_update() -> Input {
-    let mut builder = ViewBuilder::sample();
-    builder.script(ScriptBuilder::reset().build());
-    let mut view = builder.build();
-    let mut shown = table(&view);
-    shown.link = LinkState::Connected {
-        direct: true,
-        round_trip_ms: None,
-    };
-    view.table = Some(shown);
-    Input::Update(Box::new(GameUpdate {
-        session: vellum_protocol::SessionId(2),
-        view,
-    }))
-}
-
 fn key(client: &mut Client, watch: &mut SwapWatch, code: KeyCode, command: bool) {
     for phase in [KeyPhase::Down, KeyPhase::Up] {
         give(
@@ -198,22 +182,6 @@ fn no_swap_while_game_in_progress_or_sheet_open_or_table_connected() {
     assert!(client.sheet_open());
     assert_eq!(watch.wake(), Wake::Never);
     assert_eq!(step(&mut client, &mut watch, 30 * SEC), None);
-
-    // 3. Connected manual table and lobby.
-    let fake = FakeUpdater::with_ready("new-sha");
-    let mut watch = SwapWatch::new(Box::new(fake), "old-sha", None);
-    let mut client = client_on_start();
-    give(&mut client, &mut watch, connected_table_update());
-    assert_eq!(step(&mut client, &mut watch, 0), None);
-    assert!(client.table_connected());
-    assert_eq!(watch.wake(), Wake::Never);
-    assert_eq!(step(&mut client, &mut watch, 30 * SEC), None);
-
-    give(&mut client, &mut watch, Input::Lobby(Box::new(lobby(true))));
-    assert_eq!(step(&mut client, &mut watch, 40 * SEC), None);
-    assert_eq!(client.screen(), Screen::Lobby);
-    assert_eq!(watch.wake(), Wake::Never);
-    assert_eq!(step(&mut client, &mut watch, 70 * SEC), None);
 }
 
 #[test]

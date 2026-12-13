@@ -10,9 +10,7 @@
 pub mod ambient;
 pub mod badges;
 mod clearance;
-mod drop_regions;
 mod focus;
-pub use drop_regions::DropZone;
 pub use focus::Focus;
 mod hands;
 pub use hands::HandFits;

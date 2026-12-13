@@ -23,11 +23,9 @@ use vellum_render::Picture;
 use vellum_session::GameUpdate;
 use vellum_session::Sessions;
 use vellum_session::bugs::{
-    self, Attached, BugReport, Environment, Images, ManualDeck, ManualTable, PageInfo,
-    PlaygroundExample, Region,
+    self, Attached, BugReport, Environment, Images, PageInfo, PlaygroundExample, Region,
 };
 use vellum_session::journal;
-use vellum_table_session::TableReportSnapshot;
 
 use crate::fixture::Replayed;
 use crate::session::Commands;
@@ -231,7 +229,7 @@ impl Bugs {
     fn write_apart(&mut self, job: Job) {
         let inbox = self.inbox.clone();
         self.start("bug report writer", move || {
-            let saved = job.write(None, None);
+            let saved = job.write(None);
             if let Some(inbox) = inbox {
                 inbox.send(Input::BugSaved(saved));
             }
@@ -317,17 +315,13 @@ impl Job {
     }
 
     /// Writes the report, with what `sessions` knows of the game if there are any: its replay,
-    /// its latest view and the agent's latest searches, or `manual` when saved at a manual table.
+    /// its latest view and the agent's latest searches.
     ///
     /// # Errors
     ///
     /// When the report cannot be written, with the reason the client shows under its
     /// description.
-    pub fn write(
-        self,
-        sessions: Option<&Sessions>,
-        manual: Option<TableReportSnapshot>,
-    ) -> Result<(), String> {
+    pub fn write(self, sessions: Option<&Sessions>) -> Result<(), String> {
         let saving = &self.saving;
         let (window, scale) = self.capture.unwrap_or((saving.window, 1.0));
         // The region is selected on the current surface. If it was rotated after the
@@ -383,8 +377,6 @@ impl Job {
             (window, scale, region),
             self.replayed.as_ref(),
             &self.views,
-            manual,
-            &mut attached,
         );
         report.playground = self.playground;
         let none;
@@ -418,33 +410,7 @@ fn build_bug_report(
     (window, scale, region): (Size, f32, Rect),
     replayed: Option<&Replayed>,
     views: &[GameUpdate],
-    manual: Option<TableReportSnapshot>,
-    attached: &mut Vec<Attached>,
 ) -> BugReport {
-    let manual = manual.map(|table| {
-        if let Some(save) = table.save {
-            attached.push(Attached {
-                name: "table.jsonl".to_owned(),
-                bytes: save,
-                note: "the manual table's initial state and action log".to_owned(),
-            });
-        }
-        ManualTable {
-            kind: table.kind.to_owned(),
-            update: table.update,
-            decks: table
-                .decks
-                .into_iter()
-                .map(|deck| ManualDeck {
-                    seat: deck.seat,
-                    name: deck.name,
-                    main_cards: deck.main.iter().map(|(_, n)| u32::from(*n)).sum(),
-                    side_cards: deck.side.iter().map(|(_, n)| u32::from(*n)).sum(),
-                })
-                .collect(),
-            reopenable: table.reopenable,
-        }
-    });
     BugReport {
         description: saving.description.clone(),
         ai: saving.ai,
@@ -477,7 +443,6 @@ fn build_bug_report(
             .collect(),
         spec: None,
         spec_viewer: false,
-        manual,
         playground: None,
     }
 }

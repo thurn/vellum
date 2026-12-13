@@ -45,7 +45,7 @@ def side_scope(side: Path, *, exclude: tuple[str, ...] = ()) -> list[str]:
     return ["--workspace", *(arg for name in left_out for arg in ("--exclude", name))]
 
 
-# What the Rust test builds name: the engine's packages but `paths.NIGHTLY_PACKAGE`.
-BUILD_SCOPE: list[str] = side_scope(paths.ENGINE, exclude=(paths.NIGHTLY_PACKAGE,))
+# What the Rust test builds name: the engine's packages.
+BUILD_SCOPE: list[str] = side_scope(paths.ENGINE)
 # What the client's builds name: the client's packages.
 CLIENT_SCOPE: list[str] = side_scope(paths.CLIENT)

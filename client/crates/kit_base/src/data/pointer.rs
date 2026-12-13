@@ -9,8 +9,6 @@ use super::tuning::{fraction, nonnegative, positive, positive_fraction, read};
 #[serde(deny_unknown_fields)]
 pub struct PointerTuning {
     #[serde(deserialize_with = "positive")]
-    pub refusal_ms: f32,
-    #[serde(deserialize_with = "positive")]
     pub rise_ms: f32,
     #[serde(deserialize_with = "positive")]
     pub fall_ms: f32,

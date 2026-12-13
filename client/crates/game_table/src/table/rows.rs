@@ -4,7 +4,7 @@ use std::f32::consts::FRAC_1_SQRT_2;
 
 use glam::{Quat, Vec2, Vec3};
 use kit_space::arrange::row::{Group, Member, Placed, Tuck};
-use vellum_protocol::protocol::{CardType, FaceName, Facing, ObjectId, ObjectView, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, Facing, ObjectId, ObjectView, Side, ZoneName};
 
 use super::Layout;
 use super::place::host_slot;
@@ -361,8 +361,6 @@ fn piles<'a, 'b>(
 /// Whether a permanent may share a pile: nothing on it or about it that a pile would hide.
 pub(super) fn plain(object: &ObjectView) -> bool {
     face_up(object)
-        && object.face != FaceName::Down
-        && object.note.as_deref().is_none_or(str::is_empty)
         && !object.doesnt_untap
         && object.named_counters.is_empty()
         && object.counters.is_empty()

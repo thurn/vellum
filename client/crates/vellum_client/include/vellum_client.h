@@ -382,7 +382,7 @@ typedef struct {
 VELLUM_API uint32_t vellum_interface_version(void);
 
 /* A static JSON object, UTF-8: {"commit": "<the build's commit>", "save_format": <n>,
- * "table_format": <n>, "settings_version": <n>}. May be called before
+ * "settings_version": <n>}. May be called before
  * vellum_client_new and after vellum_client_close. */
 VELLUM_API const char *vellum_build_info(void);
 

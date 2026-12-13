@@ -172,7 +172,7 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 let side = found
                     .objects
                     .get(&object.slot)
-                    .map_or(object.owner, |was| was.zone_side.unwrap_or(was.owner));
+                    .map_or(object.owner, |was| was.owner);
                 Some(match (side, why) {
                     (Side::YOU, Why::RandomDiscard) => "random discard",
                     (_, Why::RandomDiscard) => "opponent random discard",

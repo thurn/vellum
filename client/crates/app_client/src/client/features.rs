@@ -27,7 +27,6 @@ use vellum_protocol::{PlayerView, SessionId};
 mod prompt;
 mod slots;
 use game_hud::screens::game_over::{self, GameOver};
-use game_manual::screens::table_entries::TableEntries;
 use game_table::faces::FaceList;
 use game_table::profiles::Profile;
 use game_table::table::{PerSide, Window};
@@ -49,15 +48,9 @@ use game_hud::hud::{
 };
 pub use inspect::{FeatureInfo, composed_features, registered_features};
 mod gallery_view;
-mod manual;
 mod playground;
 mod settings_sheet;
 mod start_screen;
-mod table_input;
-use manual::{
-    AskPrompt, CommandList, ContextMenu, LobbyScreen, OrderTray, ProposalPanel, TableLog,
-    TableScreen, TokenSearch,
-};
 use slots::{SlotOwner, Slots};
 
 pub(super) const BUG_REPORT: &str = "bug-report";
@@ -98,17 +91,6 @@ const REGISTRY: &[Registration] = &[
     Registration::prompt::<prompts::Pay>("prompt-pay", Placement::Shape(Shape::Pay)),
     Registration::prompt::<prompts::Declare>("prompt-declare", Placement::Shape(Shape::Declare)),
     Registration::prompt::<prompts::Candidates>("prompt-candidates", Placement::Candidates),
-    Registration::of::<TableScreen>("manual-table", Placement::Screen(Screen::Table))
-        .keys(&keys::TABLE, keys::table),
-    Registration::of::<LobbyScreen>("table-lobby", Placement::Screen(Screen::Lobby))
-        .keys(&game_manual::features::lobby::SHORTCUTS, keys::lobby),
-    Registration::of::<ContextMenu>("table-context-menu", Placement::TableMenu),
-    Registration::of::<CommandList>("table-command-list", Placement::TableOverlay),
-    Registration::of::<AskPrompt>("table-ask", Placement::TableOverlay),
-    Registration::of::<TokenSearch>("table-token-search", Placement::TableOverlay),
-    Registration::of::<OrderTray>("table-library-order", Placement::TableOverlay),
-    Registration::of::<TableLog>("table-log", Placement::TableLog),
-    Registration::of::<ProposalPanel>("table-proposals", Placement::TableProposals),
 ];
 
 /// Locations in the flat layer's composition that take a registered feature.
@@ -122,10 +104,6 @@ pub(super) enum Placement {
     PromptBar,
     Shape(Shape),
     Candidates,
-    TableMenu,
-    TableOverlay,
-    TableLog,
-    TableProposals,
     /// A tools build's debug control at the table's top edge (`Furniture::tools`).
     TableTools,
 }
@@ -134,7 +112,6 @@ pub(super) enum Placement {
 #[derive(Clone, Copy)]
 #[allow(clippy::struct_excessive_bools)] // Each is one independent input flag.
 pub(super) struct ViewInputs<'a> {
-    pub drag_threshold: f32,
     pub screen: Screen,
     pub window: Window,
     pub profile: Profile<'a>,
@@ -147,11 +124,11 @@ pub(super) struct ViewInputs<'a> {
     pub data: &'a Arc<Data>,
     pub faces: &'a FaceList,
     pub game_over: bool,
-    /// Whether the viewer has an open decision at a table with an engine (not a manual table).
+    /// Whether the viewer has an open decision.
     pub can_delegate: bool,
     pub settings: ScreenSettings,
-    pub start: Option<(bool, &'a TableEntries)>,
-    pub link_error: Option<&'a str>,
+    /// On the start screen: whether the app lists recordings.
+    pub start: Option<bool>,
     pub explaining: bool,
     pub mac: bool,
 }
@@ -234,14 +211,12 @@ pub(super) struct Features {
     pub result_fx: game_hud::screens::game_over::fx::ResultFx,
     /// The route of the open sheet, shared by the settings and bug report.
     pub sheet: Option<Sheet>,
-    pub lobby_view: Option<vellum_protocol::ipc::LobbyView>,
-    /// Whether the latest manual-table update had a connected link and the player has not left it.
-    pub table_connected: bool,
-    /// The manual table to open again if the app updates itself after a version mismatch.
-    pub retry: super::retry::Retry,
     /// What the client knows about updates of the app, and what its update notice shows.
     pub update_notice: super::update_notice::UpdateNotice,
     pub failure: Option<super::Failure>,
+    /// Whether a click was refused since the last frame, which then plays the refusal sound
+    /// once.
+    pub refused: bool,
     /// Narration derived from the ordered session views, including views no
     /// longer available from playback. It is an input to the game log.
     pub log_history: Logged,
@@ -293,11 +268,9 @@ impl Default for Features {
             layer_open: false,
             result_fx: game_hud::screens::game_over::fx::ResultFx::default(),
             sheet: None,
-            lobby_view: None,
-            table_connected: false,
-            retry: super::retry::Retry::default(),
             update_notice: super::update_notice::UpdateNotice::default(),
             failure: None,
+            refused: false,
             log_history: Logged::default(),
             frame_times: BTreeSet::new(),
             focus_after_show: None,
@@ -434,21 +407,11 @@ impl Features {
     }
 
     fn mount(&mut self, entry: &Registration, inputs: ViewInputs<'_>) -> Option<Element> {
-        let entries;
-        let link_error;
         let inputs = match entry.placement {
             Some(Placement::Screen(Screen::Start)) => {
-                entries = self.lobby().entries.clone();
                 let has_recordings = !self.state_of::<TestingScreen>().recordings.is_empty();
                 ViewInputs {
-                    start: Some((has_recordings, &entries)),
-                    ..inputs
-                }
-            }
-            Some(Placement::Screen(Screen::Table)) => {
-                link_error = self.lobby().lobby.link_error.clone();
-                ViewInputs {
-                    link_error: link_error.as_deref(),
+                    start: Some(has_recordings),
                     ..inputs
                 }
             }
@@ -707,7 +670,7 @@ impl Mounted for Viewer {
     fn request(client: &mut Client, request: Self::Request) -> bool {
         match request {
             viewer::Request::Open(pile) => client.view(Some(pile)),
-            viewer::Request::Close => client.dismiss_viewer(),
+            viewer::Request::Close => client.view(None),
             viewer::Request::AcknowledgeSeenCards => client.acknowledge_seen_cards(),
             viewer::Request::DismissRevealed => client.dismiss_revealed(),
         }

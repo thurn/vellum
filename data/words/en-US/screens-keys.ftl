@@ -58,23 +58,3 @@ screen-key-page-down = PageDown
 screen-shortcut-save-report = Save report
 # Composed: as `screen-shortcut-save-report`.
 screen-shortcut-press-orange = Press the orange button
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-clear-selection = Clear selection
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-table-command = Table command
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-change-deck = Change deck
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-paste-deck = Paste decklist
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-unload-deck = Unload deck
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-sideboard = Sideboard
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-ready = Ready
-# Composed: as `screen-shortcut-save-report`.
-screen-shortcut-leave-table = Leave table
-# Composed: the notice after a key was bound to a command.
-screen-shortcut-saved = Shortcut saved.
-# Composed: the notice after a key was taken from the command `$command` for another.
-screen-shortcut-lost = { $command } lost its shortcut.

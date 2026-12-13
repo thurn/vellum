@@ -361,7 +361,7 @@ impl Scene<'_> {
         let side = match object.zone {
             ZoneName::Battlefield => object.table_side(),
             ZoneName::Stack => return subject,
-            _ => object.zone_side.unwrap_or(object.owner),
+            _ => object.owner,
         };
         if side == Side::YOU || layout.shows(side) {
             subject

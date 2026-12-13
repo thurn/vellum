@@ -66,7 +66,7 @@ fn ids_and_argument_names_parse_back() {
 
 #[test]
 fn the_file_list_names_every_area() {
-    for area in ["prompts", "table", "log", "hud", "screens", "errors"] {
+    for area in ["prompts", "log", "hud", "screens", "errors"] {
         assert!(
             FILES.contains(&format!("{area}.ftl").as_str()),
             "{area}.ftl"

@@ -34,7 +34,6 @@ SCENE_CRATES: set[str] = {
     "game_table",
     "game_play",
     "game_hud",
-    "game_manual",
     "game_probe",
     "app_screens",
     "app_client",
@@ -297,8 +296,6 @@ TOKEN_FOLDERS: tuple[tuple[str, str], ...] = (
     ("game_hud", "inspect"),
     ("game_hud", "prompts"),
     ("game_hud", "screens"),
-    ("game_manual", "manual"),
-    ("game_manual", "screens"),
     ("app_screens", "screens"),
 )
 TOKEN_FILE = "data/design-tokens.json"

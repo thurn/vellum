@@ -321,13 +321,11 @@ commit, base files and path containment.
 ### Swapping and recovery
 
 The library requests `SWAP` for a ready version at the first frame of Start with
-no open sheet, game in progress, connected manual table or pending quit. The
-updater wakes the app when a download starts or ends and when a version is
-ready, and while one is on its way Start and the lobby show a spinner with
-"Updating" in their corner. The handoff keeps Start's form and focus, and the
-new library shows "Updated to v<serial>" there for ten seconds. A manual-table
-version mismatch triggers an immediate update check and also allows a swap from
-the disconnected lobby under the same conditions.
+no open sheet, game in progress or pending quit. The updater wakes the app when
+a download starts or ends and when a version is ready, and while one is on its
+way Start shows a spinner with "Updating" in its corner. The handoff keeps
+Start's form and focus, and the new library shows "Updated to v<serial>" there
+for ten seconds.
 
 Between frames, the host captures the handoff and writes `pending`. Once that
 write succeeds, it closes the old client, advances the wake generation, loads
@@ -350,9 +348,7 @@ loss restarts the running library so the game can resume from its saved replay.
 The handoff is a UTF-8 JSON object from `vellum_client_handoff`. The host passes
 the bytes unchanged to the new library in `VellumConfig`. It carries screen and
 Start form state, keyboard focus, graphics tier, and the music track and
-position. After a manual-table version mismatch it can also carry the invite
-and, for a guest, the player name so the replacement can reopen or rejoin the
-table. Readers ignore unknown fields and use defaults for absent fields.
+position. Readers ignore unknown fields and use defaults for absent fields.
 
 If a trial fails to load, start or draw, the host adds the target to `bad`,
 clears `pending` and tries the prior running version, then the recorded
@@ -640,8 +636,8 @@ the dock by the viewer's hand, with other actions above or beside it. The prompt
 text has its own slot. The dock can move clear of an expanded hand, and the
 active prompt can use free space in the middle band. The life total stays at a
 fixed point above the hand. The back rows and floating controls keep that space
-clear. Start, testing and lobby screens use a scrolling column when their
-controls need more height than the safe area provides.
+clear. Start and testing screens use a scrolling column when their controls need
+more height than the safe area provides.
 
 ### Text
 
@@ -1316,10 +1312,9 @@ backend is unavailable.
 
 ## Bug reports
 
-Cmd+B or Ctrl+B opens the report during a game and at the manual table. The
-client freezes the table before raising the sheet. The host reads back the
-renderer's frame and saves the resolved tree from that moment. Closing the sheet
-resumes the table clock.
+Cmd+B or Ctrl+B opens the report during a game. The client freezes the table
+before raising the sheet. The host reads back the renderer's frame and saves the
+resolved tree from that moment. Closing the sheet resumes the table clock.
 
 The native app uses the shared bug storage. A saved report can include the
 picture, view and replay, `tree.txt`, and the frame log `frames.jsonl`. Its

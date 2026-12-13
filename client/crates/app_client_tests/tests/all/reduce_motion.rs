@@ -172,7 +172,6 @@ fn reducing_motion_mid_exchange_finishes_the_page_and_preserves_focus_and_press(
     let mut page = super::amethyst::home();
     page.nav(Nav::Down);
     page.nav(Nav::Down);
-    page.nav(Nav::Down);
     page.nav(Nav::Confirm);
     page.step(Duration::from_millis(80));
     page.give_input(Input::Device(DeviceInput::ReduceMotion(true)));

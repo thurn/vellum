@@ -305,7 +305,7 @@ def wait_tree(running: Running, ready: str, limit: float = START_LIMIT_S) -> Tre
 
 
 def ready_for(tree: Tree, ready: str) -> bool:
-    if ready in ("start", "game", "table", "lobby"):
+    if ready in ("start", "game"):
         return tree.region(ready) is not None
     if ready == "prompt":
         return choose(tree) is not None or tree.region("game over") is not None

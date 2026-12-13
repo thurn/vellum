@@ -51,7 +51,7 @@ pub(super) fn view(state: &State, mut input: Inputs, tool: Tool) -> Element {
         return tool.show(card, words, body, footer);
     }
 
-    input.search.placeholder = words.format(&Msg::table_viewer_search());
+    input.search.placeholder = words.format(&Msg::screen_search());
     let query = words.lower(&state.filter);
     let mut rows = Vec::new();
     let mut group = None;

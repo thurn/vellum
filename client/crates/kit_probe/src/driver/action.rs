@@ -18,7 +18,7 @@ pub enum Action {
     /// `hover <locator>`
     Hover(String),
     /// `menu <locator>`: a right click on the element, which opens a context menu where it
-    /// has one, as on the manual table.
+    /// has one.
     Menu(String),
     /// `drag <locator> to <locator>`
     Drag(String, String),

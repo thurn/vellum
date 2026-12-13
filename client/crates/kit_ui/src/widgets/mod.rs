@@ -16,7 +16,7 @@ mod menu;
 /// Panels and actions that fill the window or its safe area.
 pub mod screen;
 mod slider;
-/// The panel and controls shared by the start and lobby screens.
+/// The panel and controls shared by the start and settings screens.
 pub mod start_panel;
 mod toggle;
 mod tooltip;

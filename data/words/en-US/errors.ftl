@@ -13,8 +13,3 @@
 ###   { other-message-id }. Lists and possessives come from the formatter's functions.
 ### - Text that is data (a card's name, a player's name) is a variable, never a message.
 
-# Composed.
-error-key-private = Could not make the Vellum key private.
-
-# Composed.
-error-save-joined-table = Could not save the joined table: { $cause }

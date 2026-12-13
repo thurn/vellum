@@ -10,10 +10,6 @@ pub mod start;
 pub mod testing;
 pub mod tools;
 
-pub use game_manual::screens::table_entries::{
-    EntryMode, INVITE, NAME, TableEntries, could_not_open,
-};
-
 pub use game_hud::hud::steps::steps as game_steps;
 pub use game_hud::navigation::{Screen, Sheet};
 use game_hud::screens::game;
@@ -166,7 +162,7 @@ pub fn screen(
     result: Option<Element>,
 ) -> Option<Element> {
     Some(match input.screen {
-        Screen::Start | Screen::Testing | Screen::Lobby | Screen::Table | Screen::Gallery => {
+        Screen::Start | Screen::Testing | Screen::Gallery => {
             return None;
         }
         Screen::Game => game::game(
@@ -187,7 +183,7 @@ pub fn screen(
 pub fn music(screen: Screen, view: Option<&PlayerView>) -> Option<Music> {
     Some(match screen {
         Screen::Gallery => return None,
-        Screen::Start | Screen::Lobby | Screen::Table | Screen::Testing => Music::Menu,
+        Screen::Start | Screen::Testing => Music::Menu,
         Screen::Game => match view.map(|view| &view.status) {
             Some(Status::Over {
                 outcome:

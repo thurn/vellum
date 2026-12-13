@@ -285,13 +285,11 @@ fn your_hand(
 }
 
 /// The leftmost a card of the viewer's hand above its front row may reach, in logical points
-/// from the window's left edge: a hand gap right of both the viewer's third pile and the manual
-/// table's Mana button, whose right edge is also left of where unspent mana ends in a game. A
-/// table with shared piles leaves this part of the strip empty, so the same line serves it.
-fn back_left(window: Window, data: Banded, pool_right: Option<f32>) -> f32 {
+/// from the window's left edge: a hand gap right of the viewer's third pile. A table with shared
+/// piles leaves this part of the strip empty, so the same line serves it.
+fn back_left(window: Window, data: Banded) -> f32 {
     let piles = window.safe_area.left + data.piles.you.x.z + data.piles.you.width / 2.0;
-    let pool = pool_right.map_or(f32::NEG_INFINITY, |right| window.size.width / 2.0 - right);
-    piles.max(pool) + data.hand.gap
+    piles + data.hand.gap
 }
 
 /// The opponent's hand: card backs along the top of their strip, at its right, short of the menu
@@ -594,8 +592,7 @@ pub(super) fn layout(profile: &ProfileData, window: Window, data: Banded) -> Lay
         .opponent_strip
         .middle()
         .max(window.safe_area.top + data.opponent_life_below_safe);
-    let pool_right = profile.manual.as_ref().map(|manual| manual.pool_right);
-    let back_left = Some(back_left(window, data, pool_right));
+    let back_left = Some(back_left(window, data));
     let hands = [
         your_hand(
             window,

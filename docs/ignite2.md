@@ -292,9 +292,8 @@ emergent consequence of agents adding new tests.
    - Form the union of mandatory products: type-checks of touched workspaces
      (`clippy` / `pyre`, plus fast
      `cargo check -p vellum_client --no-default-features` *only* when an engine
-     edit changes public boundary crates `vellum_protocol`,
-     `vellum_table_session`, or `vellum_messages`) and test binaries of edited
-     packages.
+     edit changes public boundary crates `vellum_protocol` or `vellum_messages`)
+     and test binaries of edited packages.
    - **Discretionary checks may incur zero additional compilations at land.** An
      artifact qualifies only if its exact input fingerprint matches an already
      built or mandatory product (a warm target directory alone proves nothing).

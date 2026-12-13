@@ -5,12 +5,6 @@
 //! used up unless it is the last, and a response recorded with its request answers that
 //! request alone. A `choose`, or a `click` whose reply says it answered, plays the recording
 //! on to its next views.
-//!
-//! Multiplayer asks for saved tables each time it opens. A recording that holds no
-//! `table_saved` response answers with none, as a profile that never hosted or joined a table
-//! does, so that every recording that opens Multiplayer need not record one. A
-//! recorded `table_host`, `table_join` or `table_resume` response whose value is a
-//! `TableConnectionError` (`{"reason": ...}`) is that command failing.
 
 use crate::client;
 use app_screens::screens::bug_report;
@@ -27,15 +21,13 @@ use vellum_protocol::GameUpdate;
 use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::ipc::{
     self, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, FixtureMessage,
-    LobbyUpdate, PassOnRequest, SavedTable, SetStopsRequest, TableConnectionError, UndoRequest,
+    PassOnRequest, SetStopsRequest, UndoRequest,
 };
 use vellum_protocol::prompt::{Click, ClickReply};
 use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
 use game_hud::navigation::{Screen, Sheet};
-use game_probe::driver::{
-    COLOURBLIND, EFFORT, FAILURE, HANDOFF, OPEN, RECORDINGS, UPDATE, VERSION,
-};
+use game_probe::driver::{COLOURBLIND, EFFORT, FAILURE, HANDOFF, OPEN, RECORDINGS, UPDATE};
 
 /// One recording's messages for one seat: the session's views, as `game-update` events, and
 /// its responses to commands. Other events are ignored.
@@ -119,20 +111,6 @@ impl Recording {
         })
     }
 
-    /// The lobbies its `table-lobby` events hold, in order: a screen recording's lobby, built
-    /// by hand.
-    #[must_use]
-    pub fn lobbies(&self) -> Vec<LobbyUpdate> {
-        (self.0.iter())
-            .filter_map(|message| match message {
-                FixtureMessage::Event { event, payload } if event == ipc::TABLE_LOBBY => {
-                    LobbyUpdate::deserialize(payload).ok()
-                }
-                _ => None,
-            })
-            .collect()
-    }
-
     /// The Colourblind indicators preference the recording starts with, if specified.
     pub(super) fn colourblind(&self) -> Option<bool> {
         self.0.iter().find_map(|message| match message {
@@ -162,35 +140,6 @@ impl Recording {
             FixtureMessage::Event { event, payload } if event == HANDOFF => Some(payload),
             _ => None,
         })
-    }
-
-    /// The inputs its `VERSION` events stand for, in order: a version mismatch, and the
-    /// updater's answer to it when the event gives one.
-    #[must_use]
-    pub fn version_checks(&self) -> Vec<client::Input> {
-        let mut inputs = Vec::new();
-        for message in &self.0 {
-            let FixtureMessage::Event { event, payload } = message else {
-                continue;
-            };
-            if event != VERSION {
-                continue;
-            }
-            let mismatch = payload.get("mismatch").and_then(Value::as_str);
-            inputs.push(client::Input::VersionMismatch(
-                mismatch.unwrap_or_default().to_owned(),
-            ));
-            match payload.get("check").and_then(Value::as_str) {
-                Some("updating") => {
-                    inputs.push(client::Input::UpdateCheck(client::UpdateCheck::Updating));
-                }
-                Some("current") => {
-                    inputs.push(client::Input::UpdateCheck(client::UpdateCheck::Current));
-                }
-                _ => {}
-            }
-        }
-        inputs
     }
 
     /// The inputs its `UPDATE` events stand for, in order.
@@ -350,12 +299,6 @@ impl Responses {
                 plays_on: true,
             });
         }
-        if name == ipc::TABLE_SAVED && !self.queues.contains_key(name) {
-            return Ok(Answer {
-                reply: Reply::TableSaved(Ok(Vec::new())),
-                plays_on: false,
-            });
-        }
         let queue = self
             .queues
             .get_mut(name)
@@ -400,16 +343,6 @@ impl Responses {
                 plays_on,
             });
         }
-        if name == ipc::TABLE_ACT {
-            // A table's answer says whether it took the action, which the client acts on: a
-            // look it took opens the library's viewer.
-            let reply = ipc::TableActReply::deserialize(value)
-                .map_err(|error| format!("the recorded `table_act` reply is not one: {error}"))?;
-            return Ok(Answer {
-                reply: Reply::TableAct(reply),
-                plays_on: false,
-            });
-        }
         let recorded = |what: &str, error: serde_json::Error| {
             format!("the recorded `{what}` answer is not one: {error}")
         };
@@ -424,7 +357,7 @@ impl Responses {
             (PLAYGROUND_START, _) => Reply::PlaygroundStarted(Ok(
                 SessionId::deserialize(value).map_err(|error| recorded(name, error))?
             )),
-            _ => reply(name, value)?,
+            _ => reply(name),
         };
         Ok(Answer {
             reply,
@@ -435,18 +368,11 @@ impl Responses {
 }
 
 /// Decode the recorded response for commands whose replies do not advance play.
-fn reply(name: &str, value: &Value) -> Result<Reply, String> {
-    Ok(match name {
-        ipc::DECK_LIST => Reply::DeckList(Ok(Vec::<ipc::decks::SavedDeck>::deserialize(value)
-            .map_err(|error| format!("invalid recorded deck list: {error}"))?)),
-        ipc::TABLE_SAVED => Reply::TableSaved(Ok(Vec::<SavedTable>::deserialize(value)
-            .map_err(|error| format!("the recorded `table_saved` answer is not one: {error}"))?)),
-        ipc::TABLE_HOST | ipc::TABLE_JOIN | ipc::TABLE_RESUME => Reply::TableOpen(
-            TableConnectionError::deserialize(value).map_or(Ok(()), |error| Err(error.reason)),
-        ),
+fn reply(name: &str) -> Reply {
+    match name {
         ipc::START_GAME => Reply::Started(Ok(())),
         _ => Reply::Done(Ok(())),
-    })
+    }
 }
 
 /// The sequence number of the decision a recorded click was made on, if `message` is one.
@@ -488,55 +414,6 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
             (ipc::SET_STOPS, value(&SetStopsRequest { session, stops }))
         }
         &SessionCommand::Concede(session) => (ipc::CONCEDE, value(&ConcedeRequest { session })),
-        SessionCommand::TableSolo(request) => (ipc::TABLE_SOLO, value(request)),
-        SessionCommand::TableAct(action) => (
-            ipc::TABLE_ACT,
-            value(&ipc::TableActRequest {
-                action: action.clone(),
-            }),
-        ),
-        SessionCommand::TableAnswer(answer) => (
-            ipc::TABLE_ANSWER,
-            value(&ipc::TableAnswerRequest {
-                answer: answer.clone(),
-            }),
-        ),
-        SessionCommand::TableLeave => (ipc::TABLE_LEAVE, None),
-        SessionCommand::TableHost { name, link } => (
-            ipc::TABLE_HOST,
-            value(&ipc::TableHostRequest {
-                link: *link,
-                settings: ipc::TableHostSettings {
-                    name: name.clone(),
-                    starting_life: None,
-                    starting_hand_size: None,
-                },
-            }),
-        ),
-        SessionCommand::TableJoin { invite, name } => (
-            ipc::TABLE_JOIN,
-            value(&ipc::TableJoinRequest {
-                invite: invite.clone(),
-                name: name.clone(),
-            }),
-        ),
-        SessionCommand::TableResume(id) => (
-            ipc::TABLE_RESUME,
-            value(&ipc::TableResumeRequest { id: id.clone() }),
-        ),
-        SessionCommand::TableSaved => (ipc::TABLE_SAVED, None),
-        SessionCommand::TableLobby(change) => (
-            ipc::TABLE_LOBBY_COMMAND,
-            value(&ipc::TableLobbyRequest {
-                change: change.clone(),
-            }),
-        ),
-        SessionCommand::CardSearch(text) => (
-            ipc::CARD_SEARCH,
-            value(&game_manual::manual::tokens::request(text.clone())),
-        ),
-        SessionCommand::DeckList => (ipc::DECK_LIST, None),
-        SessionCommand::DeckImport(request) => (ipc::DECK_IMPORT, value(request)),
         // The playground has no command of the web app's: a recording never answers one.
         SessionCommand::PlaygroundFind(text) => (PLAYGROUND_FIND, value(text)),
         SessionCommand::PlaygroundExamples(card) => (PLAYGROUND_EXAMPLES, value(card)),

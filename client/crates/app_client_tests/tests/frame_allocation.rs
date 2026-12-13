@@ -469,7 +469,6 @@ fn tables_allocate_nothing() {
 fn a_viewer_frame_allocates_nothing() {
     use game_hud::{hud::viewer::Message, inspect::Viewed};
     use kit_ui::element::Action;
-    use vellum_protocol::testing::table;
 
     let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
     client.handle(Input::Device(DeviceInput::Surface {
@@ -485,8 +484,7 @@ fn a_viewer_frame_allocates_nothing() {
         builder.card(ZoneName::Graveyard, Side::YOU, "Island");
     }
     builder.script(ScriptBuilder::reset().build());
-    let mut update = builder.update();
-    update.view.table = Some(table(&update.view));
+    let update = builder.update();
     client.handle(Input::Update(Box::new(update)));
     client.frame(0);
     client.dispatch(&Action::new(Message::Open(Viewed::Pile(
@@ -599,7 +597,6 @@ fn an_anchored_element_allocates_nothing() {
         let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, card());
         show.frame(now, &mut builder);
         show.table().write_hud_anchors(&mut builder, true);
-        show.table().write_drop_regions(&mut builder);
         layer.follow(|subject| spot_of(&builder, subject));
         layer.write(&mut builder, &show.table().camera().screen_plane(), true);
         builder.finish();

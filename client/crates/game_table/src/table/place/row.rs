@@ -712,17 +712,16 @@ fn lands_in_order<'a>(
     (order, SameName::from_previous(previous))
 }
 
-/// The battlefield row for a permanent. A pin takes precedence over card types and mana
-/// abilities, as in the web interface's `battlefieldRow`. Artifacts with mana abilities
-/// go in the lands row.
+/// The battlefield row for a permanent, as in the web interface's `battlefieldRow`. Artifacts
+/// with mana abilities go in the lands row.
 #[must_use]
 pub fn row_of(object: &ObjectView) -> RowName {
     let is = |kind| object.types.contains(&kind);
-    object.pinned.unwrap_or(if is(CardType::Creature) {
+    if is(CardType::Creature) {
         RowName::Creatures
     } else if is(CardType::Land) || (is(CardType::Artifact) && object.mana_ability) {
         RowName::Lands
     } else {
         RowName::Others
-    })
+    }
 }

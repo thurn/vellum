@@ -8,9 +8,8 @@ use crate::card_records::PrintingIx;
 
 use super::{
     CardType, CommanderDamage, CompanionView, Counter, DecisionView, Declaration, DungeonView,
-    FaceName, GameEvent, Keyword, LossReason, ManaPool, ManualAbility, NamedCounter, OutcomeView,
-    PaidCost, PlayerDesignation, Players, RowName, Side, Step, StopsSetting, TableView, TargetRef,
-    ZoneName,
+    GameEvent, Keyword, LossReason, ManaPool, NamedCounter, OutcomeView, PaidCost,
+    PlayerDesignation, Players, Side, Step, StopsSetting, TargetRef, ZoneName,
 };
 
 mod battle;
@@ -97,9 +96,6 @@ pub struct PlayerView {
     /// own, and one recorded before scripts were, has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script: Option<crate::script::Script>,
-    /// The manual table's controls and state for this viewer.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub table: Option<TableView>,
 }
 
 impl PlayerView {
@@ -155,8 +151,9 @@ pub enum Status {
     },
     /// The opponent is deciding: the next view follows once they have.
     Thinking,
-    /// The manual table is live with no engine decision pending.
-    Free,
+    /// A board with no game behind it: no one decides and no further view is on its way. The
+    /// graphics probe's board and the boards that tests and stories build show it.
+    Idle,
     /// A step of the turn began, and the game goes on through it without the viewer: the next
     /// view follows at once.
     Playing,
@@ -201,13 +198,6 @@ pub enum CardHandling {
     },
     Hand {
         side: Side,
-    },
-    /// A manual table lifts a counted packet from a hidden pile.
-    Pile {
-        side: Side,
-        pile: ZoneName,
-        count: u32,
-        bottom: bool,
     },
 }
 
@@ -311,7 +301,7 @@ pub struct PlayerState {
     /// The player's speed (CR 702.179): 0 for none, else 1 to 4.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub speed: u8,
-    /// Public counters on the player, named by the rules or by the manual table.
+    /// Public counters on the player, named by the rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub named_counters: Vec<NamedCounter<i64>>,
     /// Public rule effects currently in force for this player.
@@ -385,11 +375,6 @@ pub struct ObjectView {
     /// shared library or graveyard ([`PlayerView::shared`]), where it is [`SHARED_PILE_SIDE`],
     /// as `controller` is.
     pub owner: Side,
-    /// The player whose zone contains this card, when it differs from its owner.
-    /// Only the manual table can put a card in another player's pile or hand. In a shared-deck
-    /// game a client never reads it for an object in the shared library or graveyard.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub zone_side: Option<Side>,
     pub controller: Side,
     /// The name of the face up, which keys its record in the card store
     /// ([`crate::card_records`]); none for a card the viewer has not seen. A face-down
@@ -513,17 +498,10 @@ pub struct ObjectView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_printing: Option<Box<str>>,
     pub combat: Option<Combat>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pinned: Option<RowName>,
-    /// Which face the manual table is showing. The engine uses `name` and `facing`.
-    #[serde(default, skip_serializing_if = "FaceName::is_front")]
-    pub face: FaceName,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub named_counters: Vec<NamedCounter<i64>>,
-    /// The permanent stays tapped the next time it would untap: on the manual table, as its
-    /// player marked it; in a game, a tapped permanent with a stun counter (CR 122.1d).
+    /// The permanent stays tapped the next time it would untap: a tapped permanent with a stun
+    /// counter (CR 122.1d).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub doesnt_untap: bool,
     /// On the battlefield: the permanent does not untap during its controller's next untap
@@ -743,9 +721,6 @@ pub enum StackItem {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         text: Option<String>,
         controller: Side,
-        /// Present only on manual table markers.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        manual: Option<ManualAbility>,
         targets: Vec<TargetRef>,
         /// The announced value of X.
         x: u64,

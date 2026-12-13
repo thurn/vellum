@@ -8,7 +8,6 @@ mod view;
 
 pub use keys::{KeyInputs, SHORTCUTS, press as shortcut_press, tool_press};
 
-use game_manual::screens::table_entries::{INVITE, NAME, TableEntries};
 use game_table::table::Window;
 use game_table::words::Words;
 use kit_scene::{Context, Feature};
@@ -260,7 +259,6 @@ pub struct Inputs<'a> {
     pub in_progress: bool,
     pub session: Option<SessionId>,
     pub has_recordings: bool,
-    pub entries: &'a TableEntries,
     pub fields: &'a Fields,
     /// Turns the screen's messages into text.
     pub words: &'a Words,
@@ -276,11 +274,8 @@ pub struct ViewKey {
     in_progress: bool,
     session: Option<SessionId>,
     has_recordings: bool,
-    entries: TableEntries,
     words: Words,
     seed: FieldState,
-    name: FieldState,
-    invite: FieldState,
 }
 
 impl Feature for StartScreen {
@@ -408,11 +403,8 @@ impl Feature for StartScreen {
             in_progress: inputs.in_progress,
             session: inputs.session,
             has_recordings: inputs.has_recordings,
-            entries: inputs.entries.clone(),
             words: inputs.words.clone(),
             seed: inputs.fields.get(SEED),
-            name: inputs.fields.get(NAME),
-            invite: inputs.fields.get(INVITE),
         }
     }
 
@@ -627,8 +619,8 @@ pub fn seed(words: &str) -> Result<Option<u32>, NotASeed> {
 }
 
 /// Whether `view` is of an engine game that goes on, which a new game concedes first: one
-/// waiting on a player or playing through a step. A game that is over, a session that stopped
-/// and the manual table (`Status::Free`) are not.
+/// waiting on a player or playing through a step. A game that is over and a session that
+/// stopped are not.
 #[must_use]
 pub fn in_progress(view: Option<&vellum_protocol::PlayerView>) -> bool {
     view.is_some_and(|view| {

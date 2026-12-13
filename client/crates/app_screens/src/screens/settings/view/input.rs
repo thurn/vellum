@@ -2,8 +2,6 @@
 
 use super::super::{Presentation, State};
 use super::{Inputs, Message, compact, small, small_button};
-use game_manual::manual::bindings::{Bindings, LOBBY, TABLE};
-use game_manual::manual::commands::{COMMANDS, Scope};
 use game_table::words::{Words, describe_key};
 use kit_base::data::input::CONTEXTS;
 use kit_base::tokens::{color, ratio, space, type_style};
@@ -24,11 +22,6 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
     let rebinds = Rebinds::borrow(&input.data.input.actions, &input.input);
     for &context in CONTEXTS {
         let expanded = state.input_group == Some(context);
-        let scope = match context {
-            TABLE => Some(Scope::Table),
-            LOBBY => Some(Scope::Lobby),
-            _ => None,
-        };
         let actions = rebinds
             .actions()
             .iter()
@@ -46,11 +39,10 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
             });
         let title = input.words.format(&context_label(context));
         if menu {
-            if scope.is_none()
-                && !rebinds
-                    .actions()
-                    .iter()
-                    .any(|action| action.context == context)
+            if !rebinds
+                .actions()
+                .iter()
+                .any(|action| action.context == context)
             {
                 continue;
             }
@@ -68,15 +60,11 @@ pub(super) fn rows(state: &State, input: &Inputs) -> Vec<Element> {
                     group = group.child(header(input, &keyboard, &controller));
                 }
                 group = group.children(actions);
-                if let Some(scope) = scope {
-                    group = group.children(command_rows(input, scope, &keyboard, &controller));
-                }
             }
             rows.push(group);
             continue;
         }
-        let commands = scope.map(|scope| command_rows(input, scope, &keyboard, &controller));
-        let mut group = actions.chain(commands.into_iter().flatten()).peekable();
+        let mut group = actions.peekable();
         if group.peek().is_some() {
             rows.push(small(&title));
             rows.extend(group);
@@ -125,31 +113,6 @@ fn caption(input: &Inputs, label: &str) -> Element {
     } else {
         small(label)
     }
-}
-
-/// Manual table and lobby commands that have a default key or a saved override, shown as editable
-/// keyboard and controller rows under their context.
-fn command_rows<'a>(
-    input: &'a Inputs,
-    scope: Scope,
-    keyboard: &'a str,
-    controller: &'a str,
-) -> impl Iterator<Item = Element> + 'a {
-    let bindings = Bindings::from_input(&input.input);
-    COMMANDS
-        .iter()
-        .filter(move |command| command.scope == scope)
-        .filter_map(move |command| {
-            let key = bindings.binding(command, Device::Keyboard, input.mac);
-            let button = bindings.binding(command, Device::Controller, input.mac);
-            if command.key.is_none() && key.is_none() && button.is_none() {
-                return None;
-            }
-            let label = command.label_text(&input.words);
-            Some(entry_row(
-                input, command.id, &label, key, button, keyboard, controller,
-            ))
-        })
 }
 
 /// The menu card is narrower than the sheet on short displays. Keep
@@ -317,10 +280,7 @@ fn focus_button(label: &str, chosen: bool) -> Element {
 fn context_label(context: &str) -> Msg {
     match context {
         "game" => Msg::screen_input_game(),
-        "manual" => Msg::screen_input_manual(),
-        TABLE => Msg::table_command_group_table(),
         "sheet" => Msg::screen_input_sheet(),
-        LOBBY => Msg::screen_input_lobby(),
         "start" => Msg::screen_input_start(),
         "testing" => Msg::screen_input_testing(),
         _ => Msg::screen_input_global(),

@@ -1,5 +1,4 @@
-### The notices on the table: the turn banner, pills beside a life total, and the manual
-### table's banners.
+### The notices on the table: the turn banner, pills beside a life total, and the game banner.
 ###
 ### The rules at the top of hud.ftl hold here.
 
@@ -31,51 +30,11 @@ hud-notices-coin-won = { $who } won the flip
 # Composed: as `hud-notices-coin-won`, when it was lost.
 hud-notices-coin-lost = { $who } lost the flip
 
-# Composed: the manual table's banners.
-hud-notices-shuffled = Shuffled
-# Composed: as `hud-notices-shuffled`. `$to` is the number of the log entry.
-hud-notices-rewound = Rewound to { $to }
-# Composed: as `hud-notices-shuffled`. `$name` is the active player's name.
-hud-notices-table-turn = { POSSESSIVE($name) } turn
-# Composed: as `hud-notices-shuffled`.
+# Composed: the banner as a game of a match starts.
 hud-notices-game = Game { $number }
 
-# Composed: the manual table's roll banners. One two-sided roll is heads or tails.
-hud-notices-heads = Heads
-# Composed: as `hud-notices-heads`.
-hud-notices-tails = Tails
-# Composed: a roll's title for one die.
+# Composed: the banner of a die a player rolled for a spell's or ability's effect.
 hud-notices-rolled = Rolled { $result } (d{ $sides })
-# Composed: a roll's title for several dice.
-hud-notices-rolled-dice = Rolled dice (d{ $sides })
-# Composed: as `hud-notices-rolled-dice`, for several two-sided rolls.
-hud-notices-flipped-coins = Flipped coins
-# Composed: a seat's result in the roll that decides who goes first. `$name` is `hud-notices-you`
-# or the other player's name.
-hud-notices-roll-seat = { $name }: { $result }
-
-# Composed: the manual table's banner for the phase a player selected.
-hud-notices-phase-untap = Untap
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-upkeep = Upkeep
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-draw = Draw
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-first-main = First main
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-beginning-of-combat = Beginning of combat
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-declare-attackers = Declare attackers
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-declare-blockers = Declare blockers
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-combat-damage = Combat damage
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-end-of-combat = End of combat
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-second-main = Second main
-# Composed: as `hud-notices-phase-untap`.
-hud-notices-phase-end = End step
 
 # Arena: vh8OpGnYC1U 29:07.5, _R14oAqrau4 0:45.5 (the banner when the Ring tempts a player).
 hud-notices-ring-tempts = The Ring Tempts You

@@ -5,7 +5,7 @@ use kit_frame::frame::Role;
 use kit_ui::element::{Align, Element, Justify, Position, Shadow, Shown, column, holder, text};
 use kit_ui::widgets::icons;
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{Side, TablePhase};
+use vellum_protocol::protocol::Side;
 use vellum_protocol::script::Notice;
 
 use crate::art::turn;
@@ -43,7 +43,7 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             };
             notice_banner(&title, Some(&words.format(&result)), max_width)
         }
-        // "Rolled 14 (d20)", as a manual roll's banner says it. A d20 shows its die above the
+        // "Rolled 14 (d20)". A d20 shows its die above the
         // words, which is the one die Vellum draws (Arena shows no die for its rolls).
         Notice::DieRoll { sides, result, .. } => {
             let words = words.format(&Msg::hud_notices_rolled(
@@ -56,14 +56,7 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
                 notice_banner(&words, None, max_width)
             }
         }
-        Notice::Roll { sides, outcomes } => {
-            roll(*sides, outcomes, input.roll_seats(), words, max_width)
-        }
         Notice::RingTempts { .. } => banner(Msg::hud_notices_ring_tempts()),
-        Notice::Shuffle => banner(Msg::hud_notices_shuffled()),
-        Notice::Rewind { to } => banner(Msg::hud_notices_rewound(i64::from(*to))),
-        Notice::Phase { phase } => banner(phase_name(*phase)),
-        Notice::TableTurn { name } => banner(Msg::hud_notices_table_turn(name.as_str())),
         Notice::Game { number } => banner(Msg::hud_notices_game(i64::from(*number))),
     }
 }
@@ -127,76 +120,6 @@ fn who(side: Side) -> Msg {
     match side {
         Side::YOU => Msg::hud_notices_you(),
         _ => Msg::hud_notices_opponent(),
-    }
-}
-
-/// The banner of a roll, as the web words it (`bannerWords` in `ui/src/stage/notices.ts`):
-/// a two-sided roll's outcomes are heads and tails, and the roll that decides who chooses to go
-/// first names each seat's result.
-fn roll(
-    sides: u32,
-    outcomes: &[u32],
-    seats: Option<(usize, Option<&str>)>,
-    words: &Words,
-    max_width: f32,
-) -> Element {
-    let results: Vec<String> = (outcomes.iter())
-        .map(|&outcome| match (sides, outcome) {
-            (2, 0) => words.format(&Msg::hud_notices_heads()),
-            (2, _) => words.format(&Msg::hud_notices_tails()),
-            _ => (u64::from(outcome) + 1).to_string(),
-        })
-        .collect();
-    let dice = |title: Msg| words.format(&title);
-    if let Some((you, peer)) = seats {
-        let mut detail = String::new();
-        for (seat, result) in results.iter().enumerate() {
-            if seat > 0 {
-                detail.push_str(" · ");
-            }
-            let name = if seat == you {
-                Msg::hud_notices_you()
-            } else {
-                peer.map_or_else(Msg::hud_notices_opponent, Msg::literal)
-            };
-            detail.push_str(&words.format(&Msg::hud_notices_roll_seat(name, result.as_str())));
-        }
-        return notice_banner(
-            &dice(Msg::hud_notices_rolled_dice(6)),
-            Some(&detail),
-            max_width,
-        );
-    }
-    if let [result] = results.as_slice() {
-        return if sides == 2 {
-            notice_banner(result, None, max_width)
-        } else {
-            let title = Msg::hud_notices_rolled(result.as_str(), i64::from(sides));
-            notice_banner(&dice(title), None, max_width)
-        };
-    }
-    let title = if sides == 2 {
-        Msg::hud_notices_flipped_coins()
-    } else {
-        Msg::hud_notices_rolled_dice(i64::from(sides))
-    };
-    notice_banner(&dice(title), Some(&results.join(", ")), max_width)
-}
-
-/// The name of a manual table's phase, as the web's `PHASES` has it.
-fn phase_name(phase: TablePhase) -> Msg {
-    match phase {
-        TablePhase::Untap => Msg::hud_notices_phase_untap(),
-        TablePhase::Upkeep => Msg::hud_notices_phase_upkeep(),
-        TablePhase::Draw => Msg::hud_notices_phase_draw(),
-        TablePhase::FirstMain => Msg::hud_notices_phase_first_main(),
-        TablePhase::BeginningOfCombat => Msg::hud_notices_phase_beginning_of_combat(),
-        TablePhase::DeclareAttackers => Msg::hud_notices_phase_declare_attackers(),
-        TablePhase::DeclareBlockers => Msg::hud_notices_phase_declare_blockers(),
-        TablePhase::CombatDamage => Msg::hud_notices_phase_combat_damage(),
-        TablePhase::EndOfCombat => Msg::hud_notices_phase_end_of_combat(),
-        TablePhase::SecondMain => Msg::hud_notices_phase_second_main(),
-        TablePhase::End => Msg::hud_notices_phase_end(),
     }
 }
 

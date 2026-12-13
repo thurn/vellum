@@ -4,6 +4,7 @@
 use app_screens::screens::{Screen, start};
 
 use super::Client;
+use super::menu::Menu;
 use crate::command::Request;
 
 impl Client {
@@ -25,12 +26,6 @@ impl Client {
         start::in_progress(self.show.latest().map(|update| &update.view))
     }
 
-    /// Whether a manual table has a connected peer.
-    #[must_use]
-    pub fn table_connected(&self) -> bool {
-        self.features.table_connected
-    }
-
     /// Swapping discards transient input state. A held press, an editor or a
     /// pending action must finish first. The menu's light and particles never
     /// make it busy, even when the display is drawing every frame.
@@ -39,7 +34,6 @@ impl Client {
         !self.features.resuming()
             && !self.sheet_open()
             && !self.game_in_progress()
-            && !self.table_connected()
             && !self.quit_pending()
             && !self.features.start_dealing()
             && !self.features.start_dropdown_open()
@@ -47,11 +41,7 @@ impl Client {
             && self.layer.edited_id().is_none()
             && !self.routes.manipulating()
             && !self.routes.scrolling.moving(self.now, &self.data().pointer)
-            && self
-                .features
-                .menu
-                .as_ref()
-                .is_none_or(|menu| menu.can_swap(self.features.retry.reopen.is_some()))
+            && self.features.menu.as_ref().is_none_or(Menu::can_swap)
     }
 
     /// Whether `Request::Quit` is queued to be drained by the host.

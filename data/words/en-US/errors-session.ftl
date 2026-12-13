@@ -20,9 +20,6 @@ error-cause = { $cause }
 # Composed: a file that could not be read or written, with the operating system's reason.
 error-io = { $path }: { $cause }
 
-# Composed: what the deck picker says when a deck could not be listed or read.
-error-deck-load = Could not load the deck.
-
 # Composed.
 error-deck-sideboard-too-large = player { $player } has { $count } cards in their sideboard
 

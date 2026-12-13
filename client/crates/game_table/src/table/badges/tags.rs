@@ -1,11 +1,10 @@
 //! The lines of text a permanent wears on its face besides its badges' numbers, as the web
-//! interface's `Card` (`ui/src/components/Card.tsx`) draws them: its manual table note, or the
-//! value it chose as it entered, on one line near its top (`.card-note`), cut with an ellipsis
-//! to the card's width; and, for a copy, a "Copy" label at the start of its counters' row
-//! (`.token-label`).
+//! interface's `Card` (`ui/src/components/Card.tsx`) draws them: the value it chose as it
+//! entered, on one line near its top (`.card-note`), cut with an ellipsis to the card's width;
+//! and, for a copy, a "Copy" label at the start of its counters' row (`.token-label`).
 //!
-//! Unlike a badge's digits, a note can say anything, so each text is shaped when a view that
-//! holds it arrives (`Tags::prepare`) and kept, already cut to the card's width, so that a
+//! Unlike a badge's digits, a chosen value can say anything, so each text is shaped when a view
+//! that holds it arrives (`Tags::prepare`) and kept, already cut to the card's width, so that a
 //! frame only places glyphs it already has.
 
 use std::collections::BTreeMap;
@@ -325,8 +324,7 @@ fn note_left(line: &Line, ellipsis: Option<(f32, f32)>, k: f32) -> f32 {
     -drawn / 2.0
 }
 
-/// The one line a permanent shows near its top: its manual table note, or else the value it
-/// chose as it entered, as the web's `Look` passes `object.note ?? object.chosen`, or a short
+/// The one line a permanent shows near its top: the value it chose as it entered, or a short
 /// tag when a text-changing effect has altered its rules text, or else a battle's protector
 /// where it shows one (`shows_protector`), or else a face-down permanent's ward ({2} for
 /// disguise and cloak). A changed type line needs no tag: the card's face
@@ -336,8 +334,7 @@ fn said<'a>(
     changed: &'a str,
     (protector, ring_bearer): (&'a [String; 2], &'a str),
 ) -> Option<&'a str> {
-    (object.note.as_deref())
-        .or(object.chosen.as_deref())
+    (object.chosen.as_deref())
         .filter(|said| !said.is_empty())
         .or_else(|| object.text.is_some().then_some(changed))
         .or_else(|| {
@@ -401,11 +398,9 @@ mod tests {
     use super::*;
     use kit_text::text::Text;
 
-    fn permanent(note: Option<&str>, chosen: Option<&str>) -> ObjectView {
+    fn permanent(chosen: Option<&str>) -> ObjectView {
         let mut object = ObjectView::neutral(ObjectId(1), ZoneName::Battlefield, Side::YOU);
         object.name = Some("Painter's Servant".to_owned());
-
-        object.note = note.map(str::to_owned);
         object.chosen = chosen.map(str::to_owned);
         object
     }
@@ -415,7 +410,7 @@ mod tests {
     }
 
     fn battle(controller: Side, protector: Side) -> ObjectView {
-        let mut battle = permanent(None, None);
+        let mut battle = permanent(None);
         battle.controller = controller;
         battle.types = vec![vellum_protocol::protocol::CardType::Battle];
         battle.designations = vec![DesignationView::Protector { side: protector }];
@@ -424,7 +419,7 @@ mod tests {
 
     #[test]
     fn a_ring_bearer_wears_its_label() {
-        let mut bearer = permanent(None, None);
+        let mut bearer = permanent(None);
         bearer.designations = vec![DesignationView::RingBearer];
         assert_eq!(
             said(&bearer, "", (&labels(), "Ring-Bearer")),
@@ -467,32 +462,17 @@ mod tests {
     }
 
     #[test]
-    fn a_note_wins_over_a_chosen_value() {
+    fn a_chosen_value_is_said_and_no_value_says_nothing() {
         assert_eq!(
-            said(
-                &permanent(Some("Mine"), Some("Red")),
-                "",
-                (&labels(), "Ring-Bearer")
-            ),
-            Some("Mine")
-        );
-        assert_eq!(
-            said(
-                &permanent(None, Some("Red")),
-                "",
-                (&labels(), "Ring-Bearer")
-            ),
+            said(&permanent(Some("Red")), "", (&labels(), "Ring-Bearer")),
             Some("Red")
         );
-        assert_eq!(
-            said(&permanent(Some(""), None), "", (&labels(), "Ring-Bearer")),
-            None
-        );
+        assert_eq!(said(&permanent(None), "", (&labels(), "Ring-Bearer")), None);
     }
 
     #[test]
     fn only_changed_rules_text_is_tagged_since_the_face_prints_a_changed_type_line() {
-        let mut copy = permanent(None, None);
+        let mut copy = permanent(None);
         copy.type_line = Some("Creature \u{2014} Zombie Bird".to_owned());
         assert_eq!(
             said(&copy, "Text changed", (&labels(), "Ring-Bearer")),

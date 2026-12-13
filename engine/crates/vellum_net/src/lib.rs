@@ -65,11 +65,6 @@ impl Limits {
     /// reads. A stalled download fails and is tried again.
     pub const IMAGES: Self = Self::new(5, 1, 30);
 
-    /// The table relay of online play (`vellum_link_iroh`). `connect` bounds reaching the relay
-    /// and dialing the host. `read` bounds how long the host waits for an accepted guest to
-    /// open its table stream. `total` bounds opening the endpoint and connecting, together.
-    pub const TABLE_RELAY: Self = Self::new(15, 15, 30);
-
     /// The updater (`vellum_update`). `total` bounds only the wait for a response's headers, not
     /// reading its body: a new version's files take minutes to download, and `read` already ends
     /// a body that stalls. `read` is one second because closing the app joins the updater
@@ -95,10 +90,6 @@ pub const CLIENTS: &[Client] = &[
     Client {
         name: "images",
         limits: Limits::IMAGES,
-    },
-    Client {
-        name: "table-relay",
-        limits: Limits::TABLE_RELAY,
     },
     Client {
         name: "updates",

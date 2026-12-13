@@ -236,8 +236,6 @@ mod milestone_three {
 
     static WORDS: std::sync::LazyLock<Words> = std::sync::LazyLock::new(Words::english);
 
-    static ENTRIES: screens::TableEntries = screens::TableEntries::new();
-
     use super::super::flat_layer::{client, deciding, decision, find, prompt};
     use game_table::words::Words;
 
@@ -293,7 +291,6 @@ mod milestone_three {
                         in_progress: false,
                         session: None,
                         has_recordings: false,
-                        entries: &ENTRIES,
                         fields: &FIELDS,
                         words: input.words,
                     },
@@ -319,32 +316,6 @@ mod milestone_three {
                         column: input.profile.screen_column(),
                         filter: FieldState::default(),
                         card: FieldState::default(),
-                    },
-                ),
-                Screen::Lobby => game_manual::features::lobby::LobbyScreen::view(
-                    &game_manual::features::lobby::State::default(),
-                    game_manual::features::lobby::Inputs {
-                        menu: false,
-                        window: input.window,
-                        column: input.profile.screen_column(),
-                        fields: &FIELDS,
-                        view: None,
-                        words: &WORDS,
-                    },
-                ),
-                Screen::Table => game_manual::features::table::TableScreen::view(
-                    &game_manual::features::table::State::default(),
-                    game_manual::features::table::Inputs {
-                        drag_threshold: input.data.pointer.drag_threshold_points,
-                        hud: input.hud(),
-                        fields: &FIELDS,
-                        link_error: None,
-                        next_slot: None,
-                        log: None,
-                        proposals: None,
-                        menu: None,
-                        overlay: None,
-                        overlay_open: false,
                     },
                 ),
                 Screen::Game => screens::screen(&input, Furniture::default(), None, None)

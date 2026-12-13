@@ -558,8 +558,8 @@ pub fn refusal_words(reason: &RefusalView, by: Option<&str>) -> Msg {
     }
 }
 
-/// The lines under the face that say what the face cannot, in the web's order: its note, the
-/// value it chose, the card a copy really is, that it is phased out, its owner when another
+/// The lines under the face that say what the face cannot, in the web's order: the value it
+/// chose, the card a copy really is, that it is phased out, its owner when another
 /// player controls it, its power and toughness against the printed ones, its counters, its
 /// damage and summoning sickness, and on the stack, its X and the costs it was cast with.
 fn state(input: &CardInputs<'_>) -> Vec<String> {
@@ -571,7 +571,6 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
             .class_level()
             .map(|level| words.format(&Msg::hud_inspector_level(i64::from(level)))),
     );
-    lines.extend(object.note.clone());
     lines.extend(
         (object.chosen.as_ref()).map(|c| words.format(&Msg::hud_inspector_chosen(c.as_str()))),
     );

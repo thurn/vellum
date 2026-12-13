@@ -5,7 +5,6 @@ message {"kind":"event","event":"vellum-client-update","payload":{"version":412}
 action still
 action nav down
 action nav down
-action nav down
 action nav confirm
 action still
 action nav confirm

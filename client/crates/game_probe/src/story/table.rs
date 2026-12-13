@@ -50,7 +50,6 @@ impl TableStory {
         let mut handling = None;
         let mut scripts = Vec::new();
         let mut neutral = false;
-        let mut manual = false;
         let mut shared = false;
         let mut actions = Vec::new();
         let mut battlefield_order = false;
@@ -83,7 +82,6 @@ impl TableStory {
                 "spell" => stack.spell(value).map_err(why)?,
                 "life" => read_life(&mut life, value).map_err(why)?,
                 "neutral" if value.is_empty() => neutral = true,
-                "manual" if value.is_empty() => manual = true,
                 "shared" if value.is_empty() => shared = true,
                 "action" if !value.is_empty() => actions.push(value.to_owned()),
                 "message" => {
@@ -127,9 +125,6 @@ impl TableStory {
         stack.finish(&mut start)?;
         for (player, life) in start.players.seats.iter_mut().zip(life) {
             player.life = life;
-        }
-        if manual {
-            start.table = Some(testing::table(&start));
         }
         let mut views = play_views(start, scripts, neutral, battlefield_order)?;
         let end = views.last_mut().expect("a table story ends with a view");
@@ -175,11 +170,6 @@ fn share_piles(start: &mut PlayerView) {
     graveyard.extend(std::mem::take(
         &mut start.players.at_mut(Side::OPPONENT).graveyard,
     ));
-    for object in &mut start.objects {
-        if matches!(object.zone, ZoneName::Library | ZoneName::Graveyard) {
-            object.zone_side = None;
-        }
-    }
     start.shared = Some(SharedPiles { library, graveyard });
 }
 
@@ -281,9 +271,6 @@ impl Stack {
         }
         if self.abilities.iter().any(|(_, used, _)| *used == id) {
             return Err(format!("ability id {id} is already used"));
-        }
-        if item.marker_id().is_some_and(|marker| id != marker) {
-            return Err(format!("ability id {id} must match its manual marker"));
         }
         self.abilities.push((self.size, id, item));
         self.size += 1;
@@ -415,7 +402,6 @@ struct Card {
     count: u32,
     states: StateBits,
     really: Option<String>,
-    note: Option<String>,
     #[cfg(feature = "stories")]
     power_toughness: Option<PowerToughness>,
     #[cfg(feature = "stories")]
@@ -509,7 +495,6 @@ impl Card {
             count,
             states: StateBits::default(),
             really: None,
-            note: None,
             #[cfg(feature = "stories")]
             power_toughness,
             #[cfg(feature = "stories")]
@@ -535,9 +520,7 @@ impl Card {
                 "phased-out" => PHASED_OUT,
                 "picked" => PICKED,
                 text => {
-                    for (prefix, name) in
-                        [("copy(\"", &mut self.really), ("note(\"", &mut self.note)]
-                    {
+                    for (prefix, name) in [("copy(\"", &mut self.really)] {
                         if let Some(text) = text.strip_prefix(prefix) {
                             *name = quoted_name(text).map(|(name, _)| name);
                         }
@@ -564,7 +547,6 @@ impl Card {
             card.phased_out = self.states.has(PHASED_OUT);
             card.hidden_pick = self.states.has(PICKED);
             card.really.clone_from(&self.really);
-            card.note.clone_from(&self.note);
             card.pt = self.power_toughness;
             card.token = self.token;
             card.attached_to = self.attached.map(ObjectId);

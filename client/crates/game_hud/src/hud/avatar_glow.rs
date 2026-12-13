@@ -132,8 +132,8 @@ pub struct Draws<'a> {
     pub view: Option<&'a PlayerView>,
     pub latest: Option<&'a PlayerView>,
     pub now: u64,
-    /// Whether the orbs are on screen and undimmed: false at a manual table, during the
-    /// opening, and wherever the HUD is hidden.
+    /// Whether the orbs are on screen and undimmed: false during the opening and
+    /// wherever the HUD is hidden.
     pub shown: bool,
     /// How dark each seat's orb has gone for losing the game
     /// ([`AvatarGlows::defeat_levels`]). A darkened orb wears no glow.

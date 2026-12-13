@@ -65,7 +65,7 @@ fn each_home_action_restores_its_opener_in_long_and_japanese_locales() {
         for locale in [Locale::Doubled, Locale::Japanese] {
             let mut page = start(window, locale, FontScale::Normal);
             check(&mut page);
-            for (index, name) in ["Single Player", "Multiplayer", "Settings", "About"]
+            for (index, name) in ["Single Player", "Settings", "About"]
                 .into_iter()
                 .enumerate()
             {
@@ -96,7 +96,6 @@ fn keyboard_cancels_the_resolution_list_then_restores_settings_on_home() {
     for &scale in FontScale::ALL {
         let mut page = start(regular, Locale::English, scale);
         down(&mut page);
-        down(&mut page);
         page.key(KeyCode::Enter);
         check(&mut page);
         page.key(KeyCode::Tab);
@@ -117,73 +116,6 @@ fn keyboard_cancels_the_resolution_list_then_restores_settings_on_home() {
         check(&mut page);
         assert_eq!(focus(&mut page), "Settings");
         page.find("button \"Single Player\"");
-    }
-}
-
-fn tap(page: &mut Page, locator: &str) {
-    use glam::Vec2;
-    use kit_ui::input::{Button, Input, Modifiers, Pointer, PointerKind, PointerPhase};
-    let rect = page.find(locator).rect();
-    assert!(
-        rect.width >= 40.0 && rect.height >= 40.0,
-        "{locator}: {rect:?}"
-    );
-    for phase in [PointerPhase::Down, PointerPhase::Up] {
-        page.give_input(app_client::Input::Device(Input::Pointer(Pointer {
-            id: 1,
-            kind: PointerKind::Touch,
-            phase,
-            position: Vec2::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0),
-            button: Button::Primary,
-            wheel: Vec2::ZERO,
-            modifiers: Modifiers::default(),
-        })));
-    }
-    check(page);
-}
-
-#[test]
-fn a_tapped_invite_keeps_its_edit_above_the_keyboard_then_returns_by_controller() {
-    use kit_base::data::profiles::SizeClass;
-    use kit_ui::input::{Input, PadButton, PadEvent, TextChange};
-
-    for portrait in pages::Windows::Class(SizeClass::Compact).windows() {
-        if portrait.size.height < portrait.size.width {
-            continue;
-        }
-        let mut page = start(portrait, Locale::English, FontScale::Percent150);
-        tap(&mut page, "button \"Multiplayer\"");
-        tap(&mut page, "button \"Join a table\"");
-        tap(&mut page, "field \"invite code\"");
-        let mut shortened = portrait;
-        shortened.size.height -= 336.0;
-        shortened.safe_area.bottom = 0.0;
-        page.resize(shortened);
-        check(&mut page);
-        let field = page.find("field \"invite code\"").rect();
-        let body = page.find("region \"menu body\"").rect();
-        assert!(
-            kit_scene::hit::contains(body, field),
-            "{field:?} in {body:?}"
-        );
-        page.give_input(app_client::Input::Device(Input::Text(TextChange::Insert(
-            "123456".to_owned(),
-        ))));
-        page.resize(landscape());
-        check(&mut page);
-        assert_eq!(page.field("invite code").text, "123456");
-        let back = |page: &mut Page| {
-            page.pad(PadEvent::Down(PadButton::East));
-            page.pad(PadEvent::Up(PadButton::East));
-            check(page);
-        };
-        back(&mut page);
-        page.find("field \"invite code\"");
-        back(&mut page);
-        assert_eq!(focus(&mut page), "Join a table");
-        back(&mut page);
-        assert_eq!(focus(&mut page), "Multiplayer");
-        assert!(page.focus().1);
     }
 }
 
@@ -212,7 +144,6 @@ fn the_motion_list_keeps_its_choice_on_rotation_and_cancels_without_saving() {
             continue;
         }
         let mut page = start(portrait, Locale::English, FontScale::Percent150);
-        down(&mut page);
         down(&mut page);
         page.key(KeyCode::Enter);
         check(&mut page);

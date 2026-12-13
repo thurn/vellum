@@ -2,8 +2,7 @@
 `vellum_session::bugs::archive` writes them. The desktop's export writes one for `vl bugs
 import`, and a phone uploads one per report to `vl bugs serve` (`bug_receiver`).
 
-Version 2 adds the client's `tree.txt` and `frames.jsonl` and the manual table's `table.jsonl`
-to the files of version 1. Every writer writes version 2. A version 1 bundle may hold only the
+Version 2 adds the client's `tree.txt` and `frames.jsonl` to the files of version 1. Every writer writes version 2. A version 1 bundle may hold only the
 version 1 files.
 """
 
@@ -37,7 +36,7 @@ VERSION_FILES: dict[int, frozenset[str]] = {
         )
     ),
 }
-VERSION_FILES[2] = VERSION_FILES[1] | {"tree.txt", "frames.jsonl", "table.jsonl"}
+VERSION_FILES[2] = VERSION_FILES[1] | {"tree.txt", "frames.jsonl"}
 # The files a report may hold when it reaches this machine by any path, as `vl bugs pull`
 # copies them from a phone.
 BUNDLE_FILES: frozenset[str] = VERSION_FILES[2]

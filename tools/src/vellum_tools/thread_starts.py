@@ -30,9 +30,6 @@ CRATES = (
     "client/crates/vellum_render",
     "engine/crates/vellum_art",
     "engine/crates/vellum_session",
-    "engine/crates/vellum_table_session",
-    "engine/crates/vellum_link",
-    "engine/crates/vellum_link_iroh",
     "engine/crates/vellum_search",
 )
 START: re.Pattern[str] = re.compile(r"\bthread::(?:spawn\s*\(|Builder::new\b)")

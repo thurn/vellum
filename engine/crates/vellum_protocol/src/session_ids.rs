@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::SessionId;
 
-/// The engine and manual table share one sequence when they emit to the same stage.
+/// Sessions that emit to the same stage share one sequence.
 #[derive(Clone, Default)]
 pub struct SessionIds(Arc<AtomicU32>);
 

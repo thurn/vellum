@@ -87,12 +87,12 @@ const COIN: TypeStyle = type_style::OPENING_COIN;
 
 /// Whether the game is in its opening, as the web's `GameScreen` decides it
 /// (`ui/src/screens/Game.tsx`): before the first turn, while the game is being decided or
-/// played rather than free, over or stopped.
+/// played rather than idle, over or stopped.
 pub fn in_opening(view: &PlayerView) -> bool {
     view.turn.number == 0
         && !matches!(
             view.status,
-            Status::Free | Status::Over { .. } | Status::Stopped
+            Status::Idle | Status::Over { .. } | Status::Stopped
         )
 }
 
@@ -325,7 +325,7 @@ fn bottom_prompt(prompt: Option<&PromptView>) -> Option<&PromptView> {
 /// chosen), the title, the cards still in the hand row and those on their way to the bottom,
 /// how many cards the hand holds in all (which sizes the phone's rows), how many slots the
 /// bottom row has, how many buttons the dock holds, and what a press on a card does, if
-/// anything. The engine's game and the manual table each fill it from their own prompt.
+/// anything. The engine's game fills it from its prompt.
 ///
 /// `hand_shown` says how the hand row's cards are drawn (`HandShown`). `waiting` shows the dots
 /// under the title.

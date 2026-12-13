@@ -34,12 +34,10 @@ pub(super) enum Target {
 
 impl Client {
     fn rows_scroll(&self) -> bool {
-        matches!(self.features.screen, Screen::Game | Screen::Table)
+        self.features.screen == Screen::Game
             && self.features.sheet.is_none()
             && self.features.viewer().open().is_none()
-            && self.features.menu().is_none()
-            && !self.features.overlay_open()
-            && !self.table_frozen()
+            && self.features.menu.is_none()
     }
 
     pub(super) fn scroll_pointer(&mut self, point: &ScenePoint) -> bool {

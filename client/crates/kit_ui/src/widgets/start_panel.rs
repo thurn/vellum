@@ -1,4 +1,4 @@
-//! The panel and controls shared by the start and lobby screens.
+//! The panel and controls shared by the start and settings screens.
 
 use crate::element::{Align, Border, Element, Justify, row, text};
 use kit_base::tokens::{color, ratio, shadow, size, space, type_style};
@@ -35,7 +35,7 @@ pub fn checkbox(label: &str, on: bool) -> Element {
         )
 }
 
-/// `panel` in the look of the web's `.start-panel`, which the start and lobby screens share: a
+/// `panel` in the look of the web's `.start-panel`, which the start and settings screens share: a
 /// dark face, a bronze border with a lighter top edge, rounded corners, a dark ring inside the
 /// border and a shadow under it.
 pub fn panel_look(panel: Element) -> Element {

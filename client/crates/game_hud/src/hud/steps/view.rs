@@ -24,9 +24,6 @@
 //!   instead (`panel`), each icon as large as the touch target. The drawer names the
 //!   current step and a tooltip names the icon under a resting finger. They are hidden
 //!   while a pile's viewer is open over the table.
-//! - On the manual table (`table_tracks`) the icons are the step track: none is a stop, the
-//!   table's phase lights in the active player's rows, and a press on an icon sends
-//!   `TablePress::Step`, which sets the phase (`manual::turn`).
 //!
 //! [CR 502.4]: https://yawgatog.com/resources/magic-rules/#R5024
 //! [CR 514.3]: https://yawgatog.com/resources/magic-rules/#R5143
@@ -38,18 +35,17 @@ use crate::hud::counts::index;
 use game_table::words::Words;
 use glam::Vec2;
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{Side, Step, StepSet, TurnView};
+use vellum_protocol::protocol::{Side, Step, StepSet};
 
 use kit_base::tokens::ratio;
 
-use crate::hud::players::face_centre;
 use kit_base::data::{flat::Tooltip, hud::StepTrack};
 use kit_base::pose::Curve;
 use kit_base::tokens::{color, shadow, size, type_style};
 use kit_frame::frame::Role;
 use kit_ui::element::{
-    Action, Align, Anchor, Display, Element, Justify, Shadow, Shown, Timing, TipPlacement, TipSide,
-    Track, holder, text,
+    Align, Anchor, Display, Element, Justify, Shadow, Shown, Timing, TipPlacement, TipSide, Track,
+    holder, text,
 };
 use kit_ui::widgets::{hover_tip, icons};
 
@@ -134,7 +130,7 @@ fn steps(input: &Inputs, tips: &StopTips) -> Option<Element> {
             .map(|(side, set, centre)| {
                 rows(
                     side,
-                    Mode::Stops(set),
+                    set,
                     (active, step, number),
                     centre,
                     input.tuning,
@@ -222,44 +218,11 @@ fn panel(input: &Inputs, (active, step): (Side, Step), corner: Vec2) -> Element 
     panel
 }
 
-/// The two manual step tracks. The manual table maps each icon press to its phase command.
-pub fn table_tracks(
-    turn: &TurnView,
-    lit: usize,
-    input: &crate::hud::HudIn,
-    press: fn(usize, bool) -> Action,
-) -> Element {
-    let mode = Mode::Table { lit, press };
-    let tips = StopTips::default();
-    holder()
-        .name("steps")
-        .children([Side::YOU, Side::OPPONENT].map(|side| {
-            rows(
-                side,
-                mode,
-                (turn.active, turn.step, turn.own_number),
-                face_centre(side, input.profile),
-                input.data.hud.steps,
-                (Some(input.data.flat.tooltip), input.words, &tips),
-            )
-        }))
-}
-
-/// A game's stop settings or the manual table's phase track.
-#[derive(Clone, Copy)]
-enum Mode {
-    Stops(StepSet),
-    Table {
-        lit: usize,
-        press: fn(usize, bool) -> Action,
-    },
-}
-
-/// `side`'s twelve icons about their orb, for `mode`, in a turn whose active player is
+/// `side`'s twelve icons about their orb, with the stops in `set`, in a turn whose active player is
 /// `active`.
 fn rows(
     side: Side,
-    mode: Mode,
+    set: StepSet,
     (active, step, number): (Side, Step, u16),
     centre: Vec2,
     tuning: StepTrack,
@@ -290,16 +253,9 @@ fn rows(
         .grid_template_rows(vec![row, row]);
     element.anchor = Some(Anchor::Point(centre, Vec2::new(0.5, 0.5)));
     element.children(STEP_STOPS.iter().enumerate().flat_map(|(at, stop)| {
-        let here = active
-            && match mode {
-                Mode::Stops(_) => stop.steps.contains(&step) || NEVER.contains(&(at, step)),
-                Mode::Table { lit, .. } => at == lit,
-            };
+        let here = active && (stop.steps.contains(&step) || NEVER.contains(&(at, step)));
         let name = stop.names[index(side)];
-        let icon = match mode {
-            Mode::Stops(set) => icon(at, name, side, set, here, tuning),
-            Mode::Table { press, .. } => track_icon(at, name, here, press(at, active), tuning),
-        };
+        let icon = icon(at, name, side, set, here, tuning);
         let tip = tooltip.map(|metrics| {
             let tip_words = if here {
                 words.format(&Msg::hud_steps_current(i64::from(number), step_title(step)))
@@ -480,37 +436,6 @@ fn icon(at: usize, name: &str, side: Side, set: StepSet, here: bool, tuning: Ste
             theirs: side == Side::OPPONENT,
         })
         .child(hoverable_glyph(glyph, tuning))
-}
-
-/// The manual step track icon at `at`, lit if `here`. Every icon is a toggle, as the
-/// web's track is a `.step-toggle` button round each icon. An unlit step that never stops a
-/// game (Untap and Cleanup) is faded further, as the web's `.step-fixed` is.
-fn track_icon(at: usize, name: &str, here: bool, press: Action, tuning: StepTrack) -> Element {
-    let faded = if STEP_STOPS[at].steps.is_empty() {
-        tuning.fixed
-    } else {
-        tuning.off
-    };
-    let tint = if here {
-        color::STEP_CURRENT
-    } else {
-        color::STEP
-    };
-    let glyph = glyph_element(
-        name,
-        icons::STEPS_OUTLINED[at],
-        tint,
-        if here { 1.0 } else { faded },
-        here,
-    );
-    let mut icon = Element::new(Role::Toggle)
-        .name(name)
-        .width(size::STEP)
-        .height(size::STEP)
-        .selected(here)
-        .child(hoverable_glyph(glyph, tuning));
-    icon.press = Some(press);
-    icon
 }
 
 /// The phase icon fades to full opacity using the web's step icon transition.

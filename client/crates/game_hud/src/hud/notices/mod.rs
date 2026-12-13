@@ -66,13 +66,7 @@ impl Feature for NoticeFloats {
     type State = Self;
     type Message = Infallible;
     type Inputs<'a> = Inputs<'a>;
-    type ViewKey = (
-        Notice,
-        Option<String>,
-        Option<(usize, Option<String>)>,
-        u32,
-        u32,
-    );
+    type ViewKey = (Notice, Option<String>, u32, u32);
     type Command = Infallible;
     type Request = Infallible;
 
@@ -88,9 +82,6 @@ impl Feature for NoticeFloats {
         (
             input.notice.clone(),
             input.coin_source().map(str::to_owned),
-            input
-                .roll_seats()
-                .map(|(seat, peer)| (seat, peer.map(str::to_owned))),
             input.turn_width.to_bits(),
             input.window_width.to_bits(),
         )
@@ -115,21 +106,6 @@ impl Inputs<'_> {
             .find(|object| object.slot == *source)?
             .name
             .as_deref()
-    }
-
-    fn roll_seats(&self) -> Option<(usize, Option<&str>)> {
-        let Notice::Roll { outcomes, .. } = self.notice else {
-            return None;
-        };
-        let table = self
-            .view
-            .table
-            .as_ref()
-            .filter(|table| table.choosing_first && outcomes.len() == 2)?;
-        Some((
-            usize::from(table.seat.unwrap_or(0)),
-            table.peer_name.as_deref(),
-        ))
     }
 }
 

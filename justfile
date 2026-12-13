@@ -43,11 +43,6 @@ default:
 dev *args:
     {{ vl }} dev "$@"
 
-# Start a host and guest at a shared local table (--headless for agents)
-[group('app')]
-table-pair *args:
-    {{ vl }} table-pair "$@"
-
 # Build the native app and check its headless start screen (--no-build)
 [group('app')]
 smoke *args:
@@ -275,13 +270,13 @@ exhaust *args:
     if [ -n "$pool" ]; then test="pool_positions -- --include-ignored"; else test="every_scenario --"; fi; \
     cd engine && VELLUM_EXHAUST_CARD="$card" VELLUM_EXHAUST_POOL="$pool" VELLUM_EXHAUST_DEPTH="$depth" VELLUM_EXHAUST_NODES="$nodes" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true cargo test --release -p vellum_cards --test exhaust $test --nocapture
 
-# Freeze seeded games (--games N, --seed N), one replay (--replay FILE), or one manual-table save (--table FILE)
+# Freeze seeded games (--games N, --seed N), or one replay (--replay FILE)
 [group('test')]
 [no-cd]
 freeze-saves *args:
     cargo run --quiet --release --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- freeze-saves {{ quote(justfile_directory() / "engine" / "crates" / "vellum_session" / "tests" / "saves") }} "$@"
 
-# Freeze a whole data folder from this build: settings, decks, games, ledger and a table save (client/crates/vellum_client/tests/folders)
+# Freeze a whole data folder from this build: settings, decks, games, and ledger (client/crates/vellum_client/tests/folders)
 [group('test')]
 [no-cd]
 freeze-install *args:

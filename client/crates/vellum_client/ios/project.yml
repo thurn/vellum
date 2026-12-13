@@ -48,10 +48,6 @@ targets:
         ENABLE_BITCODE: false
         INFOPLIST_FILE: $(VELLUM_CLIENT_CRATE_DIR)/ios/Vellum/Info.plist
         GENERATE_INFOPLIST_FILE: false
-    dependencies:
-      # iroh uses these for network reachability and system DNS.
-      - sdk: SystemConfiguration.framework
-      - sdk: libresolv.tbd
     scheme:
       testTargets: [VellumUITests]
   VellumUITests:

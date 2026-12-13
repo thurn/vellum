@@ -7,7 +7,6 @@ use app_client::settings::{
     FontScale, FpsLimit, Graphics, Locale, Overrides, ReduceMotion, RenderScale, Setting, Settings,
     WindowMode, WindowSize,
 };
-use game_manual::manual::{bindings::Bindings, commands};
 use serde_json::{Value, json};
 use vellum_client::settings::{self, Loaded, Saver, Unknown};
 
@@ -50,15 +49,6 @@ fn settings_written_read_back_equal() {
     changed.calibrated_brand = Some("Apple M4 Max".to_owned());
     changed.calibrated_cores = Some(16);
     assert_ne!(changed.screen(), Settings::default().screen());
-    // A new key bound to Draw, then Untap all's key bound to Draw, which leaves Untap all with
-    // none: both kinds of entry are saved.
-    let (_, draw) = commands::command("library.draw").unwrap();
-    let mut bindings = Bindings::from_input(&changed.input);
-    bindings.bind(draw, "Cmd+Shift+F9", true);
-    let (_, untap) = commands::command("table.untap_all").unwrap();
-    let own = untap.key.unwrap().mac;
-    bindings.bind(draw, own, true);
-    changed.input = bindings.into_input();
     // An action's key and button, one taken from another action, and an action of a later
     // version that this one does not know.
     changed
@@ -291,70 +281,16 @@ fn settings_with_invalid_utf8_are_recovered_and_kept_byte_for_byte() {
 }
 
 #[test]
-fn legacy_shortcuts_without_an_input_field_survive_rewriting() {
-    let dir = folder("legacy-shortcuts-no-input");
-    std::fs::write(
-        dir.join(settings::FILE),
-        r#"{"music": 20, "bindings": {"library.draw": "F1", "library.shuffle": "F3", "phase.second_main": null, "obsolete.command": "F4"}}"#,
-    )
-    .unwrap();
-
-    let loaded = settings::load(&dir);
-    assert_eq!(loaded.problem, None);
-    let read = loaded.settings.unwrap();
-    assert_eq!(read.music, 20);
-    let shortcuts = Bindings::from_input(&read.input);
-    for (id, expected) in [("library.draw", Some("F1")), ("phase.second_main", None)] {
-        let (_, command) = commands::command(id).unwrap();
-        for mac in [true, false] {
-            assert_eq!(shortcuts.get(command, mac), expected, "{id}");
-        }
-    }
-    for mac in [true, false] {
-        let chord = kit_ui::element::Chord::parse("F3", mac).unwrap();
-        assert_eq!(shortcuts.table_owner(chord, mac), Some("library.shuffle"));
-    }
-    assert!(!read.input.keyboard.contains_key("obsolete.command"));
-    settings::save(&dir, read.clone(), &loaded.unknown).unwrap();
-    let written: Value =
-        serde_json::from_slice(&std::fs::read(dir.join(settings::FILE)).unwrap()).unwrap();
-    assert!(written.get("bindings").is_none());
-    assert_eq!(
-        written["input"]["keyboard"]["phase.second_main"],
-        Value::Null
-    );
-    assert!(
-        written["input"]["keyboard"]
-            .get("phase.second_main")
-            .is_some()
-    );
-    let reloaded = settings::load(&dir).settings.unwrap();
-    assert_eq!(reloaded, read);
-    let chord = kit_ui::element::Chord::parse("F3", true).unwrap();
-    assert_eq!(
-        Bindings::from_input(&reloaded.input).table_owner(chord, true),
-        Some("library.shuffle")
-    );
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn old_table_shortcuts_move_into_the_input_map_and_survive_a_save() {
+fn old_shortcuts_are_dropped_and_the_input_map_survives_a_save() {
     let dir = folder("legacy-bindings");
     std::fs::write(
         dir.join(settings::FILE),
         r#"{
             "version": 2,
-            "bindings": {
-                "library.draw": "F1",
-                "library.shuffle": "Cmd+F1",
-                "phase.second_main": null,
-                "library.search": "Unreadable",
-                "lobby.change_deck": "F2",
-                "obsolete.command": "F4"
-            },
+            "music": 20,
+            "bindings": {"library.draw": "F1", "obsolete.command": "F4"},
             "input": {
-                "keyboard": {"inspect": "O", "lobby.change_deck": null},
+                "keyboard": {"inspect": "O"},
                 "controller": {"cancel": "select"}
             }
         }"#,
@@ -364,20 +300,8 @@ fn old_table_shortcuts_move_into_the_input_map_and_survive_a_save() {
     let loaded = settings::load(&dir);
     let read = loaded.settings.unwrap();
     assert_eq!(loaded.problem, None);
-    let shortcuts = Bindings::from_input(&read.input);
-    for (id, expected) in [
-        ("library.draw", Some("F1")),
-        ("library.shuffle", Some("Cmd+F1")),
-        ("phase.second_main", None),
-        ("library.search", Some("F3")),
-        ("lobby.change_deck", None),
-    ] {
-        let (_, command) = commands::command(id).unwrap();
-        for mac in [true, false] {
-            assert_eq!(shortcuts.get(command, mac), expected, "{id}");
-        }
-    }
-    assert!(!read.input.keyboard.contains_key("obsolete.command"));
+    assert_eq!(read.music, 20);
+    assert!(!read.input.keyboard.contains_key("library.draw"));
     assert_eq!(read.input.keyboard["inspect"].as_deref(), Some("O"));
     assert_eq!(read.input.controller["cancel"].as_deref(), Some("select"));
 
@@ -385,11 +309,6 @@ fn old_table_shortcuts_move_into_the_input_map_and_survive_a_save() {
     let written: Value =
         serde_json::from_str(&std::fs::read_to_string(dir.join(settings::FILE)).unwrap()).unwrap();
     assert!(written.get("bindings").is_none());
-    assert_eq!(written["input"]["keyboard"]["library.draw"], json!("F1"));
-    assert_eq!(
-        written["input"]["keyboard"]["library.shuffle"],
-        json!("Cmd+F1")
-    );
     assert_eq!(settings::load(&dir).settings, Some(read));
     let _ = std::fs::remove_dir_all(&dir);
 }

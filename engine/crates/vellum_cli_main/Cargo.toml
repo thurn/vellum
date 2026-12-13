@@ -28,7 +28,6 @@ vellum_cli = { path = "../vellum_cli" }
 # this binary, compile these packages as the client's does, and Cargo can compile each once for
 # both workspaces (tools/tests/test_shared_units.py). The binary uses none of them.
 vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
-vellum_table_session = { path = "../vellum_table_session", features = ["iroh"] }
 vellum_words = { path = "../vellum_words", features = ["pseudo"] }
 # The budget flags of `play` and `tournament`.
 vellum_search = { path = "../vellum_search" }

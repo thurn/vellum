@@ -1,15 +1,9 @@
 //! App commands, requests, replies and recorded fixture messages.
 
 use serde::{Deserialize, Serialize};
-use vellum_table::Refusal;
-pub use vellum_table::deck::Deck;
 
 use crate::GameUpdate;
-use crate::protocol::{CandidateIndex, DecisionId, SessionId, StopsSetting, TableAction};
-
-pub mod decks;
-mod table;
-pub use table::*;
+use crate::protocol::{CandidateIndex, DecisionId, SessionId, StopsSetting};
 
 pub const APP_INFO: &str = "app_info";
 /// The UI calls this once it has rendered.
@@ -52,28 +46,6 @@ pub const RESUME_GAME: &str = "resume_game";
 /// ([`crate::script::own_timings`]), which it asks for once.
 pub const STAGE_TIMINGS: &str = "stage_timings";
 
-/// Starts a solo manual table.
-pub const TABLE_SOLO: &str = "table_solo";
-/// Applies one manual action using references from the published view.
-pub const TABLE_ACT: &str = "table_act";
-/// Answers the authenticated seat's current host-held prompt or assist.
-pub const TABLE_ANSWER: &str = "table_answer";
-/// Returns the manual table's latest update, if any.
-pub const TABLE_CURRENT: &str = "table_current";
-/// Closes the current manual table.
-pub const TABLE_LEAVE: &str = "table_leave";
-/// Gives the manual table its macOS shortcuts while the table screen is open.
-pub const TABLE_KEYS: &str = "table_keys";
-/// Asks the player before quitting the desktop app at a manual table.
-pub const TABLE_QUIT: &str = "table_quit";
-
-pub const DECK_IMPORT: &str = "deck_import";
-pub const DECK_LIST: &str = "deck_list";
-pub const DECK_DELETE: &str = "deck_delete";
-pub const DECK_OPEN_FILE: &str = "deck_open_file";
-pub const CARD_SEARCH: &str = "card_search";
-pub const CARD_TOKENS: &str = "card_tokens";
-
 /// Snapshots the window as it is drawn now, the bug report's frozen frame, and returns its
 /// number: the app serves it at `vellum-art://localhost/snapshot/<n>` and turns it into the
 /// report's images. Only the app has it.
@@ -95,8 +67,6 @@ pub const STAGE_ANIMATING: &str = "stage_animating";
 
 /// The event every view arrives on, carrying a [`GameUpdate`].
 pub const GAME_UPDATE: &str = "game-update";
-/// The table's native Quit menu item was invoked.
-pub const TABLE_QUIT_ASKED: &str = "table-quit-asked";
 
 /// The [`CHOOSE`] command's request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -183,70 +153,6 @@ pub struct StageAnimatingRequest {
     pub animating: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TableSoloRequest {
-    pub deck: Deck,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TableActRequest {
-    pub action: TableAction,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TableKeysRequest {
-    pub on: bool,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TableRefusalReason {
-    Permission,
-    Stale,
-    Invalid,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TableRefused {
-    pub refused: TableRefusalReason,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub blocked_by: Option<Vec<u32>>,
-}
-
-impl From<Refusal> for TableRefused {
-    fn from(refusal: Refusal) -> Self {
-        let (refused, blocked_by) = match refusal {
-            Refusal::Permission => (TableRefusalReason::Permission, None),
-            Refusal::Stale => (TableRefusalReason::Stale, None),
-            Refusal::Invalid { blocking } => (
-                TableRefusalReason::Invalid,
-                (!blocking.is_empty()).then_some(blocking),
-            ),
-        };
-        Self {
-            refused,
-            blocked_by,
-        }
-    }
-}
-
-/// A rejected action is a normal reply the stage can use for gesture feedback.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum TableActReply {
-    Ok { ok: bool },
-    Refused(TableRefused),
-}
-
-impl From<Result<(), Refusal>> for TableActReply {
-    fn from(result: Result<(), Refusal>) -> Self {
-        match result {
-            Ok(()) => Self::Ok { ok: true },
-            Err(refusal) => Self::Refused(refusal.into()),
-        }
-    }
-}
-
 /// The operating system hosting the app or live server.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -284,7 +190,7 @@ impl Platform {
     }
 }
 
-/// What the app is, including its wire fingerprint for multiplayer compatibility.
+/// What the app is, including its wire fingerprint.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {

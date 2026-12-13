@@ -142,27 +142,6 @@
       "layout": "phone",
       "shows": "button \"View Browser\""
     },
-    "Auto Tap on a manual table": {
-      "recording": "table-auto-tap-preview",
-      "at": "end",
-      "shows": "mark \"suggested\" battlefield.yours.lands",
-      "do": [
-        "hold card \"Teferi, Time Raveler\" over card \"Plains\""
-      ]
-    },
-    "Notes on manual cards": {
-      "recording": "screen/table",
-      "at": "end",
-      "shows": "card \"Serra Angel\" battlefield.yours.creatures interactive note(\"Blocks the first attacker each turn\")"
-    },
-    "Inspecting a face-down manual card": {
-      "recording": "screen/table",
-      "at": "end",
-      "shows": "region \"Serra Angel, inspected\"",
-      "do": [
-        "hover card \"Serra Angel\" #31"
-      ]
-    },
     "Paying with permanents": {
       "recording": "aangs-iceberg/ability-1",
       "at": "end",

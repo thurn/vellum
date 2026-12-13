@@ -1,8 +1,7 @@
 use std::collections::BTreeSet;
 
-use app_client::driver::{Page, Recording};
+use app_client::driver::Recording;
 use kit_base::data::profiles::SizeClass;
-use vellum_inspect::pages::Recorded;
 use vellum_inspect::recordings;
 use vellum_protocol::Seat;
 use vellum_protocol::prompt::{Purpose, shape_name};
@@ -37,7 +36,7 @@ fn every_recording_the_screens_file_names_is_listed() {
         .map(|(name, _)| name)
         .collect();
     let recordings = listed_recordings();
-    assert_eq!(recordings.len(), 11);
+    assert_eq!(recordings.len(), 9);
     for recording in recordings {
         assert!(
             names.contains(&recording),
@@ -83,23 +82,6 @@ fn the_screens_file_names_a_fixture_for_every_prompt_shape() {
 /// Each screen the screens file marks built shows in its recording: at the moment its `at`
 /// names, the tree printout has the line its `shows` names. A screen marked built that its
 /// recording does not show would count in the parity list without being there.
-/// Multiplayer lists each saved table, the joined table by both players' names, with
-/// Resume table beside it, on the desktop and on the phone, which also lists the joined table.
-#[test]
-fn multiplayer_offers_resume_table_for_saved_tables() {
-    for layout in ["desktop", "phone"] {
-        for shows in ["text \"Sam · Alex\"", "button \"Resume table\""] {
-            let entry = serde_json::json!({
-                "recording": "screen/start-tables",
-                "at": "end",
-                "layout": layout,
-                "shows": shows,
-            });
-            assert_shows(&format!("screen/start-tables ({layout})"), &entry);
-        }
-    }
-}
-
 #[test]
 fn every_built_screen_shows_in_its_recording() {
     let file = screens_file();
@@ -230,10 +212,4 @@ fn is_pair(word: &str, between: char) -> bool {
 /// Whether `text` is one or more decimal digits.
 fn is_number(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-#[test]
-fn the_lobby_recording_shows_the_loaded_deck() {
-    let tree = Page::fixture("screen/lobby", Side::YOU, SizeClass::Regular).tree();
-    assert!(tree.contains("Deck loaded"), "{tree}");
 }

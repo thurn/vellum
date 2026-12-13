@@ -254,7 +254,7 @@ def repository(root: Path) -> None:
         json.dumps(
             {
                 "fixtures": [
-                    {"name": "table-opening", "table": {}},
+                    {"name": "opening"},
                     {"name": "second", "until": "first target decision for seat 1"},
                 ]
             }
@@ -330,7 +330,7 @@ def test_a_split_card_slug_maps_to_its_card_file(repo: Path) -> None:
 def test_every_card_and_fixture_is_listed_without_a_card(repo: Path) -> None:
     names = [c["check"] for c in adapter.script_checks(repo, [])]
     assert "script:beta/start/theirs" in names
-    assert "script:fixtures/table-opening/yours" in names
+    assert "script:fixtures/opening/yours" in names
     assert "script:fixtures/second/theirs" in names
 
 
@@ -507,12 +507,11 @@ def test_a_fixture_check_reads_native_definitions_and_every_card_file(
     repo: Path,
 ) -> None:
     checks = {c["check"]: c for c in adapter.script_checks(repo, [])}
-    assert checks["script:fixtures/table-opening/yours"] == {
-        "check": "script:fixtures/table-opening/yours",
+    assert checks["script:fixtures/opening/yours"] == {
+        "check": "script:fixtures/opening/yours",
         "inputs": [
             "data/client/fixtures.json",
             "engine/cards",
-            "data/table-commands.json",
             "docs/sample-decks",
         ],
     }

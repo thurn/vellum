@@ -1,21 +1,17 @@
 //! Only stable menu destinations cross a library swap. Controls are named
-//! by what they do, so changes to wording or language preserve focus. Table
-//! names, invite codes and the contents of other editors stay out of this data.
+//! by what they do, so changes to wording or language preserve focus. The
+//! contents of editors stay out of this data.
 
-use super::{
-    Action, Client, ElementId, EntryMessage, EntryMode, Layer, LobbyMessage, Menu, MenuAction,
-    Page, Position, Screen,
-};
+use super::{Action, Client, ElementId, Layer, Menu, MenuAction, Page, Position, Screen};
 use app_screens::screens::{
     bug_report, settings,
     start::{self, FormatPick, Message},
 };
 use serde_json::{Map, Value, json};
 
-const PAGES: [(Page, &str); 5] = [
+const PAGES: [(Page, &str); 4] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
-    (Page::Multiplayer, "multiplayer"),
     (Page::About, "about"),
     (Page::DeveloperTools, "developer-tools"),
 ];
@@ -34,8 +30,6 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
     let action = layer.press_of(id)?;
     if let Some(message) = action.downcast_ref::<Message>() {
         return Some(match message {
-            Message::Menu(MenuAction::Visit(Page::TableForm(EntryMode::Host))) => "host",
-            Message::Menu(MenuAction::Visit(Page::TableForm(EntryMode::Join))) => "join",
             Message::Menu(MenuAction::Visit(page)) => return route(*page),
             Message::Menu(MenuAction::Back) => "back",
             Message::Menu(MenuAction::Quit) => "quit",
@@ -57,13 +51,6 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
             _ => return None,
         });
     }
-    if let Some(LobbyMessage::Entry(entry)) = action.downcast_ref::<LobbyMessage>() {
-        return match entry {
-            EntryMessage::Solo => Some("solo-table"),
-            EntryMessage::Ai => Some("ai-table"),
-            _ => None,
-        };
-    }
     if matches!(
         action.downcast_ref::<settings::Message>(),
         Some(settings::Message::Open)
@@ -78,8 +65,8 @@ pub(super) fn control(layer: &Layer, id: ElementId) -> Option<&'static str> {
 }
 
 impl Menu {
-    pub(in crate::client) fn can_swap(&self, retrying: bool) -> bool {
-        (retrying || route(self.page).is_some()) && self.press.is_none() && self.popup.is_none()
+    pub(in crate::client) fn can_swap(&self) -> bool {
+        route(self.page).is_some() && self.press.is_none() && self.popup.is_none()
     }
 
     pub(super) fn path_to(&mut self, page: Page) {

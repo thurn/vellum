@@ -125,32 +125,10 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   listing its `positions`, `gate`, `match` (optionally extending an earlier
   match) and `value-test` stages in priority order.
 - `save-breaks.json`: frozen saves that can't be migrated past a particular
-  change. The entry's `kind` is `replay` (the default) or `table`.
+  change.
 - `arena-motion.json`: MTG Arena's animation timings for each animation "verb"
   (a reusable animation such as a card moving to a zone), measured from the
   recordings. Vellum's own timings started from these.
-- `table-commands.json`: the manual table's command list, context menus and
-  default shortcuts, transcribed from the Cockatrice appendix. It holds no
-  wording: a command's name is the message `table-command-` and its id with dots
-  and underscores as hyphens, and `group`, `menu.group` and `submenu` are slugs
-  of messages, all in `words/en-US/table-commands.ftl`. `key_aliases` adds
-  alternative keys for the same command. `also_applies_to` gives commands
-  additional targets with the same menu placement (`true`), a different
-  placement (an object) or no menu placement (`false`). `when` names a condition
-  the UI supplies, such as whether the card is two-faced. An `action` is a
-  `vellum_table::Action` template, and a `client` names a UI operation. The
-  dispatcher fills placeholders from the command, current target and prompt
-  answers. `text_and_number` asks for a name, then an amount. `$in` is the zone
-  where the selected objects were seen, `$owner` is their owner's seat and
-  `$seat` is the affected seat. `$objects` follows the command: a card action
-  uses the selection, a whole-pile action uses the pile, and a library action
-  uses the requested part. `Primary` is the unlabeled group before "Move to".
-  The Rust test in `vellum_table/tests/commands.rs` checks the shape of each
-  action.
-- `table-appendix-map.json` records how the Cockatrice appendix rows map to
-  manual-table commands and gestures. Rows with several controls can list
-  several targets. Zone keys join the zone and Cockatrice label with `/`.
-  Protocol keys start with `Protocol / `. Leave excluded rows out of the map.
 - `design-tokens.json` supplies colors, lengths, numbers, fonts and the flat
   layer's spacing, sizes and text styles. The `kit_base` build script derives
   its `tokens` module from the file.

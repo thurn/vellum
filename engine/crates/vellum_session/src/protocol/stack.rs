@@ -220,7 +220,6 @@ pub(super) fn stack_item_cast<L: Layout>(
         nth,
         text: replicate.or_else(|| warp_trigger_text(e, face)).or(text),
         controller: side(obs, e.controller()),
-        manual: None,
         targets,
         x: e.x.to_u64(),
         count: e.batch.count(),

@@ -17,7 +17,6 @@ use kit_ui::input::{KeyCode, Nav};
 fn page() -> Page {
     let mut page = home();
     page.nav(Nav::Down);
-    page.nav(Nav::Down);
     page.nav(Nav::Confirm);
     focused(&mut page, "Auto Tap");
     page
@@ -196,7 +195,6 @@ fn the_controller_backs_out_of_the_resolution_list_before_leaving_settings() {
             }));
         }
     };
-    down(&mut page);
     down(&mut page);
     press(&mut page, PadButton::South);
     focused(&mut page, "Auto Tap");

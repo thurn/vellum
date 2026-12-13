@@ -69,26 +69,6 @@ fn an_opening_hand_is_held_up_smaller_and_at_the_top_left() {
 }
 
 #[test]
-fn a_counted_look_at_your_own_hand_shows_backs() {
-    let (hand, slots) = handling(CardHandling::Hand { side: Side::YOU }, 3);
-    let (pile, _) = handling(
-        CardHandling::Pile {
-            side: Side::YOU,
-            pile: ZoneName::Hand,
-            count: 3,
-            bottom: false,
-        },
-        3,
-    );
-    for (_, _, turn) in held(&hand, &slots) {
-        assert!(turn < 0.5, "a look at the hand shows faces");
-    }
-    for (_, _, turn) in held(&pile, &slots) {
-        assert!(turn > 0.5, "a counted look at a pile shows backs");
-    }
-}
-
-#[test]
 fn large_lifted_groups_stay_in_their_bands_without_covering_each_other() {
     let data = crate::test_data::data();
     for size in [

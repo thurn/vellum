@@ -111,12 +111,9 @@ fn an_unknown_key_names_its_file_and_path() {
 fn flat_tuning_errors_name_the_file_and_nested_setting() {
     let mut flat: serde_json::Value =
         serde_json::from_str(include_str!("../../../../../data/client/flat.json")).unwrap();
-    flat["manual"]["selection"]["radius"] = serde_json::json!(-1);
+    flat["tooltip"]["gap"] = serde_json::json!(-1);
     let error = parse(Some(("flat.json", &flat.to_string()))).unwrap_err();
-    assert!(
-        error.starts_with("flat.json: manual.selection.radius:"),
-        "{error}"
-    );
+    assert!(error.starts_with("flat.json: tooltip.gap:"), "{error}");
 }
 
 #[test]

@@ -118,7 +118,7 @@ impl<'a> Zones<'a> {
 /// leads to, where its cards rest at the end, with each card that only the view it starts from
 /// holds (one that leaves during the script) just after the card it follows there. The table
 /// keeps its objects by slot, which is not the order a view lists a hand in once cards have been
-/// drawn into it from a library whose slots are lower, as on the manual table, so a card would
+/// drawn into it from a library whose slots are lower, so a card would
 /// fly to one place in the hand and rest in another.
 #[must_use]
 pub fn arrival(before: &PlayerView, after: &PlayerView) -> Vec<u32> {

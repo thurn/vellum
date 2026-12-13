@@ -66,8 +66,7 @@ exit with status 2 and print the nearest available names or matching elements.
 
 ## Run the app without a window
 
-Use `just smoke` for startup and `just table-pair --headless` for a local
-host and guest. For player-driven tests against the engine, use
+Use `just smoke` for startup. For player-driven tests against the engine, use
 `just client play --for <duration>` and the printed `just client live` commands.
 The [ui-review skill](../ui-review/SKILL.md) covers live play and the
 [specs skill](../specs/SKILL.md) covers card recordings.

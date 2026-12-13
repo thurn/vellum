@@ -7,11 +7,6 @@ pub enum Screen {
     Start,
     /// A game, from its opening hand to its end.
     Game,
-    /// The manual table's lobby, where a table's decks, assists and settings are chosen
-    /// before a game.
-    Lobby,
-    /// The manual table, where both players move cards by hand.
-    Table,
     /// The card gallery.
     Gallery,
     /// The testing screen.
@@ -19,14 +14,7 @@ pub enum Screen {
 }
 
 impl Screen {
-    pub const ALL: [Self; 6] = [
-        Self::Start,
-        Self::Game,
-        Self::Lobby,
-        Self::Table,
-        Self::Gallery,
-        Self::Testing,
-    ];
+    pub const ALL: [Self; 4] = [Self::Start, Self::Game, Self::Gallery, Self::Testing];
 
     /// The screen's name, as `data/client/screens.json` writes it.
     #[must_use]
@@ -34,8 +22,6 @@ impl Screen {
         match self {
             Self::Start => "start",
             Self::Game => "game",
-            Self::Lobby => "lobby",
-            Self::Table => "table",
             Self::Gallery => "gallery",
             Self::Testing => "testing",
         }

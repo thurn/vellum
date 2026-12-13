@@ -7,8 +7,7 @@ result per check (`vellum_tools.ignite.report`). `clippy build` makes the `clipp
 with the same flags as the clippy run, so the run compiles nothing the product built.
 
 Every family but card-text has one check per workspace package, `<family>:<package>`, whose
-own input is `crate:<package>` (or, for formatting, the package's directory). The package left
-to the nightly, `vellum_link_iroh`, is in none of them, as in today's rust lane.
+own input is `crate:<package>` (or, for formatting, the package's directory).
 """
 
 from __future__ import annotations
@@ -34,9 +33,7 @@ from . import Listed, Result, listed, report
 if TYPE_CHECKING:
     from .. import card_store, render_diff
 
-# The package the families leave out: its iroh dependency's cold build alone outlasts a check.
-LEFT_OUT: str = paths.NIGHTLY_PACKAGE
-# The engine's packages but `LEFT_OUT`.
+# The engine's packages.
 SCOPE: list[str] = workspace.BUILD_SCOPE
 
 # Clippy's own target and build directory, relative to the side's directory (`engine/` or
@@ -149,7 +146,7 @@ class Package:
 
 
 def packages() -> list[Package]:
-    """The engine's packages but `LEFT_OUT`, from `cargo metadata`."""
+    """The engine's packages, from `cargo metadata`."""
     run = subprocess.run(
         ["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked"],
         cwd=paths.ENGINE,
@@ -169,8 +166,6 @@ def parse_packages(
     found: list[Package] = []
     for package in cast(list[dict[str, object]], json.loads(metadata)["packages"]):
         name = str(package["name"])
-        if name == LEFT_OUT:
-            continue
         manifest = Path(str(package["manifest_path"])).parent
         if not manifest.is_relative_to(checkout / under):
             continue

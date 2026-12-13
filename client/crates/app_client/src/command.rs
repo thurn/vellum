@@ -3,15 +3,10 @@
 
 use std::path::PathBuf;
 
-use vellum_messages::Msg;
 pub use vellum_protocol::SessionError;
-use vellum_protocol::ipc::decks::{CardSearchHit, DeckImportReply, DeckImportRequest, SavedDeck};
-use vellum_protocol::ipc::{
-    ChooseRequest, ComboRequest, LobbyChange, LobbyUpdate, SavedTable, TableActReply, TableLink,
-    TableRefused, TableSoloRequest,
-};
+use vellum_protocol::ipc::{ChooseRequest, ComboRequest};
 use vellum_protocol::prompt::{ClickReply, ClickRequest};
-use vellum_protocol::protocol::{Answer, Side, TableAction};
+use vellum_protocol::protocol::Side;
 use vellum_protocol::{DecisionId, SessionId, StartRequest, StopsSetting};
 
 use crate::settings::Settings;
@@ -39,43 +34,6 @@ pub enum SessionCommand {
     Delegate(DecisionId),
     SetStops(SessionId, StopsSetting),
     Concede(SessionId),
-    /// Start a solo manual table with this deck (`TableConnections::solo`).
-    TableSolo(TableSoloRequest),
-    /// Change the manual table (`TableConnections::act`).
-    TableAct(TableAction),
-    /// Answer the table's prompt or one of its assists: a proposal's line or Apply, a state
-    /// nudge's label, an ability from a permanent's menu, the sorting tray, or the guided start
-    /// (`TableConnections::answer`). The table's reply comes back as `Reply::TableAct`.
-    TableAnswer(Answer),
-    /// Close the manual table (`TableConnections::leave`).
-    TableLeave,
-    /// Host a table under `name` over the chosen connection (`TableConnections::host`).
-    TableHost {
-        name: String,
-        link: TableLink,
-    },
-    /// Join the table that `invite` names, sitting under `name` (`TableConnections::join`).
-    TableJoin {
-        invite: String,
-        name: String,
-    },
-    /// Open the saved table with this id again: a hosted table, or the last table this
-    /// profile joined (`TableConnections::resume`).
-    TableResume(String),
-    /// List the tables that can be resumed (`TableConnections::saved`).
-    TableSaved,
-    /// Open a solo table's lobby, or change the lobby of the table open now
-    /// (`TableConnections::lobby`).
-    TableLobby(LobbyChange),
-    /// Find the card store's tokens whose name holds this text, for the manual table's token
-    /// search, as the web's `card_search` does with `tokens` set.
-    CardSearch(String),
-    /// List the decks saved in the deck library (`vellum_table_session::decks::list`), which
-    /// the web app keeps in the same folder.
-    DeckList,
-    /// Read a pasted decklist and save it in the deck library under its name
-    /// (`vellum_table_session::decks::import`).
-    DeckImport(DeckImportRequest),
     /// Find the implemented card this text names most nearly, for the testing screen's card
     /// field (`vellum_cli::specs::closest`). Only a tools build's session answers it.
     PlaygroundFind(String),
@@ -103,26 +61,6 @@ pub enum Reply {
     /// Whether a `SessionCommand::Start` began its game, or why the session refused it. The
     /// game's first view follows a start that began.
     Started(Result<(), SessionError>),
-    /// The session a solo table started, or why it did not start.
-    TableSolo(Result<SessionId, TableRefused>),
-    /// Whether the table took an action, or why it refused it.
-    TableAct(TableActReply),
-    /// Whether the table closed, or the reason it gave for not closing.
-    TableLeave(Result<(), Msg>),
-    /// Whether a hosted, joined or resumed table opened, or why it did not.
-    TableOpen(Result<(), Msg>),
-    /// The tables that can be resumed, the joined table first, or why they could not be read.
-    TableSaved(Result<Vec<SavedTable>, Msg>),
-    /// The lobby asked for, which only `LobbyChange::View` answers with, or why the table
-    /// refused the change. A change's new lobby comes back as `Input::Lobby`. Boxed because a
-    /// lobby is far larger than every other reply.
-    TableLobby(Result<Option<Box<LobbyUpdate>>, TableRefused>),
-    /// The tokens a `CardSearch` for this text found, the best match first.
-    CardSearch(String, Vec<CardSearchHit>),
-    /// The decks saved in the deck library, or why they could not be read.
-    DeckList(Result<Vec<SavedDeck>, SessionError>),
-    /// The deck a decklist was read as, now saved, or why it could not be read or saved.
-    DeckImport(Result<DeckImportReply, SessionError>),
     /// The card a `PlaygroundFind` for this text found, if any.
     PlaygroundFound(String, Option<String>),
     /// The examples a `PlaygroundExamples` listed, or why there are none.
@@ -180,8 +118,7 @@ pub enum Request {
         effects: u8,
         muted: bool,
     },
-    /// Quit from Home or after confirmation at a manual table. The
-    /// session shuts the table down as the app ends, so that it can be resumed.
+    /// Quit the app.
     Quit,
     /// Replay the recording `name` from its start as `seat` sees it, in place of whatever
     /// feeds the client now, as the app's `--fixture` does. Sent from the testing screen, which

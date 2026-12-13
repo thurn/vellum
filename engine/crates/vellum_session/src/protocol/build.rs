@@ -202,7 +202,6 @@ pub fn player_view<L: Layout>(
         events: game_events(t, obs, events),
         undone: false,
         script: None,
-        table: None,
     }
 }
 
@@ -505,7 +504,6 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         slot: ObjectId(slot.num()),
         zone: o.zone().into(),
         owner,
-        zone_side: None,
         controller,
         name: name(t, obs, slot).map(str::to_owned),
         // Which copy of its name a card is, the engine cannot say: the game sets it
@@ -573,9 +571,6 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         custom_colors: None,
         token_printing: crate::card_records::shown_token_printing(t, obs, slot, &o),
         combat: combat_view(&o),
-        note: None,
-        pinned: None,
-        face: super::FaceName::Front,
         named_counters: Vec::new(),
         doesnt_untap: on_battlefield && o.is_tapped() && stunned(obs, slot),
         skips_next_untap: on_battlefield && skips_next_untap(t, obs, slot),

@@ -1,16 +1,15 @@
 //! `vellum --freeze-install <folder>` (`just freeze-install`): freezes a whole data folder, as
 //! `vellum_cli freeze-saves` freezes saved games. A later build opens each frozen folder to check
 //! that it still reads what this build wrote: the settings, an unfinished game, a finished
-//! game, the games ledger, the deck library and a manual table's save.
+//! game and the games ledger.
 //!
 //! The folder is built from the current build in a temporary folder, which is handed to the
 //! session as its data folder directly: no environment variable names it. Three seeded games
 //! are played there with the `random` agent, which answers every decision quickly, in place of
 //! the person: one to its end, one that a person starts and concedes (the only game the games
-//! ledger records), and one that is stopped part way, so that its replay is unfinished. Two decks
-//! are saved, a manual table is hosted on a local link, and the settings are written
-//! with a non-default value in every field. The files are then stored as one gzipped JSON object
-//! from file name to base64 contents, `<date>-<12 of the commit>.json.gz` in
+//! ledger records), and one that is stopped part way, so that its replay is unfinished. The
+//! settings are written with a non-default value in every field. The files are then stored as
+//! one gzipped JSON object from file name to base64 contents, `<date>-<12 of the commit>.json.gz` in
 //! `tests/folders/`, and `formats.json` beside it records the format numbers the folder was
 //! written with.
 
@@ -28,12 +27,9 @@ use app_client::settings::{
 use base64::Engine as _;
 use flate2::Compression;
 use flate2::write::GzEncoder;
-use game_manual::manual::{bindings::Bindings, commands};
 use serde::{Deserialize, Serialize};
 use vellum_host::Inbox;
 use vellum_protocol::StartRequest;
-use vellum_protocol::ipc::TableLink;
-use vellum_protocol::ipc::decks::DeckImportRequest;
 use vellum_protocol::protocol::Status;
 use vellum_shell::Dirs;
 
@@ -58,8 +54,6 @@ const HANG: Duration = Duration::from_secs(600);
 pub struct Formats {
     /// The replay format version (`vellum_session::replay::FORMAT_VERSION`).
     pub replay: u8,
-    /// The manual table save's `FORMAT`.
-    pub table: u32,
     /// The settings file's `version`.
     pub settings: u32,
 }
@@ -70,7 +64,6 @@ impl Formats {
     pub fn current() -> Self {
         Self {
             replay: vellum_session::replay::FORMAT_VERSION,
-            table: vellum_table::save::FORMAT,
             settings: settings::VERSION,
         }
     }
@@ -93,8 +86,8 @@ impl Frozen {
     pub fn print(&self) -> String {
         let mut lines = vec![format!("froze {}", self.path.display())];
         lines.push(format!(
-            "formats: replay {}, table {}, settings {}",
-            self.formats.replay, self.formats.table, self.formats.settings
+            "formats: replay {}, settings {}",
+            self.formats.replay, self.formats.settings
         ));
         for (name, size) in &self.files {
             lines.push(format!("  {name} ({size} bytes)"));
@@ -239,8 +232,7 @@ fn build(dirs: &Dirs) -> Result<(), String> {
     settings::save(&dirs.data, changed_settings(), &Unknown::new())?;
     finished_game(dirs)?;
     conceded_game(dirs)?;
-    unfinished_game(dirs)?;
-    decks_and_table(dirs)
+    unfinished_game(dirs)
 }
 
 /// A session over `dirs` and the views it sends. `dirs.logs` and `dirs.bugs` sit beside
@@ -355,39 +347,6 @@ fn unfinished_game(dirs: &Dirs) -> Result<(), String> {
     Ok(())
 }
 
-/// Two saved decks, and a hosted manual table, whose save is in the folder.
-fn decks_and_table(dirs: &Dirs) -> Result<(), String> {
-    let (mut live, _inbox) = session(dirs);
-    live.begin();
-    for (name, text) in [
-        ("Islands", "36 Island\n4 Counterspell\n\n8 Negate"),
-        (
-            "Plains",
-            "36 Plains\n4 Swords to Plowshares\n\n8 Disenchant",
-        ),
-    ] {
-        let reply = live.run(SessionCommand::DeckImport(DeckImportRequest {
-            name: name.to_owned(),
-            text: Some(text.to_owned()),
-            cod: None,
-        }));
-        if let Reply::DeckImport(Err(error)) = reply {
-            return Err(format!("the deck {name} was not saved: {error:?}"));
-        }
-    }
-    // A hosted table is the one whose save is kept in the folder (`tables/<id>.jsonl`); a link
-    // of `Local` reaches no network host.
-    let reply = live.run(SessionCommand::TableHost {
-        link: TableLink::Local,
-        name: "Host".to_owned(),
-    });
-    if let Reply::TableOpen(Err(error)) = reply {
-        return Err(format!("the table did not open: {error:?}"));
-    }
-    live.end();
-    Ok(())
-}
-
 /// Settings with a value in every field of the file that is not the default's, and the file's
 /// current version.
 #[must_use]
@@ -424,15 +383,6 @@ pub fn changed_settings() -> Settings {
     changed.calibrated_effort = Some(5);
     changed.calibrated_brand = Some("Apple M4 Max".to_owned());
     changed.calibrated_cores = Some(16);
-    // A new key bound to Draw, then Untap all's key bound to Draw, which leaves Untap all with
-    // none: both kinds of entry are saved.
-    let (_, draw) = commands::command("library.draw").expect("a command");
-    let mut bindings = Bindings::from_input(&changed.input);
-    bindings.bind(draw, "Cmd+Shift+F9", true);
-    let (_, untap) = commands::command("table.untap_all").expect("a command");
-    let own = untap.key.expect("a key").mac;
-    bindings.bind(draw, own, true);
-    changed.input = bindings.into_input();
     let keyboard = &mut changed.input.keyboard;
     keyboard.insert("inspect".to_owned(), Some("F2".to_owned()));
     keyboard.insert("a_later_action".to_owned(), None);

@@ -17,9 +17,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use vellum_messages::{MessageId, Msg};
 use vellum_protocol::card_records::CardRecords;
-use vellum_protocol::ipc::{
-    self, FixtureMessage, LobbyUpdate, SavedTable, TableActReply, TableConnectionError,
-};
+use vellum_protocol::ipc::{self, FixtureMessage};
 use vellum_protocol::prompt::ClickReply;
 use vellum_protocol::{AgentView, GameUpdate};
 
@@ -245,18 +243,12 @@ fn checker(kind: Kind, value: &Value) -> Option<(&'static str, Check)> {
             let (field, read): (&str, fn(&Value) -> bool) = match &message {
                 FixtureMessage::Event { event, .. } => match event.as_str() {
                     ipc::GAME_UPDATE => ("payload", reads::<GameUpdate>),
-                    ipc::TABLE_LOBBY => ("payload", reads::<LobbyUpdate>),
                     _ => return None,
                 },
                 FixtureMessage::Response { command, .. } => match command.as_str() {
                     ipc::LIST_AGENTS => ("value", reads::<Vec<AgentView>>),
                     ipc::CLICK => ("value", reads::<ClickReply>),
-                    ipc::TABLE_ACT => ("value", reads::<TableActReply>),
-                    ipc::TABLE_SAVED => ("value", reads::<Vec<SavedTable>>),
                     ipc::CARD_RECORDS => ("value", reads::<CardRecords>),
-                    ipc::TABLE_HOST | ipc::TABLE_JOIN | ipc::TABLE_RESUME => {
-                        ("value", reads::<TableConnectionError>)
-                    }
                     _ => return None,
                 },
             };

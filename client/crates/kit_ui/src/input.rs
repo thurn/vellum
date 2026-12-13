@@ -131,8 +131,7 @@ pub enum KeyCode {
     End,
     PageUp,
     PageDown,
-    /// The function keys F1 to F12, which the manual table binds (F11 and F12 change a life
-    /// total, for one).
+    /// The function keys F1 to F12, which a player can bind.
     F1,
     F2,
     F3,
@@ -145,7 +144,7 @@ pub enum KeyCode {
     F10,
     F11,
     F12,
-    /// The punctuation keys the manual table binds, by the physical key, as the web's
+    /// The punctuation keys a player can bind, by the physical key, as the web's
     /// `KeyboardEvent.code` names them.
     Minus,
     Equal,
@@ -165,7 +164,7 @@ pub enum KeyCode {
     Shift,
     Alt,
     Command,
-    /// `;`, `'` and `` ` `` and Insert, which a player can bind though the manual table does not.
+    /// `;`, `'` and `` ` `` and Insert, which a player can bind.
     Semicolon,
     Quote,
     Backquote,

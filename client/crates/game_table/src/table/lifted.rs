@@ -27,24 +27,13 @@ use kit_space::arrange::{LiftedFan, LiftedPlane};
 #[must_use]
 pub(crate) fn group_of(handling: CardHandling, shared: bool) -> Option<Group> {
     match handling {
-        CardHandling::Library { side, .. }
-        | CardHandling::Pile {
-            side,
-            pile: ZoneName::Library,
-            ..
-        } => Some(Group::Pile {
+        CardHandling::Library { side, .. } => Some(Group::Pile {
             side: (!shared).then_some(side),
             zone: ZoneName::Library,
         }),
         CardHandling::Hand { side: Side::YOU } => Some(Group::Hand(Side::YOU)),
-        CardHandling::Pile {
-            side,
-            pile: ZoneName::Hand,
-            ..
-        } => Some(Group::Hand(side)),
-        // The opponent's hand, which the viewer cannot see into, and a pile the table does not
-        // place (a sideboard), show nothing lifted.
-        CardHandling::Hand { .. } | CardHandling::Pile { .. } => None,
+        // The opponent's hand, which the viewer cannot see into, shows nothing lifted.
+        CardHandling::Hand { .. } => None,
     }
 }
 
@@ -63,26 +52,6 @@ pub(crate) fn handled<'a>(
             .copied()
             .collect(),
         CardHandling::Hand { .. } => members.to_vec(),
-        CardHandling::Pile {
-            pile,
-            count,
-            bottom,
-            ..
-        } => {
-            let mut cards: Vec<&ObjectView> = members.to_vec();
-            if pile == ZoneName::Library {
-                cards.reverse();
-            }
-            let count = usize::try_from(count)
-                .unwrap_or(usize::MAX)
-                .min(cards.len());
-            if bottom {
-                cards.split_off(cards.len() - count)
-            } else {
-                cards.truncate(count);
-                cards
-            }
-        }
     }
 }
 
@@ -169,21 +138,15 @@ pub(crate) fn lay(
         .collect();
     let (fan, plane, band, backs) = match group {
         Group::Pile { side, .. } => {
-            let (CardHandling::Library { side: looker, .. }
-            | CardHandling::Hand { side: looker }
-            | CardHandling::Pile { side: looker, .. }) = handled.handling;
+            let (CardHandling::Library { side: looker, .. } | CardHandling::Hand { side: looker }) =
+                handled.handling;
             let (fan, plane, band) = beside_pile((layout, camera, lift), (side, looker), placement);
             (fan, plane, band, true)
         }
         Group::Hand(side) => {
             let (fan, plane, band) =
                 held_up(side, handled.opening, layout.hand().ceiling, &lift.hand);
-            (
-                fan,
-                plane,
-                band,
-                matches!(handled.handling, CardHandling::Pile { .. }),
-            )
+            (fan, plane, band, false)
         }
         _ => return,
     };

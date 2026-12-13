@@ -1,6 +1,6 @@
 //! The rule invariants: what a script's arrows, lines, marks and lifts must hold
 //! to whatever cards it shows. Replay cannot check them, since a span changes no table; the
-//! engine and manual table adapters run these beside the replay check in debug builds.
+//! engine session runs these beside the replay check in debug builds.
 //!
 //! - No arrow, line or mark is on a thing that is moving or has left: where it begins, both
 //!   its ends are on the table, and neither moves in that beat. The one exception is a spell

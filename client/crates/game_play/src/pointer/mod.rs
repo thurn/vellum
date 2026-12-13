@@ -28,7 +28,6 @@ use kit_base::pose::{Pose, Segment, between};
 use kit_frame::frame::{ElementId, Frame, Lifted, Role, StateBits};
 use kit_scene::hit::hit;
 use kit_ui::input::{self, PointerKind, PointerPhase};
-use kit_ui::layout::Shake;
 
 /// The most hand cards that can be rising, raised or falling at once (`frame::LIFTED`).
 const LIFTS: usize = kit_frame::frame::LIFTED;
@@ -59,8 +58,6 @@ pub struct Pointer {
     heft: Heft,
     /// The card let go last, falling back to where it rests.
     fall: Option<Fall>,
-    /// The card shaking because the manual table refused an action sent from it (`refuse`).
-    shake: Option<(usize, Shake)>,
     reduce_motion: bool,
 }
 
@@ -146,7 +143,6 @@ impl Pointer {
         held: None,
         heft: Heft::FLAT,
         fall: None,
-        shake: None,
         reduce_motion: false,
     };
 
@@ -263,11 +259,10 @@ impl Pointer {
         }
     }
 
-    /// Completes hover lifts and removes refusal motion when the preference changes.
+    /// Completes hover lifts when the preference changes.
     pub(crate) fn set_reduced_motion(&mut self, enabled: bool) {
         self.reduce_motion = enabled;
         if enabled {
-            self.shake = None;
             self.heft = Heft::FLAT;
             self.lifts.retain_mut(|lift| {
                 lift.from = lift.to;
@@ -294,25 +289,6 @@ impl Pointer {
         if let Some(held) = self.held {
             self.heft.advance(held, now, tuning);
         }
-        if let Some((_, shake)) = &mut self.shake
-            && !shake.advance(now)
-        {
-            self.shake = None;
-        }
-    }
-
-    /// Shakes the card in `slot`, from the next frame, because the manual table refused the
-    /// action a click on it sent. A shake under way on another card stops.
-    pub fn refuse(&mut self, slot: usize, refusal_ms: f32) {
-        self.shake = Some((slot, Shake::new(refusal_ms)));
-    }
-
-    /// How far across the screen the card in `slot` is shaken at `now`, in logical points.
-    #[must_use]
-    pub fn shaken(&self, slot: usize, now: u64) -> f32 {
-        self.shake
-            .filter(|(shaking, _)| *shaking == slot)
-            .map_or(0.0, |(_, shake)| shake.offset(now))
     }
 
     /// Where the card in `slot` is drawn at `now` by `camera` because of the pointer, if it is
@@ -392,7 +368,7 @@ impl Pointer {
     }
 
     /// Whether a hand card is rising or falling at `now`, a card is held, one let go is
-    /// falling back, or a refused card is shaking.
+    /// falling back.
     #[must_use]
     pub fn moving(&self, now: u64, tuning: &PointerTuning) -> bool {
         self.lifts.iter().any(|lift| !lift.done(now, tuning))
@@ -400,7 +376,6 @@ impl Pointer {
             || self
                 .fall
                 .is_some_and(|fall| !fall.awaiting_play && !fall.done(now, tuning.fall_ms))
-            || self.shake.is_some_and(|(_, shake)| !shake.done(now))
     }
 
     /// Starts the card in `slot` easing toward `to` at `now`, from where it is then. A card
@@ -452,8 +427,7 @@ impl Pointer {
 
 /// Changes `look`, how the card in `slot` is drawn at `now` by `camera`, for what `pointer` is
 /// doing with it: a hand card that is up out of the fan is drawn that far toward its raised
-/// pose, and a card shaking because the manual table refused its action is drawn that far
-/// across the screen. A card a script is moving is drawn where the script has it. The card
+/// pose. A card a script is moving is drawn where the script has it. The card
 /// under the pointer is marked `HOVERED` by `update`, once the frame's hit test has found it.
 pub fn look(
     pointer: &Pointer,
@@ -501,12 +475,6 @@ pub fn look(
         if look.interactive {
             look.state |= StateBits::RAISED;
         }
-    }
-    let shaken = pointer.shaken(slot, now);
-    let points_per_millimetre = camera.points_per_millimetre(look.pose.position);
-    if shaken != 0.0 && points_per_millimetre > 0.0 {
-        let [right, _, _] = camera.axes();
-        look.pose.position += right * (shaken / points_per_millimetre);
     }
 }
 

@@ -192,7 +192,6 @@ fn exile_prompt() -> Page {
             nth: 0,
             text: None,
             controller: Side::YOU,
-            manual: None,
             targets: Vec::new(),
             x: 0,
             count: 1,
@@ -468,43 +467,6 @@ fn the_report_keeps_mouse_and_keyboard_input_off_the_frozen_prompt() {
 }
 
 #[test]
-fn editing_the_report_over_a_table_menu_keeps_focus_in_the_description() {
-    use super::elements::key;
-    use super::manual::{client_at_table, middle, pointer, table_view};
-    use kit_ui::input::TextChange;
-
-    let (mut client, frame) = client_at_table(&table_view());
-    let card = middle(&frame, Role::Card, "Serra Angel");
-    client.handle(pointer(PointerPhase::Down, card, Button::Secondary));
-    let frame = client.frame(1);
-    assert!(
-        frame
-            .resolved
-            .iter()
-            .any(|node| node.role == Role::MenuItem)
-    );
-
-    client.handle(key(
-        KeyCode::B,
-        Modifiers {
-            shift: true,
-            control: true,
-            ..Modifiers::default()
-        },
-    ));
-    client.frame(2);
-    client.frame(3);
-    client.frame(4);
-    client.handle(key(KeyCode::Enter, Modifiers::default()));
-    for words in ["Could ", "not untap"] {
-        client.handle(Input::Device(DeviceInput::Text(TextChange::Insert(
-            words.to_owned(),
-        ))));
-    }
-    assert_eq!(client.field("description").text, "Could not untap");
-}
-
-#[test]
 fn a_targeting_arrow_stays_frozen_during_region_selection() {
     use game_probe::story::{Body, Story};
 
@@ -750,32 +712,6 @@ fn the_table_stays_frozen_while_the_report_is_open_and_plays_on_after() {
     );
     page.still();
     assert_ne!(page.find(land).rect(), frozen, "and plays to its end");
-}
-
-#[test]
-fn cmd_b_and_ctrl_b_open_the_bug_report_at_a_manual_table() {
-    use super::elements::key;
-    use super::manual::{client_at_table, table_view};
-
-    for modifiers in [
-        Modifiers {
-            command: true,
-            ..Modifiers::default()
-        },
-        Modifiers {
-            control: true,
-            ..Modifiers::default()
-        },
-    ] {
-        let (mut client, _) = client_at_table(&table_view());
-        client.handle(key(KeyCode::B, modifiers));
-        // The report opens by freezing the table and asking the host for its picture.
-        assert!(
-            std::iter::from_fn(|| client.next_request())
-                .any(|request| request == Request::FreezeFrame),
-            "{modifiers:?} opens the report at the table"
-        );
-    }
 }
 
 /// Ctrl+B over a hovered card keeps the card's inspector on screen, so that the report's

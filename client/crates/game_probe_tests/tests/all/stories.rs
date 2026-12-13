@@ -21,7 +21,7 @@ fn a_table_story_expands_card_lines_and_plays_a_script_into_a_prompt() {
         r#"story table 1600x900 desktop
 life yours 14
 life theirs 9
-  card "Island" #8 battlefield.yours.lands 12,15 70x98 interactive note("two words")
+  card "Island" #8 battlefield.yours.lands 12,15 70x98 interactive
 card "Forest {{n}}" #100 battlefield.theirs.lands tapped x40
 card #45 hand.theirs
 card "Spell" #49 stack.theirs
@@ -41,7 +41,6 @@ script {script}
     assert_eq!(start.players.at(Side::OPPONENT).life, 9);
     assert_eq!(start.objects[0].slot, ObjectId(8));
     assert!(!start.objects[0].tapped);
-    assert_eq!(start.objects[0].note.as_deref(), Some("two words"));
     assert_eq!(start.objects[40].name.as_deref(), Some("Forest 40"));
     assert_eq!(start.objects[40].slot, ObjectId(139));
     assert_eq!(start.objects[41].name, None);

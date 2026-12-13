@@ -770,7 +770,7 @@ fn side_of(object: &ObjectView) -> Side {
     if object.zone == ZoneName::Battlefield {
         object.table_side()
     } else {
-        object.zone_side.unwrap_or(object.owner)
+        object.owner
     }
 }
 

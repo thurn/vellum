@@ -22,8 +22,7 @@ updater = ["dep:vellum_net", "dep:vellum_threads", "dep:ureq", "dep:ruzstd"]
 # JSON. The versions the workspace already has.
 serde.workspace = true
 serde_json.workspace = true
-# Checks the manifest's Ed25519 signature in place of a hand-written verifier. The release iroh
-# already brings into Cargo.lock.
+# Checks the manifest's Ed25519 signature in place of a hand-written verifier.
 ed25519-dalek = "3.0.0"
 # The updater's connect, read and total limits, from the one list of every network client's
 # limits, in place of constants of its own. It has no dependencies.

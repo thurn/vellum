@@ -16,10 +16,9 @@ use game_hud::hud::HudIn;
 use game_hud::hud::inspector::Message as Inspect;
 use game_hud::hud::placement_scene::PlacementScene;
 use game_hud::screens::game::Furniture;
-use game_manual::features::{context_menu, table::Message as TableMessage};
 use game_table::faces::{FaceList, Faces};
 use kit_ui::element::{Action, Element, floats};
-use kit_ui::input::{AssetReady, FaceId};
+use kit_ui::input::AssetReady;
 use kit_ui::layout::FloatLook;
 
 struct MountedViews {
@@ -30,7 +29,6 @@ struct MountedViews {
     log: Option<Element>,
     result: Option<Element>,
     tools: Option<Element>,
-    menu_face: Option<FaceId>,
 }
 
 impl Client {
@@ -60,7 +58,6 @@ impl Client {
     pub(super) fn show_screen(&mut self) {
         self.prepare_menu();
         self.sync_failure();
-        self.ask_saved_tables();
         self.load_pending_story();
         // The element a gesture began on is gone with the screen or sheet it was on.
         let sheet = self.features.sheet;
@@ -89,7 +86,6 @@ impl Client {
             log,
             result,
             tools,
-            menu_face,
         } = self.mounted_views(under_visible, over, placement_scene.as_ref());
         furniture.tools = tools;
         let view = self.show.latest().map(|update| &update.view);
@@ -98,7 +94,6 @@ impl Client {
             ..self.screen_in()
         };
         let mut full = game_hud::prompts::faces(&input.hud());
-        full.extend(menu_face);
         full.extend(game_hud::hud::furniture_faces(&input.hud()));
         // On the desktop the hand and the stack show cards' full frames, as the web interface
         // does; on the phone the battlefield frame.
@@ -306,7 +301,7 @@ impl Client {
         over: Option<Sheet>,
         placement_scene: Option<&PlacementScene>,
     ) -> MountedViews {
-        self.with_mounted_inputs(placement_scene, |features, feature_inputs, menu_face| {
+        self.with_mounted_inputs(placement_scene, |features, feature_inputs| {
             let sheet = feature_inputs.hud.sheet;
             let sheet_view =
                 sheet.and_then(|sheet| features.view(Placement::Sheet(sheet), feature_inputs));
@@ -330,7 +325,6 @@ impl Client {
                 log,
                 result,
                 tools,
-                menu_face,
             }
         })
     }
@@ -338,7 +332,7 @@ impl Client {
     /// Builds a registered feature's view using the same state and inputs as its screen.
     pub(crate) fn feature_element(&mut self, id: &str) -> Option<Element> {
         let placement = self.placement_scene();
-        self.with_mounted_inputs(placement.as_ref(), |features, inputs, _| {
+        self.with_mounted_inputs(placement.as_ref(), |features, inputs| {
             features.view_named(id, inputs)
         })
     }
@@ -408,18 +402,13 @@ impl Client {
     fn with_mounted_inputs<T>(
         &mut self,
         placement_scene: Option<&PlacementScene>,
-        build: impl FnOnce(&mut Features, ViewInputs<'_>, Option<FaceId>) -> T,
+        build: impl FnOnce(&mut Features, ViewInputs<'_>) -> T,
     ) -> T {
         let sheet = self.features.sheet;
         let window = self.layout_window();
         let view = self.show.latest().map(|update| &update.view);
         let played = self.show.shown().map(|update| &update.view);
         let profile = self.show.table().profile();
-        let revealed = if self.features.screen == Screen::Table {
-            self.features.viewer().revealed().to_vec()
-        } else {
-            Vec::new()
-        };
         let log_panel = self.open_log_panel();
         let hud = HudIn {
             data: self.show.table().data(),
@@ -440,7 +429,7 @@ impl Client {
             sheet,
             faces: Some(self.show.faces().list()),
             viewing: self.features.viewer().open(),
-            revealed: &revealed,
+            revealed: &[],
             carried: self.carried_item(),
             spinning: self.opening_spinning(),
             placement_scene,
@@ -450,11 +439,9 @@ impl Client {
             log_open: self.features.game_log_open(),
             words: &self.words,
         };
-        let menu_face = context_menu::sheet_face(self.features.menu(), &hud);
         let feature_inputs = ViewInputs {
             explaining: self.probe.is_some(),
             mac: self.mac(),
-            drag_threshold: self.data().pointer.drag_threshold_points,
             profile,
             screen: self.features.screen,
             window,
@@ -466,15 +453,12 @@ impl Client {
             input: &self.settings.input,
             faces: self.show.faces().list(),
             game_over: view.is_some_and(|view| matches!(view.status, Status::Over { .. })),
-            can_delegate: view.is_some_and(|view| {
-                view.table.is_none() && matches!(view.status, Status::Deciding { .. })
-            }),
+            can_delegate: view.is_some_and(|view| matches!(view.status, Status::Deciding { .. })),
             settings: self.screen_settings(),
             data: self.show.table().data(),
             start: None,
-            link_error: None,
         };
-        build(&mut self.features, feature_inputs, menu_face)
+        build(&mut self.features, feature_inputs)
     }
 
     /// Everything the screen functions read, from what the client holds now.
@@ -610,15 +594,9 @@ impl Client {
     /// take back. Settings and undo stay visible under the bug report.
     pub(super) fn show_gear(&mut self) {
         // The phone's menu button, part of its game screen, opens the settings instead.
-        // The game screen's undo takes back an engine decision; the manual table's runs its
-        // `table.undo` command, as the web's `Table` passes it to `GameBoard`.
-        let undo = match self.features.screen {
-            Screen::Table => game_manual::manual::commands::command("table.undo")
-                .map(|(index, _)| Action::new(TableMessage::Shortcut(index, false))),
-            _ => self
-                .undoable()
-                .map(|_| Action::new(game_hud::prompts::bar::Message::Undo)),
-        };
+        let undo = self
+            .undoable()
+            .map(|_| Action::new(game_hud::prompts::bar::Message::Undo));
         let bug = !self.bug_open();
         let profile = self.show.table().profile();
         let at = match self.features.screen {
@@ -632,15 +610,6 @@ impl Client {
                 profile
                     .slot(SlotName::Gear)
                     .map(|slot| Vec2::new(slot.rect.x + slot.rect.width, slot.rect.y))
-            }
-            // Measured from the safe area, so that the gear stays clear of a laptop's camera
-            // notch in full screen.
-            Screen::Table if profile.size_class() == kit_scene::SizeClass::Regular => {
-                let safe = self.layout_window().safe_area;
-                Some(Vec2::new(
-                    self.window.size.width - safe.right - screens::GEAR_INSET,
-                    safe.top + screens::GEAR_INSET,
-                ))
             }
             _ => None,
         }

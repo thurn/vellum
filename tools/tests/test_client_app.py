@@ -316,7 +316,7 @@ def captured_command(
 def test_every_command_that_starts_the_windowless_app_asks_for_no_images(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from vellum_tools.client import play, stand_in, table_pair, tiers
+    from vellum_tools.client import play, stand_in, tiers
 
     parser = argparse.ArgumentParser()
     app.app_arguments(parser)
@@ -333,10 +333,6 @@ def test_every_command_that_starts_the_windowless_app_asks_for_no_images(
             monkeypatch, lambda: play.launch("greedy", 5, tmp_path / "log")
         ),
         "stand-in": captured_command(monkeypatch, lambda: stand_in.start("p")),
-        "table-pair": captured_command(
-            monkeypatch,
-            lambda: table_pair.client("p", True).__enter__(),
-        ),
         "tiers": [str(app.BINARY), *tiers.COMMON],
     }
     for name, command in commands.items():

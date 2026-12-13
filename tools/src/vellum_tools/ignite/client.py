@@ -170,8 +170,7 @@ def fixture_decks(
     defined: list[dict[str, object]], decks: dict[str, str], files: Iterable[str]
 ) -> dict[str, set[str]]:
     """The card files each fixture's decks hold, by fixture, for the fixtures that play from a
-    deck: `decks` (agents' games, a `TEST_DECKS` key or `fuzz:<seed>`) or a `table` with a deck
-    file. `decks` maps a deck's name (a `TEST_DECKS` key or a file under docs/sample-decks) to
+    deck: `decks` (agents' games, a `TEST_DECKS` key or `fuzz:<seed>`). `decks` maps a deck's name (a `TEST_DECKS` key or a file under docs/sample-decks) to
     its list. An agent's choices depend on the cards it cannot see, which no view names, so its
     whole deck is read. A fuzz deck may hold any card, so it reads every card file."""
     files = list(files)
@@ -182,9 +181,6 @@ def fixture_decks(
         listed_decks = fixture.get("decks")
         if isinstance(listed_decks, list):
             names += [str(d) for d in listed_decks]
-        table = fixture.get("table")
-        if isinstance(table, dict) and isinstance(table.get("deck"), str):
-            names.append(str(table["deck"]))
         cards: set[str] = set()
         for name in names:
             if name.startswith("fuzz:"):
