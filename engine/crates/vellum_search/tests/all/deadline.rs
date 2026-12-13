@@ -281,6 +281,33 @@ fn an_adaptive_routine_response_is_short() {
     );
 }
 
+/// A pilot and an escalation share one allowance. Every phase counts toward
+/// the work reported to the caller and the credit left for later responses.
+#[test]
+fn a_response_accounts_for_both_searches_on_the_same_trees() {
+    let scenario = their_turn("The opponent's Ponder, with a fetchland to crack");
+    let (live, d) = adaptive_position(&scenario, &[THEM.casts(names::PONDER)], ME.passes());
+    let run = || {
+        let mut agent = adaptive(live.table(), None);
+        let (choice, report, work) = ask(&mut agent, &live, &d, 0);
+        let report = report.unwrap();
+        let phases = agent.last_search().unwrap().phases.unwrap();
+        assert!(report.escalation.is_some(), "{report:?}");
+        assert!(usize::from(choice.index()) < d.len());
+        assert_eq!(work, phases.steps());
+        assert!(
+            work <= report.allocated + ADAPTIVE_W / 100,
+            "{work} for {report:?}"
+        );
+        assert_eq!(
+            report.credit_work,
+            ADAPTIVE_W / 4 - work.saturating_sub(ADAPTIVE_W / 100)
+        );
+        (choice, report, work)
+    };
+    assert_eq!(run(), run());
+}
+
 /// The opponent's Aluren with Acererak in hand, a fetchland to crack and Force of Negation in
 /// hand: the escalated response still finds the counterspell, and a game played with step
 /// limits only answers alike with the same report, so that a seed reproduces the move.

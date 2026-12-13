@@ -95,8 +95,8 @@ impl<L: Layout> Tree<L> {
             leaf: self.family.leaf,
             bonus: self.family.options.bonus,
             origin: self.origin,
+            cap: self.rollout_room(super::engine_steps(&x)),
             extra: &mut self.extra,
-            cap: self.rollout_cap,
         };
         let score = scoring.score(&mut s, t, &mut x, policy, &mut rng);
         charge(&mut self.x, &x);

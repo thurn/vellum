@@ -854,9 +854,13 @@ impl<L: Layout> LongSearch<L> {
         stop: Stop,
     ) {
         let (table, policy) = (&self.table, &self.policy);
+        let response = self.adaptive.as_ref().is_some_and(Adaptive::responding);
         for (tree, &share) in trees.iter_mut().zip(plan.shares) {
-            // A game of two plays its rollouts out, as it did before games seated more
-            // players, so that its search's budgets keep the strength they were tuned for.
+            // The last rollout in every tree can outlive a short response. Give each
+            // tree its share from the start of this decision, so that an escalation
+            // extends the pilot's limit without replenishing the steps it spent.
+            tree.response_end = response.then(|| tree.begun.steps().saturating_add(share));
+            // Other two-player searches keep playing their rollouts to completion.
             if !first_two(tree.state.players()) {
                 tree.rollout_cap = share.max(ROLLOUT_FLOOR);
             }
@@ -1411,6 +1415,8 @@ struct Tree<L: Layout> {
     /// The most steps one of its rollouts takes before the position is evaluated instead
     /// ([`ROLLOUT_FLOOR`]).
     rollout_cap: u64,
+    /// Absolute step limit for this response, including the pilot, if any.
+    response_end: Option<u64>,
 }
 
 impl<L: Layout> Tree<L> {
@@ -1445,6 +1451,7 @@ impl<L: Layout> Tree<L> {
             origin: 0,
             trace: None,
             rollout_cap: u64::MAX,
+            response_end: None,
         };
         tree.origin = tree.state.elapsed_turns();
         if !resample {
@@ -1599,6 +1606,7 @@ impl<L: Layout> Tree<L> {
         target: u64,
         held: &dyn Fn() -> bool,
     ) -> bool {
+        let target = self.response_end.map_or(target, |end| end.min(target));
         while self.work < target {
             if crate::stop::ended() {
                 return true;
@@ -1810,14 +1818,24 @@ impl<L: Layout> Tree<L> {
         c
     }
 
+    /// Charge the walk to the leaf as well as the steps of a widened replay
+    /// that have not yet been transferred to this tree's scratch.
+    fn rollout_room(&self, replay: u64) -> u64 {
+        self.response_end.map_or(self.rollout_cap, |end| {
+            end.saturating_sub(self.spent())
+                .saturating_sub(replay)
+                .min(self.rollout_cap)
+        })
+    }
+
     /// A new node's score for each player, from `s` just after its action.
     fn leaf(&mut self, s: &mut State<L>, t: &GameTable, policy: &RolloutPolicy) -> Values {
         let at = Scoring {
             leaf: self.family.leaf,
             bonus: self.family.options.bonus,
             origin: self.origin,
+            cap: self.rollout_room(0),
             extra: &mut self.extra,
-            cap: self.rollout_cap,
         };
         at.score(s, t, &mut self.x, policy, &mut self.rng)
     }

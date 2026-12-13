@@ -238,6 +238,12 @@ impl Adaptive {
             .filter(|a| a.class == DecisionClass::Response && a.pilot < a.work)
     }
 
+    /// Responses include those with too little credit to have a distinct pilot.
+    pub(super) fn responding(&self) -> bool {
+        self.current
+            .is_some_and(|a| a.class == DecisionClass::Response)
+    }
+
     /// Whether the decision may use the turn search: a plan, or an agent that is not adaptive.
     pub(super) fn plans(adaptive: Option<&Adaptive>) -> bool {
         adaptive
