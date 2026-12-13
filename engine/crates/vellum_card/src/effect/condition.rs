@@ -413,6 +413,22 @@ impl Condition {
     }
 }
 
+impl Condition {
+    /// "If you've cast another spell this turn", as surge asks of its caster (see
+    /// [`crate::CostKeyword::Surge`]): the caster cast at least one spell this turn. It is read
+    /// as the spell's costs are proposed, before the spell becomes cast
+    /// ([CR 601.2i](https://yawgatog.com/resources/magic-rules/#R6012i)): "Once the steps
+    /// described in 601.2a–h are completed, effects that modify the characteristics of the
+    /// spell as it's cast are applied, then the spell becomes cast.", so the spell itself is
+    /// never counted. It reads the spells-cast tally, kept only in a game with a card that
+    /// reads it. Crush of Tentacles and Reckless Bushwhacker ask it.
+    pub const CAST_ANOTHER_SPELL_THIS_TURN: Condition = Condition::Compare(
+        Amount::SpellsCast(Players::You),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    );
+}
+
 /// How one [`Amount`] is held against another.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Comparison {

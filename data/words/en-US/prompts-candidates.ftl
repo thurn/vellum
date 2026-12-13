@@ -67,6 +67,16 @@ prompt-candidate-with-overload = { " with overload " }{ $cost }
 prompt-candidate-with-mutate = { " with mutate " }{ $cost }
 # Composed: as `prompt-candidate-with-kicker`.
 prompt-candidate-with-buyback = { " with buyback " }{ $cost }
+# Composed: as `prompt-candidate-with-kicker`.
+prompt-candidate-with-spectacle = { " with spectacle " }{ $cost }
+# Composed: as `prompt-candidate-with-kicker`.
+prompt-candidate-with-surge = { " with surge " }{ $cost }
+# Composed: as `prompt-candidate-with-kicker`.
+prompt-candidate-with-web-slinging = { " with web-slinging " }{ $cost }
+# Composed: as `prompt-candidate-with-kicker`.
+prompt-candidate-with-sneak = { " with sneak " }{ $cost }
+# Composed: as `prompt-candidate-face-down`.
+prompt-candidate-with-jump-start = { " with jump-start" }
 # Composed: as `prompt-candidate-with-kicker`, with the number of time counters first.
 prompt-candidate-with-impending = { " with impending " }{ $count }, { $cost }
 # Composed: as `prompt-candidate-face-down`, with the parts of the evoke cost.

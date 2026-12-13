@@ -1521,6 +1521,12 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Emerge { cost: c, .. }
                 | CastingOption::Bestow(c)
                 | CastingOption::Disturb(c) => cost = i32::from(c.mana_value()),
+                // Jump-start adds a discard to the mana cost; the other keyed ways replace it.
+                CastingOption::Keyed { keyword, cost: c } => {
+                    if keyword.alternative() {
+                        cost = i32::from(c.mana_value());
+                    }
+                }
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) => cost = 3,

@@ -10,7 +10,7 @@ use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
 
-use super::CastingKind;
+use super::{CastingKind, CostKeyword};
 
 /// An alternative or additional cost printed on a face, which its caster may choose to pay as
 /// they cast it ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)).
@@ -234,6 +234,11 @@ pub enum CastingOption {
     ///
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     Disguise(Cost),
+    /// A way to cast the spell that a keyword of the [`CostKeyword`] table names: spectacle,
+    /// surge, web-slinging, sneak or jump-start. `cost` is its mana cost,
+    /// [`ManaCost::NONE`] for jump-start, which pays the face's own mana cost; the table says
+    /// the rest.
+    Keyed { keyword: CostKeyword, cost: ManaCost },
 }
 
 /// The part of a granted escape cost that is not mana ([`CastingOption::Escape`]): "exile
@@ -354,6 +359,7 @@ pub enum OptionKind {
     Gift,
     Megamorph,
     Disguise,
+    Keyed(CostKeyword),
 }
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -432,8 +438,16 @@ impl CastingOption {
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
+            | CastingOption::Keyed { .. }
             | CastingOption::Aftermath => None,
         }
+    }
+
+    /// A way to cast the spell for the cost a keyword of the [`CostKeyword`] table names
+    /// ([`CastingOption::Keyed`]), as a card file writes it: "Surge {3}{U}{U}" is
+    /// `CastingOption::keyed(CostKeyword::Surge, mana("{3}{U}{U}"))`.
+    pub const fn keyed(keyword: CostKeyword, cost: ManaCost) -> CastingOption {
+        CastingOption::Keyed { keyword, cost }
     }
 
     /// "Overload [cost]", whose changed text is the face's ability at `ability`, counting
@@ -490,6 +504,7 @@ impl CastingOption {
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
+            | CastingOption::Keyed { .. }
             | CastingOption::Aftermath => None,
         }
     }
@@ -524,6 +539,7 @@ impl CastingOption {
             CastingOption::Foretell(_) => CastingKind::Foretell,
             CastingOption::Bargain => CastingKind::Bargain,
             CastingOption::Gift => CastingKind::Gift,
+            CastingOption::Keyed { keyword, .. } => return keyword.kind(),
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
@@ -580,6 +596,7 @@ impl CastingOption {
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
+            | CastingOption::Keyed { .. }
             | CastingOption::Aftermath => None,
         }
     }
@@ -619,6 +636,7 @@ impl CastingOption {
             CastingOption::Entwine { .. } => OptionKind::Entwine,
             CastingOption::Multikicker(_) => OptionKind::Multikicker,
             CastingOption::Aftermath => OptionKind::Aftermath,
+            CastingOption::Keyed { keyword, .. } => OptionKind::Keyed(keyword),
         }
     }
 
@@ -647,12 +665,13 @@ impl CastingOption {
                 | CastingOption::Emerge { .. }
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
-        )
+        ) || matches!(self, CastingOption::Keyed { keyword, .. } if keyword.alternative())
     }
 
     /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see
     /// CR 702.138a), flashback (see CR 702.34a), disturb (see CR 702.146a), retrace (see
-    /// CR 702.81a) or aftermath (see CR 702.127a). Only a card in its caster's graveyard may
+    /// CR 702.81a), aftermath (see CR 702.127a) or a keyed way whose zone is the graveyard,
+    /// jump-start (see CR 702.133a). Only a card in its caster's graveyard may
     /// be cast for one, and only for one.
     pub const fn from_graveyard(self) -> bool {
         matches!(
@@ -662,7 +681,8 @@ impl CastingOption {
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::Aftermath
-        )
+        ) || matches!(self, CastingOption::Keyed { keyword, .. }
+            if matches!(keyword.zone(), Zone::Graveyard))
     }
 
     /// Its mana cost: all of it, or the mana part of an evoke or alternative cost.
@@ -689,7 +709,8 @@ impl CastingOption {
             | CastingOption::Disturb(cost)
             | CastingOption::Buyback(cost)
             | CastingOption::Entwine { cost, .. }
-            | CastingOption::Multikicker(cost) => cost,
+            | CastingOption::Multikicker(cost)
+            | CastingOption::Keyed { cost, .. } => cost,
             CastingOption::Morph(_) | CastingOption::Megamorph(_) | CastingOption::Disguise(_) => {
                 ManaCost::generic(3)
             }
@@ -715,6 +736,7 @@ impl CastingOption {
             | CastingOption::Emerge { parts, .. }
             | CastingOption::Entwine { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
+            CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,
             CastingOption::Casualty(n) => usize::from(n)
                 .checked_sub(1)

@@ -22,6 +22,13 @@ pub enum PaidCost {
     /// Cast from a graveyard for a printed or granted escape cost.
     Escape,
     Replicate,
+    Spectacle,
+    Surge,
+    WebSlinging,
+    Sneak,
+    /// Cast from a graveyard with jump-start
+    /// ([CR 702.133a](https://yawgatog.com/resources/magic-rules/#R702133a)).
+    JumpStart,
 }
 
 /// A player or an object, as a target or a recipient of damage.

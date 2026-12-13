@@ -677,6 +677,11 @@ fn paid_word(cost: PaidCost) -> Msg {
         PaidCost::Flashback => Msg::hud_inspector_paid_flashback(),
         PaidCost::Escape => Msg::hud_inspector_paid_escape(),
         PaidCost::Replicate => Msg::hud_inspector_paid_replicate(),
+        PaidCost::Spectacle => Msg::hud_inspector_paid_spectacle(),
+        PaidCost::Surge => Msg::hud_inspector_paid_surge(),
+        PaidCost::WebSlinging => Msg::hud_inspector_paid_web_slinging(),
+        PaidCost::Sneak => Msg::hud_inspector_paid_sneak(),
+        PaidCost::JumpStart => Msg::hud_inspector_paid_jump_start(),
     }
 }
 

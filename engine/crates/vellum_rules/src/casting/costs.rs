@@ -187,6 +187,17 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
                     return false;
                 }
 
+                CastingOption::Keyed { keyword, .. } => {
+                    if !super::keyed::offered::<GRAVEYARD>(
+                        keyword,
+                        face,
+                        alternative,
+                        &meets_condition,
+                    ) {
+                        return false;
+                    }
+                    from_graveyard |= GRAVEYARD;
+                }
                 CastingOption::Prototype { .. } => prototyped = true,
                 // Only the bestowed face is cast with bestow, and it only so (see CR 702.103a).
                 CastingOption::Bestow(_) => bestowed = true,

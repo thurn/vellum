@@ -145,3 +145,14 @@ prompt-way-pay-with = Pay With
 prompt-way-improvise = Improvise
 # Composed: the keyword, as the other captions name theirs.
 prompt-way-gift = Gift
+# Composed: no recording shows a spectacle cast; the keyword, as the other captions name
+# theirs.
+prompt-way-spectacle = Spectacle
+# Composed: as `prompt-way-spectacle`.
+prompt-way-surge = Surge
+# Composed: as `prompt-way-spectacle`.
+prompt-way-web-slinging = Web-slinging
+# Composed: as `prompt-way-spectacle`.
+prompt-way-sneak = Sneak
+# Composed: as `prompt-way-spectacle`.
+prompt-way-jump-start = Jump-start

@@ -107,5 +107,12 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Multikicker => "multikicker",
         OptionKind::Aftermath => "aftermath",
         OptionKind::Gift => "gift",
+        OptionKind::Keyed(keyword) => match keyword {
+            crate::CostKeyword::Spectacle => "spectacle",
+            crate::CostKeyword::Surge => "surge",
+            crate::CostKeyword::WebSlinging => "web-slinging",
+            crate::CostKeyword::Sneak => "sneak",
+            crate::CostKeyword::JumpStart => "jump-start",
+        },
     }
 }

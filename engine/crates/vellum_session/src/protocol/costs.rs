@@ -3,7 +3,9 @@
 //! ("{W}, {T}, Remove a story counter"). Each is a message from
 //! `data/words/en-US/prompts-candidates.ftl`; mana symbols and loyalty costs are passed as text.
 
-use vellum_engine::card::{CastingOption, Colors, Cost, CostAction, CostPart, ManaCost, Measure};
+use vellum_engine::card::{
+    CastingOption, Colors, Cost, CostAction, CostKeyword, CostPart, ManaCost, Measure,
+};
 use vellum_engine::filter::Filter;
 use vellum_messages::{Arg, Msg};
 
@@ -76,6 +78,15 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 CastingOption::Flashback { .. } => Msg::prompt_candidate_with_flashback(),
                 CastingOption::Mutate { cost, .. } => Msg::prompt_candidate_with_mutate(mana(cost)),
                 CastingOption::Buyback(cost) => Msg::prompt_candidate_with_buyback(mana(cost)),
+                CastingOption::Keyed { keyword, cost } => match keyword {
+                    CostKeyword::Spectacle => Msg::prompt_candidate_with_spectacle(mana(cost)),
+                    CostKeyword::Surge => Msg::prompt_candidate_with_surge(mana(cost)),
+                    CostKeyword::WebSlinging => {
+                        Msg::prompt_candidate_with_web_slinging(mana(cost))
+                    }
+                    CostKeyword::Sneak => Msg::prompt_candidate_with_sneak(mana(cost)),
+                    CostKeyword::JumpStart => Msg::prompt_candidate_with_jump_start(),
+                },
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) => Msg::prompt_candidate_face_down(),

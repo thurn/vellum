@@ -491,5 +491,12 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Entwine { .. } => " entwined",
         CastingOption::Multikicker(_) => " multikicked",
         CastingOption::Aftermath => " with aftermath",
+        CastingOption::Keyed { keyword, .. } => match keyword {
+            vellum_engine::card::CostKeyword::Spectacle => " for spectacle",
+            vellum_engine::card::CostKeyword::Surge => " for surge",
+            vellum_engine::card::CostKeyword::WebSlinging => " with web-slinging",
+            vellum_engine::card::CostKeyword::Sneak => " for sneak",
+            vellum_engine::card::CostKeyword::JumpStart => " with jump-start",
+        },
     }
 }

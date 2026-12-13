@@ -1,0 +1,200 @@
+//! [`CostKeyword`]: the keywords that name another way to pay for a spell, each with its rules
+//! in one table that [`CastingOption::Keyed`] reads.
+
+use crate::characteristics::Types;
+use crate::cost::CostPart;
+use crate::effect::{Amount, Comparison, Condition, Players};
+use crate::filter::Filter;
+use crate::ids::Zone;
+
+use super::CastingKind;
+#[cfg(doc)]
+use super::CastingOption;
+
+/// A keyword that names a way to cast a spell for another cost. Its rules are in the table of
+/// `const fn`s below, so one [`CastingOption::Keyed`] arm in each reader serves them all.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CostKeyword {
+    /// [CR 702.137a]: "“Spectacle [cost]” means “You may pay [cost] rather than pay this
+    /// spell’s mana cost if an opponent lost life this turn.”" Light Up the Stage, Skewer the
+    /// Critics and Rix Maadi Reveler have it.
+    ///
+    /// [CR 702.137a]: https://yawgatog.com/resources/magic-rules/#R702137a
+    Spectacle,
+    /// [CR 702.117a]: "“Surge [cost]” means “You may pay [cost] rather than pay this spell’s
+    /// mana cost as you cast this spell if you or one of your teammates has cast another spell
+    /// this turn.”" Crush of Tentacles and Reckless Bushwhacker have it.
+    ///
+    /// [CR 702.117a]: https://yawgatog.com/resources/magic-rules/#R702117a
+    Surge,
+    /// [CR 702.188a]: "“Web-slinging [cost]” means “You may cast this spell by paying [cost]
+    /// and returning a tapped creature you control to its owner’s hand rather than paying its
+    /// mana cost.”" Spider-Man, Web-Slinger has it.
+    ///
+    /// [CR 702.188a]: https://yawgatog.com/resources/magic-rules/#R702188a
+    WebSlinging,
+    /// [CR 702.190a]: "“Sneak [cost]” means “Any time you could cast an instant during your
+    /// declare blockers step, you may cast this spell by paying [cost] and returning an
+    /// unblocked creature you control to its owner’s hand rather than paying this spell’s mana
+    /// cost.”" Donatello's Technique and Foot Ninjas have it. No cast is offered for it until
+    /// casting offers its window ([`CostKeyword::window`]).
+    ///
+    /// [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
+    Sneak,
+    /// [CR 702.133a]: "“Jump-start” means “You may cast this card from your graveyard if the
+    /// resulting spell is an instant or sorcery spell by discarding a card as an additional
+    /// cost to cast it” and “If this spell was cast using its jump-start ability, exile this
+    /// card instead of putting it anywhere else any time it would leave the stack.”"
+    /// Chemister's Insight and Radical Idea have it. Its option's mana cost is
+    /// [`crate::mana::ManaCost::NONE`]: the face's own mana cost is paid.
+    ///
+    /// [CR 702.133a]: https://yawgatog.com/resources/magic-rules/#R702133a
+    JumpStart,
+}
+
+/// When a keyword's cost may be paid besides when its spell could be cast anyway.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CastWindow {
+    /// Sneak's: "Any time you could cast an instant during your declare blockers step".
+    DeclareBlockersYours,
+}
+
+/// "An opponent lost life this turn": at least one opponent of the caster did.
+static OPPONENT_LOST_LIFE: Condition = Condition::Compare(
+    Amount::PlayersWho(
+        Players::EachOpponent,
+        &Condition::LostLifeThisTurn(Players::You),
+    ),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+);
+
+/// Web-slinging's return: "returning a tapped creature you control to its owner's hand".
+static WEB_SLINGING_PARTS: [CostPart; 1] = [CostPart::return_to_hand(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Tapped,
+    Filter::Whose(&Players::You),
+]))];
+
+/// Sneak's return: "returning an unblocked creature you control to its owner's hand", which
+/// is ninjutsu's return without its reveal.
+static SNEAK_PARTS: [CostPart; 1] = [CostPart::return_to_hand(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Unblocked,
+    Filter::Attacking,
+    Filter::Whose(&Players::You),
+]))];
+
+/// Jump-start's additional cost: "discarding a card".
+static JUMP_START_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];
+
+impl CostKeyword {
+    /// Every keyword, in the order of the list.
+    pub const ALL: [CostKeyword; 5] = [
+        CostKeyword::Spectacle,
+        CostKeyword::Surge,
+        CostKeyword::WebSlinging,
+        CostKeyword::Sneak,
+        CostKeyword::JumpStart,
+    ];
+
+    /// The condition under which the keyword's cost may be paid, read for the caster as the
+    /// cost is proposed (see CR 601.2b): spectacle's "an opponent lost life this turn" and
+    /// surge's [`Condition::CAST_ANOTHER_SPELL_THIS_TURN`].
+    pub const fn condition(self) -> Option<&'static Condition> {
+        match self {
+            CostKeyword::Spectacle => Some(&OPPONENT_LOST_LIFE),
+            CostKeyword::Surge => Some(&Condition::CAST_ANOTHER_SPELL_THIS_TURN),
+            CostKeyword::WebSlinging | CostKeyword::Sneak | CostKeyword::JumpStart => None,
+        }
+    }
+
+    /// The zone its card is cast from: the graveyard for jump-start, else the hand.
+    pub const fn zone(self) -> Zone {
+        match self {
+            CostKeyword::JumpStart => Zone::Graveyard,
+            CostKeyword::Spectacle
+            | CostKeyword::Surge
+            | CostKeyword::WebSlinging
+            | CostKeyword::Sneak => Zone::Hand,
+        }
+    }
+
+    /// The parts of its cost that are not mana.
+    pub const fn parts(self) -> &'static [CostPart] {
+        match self {
+            CostKeyword::WebSlinging => &WEB_SLINGING_PARTS,
+            CostKeyword::Sneak => &SNEAK_PARTS,
+            CostKeyword::JumpStart => &JUMP_START_PARTS,
+            CostKeyword::Spectacle | CostKeyword::Surge => &[],
+        }
+    }
+
+    /// Whether its cost is paid rather than the mana cost (see CR 118.9). Only jump-start's
+    /// discard is paid on top of the mana cost.
+    pub const fn alternative(self) -> bool {
+        !matches!(self, CostKeyword::JumpStart)
+    }
+
+    /// Whether a spell cast with it is exiled whenever it would leave the stack: jump-start's.
+    pub const fn exiles_on_leave(self) -> bool {
+        matches!(self, CostKeyword::JumpStart)
+    }
+
+    /// When else it may be cast: sneak's declare blockers step.
+    pub const fn window(self) -> Option<CastWindow> {
+        match self {
+            CostKeyword::Sneak => Some(CastWindow::DeclareBlockersYours),
+            CostKeyword::Spectacle
+            | CostKeyword::Surge
+            | CostKeyword::WebSlinging
+            | CostKeyword::JumpStart => None,
+        }
+    }
+
+    /// The kind a card asks about later: "if this spell's spectacle cost was paid" (Rix Maadi
+    /// Reveler), "if this spell's surge cost was paid" (Crush of Tentacles), "if it was cast
+    /// using web-slinging" and "if its sneak cost was paid" (Turncoat Kunoichi). Nothing asks
+    /// whether jump-start was used.
+    pub const fn kind(self) -> Option<CastingKind> {
+        match self {
+            CostKeyword::Spectacle => Some(CastingKind::Spectacle),
+            CostKeyword::Surge => Some(CastingKind::Surge),
+            CostKeyword::WebSlinging => Some(CastingKind::WebSlinging),
+            CostKeyword::Sneak => Some(CastingKind::Sneak),
+            CostKeyword::JumpStart => None,
+        }
+    }
+
+    /// The keyword's name and its reminder text as the card store prints it. `{cost}` in the
+    /// reminder stands for the keyword's mana cost.
+    pub const fn words(self) -> (&'static str, &'static str) {
+        match self {
+            CostKeyword::Spectacle => (
+                "Spectacle",
+                "You may cast this spell for its spectacle cost rather than its mana cost if \
+                 an opponent lost life this turn.",
+            ),
+            CostKeyword::Surge => (
+                "Surge",
+                "You may cast this spell for its surge cost if you or a teammate has cast \
+                 another spell this turn.",
+            ),
+            CostKeyword::WebSlinging => (
+                "Web-slinging",
+                "You may cast this spell for {cost} if you also return a tapped creature you \
+                 control to its owner's hand.",
+            ),
+            CostKeyword::Sneak => (
+                "Sneak",
+                "You may cast this spell for {cost} if you also return an unblocked attacker \
+                 you control to hand during the declare blockers step.",
+            ),
+            CostKeyword::JumpStart => (
+                "Jump-start",
+                "You may cast this card from your graveyard by discarding a card in addition \
+                 to paying its other costs. Then exile this card.",
+            ),
+        }
+    }
+}

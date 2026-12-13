@@ -8,6 +8,7 @@
 
 use crate::fixed::Full;
 
+pub use vellum_card::CostKeyword;
 pub use vellum_card::definition::Shape as CardShape;
 pub use vellum_card::{
     Abilities, Ability, AbilityIx, AbilityKind, Act, Amount, BasicLandTypes, Behavior, CardDef,

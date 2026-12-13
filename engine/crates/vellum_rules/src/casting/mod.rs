@@ -25,6 +25,7 @@ mod divide;
 mod emerge;
 pub(crate) mod gift;
 mod graveyard;
+mod keyed;
 pub(crate) mod land;
 mod legal;
 mod mana_payment;

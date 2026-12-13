@@ -64,6 +64,16 @@ hud-inspector-paid-flashback = flashback
 hud-inspector-paid-escape = escape
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-replicate = replicate
+# Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-spectacle = spectacle
+# Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-surge = surge
+# Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-web-slinging = web-slinging
+# Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-sneak = sneak
+# Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-jump-start = jump-start
 
 # Composed: why a card can't be played or a creature can't attack. `$by` is the source's name.
 hud-inspector-refusal-timing-by = Sorcery speed: { $by }

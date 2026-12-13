@@ -7,7 +7,7 @@ use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order}
 use super::Ctx;
 use super::face_down_line;
 use crate::characteristics::Types;
-use crate::cost::{CastingOption, Cost, CostPart};
+use crate::cost::{CastingOption, Cost, CostKeyword, CostPart};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
@@ -161,8 +161,28 @@ pub(super) fn casting_line(
         ),
         CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
         CastingOption::Aftermath => (true, "Aftermath".to_owned()),
+        // Jump-start's line is the last of the text, and the other keyed ways' the first.
+        CastingOption::Keyed { keyword, cost } => (
+            !keyword.exiles_on_leave(),
+            keyed_line(keyword, cost),
+        ),
     };
     (line.0 == first).then_some(line.1)
+}
+
+/// A keyed way's line ([`CostKeyword`]) with its reminder text: "Surge {3}{U}{U} (You may cast
+/// this spell for its surge cost if you or a teammate has cast another spell this turn.)",
+/// "Jump-start (You may cast this card from your graveyard by discarding a card in addition
+/// to paying its other costs. Then exile this card.)"
+fn keyed_line(keyword: CostKeyword, cost: ManaCost) -> String {
+    let (name, reminder) = keyword.words();
+    let mana = mana_text(cost);
+    let reminder = reminder.replace("{cost}", &mana);
+    if keyword.alternative() {
+        format!("{name} {mana} ({reminder})")
+    } else {
+        format!("{name} ({reminder})")
+    }
 }
 
 /// A keyword cost written after a dash, its mana first and each other part capitalized

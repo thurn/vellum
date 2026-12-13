@@ -1,7 +1,7 @@
 //! Spells and abilities as they appear on the stack, including their paid costs.
 
 use vellum_engine::card::{
-    Amount, Behavior, CastingIx, CastingOption, Effect, FaceAbility, Measure,
+    Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
@@ -40,6 +40,13 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             CastingOption::Overload { .. } => Some(PaidCost::Overload),
             CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
             CastingOption::Replicate(_) => Some(PaidCost::Replicate),
+            CastingOption::Keyed { keyword, .. } => Some(match keyword {
+                CostKeyword::Spectacle => PaidCost::Spectacle,
+                CostKeyword::Surge => PaidCost::Surge,
+                CostKeyword::WebSlinging => PaidCost::WebSlinging,
+                CostKeyword::Sneak => PaidCost::Sneak,
+                CostKeyword::JumpStart => PaidCost::JumpStart,
+            }),
             // No keyword names it, so Arena tags nothing: Force of Will cast for its
             // alternative cost is a plain Force of Will on the stack. A mutating spell
             // shows its target instead.

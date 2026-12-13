@@ -71,8 +71,8 @@ pub use continuous::{
     RuleChange, SourceClass, SpellCost, Tapped, When,
 };
 pub use cost::{
-    CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction, CostPart,
-    ESCAPE_EXILES, Measure, OptionKind, OptionTrigger,
+    CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,
+    CostKeyword, CostPart, ESCAPE_EXILES, Measure, OptionKind, OptionTrigger,
 };
 pub use counter::CounterKind;
 pub use decision::DecisionKind;
@@ -112,6 +112,7 @@ pub use words::{
 /// Everything a card file uses: the vocabulary's types and its builders,
 /// `use vellum_card::prelude::*;`.
 pub mod prelude {
+    pub use crate::CostKeyword;
     pub use crate::SourceBound;
     pub use crate::backup;
     pub use crate::effect::build::*;

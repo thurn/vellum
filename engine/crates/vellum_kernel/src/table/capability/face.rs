@@ -538,6 +538,12 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         {
             found |= facts_read_by_condition(condition);
         }
+        // Spectacle's and surge's conditions read the life lost and the spells cast this turn.
+        if let CastingOption::Keyed { keyword, .. } = option
+            && let Some(condition) = keyword.condition()
+        {
+            found |= facts_read_by_condition(condition);
+        }
     }
     // A Phyrexian symbol in the mana cost, an alternative or additional cost or an ability's
     // cost has casting ask how many of them are paid with life.
@@ -562,6 +568,11 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
+                // Jump-start casts its card from a graveyard, as flashback does.
+                CastingOption::Keyed { keyword, .. } if keyword.zone() == Zone::Graveyard => {
+                    Capability::GraveyardCasts.bit()
+                }
+                CastingOption::Keyed { .. } => Capabilities::NONE,
                 // Miracle asks only of the first card a player draws each turn, so the cards
                 // each player drew this turn are counted.
                 CastingOption::Miracle(_) => {

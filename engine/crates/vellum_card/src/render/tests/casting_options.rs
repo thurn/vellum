@@ -6,7 +6,7 @@
 //! each is rendered on a card made without the check, which the test also shows refusing it.
 
 use crate::Types;
-use crate::cost::{CastingOption, CostPart};
+use crate::cost::{CastingOption, CostKeyword, CostPart};
 use crate::definition::{CardDef, Face, FaceIx, Shape};
 use crate::filter::Filter;
 use crate::mana::mana;
@@ -16,7 +16,7 @@ use crate::render::render_casting_option;
 /// Temper, Tenacious Underdog, Elder Deep-Fiend, Crabomination, Nyxborn
 /// Courser, Beloved Beggar, Raven's Crime, Torch the Tower, Make Disappear, Capsize, Tooth
 /// and Nail, Everflowing Chalice and Spring // Mind.
-static LINES: [(Types, CastingOption, &str); 13] = [
+static LINES: [(Types, CastingOption, &str); 18] = [
     (
         Types::INSTANT,
         CastingOption::Madness(mana("{R}")),
@@ -81,6 +81,36 @@ static LINES: [(Types, CastingOption, &str); 13] = [
         "Multikicker {2}",
     ),
     (Types::SORCERY, CastingOption::Aftermath, "Aftermath"),
+    (
+        Types::SORCERY,
+        CastingOption::keyed(CostKeyword::Spectacle, mana("{R}")),
+        "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana \
+         cost if an opponent lost life this turn.)",
+    ),
+    (
+        Types::SORCERY,
+        CastingOption::keyed(CostKeyword::Surge, mana("{3}{U}{U}")),
+        "Surge {3}{U}{U} (You may cast this spell for its surge cost if you or a teammate has \
+         cast another spell this turn.)",
+    ),
+    (
+        Types::CREATURE,
+        CastingOption::keyed(CostKeyword::WebSlinging, mana("{W}")),
+        "Web-slinging {W} (You may cast this spell for {W} if you also return a tapped \
+         creature you control to its owner's hand.)",
+    ),
+    (
+        Types::INSTANT,
+        CastingOption::keyed(CostKeyword::Sneak, mana("{1}{W}")),
+        "Sneak {1}{W} (You may cast this spell for {1}{W} if you also return an unblocked \
+         attacker you control to hand during the declare blockers step.)",
+    ),
+    (
+        Types::INSTANT,
+        CastingOption::keyed(CostKeyword::JumpStart, crate::mana::ManaCost::NONE),
+        "Jump-start (You may cast this card from your graveyard by discarding a card in \
+         addition to paying its other costs. Then exile this card.)",
+    ),
 ];
 
 /// A one-face card that prints `option`, made without the definition check.

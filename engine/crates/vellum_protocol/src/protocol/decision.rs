@@ -1,7 +1,7 @@
 //! The decision types: what the viewer is asked and what they may answer.
 
 use serde::{Deserialize, Serialize};
-use vellum_card::CastingOption;
+use vellum_card::{CastingOption, CostKeyword};
 use vellum_messages::Msg;
 
 use super::{DecisionId, Kind, Mana, ObjectId, Side, StackItem, Step, TargetRef};
@@ -45,6 +45,11 @@ pub enum CastingName {
     Multikicker,
     Aftermath,
     Gift,
+    Spectacle,
+    Surge,
+    WebSlinging,
+    Sneak,
+    JumpStart,
 }
 
 impl From<CastingOption> for CastingName {
@@ -84,6 +89,13 @@ impl From<CastingOption> for CastingName {
             CastingOption::Multikicker(_) => CastingName::Multikicker,
             CastingOption::Aftermath => CastingName::Aftermath,
             CastingOption::Gift => CastingName::Gift,
+            CastingOption::Keyed { keyword, .. } => match keyword {
+                CostKeyword::Spectacle => CastingName::Spectacle,
+                CostKeyword::Surge => CastingName::Surge,
+                CostKeyword::WebSlinging => CastingName::WebSlinging,
+                CostKeyword::Sneak => CastingName::Sneak,
+                CostKeyword::JumpStart => CastingName::JumpStart,
+            },
         }
     }
 }
