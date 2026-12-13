@@ -2,7 +2,7 @@
 //! A binary absent from that command looks unmeasured. Reconstruct only
 //! local commands with matching run units and impossible repeated charges.
 
-use super::{Cursor, Prices, scale};
+use super::{Cursor, Prices, RECENT, scale};
 use crate::hub::meta;
 use crate::{Result, StoreError};
 use ignite_core::score;
@@ -11,7 +11,22 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const KEY: &str = "local_test_prices_split_v2";
 const ROWS: i64 = 2048;
-const HISTORY: i64 = 65536;
+const OLDER_KEY: &str = "local_test_prices_split_v3";
+const HISTORY: i64 = 4 * RECENT;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Window {
+    Recent,
+    Older,
+}
+impl Window {
+    fn key(self) -> &'static str {
+        match self {
+            Self::Recent => KEY,
+            Self::Older => OLDER_KEY,
+        }
+    }
+}
 const PARTS: i64 = 64;
 const RECORD_GAP: i64 = 2048;
 
@@ -24,10 +39,26 @@ struct Row {
 }
 
 pub(super) fn repair(conn: &mut Connection) -> Result<()> {
-    let mut cursor = match meta::get::<Cursor>(conn, KEY)? {
-        Some(saved) if saved.families.is_empty() => return Ok(()),
-        Some(saved) => saved,
-        None => Cursor::start(conn)?,
+    // Complete one bounded page per upkeep pass. A fresh hub first
+    // finishes the recent window, then advances only over earlier batches.
+    // A hub that already finished keeps the same boundary across upgrades.
+    let (mut cursor, window) = match meta::get::<Cursor>(conn, KEY)? {
+        Some(recent) if recent.families.is_empty() => {
+            let older = match meta::get::<Cursor>(conn, OLDER_KEY)? {
+                Some(saved) if saved.families.is_empty() => return Ok(()),
+                Some(saved) => saved,
+                None if recent.through <= RECENT => return Ok(()),
+                None => Cursor::between(
+                    conn,
+                    recent.through,
+                    recent.through - HISTORY,
+                    recent.through - RECENT,
+                )?,
+            };
+            (older, Window::Older)
+        }
+        Some(saved) => (saved, Window::Recent),
+        None => (Cursor::start(conn)?, Window::Recent),
     };
     let mut rows = Vec::new();
     if let Some(family) = cursor.families.last() {
@@ -60,7 +91,7 @@ pub(super) fn repair(conn: &mut Connection) -> Result<()> {
                 });
             }
         }
-        correct(conn, family, cursor.through, &mut rows)?;
+        correct(conn, family, cursor.through, window, &mut rows)?;
         if count < ROWS {
             cursor.families.pop();
             cursor.after.clear();
@@ -73,7 +104,7 @@ pub(super) fn repair(conn: &mut Connection) -> Result<()> {
     {
         let mut update=tx.prepare(
             "UPDATE check_costs SET costs=?2,median=?3,
-               day_median=CASE WHEN day>?4 AND day_unit=unit AND day_median=?5 THEN ?6 ELSE day_median END
+               day_median=CASE WHEN ?9 AND day>?4 AND day_unit=unit AND day_median=?5 THEN ?6 ELSE day_median END
              WHERE check_name=?1 AND unit=?7 AND costs=?8")?;
         for row in rows {
             let Some((day, old, new)) = row.baseline else {
@@ -89,11 +120,12 @@ pub(super) fn repair(conn: &mut Connection) -> Result<()> {
                 old,
                 new,
                 p.unit,
-                row.raw
+                row.raw,
+                window == Window::Recent
             ])?;
         }
     }
-    meta::put(&tx, KEY, &cursor)?;
+    meta::put(&tx, window.key(), &cursor)?;
     tx.commit()?;
     Ok(())
 }
@@ -105,7 +137,13 @@ struct Copies {
     members: BTreeSet<usize>,
 }
 
-fn correct(conn: &Connection, family: &str, through: i64, rows: &mut [Row]) -> Result<()> {
+fn correct(
+    conn: &Connection,
+    family: &str,
+    through: i64,
+    window: Window,
+    rows: &mut [Row],
+) -> Result<()> {
     let mut groups = BTreeMap::<(bool, u64), Copies>::new();
     for (index, row) in rows.iter().enumerate() {
         let p = &row.prices;
@@ -123,12 +161,16 @@ fn correct(conn: &Connection, family: &str, through: i64, rows: &mut [Row]) -> R
     if groups.is_empty() {
         return Ok(());
     }
-    anchors(conn, family, through, &mut groups)?;
+    // A clock in either window can make an older match ambiguous.
+    anchors(conn, family, through - HISTORY, through, &mut groups)?;
     for ((cpu, bits), group) in groups {
         if group.anchors.len() != 1 {
             continue;
         }
         let id = *group.anchors.first().expect("one anchor");
+        if (window == Window::Older) != (id <= through - RECENT) {
+            continue;
+        }
         let parts = commands(conn, id, through)?;
         if parts.is_empty() {
             continue;
@@ -151,7 +193,8 @@ fn correct(conn: &Connection, family: &str, through: i64, rows: &mut [Row]) -> R
             if matching.is_empty() {
                 continue;
             }
-            let direct = proof.query_row(params![name, id], |r| r.get::<_, bool>(0))?;
+            let direct = window == Window::Recent
+                && proof.query_row(params![name, id], |r| r.get::<_, bool>(0))?;
             // A rounded duration alone could just be a common price. For
             // an overwritten key require the precise command clock and a
             // second copy, never a rounded number or the command CPU.
@@ -195,6 +238,7 @@ fn correct(conn: &Connection, family: &str, through: i64, rows: &mut [Row]) -> R
 fn anchors(
     conn: &Connection,
     family: &str,
+    after: i64,
     through: i64,
     groups: &mut BTreeMap<(bool, u64), Copies>,
 ) -> Result<()> {
@@ -204,12 +248,7 @@ fn anchors(
         "SELECT id,cpu_s,wall_s,instructions FROM records
          WHERE id>?1 AND id<=?2 AND family=?3 AND wall_s>=?4",
     )?;
-    let mut history = stmt.query(params![
-        through - HISTORY,
-        through,
-        family,
-        score::OFF_HOST_MIN_WALL_S
-    ])?;
+    let mut history = stmt.query(params![after, through, family, score::OFF_HOST_MIN_WALL_S])?;
     while let Some(row) = history.next()? {
         let id: i64 = row.get(0)?;
         let cpu: f64 = row.get(1)?;
@@ -448,5 +487,114 @@ mod tests {
             .unwrap();
         repair_batch_costs(&mut db).unwrap();
         assert!((median(&db, 0) * 12. - measured).abs() < 1e-8);
+    }
+
+    const SECOND: f64 = 547.584_811_666;
+    const SECOND_CPU: f64 = 692.715_515_708_333_3;
+    const THROUGH: i64 = 100_001;
+    fn archived(completed: bool) -> Connection {
+        let db = fixture();
+        db.execute_batch("INSERT INTO records(id,machine,tree,session,verb,class,family,queued_s,wall_s,cpu_s,peak_mb,ignite,outcome,at) VALUES
+        (1501,'m','t','other','check','agent','suite',0,547.584811666,692.7155157083333,0,'abcdef','pass','2026-12-12T01:00:00Z'),
+        (100001,'m','t','later','check','agent','suite',0,1,1,0,'abcdef','pass','2026-12-12T02:00:00Z');
+        INSERT INTO compile_units(record,crate_name,mode,cpu_s,rebuilt) VALUES (1501,'pkg::all','run',1,0);").unwrap();
+        if completed {
+            meta::put(
+                &db,
+                KEY,
+                &Cursor {
+                    through: THROUGH,
+                    families: vec![],
+                    after: String::new(),
+                },
+            )
+            .unwrap();
+        }
+        db
+    }
+
+    #[test]
+    fn older_clocks_share_only_the_missing_work_and_do_not_rewrite_history() {
+        for completed in [false, true] {
+            let mut db = archived(completed);
+            let scale = scale("instructions");
+            // Two groups share the first clock. Only one retained the
+            // second whole-command clock. The other was already repriced.
+            for i in 0..153 {
+                price(&db, i, WALL * scale);
+                let check = format!("suite:pkg::all::test_{i}");
+                let other = if i < 29 { SECOND } else { SECOND_CPU / 146. };
+                add_cost(&db, &check, other * scale, "cpu_s", 20800).unwrap();
+            }
+            db.execute(
+                "UPDATE check_costs SET unit='instructions',day_unit='instructions'",
+                [],
+            )
+            .unwrap();
+            for _ in 0..3 {
+                repair_batch_costs(&mut db).unwrap();
+            }
+            let old = meta::get::<Cursor>(&db, KEY).unwrap().unwrap();
+            assert_eq!(old.through, THROUGH);
+            assert!(old.families.is_empty());
+            let corrected = meta::get::<Cursor>(&db, OLDER_KEY).unwrap().unwrap();
+            assert_eq!(corrected.through, THROUGH);
+            assert!(corrected.families.is_empty());
+            let mut first = 0.;
+            let mut second = 0.;
+            for i in 0..153 {
+                let check = format!("suite:pkg::all::test_{i}");
+                let (raw, baseline): (String, f64) = db
+                    .query_row(
+                        "SELECT costs,day_median FROM check_costs WHERE check_name=?1",
+                        [check],
+                        |r| Ok((r.get(0)?, r.get(1)?)),
+                    )
+                    .unwrap();
+                let values: Vec<f64> = serde_json::from_str(&raw).unwrap();
+                first += values[0] / scale;
+                if i < 29 {
+                    second += values[1] / scale;
+                } else {
+                    assert!((values[1] / scale - SECOND_CPU / 146.).abs() < 1e-8);
+                }
+                assert!((baseline / scale - WALL).abs() < 1e-8);
+                assert!((median(&db, i) - f64::midpoint(values[0], values[1])).abs() < 1e-8);
+            }
+            assert!((first - CPU).abs() < 1e-8);
+            assert!((second - SECOND_CPU).abs() < 1e-8);
+            assert_eq!(
+                db.query_row(
+                    "SELECT count(*) FROM results WHERE outcome='pass' AND record=1",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+                153
+            );
+            let saved = median(&db, 2);
+            repair_batch_costs(&mut db).unwrap();
+            assert_eq!(median(&db, 2).to_bits(), saved.to_bits());
+        }
+    }
+
+    #[test]
+    fn older_batches_reject_unmeasured_ambiguous_and_off_host_clocks() {
+        for sql in [
+            "UPDATE records SET cpu_s=0.1 WHERE id=1",
+            "UPDATE records SET cpu_s=0.1 WHERE id=301",
+            "UPDATE compile_units SET cpu_s=0 WHERE record=301",
+            "UPDATE records SET wall_s=588.574766766 WHERE id=1501",
+            "UPDATE records SET wall_s=588.574766766 WHERE id=100001",
+            "UPDATE records SET operation_id='different' WHERE id=301",
+        ] {
+            let mut db = archived(true);
+            for i in 0..3 {
+                price(&db, i, WALL);
+            }
+            db.execute_batch(sql).unwrap();
+            repair_batch_costs(&mut db).unwrap();
+            assert_eq!(median(&db, 2).to_bits(), WALL.to_bits(), "{sql}");
+        }
     }
 }

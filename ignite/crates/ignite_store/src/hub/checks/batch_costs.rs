@@ -15,6 +15,7 @@ mod split;
 
 const CURSOR: &str = "local_test_prices_v1";
 const PAGE: i64 = 4096;
+const RECENT: i64 = 65_536;
 
 #[derive(Serialize, Deserialize)]
 struct Cursor {
@@ -27,19 +28,23 @@ impl Cursor {
     fn start(conn: &Connection) -> Result<Self> {
         let through: i64 =
             conn.query_row("SELECT coalesce(max(id),0) FROM records", [], |r| r.get(0))?;
-        // Only test runners emit these units. Restrict discovery to recent
-        // commands, since the result cache retains only recently used keys.
+        Self::between(conn, through, through - RECENT, through)
+    }
+
+    // The older pass searches a disjoint range for candidate commands.
+    // Keep the original upper bound to recognize later parts of a split.
+    fn between(conn: &Connection, through: i64, after: i64, last: i64) -> Result<Self> {
+        // Only test runners emit these units.
         let mut select = conn.prepare(
             "SELECT DISTINCT r.family FROM records r
-             WHERE r.id > ?1 AND r.family IS NOT NULL AND r.wall_s >= ?2
+             WHERE r.id > ?1 AND r.id <= ?3 AND r.family IS NOT NULL AND r.wall_s >= ?2
                AND EXISTS (SELECT 1 FROM compile_units u WHERE u.record=r.id AND u.mode='run')
              ORDER BY r.family",
         )?;
         let families = select
-            .query_map(
-                params![through - 65_536, score::OFF_HOST_MIN_WALL_S],
-                |row| row.get(0),
-            )?
+            .query_map(params![after, score::OFF_HOST_MIN_WALL_S, last], |row| {
+                row.get(0)
+            })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(Self {
             through,
