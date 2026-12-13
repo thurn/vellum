@@ -694,6 +694,13 @@
       ]
     }
   ],
+  "Armasaur Guide": [
+    {
+      "published_at": "2024-11-08",
+      "hash": "753d0fafec82",
+      "covered": "Declared"
+    }
+  ],
   "Ashmouth Hound": [
     {
       "published_at": "2011-09-22",
@@ -1595,6 +1602,23 @@
       "scenario": [
         "Sacrificing Boromir makes another creature the Ring-bearer"
       ]
+    }
+  ],
+  "Boros Elite": [
+    {
+      "published_at": "2013-04-15",
+      "hash": "627d30fd37a0",
+      "untestable": "A note that other battalion cards have other effects; this card has only its own."
+    },
+    {
+      "published_at": "2013-04-15",
+      "hash": "b536462729e1",
+      "covered": "Declared"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "579381523a56",
+      "covered": "TriggerEvent::AttacksWith"
     }
   ],
   "Boros Reckoner": [
