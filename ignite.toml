@@ -330,6 +330,21 @@ command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum
 [gate]
 threshold = 2.85e-4 # expected failures per billion instructions
 seconds = 60        # of running checks per landing
+# Limit optional checks to products already required or built at the same inputs.
+# Set zero_extra_builds to false to restore the original gate, recording checks,
+# native coverage and failure reporting. The boundary build then stays dormant.
+zero_extra_builds = true
+total_cpu_minutes = 12 # includes builds, listing and tests
+# Set this alone to false to restore the original failure reporting.
+stream_fail_fast = true
+
+# Audits run independently of the gate. Set persistent_percent to 0.0 to stop
+# both the persistent workers' audit reserve and nightly cloud exploration.
+[audits]
+persistent_percent = 2.0
+nightly_cloud_cpu_hours = 60.0
+differential_families = ["fuzz", "exhaust", "oracle-generated"]
+ui_families = ["client-autoplay-explore"]
 
 # Verify a fixed staging prefix after 12 landings or 90 minutes. Roll back
 # with enabled = false to resume continuous verification, the original repair
@@ -359,6 +374,9 @@ auto_freeze = false
 # In continuous mode a stream of new regressions once held master for over
 # 16 hours. Keep the six-hour freeze as the fallback for that mode.
 freeze_after_hours = 6
+# The original gate needs generated names for every engine edit. Restore their
+# protection whenever zero_extra_builds is off or audit debt suspends it.
+rollback_protected = ["recording-references"]
 protected = [
   "native-app",
   "native-ios",
@@ -368,7 +386,6 @@ protected = [
   "source",
   "oracle",
   "oracle-generated",
-  "recording-references", # A stale name also prevents interface checks from listing.
   "client-clippy",
   "ignite-lint",
   "ignite-clippy",
@@ -736,7 +753,7 @@ os = "macos"
 lacks = ["person"]
 families = [
   "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "markdown",
-  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "ignite-platform",
+  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
   "native-app", "native-swap", "native-package", "native-ios", "native-android",
   "allocations", "card-text", "script", "scale", "fuzz", "exhaust",
   "oracle", "oracle-generated", "recording-references",
@@ -754,17 +771,17 @@ oracle = 1
 # both tools. README.md lists the apt packages.
 # Oracle checks use JDK 21 and Maven from apt, built by `just oracle-setup`.
 #
-# `families` lists the checks Cygnus can run, and the landing gate runs all of them for a
-# ticket landed from Cygnus: every family whose `platforms` are "any" or name `linux`. The
-# native frame families list Linux with cygnus's own calibration. `just mobile-setup` installs the
-# Android SDK and NDK under ~/Android/Sdk. The count gate runs natively, and `bench-vm` serializes its counts as the VM
-# lock did.
+# `families` lists the checks the landing gate may select on cygnus. This
+# includes portable families and families that name Linux. Candidate rounds
+# assign each portable family to the first eligible canonical host, preferring
+# Linux. Cygnus therefore verifies `client-boundary` on a candidate.
+# The native frame families use cygnus's own calibration. `just mobile-setup`
+# installs the Android SDK and NDK under ~/Android/Sdk. The count gate runs
+# natively, and `bench-vm` serializes its counts as the VM lock did.
 #
-# `tip_families` lists the families Cygnus lists, builds and runs in tip rounds: those whose
-# `platforms` in ignite/checks/*.toml name `linux` (each `needs` names a product, never
-# another family, so nothing is added through it). A portable family needs one pass on any
-# machine, and the Macs run those faster. A family that must pass on Linux has to be named
-# in both lists.
+# Continuous verification uses `tip_families` as a second filter. It leaves
+# portable families to the Macs. A family that must pass on Linux needs
+# to appear in both lists.
 #
 # `tip_build_cores` keeps 6 cores for a tip round's work before `master` moves, above the
 # current default of 4 for 12 physical cores. With the earlier reserve of 2, a tip `client`
@@ -777,7 +794,7 @@ lacks = ["person"]
 tip_build_cores = 6
 families = [
   "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "markdown",
-  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "ignite-platform",
+  "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
   "native-app", "native-swap", "native-android",
   "counts", "allocations", "card-text", "script", "scale", "fuzz", "exhaust",
   "oracle", "oracle-generated", "recording-references",
