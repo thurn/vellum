@@ -256,6 +256,14 @@ impl CheckTipWork {
 }
 
 impl TipWork for CheckTipWork {
+    fn candidate_history(
+        &self,
+        ctx: &Context,
+        master: &Commit,
+        staging: &Commit,
+    ) -> Result<Vec<Commit>> {
+        ignite_git::refs::commits_between(&ctx.repo, master, staging)
+    }
     fn checks(&self, ctx: &Context, commit: &Commit, phase: ListingPhase) -> Result<TipSet> {
         let products = self.products_for(|_| true);
         self.at(ctx, commit, &products, |tree| {

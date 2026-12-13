@@ -5,21 +5,32 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
+use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::protocol::emergency::EmergencyScope;
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
+use ignite_core::tipround::{EarlyCut, TipCandidate, TipCandidateUpdate, shared::Command};
 use ignite_core::traits::Result;
 
 use super::TipVerifier;
 use crate::server::Context;
 
 impl TipVerifier {
+    pub(super) fn local_platform(&self, ctx: &Context) -> Option<Os> {
+        ctx.config
+            .machine(&self.host)
+            .and_then(|machine| machine.os)
+            .or_else(Os::current)
+    }
+
     /// Selects the round's target before starting work. The hub compares against the
     /// selection we read so simultaneous starts agree even when their staging fetches differ.
     pub(super) fn next_candidate(&self, ctx: &Context) -> Result<Option<TipCandidate>> {
         if self.machine_is_off() {
             return Ok(None);
+        }
+        if ctx.config.effective_candidate().is_some() {
+            return self.shared_candidate(ctx);
         }
         let repository = &ctx.config.repository;
         loop {
@@ -70,6 +81,46 @@ impl TipVerifier {
                 return Ok(due.then_some(replacement));
             }
         }
+    }
+
+    pub(super) fn canonical_platform(&self, ctx: &Context) -> Option<Os> {
+        let os = self.local_platform(ctx)?;
+        ctx.config
+            .candidate_hosts()
+            .get(&os)
+            .is_some_and(|host| host.eq_ignore_ascii_case(&self.host))
+            .then_some(os)
+    }
+
+    fn shared_candidate(&self, ctx: &Context) -> Result<Option<TipCandidate>> {
+        let Some(platform) = self.canonical_platform(ctx) else {
+            return Ok(None);
+        };
+        let repository = &ctx.config.repository;
+        let staging = ctx.git.tip(&repository.staging)?;
+        let master = ctx.git.tip(&repository.master)?;
+        let history = if staging == master {
+            Vec::new()
+        } else {
+            self.work.candidate_history(ctx, &master, &staging)?
+        };
+        let reply = ctx.hub.candidate_round(&Command::Poll {
+            master,
+            green: repository
+                .green
+                .as_deref()
+                .and_then(|branch| ctx.git.known_tip(branch).ok()),
+            revert: is_revert(ctx, &staging),
+            staging,
+            history,
+            platform,
+        })?;
+        Ok(reply
+            .selected
+            // Only the hub knows which platforms finished this pin. A local
+            // verdict saved under the previous policy cannot satisfy a new cut.
+            .filter(|commit| self.settled.as_ref() == Some(commit) || self.due(ctx, commit))
+            .map(TipCandidate::staging))
     }
 
     #[cfg(test)]
@@ -177,6 +228,9 @@ pub(super) fn ends_checks(
 /// Lets a later staging tip try all required checks when this tip has a failed or blocked
 /// check. If another round has already selected a different tip, leave that selection alone.
 pub(super) fn allow_newer(ctx: &Context, current: TipCandidate) -> Result<()> {
+    if ctx.config.effective_candidate().is_some() {
+        return Ok(());
+    }
     replace(
         ctx,
         Some(current.clone()),
@@ -193,6 +247,18 @@ pub(super) fn allow_newer(ctx: &Context, current: TipCandidate) -> Result<()> {
 /// candidate that is already at `target` or not an ancestor of `target` alone. A passing
 /// probe at the failed descendant does not end its ancestor's round.
 pub(super) fn advance_to(ctx: &Context, target: &Commit) -> Result<()> {
+    if ctx.config.effective_candidate().is_some() {
+        let reason = if is_revert(ctx, target) {
+            EarlyCut::Revert
+        } else {
+            EarlyCut::Repair
+        };
+        ctx.hub.candidate_round(&Command::Urgent {
+            commit: target.clone(),
+            reason,
+        })?;
+        return Ok(());
+    }
     loop {
         let current = ctx.hub.tip_candidate()?;
         if let Some(candidate) = &current

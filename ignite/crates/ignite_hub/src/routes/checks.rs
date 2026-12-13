@@ -647,6 +647,11 @@ fn candidate_update(
     request: &Request,
     now: Timestamp,
 ) -> Result<Response, Response> {
+    // A false compare-and-set makes a continuous verifier retry immediately.
+    // Tell a stale daemon to back off until it reloads the landed configuration.
+    if ignite_store::hub::candidate_round::enabled(conn).map_err(|e| store_failure(&e))? {
+        return Err(failure(409, "the hub is selecting shared candidate rounds"));
+    }
     let update = if request.path == "/tips/candidate/fallback" {
         tips::update_candidate
     } else {

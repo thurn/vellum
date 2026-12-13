@@ -413,6 +413,13 @@ impl Hub for HubClient {
         self.post_large("/tips/unclaimed", ask)
     }
 
+    fn candidate_round(
+        &self,
+        command: &ignite_core::tipround::shared::Command,
+    ) -> Result<ignite_core::tipround::shared::Reply> {
+        self.post("/tips/shared", command)
+    }
+
     fn tip_candidate(&self) -> Result<Option<TipCandidate>> {
         match self.get("/tips/candidate", &[]) {
             Err(Error::NotFound(_)) => Ok(None),
@@ -421,23 +428,7 @@ impl Hub for HubClient {
     }
 
     fn update_tip_candidate(&self, update: &TipCandidateUpdate) -> Result<bool> {
-        if update.replacement.fallback.is_some()
-            || update
-                .expected
-                .as_ref()
-                .is_some_and(|tip| tip.fallback.is_some())
-        {
-            // An older hub would accept the commit but discard the fallback's bounds.
-            return match self.post("/tips/candidate/fallback", update) {
-                Err(Error::NotFound(_)) => Ok(false),
-                reply => reply,
-            };
-        }
-        match self.post("/tips/candidate/update", update) {
-            // An older hub has no candidate slot. Keep verifying during a rolling upgrade.
-            Err(Error::NotFound(_)) => Ok(true),
-            reply => reply,
-        }
+        self.publish_candidate(update)
     }
 
     fn tip_budget(

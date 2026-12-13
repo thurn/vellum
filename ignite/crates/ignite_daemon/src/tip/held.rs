@@ -30,7 +30,7 @@ impl TipVerifier {
     /// landing past `master` (at `last`) was committed at least that long ago. When the
     /// landings or their dates cannot be read, `master` does not count as held.
     pub(super) fn master_held(&self, ctx: &Context, last: &Commit, tip: &Commit) -> bool {
-        if last == tip {
+        if last == tip || !ignite_core::tipround::allow_held_sweep(&ctx.config, true) {
             return false;
         }
         let Ok(landings) = self.work.landings(ctx, last, tip) else {

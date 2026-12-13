@@ -276,7 +276,11 @@ impl TipVerifier {
         if active.is_empty() {
             return Ok(Vec::new());
         }
-        let repaired = self.repaired_at_newest(ctx, tip, &active)?;
+        let repaired = if ctx.config.effective_candidate().is_some() {
+            HashSet::new()
+        } else {
+            self.repaired_at_newest(ctx, tip, &active)?
+        };
         let active: Vec<&BlameEntry<'_>> = active
             .into_iter()
             .filter(|entry| !repaired.contains(&entry.check.check))
@@ -320,6 +324,25 @@ impl TipVerifier {
                 })
             })
             .collect())
+    }
+
+    fn batch_plans(
+        &self,
+        ctx: &Context,
+        plans: &[BlamePlan<'_>],
+    ) -> Result<HashMap<CheckName, Culprit>> {
+        let mut ranges = std::collections::BTreeMap::<_, Vec<_>>::new();
+        for plan in plans {
+            ranges
+                .entry((plan.good, plan.search_bad))
+                .or_default()
+                .push(plan.entry.check);
+        }
+        let mut found = HashMap::new();
+        for ((good, bad), checks) in ranges {
+            found.extend(self.candidate_bisect(ctx, good, bad, &checks)?);
+        }
+        Ok(found)
     }
 
     fn bisect_plan(
@@ -537,6 +560,11 @@ impl TipVerifier {
             open.extend(current.into_iter().map(|regression| regression.check));
         }
         let plans = self.plan_blame(ctx, master, tip, &open, entries)?;
+        let mut shared = ctx
+            .config
+            .effective_candidate()
+            .map(|_| self.batch_plans(ctx, &plans))
+            .transpose()?;
         let mut culprits = HashSet::new();
         let mut complete = true;
         let mut bounded = true;
@@ -550,22 +578,29 @@ impl TipVerifier {
             if reported && (check.is_build() || !plan.allow_revert) {
                 continue;
             }
-            if self.hand_off(ctx, tip, plan, &mut open) {
+            if shared.is_none() && self.hand_off(ctx, tip, plan, &mut open) {
                 bounded = false;
                 if save_after_each {
                     self.save(ctx);
                 }
                 continue;
             }
-            let culprit = self.bisect_plan(
-                ctx,
-                &plans,
-                idx,
-                hint.as_ref(),
-                &mut probe_cache,
-                &mut landings_cache,
-            );
+            let culprit = if let Some(found) = shared.as_mut() {
+                Ok(found.remove(&check.check))
+            } else {
+                self.bisect_plan(
+                    ctx,
+                    &plans,
+                    idx,
+                    hint.as_ref(),
+                    &mut probe_cache,
+                    &mut landings_cache,
+                )
+            };
             super::round::require_running()?;
+            if shared.is_some() && matches!(culprit, Ok(None)) {
+                complete = false;
+            }
             if let Ok(Some(found)) = &culprit {
                 if found.suspects.len() == 1 {
                     hint = Some(CulpritHint {

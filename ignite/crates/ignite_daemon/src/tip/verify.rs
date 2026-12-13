@@ -24,78 +24,10 @@ pub(super) fn count(len: usize) -> u32 {
 }
 
 impl TipVerifier {
-    pub fn verify(&mut self, ctx: &Context, tip: &Commit) -> Result<TipOutcome> {
-        self.verify_selected(ctx, tip, None)
-    }
-
-    /// Runs the selected tip's checks, then moves master, reports failures or waits.
-    pub(super) fn verify_selected(
-        &mut self,
-        ctx: &Context,
-        tip: &Commit,
-        failed_descendant: Option<&Commit>,
-    ) -> Result<TipOutcome> {
-        self.require_machine_on()?;
-        let last = ctx.git.tip(&ctx.config.repository.master)?;
-        if last != *tip
-            && let Some(descendant) = failed_descendant
-            && let Some(by) = ancestor::fallback_replacement(ctx, tip, descendant)?
-        {
-            return Ok(TipOutcome::Superseded { by });
-        }
-        self.forget_failure_for(tip);
-        self.checking = None;
-        *self
-            .replacement_grace
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
-        self.retry_for_stall = None;
-        crate::steps::step(format!("verifying tip {tip}"));
-        self.master_at_start = Some(last.clone());
-        let coverage = ctx.hub.tip_coverage()?;
-        let scope = Scope::new(ctx, self, &last, tip, &coverage)?;
-        if last == *tip && !scope.catch_up_only() {
-            // `master` already holds the tip: another machine verified it, or someone pushed it
-            // by hand. The hub records it, so that it and older tips stop showing as waiting.
-            let outcome =
-                self.record_verified(ctx, tip, Vec::new(), Vec::new(), failed_descendant)?;
-            if let Some(descendant) = failed_descendant {
-                self.finish_fallback(ctx, tip, descendant, None)?;
-            }
-            self.save(ctx);
-            return Ok(outcome);
-        }
-        // Drops any wait for a tree left over from before the round.
-        self.work.take_tree_wait_s();
-        let (meter, metered) = meter::Meter::start(ctx, self.clocks.clone());
-        let mut tally = meter::Tally::default();
-        let outcome =
-            self.verify_round(&metered, &last, tip, &scope, &mut tally, failed_descendant);
-        self.checking = None;
-        *self
-            .replacement_grace
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
-        self.save(ctx);
-        let budgets = self.work.family_budgets();
-        meter.waited_for_tree(self.work.take_tree_wait_s());
-        meter::send(ctx, &meter.finish(ctx, tip, &tally, &budgets));
-        let outcome = outcome?;
-        if let Some(descendant) = failed_descendant
-            && matches!(
-                outcome,
-                TipOutcome::Verified | TipOutcome::VerifiedWithDeferrals { .. }
-            )
-        {
-            self.finish_fallback(ctx, tip, descendant, None)?;
-        }
-        Ok(outcome)
-    }
-
     /// Verifies a tip that still has checks to run, counting runs and cache hits
     /// in `tally`.
     #[allow(clippy::too_many_lines)]
-    fn verify_round(
+    pub(super) fn verify_round(
         &mut self,
         ctx: &Context,
         last: &Commit,
@@ -104,6 +36,7 @@ impl TipVerifier {
         tally: &mut meter::Tally,
         failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
+        let shared = ctx.config.effective_candidate().is_some();
         self.own_outputs.clear();
         self.held_back = false;
         self.reverted.clear();
@@ -117,6 +50,7 @@ impl TipVerifier {
         };
         let mut verdicts = HashMap::new();
         let mut pending_green = None;
+        let mut exhausted = None;
         let mut listing = if ctx.config.repository.green.is_some() {
             let mut builds = self.work.checks(ctx, tip, ListingPhase::Build)?;
             require_running()?;
@@ -130,7 +64,8 @@ impl TipVerifier {
                 .collect();
             let Required { checks, cached, .. } =
                 scope.required(ctx, local, Vec::new(), &builds.defer_platforms)?;
-            let build = self.plan_runs(ctx, tip, checks.iter().zip(cached), &mut verdicts);
+            let mut build = self.plan_runs(ctx, tip, checks.iter().zip(cached), &mut verdicts);
+            (_, exhausted) = self.admit(ctx, last, tip, &mut build)?;
             tally.cached = count(verdicts.len());
             if let Some(by) = self.run_build(ctx, tip, &checks, &build, &mut verdicts, tally)? {
                 return Ok(TipOutcome::Superseded { by });
@@ -224,7 +159,7 @@ impl TipVerifier {
         )?;
         let is_build = |check: &TipCheck| ctx.config.repository.green.is_some() && check.is_build();
         let before = verdicts.len();
-        let plan = self.plan_runs(
+        let mut plan = self.plan_runs(
             ctx,
             tip,
             checks
@@ -259,6 +194,8 @@ impl TipVerifier {
         // While `master` is held back, a check counts as stale sooner (see `HELD_STALE_S`).
         // A round verifying an ancestor of a failed tip never counts as held.
         let held_now = failed_descendant.is_none() && self.master_held(ctx, last, tip);
+        let (admitted, shortfall) = self.admit(ctx, last, tip, &mut plan)?;
+        exhausted = exhausted.or(shortfall);
         let split = self.split(
             ctx,
             last,
@@ -268,6 +205,7 @@ impl TipVerifier {
             &regressions,
             &unlisted,
             held_now,
+            admitted,
         )?;
         tally.decisions = super::decisions::collect(
             checks.iter().filter(|check| !is_build(check)),
@@ -317,7 +255,7 @@ impl TipVerifier {
         self.prepare_held_filing(ctx, last, scope, &split, &regressions);
         let mut left_elsewhere = super::families::Elsewhere::new();
         let mut ran_within = false;
-        if !broken && (held || !unticketed_failure(&verdicts, &regressions)) {
+        if shared || !broken && (held || !unticketed_failure(&verdicts, &regressions)) {
             // Confirm cached failures before unrelated batches so a newer tip can be
             // selected as soon as the failure repeats.
             let (confirm, cache_disabled): (Vec<_>, Vec<_>) =
@@ -332,7 +270,7 @@ impl TipVerifier {
             if last != tip {
                 observe_failed_verdicts(ctx, tip, confirm.into_iter(), &verdicts);
             }
-            if held || !unticketed_failure(&verdicts, &regressions) {
+            if shared || held || !unticketed_failure(&verdicts, &regressions) {
                 ran_within = true;
                 let phase = if scope.catch_up_only() {
                     RunPhase::AfterMaster
@@ -368,7 +306,7 @@ impl TipVerifier {
                         split::note_unrun(tally, left, Some(by.clone()));
                     }
                 } else {
-                    if held || !unticketed_failure(&verdicts, &regressions) {
+                    if shared || held || !unticketed_failure(&verdicts, &regressions) {
                         self.run_rechecks(ctx, tip, &checks, &cache_disabled, &mut verdicts, tally);
                     }
                     // A required failure in another family can stop `run_families` before it
@@ -429,6 +367,7 @@ impl TipVerifier {
             checks.iter().filter(|check| !after_budget(check)),
             &mut verdicts,
         )?;
+        self.share_uncached_passes(ctx, tip, &checks, &mut verdicts)?;
         let needs_confirmation = Self::refresh_deferred(
             ctx,
             checks.iter().filter(|check| after_budget(check)),
@@ -718,15 +657,39 @@ impl TipVerifier {
             if let Some(descendant) = failed_descendant {
                 self.finish_fallback(ctx, tip, descendant, Some(&blame))?;
             }
+            self.finish_candidate(ctx, tip, broken)?;
             return Ok(TipOutcome::Failed {
                 checks: names_of(&failed),
                 promoted,
             });
         }
+        if shared && checks.is_empty() && waiting.is_empty() {
+            return Err(ignite_core::traits::Error::Conflict(format!(
+                "no required listings at candidate {tip}"
+            )));
+        }
         if !waiting.is_empty() {
             let flagged = self.flag_missing_machines(ctx, tip, elsewhere);
             self.save(ctx);
-            let unrunnable = flagged?;
+            let mut unrunnable = flagged?;
+            if let Some(platform) = self.canonical_platform(ctx) {
+                if let Some(reason) = exhausted {
+                    unrunnable.push(reason);
+                    self.finish_candidate(ctx, tip, broken)?;
+                } else if blocked_here || !unrunnable.is_empty() {
+                    self.finish_candidate(ctx, tip, broken)?;
+                } else if checks.iter().filter(|check| check.runnable).all(|check| {
+                    verdicts
+                        .get(&check.key)
+                        .is_some_and(|run| matches!(run.outcome, Outcome::Pass | Outcome::Flaky))
+                }) {
+                    ctx.hub
+                        .candidate_round(&ignite_core::tipround::shared::Command::Waiting {
+                            commit: tip.clone(),
+                            platform,
+                        })?;
+                }
+            }
             if last != tip && (blocked_here || !unrunnable.is_empty()) {
                 let selected = failed_descendant.map_or_else(
                     || TipCandidate::staging(tip.clone()),
@@ -768,23 +731,19 @@ impl TipVerifier {
             &explicit_deferred_families,
             &authoritative_listings,
         );
-        let outcome = if last == tip {
-            self.record_verified(
-                ctx,
-                tip,
-                regression_passes,
-                regression_absences,
-                failed_descendant,
-            )?
+        let promote = if last == tip {
+            Self::record_verified
         } else {
-            self.move_master(
-                ctx,
-                tip,
-                regression_passes,
-                regression_absences,
-                failed_descendant,
-            )?
+            Self::move_master
         };
+        let outcome = promote(
+            self,
+            ctx,
+            tip,
+            regression_passes,
+            regression_absences,
+            failed_descendant,
+        )?;
         if outcome != TipOutcome::Verified {
             return Ok(outcome);
         }

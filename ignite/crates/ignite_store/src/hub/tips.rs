@@ -72,6 +72,7 @@ pub fn note_check_failures(conn: &mut Connection, report: &TipCheckFailures) -> 
         params![report.commit.as_str(), checks],
     )?;
     if recorded != 0
+        && !super::candidate_round::enabled(&tx)?
         && super::tip_candidate::any_unticketed(&tx, &report.checks)?
         && let Some(mut selected) = candidate(&tx)?.filter(|tip| {
             tip.commit == report.commit

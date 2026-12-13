@@ -170,9 +170,7 @@ impl Parts {
         crash::spawn_loop(name, move || body(ticker));
     }
 
-    /// One round of tip verification, as the daemon runs it on a thread of its own: over the
-    /// machine's trees, keeping the verifier's memory in the local database, so a restarted
-    /// daemon goes on from what the last round reported and held off.
+    /// Each verb reads the verifier's last outcome and retry state from the local database.
     fn round_verb(&self) -> TipRoundVerb {
         let work = CheckTipWork {
             checks: self.checks.clone(),
@@ -198,15 +196,14 @@ impl Parts {
         self.round_verb().verifier().verify(&self.ctx, &tip)
     }
 
-    /// Verifies each new tip of the integration branch, each round in a verb process of its own
-    /// that outlives a restart of the daemon (see [`TipLoop`]). A round that moved `master` has
-    /// the new release built.
+    /// A verb can outlive a daemon restart. After promotion the daemon builds the release.
     fn spawn_tip(&self, server: Arc<Server>) {
         let mut tips = TipLoop::new(server, Arc::new(self.round_verb()));
-        let (ctx, wait_s) = (self.ctx.clone(), self.feed_wait_s);
+        let (mut ctx, wait_s) = (self.ctx.clone(), self.feed_wait_s);
         let update = self.update.clone();
         self.start_loop("ignite-tip", TIP_STALLS_AFTER, move |ticker| {
             loop {
+                crate::manifests::refresh_tip_policy(&mut ctx);
                 let round = ticker.round(|| match tips.turn(&ctx, wait_s) {
                     Ok(Some((
                         _,
@@ -234,10 +231,8 @@ impl Parts {
         });
     }
 
-    /// Keeps the main checkout's branches fast-forwarded and reads its check manifests again
-    /// (see `crate::manifests`). This ran after each tip round until 2026-11-20, when a round
-    /// that took over an hour left the checkout's `ignite.toml`, which the hub reads, an hour
-    /// behind `staging`.
+    /// Refresh the main checkout independently of long tip rounds so dispatch
+    /// sees landed configuration changes while a candidate is pinned.
     fn spawn_main(&self, server: Arc<Server>) {
         let ctx = self.ctx.clone();
         let attribution = Arc::new(crate::land::attribution::AttributionVerb {

@@ -667,6 +667,8 @@ pub struct FleetUpdate {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FleetView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub candidate: Option<crate::tipround::shared::Status>,
     pub settings: FleetSettings,
     pub changes: Vec<FleetChange>,
     pub machines: Vec<FleetMachine>,

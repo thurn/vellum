@@ -260,6 +260,12 @@ crate::tables! {
         landing_attribution: Option<String>,
     }
 
+    CandidateReceipt = "candidate_receipts" {
+        commit_sha: String,
+        accepted_at: Option<String>,
+        urgent: Option<String>,
+    }
+
     Tip = "tips" {
         commit_sha: String,
         seen: String,

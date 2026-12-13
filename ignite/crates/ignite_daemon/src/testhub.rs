@@ -23,6 +23,7 @@ type Refuse = Box<dyn Fn(&str) -> Option<Error> + Send + Sync>;
 
 pub struct SpyHub {
     inner: Arc<FakeHub>,
+    candidate_store: Option<std::sync::Arc<std::sync::Mutex<rusqlite::Connection>>>,
     spy: Spy,
     refuse: Refuse,
 }
@@ -31,9 +32,15 @@ impl SpyHub {
     pub fn new(inner: Arc<FakeHub>) -> Self {
         Self {
             inner,
+            candidate_store: None,
             spy: Box::new(|_| {}),
             refuse: Box::new(|_| None),
         }
+    }
+
+    pub fn with_candidates(mut self, store: Arc<std::sync::Mutex<rusqlite::Connection>>) -> Self {
+        self.candidate_store = Some(store);
+        self
     }
 
     /// Calls `spy` with the method's name at the start of every call.
@@ -112,8 +119,25 @@ impl Hub for SpyHub {
         self.gate("tip_unclaimed")?;
         self.inner.tip_unclaimed(ask)
     }
+    fn candidate_round(
+        &self,
+        command: &ignite_core::tipround::shared::Command,
+    ) -> Result<ignite_core::tipround::shared::Reply> {
+        let store = self.candidate_store.as_ref().expect("test candidate store");
+        ignite_store::hub::candidate_round::apply(
+            &mut store.lock().unwrap(),
+            command,
+            ignite_core::time::Timestamp::EPOCH,
+        )
+        .map_err(|e| Error::Conflict(e.to_string()))
+    }
+
     fn tip_candidate(&self) -> Result<Option<TipCandidate>> {
         self.gate("tip_candidate")?;
+        if let Some(store) = &self.candidate_store {
+            return ignite_store::hub::tips::candidate(&store.lock().unwrap())
+                .map_err(|e| Error::Conflict(e.to_string()));
+        }
         self.inner.tip_candidate()
     }
     fn update_tip_candidate(&self, update: &TipCandidateUpdate) -> Result<bool> {

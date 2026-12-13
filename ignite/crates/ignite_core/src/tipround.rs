@@ -35,6 +35,7 @@ use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
 mod candidate;
+pub mod shared;
 pub use candidate::{
     AcceptedLanding, CandidateDecision, CandidateRound, CandidateWindow, EarlyCut,
     should_cut_candidate,

@@ -1,6 +1,7 @@
 //! One shared round can be in flight. When it finishes, the next poll considers
 //! all landings still waiting and can nominate only the newest staging commit.
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 use crate::config::Candidate;
@@ -16,7 +17,8 @@ pub struct AcceptedLanding {
 }
 
 /// An event that makes waiting for a larger batch unnecessary.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EarlyCut {
     Repair,
     Revert,

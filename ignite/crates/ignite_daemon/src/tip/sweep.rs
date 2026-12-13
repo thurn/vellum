@@ -99,6 +99,9 @@ impl TipVerifier {
         tally: &mut Tally,
         everything: bool,
     ) {
+        if ctx.config.effective_candidate().is_some() {
+            return;
+        }
         let chosen = chosen(after, named, verdicts, everything);
         self.sweep_chosen(
             ctx,

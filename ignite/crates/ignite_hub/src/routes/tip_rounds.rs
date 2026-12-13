@@ -1,5 +1,7 @@
 //! The tip round routes (see "How long a round takes" in `docs/ignite.md`):
 //!
+//! - `POST /tips/shared` accepts authenticated cut requests and the canonical machines’
+//!   progress at the pinned candidate.
 //! - `POST /tips/costs` answers the check costs and claim length a round at one tip cuts one
 //!   family's batches by, frozen at the first request, so every machine cuts the same batches.
 //! - `POST /tips/rounds` stores one finished round. When too much of the round went to listing
@@ -13,7 +15,7 @@
 //!   gate's and the tip's budgets from seconds to instructions. It is computed on the first
 //!   request of a day and kept for the rest of it ([`ignite_store::hub::rates`]).
 //!
-//! The two `POST` routes write, so they need an authorized writer (HTTP 401 otherwise).
+//! The `POST` routes write, so they need an authorized writer (HTTP 401 otherwise).
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::de::DeserializeOwned;
@@ -43,7 +45,7 @@ pub const COOLDOWN_SECONDS: f64 = 7.0 * 86_400.0;
 /// The response if this module owns the request's path.
 pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
     let method = match request.path.as_str() {
-        "/tips/costs" | "/tips/rounds" => "POST",
+        "/tips/shared" | "/tips/costs" | "/tips/rounds" => "POST",
         "/tips/rounds/last" | "/rates" => "GET",
         _ => return None,
     };
@@ -55,6 +57,15 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         return Some(failure(401, "writes need a registered machine's token"));
     }
     let answer = match request.path.as_str() {
+        "/tips/shared" => body(request).and_then(|command| {
+            let writer = writer.expect("a POST has a writer");
+            ignite_store::hub::candidate_round::apply_by(conn, &writer.machine, &command, now)
+                .map(|reply| Response::json(200, &json!(reply)))
+                .map_err(|error| match error {
+                    StoreError::Rejected(reason) => failure(409, &reason),
+                    other => failure(500, &other.to_string()),
+                })
+        }),
         "/tips/costs" => body(request).and_then(|asked| costs(conn, &asked, now)),
         "/tips/rounds" => body::<TipRound>(request).and_then(|round| {
             let author = writer.map_or(filing::UPKEEP, |w| Author {
@@ -417,5 +428,80 @@ mod tests {
         assert!((rates.land() - ignite_core::budget::DEFAULT_LAND_RATE).abs() < f64::EPSILON);
         let posted = handle(&mut conn, &request("POST", "/rates", &()), now).unwrap();
         assert_eq!(posted.status, 405);
+    }
+}
+
+#[cfg(test)]
+mod shared_tests {
+    use super::*;
+    use crate::auth::Writer;
+    use ignite_core::config::{Candidate, Os};
+    use ignite_core::ids::{Commit, MachineId};
+    use ignite_core::protocol::hub::MachineRegister;
+    use ignite_core::tipround::{
+        EarlyCut,
+        shared::{Command, Policy},
+    };
+    use ignite_store::hub;
+
+    #[test]
+    fn a_writer_can_request_a_cut_but_only_the_canonical_machine_can_take_it() {
+        let mut conn = hub::open_in_memory().unwrap();
+        let now = Timestamp::EPOCH;
+        let host = MachineId::new("m-1").unwrap();
+        let register = |name: &str| MachineRegister {
+            machine: host.clone(),
+            name: name.into(),
+            os: Os::Linux,
+            cores: 4,
+            memory_mb: 4096,
+            families: Vec::new(),
+            version: String::new(),
+        };
+        hub::fleet::register(&conn, &register("other"), now).unwrap();
+        let policy = Policy {
+            candidate: Candidate {
+                enabled: true,
+                canonical_hosts: [(Os::Linux, "canonical".into())].into(),
+                ..Candidate::default()
+            },
+            auto_freeze: false,
+        };
+        hub::candidate_round::publish(&conn, &policy).unwrap();
+        let staging = Commit::new("bbbb").unwrap();
+        let mut request = Request {
+            method: "POST".into(),
+            path: "/tips/shared".into(),
+            query: Vec::new(),
+            writer: None,
+            headers: Vec::new(),
+            body: serde_json::to_vec(&Command::Urgent {
+                commit: staging.clone(),
+                reason: EarlyCut::Operator,
+            })
+            .unwrap(),
+        };
+        assert_eq!(handle(&mut conn, &request, now).unwrap().status, 401);
+        request.writer = Some(Writer {
+            machine: host.clone(),
+            actor: "operator".into(),
+        });
+        assert_eq!(handle(&mut conn, &request, now).unwrap().status, 200);
+        request.body = serde_json::to_vec(&Command::Poll {
+            master: Commit::new("aaaa").unwrap(),
+            staging: staging.clone(),
+            history: vec![staging.clone()],
+            platform: Os::Linux,
+            green: None,
+            revert: false,
+        })
+        .unwrap();
+        assert_eq!(handle(&mut conn, &request, now).unwrap().status, 409);
+        hub::fleet::register(&conn, &register("CANONICAL"), now).unwrap();
+        assert_eq!(handle(&mut conn, &request, now).unwrap().status, 200);
+        assert_eq!(
+            hub::candidate_round::status(&conn).unwrap().unwrap().pinned,
+            Some(staging)
+        );
     }
 }

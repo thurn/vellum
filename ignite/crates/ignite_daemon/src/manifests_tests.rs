@@ -171,3 +171,37 @@ fn machine_families_come_from_the_staging_commit_not_the_checkout() {
     );
     let _ = std::fs::remove_dir_all(&repo);
 }
+
+#[test]
+fn dispatch_refresh_publishes_config_only_activation_and_rollback() {
+    let repo = scratch("candidate-policy");
+    git(&repo, &["init", "-q"]);
+    write_manifest(&repo, &product("test", "out"));
+    let mut publisher = DispatchManifest {
+        repo: repo.clone(),
+        repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
+        published: None,
+    };
+    let hub = ignite_store::hub::open_in_memory().unwrap();
+    for enabled in [true, false] {
+        let text = format!(
+            "{CONFIG}\n[candidate]\nenabled = {enabled}\ncanonical_hosts.linux = \"local\"\n[rules]\nauto_freeze = false\n"
+        );
+        std::fs::write(repo.join("ignite.toml"), text).unwrap();
+        git(&repo, &["add", "."]);
+        git(&repo, &["commit", "-q", "-m", "configuration"]);
+        git(
+            &repo,
+            &["update-ref", "refs/remotes/origin/staging", "HEAD"],
+        );
+        std::fs::write(repo.join("ignite.toml"), CONFIG).unwrap();
+        publisher.refresh(&hub).unwrap();
+        let policy = ignite_store::hub::candidate_round::status(&hub)
+            .unwrap()
+            .unwrap()
+            .policy;
+        assert_eq!(policy.candidate.enabled, enabled);
+        assert_eq!(policy.auto_freeze, !enabled);
+    }
+    std::fs::remove_dir_all(repo).unwrap();
+}

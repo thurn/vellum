@@ -2,17 +2,8 @@
 //! `master` forward when they all pass, and on a failure find the landing that caused it and
 //! report a regression (see "Tip verification" and "Finding the culprit" in `docs/ignite.md`).
 //!
-//! - A round starts when the hub's change feed shows something new. The first machine selects
-//!   the newest `staging` commit at the hub. Peers verify the same candidate while its required
-//!   checks are pending. After it verifies, fails, or has a blocker a new landing could fix, the
-//!   next round can select the newest tip.
-//! - The set: every regression check of every regression family that the hub has not switched
-//!   off, with no cached result for the tip. A check whose inputs did not change since the last
-//!   verified commit has the same input hash, so the result cache answers it. A check this
-//!   machine cannot run is in the set as a key that only another machine's pass satisfies, and
-//!   a family that cannot be listed here makes the tip wait ([`TipSet::unlisted`]).
-//! - A check of a family whose `covered_by` names another family is left out when the covering
-//!   family lists a check of the same name: the covering check stands for it (see `covered`).
+//! - The verifier needs an exact result for each required input hash and platform.
+//!   A covering check can stand in for another check when it covers all its inputs.
 //! - The set is claimed from the hub in batches of one family's checks, so two machines never
 //!   run the same batch. A batch holds about a minute of recorded cost, cut alike on every
 //!   machine from costs the hub fixes for the tip. Checks only this machine's platform can run
@@ -33,17 +24,11 @@
 //!   cannot be resolved and a push that moves `master` but is refused are reported to the hub
 //!   once per tip, and the tip waits. Telemetry the hub refuses is logged and never fails a
 //!   round.
-//! - A newer `staging` tip alone does not replace the shared candidate, so landings that keep
-//!   arriving cannot keep every tip from being verified. The candidate is handed on only when
-//!   it is promoted, fails, or has a blocker a newer landing could fix, and a regression fix's
-//!   landing hands on only a candidate that has failed. A round still running its own checks
-//!   when the candidate is handed on gets `CHECKING_GRACE_S` (15 minutes) to finish, and a
-//!   round that has recorded its failure keeps searching for the culprit (see `round`).
-//! - A failure's candidates are the landings since the last verified commit that changed one
-//!   of the check's inputs. One candidate is the culprit with nothing run; several are searched
-//!   by running that check between them, at most [`MAX_RUNS`] times. A landing is one
-//!   ticket's commits, as the hub recorded them when the ticket landed, so a report names the
-//!   ticket whose landing caused the failure.
+//! - In candidate mode the hub coalesces new landings during a round. The canonical
+//!   verifiers finish independent families and search their failures together. Earlier
+//!   prefixes require exact cached passes, even for checks that the failed tip passed.
+//! - In continuous mode a failed or blocked tip can give way to a newer one after a
+//!   grace period. A search already under way can continue until a repair lands.
 //! - With `[revert] broken_build` set, a failing build check whose search ends at one landing
 //!   can revert that landing. With `[revert] stall_minutes` set, a required non-build failure
 //!   can also revert a landing if `master` is stalled (see `revert`).
@@ -53,7 +38,9 @@
 //!   platform declared in `ignite.toml` runs a waited check's family at all, the hub is told at
 //!   once, and the round's outcome names the family.
 
+mod admission;
 mod ancestor;
+mod batch;
 mod bisect;
 mod cache;
 mod candidate;
@@ -285,6 +272,19 @@ pub struct BatchTarget<'a> {
 /// What tip verification needs beyond [`Context`]: the checks at a commit, a way to run them
 /// there and the landings between two commits. [`CheckTipWork`] is the real one.
 pub trait TipWork: Send + Sync {
+    /// The commits on staging after master, oldest first.
+    fn candidate_history(
+        &self,
+        ctx: &Context,
+        master: &Commit,
+        staging: &Commit,
+    ) -> Result<Vec<Commit>> {
+        Ok(self
+            .landings(ctx, master, staging)?
+            .into_iter()
+            .flat_map(|landing| landing.commits)
+            .collect())
+    }
     /// The regression checks of `phase` at `commit`, as this machine can list them.
     fn checks(&self, ctx: &Context, commit: &Commit, phase: ListingPhase) -> Result<TipSet>;
     /// Keys the checks at `commit` using only listings already in the cache.
@@ -657,13 +657,6 @@ impl TipVerifier {
                 || self.failure_recovered(ctx, tip, None);
         }
         !resting
-    }
-
-    fn local_platform(&self, ctx: &Context) -> Option<Os> {
-        ctx.config
-            .machine(&self.host)
-            .and_then(|machine| machine.os)
-            .or_else(Os::current)
     }
 
     fn needs_catch_up(&self, ctx: &Context, tip: &Commit) -> bool {

@@ -77,6 +77,7 @@ pub(crate) fn view_in_snapshot(
     usage.extend(provider_usage::monthly(conn, &settings, now)?);
     let holds = provider_usage::held(conn, &settings, now)?;
     Ok(FleetView {
+        candidate: ignite_store::hub::candidate_round::status(conn)?,
         settings,
         changes,
         machines,

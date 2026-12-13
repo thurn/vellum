@@ -257,7 +257,11 @@ impl Checks {
         if !fail_fast {
             let prepared = self.prepare_at_once(ctx, tree, work, options, run, only);
             if options.class == Class::Tip {
-                self.share_platform_listings(&prepared, &hashes);
+                self.share_platform_listings(
+                    &prepared,
+                    ctx.config.effective_candidate().is_some(),
+                    &hashes,
+                );
             }
             return prepared;
         }

@@ -59,6 +59,9 @@ pub fn candidate(conn: &Connection) -> Result<Option<TipCandidate>> {
 /// minutes later, though those rounds needed 35 to 57 minutes. Six tips in a row were
 /// superseded without a verdict, and the Linux verifier waited five hours on macOS checks.
 pub fn allow_newer_candidate(conn: &Connection, landed_commit: &str) -> Result<()> {
+    if super::candidate_round::enabled(conn)? {
+        return Ok(());
+    }
     let Some(mut selected) = candidate(conn)?
         .filter(|tip| tip.commit.as_str() != landed_commit && !tip.retry_on_new_tip)
     else {
@@ -104,6 +107,9 @@ fn has_failed(conn: &Connection, commit: &Commit) -> Result<bool> {
 /// A fallback to an earlier landing is left alone: its own search decides where rounds go next.
 pub fn return_to_switched_off(conn: &mut Connection, now: Timestamp) -> Result<Option<Commit>> {
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if super::candidate_round::enabled(&tx)? {
+        return Ok(None);
+    }
     let Some(selected) = candidate(&tx)?.filter(|selected| selected.fallback.is_none()) else {
         return Ok(None);
     };
@@ -222,6 +228,9 @@ fn update_selection(
     legacy: bool,
 ) -> Result<bool> {
     let transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if super::candidate_round::enabled(&transaction)? {
+        return Ok(false);
+    }
     let selected = candidate(&transaction)?;
     let mut replacement = update.replacement.clone();
     if selected != update.expected {

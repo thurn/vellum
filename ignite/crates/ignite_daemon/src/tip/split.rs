@@ -150,7 +150,14 @@ impl TipVerifier {
         regressions: &HashSet<CheckName>,
         unlisted: &[Unlisted],
         held: bool,
+        admitted: Option<RoundBudget>,
     ) -> Result<Split<'a>> {
+        if let Some(budget) = admitted {
+            return Ok(Split {
+                budget: Some(budget),
+                ..Split::unbudgeted(&plan.queued, &plan.recheck)
+            });
+        }
         if scope.catch_up_only() {
             return Ok(Split::unbudgeted(&plan.queued, &plan.recheck));
         }

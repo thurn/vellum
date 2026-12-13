@@ -257,19 +257,36 @@ pub fn dispatch_machine_families(
     hostname: &str,
 ) -> Result<Option<Option<Vec<String>>>, String> {
     let committed = dispatch_commit(repo, repository).and_then(|commit| {
-        let files = ignite_git::committed::text_files(repo, &commit, Path::new("."), "toml")
-            .map_err(|error| error.to_string())?;
-        let (path, text) = files
-            .into_iter()
-            .find(|(path, _)| path.file_name().is_some_and(|name| name == "ignite.toml"))
-            .ok_or("the commit has no ignite.toml")?;
-        let (config, _) = Config::parse_with_unknown(&path.to_string_lossy(), &text)
-            .map_err(|error| error.to_string())?;
+        let config = dispatch_config(repo, &commit)?;
         Ok(config.machine(hostname).and_then(|m| m.families.clone()))
     });
     match committed {
         Ok(families) => Ok(Some(families)),
         Err(_) => machine_families(repo, hostname),
+    }
+}
+
+fn dispatch_config(repo: &Path, commit: &Commit) -> Result<Config, String> {
+    let files = ignite_git::committed::text_files(repo, commit, Path::new("."), "toml")
+        .map_err(|error| error.to_string())?;
+    let (path, text) = files
+        .into_iter()
+        .find(|(path, _)| path.file_name().is_some_and(|name| name == "ignite.toml"))
+        .ok_or("the commit has no ignite.toml")?;
+    let (config, _) = Config::parse_with_unknown(&path.to_string_lossy(), &text)
+        .map_err(|error| error.to_string())?;
+    Ok(config)
+}
+
+/// A configuration-only landing may change verifier assignments or restore the
+/// continuous policy while the daemon and its startup context stay alive.
+pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
+    if let Some(config) = cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false) {
+        ctx.config.candidate = config.candidate;
+        ctx.config.rules = config.rules;
+        ctx.config.machine = config.machine;
+        ctx.config.revert = config.revert;
+        ctx.config.tip = config.tip;
     }
 }
 
@@ -294,6 +311,12 @@ impl DispatchManifest {
             Manifest::from_files_with_unknown(&files).map_err(|error| error.to_string())?;
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
+        let landed = dispatch_config(&self.repo, &commit)?;
+        ignite_store::hub::candidate_round::publish(
+            conn,
+            &ignite_core::tipround::shared::Policy::from_config(&landed),
+        )
+        .map_err(|error| error.to_string())?;
         self.published = Some(commit);
         Ok(())
     }

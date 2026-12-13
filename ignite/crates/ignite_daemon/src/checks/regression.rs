@@ -101,13 +101,23 @@ impl Checks {
         if among.is_empty() {
             return TipSet::default();
         }
+        let shared = ctx.config.effective_candidate().is_some() && class == Class::Tip;
+        let assigned = |name: &str, family: &Family| {
+            if !shared {
+                return self.verifies_in_tip_rounds(name);
+            }
+            if family.platforms.is_any() {
+                return ctx.config.portable_verifier(name) == Some(self.settings.os);
+            }
+            self.families().any(|(own, _)| own == name)
+        };
         let local: Vec<_> = among
             .iter()
             .copied()
             .filter(|(name, family)| {
                 listing_platforms(family).is_none_or(|os| os.contains(&self.settings.os))
                     && (!family.machine_relative || self.families().any(|(own, _)| own == *name))
-                    && self.verifies_in_tip_rounds(name)
+                    && assigned(name, family)
             })
             .collect();
         let mut set = TipSet {
@@ -142,7 +152,10 @@ impl Checks {
         if phase == ListingPhase::Build {
             return set;
         }
-        for os in [Os::Macos, Os::Windows] {
+        for os in [Os::Macos, Os::Windows]
+            .into_iter()
+            .chain(shared.then_some(Os::Linux))
+        {
             let remote: Vec<_> = among
                 .iter()
                 .copied()
@@ -164,9 +177,7 @@ impl Checks {
         let kept_only: Vec<_> = among
             .iter()
             .copied()
-            .filter(|(name, family)| {
-                listing_platforms(family).is_none() && !self.verifies_in_tip_rounds(name)
-            })
+            .filter(|(name, family)| listing_platforms(family).is_none() && !assigned(name, family))
             .collect();
         if !kept_only.is_empty() {
             let prepared = self.foreign_checks(ctx, tree, &kept_only);
@@ -187,12 +198,13 @@ impl Checks {
     pub(super) fn share_platform_listings(
         &self,
         prepared: &[Prepared],
+        shared: bool,
         hashes: &HashMap<String, InputHash>,
     ) {
         let keys: Vec<_> = self
             .families()
             .filter(|(name, family)| {
-                listing_platforms(family).is_some()
+                (shared || listing_platforms(family).is_some())
                     && prepared.iter().any(|part| part.family == *name)
             })
             .filter_map(|(family, _)| {

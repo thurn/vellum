@@ -48,6 +48,7 @@ use ignite_core::traits::{Error, Result};
 
 use super::candidate::ReplacementGrace;
 use super::{TipOutcome, TipVerifier, TipWork, candidate, families};
+use super::{ancestor, coverage::Scope, meter};
 use crate::handles::Waited;
 use crate::server::{Context, Server, Verb, error_reply};
 
@@ -204,6 +205,9 @@ impl Verb for TipRoundVerb {
             Err(error) => return error_reply(&error),
         };
         // The round keeps the tree it first leases at the tip until it ends (see `work::kept`).
+        let mut context = ctx.clone();
+        crate::manifests::refresh_tip_policy(&mut context);
+        let ctx = &context;
         self.work.begin_round(&tip);
         let _ended = RoundEnd(self.work.as_ref());
         match self
@@ -305,6 +309,12 @@ impl TipLoop {
                 .map(Some);
         }
         crate::steps::step("waiting for a tip to verify");
+        // Poll even without new feed events so the oldest receipt can cross its deadline.
+        let wait_s = if ctx.config.effective_candidate().is_some() {
+            wait_s.min(WAIT_S)
+        } else {
+            wait_s
+        };
         let batch = ctx
             .hub
             .feed(self.since, if self.retry_now { 0 } else { wait_s })?;
@@ -422,6 +432,9 @@ impl TipLoop {
         handle: &Handle,
         grace: &mut Option<ReplacementGrace>,
     ) -> Option<TipOutcome> {
+        if ctx.config.effective_candidate().is_some() {
+            return None;
+        }
         let verifier = self.verb.verifier();
         match self.superseding_tip(ctx, tip) {
             Ok(Some(by)) => {
@@ -517,4 +530,75 @@ pub(super) fn require_running() -> Result<()> {
         return Err(Error::Conflict("the tip round was stopped".to_owned()));
     }
     Ok(())
+}
+
+impl TipVerifier {
+    pub fn verify(&mut self, ctx: &Context, tip: &Commit) -> Result<TipOutcome> {
+        self.verify_selected(ctx, tip, None)
+    }
+
+    /// Runs the selected tip's checks, then moves master, reports failures or waits.
+    pub(super) fn verify_selected(
+        &mut self,
+        ctx: &Context,
+        tip: &Commit,
+        failed_descendant: Option<&Commit>,
+    ) -> Result<TipOutcome> {
+        self.require_machine_on()?;
+        self.check_pin(ctx, tip)?;
+        let last = ctx.git.tip(&ctx.config.repository.master)?;
+        if last != *tip
+            && let Some(descendant) = failed_descendant
+            && let Some(by) = ancestor::fallback_replacement(ctx, tip, descendant)?
+        {
+            return Ok(TipOutcome::Superseded { by });
+        }
+        self.forget_failure_for(tip);
+        self.checking = None;
+        *self
+            .replacement_grace
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        self.retry_for_stall = None;
+        crate::steps::step(format!("verifying tip {tip}"));
+        self.master_at_start = Some(last.clone());
+        let coverage = ctx.hub.tip_coverage()?;
+        let scope = Scope::new(ctx, self, &last, tip, &coverage)?;
+        if last == *tip && !scope.catch_up_only() {
+            // `master` already holds the tip: another machine verified it, or someone pushed it
+            // by hand. The hub records it, so that it and older tips stop showing as waiting.
+            let outcome =
+                self.record_verified(ctx, tip, Vec::new(), Vec::new(), failed_descendant)?;
+            if let Some(descendant) = failed_descendant {
+                self.finish_fallback(ctx, tip, descendant, None)?;
+            }
+            self.save(ctx);
+            return Ok(outcome);
+        }
+        // Drops any wait for a tree left over from before the round.
+        self.work.take_tree_wait_s();
+        let (meter, metered) = meter::Meter::start(ctx, self.clocks.clone());
+        let mut tally = meter::Tally::default();
+        let outcome =
+            self.verify_round(&metered, &last, tip, &scope, &mut tally, failed_descendant);
+        self.checking = None;
+        *self
+            .replacement_grace
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        self.save(ctx);
+        let budgets = self.work.family_budgets();
+        meter.waited_for_tree(self.work.take_tree_wait_s());
+        meter::send(ctx, &meter.finish(ctx, tip, &tally, &budgets));
+        let outcome = outcome?;
+        if let Some(descendant) = failed_descendant
+            && matches!(
+                outcome,
+                TipOutcome::Verified | TipOutcome::VerifiedWithDeferrals { .. }
+            )
+        {
+            self.finish_fallback(ctx, tip, descendant, None)?;
+        }
+        Ok(outcome)
+    }
 }

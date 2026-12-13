@@ -677,7 +677,7 @@ impl TipVerifier {
                 if phase == RunPhase::BeforeMaster {
                     self.publish_failed(ctx, tip, checks.clone());
                     // While `master` is held back, every family runs to its end (see `held`).
-                    if !self.held_back {
+                    if !self.held_back && ctx.config.effective_candidate().is_none() {
                         round.fail_family(family);
                     }
                 }

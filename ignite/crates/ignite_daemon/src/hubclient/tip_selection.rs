@@ -6,13 +6,34 @@ use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::{CHECK_PAGE_BYTES, MAX_BODY_BYTES, ResultKey};
 use ignite_core::tipround::{
-    PortableTipBudget, TIP_SELECTION_PAGE_SIZE, TipSelection, TipSelectionSummary,
+    PortableTipBudget, TIP_SELECTION_PAGE_SIZE, TipCandidateUpdate, TipSelection,
+    TipSelectionSummary,
 };
 use ignite_core::traits::{Error, Result};
 
 use super::HubClient;
 
 impl HubClient {
+    pub(super) fn publish_candidate(&self, update: &TipCandidateUpdate) -> Result<bool> {
+        if update.replacement.fallback.is_some()
+            || update
+                .expected
+                .as_ref()
+                .is_some_and(|tip| tip.fallback.is_some())
+        {
+            // An older hub would accept the commit but discard the fallback's bounds.
+            return match self.post("/tips/candidate/fallback", update) {
+                Err(Error::NotFound(_)) => Ok(false),
+                reply => reply,
+            };
+        }
+        match self.post("/tips/candidate/update", update) {
+            // An older hub has no candidate slot. Keep verifying during a rolling upgrade.
+            Err(Error::NotFound(_)) => Ok(true),
+            reply => reply,
+        }
+    }
+
     pub(super) fn read_tip_selection(&self, commit: &Commit) -> Result<Option<TipSelection>> {
         match self.read_paged_selection(commit) {
             // A missing route means an older hub. Restart the read using its full reply.

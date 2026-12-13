@@ -70,7 +70,7 @@ impl TipVerifier {
             return Ok(None);
         };
         let promoted = self.promote_cached_ancestor(ctx, last, tip, regressions, &boundaries)?;
-        if promoted.is_none() && blame.bounded {
+        if ctx.config.effective_candidate().is_none() && promoted.is_none() && blame.bounded {
             require_running()?;
             self.require_machine_on()?;
             let selected = ctx.hub.tip_candidate()?;
@@ -194,6 +194,27 @@ impl TipVerifier {
         )?;
         if !unlisted.is_empty() {
             return Ok(None);
+        }
+        if ctx.config.effective_candidate().is_some() {
+            let required: Vec<_> = checks.iter().map(|check| check.key.clone()).collect();
+            let passed = checks
+                .iter()
+                .zip(cached)
+                .filter_map(|(check, hit)| {
+                    (check.reuse
+                        && hit.is_some_and(|hit| {
+                            matches!(hit.outcome, Outcome::Pass | Outcome::Flaky)
+                        }))
+                    .then(|| check.key.clone())
+                })
+                .collect::<HashSet<_>>();
+            return Ok(ignite_core::tipround::prefix_has_exact_evidence(
+                candidate,
+                candidate,
+                Some(&required),
+                &passed,
+            )
+            .then_some(deferred));
         }
         let pending: Vec<_> = checks
             .into_iter()

@@ -1,0 +1,178 @@
+//! Candidate checks share one fleet allowance. All misses, including build checks,
+//! retries of cached failures and checks with a regression, need a reservation.
+//! Estimates use the same median check cost and one startup per family as the gate.
+
+use super::{TipCheck, TipRun, TipVerifier, run_plan::RunPlan, verdict, verify::count};
+use crate::server::Context;
+use ignite_core::ids::Commit;
+use ignite_core::protocol::{Outcome, hub::ResultKey};
+use ignite_core::tipround::{RoundBudget, candidate_budget, shared::Command};
+use ignite_core::traits::{Error, Result};
+use std::collections::{HashMap, HashSet};
+
+impl TipVerifier {
+    pub(super) fn check_pin(&self, ctx: &Context, tip: &Commit) -> Result<()> {
+        if ctx.config.effective_candidate().is_none() {
+            return Ok(());
+        }
+        let platform = self.canonical_platform(ctx).ok_or_else(|| {
+            Error::Conflict(format!("this machine is not assigned candidate {tip}"))
+        })?;
+        // Revalidate the assignment with the hub before a listing can build a
+        // product. A delayed verb may have outlived its pin or a policy change.
+        ctx.hub.candidate_round(&Command::Reserve {
+            commit: tip.clone(),
+            platform,
+            checks: Vec::new(),
+        })?;
+        Ok(())
+    }
+
+    pub(super) fn share_uncached_passes(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        checks: &[TipCheck],
+        verdicts: &mut HashMap<ResultKey, TipRun>,
+    ) -> Result<()> {
+        let Some(platform) = self.canonical_platform(ctx) else {
+            return Ok(());
+        };
+        if checks.iter().all(|check| check.reuse) {
+            return Ok(());
+        }
+        let passed = checks
+            .iter()
+            .filter(|check| check.runnable && !check.reuse)
+            .filter(|check| {
+                verdicts
+                    .get(&check.key)
+                    .is_some_and(|run| run.outcome == Outcome::Pass)
+            })
+            .map(|check| check.key.clone())
+            .collect();
+        let reply = ctx.hub.candidate_round(&Command::Evidence {
+            commit: tip.clone(),
+            platform,
+            passed,
+        })?;
+        let peers: HashSet<_> = reply.passed.into_iter().collect();
+        for check in checks
+            .iter()
+            .filter(|check| !check.runnable && !check.reuse && peers.contains(&check.key))
+        {
+            verdicts
+                .entry(check.key.clone())
+                .or_insert_with(|| verdict(check, Outcome::Pass, None));
+        }
+        Ok(())
+    }
+
+    pub(super) fn finish_candidate(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        broken_build: bool,
+    ) -> Result<()> {
+        if let Some(platform) = self.canonical_platform(ctx) {
+            ctx.hub.candidate_round(&Command::Finished {
+                commit: tip.clone(),
+                platform,
+                broken_build,
+            })?;
+        }
+        Ok(())
+    }
+
+    /// A denied reservation never counts as a passing check. Report the unmet
+    /// obligation and let a fresh cut try again with any new exact cache hits.
+    pub(super) fn admit(
+        &self,
+        ctx: &Context,
+        last: &Commit,
+        tip: &Commit,
+        plan: &mut RunPlan<'_>,
+    ) -> Result<(Option<RoundBudget>, Option<String>)> {
+        let Some(budget) = candidate_budget(&ctx.config, 0.0) else {
+            return Ok((None, None));
+        };
+        let platform = self
+            .canonical_platform(ctx)
+            .ok_or_else(|| Error::Conflict("no canonical platform".into()))?;
+        let asked: Vec<_> = plan.recheck.iter().chain(&plan.queued).copied().collect();
+        let mut report = RoundBudget {
+            seconds: budget.seconds,
+            rate: budget.rate,
+            forced: count(plan.recheck.len()),
+            within: count(plan.queued.len()),
+            ..RoundBudget::default()
+        };
+        if asked.is_empty() {
+            return Ok((Some(report), None));
+        }
+        let scoring = self.work.scoring(ctx, last, tip, &asked).ok_or_else(|| {
+            Error::Conflict(format!(
+                "cannot estimate the candidate check costs at {tip}"
+            ))
+        })?;
+        let records: HashMap<_, _> = scoring
+            .checks
+            .iter()
+            .map(|record| (&record.check, record))
+            .collect();
+        let mut families = HashSet::new();
+        let mut costs = Vec::with_capacity(asked.len());
+        for (index, check) in asked.iter().enumerate() {
+            // A newly listed check without a history row still has to consume
+            // capacity. Estimate one CPU second until the hub measures its cost.
+            let cost = records.get(&check.check).map_or(budget.rate, |record| {
+                let run = record
+                    .history
+                    .as_ref()
+                    .map_or(record.family_median_cost, |history| history.median_cost);
+                let startup = if families.insert(&check.family) {
+                    record.family_startup.billions(budget.rate)
+                } else {
+                    0.0
+                };
+                run.billions(budget.rate) + startup
+            });
+            costs.push(cost);
+            if index < plan.recheck.len() {
+                report.forced_billions += cost;
+            } else {
+                report.within_billions += cost;
+            }
+        }
+        let reply = ctx.hub.candidate_round(&Command::Reserve {
+            commit: tip.clone(),
+            platform,
+            checks: asked
+                .iter()
+                .zip(&costs)
+                .map(|(check, cost)| (check.check.clone(), cost / budget.rate))
+                .collect(),
+        })?;
+        if reply.admitted == asked.len() {
+            return Ok((Some(report), None));
+        }
+        // Consume only the granted prefix. Unadmitted misses stay required, so
+        // this round can warm the cache but cannot silently promote the tip.
+        let reason = reply.shortfall.ok_or_else(|| {
+            Error::Conflict(format!(
+                "unexpected reservation response for {tip} on {platform}"
+            ))
+        })?;
+        let keep = reply.admitted;
+        plan.queued
+            .truncate(keep.saturating_sub(plan.recheck.len()));
+        plan.recheck.truncate(keep);
+        report.within = count(plan.queued.len());
+        report.forced = count(plan.recheck.len());
+        report.forced_billions = costs[..plan.recheck.len()].iter().sum();
+        report.within_billions = costs[plan.recheck.len()..keep].iter().sum();
+        report.after = count(costs.len() - keep);
+        report.after_billions = costs[keep..].iter().sum();
+        Ok((Some(report), Some(reason)))
+    }
+}

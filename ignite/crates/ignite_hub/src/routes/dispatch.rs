@@ -5,7 +5,7 @@
 
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 use serde::de::DeserializeOwned;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use ignite_core::dispatch::label;
 use ignite_core::ids::{MachineId, SessionId, TicketId};
@@ -23,10 +23,14 @@ use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::fix_outcomes::LandingFix;
-use ignite_store::hub::{edges, feed, findings, fleet, session_titles, tickets};
+use ignite_store::hub::{edges, findings, fleet, session_titles, tickets};
 
 use super::{Request, Response};
+
+#[path = "dispatch_columns.rs"]
+mod columns;
 use crate::upkeep::regressions;
+pub(crate) use columns::set_columns;
 mod epic_design;
 
 #[path = "dispatch_machines.rs"]
@@ -513,14 +517,17 @@ pub(crate) fn landed(
         None,
     )?;
     let ticket = load(&tx, id)?;
-    if let Some(commit) = &fix.commit
-        && ticket
+    if let Some(commit) = &fix.commit {
+        let repair = ticket
             .labels
             .iter()
-            .any(|l| l == "regression" || l == ignite_core::protocol::tickets::JUSTICIAR_LABEL)
-    {
-        ignite_store::hub::tips::allow_newer_candidate(&tx, commit.as_str())
+            .any(|l| l == "regression" || l == ignite_core::protocol::tickets::JUSTICIAR_LABEL);
+        ignite_store::hub::candidate_round::accept(&tx, commit, now, repair)
             .map_err(|e| store_failure(&e))?;
+        if repair {
+            ignite_store::hub::tips::allow_newer_candidate(&tx, commit.as_str())
+                .map_err(|e| store_failure(&e))?;
+        }
     }
     let lane = label(&ticket.labels, "lane:").filter(|_| !landed.defer_successor);
     let next = match lane {
@@ -658,70 +665,6 @@ fn batch_result(
         Err(StoreError::Rejected(message)) => Err(failure(400, &message)),
         Err(other) => Err(store_failure(&other)),
     }
-}
-
-/// Writes ticket columns that the batch's fields do not cover (the session, tree and what
-/// landed), as one change: the next feed position becomes the ticket's version, with a history
-/// row of `{column: [old, new]}`, so that a reader caching on the feed position sees it.
-pub(crate) fn set_columns(
-    conn: &Connection,
-    id: &str,
-    actor: &str,
-    columns: &[(&str, Value)],
-    now: Timestamp,
-) -> Result<(), StoreError> {
-    let mut change = Map::new();
-    for (column, new) in columns {
-        let old: Option<String> = conn.query_row(
-            &format!("SELECT {column} FROM tickets WHERE id = ?1"),
-            [id],
-            |row| row.get(0),
-        )?;
-        let old = old.map_or(Value::Null, |text| {
-            serde_json::from_str(&text).unwrap_or(Value::String(text))
-        });
-        if old != *new {
-            change.insert((*column).to_owned(), json!([old, new]));
-        }
-    }
-    if change.is_empty() {
-        return Ok(());
-    }
-    let seq = feed::next_seq(conn)?;
-    for (column, new) in columns {
-        let text = match new {
-            Value::Null => None,
-            Value::String(text) => Some(text.clone()),
-            other => Some(other.to_string()),
-        };
-        conn.execute(
-            &format!("UPDATE tickets SET {column} = ?1 WHERE id = ?2"),
-            params![text, id],
-        )?;
-    }
-    conn.execute(
-        "UPDATE tickets SET updated_at = ?1, version = ?2 WHERE id = ?3",
-        params![now.to_string(), seq.0 as i64, id],
-    )?;
-    conn.execute(
-        "INSERT INTO history (ticket, seq, actor, at, change) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![
-            id,
-            seq.0 as i64,
-            actor,
-            now.to_string(),
-            Value::Object(change).to_string()
-        ],
-    )?;
-    feed::record(
-        conn,
-        &ignite_core::protocol::tickets::FeedChange {
-            seq,
-            kind: "ticket".to_owned(),
-            ticket: id.parse().ok(),
-            name: None,
-        },
-    )
 }
 
 fn load(conn: &Connection, id: &str) -> Result<Ticket, Response> {

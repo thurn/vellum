@@ -307,3 +307,48 @@ fn a_tip_phase_runs_in_the_tree_the_round_keeps() {
     assert!(trees.freed.lock().unwrap().is_empty());
     assert_eq!(trees.leased.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn shared_portable_families_use_the_owners_listing_without_a_second_build() {
+    use ignite_core::config::Os;
+    use ignite_core::fakes::FakeBuilds;
+    let (mut ctx, work) = tip_work(3);
+    let builds = Arc::new(FakeBuilds::default());
+    ctx.builds = builds.clone();
+    let tip = ctx.git.tip("staging").unwrap();
+    ctx.config.candidate.enabled = true;
+    ctx.config.candidate.canonical_hosts =
+        [(Os::Linux, "linux".into()), (Os::Macos, "local".into())].into();
+    let cold = work.checks(&ctx, &tip, ListingPhase::All).unwrap();
+    assert!(
+        cold.unlisted
+            .iter()
+            .any(|entry| entry.family == "unit" && !entry.reportable)
+    );
+    assert!(cold.checks.iter().all(|check| check.family != "unit"));
+    assert!(
+        cold.checks
+            .iter()
+            .any(|check| check.family == "rs" && check.runnable)
+    );
+    ctx.config.candidate.canonical_hosts.remove(&Os::Linux);
+    let local = work.checks(&ctx, &tip, ListingPhase::All).unwrap();
+    let original = local
+        .checks
+        .iter()
+        .find(|check| check.family == "unit")
+        .unwrap();
+    assert!(original.runnable);
+    ctx.config
+        .candidate
+        .canonical_hosts
+        .insert(Os::Linux, "linux".into());
+    let prior = builds.requests().len();
+    let warm = work.checks(&ctx, &tip, ListingPhase::All).unwrap();
+    assert!(
+        warm.checks
+            .iter()
+            .any(|check| check.key == original.key && !check.runnable)
+    );
+    assert_eq!(builds.requests().len(), prior);
+}

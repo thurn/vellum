@@ -12,6 +12,7 @@ pub mod checks;
 pub mod cloud_launches;
 pub mod cloud_tokens;
 pub use crate::compaction;
+pub mod candidate_round;
 pub mod cycles;
 pub mod edges;
 pub mod efficiency;
@@ -514,6 +515,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 88,
         sql: include_str!("instrumentation.sql"),
         code: Some(fix_outcomes::allow_gate),
+    },
+    Migration {
+        version: 89,
+        sql: include_str!("candidate_receipts.sql"),
+        code: Some(candidate_round::backfill),
     },
 ];
 

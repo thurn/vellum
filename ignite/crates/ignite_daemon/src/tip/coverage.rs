@@ -40,7 +40,7 @@ impl<'a> Scope<'a> {
         tip: &Commit,
         coverage: &'a TipCoverage,
     ) -> Result<Self> {
-        let fleet_deferred = verifier
+        let mut fleet_deferred = verifier
             .fleet_notice()
             .map_or_else(BTreeSet::new, |notice| {
                 let mut deferred = notice.off_platforms;
@@ -48,6 +48,13 @@ impl<'a> Scope<'a> {
                 deferred.extend(notice.waited_platforms);
                 deferred
             });
+        // A checks-only canonical machine still runs checks. An offline one
+        // leaves an explicit obligation until the operator changes the roster.
+        if ctx.config.effective_candidate().is_some() {
+            for os in ctx.config.candidate_hosts().keys() {
+                fleet_deferred.remove(os);
+            }
+        }
         let local = verifier.local_platform(ctx);
         let mut catching_up = None;
         if let Some(os) = local
@@ -108,7 +115,18 @@ impl<'a> Scope<'a> {
         unlisted: Vec<Unlisted>,
         defer_platforms: &BTreeMap<String, Vec<Os>>,
     ) -> Result<Required> {
-        let (checks, unlisted) = self.select(checks, unlisted);
+        let (mut checks, unlisted) = self.select(checks, unlisted);
+        if ctx.config.effective_candidate().is_some() {
+            let mut portable = HashMap::new();
+            for check in &mut checks {
+                let owner = check.key.platform.or_else(|| {
+                    *portable
+                        .entry(check.family.as_str())
+                        .or_insert_with(|| ctx.config.portable_verifier(&check.family))
+                });
+                check.runnable &= owner.is_some() && owner == self.local;
+            }
+        }
         let keys: Vec<ResultKey> = checks.iter().map(|check| check.key.clone()).collect();
         let cached = if keys.is_empty() {
             Vec::new()
@@ -222,7 +240,7 @@ impl<'a> Scope<'a> {
         tip: &Commit,
         checks: &[TipCheck],
     ) -> Result<HashSet<ResultKey>> {
-        if self.only.is_some() {
+        if self.only.is_some() || ctx.config.effective_candidate().is_some() {
             return Ok(HashSet::new());
         }
         budget_after(

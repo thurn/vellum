@@ -1,0 +1,494 @@
+//! A candidate is pinned across all of the fleet's verifier processes. Its receipts,
+//! progress and CPU reservations survive restarts of the hub and the workers.
+
+use rusqlite::{Connection, TransactionBehavior, params};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+use ignite_core::config::Os;
+use ignite_core::ids::{CheckName, Commit, MachineId};
+use ignite_core::protocol::hub::ResultKey;
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::{Command, Policy, Reply, Status};
+use ignite_core::tipround::{
+    AcceptedLanding, CandidateDecision, CandidateRound, CandidateWindow, EarlyCut, TipCandidate,
+    should_cut_candidate,
+};
+
+use super::{
+    meta,
+    results::parse,
+    tip_candidate::{CANDIDATE_KEY, see_candidate},
+};
+use crate::{Result, StoreError};
+
+const KEY: &str = "shared_candidate";
+const POLICY: &str = "candidate_policy";
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct State {
+    status: Status,
+    through: Option<Commit>,
+    last_master: Option<Commit>,
+    waiting_on_peers: BTreeSet<Os>,
+    uncached_passes: BTreeMap<Os, Vec<ResultKey>>,
+    broken: Option<Commit>,
+    reserved: BTreeMap<Os, BTreeSet<CheckName>>,
+    retry_blocked: bool,
+}
+
+/// Preserve the original acceptance time for staging landings that predate receipts.
+/// Only the new table is written, so older hubs can still read all prior data.
+pub(super) fn backfill(tx: &rusqlite::Transaction<'_>) -> Result<()> {
+    tx.execute_batch(
+        "INSERT OR IGNORE INTO candidate_receipts(commit_sha, accepted_at)
+         SELECT json_extract(landed, '$.commits[#-1]'), min(landed_at)
+         FROM tickets WHERE landed_at IS NOT NULL AND json_extract(landed, '$.commits[#-1]') IS NOT NULL
+         GROUP BY json_extract(landed, '$.commits[#-1]');",
+    )?;
+    Ok(())
+}
+
+pub fn policy(conn: &Connection) -> Result<Option<Policy>> {
+    meta::get(conn, POLICY)
+}
+
+pub fn enabled(conn: &Connection) -> Result<bool> {
+    Ok(policy(conn)?.is_some_and(|policy| policy.candidate.enabled))
+}
+
+pub fn publish(conn: &Connection, policy: &Policy) -> Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    if !policy.candidate.enabled && enabled(&tx)? {
+        tx.execute("DELETE FROM meta WHERE key = ?1", [KEY])?;
+        if let Some(mut selected) = super::tips::candidate(&tx)? {
+            selected.retry_on_new_tip = true;
+            meta::put(&tx, CANDIDATE_KEY, &selected)?;
+        }
+    }
+    meta::put(&tx, POLICY, policy)?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn status(conn: &Connection) -> Result<Option<Status>> {
+    let Some(policy) = policy(conn)? else {
+        return Ok(None);
+    };
+    let mut status = meta::get::<State>(conn, KEY)?.unwrap_or_default().status;
+    status.policy = policy;
+    Ok(Some(status))
+}
+
+/// Called in the same transaction that accepts a landed report and frees its worker.
+pub fn accept(conn: &Connection, commit: &Commit, accepted: Timestamp, repair: bool) -> Result<()> {
+    conn.execute(
+        "INSERT INTO candidate_receipts(commit_sha,accepted_at,urgent) VALUES (?1,?2,?3)
+         ON CONFLICT(commit_sha) DO UPDATE SET
+           accepted_at = coalesce(candidate_receipts.accepted_at,excluded.accepted_at),
+           urgent = coalesce(candidate_receipts.urgent,excluded.urgent)",
+        params![
+            commit.as_str(),
+            accepted.to_string(),
+            repair.then_some("repair")
+        ],
+    )?;
+    Ok(())
+}
+
+fn receipts(
+    conn: &Connection,
+    history: &[Commit],
+) -> Result<(Vec<AcceptedLanding>, Option<EarlyCut>)> {
+    let commits =
+        serde_json::to_string(history).map_err(|error| StoreError::Invalid(error.to_string()))?;
+    let mut query = conn.prepare_cached(
+        "SELECT commit_sha,accepted_at,urgent FROM json_each(?1) h JOIN candidate_receipts r
+         ON h.value = r.commit_sha ORDER BY h.key",
+    )?;
+    let mut pending = Vec::new();
+    let mut urgent = None;
+    let mut rows = query.query([commits])?;
+    while let Some(row) = rows.next()? {
+        if let Some(at) = row.get::<_, Option<String>>(1)? {
+            pending.push(AcceptedLanding {
+                commit: parse("commit", &row.get::<_, String>(0)?)?,
+                accepted_at: parse("landing acceptance", &at)?,
+            });
+        }
+        if let Some(reason) = row.get::<_, Option<String>>(2)? {
+            urgent = Some(
+                serde_json::from_value(serde_json::Value::String(reason))
+                    .map_err(|e| StoreError::Invalid(e.to_string()))?,
+            );
+        }
+    }
+    Ok((pending, urgent))
+}
+
+/// A stale poll cannot replace a cut made by another verifier. Only arrivals after
+/// that cut count toward the next round, including those accepted during bisection.
+impl State {
+    #[allow(clippy::too_many_arguments)]
+    fn poll(
+        &mut self,
+        conn: &Connection,
+        now: Timestamp,
+        master: &Commit,
+        staging: &Commit,
+        history: &[Commit],
+        platform: Os,
+        green: Option<&Commit>,
+        revert: bool,
+    ) -> Result<Option<Commit>> {
+        if master != staging && history.last() != Some(staging) {
+            return Err(StoreError::Rejected(
+                "the staging history is incomplete".into(),
+            ));
+        }
+        let s = &mut self.status;
+        if let Some(pin) = s.pinned.as_ref() {
+            let promoted = pin == master
+                || conn.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM tips WHERE commit_sha=?1 AND state='verified')",
+                    [pin.as_str()],
+                    |row| row.get::<_, bool>(0),
+                )?;
+            if promoted {
+                self.last_master = s.pinned.take();
+            }
+        }
+        // A poll can have read staging before another daemon finished the last
+        // search or promoted the commit. Such a snapshot must never nominate an
+        // older SHA, discard pending receipts or reopen a finished candidate.
+        if self
+            .last_master
+            .as_ref()
+            .is_some_and(|previous| history.contains(previous))
+            || s.latest_pending
+                .as_ref()
+                .or(self.through.as_ref())
+                .is_some_and(|latest| latest != master && !history.contains(latest))
+        {
+            return Ok(None);
+        }
+        self.last_master = Some(master.clone());
+        let offset = self
+            .through
+            .as_ref()
+            .and_then(|last| history.iter().position(|sha| sha == last))
+            .map_or(0, |i| i + 1);
+        if s.pinned.is_some() && offset == 0 {
+            return Ok(None);
+        }
+        let waiting = &history[offset..];
+        let (pending, mut urgent) = receipts(conn, waiting)?;
+        if self.retry_blocked {
+            urgent = Some(EarlyCut::Operator);
+        }
+        if revert && !waiting.is_empty() {
+            urgent = Some(EarlyCut::Revert);
+        }
+        if let Some(broken) = &self.broken
+            && let Some(green) = green
+            && let (Some(bad), Some(good)) = (
+                history.iter().position(|c| c == broken),
+                history.iter().position(|c| c == green),
+            )
+            && good > bad
+        {
+            urgent = Some(EarlyCut::GreenRestored);
+        }
+        s.oldest_pending = pending.iter().map(|landing| landing.accepted_at).min();
+        s.latest_pending = waiting.last().cloned();
+        s.waiting = pending.len();
+        s.urgent = urgent;
+        let round =
+            s.pinned
+                .as_ref()
+                .map_or(CandidateRound::Idle, |commit| CandidateRound::Pinned {
+                    commit,
+                    work_due: !s.completed.contains(&platform),
+                });
+        let decision = should_cut_candidate(
+            &s.policy.candidate,
+            now,
+            CandidateWindow {
+                master,
+                staging,
+                pending: &pending,
+                round,
+                urgent,
+            },
+        );
+        match decision {
+            CandidateDecision::Cut(commit) => {
+                see_candidate(conn, &commit, None, now)?;
+                meta::put(conn, CANDIDATE_KEY, &TipCandidate::staging(commit.clone()))?;
+                self.through = Some(commit.clone());
+                if urgent == Some(EarlyCut::GreenRestored) {
+                    self.broken = None;
+                }
+                self.waiting_on_peers.clear();
+                self.uncached_passes.clear();
+                self.reserved.clear();
+                self.retry_blocked = false;
+                *s = Status {
+                    policy: s.policy.clone(),
+                    pinned: Some(commit.clone()),
+                    ..Status::default()
+                };
+                Ok(Some(commit))
+            }
+            CandidateDecision::Join(commit) => Ok(Some(commit)),
+            _ => Ok(None),
+        }
+    }
+
+    fn require_active(&self, commit: &Commit, platform: Os) -> Result<()> {
+        if self.status.pinned.as_ref() != Some(commit)
+            || self.status.completed.contains(&platform)
+            || !self
+                .status
+                .policy
+                .candidate
+                .canonical_hosts
+                .contains_key(&platform)
+        {
+            return Err(StoreError::Rejected(format!(
+                "no active candidate {commit} for {platform}"
+            )));
+        }
+        Ok(())
+    }
+
+    fn exchange(
+        &mut self,
+        commit: &Commit,
+        platform: Os,
+        passed: &[ResultKey],
+    ) -> Result<Vec<ResultKey>> {
+        self.require_active(commit, platform)?;
+        if passed
+            .iter()
+            .any(|key| key.platform.is_some_and(|os| os != platform))
+        {
+            return Err(StoreError::Rejected(
+                "a verifier reported another platform's check".into(),
+            ));
+        }
+        self.uncached_passes.insert(platform, passed.to_vec());
+        Ok(self
+            .uncached_passes
+            .iter()
+            .filter(|(os, _)| **os != platform)
+            .flat_map(|(_, keys)| keys.iter().cloned())
+            .collect())
+    }
+
+    fn settle(&mut self) {
+        let status = &mut self.status;
+        if status.completed.is_empty() {
+            return;
+        }
+        if status
+            .policy
+            .candidate
+            .canonical_hosts
+            .keys()
+            .all(|os| status.completed.contains(os) || self.waiting_on_peers.contains(os))
+        {
+            status.pinned = None;
+        }
+    }
+
+    fn reserve(&mut self, platform: Os, checks: &[(CheckName, f64)]) -> Result<Reply> {
+        #[allow(clippy::cast_precision_loss)]
+        let limit = self.status.policy.candidate.budget_cpu_minutes as f64 * 60.0;
+        // On a retry the cache may have filled in some of the old misses. A
+        // different check of equal cost must still pay for its own reservation.
+        let reserved = self.reserved.entry(platform).or_default();
+        let mut reply = Reply::default();
+        for (name, cpu_s) in checks {
+            if !cpu_s.is_finite() || *cpu_s < 0.0 {
+                return Err(StoreError::Rejected(
+                    "invalid candidate CPU reservation".into(),
+                ));
+            }
+            if !reserved.contains(name) {
+                let available = (limit - self.status.reserved_cpu_s).max(0.0);
+                if *cpu_s > available {
+                    let reason = format!(
+                        "{name} on {platform} needs {cpu_s:.1} CPU seconds with {available:.1} left"
+                    );
+                    self.status.blocked = Some(reason.clone());
+                    reply.shortfall = Some(reason);
+                    break;
+                }
+                reserved.insert(name.clone());
+                self.status.reserved_cpu_s += cpu_s;
+            }
+            reply.admitted += 1;
+        }
+        Ok(reply)
+    }
+}
+
+pub fn apply_by(
+    conn: &mut Connection,
+    machine: &MachineId,
+    command: &Command,
+    now: Timestamp,
+) -> Result<Reply> {
+    execute(conn, Some(machine), command, now)
+}
+
+/// Simulations use a private database without a fleet registration.
+pub fn apply(conn: &mut Connection, command: &Command, now: Timestamp) -> Result<Reply> {
+    execute(conn, None, command, now)
+}
+
+fn validate_writer(
+    conn: &Connection,
+    machine: &MachineId,
+    command: &Command,
+    policy: &Policy,
+) -> Result<()> {
+    let platform = match command {
+        Command::Evidence { platform, .. }
+        | Command::Poll { platform, .. }
+        | Command::Waiting { platform, .. }
+        | Command::Finished { platform, .. }
+        | Command::Reserve { platform, .. } => Some(*platform),
+        Command::Urgent { .. } => None,
+    };
+    if let Some(os) = platform {
+        let registered = super::fleet::machines(conn)?
+            .into_iter()
+            .find(|row| row.id == machine.as_str());
+        if !registered.is_some_and(|row| {
+            row.os == os.as_str()
+                && policy
+                    .candidate
+                    .canonical_hosts
+                    .get(&os)
+                    .is_some_and(|name| name.eq_ignore_ascii_case(&row.name))
+        }) {
+            return Err(StoreError::Rejected(format!(
+                "{machine} is not the canonical verifier for {os}"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn execute(
+    conn: &mut Connection,
+    machine: Option<&MachineId>,
+    command: &Command,
+    now: Timestamp,
+) -> Result<Reply> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let policy = policy(&tx)?
+        .filter(|p| p.candidate.enabled)
+        .ok_or_else(|| StoreError::Rejected("shared candidate rounds are disabled".into()))?;
+    if let Some(machine) = machine {
+        validate_writer(&tx, machine, command, &policy)?;
+    }
+    let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
+    let mut state = prior.clone();
+    state.status.policy = policy;
+    let mut reply = Reply::default();
+    match command {
+        Command::Urgent { commit, reason } => {
+            // A blocked round normally waits for the next staging change.
+            // An operator may explicitly retry it after adjusting the budget.
+            if *reason == EarlyCut::Operator
+                && state.status.blocked.is_some()
+                && state.status.pinned.is_none()
+                && state.through.as_ref() == Some(commit)
+            {
+                state.retry_blocked = true;
+            }
+            let value =
+                serde_json::to_value(reason).map_err(|e| StoreError::Invalid(e.to_string()))?;
+            tx.execute(
+                "INSERT INTO candidate_receipts(commit_sha,urgent) VALUES (?1,?2)
+                ON CONFLICT(commit_sha) DO UPDATE SET urgent=excluded.urgent",
+                params![commit.as_str(), value.as_str()],
+            )?;
+        }
+        Command::Poll {
+            master,
+            staging,
+            history,
+            platform,
+            green,
+            revert,
+        } => {
+            if state
+                .status
+                .policy
+                .candidate
+                .canonical_hosts
+                .contains_key(platform)
+            {
+                reply.selected = state.poll(
+                    &tx,
+                    now,
+                    master,
+                    staging,
+                    history,
+                    *platform,
+                    green.as_ref(),
+                    *revert,
+                )?;
+            }
+        }
+        Command::Evidence {
+            commit,
+            platform,
+            passed,
+        } => {
+            reply.passed = state.exchange(commit, *platform, passed)?;
+        }
+        Command::Waiting { commit, platform } => {
+            if state.status.pinned.as_ref() == Some(commit) {
+                state.waiting_on_peers.insert(*platform);
+                state.settle();
+            }
+        }
+        Command::Finished {
+            commit,
+            platform,
+            broken_build,
+        } => {
+            if state.status.pinned.as_ref() == Some(commit) {
+                if *broken_build {
+                    state.broken = Some(commit.clone());
+                }
+                state.status.completed.insert(*platform);
+                state.settle();
+            }
+        }
+        Command::Reserve {
+            commit,
+            platform,
+            checks,
+        } => {
+            state.require_active(commit, *platform)?;
+            state.waiting_on_peers.remove(platform);
+            reply = state.reserve(*platform, checks)?;
+        }
+    }
+    if state != prior {
+        meta::put(&tx, KEY, &state)?;
+    }
+    tx.commit()?;
+    Ok(reply)
+}
+
+#[cfg(test)]
+#[path = "candidate_round_tests.rs"]
+mod tests;
