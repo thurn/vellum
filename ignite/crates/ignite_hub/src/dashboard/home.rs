@@ -391,7 +391,13 @@ fn page(
         entries.push((title.into(), "tip-coverage".into(), None, 0));
         let lines: String = owed_lines
             .iter()
-            .map(|line| format!("<p>{line}</p>"))
+            .map(|line| {
+                if line.starts_with("<details ") {
+                    line.clone()
+                } else {
+                    format!("<p>{line}</p>")
+                }
+            })
             .collect();
         c::part(title, &lines, "tip-coverage", None)
     };

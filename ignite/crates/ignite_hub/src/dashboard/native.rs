@@ -1,4 +1,5 @@
 //! The candidate and the last verified master are separate from rolling coverage.
+use super::super::tips::short;
 use super::{Connection, ReadError, Timestamp, age, esc};
 use ignite_core::tipround::native::Coverage;
 use ignite_store::hub::candidate_round;
@@ -18,16 +19,23 @@ pub(super) fn lines(
         .optional()?;
     let last = promoted.map_or_else(
         || "no recorded master promotion".to_owned(),
-        |(sha, at)| format!("last master promotion {sha} · {} ago", age(now, Some(&at))),
+        |(sha, at)| {
+            format!(
+                "last master promotion {} · {} ago",
+                commit_label(&sha),
+                age(now, Some(&at))
+            )
+        },
     );
     let state = candidate_round::status(conn)?.map_or_else(
         || "unavailable".into(),
         |status| {
             if let Some(blocked) = status.blocked {
-                format!("blocked · {blocked}")
+                format!("blocked · {}", esc(&blocked))
             } else if let Some(pin) = status.pinned {
                 format!(
-                    "checking {pin} · {} platforms passed",
+                    "checking {} · {} platforms finished",
+                    commit_label(pin.as_str()),
                     status.completed.len()
                 )
             } else if status.waiting > 0 {
@@ -37,11 +45,7 @@ pub(super) fn lines(
             }
         },
     );
-    let mut lines = vec![format!(
-        "<strong>Candidate</strong> · {} · {}",
-        esc(&state),
-        esc(&last)
-    )];
+    let mut lines = vec![format!("<strong>Candidate</strong> · {state} · {last}")];
     let mut passed = 0_u64;
     let mut total = 0_u64;
     let mut missing = 0;
@@ -57,13 +61,7 @@ pub(super) fn lines(
             passed += u64::from(row.passed);
         }
     }
-    for row in rows.iter().filter(|r| r.schedule.hours < 24) {
-        lines.push(format!(
-            "<strong>{}h Platform Smoke</strong> · {}",
-            row.schedule.hours,
-            badge(row, now)
-        ));
-    }
+    smoke(&mut lines, rows, now);
     if total == 0 && missing == 0 {
         lines.push(
             "<strong>24h Rolling Matrix Coverage</strong> · no scheduled matrices configured"
@@ -102,7 +100,8 @@ fn badge(row: &Coverage, now: Timestamp) -> String {
     let host = schedule.host.as_deref().unwrap_or("no eligible host");
     let verified = match (&row.verified, row.passed_at) {
         (Some(commit), Some(at)) => format!(
-            "verified master {commit} · {} ago",
+            "verified master {} · {} ago",
+            commit_label(commit.as_str()),
             age(now, Some(&at.to_string()))
         ),
         _ => "no verified master".to_owned(),
@@ -114,16 +113,57 @@ fn badge(row: &Coverage, now: Timestamp) -> String {
     } else {
         ""
     };
-    let current = row
-        .target
-        .as_ref()
-        .map_or_else(String::new, |target| format!(" · checking {target}"));
+    let current = row.target.as_ref().map_or_else(String::new, |target| {
+        format!(" · checking {}", commit_label(target.as_str()))
+    });
     let failure = row
         .failure
         .as_ref()
         .map_or_else(String::new, |reason| format!(" · {reason}"));
-    esc(&format!(
-        "{family} · {platform} · {host} · {verified} · {}/{} passed{current}{failure}{status}",
-        row.passed, row.total
-    ))
+    format!(
+        "{} · {platform} · {} · {verified} · {}/{} passed{current}{}{status}",
+        esc(family),
+        esc(host),
+        row.passed,
+        row.total,
+        esc(&failure)
+    )
+}
+
+fn commit_label(sha: &str) -> String {
+    format!(
+        r#"<span class="c-mono" title="{}">{}</span>"#,
+        esc(sha),
+        esc(&short(sha))
+    )
+}
+
+/// Keep failures and overdue hosts visible when several platforms run the same schedule.
+fn smoke(lines: &mut Vec<String>, rows: &[Coverage], now: Timestamp) {
+    let mut by_hours = std::collections::BTreeMap::<u16, Vec<&Coverage>>::new();
+    for row in rows.iter().filter(|r| r.schedule.hours < 24) {
+        by_hours.entry(row.schedule.hours).or_default().push(row);
+    }
+    for (hours, group) in by_hours {
+        let label = format!("<strong>{hours}h Platform Smoke</strong>");
+        let mut current = Vec::new();
+        for row in &group {
+            if group.len() > 2
+                && row.failure.is_none()
+                && row.target.is_none()
+                && row.verified.is_some()
+                && row
+                    .passed_at
+                    .is_some_and(|at| now.seconds_since(at) <= 3600.0 * f64::from(hours))
+            {
+                current.push(badge(row, now));
+            } else {
+                lines.push(format!("{label} · {}", badge(row, now)));
+            }
+        }
+        if !current.is_empty() {
+            lines.push(format!(r#"<details class="c-disclosure"><summary>{label} · {}/{} families verified</summary><p>{}</p></details>"#,
+                current.len(),group.len(),current.join("</p><p>")));
+        }
+    }
 }

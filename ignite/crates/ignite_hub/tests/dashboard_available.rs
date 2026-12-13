@@ -497,7 +497,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     assert!(pending.contains("24h Rolling Matrix Coverage</strong> · unmeasured"));
     assert!(!pending.contains("Rolling Matrix Coverage</strong> · 100"));
     let machine = MachineId::new("m-j").unwrap();
-    let target = ignite_core::ids::Commit::new("aaaa777").unwrap();
+    let target = ignite_core::ids::Commit::new("aaaa777abcdef123456789012345678901234567").unwrap();
     for passed in [4, 3] {
         let job = native::apply(
             &mut conn,
@@ -533,7 +533,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
         "Candidate and master coverage",
         "6h Platform Smoke",
         "24h Rolling Matrix Coverage",
-        "verified master aaaa777",
+        r#"verified master <span class="c-mono" title="aaaa777abcdef123456789012345678901234567">aaaa777ab</span>"#,
         "10 min ago",
         "matrix · macos · jarvis",
         "75.0%",
