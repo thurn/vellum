@@ -158,7 +158,7 @@ impl<'a> Scope<'a> {
             }
             hits
         };
-        Ok(self.defer(checks, cached, unlisted, defer_platforms))
+        Ok(self.defer(ctx, checks, cached, unlisted, defer_platforms))
     }
 
     fn select(
@@ -187,11 +187,16 @@ impl<'a> Scope<'a> {
 
     fn defer(
         &self,
+        ctx: &Context,
         checks: Vec<TipCheck>,
         cached: Vec<Option<CachedResult>>,
         mut unlisted: Vec<Unlisted>,
         defer_platforms: &BTreeMap<String, Vec<Os>>,
     ) -> Required {
+        // A witness of an open regression is never deferred, except on a platform with no
+        // declared machine that runs its family: no result can ever come from there, so
+        // waiting for one would hold `master` forever.
+        let unrunnable = |os, family: &str| !ctx.config.runs_family(Some(os), family);
         let defers_family = |os, family: &str| {
             defer_platforms
                 .get(family)
@@ -209,9 +214,9 @@ impl<'a> Scope<'a> {
                 if let Some(os) = check.key.platform
                     && self.only.is_none()
                     && !passed
-                    && !check.witness()
-                    && !self.witnesses.contains(&check.check)
                     && (defers_family(os, &check.family) || self.fleet_deferred.contains(&os))
+                    && (unrunnable(os, &check.family)
+                        || (!check.witness() && !self.witnesses.contains(&check.check)))
                 {
                     deferred.entry(os).or_default().push(check.check.clone());
                     return false;
@@ -222,14 +227,14 @@ impl<'a> Scope<'a> {
         unlisted.retain_mut(|missing| {
             // A local match does not prove that the missing platform
             // would have the same result for this named witness.
-            if self.only.is_some()
-                || missing.platforms.is_empty()
-                || self.witnesses.iter().any(|w| w.family() == missing.family)
-            {
+            if self.only.is_some() || missing.platforms.is_empty() {
                 return true;
             }
+            let witnessed = self.witnesses.iter().any(|w| w.family() == missing.family);
             missing.platforms.retain(|os| {
-                if defers_family(*os, &missing.family) || self.fleet_deferred.contains(os) {
+                if (defers_family(*os, &missing.family) || self.fleet_deferred.contains(os))
+                    && (!witnessed || unrunnable(*os, &missing.family))
+                {
                     deferred.entry(*os).or_default().push(missing.name.clone());
                     return false;
                 }

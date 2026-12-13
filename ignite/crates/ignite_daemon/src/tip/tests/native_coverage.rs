@@ -75,6 +75,52 @@ fn a_local_witness_never_waives_the_foreign_listing_of_the_same_family() {
 }
 
 #[test]
+fn a_witness_still_defers_a_platform_with_no_machine_that_runs_its_family() {
+    use crate::tip::coverage::Scope;
+    use ignite_core::config::Machine;
+    let world = World::new();
+    let mut ctx = world.ctx("m-1");
+    ctx.config.candidate.enabled = true;
+    // The only declared machine is a Mac, so nothing can ever run the family on Windows.
+    ctx.config.machine.clear();
+    ctx.config.machine.insert(
+        "mac".to_owned(),
+        Machine {
+            os: Some(Os::Macos),
+            ..Machine::default()
+        },
+    );
+    let mut verifier = world.verifier();
+    let local = check("a", 'a');
+    verifier.displaced_catches.insert(local.check.clone());
+    let coverage = ctx.hub.tip_coverage().unwrap();
+    let scope = Scope::new(
+        &ctx,
+        &verifier,
+        &commit("aaaa000"),
+        &commit("bbbb000"),
+        &coverage,
+    )
+    .unwrap();
+    let missing = Unlisted {
+        family: local.family.clone(),
+        name: name("unit:listing"),
+        message: "missing Windows listing".into(),
+        reportable: false,
+        platforms: vec![Os::Windows],
+    };
+    let platforms = [(local.family.clone(), vec![Os::Windows])].into();
+    let set = scope
+        .required(&ctx, vec![local], vec![missing], &platforms)
+        .unwrap();
+    assert!(set.unlisted.is_empty());
+    assert_eq!(
+        set.deferred.get(&Os::Windows),
+        Some(&vec![name("unit:listing")])
+    );
+}
+
+#[test]
 fn native_schedules_keep_eligible_cross_builds_and_drop_only_unassigned_deferred_hosts() {
     use ignite_core::{manifest::Manifest, tipround::native::schedules};
     let mut config = World::new().ctx("m-1").config;
