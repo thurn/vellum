@@ -243,11 +243,14 @@ impl Holes<'_> {
                 title: Msg::prompt_learn_title(),
                 ..Said::default()
             },
+            // Arena: `0VsYGs88NXA` 40:00.5 and `4NAmeM3Eoj4` 32:52.0.
             Purpose::CostChoice => Said {
                 title: Msg::prompt_cost_choice_title(),
+                subtitle: Msg::prompt_cost_choice_subtitle(),
                 ..Said::default()
             },
-            Purpose::Blight => Said::picks(Msg::prompt_blight_title()),
+            // Composed: the keyword and its number, as Arena titles a fabricate choice.
+            Purpose::Blight => Said::picks(Msg::prompt_blight_title(i64::from(self.count))),
             // A card of the chooser's own hand to exile, as Gemstone Caverns' and Karn
             // Liberated's, is worded as a hand cost is: "(Gemstone Caverns) Exile a card."
             // (`Jid9FrYiQSs 23:28.0`, `Jid9FrYiQSs 29:17.5`), less the asker's name.
@@ -489,11 +492,14 @@ impl Holes<'_> {
                 |card| Msg::prompt_madness_title(card),
                 Msg::prompt_madness_unnamed(),
             )),
-            Purpose::Exert => Said::may(named(
-                self.source,
-                |card| Msg::prompt_exert_title(card),
-                Msg::prompt_exert_unnamed(),
-            )),
+            // Arena offers "Attack" and "Exert" on the attacker clicked in "Choose attackers."
+            // (`3sEoP_s4DQE` 26:19.0, `5UHzpVvUkfI` 26:53.5).
+            Purpose::Exert => Said {
+                title: Msg::prompt_exert_title(),
+                yes: Msg::prompt_exert_yes(),
+                no: Msg::prompt_exert_no(),
+                ..Said::default()
+            },
             Purpose::CommandZone => Said::may(named(
                 self.source,
                 |card| Msg::prompt_command_zone_title(card),

@@ -2329,6 +2329,15 @@ recordings do not show them.
   with Submit and Decline; a payment that may be declined has Decline beside
   Auto Pay (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5,
   0VsYGs88NXA 56:48.5).
+- **Words: station and blight.** Station is not seen in Arena. Its payment is
+  crew's single pick under the title "Station", and the station threshold shows
+  through the existing counter badge. Power-up is not seen: its reduced cost
+  shows through the existing cost display of activated abilities, as other cost
+  reductions do. Blight is not seen: its creature pick is the existing
+  single-creature pick under the title "Blight {count}", and a cost with a
+  blight or a mana alternative asks the "Choose One" option list that Arena
+  shows for Lion Sash's two halves, whose options are the alternatives' costs as
+  Oracle text writes them.
 - **Words: Tiered.** The Tiered chooser uses "Tiered" over "Choose one
   additional cost".
 - **Words: what a card's text would say.** Arena words many prompts from the
