@@ -182,6 +182,26 @@ pub fn match_event<L: Layout>(s: &mut State<L>, t: &GameTable, e: &Event<L>) -> 
     Ok(())
 }
 
+/// Matches `e`, an event the rules build themselves rather than classify from an [`Event`]
+/// (the life gain events of a token stack's lifelink, or the copies of a batched stack
+/// entry), as [`match_event`] matches the events it classifies, for the listeners of its kind
+/// and the delayed triggers waiting.
+#[cold]
+#[inline(never)]
+pub(crate) fn match_built<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    e: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if t.listens_anywhere().hears(e.kind()) {
+        match_kind(s, t, e)?;
+    }
+    if !s.delayed().is_empty() {
+        match_delayed_event(s, t, e)?;
+    }
+    Ok(())
+}
+
 /// Out of line: matches delayed triggers waiting in the state for `e`.
 #[cold]
 #[inline(never)]
@@ -362,17 +382,29 @@ pub(super) fn fire_through<L: Layout>(
                 }
             }
         }
+        // Each of a token stack's life gain events is its own share of the life ("that much").
+        if L::Multiplicity::SUPPORTED
+            && let &MatchedEvent::LifeGained { events, .. } = e
+            && events.to_u64() > 1
+            && let Some(per) =
+                L::Count::try_from_u64(pending.info.amount.to_u64() / events.to_u64())
+        {
+            pending.info.amount = per;
+        }
         let a = ability(t, &of);
         if crate::interpret::condition_holds_through(s, t, &pending, a, words) {
             // "This ability triggers only once each turn": once it has triggered this turn, no
             // later event and no further occurrence in this one triggers it.
             let once = t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn();
             if L::Batch::SUPPORTED && t.batches() {
-                let Some(batch) = times::batch(s, trigger, of.source, e) else {
+                let Some(mut batch) = times::batch(s, trigger, of.source, e) else {
                     return Ok(());
                 };
-                if once && !fires::first_this_turn(s, &of)? {
-                    return Ok(());
+                if once {
+                    if !fires::first_this_turn(s, &of)? {
+                        return Ok(());
+                    }
+                    batch = times::once_each_turn(s, of.source, batch);
                 }
                 pending.batch = batch;
                 if let Some(words) = words {

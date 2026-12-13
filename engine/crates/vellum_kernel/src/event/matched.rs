@@ -13,7 +13,7 @@ use vellum_card::{Castings, CounterKind, PlayerDesignation, TurnStep, Zone};
 use super::{Event, EventKind, Reason, Recipient};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Number as _};
 use crate::object::ObjectRef;
 
 // An event is as large as its largest variant. Every event raised is copied through the
@@ -144,11 +144,13 @@ pub enum MatchedEvent<L: Layout> {
     Untapped {
         object: ObjectRef<L>,
     },
-    /// `player` gained `amount` life ([`Event::LifeGain`]): from [`Event::matched_secondary`]
-    /// only.
+    /// `player` gained `amount` life ([`Event::LifeGain`]): from [`Event::matched_secondary`],
+    /// as one life gain event, and from the rules for the lifelink of a token stack, as
+    /// `events` separate life gain events of equal size that happened at once (see CR 702.15e).
     LifeGained {
         player: Seat,
         amount: L::Life,
+        events: L::Count,
     },
     /// `player` lost `amount` life: from [`Event::matched_secondary`] for an
     /// [`Event::LifeLoss`], and from the rules for life lost to damage.
@@ -179,11 +181,14 @@ pub enum MatchedEvent<L: Layout> {
     },
     /// `spell`, which `controller` controls, was cast (`cast`, from
     /// [`Event::as_cast_or_copy`]) or is a copy of a spell put on the stack
-    /// ([`Event::SpellCopied`]), for a trigger on either ("whenever you cast or copy").
+    /// ([`Event::SpellCopied`]), for a trigger on either ("whenever you cast or copy"). A
+    /// batched stack entry in `Large` stands for `copies` alike copies, each its own event;
+    /// a spell cast and every other copy is one.
     Copied {
         spell: ObjectRef<L>,
         controller: Seat,
         cast: bool,
+        copies: L::Count,
     },
 }
 
@@ -361,6 +366,7 @@ impl<L: Layout> Event<L> {
                 spell: copy,
                 controller,
                 cast: false,
+                copies: L::Count::ONE,
             },
             Event::ZoneChange { .. }
             | Event::DrawCard { .. }
@@ -407,7 +413,11 @@ impl<L: Layout> Event<L> {
         Some(match *self {
             Event::Tap { object } => MatchedEvent::Tapped { object },
             Event::Untap { object } => MatchedEvent::Untapped { object },
-            Event::LifeGain { player, amount } => MatchedEvent::LifeGained { player, amount },
+            Event::LifeGain { player, amount } => MatchedEvent::LifeGained {
+                player,
+                amount,
+                events: L::Count::ONE,
+            },
             Event::LifeLoss { player, amount } => MatchedEvent::LifeLost { player, amount },
             Event::CountersAdded {
                 object,
@@ -484,6 +494,7 @@ impl<L: Layout> Event<L> {
                 spell,
                 controller,
                 cast: true,
+                copies: L::Count::ONE,
             })
         } else {
             None

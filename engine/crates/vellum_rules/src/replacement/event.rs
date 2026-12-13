@@ -184,6 +184,26 @@ pub fn settle<L: Layout>(
     Ok(())
 }
 
+/// [`settle`] for an event whose triggers see it as `matched`, which the rules built for it
+/// ([`trigger::match_built`]), rather than as the event classifies itself: the life gain of a
+/// token stack's lifelink, which is one event for each token.
+#[cold]
+#[inline(never)]
+pub(crate) fn settle_as<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    e: Event<L>,
+    matched: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if s.is_derived_stale() {
+        refresh_before_triggers(s, t, sink)?;
+    }
+    trigger::match_built(s, t, matched)?;
+    sink.push(e);
+    Ok(())
+}
+
 /// A changed layer input can give a player the blessing before this event matches triggers.
 #[cold]
 #[inline(never)]

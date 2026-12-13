@@ -323,3 +323,77 @@ fn a_lifelink_spell_damaging_several_recipients_gains_once() {
     assert_eq!(g.s.player(g.me).life(), 23);
     assert_eq!(g.s.player(g.them).life(), 20 - 1 - 3);
 }
+
+/// In the large layout, three alike lifelink tokens are one token stack. Each token is a source
+/// with lifelink, so its combat damage is a life gain event of its own (CR 702.15e), and the
+/// listener triggers three times, each for "that much": one token's damage.
+#[test]
+fn a_token_stack_of_lifelink_attackers_triggers_once_for_each_token() {
+    use crate::facade::replacement::event::Sink;
+    use crate::facade::{Large, Opt, Replay, Scratch, Step, apply, next};
+    use vellum_kernel::ids::{LargeCardIx, LargeSlot, SlotId as _};
+    use vellum_kernel::query::Copiable;
+    use vellum_kernel::zone::Place;
+
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    mine(&mut g, LISTENER.name);
+    let mut large = g.s.widen();
+    let card = g.t.index_of::<LargeCardIx>(&LIFELINKER).unwrap();
+    let stack = LargeSlot::pool()
+        .find(|&slot| large.object(slot).zone() == Zone::Nowhere)
+        .expect("a free slot");
+    large
+        .make_token_stack(&g.t, stack, me, Copiable::of_card(card), 3)
+        .unwrap();
+    large
+        .move_object(&mut Sink::off(), stack, Zone::Battlefield, Place::Top)
+        .unwrap();
+    large.board().set_sick(stack, false);
+    let mut x = Scratch::<Large>::new();
+    crate::facade::continuous::layers::refresh(&mut large, &g.t, &mut x.events).unwrap();
+    let mut attacked = false;
+    loop {
+        let d = match next(&mut large, &g.t, &mut x, &mut Replay) {
+            Step::Decide(d) => d,
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        };
+        if large.turn().step() == TurnStep::PostcombatMain
+            && large.stack().is_empty()
+            && large.triggers().is_empty()
+        {
+            break;
+        }
+        let find = |wanted: &dyn Fn(Opt<Large>) -> bool| {
+            (0..d.len() as u16)
+                .map(Choice)
+                .find(|&c| d.candidates.option(c).is_some_and(|opt| wanted(opt)))
+                .unwrap_or_else(|| panic!("no such option in {d:?}"))
+        };
+        let c = match d.kind {
+            // The whole stack attacks, still one token stack.
+            DecisionKind::Attacker if !attacked => {
+                attacked = true;
+                find(&|opt| opt == Opt::AttackAll(stack))
+            }
+            DecisionKind::Attacker | DecisionKind::Blocker => find(&|opt| matches!(opt, Opt::Done)),
+            _ => Choice(0),
+        };
+        apply(&mut large, &g.t, &mut x, &mut Replay, c);
+    }
+    let listener = large
+        .battlefield()
+        .iter()
+        .copied()
+        .find(|&slot| large.definition_name(&g.t, slot) == LISTENER.name)
+        .expect("the listener");
+    assert_eq!(
+        large.counters_of(listener, CounterKind::PlusOne),
+        3,
+        "one life gain event for each token"
+    );
+    let life = |p| vellum_kernel::Number::to_i64(large.player(p).life());
+    assert_eq!(life(me), 26);
+    // Six combat damage, then each trigger's two.
+    assert_eq!(life(them), 20 - 6 - 3 * 2);
+}

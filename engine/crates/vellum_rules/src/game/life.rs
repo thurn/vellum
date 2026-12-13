@@ -13,7 +13,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
+use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{Count, State, TurnFlag};
 use crate::table::{Capability, GameTable};
 
@@ -53,6 +53,39 @@ fn gain_with_rules<L: Layout>(
             .flag_turn(game.table, TurnFlag::LifeGained, player);
     }
     game.settle(e)
+}
+
+/// `player` gains `amount` life in all as `events` separate life gain events of equal size at
+/// once: the lifelink of a token stack's combat damage, one event for each token
+/// (see [CR 702.15e]): "If multiple sources with lifelink deal damage at the same time, they cause
+/// separate life gain events". The life total changes once, and each "whenever you gain life"
+/// ability triggers once for each event, in one batch. Out of line: only a game in `Large` with
+/// such an ability gains life this way.
+///
+/// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
+#[cold]
+#[inline(never)]
+pub(crate) fn gain_apart<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+    events: L::Count,
+) -> Result<(), Full> {
+    let rules = game.table.can(Capability::LifeGainRules);
+    if rules && !rule_change::life_can_rise(game.state, game.table, player) {
+        return Ok(());
+    }
+    let e = game.state.gain_life(player, amount)?;
+    if rules && amount > L::Life::ZERO {
+        game.state
+            .flag_turn(game.table, TurnFlag::LifeGained, player);
+    }
+    let matched = MatchedEvent::LifeGained {
+        player,
+        amount,
+        events,
+    };
+    crate::replacement::event::settle_as(game.state, game.table, game.sink, e, &matched)
 }
 
 /// A player loses life (CR 119.3), or nothing happens if their life total can't change

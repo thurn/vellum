@@ -94,6 +94,25 @@ static TRIPLE: CardDef = card(
             })]),
 );
 
+/// "Copy target spell 1,000,000,000 times."
+static BILLION: CardDef = card(
+    "Test Magecraft Billion",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::one(TargetKind::Spell, Filter::Any))
+            .effect(&Effect::CopySpell {
+                spells: Objects::Target(SpecIx::new(0)),
+                count: Amount::Times(
+                    250,
+                    &Amount::Times(250, &Amount::Times(250, &Amount::Fixed(64))),
+                ),
+                except: None,
+                new_targets: false,
+            })]),
+);
+
 /// A 2/2 creature with nothing else.
 static BEAR: CardDef = card(
     "Test Magecraft Bear",
@@ -103,8 +122,16 @@ static BEAR: CardDef = card(
         .power_toughness(2, 2),
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &APPRENTICE, &SOOTHE, &COPY, &TAP, &TRIPLE, &BEAR]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &APPRENTICE,
+    &SOOTHE,
+    &COPY,
+    &TAP,
+    &TRIPLE,
+    &BILLION,
+    &BEAR,
+]);
 
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -113,6 +140,7 @@ const DECK: &Decklist = &[
     (2, "Test Magecraft Copy"),
     (1, "Test Magecraft Tap"),
     (1, "Test Magecraft Triple"),
+    (1, "Test Magecraft Billion"),
     (2, "Test Magecraft Bear"),
 ];
 
@@ -238,5 +266,38 @@ fn each_copy_triggers_it_when_the_large_layout_holds_alike_copies_as_one_entry()
         vellum_kernel::Number::to_i64(large.player(me).life()),
         20 + 10 + 10 + 3 * 10,
         "the tap spell, the copy spell, and each of the three copies"
+    );
+}
+
+/// A billion alike copies are one entry on the stack in the large layout, and the trigger for
+/// them is one batch of a billion: the copies match the trigger once, not once each, so the
+/// test finishes in milliseconds where matching each copy would take minutes. The batch and the copies each resolve at once, and the life
+/// total counts every trigger.
+#[test]
+fn a_billion_copies_in_one_entry_trigger_it_as_one_batch_of_a_billion() {
+    const COPIES: i64 = 1_000_000_000;
+    let mut g = game();
+    let me = g.me;
+    cast_one(&mut g, me, SOOTHE.name);
+    g.pass_both();
+    cast_one(&mut g, me, BILLION.name);
+    // The copy spell's own trigger resolves, with the copy spell still on the stack.
+    g.pass_both();
+    assert_eq!(life(&g, me), 40);
+    let mut large = g.s.widen();
+    let mut x = Scratch::<Large>::new();
+    loop {
+        match next(&mut large, &g.t, &mut x, &mut Replay) {
+            Step::Decide(d) if d.kind == DecisionKind::Priority && large.stack().is_empty() => {
+                break;
+            }
+            Step::Decide(_) => apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0)),
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+    assert_eq!(
+        vellum_kernel::Number::to_i64(large.player(me).life()),
+        40 + 1 + COPIES + COPIES * 10,
+        "the spell, each copy, and a trigger for each copy"
     );
 }

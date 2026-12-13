@@ -530,10 +530,22 @@ impl<L: Layout> Tally<L> for Totals<L> {
 
     /// Damage dealt by a source with lifelink makes its controller gain that much life
     /// (see CR 702.15b), and each source is a separate life gain event (see CR 702.15e). So a
-    /// source that dealt damage to several recipients gains life once, for all of it.
+    /// source that dealt damage to several recipients gains life once, for all of it. A token
+    /// stack is a source for each token, and so as many life gain events.
     fn gain(&self, game: &mut Game<'_, L>) -> Result<(), Full> {
-        for &(_, controller, amount) in self.gains.iter().flat_map(|gains| gains.iter()) {
-            life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;
+        for &(source, controller, amount) in self.gains.iter().flat_map(|gains| gains.iter()) {
+            let life = amount.to_layout().ok_or_else(Full::here)?;
+            let members = if L::Multiplicity::SUPPORTED && game.state.is_current(source) {
+                game.state.multiplicity(source.slot)
+            } else {
+                1
+            };
+            if members > 1 {
+                let events = L::Count::try_from_u64(members).ok_or_else(Full::here)?;
+                life::gain_apart(game, controller, life, events)?;
+            } else {
+                life::gain(game, controller, life)?;
+            }
         }
         Ok(())
     }

@@ -6,6 +6,36 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Three more trigger counts were wrong in the large layout.** In the large
+  layout, alike tokens are one token stack and alike spell copies are one
+  batched stack entry, and three trigger paths counted events of a stack or a
+  batch wrongly or slowly.
+
+  - Three alike lifelink tokens attacking as one token stack with Ajani's
+    Pridemate out triggered it once, for all 6 life, instead of three times (CR
+    702.15e: each lifelink source is its own life gain event). The combat
+    lifelink tally in `combat/assignment.rs` gained the stack's life in one
+    event. It now gains it once and matches the triggers with
+    `MatchedEvent::LifeGained` carrying `events`, one for each token, which
+    `stack/trigger/times.rs` turns into one batch of that many triggers.
+  - `SpellCopied` for a batched entry of N copies matched triggers N times in
+    `objects/copy.rs`, so a magecraft permanent made "copy it a billion times"
+    take minutes. The copies now match once, as `MatchedEvent::Copied` with
+    `copies` set, and the trigger is one batch of N.
+  - An ability that "triggers only once each turn" and counts each occurrence
+    (Whenever a counter is put on a creature) queued one trigger for each of
+    three counters put at once, in the batched trigger path of
+    `stack/trigger/mod.rs`. Its batch is now cut to one trigger for each member
+    of its source's stack (`times::once_each_turn`).
+
+  The guards are
+  `life_gain_triggers::a_token_stack_of_lifelink_attackers_triggers_once_for_each_token`,
+  `magecraft::a_billion_copies_in_one_entry_trigger_it_as_one_batch_of_a_billion`
+  (minutes long, past the test timeout, if copies are matched one at a time) and
+  `counters_put::a_once_each_turn_stack_triggers_once_for_each_token_for_three_counters`.
+  The class is the same as the entry below: a trigger path that the large
+  layout's stacks and batches reach and the small layout's tests do not.
+
 - **Five trigger counts were wrong, four of them only in the large layout.**
   Reviewing the M3 trigger events found five places that miscounted triggers.
   Four of them only arise in the large layout, where alike tokens are one token
