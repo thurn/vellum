@@ -150,6 +150,7 @@ fn numbers() {
         (Memo::GiftTo(Seat::P1), 39),
         (Memo::AbilityUsedOnce(own(0)), 40),
         (Memo::EmergeWith(link), 41),
+        (Memo::PairedUnder(Seat::P0), 42),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
