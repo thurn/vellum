@@ -304,60 +304,16 @@ fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool
     Some((area, shares_browser_spot))
 }
 
-/// The badge of what `shows`, which `side` holds, and the tip that shows its card.
-fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Option<[Element; 2]> {
-    let (area, snaps) = badge_area(input, side, along)?;
-    let tuning = input.data.flat.badge;
-    let title = match shows {
-        Shows::Designation(designation) => designation.title(),
-        Shows::Emblem(title, _) => title,
-        Shows::Dungeon(dungeon) => &dungeon.name,
-        Shows::Ring(_) => RING,
-        Shows::Speed(_) => "Speed",
-        Shows::DayNight(DayNight::Day) => "Day",
-        Shows::DayNight(DayNight::Night) => "Night",
-    };
-    // A designation only one player can hold names its badge by its title alone, so that the
-    // badge stays the same element when it changes hands. Anything else a player has is named
-    // as theirs, so that both players' badges of the same kind are told apart.
-    let glides = matches!(shows, Shows::Designation(d) if exclusive(d));
-    let name = if glides || matches!(shows, Shows::DayNight(_)) {
-        title.to_owned()
-    } else {
-        // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
-        let lowered = input.words.lower(title);
-        let owned = if matches!(shows, Shows::Designation(PlayerDesignation::CantGainLife)) {
-            lowered.as_str()
-        } else {
-            title.strip_prefix("The ").unwrap_or(title)
-        };
-        if side == Side::YOU {
-            format!("Your {owned}")
-        } else {
-            format!("Opponent's {owned}")
-        }
-    };
-    let face = input.faces.and_then(|faces| faces.find(title));
-    let mut plate = Element::new(Role::Region)
-        .name(&name)
-        .width(area.width)
-        .height(area.height)
-        .radius(size::TIP_RADIUS)
-        .background(color::TIP)
-        .border((color::METAL, size::MENU_BORDER))
-        .align_items(Align::Center)
-        .justify_content(Justify::Center)
-        .gap(space::S)
-        .enter(Presence {
-            opacity: Some(0.0),
-            scale: Some(tuning.appear_scale),
-            ..Presence::new(Timing::new(tuning.appear_ms, 0.0, Curve::EASE_OUT))
-        })
-        .position(Position::Absolute)
-        .inset([Some(area.y), None, None, Some(area.x)])
-        .passes(false);
-    let mark = area.height * tuning.crown;
-    plate = match shows {
+/// `plate` with the mark that tells `shows` apart, `mark` tall, in a plate of `area`.
+fn with_mark(
+    input: &HudIn<'_>,
+    mut plate: Element,
+    shows: Shows<'_>,
+    face: Option<FaceId>,
+    area: Rect,
+    mark: f32,
+) -> Element {
+    match shows {
         Shows::Designation(PlayerDesignation::Initiative) => {
             plate.child(crate::art::initiative::banner(mark))
         }
@@ -393,7 +349,63 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
                 .child(picture(input, face, area.height, &Msg::hud_badge_dungeon()))
                 .child(room_mark(dungeon.room, mark))
         }
+    }
+}
+
+/// The badge of what `shows`, which `side` holds, and the tip that shows its card.
+fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Option<[Element; 2]> {
+    let (area, snaps) = badge_area(input, side, along)?;
+    let tuning = input.data.flat.badge;
+    let title = match shows {
+        Shows::Designation(designation) => designation.title(),
+        Shows::Emblem(title, _) => title,
+        Shows::Dungeon(dungeon) => &dungeon.name,
+        Shows::Ring(_) => RING,
+        Shows::Speed(_) => "Speed",
+        Shows::DayNight(DayNight::Day) => "Day",
+        Shows::DayNight(DayNight::Night) => "Night",
     };
+    // A designation only one player can hold names its badge by its title alone, so that the
+    // badge stays the same element when it changes hands. Anything else a player has is named
+    // as theirs, so that both players' badges of the same kind are told apart.
+    let glides = matches!(shows, Shows::Designation(d) if exclusive(d));
+    let name = if glides || matches!(shows, Shows::DayNight(_)) {
+        title.to_owned()
+    } else {
+        // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
+        let lowered = input.words.lower(title);
+        let owned = if matches!(shows, Shows::Designation(PlayerDesignation::CantGainLife)) {
+            lowered.as_str()
+        } else {
+            title.strip_prefix("The ").unwrap_or(title)
+        };
+        if side == Side::YOU {
+            format!("Your {owned}")
+        } else {
+            format!("Opponent's {owned}")
+        }
+    };
+    let face = input.faces.and_then(|faces| faces.find(title));
+    let plate = Element::new(Role::Region)
+        .name(&name)
+        .width(area.width)
+        .height(area.height)
+        .radius(size::TIP_RADIUS)
+        .background(color::TIP)
+        .border((color::METAL, size::MENU_BORDER))
+        .align_items(Align::Center)
+        .justify_content(Justify::Center)
+        .gap(space::S)
+        .enter(Presence {
+            opacity: Some(0.0),
+            scale: Some(tuning.appear_scale),
+            ..Presence::new(Timing::new(tuning.appear_ms, 0.0, Curve::EASE_OUT))
+        })
+        .position(Position::Absolute)
+        .inset([Some(area.y), None, None, Some(area.x)])
+        .passes(false);
+    let mark = area.height * tuning.crown;
+    let mut plate = with_mark(input, plate, shows, face, area, mark);
     plate.layer_depth = LayerDepth::AboveCards;
     if snaps {
         // Every element slides by default, so snapping takes a slide of no length.

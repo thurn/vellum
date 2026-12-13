@@ -261,9 +261,10 @@ fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
         Act::Announce { notice } => at(
             Edge::Start,
             match notice {
-                Notice::Turn { .. } | Notice::TableTurn { .. } => Some("turn"),
+                Notice::Turn { .. } | Notice::TableTurn { .. } | Notice::RingTempts { .. } => {
+                    Some("turn")
+                }
                 Notice::Coin { .. } | Notice::Roll { .. } | Notice::DieRoll { .. } => Some("coin"),
-                Notice::RingTempts { .. } => Some("turn"),
                 Notice::Phase { .. } => Some("step"),
                 Notice::Shuffle
                 | Notice::Rewind { .. }
