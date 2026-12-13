@@ -13,11 +13,8 @@ pub struct ManaPool {
     pub red: u64,
     pub green: u64,
     pub colorless: u64,
-    /// Some of this mana is kept until end of combat, as firebending's is ([CR 106.4]: "mana
-    /// empties from each player's mana pool as steps and phases end"; the kept mana is an
-    /// exception a card makes). The client marks the pool so the player sees it stays.
-    ///
-    /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+    /// Some of this mana is kept until end of combat, as firebending's is, instead of
+    /// emptying as the step ends. The client marks the pool so the player sees it stays.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub until_end_of_combat: bool,
 }
