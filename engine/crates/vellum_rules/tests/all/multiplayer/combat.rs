@@ -174,6 +174,28 @@ impl Pod {
         slot
     }
 
+    /// Puts a card named `name` of `owner`'s onto the battlefield as an effect does, so that
+    /// it enters with the counters its type gives it (a planeswalker's loyalty).
+    fn enter(&mut self, owner: Seat, name: &str) -> Slot {
+        let cards = self.s.zone(ZoneKey::Of(owner, Zone::Library))
+            | self.s.zone(ZoneKey::Of(owner, Zone::Hand));
+        let slot = (crate::fixture_slots(cards))
+            .find(|&slot| self.s.definition_name(&self.t, slot) == name)
+            .expect("a card of that name");
+        let events = &mut self.x.events;
+        let entered = crate::facade::replacement::event::move_one(
+            &mut self.s,
+            &self.t,
+            events,
+            slot,
+            Zone::Battlefield,
+            crate::facade::replacement::event::Reason::Effect,
+        );
+        entered.unwrap();
+        crate::facade::rederive(&mut self.s, &self.t).unwrap();
+        slot
+    }
+
     fn decide(&mut self) -> Decision<Large> {
         match next(&mut self.s, &self.t, &mut self.x, &mut Replay) {
             Step::Decide(d) => d,
@@ -410,7 +432,7 @@ fn a_goaded_creature_attacks_a_player_other_than_its_goaders() {
 fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_planeswalker() {
     let mut g = pod(4);
     let banner = g.put(Seat::P0, "Test Banner");
-    let walker = g.put(Seat::P2, "Test Walker");
+    let walker = g.enter(Seat::P2, "Test Walker");
     // The players being attacked are the defending players a token may attack.
     let bear_at_p2 = g.put(Seat::P0, "Test Bear");
     let bear_at_p3 = g.put(Seat::P0, "Test Bear");
