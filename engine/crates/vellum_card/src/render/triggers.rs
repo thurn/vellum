@@ -1,6 +1,7 @@
 //! The template of when a triggered ability triggers ([`Trigger`]): "when this creature
 //! enters", "whenever you cast a noncreature spell", "at the beginning of your upkeep".
 
+mod attackers;
 mod damage;
 mod parts;
 use parts::drawn_card;
@@ -90,7 +91,7 @@ impl Ctx {
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
-            | TriggerEvent::AttacksAlone
+            | TriggerEvent::AttacksWith(_)
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::IsDealtDamage {
@@ -154,28 +155,7 @@ impl Ctx {
                     kind.name()
                 )
             }
-            TriggerEvent::PlayerAttacks => match trigger.subject {
-                Subject::A(crate::Filter::Any)
-                | Subject::This
-                | Subject::AttachedTo
-                | Subject::Carried(_)
-                | Subject::AttackingYouOrYourPlaneswalkers
-                | Subject::ThisOr(_) => {
-                    format!("whenever {}", player_verb("attack"))
-                }
-                Subject::A(filter) | Subject::Another(filter) => {
-                    let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-                    let other = if matches!(trigger.subject, Subject::Another(_)) {
-                        "other "
-                    } else {
-                        ""
-                    };
-                    format!(
-                        "whenever {} with one or more {other}{attackers}",
-                        player_verb("attack")
-                    )
-                }
-            },
+            TriggerEvent::PlayerAttacks(declared) => self.player_attacks_text(trigger, declared),
             TriggerEvent::FirstStep(step) => {
                 let step = self.whose_step(trigger, &format!("first {}", step_name(step)));
                 format!("at the beginning of {step} each turn")
@@ -343,7 +323,7 @@ impl Ctx {
                 if matches!(
                     trigger.event,
                     TriggerEvent::Attacks
-                        | TriggerEvent::AttacksAlone
+                        | TriggerEvent::AttacksWith(_)
                         | TriggerEvent::Blocks
                         | TriggerEvent::DealsDamage { .. }
                         | TriggerEvent::BecomesTargetOfSpell
@@ -439,10 +419,10 @@ impl Ctx {
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
             | TriggerEvent::Attacks
-            | TriggerEvent::AttacksAlone
+            | TriggerEvent::AttacksWith(_)
             | TriggerEvent::Blocks
             | TriggerEvent::Mutates
-            | TriggerEvent::PlayerAttacks
+            | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
@@ -531,7 +511,7 @@ impl Ctx {
                 "attacks you or a planeswalker you control".to_owned()
             }
             TriggerEvent::Attacks => "attacks".to_owned(),
-            TriggerEvent::AttacksAlone => "attacks alone".to_owned(),
+            TriggerEvent::AttacksWith(declared) => Self::attacks_with_verb(declared),
             TriggerEvent::Blocks => "blocks".to_owned(),
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
@@ -570,7 +550,7 @@ impl Ctx {
                 self.transforms_into(trigger.event)
             }
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
-            TriggerEvent::PlayerAttacks
+            TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::PlaysLand
             | TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)

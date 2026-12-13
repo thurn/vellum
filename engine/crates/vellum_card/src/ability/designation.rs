@@ -52,6 +52,10 @@ pub enum Designation {
     /// A Siege's intrinsic triggered ability ([`Ability::siege`]), whose printed line is only
     /// reminder text, so it renders nothing.
     Siege,
+    /// The battalion ability word (see CR 207.2c), rendered "Battalion — [text]", on
+    /// "whenever this creature and at least two other creatures attack"
+    /// ([`crate::phrases::battalion`]): Boros Elite, Firemane Avenger.
+    Battalion,
 }
 
 const YOUR_END_STEP: Trigger = Trigger::step(TurnStep::End, Players::You);
@@ -253,6 +257,21 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Undergrowth,
+            ..self
+        }
+    }
+
+    /// Marks a triggered ability with the battalion ability word (see CR 207.2c).
+    ///
+    /// # Panics
+    ///
+    /// If this is not a triggered ability or already has a designation.
+    #[must_use]
+    pub const fn battalion(self) -> Self {
+        assert!(matches!(self.kind, AbilityKind::Triggered));
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Battalion,
             ..self
         }
     }

@@ -18,6 +18,10 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::FirstStep(a) => matches!(other, TriggerEvent::FirstStep(b) if a == b),
             TriggerEvent::ClassLevel(a) => matches!(other, TriggerEvent::ClassLevel(b) if a == b),
             TriggerEvent::Step(a) => matches!(other, TriggerEvent::Step(b) if a == b),
+            TriggerEvent::PlayerAttacks(a) => {
+                matches!(other, TriggerEvent::PlayerAttacks(b) if a == b)
+            }
+            TriggerEvent::AttacksWith(a) => matches!(other, TriggerEvent::AttacksWith(b) if a == b),
             TriggerEvent::Takes(a) => matches!(other, TriggerEvent::Takes(b) if a == b),
             TriggerEvent::Room(a) => matches!(other, TriggerEvent::Room(b) if a == b),
             TriggerEvent::PutIntoGraveyard { from: a } => {
@@ -51,8 +55,6 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Leaves
             | TriggerEvent::Attacks
             | TriggerEvent::Blocks
-            | TriggerEvent::PlayerAttacks
-            | TriggerEvent::AttacksAlone
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::MainPhase
@@ -94,6 +96,9 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => step.hash(h),
             TriggerEvent::DealsDamage { dealing, to } => (dealing, to).hash(h),
             TriggerEvent::ClassLevel(level) => level.hash(h),
+            TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) => {
+                declared.hash(h);
+            }
             TriggerEvent::CastsFrom(zone) => zone.hash(h),
             TriggerEvent::Draws(draws) => draws.hash(h),
             TriggerEvent::Takes(designation) => designation.hash(h),
@@ -115,8 +120,6 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Leaves
             | TriggerEvent::Attacks
             | TriggerEvent::Blocks
-            | TriggerEvent::PlayerAttacks
-            | TriggerEvent::AttacksAlone
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::MainPhase

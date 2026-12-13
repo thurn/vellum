@@ -176,6 +176,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Revolt => changed.revolt(),
         Designation::Landfall => changed.landfall(),
         Designation::Coven => changed.coven(),
+        Designation::Battalion if changed.trigger().is_some() => changed.battalion(),
         _ => changed,
     };
     if ability.shares_paragraph() {
@@ -281,6 +282,50 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
     ))
 }
 
+/// The counts of attackers next to a trigger's: one more, one fewer, and "exactly" for "at
+/// least" or the other way round. "One or more" ([`vellum_card::Declared::ANY`]) has none, since
+/// it is no count a card prints.
+fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Trigger)> {
+    use vellum_card::Declared;
+    let (declared, event): (Declared, fn(Declared) -> TriggerEvent) = match trigger.event {
+        TriggerEvent::AttacksWith(declared) => (declared, TriggerEvent::AttacksWith),
+        TriggerEvent::PlayerAttacks(declared) if declared != Declared::ANY => {
+            (declared, TriggerEvent::PlayerAttacks)
+        }
+        _ => return Vec::new(),
+    };
+    let n = declared.number();
+    let build = |n: u8, exact: bool| {
+        if exact {
+            Declared::exactly(n)
+        } else {
+            Declared::at_least(n)
+        }
+    };
+    let exact = declared.is_exact();
+    let mut counts = vec![build(n, !exact)];
+    if n < 31 {
+        counts.push(build(n + 1, exact));
+    }
+    if n > 1 {
+        counts.push(build(n - 1, exact));
+    }
+    counts
+        .into_iter()
+        .map(|other| {
+            (
+                "attackers declared",
+                Kind::TriggerEvent,
+                format!("{other:?}"),
+                Trigger {
+                    event: event(other),
+                    ..*trigger
+                },
+            )
+        })
+        .collect()
+}
+
 /// The neighbouring event of a trigger's, or `None` for an event that has none.
 fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
     use TriggerEvent as Event;
@@ -307,12 +352,12 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             combat: !combat,
         },
         Event::BlocksOrBecomesBlocked { by: Some(by) } => Event::BecomesBlocked { by: Some(by) },
-        // Alone, or with any number of other attackers.
-        Event::AttacksAlone => Event::PlayerAttacks,
+        // With a count of attackers, or with any number of them.
+        Event::AttacksWith(_) => Event::PlayerAttacks(vellum_card::Declared::ANY),
         // Turned sideways, or upright again.
         Event::BecomesTapped => Event::BecomesUntapped,
         Event::BecomesUntapped => Event::BecomesTapped,
-        Event::PlayerAttacks
+        Event::PlayerAttacks(_)
         | Event::PlaysLand
         | Event::CreatesTokens
         | Event::Discards
@@ -462,6 +507,7 @@ fn triggers(trigger: &Trigger, ability: &Ability) -> Vec<(&'static str, Kind, St
         ));
     }
     out.extend(duration(trigger));
+    out.extend(attackers_declared(trigger));
     if !trigger.delayed {
         out.push((
             "trigger frequency",

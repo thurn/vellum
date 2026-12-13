@@ -10,7 +10,7 @@ fn every_event_has_a_recipe() {
         TriggerEvent::Leaves,
         TriggerEvent::Attacks,
         TriggerEvent::Blocks,
-        TriggerEvent::PlayerAttacks,
+        TriggerEvent::PlayerAttacks(vellum_card::Declared::ANY),
         Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_PLANESWALKER.event,
         TriggerEvent::Step(TurnStep::Upkeep),

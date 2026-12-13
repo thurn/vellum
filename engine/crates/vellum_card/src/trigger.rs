@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
 
 mod acts;
+mod attackers;
 mod constructors;
 mod counters;
 mod damage;
@@ -17,6 +18,7 @@ mod room;
 mod subject;
 
 pub use acts::{Act, Acts};
+pub use attackers::Declared;
 pub use damage::{DamageTaker, Dealing, DealtTo};
 pub use room::Room;
 pub use subject::Subject;
@@ -116,11 +118,14 @@ pub enum TriggerEvent {
     /// ([CR 508.3a](https://yawgatog.com/resources/magic-rules/#R5083a)): it "triggers if
     /// that creature is declared as an attacker." Once for each such creature.
     Attacks,
-    /// "Whenever [whose] attack": once for a declaration of attackers, however many
+    /// "Whenever [whose] attack": once for a declaration of attackers
     /// ([CR 508.3d](https://yawgatog.com/resources/magic-rules/#R5083d)): it "triggers if
     /// one or more creatures that player controls are declared as attackers." The subject is
-    /// the attackers it counts: "whenever you attack with one or more [subject]".
-    PlayerAttacks,
+    /// the attackers it counts: "whenever you attack with one or more [subject]", and the
+    /// [`Declared`] how many of them the declaration must have, as Armasaur Guide's "Whenever
+    /// you attack with three or more creatures" says ([`Trigger::attack_with`]). The amount is
+    /// the number of the subject's creatures declared.
+    PlayerAttacks(Declared),
     /// "At the beginning of [whose] [step]"
     /// ([CR 500.6](https://yawgatog.com/resources/magic-rules/#R5006)): "When a phase or
     /// step begins, any abilities that trigger 'at the beginning of' that phase or step
@@ -338,17 +343,19 @@ pub enum TriggerEvent {
     /// event matches it: [`crate::KeywordEffect::Exploit`] makes it trigger. Sidisi, Undead
     /// Vizier's and Colonel Autumn's "Whenever a creature you control exploits a creature".
     Exploits,
-    /// "Whenever [subject] attacks alone" ([CR 506.5]): "A creature attacks alone if it's the
-    /// only creature declared as an attacker during the declare attackers step." Once for a
-    /// declaration of attackers in which exactly one creature was declared, if the subject
-    /// accepts it. A creature put onto the battlefield attacking was never declared, so it
-    /// neither attacks nor stops another creature from attacking alone. The player is the
-    /// attacking player (`whose`), and the trigger's object is the creature, which effects
-    /// name as [`crate::Objects::TriggeredOn`] ("that creature"). Exalted's
-    /// ([`crate::Ability::exalted`]), Rafiq of the Many's and Angelic Benediction's.
+    /// "Whenever [subject] attacks" in a declaration of attackers with as many creatures as
+    /// the [`Declared`] says, counting the subject's: "attacks alone" ([CR 506.5]): "A creature
+    /// attacks alone if it's the only creature declared as an attacker during the declare
+    /// attackers step", or battalion's "Whenever this creature and at least two other creatures
+    /// attack". Once for a declaration of attackers in which the subject's creature was
+    /// declared and the count is right. A creature put onto the battlefield attacking was never
+    /// declared, so it neither attacks nor counts. The player is the attacking player (`whose`),
+    /// and the trigger's object is the creature, which effects name as
+    /// [`crate::Objects::TriggeredOn`] ("that creature"). Exalted's
+    /// ([`crate::Ability::exalted`]), Rafiq of the Many's, Boros Elite's and Glimmer Lens's.
     ///
     /// [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
-    AttacksAlone,
+    AttacksWith(Declared),
     /// "Whenever [subject] becomes tapped": a permanent the subject accepts turns from upright
     /// to sideways, by attacking, paying a {T} cost or an effect. A permanent that enters the
     /// battlefield tapped never became tapped ([CR 603.2e]): "An ability that triggers when a

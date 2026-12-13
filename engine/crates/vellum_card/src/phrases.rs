@@ -279,6 +279,14 @@ pub const fn whenever_attacks(effect: &'static Effect) -> Ability {
     Ability::triggered(&Trigger::ATTACKS).effect(effect)
 }
 
+/// Battalion: "Battalion — Whenever this creature and at least two other creatures attack,
+/// [effect]" ([`Trigger::BATTALION`]), as Boros Elite and Firemane Avenger say.
+pub const fn battalion(effect: &'static Effect) -> Ability {
+    Ability::triggered(&Trigger::BATTALION)
+        .effect(effect)
+        .battalion()
+}
+
 /// Do `effect` unless the first target's controller pays `mana`.
 pub const fn unless_its_controller_pays(effect: &'static Effect, mana: ManaCost) -> Effect {
     unless_pays(effect, its_controller(), mana)

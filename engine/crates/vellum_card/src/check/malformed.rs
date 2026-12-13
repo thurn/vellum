@@ -95,6 +95,10 @@ pub enum Malformed {
     /// permanent's acts and day and night changing, holds [`crate::Act::Expend`] or none, or
     /// names a player for day and night changing, which nobody does.
     Acts,
+    /// [`crate::TriggerEvent::AttacksWith`] names its creature by a filter only to say "attacks
+    /// alone" (exalted's "a creature you control attacks alone"): no printed card counts other
+    /// attackers beside a creature it names by filter.
+    AttacksWithFilter,
     /// [`Amount::Carried`] or [`Objects::Carried`] in an ability that is not a delayed
     /// triggered ability: no effect made it, so it carries nothing.
     Carried,
@@ -326,6 +330,9 @@ impl Malformed {
             }
             Malformed::CastBefore => {
                 "`Amount::SpellsCastBefore` works only in a \"when you cast this spell\" trigger (`TriggerEvent::Casts` with `Subject::This`): move the instruction there"
+            }
+            Malformed::AttacksWithFilter => {
+                "only \"attacks alone\" names a creature by filter; say \"this creature\" or \"equipped creature\""
             }
             Malformed::BatchedTrigger => {
                 "a batched trigger needs a filtered subject and a supported zone-change event"

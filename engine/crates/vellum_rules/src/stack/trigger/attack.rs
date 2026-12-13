@@ -1,7 +1,8 @@
 //! Matches a declaration of attackers: "whenever [subject] attacks", "whenever [whose]
-//! attack" and "whenever [subject] attacks alone".
+//! attack", "whenever you attack with three or more creatures" and "whenever [subject] attacks
+//! alone" or "and at least two other creatures attack".
 //!
-//! Implements: CR 506.5, CR 702.83b
+//! Implements: CR 506.5, CR 508.3d, CR 702.83b
 
 use crate::card::{Subject, Trigger, Words};
 use vellum_kernel::Number as _;
@@ -56,9 +57,16 @@ pub(super) fn attack_trigger<L: Layout>(
                 TriggerInfo::new(Some(s.object_ref(slot)), defending, L::Count::ZERO)
             })
         }
-        AttackTrigger::PlayerAttacks if whose(player) => {
+        // [CR 508.3d]: "An ability that reads 'Whenever [a player] attacks, . . .' triggers if
+        // one or more creatures that player controls are declared as attackers." The number of
+        // the subject's creatures declared is the trigger's amount, and a count the trigger asks
+        // for ("whenever you attack with three or more creatures") is read now, as part of the
+        // trigger event, so a creature removed from combat later changes nothing.
+        //
+        // [CR 508.3d]: https://yawgatog.com/resources/magic-rules/#R5083d
+        AttackTrigger::PlayerAttacks(declared) if whose(player) => {
             let attacking = subject.count(attackers, &words());
-            if attacking > 0 {
+            if attacking > 0 && declared.admits(attacking) {
                 let count = i64::try_from(attacking)
                     .ok()
                     .and_then(L::Count::try_from_i64)
@@ -74,19 +82,36 @@ pub(super) fn attack_trigger<L: Layout>(
         // once per declaration, so a later combat phase is matched again ([CR 702.83b]): "A
         // creature 'attacks alone' if it's the only creature declared as an attacker in a given
         // combat phase." A stack of tokens in one slot counts every token, so it never attacks
-        // alone.
+        // alone. Battalion's "this creature and at least two other creatures attack" counts the
+        // same declaration.
         //
         // [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
         // [CR 702.83b]: https://yawgatog.com/resources/magic-rules/#R70283b
-        AttackTrigger::AttacksAlone if whose(player) && s.count_objects(attackers) == 1 => {
-            let Some(slot) = attackers.sole() else {
-                return Ok(None);
+        AttackTrigger::AttacksWith(declared)
+            if whose(player) && declared.admits(s.count_objects(attackers)) =>
+        {
+            let host = match trigger.subject {
+                Subject::AttachedTo => subject.attached_host(),
+                Subject::This => subject.source,
+                // Only "attacks alone" names its creature by a filter (the card check refuses
+                // another count), so the one creature declared is the one to match.
+                Subject::A(_)
+                | Subject::Another(_)
+                | Subject::AttackingYouOrYourPlaneswalkers
+                | Subject::Carried(_)
+                | Subject::ThisOr(_) => {
+                    let Some(slot) = attackers.sole() else {
+                        return Ok(None);
+                    };
+                    let object = s.object_ref(slot);
+                    return Ok(subject
+                        .matches(object, words)
+                        .then(|| TriggerInfo::new(Some(object), player, L::Count::ZERO)));
+                }
             };
-            let object = s.object_ref(slot);
-            subject
-                .matches(object, words)
-                .then(|| TriggerInfo::new(Some(object), player, L::Count::ZERO))
+            host.filter(|&slot| attackers.contains(slot))
+                .map(|slot| TriggerInfo::new(Some(s.object_ref(slot)), player, L::Count::ZERO))
         }
-        AttackTrigger::PlayerAttacks | AttackTrigger::AttacksAlone => None,
+        AttackTrigger::PlayerAttacks(_) | AttackTrigger::AttacksWith(_) => None,
     })
 }

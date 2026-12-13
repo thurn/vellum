@@ -1,8 +1,8 @@
 //! Witnesses for creatures meeting each other: the creatures a fight takes, the blockers that
-//! flanking, the evasion keywords, and infect and wither tell apart, and the second attacker
-//! that "attacks alone" needs.
+//! flanking, the evasion keywords, and infect and wither tell apart, and the other attackers
+//! that "attacks alone" and "at least two other creatures attack" need.
 
-use vellum_card::{DealtTo, Governed, Keywords, Modification};
+use vellum_card::{DealtTo, Declared, Governed, Keywords, Modification};
 use vellum_engine::card::{Ability, CardDef, TriggerEvent};
 use vellum_scenario::Permanent;
 
@@ -51,6 +51,24 @@ const FLANKING_BLOCKER: Witness = Witness {
 const SECOND_ATTACKER: Witness = Witness {
     words: "with a second attacker",
     mine: &[Permanent::new(names::BALDUVIAN_BEARS)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// A count of attackers above one (battalion's "this creature and at least two other creatures
+/// attack", "whenever you attack with three or more creatures"): player 0 gets two Balduvian
+/// Bears, under its control since the turn began, so the openings attack with one, two and
+/// three creatures. A mutant whose count is one more or one fewer differs on one of them.
+const TWO_MORE_ATTACKERS: Witness = Witness {
+    words: "with two more attackers",
+    mine: &[
+        Permanent::new(names::BALDUVIAN_BEARS),
+        Permanent::new(names::BALDUVIAN_BEARS),
+    ],
     theirs: &[],
     hand: &[],
     theirs_graveyard: &[],
@@ -169,7 +187,7 @@ fn has_any(def: &CardDef, keywords: Keywords) -> bool {
 
 /// The combat witnesses `def` needs, each once.
 pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
-    let mut abilities = def
+    let abilities = def
         .faces
         .iter()
         .flat_map(|face| face.abilities.iter().chain(face.grants));
@@ -177,12 +195,19 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     if abilities.clone().any(Ability::is_flanking) {
         found.push(&FLANKING_BLOCKER);
     }
-    if abilities.any(|ability| {
-        ability
-            .trigger()
-            .is_some_and(|trigger| trigger.event == TriggerEvent::AttacksAlone)
-    }) {
+    let counts = abilities
+        .filter_map(Ability::trigger)
+        .filter_map(|trigger| match trigger.event {
+            TriggerEvent::AttacksWith(declared) => Some(declared),
+            TriggerEvent::PlayerAttacks(declared) if declared != Declared::ANY => Some(declared),
+            _ => None,
+        });
+    let most = counts.map(Declared::number).max();
+    if most.is_some() {
         found.push(&SECOND_ATTACKER);
+    }
+    if most.is_some_and(|n| n > 1) {
+        found.push(&TWO_MORE_ATTACKERS);
     }
     if (def.faces.iter())
         .flat_map(|face| face.abilities.iter().chain(face.grants))

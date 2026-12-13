@@ -57,17 +57,6 @@ impl Trigger {
         Trigger::of(TriggerEvent::LosesLife, Subject::A(Filter::Any)).whose(whose)
     }
 
-    /// "Whenever [whose] attack."
-    pub const fn attack(whose: Players) -> Trigger {
-        Trigger::of(TriggerEvent::PlayerAttacks, Subject::A(Filter::Any)).whose(whose)
-    }
-
-    /// "Whenever [subject] attacks alone", a creature of an attack by [whose]
-    /// ([`TriggerEvent::AttacksAlone`]).
-    pub const fn attacks_alone(subject: Subject, whose: Players) -> Trigger {
-        Trigger::of(TriggerEvent::AttacksAlone, subject).whose(whose)
-    }
-
     /// "Whenever [whose] create one or more tokens" that `tokens` accepts.
     pub const fn creates_tokens(whose: Players, tokens: Filter) -> Trigger {
         Trigger::of(TriggerEvent::CreatesTokens, Subject::A(tokens)).whose(whose)
