@@ -9667,6 +9667,13 @@
       ]
     }
   ],
+  "Righteousness": [
+    {
+      "published_at": "2009-10-01",
+      "hash": "dbf6a684ca8b",
+      "covered": "Filter::Blocking"
+    }
+  ],
   "Sacred Cat": [
     {
       "published_at": "2017-04-18",
@@ -10210,6 +10217,15 @@
       "scenario": [
         "Plotted Slickshot Show-Off is cast free on a later turn and attacks",
         "Slickshot Show-Off is not castable in the turn it was plotted"
+      ]
+    }
+  ],
+  "Smite": [
+    {
+      "published_at": "2010-06-15",
+      "hash": "8ea922a767a8",
+      "scenario": [
+        "Smite destroys a blocked attacker after its only blocker died"
       ]
     }
   ],
