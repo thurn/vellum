@@ -29,7 +29,7 @@ pub(super) fn instruction<L: Layout>(
     (optional, hidden): (bool, bool),
 ) -> Result<Outcome<L>, Stop> {
     let candidates = run.scene().objects(among);
-    let Some(player) = run.one(player) else {
+    let Some(player) = run.chooser(player) else {
         return Ok(Outcome::NOTHING);
     };
     // Cards a filter chooses in a zone are named by it ("Put an artifact, creature,

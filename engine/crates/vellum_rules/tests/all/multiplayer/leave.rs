@@ -1,9 +1,17 @@
-//! Leaving a game that goes on (CR 800.4): the examples of CR 800.4a, a turn whose active
-//! player leaves (CR 800.4j), and how the game ends once players have left (CR 104.2a,
-//! CR 104.4a). Each game seats four players, P0 to P3, unless the test says otherwise.
+//! Leaving a game that goes on (CR 800.4): the examples of CR 800.4a, what is no longer done
+//! for or by a player who has left (CR 800.4b to 800.4i), a turn whose active player leaves
+//! (CR 800.4j), and how the game ends once players have left (CR 104.2a, CR 104.4a). Each game
+//! seats four players, P0 to P3, unless the test says otherwise.
 
-use vellum_card::effect::build::{modify, target};
-use vellum_card::{Duration, LayerSpec, Objects, PlayerDesignation};
+use vellum_card::effect::build::{
+    carried_object, choose, defending_player, delay_with, exile, gain_life, modify,
+    permanents_controlled_by, return_to_battlefield, sequence, target, those, unless, you,
+};
+use vellum_card::effect::build::filters::creature;
+use vellum_card::{
+    Amount, Cost, CostPart, Duration, Effect, LayerSpec, Objects, PlayerDesignation, Players,
+    Prompt, Purpose, Trigger,
+};
 
 use crate::LAND;
 use crate::facade::card::{
@@ -18,9 +26,10 @@ use crate::facade::state::{
     AbilityRef, ObjectRef, StackEntry, StackItem, Target, TurnStep, Zone, ZoneKey,
 };
 use crate::facade::{
-    CardTable, Decision, DecisionKind, Decklist, GameTable, Large, Outcome, Profile, Replay,
-    Scratch, State, Step, concede, next,
+    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Outcome, Profile,
+    Replay, Scratch, State, Step, apply, concede, next,
 };
+use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
@@ -80,7 +89,78 @@ static CHAMBER: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &MYR, &MIND_CONTROL, &CHAMBER]);
+static SLIDE_EXILE: Ability = Ability::activated(vellum_card::Cost::NONE)
+    .targeting(&[TargetSpec::creature()])
+    .effect(&sequence(&[exile(target()), delay_with(1, those())]));
+
+/// Astral Slide's shape: "Exile target creature. Return that card to the battlefield under its
+/// owner's control at the beginning of the next end step."
+static SLIDE: CardDef = CardDef {
+    name: "Test Slide",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            SLIDE_EXILE,
+            Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
+                .effect(&return_to_battlefield(carried_object())),
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Whenever this creature attacks, you gain 3 life unless defending player pays 2 life."
+static TOLLER: CardDef = CardDef {
+    name: "Test Toller",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(1),
+        abilities: &[Ability::triggered(&Trigger::ATTACKS).effect(&unless(
+            &gain_life(you(), 3),
+            defending_player(),
+            Cost::of_parts(&[CostPart::Life(2)]),
+        ))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Whenever this creature attacks, defending player chooses a creature you control. Tap it."
+static PICKER: CardDef = CardDef {
+    name: "Test Picker",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(1),
+        abilities: &[
+            Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
+                choose(
+                    defending_player(),
+                    permanents_controlled_by(&Players::You, creature()),
+                    Prompt::new(Purpose::Choose),
+                ),
+                Effect::Tap(those()),
+            ])),
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BEAR,
+    &MYR,
+    &MIND_CONTROL,
+    &CHAMBER,
+    &SLIDE,
+    &TOLLER,
+    &PICKER,
+]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -88,6 +168,9 @@ const DECK: &Decklist = &[
     (1, "Test Myr"),
     (1, "Test Mind Control"),
     (1, "Test Chamber"),
+    (1, "Test Slide"),
+    (1, "Test Toller"),
+    (1, "Test Picker"),
 ];
 
 /// Act of Treason's control change: "Gain control of target creature until end of turn."
@@ -155,6 +238,19 @@ impl Pod {
     /// Resolves `ability` of the permanent `source`, controlled by its owner, with `target`
     /// its one object target.
     fn resolve(&mut self, source: Slot, ability: &'static Ability, target: Slot) {
+        let controller = self.s.object(source).owner().unwrap();
+        self.resolve_as(source, controller, ability, Some(target));
+    }
+
+    /// Resolves `ability`, the first of the permanent `source`'s, controlled by `controller`,
+    /// with `target` its one object target if it has one.
+    fn resolve_as(
+        &mut self,
+        source: Slot,
+        controller: Seat,
+        ability: &'static Ability,
+        target: Option<Slot>,
+    ) {
         let source = self.s.object_ref(source);
         let mut entry = StackEntry::<Large>::new(StackItem::Activated {
             of: AbilityRef {
@@ -162,13 +258,15 @@ impl Pod {
                 card: self.s.copiable(source.slot).record(&self.t).0,
                 face: FaceIx::default(),
                 ability: FaceAbility::own(0),
-                controller: self.s.object(source.slot).owner().unwrap().into(),
+                controller: controller.into(),
             },
             modes: vellum_card::ModePicks::default(),
             paid: None,
         });
-        let target: ObjectRef<Large> = self.s.object_ref(target);
-        entry.targets.push(Target::object(SpecIx::new(0), target));
+        if let Some(target) = target {
+            let target: ObjectRef<Large> = self.s.object_ref(target);
+            entry.targets.push(Target::object(SpecIx::new(0), target));
+        }
         let legal = crate::facade::stack::resolve::legal_targets(&self.s, &self.t, &entry, ability);
         let mut resolution = Resolution::new(entry, ability, legal, None);
         let mut game = Game::new(&mut self.s, &self.t, &mut self.x.events);
@@ -176,6 +274,45 @@ impl Pod {
         assert!(resolution.question.is_none());
         assert_eq!(crate::facade::interpret::finish(&mut game, flow), Ok(false));
         self.refresh();
+    }
+
+    /// Answers `d` with the option `opt`.
+    fn pick(&mut self, d: &Decision<Large>, opt: Opt<Large>) {
+        let i = (0..d.len() as u16)
+            .find(|&i| d.candidates.option(Choice(i)) == Some(opt))
+            .unwrap_or_else(|| panic!("{opt:?} not offered in {d:?}"));
+        apply(&mut self.s, &self.t, &mut self.x, &mut Replay, Choice(i));
+    }
+
+    /// Passes priority until a decision that is not priority, or until `until` holds as a
+    /// player receives priority, and returns that decision.
+    fn pass_until(&mut self, until: impl Fn(&State<Large>) -> bool) -> Decision<Large> {
+        for _ in 0..500 {
+            let d = self.decide();
+            if d.kind != DecisionKind::Priority || until(&self.s) {
+                return d;
+            }
+            self.pick(&d, Opt::Pass);
+        }
+        panic!("passing never got there");
+    }
+
+    /// Has P0 attack `player` with `creature` and no other creature.
+    fn attack(&mut self, creature: Slot, player: Seat) {
+        let d = self.pass_until(|_| false);
+        assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
+        self.pick(&d, Opt::attack(creature));
+        let aim = self.decide();
+        assert_eq!(aim.kind, DecisionKind::AttackTarget);
+        self.pick(&aim, Opt::AttackPlayer(player));
+        let d = self.decide();
+        if d.kind == DecisionKind::Attacker {
+            self.pick(&d, Opt::Done);
+        }
+    }
+
+    fn life(&self, player: Seat) -> i64 {
+        self.s.player(player).life().to_i64()
     }
 
     /// Whether the events since the last drain say `player` left the game.
@@ -321,6 +458,132 @@ fn tokens_leave_with_the_player_who_created_them() {
     assert_eq!(g.zone(alex_myr), Zone::Nowhere);
     assert_eq!(g.zone(carol_myr), Zone::Battlefield);
     assert_eq!(g.s.controller(carol_myr), Seat::P2);
+}
+
+/// CR 800.4b: "If a token would be created under the control of a player who has left the
+/// game, no token is created. If an object would change to the control of a player who has left
+/// the game, it doesn't." An ability P1 controlled resolves after P1 has left: its token is not
+/// created, and Act of Treason's control change does not happen.
+#[test]
+fn no_token_or_control_goes_to_a_player_who_has_left() {
+    static MAKE_MYR: Ability = Ability::activated(vellum_card::Cost::NONE).effect(
+        &Effect::CreateTokens {
+            player: Players::You,
+            token: &MYR,
+            count: Amount::Fixed(1),
+        },
+    );
+    let mut g = pod(4);
+    let source = g.put(Seat::P0, "Test Land");
+    let bear = g.put(Seat::P2, "Test Bear");
+    g.concede(Seat::P1);
+    let before = g.s.permanents_with_derived().count();
+    g.resolve_as(source, Seat::P1, &MAKE_MYR, None);
+    assert_eq!(g.s.permanents_with_derived().count(), before, "a token was created");
+    g.resolve_as(source, Seat::P1, &TREASON, Some(bear));
+    assert_eq!(g.s.controller(bear), Seat::P2);
+    // The same abilities for P3, still in the game, do both.
+    g.resolve_as(source, Seat::P3, &MAKE_MYR, None);
+    assert_eq!(g.s.permanents_with_derived().count(), before + 1);
+    g.resolve_as(source, Seat::P3, &TREASON, Some(bear));
+    assert_eq!(g.s.controller(bear), Seat::P3);
+}
+
+/// CR 800.4d: "If a triggered ability that would be controlled by a player who has left the
+/// game would be put onto the stack, it isn't put on the stack." Its example: Astral Slide's
+/// controller exiles a creature and leaves the game before the end step, so the creature is
+/// never returned. Here P0 exiles P1's creature, concedes, and the turn goes on to its end.
+#[test]
+fn a_delayed_trigger_of_a_player_who_has_left_never_returns_the_exiled_card() {
+    let mut g = pod(4);
+    let slide = g.put(Seat::P0, "Test Slide");
+    let bear = g.put(Seat::P1, "Test Bear");
+    g.resolve(slide, &SLIDE_EXILE, bear);
+    assert_eq!(g.zone(bear), Zone::Exile);
+    g.concede(Seat::P0);
+    g.pass_until(|s| s.turn().number() > 1);
+    assert_eq!(g.zone(bear), Zone::Exile);
+}
+
+/// CR 800.4e: "If combat damage would be assigned to a player who has left the game, that
+/// damage isn't assigned." P0's creature attacks P2, who concedes in the declare blockers step:
+/// combat goes on, and no player is dealt its damage.
+#[test]
+fn combat_damage_to_a_player_who_has_left_is_not_assigned() {
+    let mut g = pod(4);
+    let bear = g.put(Seat::P0, "Test Bear");
+    g.attack(bear, Seat::P2);
+    let d = g.pass_until(|s| s.turn().step() == TurnStep::DeclareBlockers);
+    assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+    g.concede(Seat::P2);
+    g.pass_until(|s| s.turn().step() == TurnStep::PostcombatMain);
+    for player in [Seat::P1, Seat::P2, Seat::P3] {
+        assert_eq!(g.life(player), 20, "{player:?}");
+    }
+}
+
+/// CR 800.4f: "If an object requires a player who has left the game to pay a cost or choose
+/// whether to pay a cost, that cost is not paid." P0's attacker triggers: "you gain 3 life
+/// unless defending player pays 2 life." The defending player, P3, leaves before it resolves:
+/// nobody is asked about the cost, and P0 gains the life.
+#[test]
+fn a_cost_a_player_who_has_left_would_pay_is_not_paid() {
+    let mut g = pod(4);
+    let toller = g.put(Seat::P0, "Test Toller");
+    g.attack(toller, Seat::P3);
+    g.concede(Seat::P3);
+    let d = g.pass_until(|s| s.turn().step() != TurnStep::DeclareAttackers);
+    assert_eq!(d.kind, DecisionKind::Priority, "a question about the cost: {d:?}");
+    assert_eq!(g.life(Seat::P0), 23);
+}
+
+/// CR 800.4g: "If an object requires a player who has left the game to make a choice other than
+/// whether to pay a cost, the controller of the object chooses another player to make that
+/// choice. If the original choice was to be made by an opponent of the controller of the object,
+/// that player chooses another opponent if possible." P0's attacker triggers: "defending player
+/// chooses a creature you control." The defending player, P3, leaves before it resolves. The
+/// next player in turn order after P3 is P0, but P0 is no opponent of their own, so the next
+/// opponent, P1, chooses.
+#[test]
+fn a_choice_of_an_opponent_who_has_left_goes_to_another_opponent() {
+    let mut g = pod(4);
+    let picker = g.put(Seat::P0, "Test Picker");
+    let bear = g.put(Seat::P0, "Test Bear");
+    g.attack(picker, Seat::P3);
+    g.concede(Seat::P3);
+    let d = g.pass_until(|_| false);
+    assert_eq!(d.kind, DecisionKind::ChooseObject, "{d:?}");
+    assert_eq!((d.player, d.decider), (Seat::P1, Seat::P1));
+    g.pick(&d, Opt::Object(g.s.object_ref(bear)));
+    assert!(g.s.object(bear).tapped());
+}
+
+/// CR 800.4h: "If a rule requires a player who has left the game to make a choice, the next
+/// player in turn order makes that choice." Each decision of a departed player goes to the next
+/// player still in the game, around the table past others who have left.
+#[test]
+fn a_choice_a_rule_asks_of_a_player_who_has_left_goes_to_the_next_player() {
+    let mut g = pod(4);
+    g.concede(Seat::P2);
+    assert_eq!(g.s.decider(Seat::P2), Seat::P3);
+    g.concede(Seat::P3);
+    assert_eq!(g.s.decider(Seat::P2), Seat::P0);
+    assert_eq!(g.s.decider(Seat::P3), Seat::P0);
+    assert_eq!(g.s.decider(Seat::P1), Seat::P1);
+}
+
+/// CR 800.4i: of a player who has left the game, "the effect uses the last known information
+/// about that player before they left the game." P2 had
+/// 7 life as they conceded: they are no longer among the players, but are still seated, with the
+/// life they had.
+#[test]
+fn what_was_last_known_of_a_player_who_has_left_stays_known() {
+    let mut g = pod(4);
+    g.s.board().set_life(Seat::P2, 7);
+    g.concede(Seat::P2);
+    assert!(!g.s.players().contains(Seat::P2));
+    assert!(g.s.seated().contains(Seat::P2));
+    assert_eq!(g.life(Seat::P2), 7);
 }
 
 /// CR 800.4j: the active player leaves during their turn. The turn goes on without an active
