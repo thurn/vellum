@@ -577,7 +577,7 @@ pub const MIGRATIONS: &[Migration] = &[
         code: None,
     },
     Migration {
-        version: 99,
+        version: 100,
         sql: include_str!("weekly.sql"),
         code: None,
     },

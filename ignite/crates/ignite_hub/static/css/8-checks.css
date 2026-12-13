@@ -96,6 +96,10 @@
   margin-top: var(--space-5);
 }
 
+.c-checks-cards + .c-table {
+  margin-top: var(--space-4);
+}
+
 .c-checks-cards > .c-checks-card {
   margin-top: 0;
 }
