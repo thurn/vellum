@@ -120,7 +120,9 @@ fn own_positions() -> Vec<Position> {
             setup: vec![],
             next: ME.passes(),
             want: Want::Cast(ACERERAK_THE_ARCHLICH),
-            champion: true,
+            // A line that casts Atraxa first ends in the same combo win, so the search's
+            // values tie; the root's combo rule is what picks the loop itself.
+            champion: false,
         },
         Position {
             scenario: main
