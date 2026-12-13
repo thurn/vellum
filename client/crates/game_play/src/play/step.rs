@@ -78,6 +78,10 @@ pub(crate) struct Motion<'a> {
     members: [Vec<ObjectId>; Group::ALL.len()],
     /// The group each slot was last placed in, by `Group::index`, indexed by slot.
     groups: Vec<Option<usize>>,
+    /// How many groups, from the first, the table seats (`Group::used`). A step's loops over
+    /// the groups stop there, so that a two-player game pays nothing for the groups of the
+    /// further sides a game of more players seats.
+    used: usize,
     /// The order of the cards of `played`'s hands and exile piles, by slot (`table::arrival`).
     arrival: Vec<u32>,
     /// `played`'s objects and their groups by slot, kept up to date step by step, for a script
@@ -186,6 +190,7 @@ impl<'a> Motion<'a> {
             rests,
             members,
             groups,
+            used: Group::used(played.sides().count()),
             index,
             whole: false,
             unplaced: 0,
@@ -258,6 +263,7 @@ impl<'a> Motion<'a> {
     ) {
         self.affected.clear();
         self.removed.clear();
+        let dirty = &dirty[..self.used];
         if !dirty.iter().any(|&changed| changed) && self.reposed.is_empty() {
             self.affected.extend(subject);
             return;
@@ -355,7 +361,10 @@ impl<'a> Motion<'a> {
             std::mem::swap(&mut self.rests.abilities, &mut self.fresh.abilities);
             self.fresh.abilities.clear();
         }
-        let placed = dirty.iter().enumerate().filter(|(_, dirty)| **dirty);
+        let placed = dirty[..self.used]
+            .iter()
+            .enumerate()
+            .filter(|(_, dirty)| **dirty);
         let end = self.fresh.rests.len();
         if self.rests.rests.len() < end {
             self.rests.rests.resize(end, None);

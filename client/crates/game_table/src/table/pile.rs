@@ -254,6 +254,9 @@ pub(super) struct PilesNow {
     top: [[Option<(usize, f32)>; 2]; PILE_SLOTS],
     /// Whether `top` was worked out: at rest it is not, and every card is drawn as it rests.
     worked_out: bool,
+    /// One past the last pile `top` holds a card of, so that `shows` reads only the piles of
+    /// the sides a game seats: a two-player game's are the first nine.
+    end: usize,
 }
 
 impl PilesNow {
@@ -264,8 +267,7 @@ impl PilesNow {
     /// should be.
     pub(super) fn shows(&self, slot: usize) -> bool {
         self.worked_out
-            && self
-                .top
+            && self.top[..self.end]
                 .iter()
                 .flatten()
                 .flatten()
@@ -481,6 +483,7 @@ impl Table {
             }
             // `lay_pile` rests each card one layer above the one below it.
             let height = resting.pose.position.z;
+            piles_now.end = piles_now.end.max(index + 1);
             let top = &mut piles_now.top[index];
             if top[0].is_none_or(|(_, above)| height > above) {
                 top[1] = top[0];

@@ -36,12 +36,14 @@ impl<'a> Motion<'a> {
             self.unplaced += 1;
             return None;
         }
-        let mut dirty = [self.whole; Group::ALL.len()];
+        // Only the groups of the sides the game seats (`Group::used`) are placed.
+        let (used, mut dirty) = (self.used, [false; Group::ALL.len()]);
+        dirty[..used].fill(self.whole);
         // The resting places a script starts from may not number an ability the table played
         // over does, so its first step places the stack again whatever its act.
         dirty[Group::Stack.index()] |= self.first || index::restacks(act);
         self.follow_look(act, timed, &mut dirty);
-        if self.touched.is_empty() && !self.first && !dirty.iter().any(|&changed| changed) {
+        if self.touched.is_empty() && !self.first && !dirty[..used].iter().any(|&changed| changed) {
             return Some(dirty);
         }
         let zones = index::step_zones(self.index.as_mut(), &self.played, act, &self.touched)
@@ -49,7 +51,7 @@ impl<'a> Motion<'a> {
             .arrived(&self.arrival);
         // The first step places again each group kept in the order its objects arrived.
         if self.first {
-            dirty_in_object_order(&mut dirty);
+            dirty_in_object_order(&mut dirty[..used]);
         }
         for object in self.touched.iter().filter_map(|&slot| zones.get(slot)) {
             self.names.note(object);
@@ -123,16 +125,15 @@ impl<'a> Motion<'a> {
             self.piles.update(&zones, &mut dirty, counts_may_change);
         }
         let fit = (table, &zones, &self.piles, &self.names);
-        zoom(&mut self.fresh.zooms, fit, &mut dirty);
+        zoom(&mut self.fresh.zooms, fit, (&mut dirty, used));
         if table.layout().stack_follows_battlefield() && zones.has_stack() {
             dirty[Group::Stack.index()] |= !self.reposed.is_empty()
-                || Group::ALL
-                    .into_iter()
-                    .any(|group| matches!(group, Group::Row { .. }) && dirty[group.index()]);
+                || (0..used)
+                    .any(|index| dirty[index] && matches!(Group::ALL[index], Group::Row { .. }));
         }
         let output = (&mut self.fresh, &mut self.hands, &mut self.next[..]);
         let input = (&zones, &self.names, &self.piles, &self.rests);
-        place_dirty(table, input, output, &mut dirty);
+        place_dirty(table, input, output, (&mut dirty, used));
         Some(dirty)
     }
 
@@ -226,21 +227,22 @@ fn counted_side(object: &ObjectView) -> Option<(vellum_protocol::protocol::Side,
 /// Finds again how far each battlefield row is zoomed out (`place::rezoom`) when a row is placed
 /// again, measuring only the rows placed again, since a row that grew or shrank may zoom every
 /// row, and then marks every row in `dirty` if any row's zoom moved. `zooms` holds them as the
-/// steps before left the table.
+/// steps before left the table. Only the first `used` groups of `dirty` are read or marked
+/// (`Group::used`).
 fn zoom(
     zooms: &mut Zooms,
     (table, zones, piles, names): (&Table, &Zones, &PileRules, &NameIds),
-    dirty: &mut [bool],
+    (dirty, used): (&mut [bool], usize),
 ) {
     let row = |index: usize| matches!(Group::ALL[index], Group::Row { .. });
-    if (0..dirty.len()).any(|index| dirty[index] && row(index)) {
+    if (0..used).any(|index| dirty[index] && row(index)) {
         let changed = |side, row| dirty[Group::Row { side, row }.index()];
         let now = table.rezoom(zooms, (zones, piles, names), changed);
         let moved = now != *zooms;
         // The fits of the rows measured again are kept even when no zoom moved.
         *zooms = now;
         if moved {
-            for (index, dirty) in dirty.iter_mut().enumerate() {
+            for (index, dirty) in dirty[..used].iter_mut().enumerate() {
                 *dirty |= row(index);
             }
         }
@@ -249,8 +251,8 @@ fn zoom(
 
 /// Marks in `dirty` every group kept in the order its objects arrived (`Group::in_object_order`).
 fn dirty_in_object_order(dirty: &mut [bool]) {
-    for group in Group::ALL
-        .into_iter()
+    for group in Group::ALL[..dirty.len()]
+        .iter()
         .filter(|group| group.in_object_order())
     {
         dirty[group.index()] = true;
@@ -263,12 +265,13 @@ fn dirty_in_object_order(dirty: &mut [bool]) {
 /// places go to `fresh` and their slots to `next`. A blocker reads its attacker's place
 /// from `fresh`. Only a group that keeps its resting places lends the attacker's old place.
 /// If the attacker vanishes before the blocker's record changes, the blocker regroups with
-/// no attacker, just as it does in a full placement.
+/// no attacker, just as it does in a full placement. Only the first `used` groups are placed
+/// (`Group::used`).
 fn place_dirty(
     table: &Table,
     (zones, names, piles, rests): (&Zones<'_>, &NameIds<'_>, &PileRules, &Placement),
     (fresh, hands, next): (&mut Placement, &mut HandFits, &mut [Vec<ObjectId>]),
-    dirty: &mut [bool],
+    (dirty, used): (&mut [bool], usize),
 ) {
     let mut lent = Vec::new();
     for attacker in blocked(zones) {
@@ -282,7 +285,7 @@ fn place_dirty(
     }
     // By index, which `dirty` and `next` share with `Group::ALL`: zipping the groups with their
     // lists cost about 300 instructions a step.
-    for (index, next) in next.iter_mut().enumerate() {
+    for (index, next) in next[..used].iter_mut().enumerate() {
         if dirty[index] && index != Group::Stack.index() {
             let output = (&mut *fresh, &mut *hands, rests);
             table.place_group((zones, names, piles), Group::ALL[index], output, next);
@@ -297,7 +300,7 @@ fn place_dirty(
             }
         )
     };
-    let relay = (0..dirty.len()).any(|index| dirty[index] && creatures(index));
+    let relay = (0..used).any(|index| dirty[index] && creatures(index));
     for group in blocking_rows(zones).filter(|_| relay) {
         let index = group.index();
         dirty[index] = true;

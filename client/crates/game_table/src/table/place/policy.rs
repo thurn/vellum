@@ -90,18 +90,13 @@ impl PileRules {
     }
 
     /// Applies the replay's new pile rules and marks any additional rows that need placement.
-    pub fn update(
-        &mut self,
-        zones: &Zones,
-        dirty: &mut [bool; Group::ALL.len()],
-        counts_may_change: bool,
-    ) {
+    pub fn update(&mut self, zones: &Zones, dirty: &mut [bool], counts_may_change: bool) {
         if counts_may_change {
             let counted = piled_rows(
                 zones.battlefield.iter().filter_map(|&slot| zones.get(slot)),
                 self.from,
             );
-            for index in 0..MAX_SIDES {
+            for index in 0..zones.seats() {
                 let side = Side::new(u8::try_from(index).expect("at most `MAX_SIDES` sides"));
                 for (index, (row, _)) in COUNTED.into_iter().enumerate() {
                     if self.counted[side_index(side)][index] != counted[side_index(side)][index] {
@@ -150,7 +145,7 @@ impl PileRules {
     }
 
     /// Re-place a named permanent's row when it must leave or may rejoin a pile.
-    fn mark_named_changes(&self, zones: &Zones, dirty: &mut [bool; Group::ALL.len()]) {
+    fn mark_named_changes(&self, zones: &Zones, dirty: &mut [bool]) {
         if self.named == self.scratch {
             return;
         }

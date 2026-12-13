@@ -57,6 +57,7 @@ impl<'a> Zones<'a> {
             stack_items: super::policy::StackItems::Played(&table.stack),
             shared,
             piles,
+            seats: super::sides::seats(table.sides().count()),
             shared_piles,
             handling: None,
             arrival: None,

@@ -29,7 +29,7 @@ pub use castable::in_hand_fan;
 use castable::{exile_fan, graveyard_pile};
 
 mod sides;
-use sides::{EVERY_SIDE, NO_PILES, side_piles};
+use sides::{EVERY_SIDE, NO_PILES, hide, seats, side_piles};
 mod under;
 pub use under::{has_attachments, host_slot, names_host, tucked_cards};
 
@@ -209,7 +209,8 @@ pub(super) fn solve_zones(
     };
     let mut members = zone_members(zones);
     let stack = std::mem::take(&mut members[Group::Stack.index()]);
-    for (group, objects) in Group::ALL.into_iter().zip(members) {
+    let used = Group::used(zones.seats());
+    for (group, objects) in Group::ALL.into_iter().zip(members).take(used) {
         if group == Group::Stack {
             continue;
         }
@@ -258,8 +259,10 @@ pub(crate) fn place_reusing(
     let mut members = zone_members(zones);
     let fit_stack = rules.0.stack_follows_battlefield() && zones.has_stack();
     let stack = fit_stack.then(|| std::mem::take(&mut members[Group::Stack.index()]));
+    // A side the game does not seat has no group to place (`Group::used`).
+    let used = Group::used(zones.seats().max(known_zones.seats()));
     let groups = Group::ALL.into_iter().zip(members);
-    for ((group, objects), was) in groups.zip(zone_members(known_zones)) {
+    for ((group, objects), was) in groups.zip(zone_members(known_zones)).take(used) {
         if group == Group::Stack && fit_stack {
             continue;
         }
@@ -376,6 +379,8 @@ pub struct Zones<'a> {
     pub(crate) shared: bool,
     /// Each side's library and graveyard, bottom first, by side: the viewer's first.
     piles: [[&'a [ObjectId]; 2]; MAX_SIDES],
+    /// How many sides the game seats, so that a loop over the sides stops at the last seated.
+    seats: u8,
     /// The shared library and graveyard, bottom first, when `shared` is true.
     shared_piles: [&'a [ObjectId]; 2],
     /// The cards the opponent is handling, which rest lifted off their pile (`lifted`).
@@ -415,6 +420,7 @@ impl<'a> Zones<'a> {
             abilities,
             stack_slots(view.objects.iter()),
         );
+        let seats = seats(view.players.sides().count());
         let (shared, piles, shared_piles) = match &view.shared {
             Some(shared) => (true, NO_PILES, [&shared.library[..], &shared.graveyard[..]]),
             None => (
@@ -438,6 +444,7 @@ impl<'a> Zones<'a> {
             stack_items: policy::StackItems::View(view),
             shared,
             piles,
+            seats,
             shared_piles,
             handling: None,
             arrival: None,
@@ -454,6 +461,7 @@ impl<'a> Zones<'a> {
             .objects
             .last_key_value()
             .map_or(0, |(slot, _)| usize::from(slot.0) + 1);
+        let seats = seats(table.sides().count());
         let (shared, piles, shared_piles) = match &table.shared {
             Some(shared) => (true, NO_PILES, piles(shared)),
             None => (
@@ -477,6 +485,7 @@ impl<'a> Zones<'a> {
             stack_items: policy::StackItems::Played(&table.stack),
             shared,
             piles,
+            seats,
             shared_piles,
             handling: None,
             arrival: None,
@@ -615,7 +624,11 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
     let mut castable: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
     // Each side's command zone, which its hand lists last (`in_hand_fan`).
     let mut command: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
-    let sides: &[Option<Side>] = if zones.shared { &[None] } else { &EVERY_SIDE };
+    let sides: &[Option<Side>] = if zones.shared {
+        &[None]
+    } else {
+        &EVERY_SIDE[..zones.seats()]
+    };
     for &side in sides {
         let lib = Group::Pile {
             side,
@@ -674,7 +687,8 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
             all[group.index()].push(object);
         }
     }
-    for group in Group::ALL.into_iter().filter(|g| g.in_object_order()) {
+    let used = &Group::ALL[..Group::used(zones.seats())];
+    for group in used.iter().filter(|g| g.in_object_order()) {
         zones.in_arrival_order(&mut all[group.index()]);
     }
     zones.in_arrival_order(&mut castable_exile);
@@ -765,16 +779,6 @@ fn lay(
     lifted::lay(h, group, objects, (layout, camera, lift), placement);
     if !layout.shows_group(group) {
         hide(placement, group, objects, layout);
-    }
-}
-
-/// Leaves the members of `group` that `layout` does not draw out of what the table draws, where
-/// they rest: the cards of a board the phone pager does not show (`Layout::shows_member`).
-fn hide(placement: &mut Placement, group: Group, objects: &[&ObjectView], layout: &Layout) {
-    for object in objects.iter().filter(|o| !layout.shows_member(group, o)) {
-        if let Some(Some(rest)) = placement.rests.get_mut(usize::from(object.slot.0)) {
-            rest.visible = false;
-        }
     }
 }
 

@@ -91,6 +91,20 @@ impl Group {
         all
     };
 
+    /// How many of the groups in `ALL`, from the first, a table of `seats` sides uses. The
+    /// groups after them belong to sides it does not seat, so a two-player table, which uses
+    /// the first 18, never loops over the groups of further sides.
+    #[must_use]
+    pub const fn used(seats: usize) -> usize {
+        if seats <= 2 {
+            FURTHER
+        } else if seats >= MAX_SIDES {
+            GROUPS
+        } else {
+            FURTHER + (seats - 2) * SIDE_GROUPS
+        }
+    }
+
     /// The group whose `index` is `index`.
     const fn numbered(index: usize) -> Group {
         let (side, within) = match index {
