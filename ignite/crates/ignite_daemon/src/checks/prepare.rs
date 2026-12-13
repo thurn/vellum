@@ -197,7 +197,8 @@ impl Checks {
         // kept listing, so a hub that cannot be reached costs its timeout once, not once per
         // family.
         let hashing = Stopwatch::start(ctx);
-        let hashes = self.listing_hashes(ctx, tree, among);
+        let mut hashes = self.listing_hashes(ctx, tree, among);
+        tree.gate_paths.key(&mut hashes);
         run.slow(ctx, "hashing the families' inputs", hashing);
         let reading = Stopwatch::start(ctx);
         // A published measurement listing can tell other verifiers what this OS must pass.
@@ -410,7 +411,12 @@ impl Checks {
             (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, only);
             run.slow(ctx, format!("keying {name}"), keying);
         }
-        if only.is_none() && !matches!(listing.origin, Origin::Scoped) && broken.is_empty() {
+        let partial = tree.gate_paths.get(name).is_some();
+        if !partial
+            && only.is_none()
+            && !matches!(listing.origin, Origin::Scoped)
+            && broken.is_empty()
+        {
             run.authoritative_listings.insert(
                 name.to_owned(),
                 listing.checks.iter().map(|c| c.check.clone()).collect(),
@@ -429,12 +435,16 @@ impl Checks {
                 if family.machine_relative {
                     self.keep_measured(key, &kept);
                 }
-                self.keep(key.clone(), kept);
+                if partial {
+                    self.keep_partial(key.clone(), kept);
+                } else {
+                    self.keep(key.clone(), kept);
+                }
                 run.slow(ctx, format!("keeping the listing of {name}"), keeping);
             }
             // A listing that must not be kept still names the family's checks, which is all
             // `ignite test <word>` asks of a family's newest listing.
-            (Origin::Made { .. }, sources) if !listing.checks.is_empty() => {
+            (Origin::Made { .. }, sources) if !partial && !listing.checks.is_empty() => {
                 let mut kept = Kept {
                     sources: sources.unwrap_or_else(|| Self::sources_hash(&[])),
                     checks: listing.checks,

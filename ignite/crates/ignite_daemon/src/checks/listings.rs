@@ -26,7 +26,10 @@
 //! a later round at the same commit uses the listing this daemon made there.
 
 mod declared;
+mod foreign;
+mod selected;
 pub(super) use declared::Declared;
+pub(super) use selected::GatePaths;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -490,7 +493,9 @@ impl Checks {
     ) -> std::result::Result<Listing, ListError> {
         if let Some((key, kept)) = kept {
             run.listings_kept += 1;
-            self.note_listed(name, &kept.checks);
+            if tree.gate_paths.get(name).is_none() {
+                self.note_listed(name, &kept.checks);
+            }
             return Ok(Listing {
                 checks: kept.checks.clone(),
                 origin: Origin::Kept {
@@ -545,6 +550,9 @@ impl Checks {
         let listing = (|| {
             for _ in 0..TRIES {
                 let mut env = base_env(ctx);
+                if let Some(paths) = tree.gate_paths.get(name) {
+                    env.push(("IGNITE_GATE_PATHS".to_owned(), paths.clone()));
+                }
                 // A Cargo command records its compiles, so the `listed` line can say how much of
                 // the listing went to compiling.
                 if family.adapter == Adapter::Nextest {
@@ -581,12 +589,17 @@ impl Checks {
                 // A package selection can contain only libraries without test harnesses.
                 // A whole nextest family must still list checks, even if its command exits 0.
                 let Some(mut listed) = listed.filter(|listed| {
-                    scoped || !listed.is_empty() || !self.cannot_be_empty(name, family)
+                    scoped
+                        || tree.gate_paths.get(name).is_some()
+                        || !listed.is_empty()
+                        || !self.cannot_be_empty(name, family)
                 }) else {
                     let _ = crate::supervise::keep(&result.output);
                     continue;
                 };
-                self.note_listed(name, &listed);
+                if tree.gate_paths.get(name).is_none() {
+                    self.note_listed(name, &listed);
+                }
                 refuse_undeclared_inputs(&mut listed, family);
                 if family.machine_relative {
                     for check in &mut listed {

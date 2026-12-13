@@ -706,6 +706,12 @@ fn listing_inputs_opt_in_only_with_repository_paths() {
         Manifest::from_files(&files(&[("checks/rust.toml", &text)]))
     };
     let old = parse("").unwrap();
+    assert!(
+        parse(r#"gate_list_paths = ["rust/**/*.rs"]"#)
+            .unwrap_err()
+            .to_string()
+            .contains("gate_list_paths")
+    );
     let off = parse("list_inputs = []").unwrap();
     assert_eq!(old, off);
     assert!(

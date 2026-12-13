@@ -88,7 +88,7 @@ pub(crate) use tests::tip_test_runner;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use ignite_core::config::Os;
 use ignite_core::hash::{self, HashParts};
@@ -369,6 +369,7 @@ pub(crate) struct OpenTree {
     pub path: PathBuf,
     pub tracked: Vec<String>,
     pub graph: CrateGraph,
+    gate_paths: listings::GatePaths,
 }
 
 /// The message of a check that a build it needs kept from running.
@@ -624,6 +625,7 @@ impl Checks {
             path,
             tracked,
             graph,
+            gate_paths: listings::GatePaths::default(),
         };
         Ok((self.with_settings(settings), tree))
     }
@@ -650,65 +652,6 @@ impl Checks {
             })
             .filter(|(_, declared)| declared.family.platforms.supports(self.settings.os))
             .map(|(name, declared)| (name.as_str(), &declared.family))
-    }
-
-    /// [`Checks::list`], except that for a family this machine does not run the outcome is kept
-    /// for the family's current inputs, and a later call with the same inputs gets it back
-    /// without building or running anything.
-    #[allow(clippy::too_many_arguments)]
-    fn list_remembering_foreign(
-        &self,
-        ctx: &Context,
-        tree: &OpenTree,
-        (name, family): (&str, &Family),
-        options: &RunOptions,
-        run: &mut CheckRun,
-        key: Option<ListingKey>,
-        kept: Option<(ListingKey, Arc<Kept>)>,
-        scope: Option<&[String]>,
-    ) -> std::result::Result<Listing, ListError> {
-        // A listing of some packages is not the family's listing for its inputs.
-        let foreign = scope.is_none() && !self.families().any(|(own, _)| own == name);
-        let hash = key.as_ref().filter(|_| foreign).map(|k| k.hash.clone());
-        let Some(hash) = hash else {
-            return self.list(ctx, tree, name, family, options, run, key, kept, scope);
-        };
-        let remembered = self
-            .foreign_listings
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(name)
-            .filter(|(seen, _)| *seen == hash)
-            .map(|(_, outcome)| outcome.clone());
-        if let Some(outcome) = remembered {
-            return match outcome {
-                Foreign::Listed(listing) => Ok(listing),
-                Foreign::Failed(failure, builds) => {
-                    run.build_failures.extend(builds);
-                    Err(failure)
-                }
-            };
-        }
-        let before = run.build_failures.len();
-        let result = self.list(ctx, tree, name, family, options, run, key, kept, None);
-        let outcome = match &result {
-            Ok(listing) => Foreign::Listed(listing.clone()),
-            Err(failure) => Foreign::Failed(failure.clone(), run.build_failures[before..].to_vec()),
-        };
-        self.foreign_listings
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(name.to_owned(), (hash, outcome));
-        result
-    }
-
-    /// Forgets what listing a family this machine does not run came to.
-    fn forget_foreign(&self, name: &str) {
-        let mut foreign = self
-            .foreign_listings
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        foreign.remove(name);
     }
 
     fn hash(&self, family: &Family, ids: &[(String, Oid)], digest: Option<&str>) -> InputHash {

@@ -68,6 +68,19 @@ pub(super) fn check_inputs(family: &super::Family) -> Result<(), (String, String
             return fail(&field, "crate-closure belongs in the family's inputs");
         }
     }
+    if !family.gate_list_paths.is_empty()
+        && (family.adapter != super::Adapter::Jsonl
+            || family.machine_relative
+            || family
+                .gate_list_paths
+                .iter()
+                .any(|p| invalid_listing_path(p)))
+    {
+        return fail(
+            "gate_list_paths",
+            "requires a portable JSONL listing with repository paths",
+        );
+    }
     if family.list_inputs.iter().any(|p| invalid_listing_path(p)) {
         return fail("list_inputs", "use repository-relative paths or globs");
     }

@@ -180,6 +180,11 @@ pub struct Family {
     /// Remove this key or set it to [] to use the full family and product inputs again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub list_inputs: Vec<String>,
+    /// A gate may ask this JSONL adapter for the affected checks only. Its list
+    /// command receives a JSON array of live edited paths in `IGNITE_GATE_PATHS`.
+    /// A full candidate listing and a gate rollback omit the variable.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gate_list_paths: Vec<String>,
     /// Repository paths or globs that require this family for ordinary ticket dispatch.
     /// When omitted, dispatch uses the path patterns from `inputs`, `package_inputs`, and
     /// `digest_inputs`. An empty list opts out of path-based dispatch for this family.

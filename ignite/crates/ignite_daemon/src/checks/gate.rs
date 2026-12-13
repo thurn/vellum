@@ -184,6 +184,7 @@ impl Checks {
     ) -> GateRun {
         let started = Stopwatch::start(ctx);
         let mut gated = self.gate_stages(ctx, tree, options, carried, excused);
+        tree.gate_paths.clear();
         gated.deferred = self.deferred_families(ctx, tree);
         gated.over_budget = self.over_budget(&gated.run.spent, Place::Landing);
         let gate = started.ended("gate", ctx.clock.now());
@@ -231,7 +232,8 @@ impl Checks {
             .filter(|(_, f)| f.kind == Kind::Regression)
             .filter(|(name, f)| f.gate_admits(changes.paths) || required.contains(name))
             .collect();
-        let (among, left_out) = self.scope_with_deletions(ctx, tree, &regression, &mut changes);
+        let (mut among, left_out) = self.scope_with_deletions(ctx, tree, &regression, &mut changes);
+        tree.select_gate_paths(ctx, &mut among, &changes, &required);
         run.out_of_scope = left_out;
         let scoped: Vec<String> = among.iter().map(|(name, _)| (*name).to_owned()).collect();
         let (among, carried) = match carried.filter(|_| !ctx.config.gate.zero_extra_builds) {

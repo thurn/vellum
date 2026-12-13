@@ -4,6 +4,7 @@
 use super::*;
 
 mod declared;
+mod selected;
 
 /// A local database in a file, which a restarted daemon opens again.
 fn local_file(world: &World) -> PathBuf {
