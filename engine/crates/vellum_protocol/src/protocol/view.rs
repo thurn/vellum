@@ -415,9 +415,8 @@ pub struct ObjectView {
     pub saga_chapters: Option<u8>,
     /// On the battlefield, a face-up Class's level bars in level order. A bar is an activated
     /// ability ([CR 717.2a]): "[Cost]: This Class’s level becomes N. Activate only if this
-    /// Class is level N-1 and only as a sorcery". The paragraphs from a bar up to the next bar
-    /// (or the end of the text) say what that level gives, and the paragraphs before the first
-    /// bar are level 1's. The highest bar's level is the Class's number of levels.
+    /// Class is level N-1 and only as a sorcery". Paragraphs from a bar to the next say what
+    /// that level gives; those before the first bar are level 1's. The last bar is the top level.
     ///
     /// [CR 717.2a]: https://yawgatog.com/resources/magic-rules/#R7172a
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -429,18 +428,14 @@ pub struct ObjectView {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub impending: bool,
     /// Power and toughness of a creature permanent after continuous effects. For a visible
-    /// creature card in a hand, graveyard, exile, or on the stack, the values an ability
-    /// of that card defines or sets there.
+    /// creature card elsewhere, the values an ability of that card sets there.
     pub pt: Option<PowerToughness>,
     /// On the battlefield: the keyword abilities it has after continuous effects, printed and
     /// gained alike ([CR 613.1f](https://yawgatog.com/resources/magic-rules/#R6131f): "Layer
-    /// 6: Ability-adding effects, keyword counters, ability-removing effects, and effects that say an object
-    /// can't have an ability are applied"), so that one gained until end of turn shows.
+    /// 6: Ability-adding effects, keyword counters, ability-removing effects, and effects that
+    /// say an object can't have an ability are applied"), so one gained this turn shows.
     pub keywords: Vec<Keyword>,
-    /// On the battlefield, a face-down permanent's ward ability as its rules text writes it
-    /// ("Ward {2}"), told to both players. A face-down permanent has no name or text
-    /// (CR 708.2a), but a disguised or cloaked one has ward {2}, which any player who might
-    /// target it needs to know (CR 702.21a). None for a face-up permanent, whose text says it.
+    /// A face-down permanent's "Ward {2}", told to both players (CR 702.21a).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ward: Option<String>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
@@ -453,9 +448,8 @@ pub struct ObjectView {
     pub cost: Option<String>,
     /// On the battlefield: its face up has a mana ability ([CR 605.1a]): "An activated ability
     /// is a mana ability if it meets all of the following criteria", one of which is that "it
-    /// could add mana to a player’s mana pool when it resolves", as a mana rock's or a
-    /// Treasure's "{T}: Add" does. The table stands a noncreature artifact with one among the
-    /// lands, as a mana source.
+    /// could add mana to a player’s mana pool when it resolves", as a Treasure's "{T}: Add"
+    /// does. The table stands a noncreature artifact with one among the lands.
     ///
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
