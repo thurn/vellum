@@ -7,6 +7,7 @@
 )]
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use ed25519_dalek::{Signer, SigningKey};
@@ -105,9 +106,29 @@ impl TestSigner {
     }
 }
 
+/// The stub library the build script compiled to `built`, written from `bytes` into a folder of
+/// this process's own, where it is then loaded. The test binary carries each stub's bytes rather
+/// than only the path the build script wrote it to: Ignite reuses a test binary built in another
+/// build tree, whose `OUT_DIR` it names, and that tree may since have been cleaned, so that a
+/// stub loaded from `built` would not be found.
+fn stub(built: &str, bytes: &[u8]) -> PathBuf {
+    let name = Path::new(built).file_name().expect("a stub's file name");
+    let folder = std::env::temp_dir().join(format!("vellum-stubs-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("create the stubs folder");
+    let path = folder.join(name);
+    std::fs::write(&path, bytes).expect("write a stub library");
+    path
+}
+
 /// The stub library that exports the full C interface and does nothing.
 pub fn stub_ok() -> &'static Path {
-    Path::new(env!("VELLUM_STUB_OK"))
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        stub(
+            env!("VELLUM_STUB_OK"),
+            include_bytes!(env!("VELLUM_STUB_OK")),
+        )
+    })
 }
 
 /// The commit [`stub_ok`] and the other stubs report from `vellum_build_info`.
@@ -115,14 +136,26 @@ pub const STUB_COMMIT: &str = "0000000000000000000000000000000000000000";
 
 /// The stub library like [`stub_ok`] that reports [`OTHER_BUILD_COMMIT`] instead.
 pub fn stub_other_build() -> &'static Path {
-    Path::new(env!("VELLUM_STUB_OTHER_BUILD"))
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        stub(
+            env!("VELLUM_STUB_OTHER_BUILD"),
+            include_bytes!(env!("VELLUM_STUB_OTHER_BUILD")),
+        )
+    })
 }
 
 /// The stub library like [`stub_ok`] that also exports `vellum_client_key_code` and counts the
 /// keys it is sent (`vellum_stub_key_calls`, `vellum_stub_key_code_calls`,
 /// `vellum_stub_last_usage`).
 pub fn stub_key_code() -> &'static Path {
-    Path::new(env!("VELLUM_STUB_KEY_CODE"))
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        stub(
+            env!("VELLUM_STUB_KEY_CODE"),
+            include_bytes!(env!("VELLUM_STUB_KEY_CODE")),
+        )
+    })
 }
 
 /// The commit [`stub_other_build`] reports from `vellum_build_info`.
@@ -130,23 +163,47 @@ pub const OTHER_BUILD_COMMIT: &str = "2222222222222222222222222222222222222222";
 
 /// The stub library that reports a different `vellum_interface_version` major.
 pub fn stub_bad_major() -> &'static Path {
-    Path::new(env!("VELLUM_STUB_BAD_MAJOR"))
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        stub(
+            env!("VELLUM_STUB_BAD_MAJOR"),
+            include_bytes!(env!("VELLUM_STUB_BAD_MAJOR")),
+        )
+    })
 }
 
 /// The stub library whose `vellum_client_new` returns `NULL`.
 pub fn stub_null_start() -> &'static Path {
-    Path::new(env!("VELLUM_STUB_NULL_START"))
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        stub(
+            env!("VELLUM_STUB_NULL_START"),
+            include_bytes!(env!("VELLUM_STUB_NULL_START")),
+        )
+    })
 }
 
 /// The stub library whose `vellum_client_new` returns `NULL` and whose start error is the
 /// library's, for a seed folder without a card store.
 pub fn stub_missing_card_store() -> &'static Path {
-    Path::new(env!("VELLUM_STUB_MISSING_CARD_STORE"))
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        stub(
+            env!("VELLUM_STUB_MISSING_CARD_STORE"),
+            include_bytes!(env!("VELLUM_STUB_MISSING_CARD_STORE")),
+        )
+    })
 }
 
 /// The stub library that aborts inside `vellum_client_frame`.
 pub fn stub_abort_frame() -> &'static Path {
-    Path::new(env!("VELLUM_STUB_ABORT_FRAME"))
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        stub(
+            env!("VELLUM_STUB_ABORT_FRAME"),
+            include_bytes!(env!("VELLUM_STUB_ABORT_FRAME")),
+        )
+    })
 }
 
 /// Parameters for [`install_signed_version`].
