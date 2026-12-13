@@ -1,8 +1,7 @@
 //! What the zone-change pipeline notes as a permanent leaves the battlefield or a card goes to a
 //! graveyard, for the cards that ask about it later in the turn.
 //!
-//! Implements: none. Revolt is an ability word, and dying and descending are defined by their
-//! keyword actions' modules; [`super`] runs the zone change itself.
+//! Implements: none. Revolt is an ability word, and [`super`] runs the zone change itself.
 
 use vellum_card::{Span, Types};
 
