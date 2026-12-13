@@ -181,9 +181,8 @@ impl RolloutPolicy {
         &self.combos
     }
 
-    /// Whether a combo the game's decklists can run wins from `d` in `s`, a priority of its
-    /// own player's, played on `s` itself ([`crate::combo::run`]): a simulated line then ends
-    /// as that player's win, the loop being one move whose result is the trial's end state.
+    /// Whether a combo of the game's wins from `d`, a priority of its own player's, played on `s`
+    /// itself ([`crate::combo::run`]): a simulated line then ends as that player's win.
     #[inline]
     pub(crate) fn runs_combo<L: Layout>(
         &self,
