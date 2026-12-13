@@ -3,11 +3,11 @@
 //! (CR 800.4j), and how the game ends once players have left (CR 104.2a, CR 104.4a). Each game
 //! seats four players, P0 to P3, unless the test says otherwise.
 
+use vellum_card::effect::build::creature;
 use vellum_card::effect::build::{
     carried_object, choose, defending_player, delay_with, exile, gain_life, modify,
     permanents_controlled_by, return_to_battlefield, sequence, target, those, unless, you,
 };
-use vellum_card::effect::build::filters::creature;
 use vellum_card::{
     Amount, Cost, CostPart, Duration, Effect, LayerSpec, Objects, PlayerDesignation, Players,
     Prompt, Purpose, Trigger,
@@ -136,16 +136,14 @@ static PICKER: CardDef = CardDef {
         types: Types::CREATURE,
         power: Some(0),
         toughness: Some(1),
-        abilities: &[
-            Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
-                choose(
-                    defending_player(),
-                    permanents_controlled_by(&Players::You, creature()),
-                    Prompt::new(Purpose::Choose),
-                ),
-                Effect::Tap(those()),
-            ])),
-        ],
+        abilities: &[Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
+            choose(
+                defending_player(),
+                permanents_controlled_by(&Players::You, creature()),
+                Prompt::new(Purpose::Choose),
+            ),
+            Effect::Tap(those()),
+        ]))],
         ..Face::EMPTY
     }],
     tokens: &[],
@@ -297,18 +295,29 @@ impl Pod {
         panic!("passing never got there");
     }
 
-    /// Has P0 attack `player` with `creature` and no other creature.
-    fn attack(&mut self, creature: Slot, player: Seat) {
+    /// Has P0 attack `player` with `creature` and no other creature, and returns the first
+    /// decision after the declaration. A player who would only pass is not asked, so the tests
+    /// that stop there give P1 an ability to activate ([`Pod::hold`]).
+    fn attack(&mut self, creature: Slot, player: Seat) -> Decision<Large> {
         let d = self.pass_until(|_| false);
         assert_eq!(d.kind, DecisionKind::Attacker, "{d:?}");
         self.pick(&d, Opt::attack(creature));
         let aim = self.decide();
         assert_eq!(aim.kind, DecisionKind::AttackTarget);
         self.pick(&aim, Opt::AttackPlayer(player));
-        let d = self.decide();
-        if d.kind == DecisionKind::Attacker {
+        loop {
+            let d = self.decide();
+            if d.kind != DecisionKind::Attacker {
+                return d;
+            }
             self.pick(&d, Opt::Done);
         }
+    }
+
+    /// Gives P1 an ability they may activate at any time, so that they are asked at each
+    /// priority rather than passed for.
+    fn hold(&mut self) {
+        self.put(Seat::P1, "Test Slide");
     }
 
     fn life(&self, player: Seat) -> i64 {
@@ -429,20 +438,23 @@ fn tokens_leave_with_the_player_who_created_them() {
 /// created, and Act of Treason's control change does not happen.
 #[test]
 fn no_token_or_control_goes_to_a_player_who_has_left() {
-    static MAKE_MYR: Ability = Ability::activated(vellum_card::Cost::NONE).effect(
-        &Effect::CreateTokens {
+    static MAKE_MYR: Ability =
+        Ability::activated(vellum_card::Cost::NONE).effect(&Effect::CreateTokens {
             player: Players::You,
             token: &MYR,
             count: Amount::Fixed(1),
-        },
-    );
+        });
     let mut g = pod(4);
     let source = g.put(Seat::P0, "Test Land");
     let bear = g.put(Seat::P2, "Test Bear");
     g.concede(Seat::P1);
     let before = g.s.permanents_with_derived().count();
     g.resolve_as(source, Seat::P1, &MAKE_MYR, None);
-    assert_eq!(g.s.permanents_with_derived().count(), before, "a token was created");
+    assert_eq!(
+        g.s.permanents_with_derived().count(),
+        before,
+        "a token was created"
+    );
     g.resolve_as(source, Seat::P1, &TREASON, Some(bear));
     assert_eq!(g.s.controller(bear), Seat::P2);
     // The same abilities for P3, still in the game, do both.
@@ -474,10 +486,12 @@ fn a_delayed_trigger_of_a_player_who_has_left_never_returns_the_exiled_card() {
 #[test]
 fn combat_damage_to_a_player_who_has_left_is_not_assigned() {
     let mut g = pod(4);
+    g.hold();
     let bear = g.put(Seat::P0, "Test Bear");
     g.attack(bear, Seat::P2);
     let d = g.pass_until(|s| s.turn().step() == TurnStep::DeclareBlockers);
     assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+    assert_eq!(g.s.defending_player(bear), Some(Seat::P2));
     g.concede(Seat::P2);
     g.pass_until(|s| s.turn().step() == TurnStep::PostcombatMain);
     for player in [Seat::P1, Seat::P2, Seat::P3] {
@@ -492,11 +506,18 @@ fn combat_damage_to_a_player_who_has_left_is_not_assigned() {
 #[test]
 fn a_cost_a_player_who_has_left_would_pay_is_not_paid() {
     let mut g = pod(4);
+    g.hold();
     let toller = g.put(Seat::P0, "Test Toller");
-    g.attack(toller, Seat::P3);
+    let d = g.attack(toller, Seat::P3);
+    assert_eq!((d.kind, d.player), (DecisionKind::Priority, Seat::P1));
+    assert!(!g.s.stack().is_empty());
     g.concede(Seat::P3);
     let d = g.pass_until(|s| s.turn().step() != TurnStep::DeclareAttackers);
-    assert_eq!(d.kind, DecisionKind::Priority, "a question about the cost: {d:?}");
+    assert_eq!(
+        d.kind,
+        DecisionKind::Priority,
+        "a question about the cost: {d:?}"
+    );
     assert_eq!(g.life(Seat::P0), 23);
 }
 
@@ -512,13 +533,20 @@ fn a_choice_of_an_opponent_who_has_left_goes_to_another_opponent() {
     let mut g = pod(4);
     let picker = g.put(Seat::P0, "Test Picker");
     let bear = g.put(Seat::P0, "Test Bear");
-    g.attack(picker, Seat::P3);
+    g.hold();
+    let d = g.attack(picker, Seat::P3);
+    assert_eq!((d.kind, d.player), (DecisionKind::Priority, Seat::P1));
+    assert!(!g.s.stack().is_empty());
     g.concede(Seat::P3);
     let d = g.pass_until(|_| false);
     assert_eq!(d.kind, DecisionKind::ChooseObject, "{d:?}");
     assert_eq!((d.player, d.decider), (Seat::P1, Seat::P1));
-    g.pick(&d, Opt::Object(g.s.object_ref(bear)));
-    assert!(g.s.object(bear).tapped());
+    let c = (0..d.len() as u16)
+        .map(Choice)
+        .find(|&c| d.candidates.object(c) == Some(bear))
+        .expect("the bear is offered");
+    apply(&mut g.s, &g.t, &mut g.x, &mut Replay, c);
+    assert!(g.s.object(bear).is_tapped());
 }
 
 /// CR 800.4h: "If a rule requires a player who has left the game to make a choice, the next

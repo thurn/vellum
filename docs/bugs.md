@@ -14,6 +14,22 @@ fixed in the same session. Newest first.
   `day_night::entry_and_transformation_each_fire_only_the_matching_pair` puts
   all three kinds of trigger on both faces and checks the life gained on entry
   and on transformation.
+- **A choice asked of an opponent who had left the game went to the object's
+  controller.** In a game of four, P0's creature attacked P3 with a trigger
+  saying "defending player chooses a creature you control". P3 conceded with
+  the trigger on the stack, and when it resolved, P0 chose. CR 800.4g says the
+  controller picks another player to make the choice, and another opponent when
+  the original chooser was an opponent. The interpreter built the question for
+  the departed P3, and `State::decider` sent every decision of a departed player
+  to the next player in turn order (CR 800.4h's rule for choices the rules ask),
+  which after P3 is P0. The choice instructions (`Effect::Choose` and
+  `Effect::ChooseValue`) now take their chooser from `Run::chooser`, which
+  routes a departed player to `game::leave::chooser`: the next opponent of the
+  controller in turn order. Prevention: the test
+  `multiplayer::leave::a_choice_of_an_opponent_who_has_left_goes_to_another_opponent`.
+  An instruction that adds a chooser must use `Run::chooser` rather than
+  `Run::one`; no type tells a chooser from a player who performs an action, so
+  the test is the guard.
 
 - **Three mistakes found reviewing the M7 activation and combat mechanics.**
 
