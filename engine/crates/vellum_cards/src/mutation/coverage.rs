@@ -71,6 +71,7 @@ fn witness(kind: Kind) -> Witness {
         Kind::StaticAffected => Generated("Glorious Anthem"),
         Kind::StaticCondition => Generated("Wild Nacatl"),
         Kind::StaticModification => Generated("Lord of Atlantis"),
+        Kind::TargetFilter => Generated("Smite"),
         Kind::TextChangeDuration => Scripted("Mind Bend", fixtures::MIND_BEND),
         Kind::Unless => Generated("Mana Tithe"),
     }

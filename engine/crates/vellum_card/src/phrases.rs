@@ -198,6 +198,15 @@ pub const fn earthbend_target() -> TargetSpec {
     ]))
 }
 
+/// Matches an attacking or blocking creature, as Divine Verdict's "Destroy target attacking or
+/// blocking creature" and Eiganjo, Seat of the Empire's channel ability say.
+pub const fn attacking_or_blocking() -> Filter {
+    Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::AnyOf(&[Filter::Attacking, Filter::Blocking]),
+    ])
+}
+
 /// Matches a nonbasic land (Wasteland, Blood Moon).
 pub const fn nonbasic_land() -> Filter {
     Filter::All(&[

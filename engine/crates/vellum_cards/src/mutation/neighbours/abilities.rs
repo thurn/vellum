@@ -75,6 +75,16 @@ pub(super) fn ability_neighbours(
         );
     }
     for (j, spec) in ability.targets().iter().enumerate() {
+        for (name, filter) in super::roles::role_swaps(spec.filter) {
+            let mut specs = ability.targets().to_vec();
+            specs[j].filter = filter;
+            add(
+                &format!("target {j} filter"),
+                Kind::TargetFilter,
+                name,
+                ability.targeting(leak_slice(specs)),
+            );
+        }
         if spec.minimum > 0 {
             continue;
         }
