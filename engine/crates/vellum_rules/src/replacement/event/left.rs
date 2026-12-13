@@ -33,7 +33,7 @@ pub(super) fn note_left_battlefield<L: Layout>(
 /// Whether a card of the game reads the creatures that died or the times a player descended
 /// this turn: two loads of the table.
 #[inline]
-pub(super) fn counts_graveyard<L: Layout>(t: &GameTable) -> bool {
+pub(super) fn counts_graveyard(t: &GameTable) -> bool {
     t.tally_place(Count::CreaturesDied, Span::ThisTurn)
         .is_some()
         || t.tally_place(Count::Descended, Span::ThisTurn).is_some()

@@ -19,6 +19,18 @@ use crate::table::{Capability, GameTable};
 /// one for it of last turn.
 pub const TALLY_PLACES: usize = 2 * Count::ALL.len();
 
+/// Every place fits a byte.
+const _: () = assert!(TALLY_PLACES <= u8::MAX as usize);
+
+/// `index` as a place, which every place below [`TALLY_PLACES`] fits.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "every place is below TALLY_PLACES, which fits a byte"
+)]
+const fn place(index: usize) -> u8 {
+    index as u8
+}
+
 /// How many places [`crate::Small`] keeps for each player: the five counts it always had, in
 /// the bytes of the store that were theirs.
 pub const SMALL_PLACES: usize = 5;
@@ -58,7 +70,7 @@ impl Tallies {
         let mut tallies = Tallies::NONE;
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
-                tallies.places[2 * count.index()] = Some(count.index() as u8);
+                tallies.places[2 * count.index()] = Some(place(count.index()));
             }
         }
         tallies.read(reads);
@@ -92,7 +104,7 @@ impl Tallies {
         if self.places[at].is_some() {
             return;
         }
-        let free = (0..TALLY_PLACES as u8).find(|place| !self.places.contains(&Some(*place)));
+        let free = (0..place(TALLY_PLACES)).find(|p| !self.places.contains(&Some(*p)));
         self.places[at] = free;
     }
 
@@ -107,7 +119,8 @@ impl Tallies {
 
     /// The count and span kept at `place`, if any is.
     pub fn at(&self, place: usize) -> Option<(Count, Span)> {
-        let at = self.places.iter().position(|&p| p == Some(place as u8))?;
+        let place = u8::try_from(place).ok()?;
+        let at = self.places.iter().position(|&p| p == Some(place))?;
         let span = if at % 2 == 0 {
             Span::ThisTurn
         } else {

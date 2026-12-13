@@ -292,7 +292,7 @@ fn a_count_is_kept_only_in_a_game_with_a_card_that_reads_it() {
         assert!(t.can(count.capability().unwrap()));
         assert_eq!(
             t.tally_place(count, Span::ThisTurn),
-            Some(count.index() as u8)
+            u8::try_from(count.index()).ok()
         );
         s.count(&t, count, active).unwrap();
         s.count(&t, count, active).unwrap();

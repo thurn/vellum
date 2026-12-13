@@ -83,7 +83,7 @@ impl<L: Layout> Hash for Trackers<L> {
                 .any(|c| c.as_ref()[place] > L::Count::ZERO)
             {
                 // What a count's derived hash fed for the places 3 and 4: its variant number.
-                (place as isize).hash(h);
+                isize::try_from(place).expect("a place").hash(h);
                 for c in self.counts.iter() {
                     c.as_ref()[place].hash(h);
                 }

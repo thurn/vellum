@@ -1,5 +1,6 @@
 //! Turn structure through custom test cards and the engine's normal advancement.
 
+use vellum_card::Span;
 use vellum_card::effect::build::{draw, gain_life, this, untap_up_to, you};
 use vellum_card::{
     Ability, AbilityIx, CardDef, Face, Governed, Keywords, Players, Replacement, RuleChange, Says,
@@ -179,15 +180,8 @@ fn two_upkeeps_stop_and_the_last_insertion_plays_first() {
         if s.step_position() != seen && s.turn().number() == first.turn {
             sequence.push(s.turn().step());
             if s.turn().step() == TurnStep::Draw {
-                assert_eq!(
-                    s.counted(
-                        &t,
-                        Count::DrewInDrawStep,
-                        vellum_card::Span::ThisTurn,
-                        Seat::P0
-                    ),
-                    1
-                );
+                let drew = s.counted(&t, Count::DrewInDrawStep, Span::ThisTurn, Seat::P0);
+                assert_eq!(drew, 1);
             }
         }
     }
