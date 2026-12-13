@@ -30,6 +30,19 @@
           "libc6": "2.39-0ubuntu8.12"
         }
       }
+    },
+    "m-2c8c786b": {
+      "revision": "dd7936d3f8f1501fea66b7c299e579725c5420ea",
+      "fixture": "client-frame-native/v1",
+      "runtime": {
+        "backend": "native",
+        "os": "Darwin",
+        "arch": "arm64",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "limits": {
+        "base": "budgets.json"
+      }
     }
   },
   "instructions": {
@@ -362,6 +375,119 @@
           "libc6": "2.39-0ubuntu8.12",
           "valgrind": "1:3.22.0-0ubuntu3",
           "gcc-13": "13.3.0-6ubuntu2~24.04.1"
+        }
+      }
+    },
+    "m-2c8c786b": {
+      "revision": "dd7936d3f8f1501fea66b7c299e579725c5420ea",
+      "fixture": "client-frame-instructions/v1",
+      "runtime": {
+        "backend": "lima",
+        "guest": "ubuntu 26.04",
+        "arch": "aarch64",
+        "valgrind": "valgrind-3.26.0",
+        "libc": "glibc 2.43",
+        "cc": "15.2.0",
+        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+      },
+      "limits": {
+        "base": "budgets.json",
+        "boards": {
+          "stress-255": {
+            "worst_frame_instructions": {
+              "max": 5515000,
+              "why": "Multivac measured up to 5,251,797 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 98216000,
+              "why": "Multivac measured up to 93,538,361 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          },
+          "stress-1024": {
+            "worst_frame_instructions": {
+              "max": 18760000,
+              "why": "Multivac measured up to 17,865,939 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 196454000,
+              "why": "Multivac measured up to 187,098,327 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          },
+          "stress-verbs": {
+            "worst_frame_instructions": {
+              "max": 9180000,
+              "why": "Multivac measured up to 8,742,488 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 117508000,
+              "why": "Multivac measured up to 111,911,813 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          },
+          "stress-hand": {
+            "worst_frame_instructions": {
+              "max": 2999000,
+              "why": "Multivac measured up to 2,855,334 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 108387000,
+              "why": "Multivac measured up to 103,225,499 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          },
+          "stress-stack": {
+            "worst_frame_instructions": {
+              "max": 3943000,
+              "why": "Multivac measured up to 3,754,838 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 60923000,
+              "why": "Multivac measured up to 58,021,518 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          },
+          "verbs-zones": {
+            "worst_frame_instructions": {
+              "max": 32470000,
+              "why": "Multivac measured up to 30,923,622 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 1138396000,
+              "why": "Multivac measured up to 1,084,186,242 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          },
+          "shared-verbs-lapse": {
+            "worst_frame_instructions": {
+              "max": 16340000,
+              "why": "Multivac measured up to 15,561,904 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 140451000,
+              "why": "Multivac measured up to 133,762,074 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          },
+          "pay-default": {
+            "worst_frame_instructions": {
+              "max": 3291000,
+              "why": "Multivac measured up to 3,133,460 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            },
+            "total_instructions": {
+              "max": 44463000,
+              "why": "Multivac measured up to 42,345,559 instructions in two runs that differed by under 0.3%. The limit adds 5% headroom and rounds up to the nearest thousand."
+            }
+          }
+        },
+        "scaling": {
+          "stress-1024": {
+            "over": "stress-255",
+            "limits": {
+              "worst_frame_instructions": {
+                "max": 3.85,
+                "why": "Multivac measured 3.402. The original ceiling holds."
+              },
+              "total_instructions": {
+                "max": 2.44,
+                "why": "Multivac measured 2.000. The original ceiling holds."
+              }
+            }
+          }
         }
       }
     }
