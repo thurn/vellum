@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "config_tests/protection.rs"]
+mod protection;
+
 /// The design document's examples, joined into one file with the sections they leave out.
 const DOCUMENT_EXAMPLES: &str = r#"
 [repository]
@@ -183,40 +186,7 @@ fn the_repository_configuration_parses() {
     let (config, unknown) = Config::parse_with_unknown("ignite.toml", &text).unwrap();
     assert!(unknown.is_empty(), "{unknown:?}");
     assert!(config.machine.len() >= 3);
-    assert_eq!(
-        config.rules,
-        Rules {
-            // Candidate activation and rollback both leave the protected checks in place.
-            auto_freeze: config.rules.auto_freeze,
-            freeze_after_hours: DEFAULT_FREEZE_AFTER_HOURS,
-            protected: [
-                "native-app",
-                "native-ios",
-                "native-android",
-                "clippy",
-                "pyre",
-                "source",
-                "oracle",
-                "oracle-generated",
-                "recording-references",
-                "client-clippy",
-                "ignite-lint",
-                "ignite-clippy",
-                "rust-format",
-                "client-format",
-                "black",
-            ]
-            .map(str::to_owned)
-            .into(),
-            budgets: ["counts", "client-frame-counts"].map(str::to_owned).into(),
-            adequacy: vec![
-                "rust:vellum_cards::mutation::every_mutant_of_a_card_is_killed_by_its_scenarios"
-                    .to_owned(),
-            ],
-            defer_unproven: true,
-            ..Rules::default()
-        },
-    );
+    protection::repository_policies(&text, &config);
 }
 
 #[test]
