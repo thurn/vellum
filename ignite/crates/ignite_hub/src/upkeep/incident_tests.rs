@@ -22,6 +22,7 @@ fn hub() -> Connection {
             ..Candidate::default()
         },
         builds: std::collections::BTreeSet::default(),
+        native: std::collections::BTreeMap::default(),
         protected: Some(std::collections::BTreeSet::new()),
         auto_freeze: false,
     };

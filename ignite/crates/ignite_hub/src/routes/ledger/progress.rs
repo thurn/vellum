@@ -29,7 +29,10 @@ pub(super) const DELIVERIES: &str = "
     JOIN tickets t ON t.id = r.ticket
     JOIN history h ON h.ticket = r.ticket AND json_extract(h.change,'$.landed_at[1]') = r.previous_landed_at";
 
-pub(super) const PROMOTIONS: &str = "SELECT commit_sha, promoted_at, product FROM promoted_commits";
+pub(super) const PROMOTIONS: &str = "SELECT p.commit_sha, p.promoted_at, p.product, w.prefix_sha
+    FROM promoted_commits p LEFT JOIN waived_promotions w ON w.prefix_sha=p.prefix_sha";
+const LEGACY_PROMOTIONS: &str =
+    "SELECT commit_sha, promoted_at, product, NULL FROM promoted_commits";
 
 /// Windows can overlap across machines. Count their union once, including time
 /// waiting for checks, a queue or a freeze. A parked worker with only idle or
@@ -149,12 +152,14 @@ impl Acceptance {
 struct Promotion {
     at: Timestamp,
     product: Option<bool>,
+    waived: bool,
 }
 
 #[derive(Default)]
 struct Work {
     groups: BTreeMap<String, Acceptance>,
     raw: BTreeSet<String>,
+    waived: BTreeSet<String>,
     unknown: usize,
 }
 
@@ -164,18 +169,7 @@ fn collect(
     start: Timestamp,
     now: Timestamp,
 ) -> rusqlite::Result<Work> {
-    let mut promotions = BTreeMap::new();
-    let mut stmt = conn.prepare(PROMOTIONS)?;
-    let mut rows = stmt.query([])?;
-    while let Some(row) = rows.next()? {
-        promotions.insert(
-            row.get::<_, String>(0)?,
-            Promotion {
-                at: time(&row.get::<_, String>(1)?)?,
-                product: row.get(2)?,
-            },
-        );
-    }
+    let promotions = promotion_rows(conn)?;
     let mut work = Work::default();
     let mut stmt = conn.prepare(DELIVERIES)?;
     let mut rows = stmt.query([])?;
@@ -234,7 +228,11 @@ fn collect(
                 .get(sha)
                 .is_some_and(|p| p.product == Some(true) && p.at >= start && p.at <= now)
             {
-                work.raw.insert(sha.clone());
+                if promotions[sha].waived {
+                    work.waived.insert(sha.clone());
+                } else {
+                    work.raw.insert(sha.clone());
+                }
             }
         }
         let Some(key) = acceptance else { continue };
@@ -246,6 +244,9 @@ fn collect(
             continue;
         }
         let member = group.members.entry(id).or_default();
+        if proofs.iter().any(|proof| proof.waived) {
+            continue;
+        }
         if revoked && until.is_none() {
             // The history row below supplies the end of this interval.
             continue;
@@ -327,6 +328,7 @@ fn summary(
     let per_100 = (mature > 0).then(|| 100.0 * escaped as f64 / mature as f64);
     let show = |n: Option<f64>| n.map_or_else(|| "n/a".to_owned(), |x| format!("{x:.2}"));
     let raw = work.raw.len() as u64;
+    let waived = work.waived.len();
     let cost = spend.dollars.values().sum::<f64>();
     let lines = vec![
         format!(
@@ -334,7 +336,7 @@ fn summary(
             show(rate(accepted))
         ),
         format!(
-            "{raw} product commits ({} per hour), {minutes} frozen estimate minutes ({} per hour). {} landings lack complete evidence.",
+            "{raw} product commits ({} per hour), {minutes} frozen estimate minutes ({} per hour). {} landings lack complete evidence. Excluded {waived} waived product commits.",
             show(rate(raw)),
             show(rate(minutes)),
             work.unknown
@@ -348,7 +350,7 @@ fn summary(
         lines,
         json!({
             "staffed_hours":staffed, "accepted":accepted,"accepted_per_hour":rate(accepted),
-            "product_commits":raw,"product_commits_per_hour":rate(raw),
+            "waived_product_commits":waived, "product_commits":raw,"product_commits_per_hour":rate(raw),
             "frozen_minutes":minutes,"frozen_minutes_per_hour":rate(minutes),
             "unproven_landings":work.unknown,"total_dollars":cost,
             "cohort_7d":{"mature":mature,"escaped":escaped,"per_100":per_100,"sources":sources}
@@ -363,4 +365,25 @@ pub(super) fn report(
     spend: &Spend,
 ) -> Result<Lines, String> {
     summary(conn, period, tickets, spend).map_err(|error| error.to_string())
+}
+
+fn promotion_rows(conn: &Connection) -> rusqlite::Result<BTreeMap<String, Promotion>> {
+    let mut promotions = BTreeMap::new();
+    let mut stmt = conn.prepare(if conn.table_exists(None, "waived_promotions")? {
+        PROMOTIONS
+    } else {
+        LEGACY_PROMOTIONS
+    })?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        promotions.insert(
+            row.get::<_, String>(0)?,
+            Promotion {
+                at: time(&row.get::<_, String>(1)?)?,
+                product: row.get(2)?,
+                waived: row.get::<_, Option<String>>(3)?.is_some(),
+            },
+        );
+    }
+    Ok(promotions)
 }

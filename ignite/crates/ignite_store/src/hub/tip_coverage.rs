@@ -20,6 +20,8 @@ use crate::{Result, StoreError};
 
 #[path = "native_coverage.rs"]
 pub mod native;
+#[path = "platform_waivers.rs"]
+pub mod waiver;
 
 const KEY: &str = "tip_coverage";
 

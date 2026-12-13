@@ -16,6 +16,9 @@ use ignite_store::{Result, StoreError};
 use super::{Request, Response};
 
 pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
+    if request.path == "/fleet/waive" {
+        return Some(waiver(conn, request, now));
+    }
     if request.path != "/fleet" {
         return None;
     }
@@ -27,6 +30,24 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         "PUT" => update(conn, request, now),
         _ => failure(405, "use GET or PUT for /fleet"),
     })
+}
+
+fn waiver(conn: &mut Connection, request: &Request, now: Timestamp) -> Response {
+    if request.method != "POST" {
+        return failure(405, "use POST for a platform waiver");
+    }
+    let Some(writer) = &request.writer else {
+        return failure(401, "a platform waiver requires a fleet writer");
+    };
+    let change = match serde_json::from_slice(&request.body) {
+        Ok(change) => change,
+        Err(error) => return failure(400, &error.to_string()),
+    };
+    match ignite_store::hub::tip_coverage::waiver::change(conn, &change, &writer.actor, now) {
+        Ok(receipt) => Response::json(200, &json!(receipt)),
+        Err(StoreError::Rejected(message)) => failure(400, &message),
+        Err(error) => failure(500, &error.to_string()),
+    }
 }
 
 fn view(conn: &mut Connection, now: Timestamp) -> Result<FleetView> {
@@ -77,6 +98,7 @@ pub(crate) fn view_in_snapshot(
     usage.extend(provider_usage::monthly(conn, &settings, now)?);
     let holds = provider_usage::held(conn, &settings, now)?;
     Ok(FleetView {
+        waivers: ignite_store::hub::tip_coverage::waiver::active(conn, now)?,
         candidate: ignite_store::hub::candidate_round::status(conn)?,
         settings,
         changes,
@@ -229,5 +251,37 @@ mod tests {
         let reply = put_freeze(&mut conn, "thurn", true);
         assert_eq!(reply.status, 200);
         assert!(fleet_settings::settings(&conn).unwrap().freeze_landings());
+    }
+
+    #[test]
+    fn a_native_waiver_requires_an_authenticated_operator() {
+        let mut conn = hub::open_in_memory().unwrap();
+        let mut request = Request {
+            method: "POST".into(),
+            path: "/fleet/waive".into(),
+            query: Vec::new(),
+            headers: Vec::new(),
+            body: serde_json::to_vec(&json!({"platform":"macos","scope":"package","clear":true}))
+                .unwrap(),
+            writer: None,
+        };
+        assert_eq!(
+            handle(&mut conn, &request, Timestamp::EPOCH)
+                .unwrap()
+                .status,
+            401
+        );
+        for (actor, status) in [("cloud-1", 400), ("cli-codex-1", 400), ("operator", 200)] {
+            request.writer = Some(Writer {
+                machine: MachineId::new("m-1").unwrap(),
+                actor: actor.to_owned(),
+            });
+            assert_eq!(
+                handle(&mut conn, &request, Timestamp::EPOCH)
+                    .unwrap()
+                    .status,
+                status
+            );
+        }
     }
 }

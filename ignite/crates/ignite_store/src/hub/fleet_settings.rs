@@ -401,7 +401,7 @@ pub fn state_actor(conn: &Connection, name: &str) -> Result<Option<String>> {
 }
 
 /// Whether `actor` is an automated worker or service session rather than a person's session.
-fn is_worker_actor(actor: &str) -> bool {
+pub(super) fn is_worker_actor(actor: &str) -> bool {
     actor.starts_with("cli-")
         || actor.starts_with("cloud-")
         || actor == "ignite-upkeep"

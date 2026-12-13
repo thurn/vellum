@@ -53,6 +53,9 @@ pub struct Policy {
     /// Build obligations apply to both policies, including after a rollback.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub builds: BTreeSet<String>,
+    /// Reviewed candidate families that require a separate pass on each named OS.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub native: BTreeMap<String, BTreeSet<Os>>,
     pub auto_freeze: bool,
     /// Absent on older writers. The hub must know the reviewed exemptions
     /// before accepting any request to switch off a check.
@@ -67,6 +70,7 @@ impl Policy {
         Self {
             candidate,
             builds: BTreeSet::new(),
+            native: BTreeMap::new(),
             protected: Some(config.rules.protected.iter().cloned().collect()),
             auto_freeze: config.effective_candidate().is_none() || config.rules.auto_freeze,
         }
@@ -122,6 +126,8 @@ pub enum Command {
         commit: Commit,
         platform: Os,
         uncached: Vec<ResultKey>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        waived: Vec<super::waiver::Missing>,
     },
     /// Reserve the estimated CPU cost of each named check once per platform.
     Reserve {
@@ -184,6 +190,10 @@ pub enum Command {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Reply {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub waivers: Vec<super::waiver::PlatformWaiver>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiver_confirmation: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub watermark: Option<Commit>,
     #[serde(skip_serializing_if = "Option::is_none")]

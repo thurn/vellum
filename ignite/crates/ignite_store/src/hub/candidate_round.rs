@@ -629,6 +629,7 @@ fn dispatch(
             commit,
             platform,
             uncached,
+            waived,
         } => {
             state.require_active(commit, *platform)?;
             if !state.status.completed.is_empty()
@@ -643,8 +644,14 @@ fn dispatch(
                     "candidate results changed before promotion".into(),
                 ));
             }
+            if !waived.is_empty() {
+                reply.waiver_confirmation = Some(super::tip_coverage::waiver::confirm(
+                    tx, machine, commit, *platform, waived, now,
+                )?);
+            }
         }
         Command::Begin { commit, platform } => {
+            reply.waivers = super::tip_coverage::waiver::available(tx, now)?;
             reply.serial = Some(state.begin(tx, commit, *platform)?);
             let mut required = witnesses::required(tx, &state.pin_history)?;
             required.extend(super::audits::graduates(tx, &state.pin_history)?);

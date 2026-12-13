@@ -15,6 +15,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 impl TipVerifier {
     pub(super) fn begin_attempt(&mut self, ctx: &Context, tip: &Commit) -> Result<()> {
+        self.waivers = super::waiver::Waivers::default();
         self.attempt = None;
         self.displaced_catches.clear();
         if let Some(platform) = self.canonical_platform(ctx) {
@@ -22,6 +23,7 @@ impl TipVerifier {
                 commit: tip.clone(),
                 platform,
             })?;
+            self.waivers.grants = reply.waivers;
             match reply.displaced_catches {
                 Some(checks) => self.displaced_catches = checks,
                 None if ctx.config.gate.zero_extra_builds => {

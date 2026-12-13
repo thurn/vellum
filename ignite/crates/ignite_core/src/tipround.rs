@@ -37,6 +37,7 @@ use crate::time::Timestamp;
 mod candidate;
 pub mod native;
 pub mod shared;
+pub mod waiver;
 pub use candidate::{
     AcceptedLanding, CandidateDecision, CandidateRound, CandidateWindow, EarlyCut,
     should_cut_candidate,

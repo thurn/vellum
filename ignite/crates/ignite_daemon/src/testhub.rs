@@ -26,6 +26,7 @@ pub struct SpyHub {
     inner: Arc<FakeHub>,
     candidate_store: Option<std::sync::Arc<std::sync::Mutex<rusqlite::Connection>>>,
     candidate_log: Option<Commands>,
+    candidate_writer: Option<ignite_core::ids::MachineId>,
     spy: Spy,
     refuse: Refuse,
 }
@@ -36,9 +37,15 @@ impl SpyHub {
             inner,
             candidate_store: None,
             candidate_log: None,
+            candidate_writer: None,
             spy: Box::new(|_| {}),
             refuse: Box::new(|_| None),
         }
+    }
+
+    pub fn with_verifier(mut self, machine: ignite_core::ids::MachineId) -> Self {
+        self.candidate_writer = Some(machine);
+        self
     }
 
     pub fn with_candidates(mut self, store: Arc<std::sync::Mutex<rusqlite::Connection>>) -> Self {
@@ -152,6 +159,15 @@ impl Hub for SpyHub {
         if let Some(log) = &self.candidate_log {
             log.lock().unwrap().push(command.clone());
         }
+        if let Some(writer) = &self.candidate_writer {
+            return ignite_store::hub::candidate_round::apply_by(
+                &mut store.lock().unwrap(),
+                writer,
+                command,
+                ignite_core::time::Timestamp::EPOCH,
+            )
+            .map_err(|e| Error::Conflict(e.to_string()));
+        }
         ignite_store::hub::candidate_round::apply(
             &mut store.lock().unwrap(),
             command,
@@ -171,6 +187,21 @@ impl Hub for SpyHub {
     fn update_tip_candidate(&self, update: &TipCandidateUpdate) -> Result<bool> {
         self.gate("update_tip_candidate")?;
         self.inner.update_tip_candidate(update)
+    }
+    fn tip_promoted(
+        &self,
+        report: &ignite_core::protocol::promotion::VerifiedPrefix,
+    ) -> Result<()> {
+        if self.candidate_writer.is_some() {
+            let store = self.candidate_store.as_ref().expect("test candidate store");
+            ignite_store::hub::tips::verified_prefix(
+                &mut store.lock().unwrap(),
+                report,
+                ignite_core::time::Timestamp::EPOCH,
+            )
+            .map_err(|e| Error::Conflict(e.to_string()))?;
+        }
+        self.tip_verified(&report.verified)
     }
     fn tip_verified(&self, verified: &TipVerified) -> Result<()> {
         self.gate("tip_verified")?;

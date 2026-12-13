@@ -145,7 +145,7 @@ impl TipVerifier {
     /// While acquiring the lease, a peer may have reported a failure or restarted its
     /// attempt. A successful lookup from the beginning of the round is no longer sufficient.
     fn confirm_results(
-        &self,
+        &mut self,
         ctx: &Context,
         pin: &Commit,
         checks: &[TipCheck],
@@ -170,10 +170,11 @@ impl TipVerifier {
             ));
         }
         if full && let Some(platform) = self.canonical_platform(ctx) {
-            self.request(
+            let confirmed = self.request(
                 ctx,
                 ignite_core::tipround::shared::Command::Confirm {
                     commit: pin.clone(),
+                    waived: self.waivers.used.clone(),
                     platform,
                     uncached: checks
                         .iter()
@@ -182,6 +183,7 @@ impl TipVerifier {
                         .collect(),
                 },
             )?;
+            self.waivers.accept(confirmed.waiver_confirmation)?;
         }
         Ok(())
     }
@@ -239,6 +241,7 @@ impl TipVerifier {
             Listings::default()
         };
         ctx.hub.tip_promoted(&VerifiedPrefix {
+            waiver_confirmation: promoted.as_ref().and(self.waivers.confirmation),
             promoted,
             verified: TipVerified {
                 commit: tip.clone(),

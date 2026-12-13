@@ -7,8 +7,7 @@
 //! - The hub coordinates batches of about a minute so machines share work.
 //!   Local checks go first. Families can run concurrently (see `families`).
 //! - Each round sends the hub a record of where its time went (see `meter`).
-//! - With `repository.green` set, the build checks run before any other, and `green` moves to
-//!   the tip once they pass (see `green`).
+//! - Build checks can advance `green` before the remaining checks run (see `green`).
 //! - `master` moves to the tip once every check in its set has a pass on each platform it
 //!   needs. A failure or an `incomplete` check holds it. A cached failure is run once here
 //!   before it holds `master`, so a fault of one run, or of Ignite, heals.
@@ -59,6 +58,7 @@ mod split;
 mod state;
 mod sweep;
 mod verify;
+mod waiver;
 mod work;
 
 #[cfg(test)]
@@ -487,6 +487,7 @@ pub struct TipVerifier {
     fleet_version: Option<u64>,
     /// Where master was at the start of the most recent round.
     attempt: Option<u64>,
+    waivers: waiver::Waivers,
     displaced_catches: BTreeSet<CheckName>,
     master_at_start: Option<Commit>,
     /// Failures already reported, so a cached failure that stands for later tips is reported
@@ -566,6 +567,7 @@ impl TipVerifier {
             retry_for_stall: None,
             fleet_version: None,
             attempt: None,
+            waivers: waiver::Waivers::default(),
             displaced_catches: BTreeSet::new(),
             master_at_start: None,
             reported: HashSet::new(),

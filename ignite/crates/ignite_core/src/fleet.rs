@@ -667,6 +667,9 @@ pub struct FleetUpdate {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FleetView {
+    /// Time-limited exceptions. Older hubs do not report any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waivers: Vec<crate::tipround::waiver::PlatformWaiver>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub candidate: Option<crate::tipround::shared::Status>,
     pub settings: FleetSettings,

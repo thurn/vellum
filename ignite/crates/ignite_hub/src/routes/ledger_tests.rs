@@ -639,3 +639,25 @@ fn the_escape_rate_counts_each_mature_acceptance_once_across_reports() {
         json!({"audit":1,"player":1,"regression":1})
     );
 }
+
+#[test]
+fn a_waived_part_never_completes_qualified_progress_even_after_its_grant_expires() {
+    let mut conn = hub::open_in_memory().unwrap();
+    delivered(&conn, "TA", "split", "aaaa", 80);
+    delivered(&conn, "TB", "split", "bbbb", 0);
+    delivered(&conn, "TC", "separate", "cccc", 30);
+    promote(&conn, "aaaa", "2026-11-17T08:00:00Z");
+    promote(&conn, "bbbb", "2026-11-17T09:00:00Z");
+    promote(&conn, "cccc", "2026-11-17T10:00:00Z");
+    conn.execute_batch(
+        "UPDATE promoted_commits SET prefix_sha='bbbb' WHERE commit_sha='bbbb';
+        INSERT INTO waiver_confirmations VALUES(17,'bbbb','a','[]','2026-11-17T09:00:00Z');
+        INSERT INTO waived_promotions VALUES('bbbb',17);",
+    )
+    .unwrap();
+    let result = progress(&mut conn);
+    assert_eq!(result["accepted"], 1);
+    assert_eq!(result["frozen_minutes"], 30);
+    assert_eq!(result["product_commits"], 2);
+    assert_eq!(result["waived_product_commits"], 1);
+}

@@ -482,7 +482,14 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     };
     let at = now.plus_seconds(-600.0);
     candidate_round::publish_schedules(&conn, &policy, &[schedule("a-smoke", 6)], at).unwrap();
+    conn.execute_batch(
+        "INSERT INTO waiver_confirmations VALUES(17,'aaaa777','a','[]','2026-11-17T09:00:00Z');
+        INSERT INTO waived_promotions VALUES('aaaa777',17);
+        INSERT INTO promoted_commits VALUES ('aaaa777','aaaa777','2026-11-17T09:00:00Z',1);",
+    )
+    .unwrap();
     let before = page(&conn, "/");
+    assert!(before.contains("waived · excluded from qualified throughput"));
     assert!(
         before.contains("24h Rolling Matrix Coverage</strong> · no scheduled matrices configured")
     );

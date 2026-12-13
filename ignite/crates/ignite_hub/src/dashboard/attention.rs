@@ -410,7 +410,7 @@ mod native;
 /// Tip coverage gaps that only wait for tip rounds, shown as status on the home page.
 pub(super) fn owed_lines(conn: &Connection, now: Timestamp) -> Result<Vec<String>, ReadError> {
     let active = tip_coverage::native::active(conn)?;
-    if !active.is_empty() {
+    if !active.is_empty() || !tip_coverage::waiver::active(conn, now)?.is_empty() {
         return native::lines(conn, now, &active);
     }
     Ok(tip_coverage::get(conn, now)?

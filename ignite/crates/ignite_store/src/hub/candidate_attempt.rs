@@ -39,6 +39,13 @@ impl State {
             Command::Attempt { serial, request } => (Some(*serial), request.as_ref()),
             _ => (None, command),
         };
+        if serial.is_none()
+            && matches!(request, Command::Confirm { waived, .. } if !waived.is_empty())
+        {
+            return Err(StoreError::Rejected(
+                "waivers require a current verifier attempt".to_owned(),
+            ));
+        }
         let platform = match request {
             Command::BuildPassed { platform, .. }
             | Command::Probe { platform, .. }

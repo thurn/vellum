@@ -150,7 +150,7 @@ impl TipVerifier {
         let Required {
             checks,
             cached,
-            unlisted,
+            mut unlisted,
             mut deferred,
         } = scope.required(
             ctx,
@@ -435,14 +435,18 @@ impl TipVerifier {
         self.report_unlisted(ctx, tip, &unlisted);
         self.save(ctx);
         self.require_machine_on()?;
-        let explicit_deferred_families: std::collections::BTreeSet<String> = scope
-            .local
-            .and_then(|os| deferred.get(&os))
-            .into_iter()
-            .flatten()
-            .map(|check| check.family().to_owned())
-            .collect();
-
+        let explicit_deferred_families = super::waiver::local_deferred(scope.local, &deferred);
+        let mut checks = std::borrow::Cow::Borrowed(checks.as_slice());
+        if shared && failed_descendant.is_none() && last != tip && !self.waivers.grants.is_empty() {
+            self.waivers.defer(
+                ctx.clock.now(),
+                &exact,
+                checks.to_mut(),
+                &mut unlisted,
+                &verdicts,
+                &mut deferred,
+            );
+        }
         let mut failed: Vec<&TipCheck> = Vec::new();
         let mut waiting = newly_covered_regressions;
         let mut blocked_here = unlisted.iter().any(|missing| missing.reportable);
@@ -456,7 +460,7 @@ impl TipVerifier {
         let now = ctx.clock.now();
         // The checks only another platform's machines can run, with their families.
         let mut elsewhere: BTreeMap<Os, Vec<(CheckName, String)>> = BTreeMap::new();
-        for check in &checks {
+        for check in checks.iter() {
             let verdict = verdicts.get(&check.key).map(|v| v.outcome);
             let after = !self.displaced_catches.contains(&check.check)
                 && after_budget(check)

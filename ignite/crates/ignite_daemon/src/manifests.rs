@@ -359,6 +359,18 @@ impl DispatchManifest {
             .map_err(|error| error.to_string())?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
         let schedules = ignite_core::tipround::native::schedules(&landed, &manifest);
+        for (name, declared) in &manifest.families {
+            let family = &declared.family;
+            let platforms = family.required_platforms();
+            if !family.scheduled(&landed)
+                && family.kind == ignite_core::manifest::Kind::Regression
+                && !platforms.is_empty()
+            {
+                policy
+                    .native
+                    .insert(name.clone(), platforms.into_iter().collect());
+            }
+        }
         policy.builds.extend(
             manifest
                 .families

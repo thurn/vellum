@@ -10,23 +10,7 @@ pub(super) fn lines(
     now: Timestamp,
     rows: &[Coverage],
 ) -> Result<Vec<String>, ReadError> {
-    let promoted: Option<(String, String)> = conn
-        .query_row(
-            "SELECT prefix_sha,promoted_at FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?;
-    let last = promoted.map_or_else(
-        || "no recorded master promotion".to_owned(),
-        |(sha, at)| {
-            format!(
-                "last master promotion {} · {} ago",
-                commit_label(&sha),
-                age(now, Some(&at))
-            )
-        },
-    );
+    let last = last_promotion(conn, now)?;
     let state = candidate_round::status(conn)?.map_or_else(
         || "unavailable".into(),
         |status| {
@@ -46,6 +30,11 @@ pub(super) fn lines(
         },
     );
     let mut lines = vec![format!("<strong>Candidate</strong> · {state} · {last}")];
+    for grant in ignite_store::hub::tip_coverage::waiver::active(conn, now)? {
+        let remaining = grant.expires_at.seconds_since(now).div_euclid(60.0);
+        lines.push(format!("Native waiver · {} · {} · expires in {remaining:.0} min · missing proof recorded by {}",
+            esc(&grant.scope),grant.platform,esc(&grant.actor)));
+    }
     let mut passed = 0_u64;
     let mut total = 0_u64;
     let mut missing = 0;
@@ -62,6 +51,9 @@ pub(super) fn lines(
         }
     }
     smoke(&mut lines, rows, now);
+    if rows.is_empty() {
+        return Ok(lines);
+    }
     if total == 0 && missing == 0 {
         lines.push(
             "<strong>24h Rolling Matrix Coverage</strong> · no scheduled matrices configured"
@@ -166,4 +158,32 @@ fn smoke(lines: &mut Vec<String>, rows: &[Coverage], now: Timestamp) {
                 current.len(),group.len(),current.join("</p><p>")));
         }
     }
+}
+
+fn last_promotion(conn: &Connection, now: Timestamp) -> Result<String, ReadError> {
+    let promoted: Option<(String, String)> = conn
+        .query_row(
+            "SELECT prefix_sha,promoted_at FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let waived = if conn.table_exists(None, "waived_promotions")? {
+        let prefix = promoted.as_ref().map(|(sha, _)| sha.as_str());
+        conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM waived_promotions WHERE prefix_sha=?1)",
+            [prefix],
+            |r| r.get::<_, bool>(0),
+        )?
+    } else {
+        false
+    };
+    let mut last = promoted.map_or_else(
+        || "no recorded master promotion".to_owned(),
+        |(sha, at)| format!("last master promotion {} · {} ago",commit_label(&sha), age(now, Some(&at))),
+    );
+    if waived {
+        last.push_str(" · waived · excluded from qualified throughput");
+    }
+    Ok(last)
 }

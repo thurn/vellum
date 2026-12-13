@@ -23,6 +23,7 @@ fn setup(conn: &Connection) {
             auto_freeze: false,
             builds: BTreeSet::default(),
             protected: None,
+            native: BTreeMap::new(),
         },
     )
     .unwrap();
@@ -738,3 +739,5 @@ fn a_merged_pin_keeps_every_receipts_witnesses_and_rejects_stale_attempts() {
 
 #[path = "recovery_size_tests.rs"]
 mod recovery_size;
+#[path = "waiver_tests.rs"]
+mod waiver_tests;

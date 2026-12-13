@@ -73,3 +73,25 @@ fn pool_line_lists_every_source() {
     }
     assert!(text.contains("default"));
 }
+
+#[test]
+fn a_waiver_needs_a_positive_duration_and_reason_or_an_explicit_clear() {
+    use clap::Parser;
+    let parse = |args: &[&str]| {
+        crate::args::Cli::try_parse_from(
+            ["ignite", "fleet", "waive", "macos", "--scope", "smoke"]
+                .into_iter()
+                .chain(args.iter().copied()),
+        )
+    };
+    assert!(parse(&["--hours", "2", "--reason", "the host is offline"]).is_ok());
+    assert!(parse(&["--clear"]).is_ok());
+    for flags in [
+        &["--hours", "2"][..],
+        &["--clear", "--hours", "2"],
+        &["--hours", "0", "--reason", "down"],
+        &[],
+    ] {
+        assert!(parse(flags).is_err(), "{flags:?}");
+    }
+}

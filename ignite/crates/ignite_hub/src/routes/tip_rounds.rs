@@ -476,6 +476,7 @@ mod shared_tests {
             },
             auto_freeze: false,
             builds: std::collections::BTreeSet::default(),
+            native: std::collections::BTreeMap::default(),
             protected: None,
         };
         hub::candidate_round::publish(&conn, &policy).unwrap();
