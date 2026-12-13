@@ -10,7 +10,7 @@
 use vellum_card::effect::build::{destroy, modify, target};
 use vellum_card::{Duration, Modification, Words};
 
-use super::{Game, KNIGHT, OGRE, SPIDER, stop_at};
+use super::{Game, KNIGHT, OGRE, SPIDER, options, stop_at_turn};
 use crate::facade::card::{Ability, CardDef, Cost, Face, ObjectAbility, TargetSpec, Types};
 use crate::facade::filter::{Evaluate, Filter};
 use crate::facade::ids::Slot;
@@ -64,18 +64,20 @@ fn combat(attacker: &str, blocker: Option<&str>, bystander: &str, step: TurnStep
     let attacker = g.put(g.attacker, attacker);
     let bystander = g.put(g.defender(), bystander);
     let blocker = blocker.map(|name| g.put(g.defender(), name));
-    g.pass_to_combat();
+    pass_until(&mut g, DecisionKind::Attacker);
     g.pick(DecisionKind::Attacker, Opt::attack(attacker));
     if g.decide().kind == DecisionKind::Attacker {
         g.pick(DecisionKind::Attacker, Opt::Done);
     }
+    pass_until(&mut g, DecisionKind::Blocker);
     if let Some(blocker) = blocker {
         g.pick(DecisionKind::Blocker, Opt::Block(blocker));
     }
     if g.decide().kind == DecisionKind::Blocker {
         g.pick(DecisionKind::Blocker, Opt::Done);
     }
-    stop_at(&mut g, step);
+    let turn = g.s.turn().number();
+    stop_at_turn(&mut g, turn, step);
     Fight {
         g,
         lands,
@@ -83,6 +85,15 @@ fn combat(attacker: &str, blocker: Option<&str>, bystander: &str, step: TurnStep
         blocker,
         bystander,
     }
+}
+
+/// Passes priority, which the lands' abilities give the active player, until a decision of
+/// `kind`.
+fn pass_until(g: &mut Game, kind: DecisionKind) {
+    while g.decide().kind == DecisionKind::Priority {
+        g.pick(DecisionKind::Priority, Opt::Pass);
+    }
+    g.expect(kind);
 }
 
 struct Fight {
@@ -94,17 +105,29 @@ struct Fight {
 }
 
 impl Fight {
-    /// Activates `ability` of a land, targeting `slot`, and leaves it on the stack.
-    fn activate(&mut self, land: usize, ability: u8, slot: Slot) {
+    /// Activates `ability` of an untapped land, targeting `slot`, and leaves it on the stack.
+    /// The two lands are alike, so the priority decision offers one of them.
+    fn activate(&mut self, ability: u8, slot: Slot) {
+        let d = self.g.expect(DecisionKind::Priority);
+        let land = (options(&d).into_iter())
+            .find_map(|opt| match opt {
+                Opt::Activate { slot, ability: a }
+                    if a == ObjectAbility::own(ability) && self.lands.contains(&slot) =>
+                {
+                    Some(slot)
+                }
+                _ => None,
+            })
+            .expect("an untapped land offers the ability");
         self.g.pick(
             DecisionKind::Priority,
             Opt::Activate {
-                slot: self.lands[land],
+                slot: land,
                 ability: ObjectAbility::own(ability),
             },
         );
         if self.g.decide().kind == DecisionKind::Target {
-            self.g.pick(DecisionKind::Target, Opt::Object(slot));
+            self.g.pick_object(DecisionKind::Target, slot);
         }
     }
 
@@ -126,10 +149,10 @@ fn combat_roles_a_blocker_that_changes_controller_is_no_longer_a_legal_target() 
     let mut f = combat(OGRE.name, Some(SPIDER.name), KNIGHT.name, TurnStep::DeclareBlockers);
     let blocker = f.blocker.unwrap();
     assert!(passes(&f.g, Filter::Blocking, blocker));
-    f.activate(0, 0, blocker);
+    f.activate(0, blocker);
     // In response, the attacking player gains control of the blocker, which removes it from
     // combat, so the destroy ability's only target is illegal as it resolves.
-    f.activate(1, 1, blocker);
+    f.activate(1, blocker);
     f.resolve_all();
     assert!(f.g.on_battlefield(blocker), "the destroy ability did nothing");
     assert_eq!(f.g.s.controller(blocker), f.g.attacker);
@@ -141,7 +164,7 @@ fn combat_roles_a_blocker_that_changes_controller_is_no_longer_a_legal_target() 
 fn combat_roles_an_attacker_whose_blocker_died_stays_blocked() {
     let mut f = combat(OGRE.name, Some(SPIDER.name), KNIGHT.name, TurnStep::DeclareBlockers);
     let blocker = f.blocker.unwrap();
-    f.activate(0, 0, blocker);
+    f.activate(0, blocker);
     f.resolve_all();
     assert_eq!(f.g.s.object(blocker).zone(), Zone::Graveyard);
     assert!(passes(&f.g, Filter::Blocked, f.attacker));
@@ -156,8 +179,8 @@ fn combat_roles_a_blocker_stays_blocking_through_both_damage_steps() {
     let blocker = f.blocker.unwrap();
     assert!(passes(&f.g, Filter::Blocking, blocker));
     assert!(passes(&f.g, Filter::Blocked, f.attacker));
-    f.g.pick(DecisionKind::Priority, Opt::Pass);
-    stop_at(&mut f.g, TurnStep::CombatDamage);
+    let turn = f.g.s.turn().number();
+    stop_at_turn(&mut f.g, turn, TurnStep::CombatDamage);
     assert!(f.g.on_battlefield(blocker));
     assert!(passes(&f.g, Filter::Blocking, blocker));
     assert!(passes(&f.g, Filter::Blocked, f.attacker));
@@ -167,7 +190,8 @@ fn combat_roles_a_blocker_stays_blocking_through_both_damage_steps() {
 fn combat_roles_no_creature_is_blocking_or_blocked_after_combat() {
     let mut f = combat(KNIGHT.name, Some(SPIDER.name), OGRE.name, TurnStep::DeclareBlockers);
     let blocker = f.blocker.unwrap();
-    f.g.finish_combat();
+    let turn = f.g.s.turn().number();
+    stop_at_turn(&mut f.g, turn, TurnStep::PostcombatMain);
     for slot in [f.attacker, blocker, f.bystander] {
         for role in [Filter::Blocking, Filter::Blocked, Filter::Attacking] {
             assert!(!passes(&f.g, role, slot), "{role:?}");
