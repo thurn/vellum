@@ -17,9 +17,9 @@ use vellum_protocol::protocol::Side;
 pub(super) const LONG_QUESTION: usize = 40;
 
 /// The question wraps above the standard-width dock. Long questions extend to its left.
-pub(super) fn question_title(asks: &str, title_length: usize) -> Element {
+pub(super) fn question_title(asks: &str, title_length: usize, profile: Profile) -> Element {
     // PromptBar.tsx uses the length of the session's title to choose the narrowly spaced type.
-    let (style, extension) = if title_length > LONG_QUESTION {
+    let (style, mut extension) = if title_length > LONG_QUESTION {
         (
             type_style::LONG_QUESTION_TITLE,
             size::LONG_QUESTION_EXTENSION,
@@ -27,6 +27,16 @@ pub(super) fn question_title(asks: &str, title_length: usize) -> Element {
     } else {
         (type_style::TITLE, 0.0)
     };
+    // The extension reaches left of the dock, so on a table of more than two players it can
+    // cover another player's life total in the bottom row. Shorten it to stop short of what
+    // `stops_right` keeps clear; the title then wraps onto more lines.
+    let window = profile.window();
+    if window.size.height >= size::SHORT_WINDOW_HEIGHT
+        && let Some(stops_right) = stops_right(profile)
+    {
+        let dock_left = window.size.width - DOCK_RIGHT - size::BUTTON_WIDTH;
+        extension = extension.min((dock_left - stops_right - space::M).max(0.0));
+    }
     text(asks)
         .style(style)
         .width(size::BUTTON_WIDTH + extension)

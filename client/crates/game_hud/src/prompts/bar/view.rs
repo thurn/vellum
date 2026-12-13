@@ -96,7 +96,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
         // A long question takes the compact type in any dock, so that at a large font scale
         // it does not wrap to a height that covers the permanents above the dock.
         if fitted_dock || title_length > super::question::LONG_QUESTION {
-            question_title(&asks, title_length)
+            question_title(&asks, title_length, input.profile)
         } else {
             text(&asks)
                 .style(type_style::TITLE)
