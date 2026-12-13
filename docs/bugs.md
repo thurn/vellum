@@ -3632,3 +3632,16 @@ fixed in the same session. Newest first.
   "Broadside Bombardiers counts the front face's mana value of a transformed
   permanent". No type or lint can tell the two paths apart, so the scenario is
   the guard.
+
+- **A soulbond pair survived when both creatures changed control together.**
+  After an effect such as "gain control of all creatures target player
+  controls", both creatures of a pair stayed paired and the shared static
+  ability (Wolfir Silverheart's +4/+4) kept applying for the new controller,
+  although CR 702.95e says the pair ends when another player gains control of
+  either creature. `State::paired_in` only checked that both creatures had the
+  same controller as each other, and `Memo::PairedWith` stored no controller.
+  Pairing now also records `Memo::PairedUnder` with the player who controlled
+  both, and the pair holds only while that player still does. Prevention: the
+  scenario `both_creatures_changing_control_together_unpair_them_for_good` in
+  `vellum_rules/tests/all/soulbond.rs`, which also checks the pair does not
+  re-form when control returns.

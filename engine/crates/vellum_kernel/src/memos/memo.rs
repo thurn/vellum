@@ -217,6 +217,11 @@ pub enum Memo<L: Layout = Small> {
     /// object in its slot now, both are creatures and one player controls both
     /// ([`State::paired_with`]). Written by soulbond as it resolves ([`State::pair`]).
     PairedWith(Link<L>),
+    /// The player who controlled both creatures of a pair when soulbond paired them, on each
+    /// of the two beside its [`Memo::PairedWith`]. The pair holds only while both are still
+    /// controlled by that player, so a pair whose two creatures change hands together still
+    /// ends (see CR 702.95e). Written with the pair ([`State::pair`]).
+    PairedUnder(Seat),
     /// This creature is this player's Ring-bearer while that player controls it
     /// ([`State::set_ring_bearer`]). Being a Ring-bearer is no copiable value (see
     /// CR 701.54b), and the state-based checks end it once another player controls the
@@ -269,7 +274,9 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_) => Kinds::CHOSEN,
             Memo::Really(_) => Kinds::REALLY,
-            Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) => Kinds::PUT_WITH,
+            Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
+                Kinds::PUT_WITH
+            },
             Memo::PhasedOutUnder(_) => Kinds::PHASED_OUT_UNDER,
             Memo::PartOf(_) => Kinds::PART_OF,
             Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
@@ -321,6 +328,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::PairedWith(_)
+            | Memo::PairedUnder(_)
             | Memo::RingBearer(_)
             | Memo::Protector(_)
             | Memo::Manifested
@@ -367,6 +375,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Solved
             | Memo::Monstrous
             | Memo::PairedWith(_)
+            | Memo::PairedUnder(_)
             | Memo::RingBearer(_) => true,
             Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
             Memo::X(_)
@@ -438,6 +447,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CostAttackedPlayer(_)
             | Memo::RingBearer(_)
             | Memo::Protector(_)
+            | Memo::PairedUnder(_)
             | Memo::Manifested
             | Memo::CastFrom(_)
             | Memo::Spliced(_)
@@ -500,6 +510,7 @@ impl<L: Layout> Memo<L> {
             // A pairing ends when the link no longer names the creature in its slot, which its
             // reader tests.
             | Memo::PairedWith(_)
+            | Memo::PairedUnder(_)
             | Memo::RingBearer(_)
             | Memo::Protector(_)
             | Memo::Manifested
@@ -560,6 +571,7 @@ impl<L: Layout> Memo<L> {
             Memo::PairedWith(link) => Memo::PairedWith(link.relayout()),
             Memo::RingBearer(player) => Memo::RingBearer(player),
             Memo::Protector(player) => Memo::Protector(player),
+            Memo::PairedUnder(player) => Memo::PairedUnder(player),
             Memo::Manifested => Memo::Manifested,
             Memo::CastFrom(zone) => Memo::CastFrom(zone),
             Memo::Spliced(card) => Memo::Spliced(crate::relayout::card(card)),
