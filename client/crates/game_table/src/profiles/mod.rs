@@ -199,6 +199,7 @@ impl<'a> Profile<'a> {
             if let Some(grid) = anchored.grid.filter(|_| seats > 2) {
                 let camera = layout.fit(self.window);
                 layout.regions = grid::regions(&layout, grid, &camera, seats);
+                grid::keep_stack_in_column(&mut layout, grid, &camera);
             }
             layout
         };

@@ -357,6 +357,26 @@ fn anchored(data: &StackData, camera: &Camera, target: f32) -> (Cascade, Anchore
 }
 
 impl Layout {
+    /// Keeps the anchored stack's reserved room right of `x`, in logical points from the
+    /// window's left, by shortening how far its items beneath may reach to the left of the
+    /// front one. A stack that can no longer lean far enough to leave each item a reachable
+    /// square stands in rows inside that room instead (`Cascade::anchored`).
+    pub(crate) fn keep_stack_right_of(&mut self, camera: &Camera, x: f32) {
+        let target = self.target;
+        let StackPlacement::Anchored(data) = &mut self.stack else {
+            return;
+        };
+        let window = camera.window.size;
+        let edge = (x - window.width / 2.0) * 2.0 / window.height;
+        let (_, region, _) = anchored(data, camera, target);
+        // The front item's left edge at full size. A stack scaled down to fit its height has
+        // its front item's edge further right, so this keeps it clear too.
+        let front = region.foot.x - region.size.x / 2.0;
+        if data.lean > 0.0 {
+            data.reach = data.reach.min((front - edge).max(0.0) / data.lean);
+        }
+    }
+
     /// Whether placement of the stack reads the battlefield's visible cards.
     #[must_use]
     pub fn stack_follows_battlefield(&self) -> bool {

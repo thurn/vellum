@@ -17,14 +17,15 @@
 //! across the table into its own columns (`Region::squeeze`). An opponent's hand is a fan of
 //! small card backs at the window's edge beside their region, as the phone draws the
 //! opponent's hand in their strip. The stack, the prompts and the step banner keep their
-//! places on the window: the columns leave the stack's column at the table's right free.
+//! places on the window: the columns leave the stack's column at the table's right free, and the
+//! stack's items stay inside it.
 
 use glam::{Vec2, Vec3};
 use kit_base::data::profiles::anchored::Grid;
 use kit_base::geometry::Rect;
 use vellum_protocol::protocol::Side;
 
-use crate::table::{Camera, Layout, Orientation, PerSide, Region, Regions};
+use crate::table::{Camera, Layout, Orientation, PerSide, Region, Regions, StackPlacement};
 
 /// The sides of a table of `seats` players in each row, from left to right, each with its
 /// share of its row's width against the others': the top row's, then the bottom row's. The
@@ -131,6 +132,21 @@ pub(super) fn regions(layout: &Layout, grid: Grid, camera: &Camera, seats: usize
         };
         region
     })
+}
+
+/// Keeps the stack's cards in the column the regions leave free at the table's right: right
+/// of where that column's left edge stands on the screen at the height of the stack's front
+/// item, the column's rightmost point over the rows it stands beside. The two-player table
+/// lets the items beneath the front one reach left over the battlefield, past its rows' right
+/// end, but here a region's rows stand there, and the stack's cards would cover them.
+pub(super) fn keep_stack_in_column(layout: &mut Layout, grid: Grid, camera: &Camera) {
+    let StackPlacement::Anchored(data) = layout.stack else {
+        return;
+    };
+    let x = layout.camera.required[1].x - grid.margin - grid.stack;
+    let foot = camera.on_table(Vec2::new(0.0, data.foot));
+    let edge = camera.to_screen(Vec3::new(x, foot.y, 0.0)).x;
+    layout.keep_stack_right_of(camera, edge);
 }
 
 /// The viewer's hand stands at the middle of their region, and keeps inside it when the
