@@ -398,7 +398,7 @@ impl<'a> Profile<'a> {
             return 0.0;
         }
         let orb = game_art::art::orb::ART[3] * self.data.play.life.orb_scale;
-        orb / 2.0 + (2.0 * size::STEP + size::STEP_ROW_GAP) / 2.0
+        orb / 2.0 + f32::midpoint(2.0 * size::STEP, size::STEP_ROW_GAP)
     }
 
     /// `bounds`, cut to the edges of `side`'s region on a table of more than two players.
