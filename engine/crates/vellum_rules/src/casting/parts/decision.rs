@@ -1,0 +1,203 @@
+//! The objects a casting's payment asks for: the choices of a part, the decision, paying with
+//! a chosen object, and the substitutes that end a payment.
+
+use super::*;
+
+/// The objects the step may choose next, one of each set of interchangeable ones (§7.2).
+/// From a graveyard: the cards from position `graveyard_from` up that leave enough above
+/// them for the `left - 1` still to choose after, the lowest of interchangeable ones, which
+/// leaves every choice the others would. So every set of cards is one sequence of answers,
+/// and a graveyard with no more cards than the cost takes asks nothing.
+pub(super) fn choices<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let (action, chosen) = part_being_paid(t, entry, c);
+    let paying = step(c);
+    let PayingObjects {
+        chosen: picked,
+        left,
+        ..
+    } = paying;
+    if materials::is_materials(part_at(t, entry, paying.part)) {
+        let words = s.entry_words(entry);
+        let able = materials::candidates(s, t, c.player, itself(entry), chosen, words);
+        return Ok(collapse(s, able & !picked));
+    }
+    let able = candidates_through(
+        s,
+        t,
+        c.player,
+        itself(entry),
+        action,
+        chosen,
+        s.entry_words(entry),
+    ) & !picked;
+    let completable = moving::completable_choices(s, t, entry, c.player, &paying, able)?;
+    Ok(match (chosen.measure, chosen.zone) {
+        (Measure::Count(_), Zone::Graveyard) => {
+            let graveyard = s.graveyard(c.player);
+            let last = graveyard
+                .iter()
+                .enumerate()
+                .rev()
+                .filter(|&(_, &slot)| able.contains(slot))
+                .nth(usize::from(left) - 1)
+                .expect("enough cards to pay the cost")
+                .0;
+            collapse_in_order(
+                s,
+                graveyard[graveyard_start(graveyard, &paying)..=last]
+                    .iter()
+                    .copied()
+                    .filter(|&slot| completable.contains(slot)),
+            )
+        }
+        _ => collapse(s, completable),
+    })
+}
+
+/// The question of [`CastStep::Objects`].
+pub(in crate::casting) fn decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<Decision<L>, Full> {
+    let entry = top(s);
+    let (action, chosen) = part_being_paid(t, entry, c);
+    // Craft's materials are never the craft permanent, which its cost exiles first: "exile".
+    // Only a tap of creatures by power or of one creature can be saddle's or station's.
+    let purpose = if materials::is_materials(part_at(t, entry, step(c).part)) {
+        Purpose::ExileCost
+    } else if action == CostAction::Tap
+        && matches!(chosen.measure, Measure::TotalPower(_) | Measure::Count(1))
+    {
+        keyword_purpose(t, entry).unwrap_or_else(|| purpose(action, chosen))
+    } else {
+        purpose(action, chosen)
+    };
+    let (prompt, left) = (Prompt::new(purpose), step(c).left);
+    let (kind, candidates, prompt) = match chosen.measure {
+        // Delve's cards, picked one at a time up to the generic mana left, with an end once
+        // mana can pay the rest: Arena's chooser of graveyard cards, "Submit 2".
+        Measure::ForGeneric(_) if action == CostAction::Exile => (
+            DecisionKind::ChooseUpTo,
+            Candidates::Options(substitute_options(s, t, c)?),
+            prompt.most(u16::from(left)),
+        ),
+        // Each object pays one generic mana, or for convoke one mana of its color, or the
+        // rest is paid with mana.
+        Measure::ForGeneric(_) | Measure::ForMana => (
+            DecisionKind::ManaPayment,
+            Candidates::Options(substitute_options(s, t, c)?),
+            prompt.cost(total_cost(s, t, entry, c)?.prompt_cost()),
+        ),
+        // The total the part asks for, and what of it is still to pay.
+        Measure::TotalPower(n) => (
+            DecisionKind::ChooseObject,
+            Candidates::Objects(choices(s, t, entry, c)?),
+            prompt.count(u16::from(n)).most(u16::from(left)),
+        ),
+        // Blight's prompt carries how many counters the creature gets.
+        Measure::Count(_) | Measure::AtLeast(_) => (
+            DecisionKind::ChooseObject,
+            Candidates::Objects(choices(s, t, entry, c)?),
+            if let CostAction::PutCounters(_, n) = action {
+                prompt.count(u16::from(n))
+            } else {
+                prompt
+            }
+            .most(u16::from(left)),
+        ),
+        Measure::CardTypes(n) => (
+            DecisionKind::ChooseUpTo,
+            Candidates::Options(card_types::answers(s, t, c)?),
+            prompt.count(u16::from(n)).most(u16::from(left)),
+        ),
+    };
+    Ok(Decision {
+        player: c.player,
+        decider: c.player,
+        kind,
+        candidates,
+        prompt,
+        about: Bitboard::EMPTY,
+        filter: None,
+    })
+}
+
+/// Does the part's action to the object chosen for it.
+pub(super) fn pay_with<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    action: CostAction,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    match action {
+        CostAction::Tap => match s.permanent_at(slot) {
+            Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
+            None => Ok(()),
+        },
+        CostAction::Sacrifice
+        | CostAction::Discard
+        | CostAction::Exile
+        | CostAction::Reveal
+        | CostAction::RemoveCounter(_)
+        | CostAction::RemoveCounters(..)
+        | CostAction::PutCounters(..)
+        | CostAction::ReturnToHand => {
+            unreachable!("the card table refuses a cost the engine cannot pay")
+        }
+    }
+}
+
+/// Ends paying generic mana with objects: the cards chosen to exile go at once, and the rest
+/// of the cost is paid with mana.
+pub(super) fn end_substitutes<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+) -> Result<(), Full> {
+    let mut paying = step(&c);
+    if !paying.chosen.is_empty() {
+        let (action, chosen) = part_being_paid(t, top(s), &c);
+        pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+        if paying.part == DELVE_PART {
+            super::super::delve::link_exiled(s, t, sink, paying.chosen)?;
+        }
+        paying.chosen = Bitboard::EMPTY;
+        c.step = CastStep::Objects(paying);
+    }
+    crate::continuous::layers::refresh(s, t, sink)?;
+    if paying.part == DELVE_PART {
+        return after_delve(s, t, sink, c);
+    }
+    pay_mana(s, t, sink, c)
+}
+
+/// After delve, convoke can pay the remaining mana symbols (see CR 702.51a).
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+pub(super) fn after_delve<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+) -> Result<(), Full> {
+    let entry = top(s);
+    if let StackItem::Spell { card, face, .. } = entry.item
+        && convoke::part_of(t.def(card).face(face)) == Some(convoke::CONVOKE_PART)
+    {
+        let cost = total_cost(s, t, entry, &c)?;
+        let left = step_count(convoke::payable_count(convoke::CONVOKE_PART, cost))?;
+        if left > 0 && !convoke::options(s, t, &c, entry, cost)?.is_empty() {
+            c.step = CastStep::Objects(PayingObjects::start(convoke::CONVOKE_PART, left));
+            s.ask(Pending::Casting(c));
+            return Ok(());
+        }
+    }
+    pay_mana(s, t, sink, c)
+}

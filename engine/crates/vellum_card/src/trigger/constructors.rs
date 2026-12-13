@@ -1,0 +1,220 @@
+//! Constructors of the triggers on turn steps and the other events that need no module of their
+//! own.
+
+use super::{CastNumber, Subject, Trigger, TriggerEvent};
+use crate::continuous::{Draws, Duration};
+use crate::counter::CounterKind;
+use crate::effect::{Condition, Players};
+use crate::filter::Filter;
+use crate::ids::{TurnStep, Zone};
+
+impl Trigger {
+    /// "At the beginning of [whose] [step]."
+    pub const fn step(step: TurnStep, whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::Step(step), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "At the beginning of [whose] first [step] each turn." A skipped step never begins
+    /// and does not trigger the ability (see [CR 614.10a]).
+    ///
+    /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+    pub const fn first_step(step: TurnStep, whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::FirstStep(step), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "At the beginning of [whose] main phase."
+    pub const fn main_phase(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::MainPhase, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] become the monarch", "whenever [whose] take the initiative".
+    pub const fn takes(designation: crate::PlayerDesignation, whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::Takes(designation), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever one or more" objects match a dies, leaves, or graveyard arrival event.
+    #[must_use]
+    pub const fn batched(self) -> Trigger {
+        Trigger {
+            batched: true,
+            ..self
+        }
+    }
+
+    /// "Whenever one or more [creatures] deal combat damage to [whose]", once for each
+    /// controller of such creatures.
+    pub const fn combat_damage_batch(creatures: Filter, whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::CombatDamageBatch, Subject::A(creatures)).whose(whose)
+    }
+
+    /// "Whenever [whose] gain life" ([`TriggerEvent::GainsLife`]).
+    pub const fn gains_life(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::GainsLife, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] loses life" ([`TriggerEvent::LosesLife`]).
+    pub const fn loses_life(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::LosesLife, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] attack."
+    pub const fn attack(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::PlayerAttacks, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [subject] attacks alone", a creature of an attack by [whose]
+    /// ([`TriggerEvent::AttacksAlone`]).
+    pub const fn attacks_alone(subject: Subject, whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::AttacksAlone, subject).whose(whose)
+    }
+
+    /// "Whenever [whose] create one or more tokens" that `tokens` accepts.
+    pub const fn creates_tokens(whose: Players, tokens: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::CreatesTokens, Subject::A(tokens)).whose(whose)
+    }
+
+    /// "Whenever [whose] cast a spell" that `spell` accepts.
+    pub const fn casts(whose: Players, spell: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::Casts, Subject::A(spell)).whose(whose)
+    }
+
+    /// "Whenever [whose] cast a spell" that `spell` accepts, from `zone`.
+    pub const fn casts_from(whose: Players, spell: Filter, zone: Zone) -> Trigger {
+        Trigger::of(TriggerEvent::CastsFrom(zone), Subject::A(spell)).whose(whose)
+    }
+
+    /// This cast trigger only matches the specified spell number in the turn.
+    #[must_use]
+    pub const fn numbered(self, cast_number: CastNumber) -> Trigger {
+        Trigger {
+            cast_number: Some(cast_number),
+            ..self
+        }
+    }
+
+    /// "When this card is put into [whose] graveyard from `from`", or "from anywhere" when
+    /// `from` is `None` ([`TriggerEvent::PutIntoGraveyard`]).
+    pub const fn put_into_graveyard(whose: Players, from: Option<Zone>) -> Trigger {
+        Trigger::of(TriggerEvent::PutIntoGraveyard { from }, Subject::This).whose(whose)
+    }
+
+    /// "Whenever a card that `card` accepts leaves [whose] graveyard"
+    /// ([`TriggerEvent::LeavesGraveyard`]).
+    pub const fn leaves_graveyard(whose: Players, card: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::LeavesGraveyard, Subject::A(card)).whose(whose)
+    }
+
+    /// "Whenever [whose] discard a card."
+    pub const fn discards(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::Discards, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// Excludes the first card the player actually draws in each of their own draw steps.
+    /// This modifier applies to a trigger built with [`Trigger::draws`].
+    #[must_use]
+    pub const fn except_first_in_draw_step(self) -> Trigger {
+        assert!(matches!(self.event, TriggerEvent::Draws(_)));
+        Trigger {
+            event: TriggerEvent::Draws(Draws::ExceptFirstInDrawStep),
+            ..self
+        }
+    }
+
+    /// "Whenever [whose] draw [their] `n`th card each turn": once a turn, as the `n`th card
+    /// is drawn.
+    pub const fn draws_nth(whose: Players, n: u8) -> Trigger {
+        assert!(n > 0, "the first card drawn is the first");
+        Trigger::of(TriggerEvent::Draws(Draws::Nth(n)), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] draw a card."
+    pub const fn draws(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::Draws(Draws::Each), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever this creature becomes blocked by a [filter] creature", once for each such
+    /// blocker ([`TriggerEvent::BecomesBlocked`]).
+    pub const fn becomes_blocked_by(by: &'static Filter) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesBlocked { by: Some(by) }, Subject::This)
+    }
+
+    /// "Whenever this creature blocks or becomes blocked by a [filter] creature", once for each
+    /// such opposing creature ([`TriggerEvent::BlocksOrBecomesBlocked`]).
+    pub const fn blocks_or_becomes_blocked_by(by: &'static Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::BlocksOrBecomesBlocked { by: Some(by) },
+            Subject::This,
+        )
+    }
+
+    /// "When the last [kind] counter is removed from this" ([`TriggerEvent::LastCounterRemoved`]).
+    pub const fn last_counter_removed(kind: CounterKind) -> Trigger {
+        Trigger::of(TriggerEvent::LastCounterRemoved(kind), Subject::This)
+    }
+
+    /// "Whenever [subject] becomes tapped" ([`TriggerEvent::BecomesTapped`]).
+    pub const fn becomes_tapped(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesTapped, subject)
+    }
+
+    /// "Whenever [subject] becomes untapped" ([`TriggerEvent::BecomesUntapped`]).
+    pub const fn becomes_untapped(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesUntapped, subject)
+    }
+
+    /// "When [condition]", a state trigger (CR 603.8).
+    pub const fn state(condition: &'static Condition) -> Trigger {
+        Trigger::of(TriggerEvent::State(condition), Subject::A(Filter::Any))
+    }
+
+    /// This trigger, for these players.
+    #[must_use]
+    pub const fn whose(self, whose: Players) -> Trigger {
+        Trigger { whose, ..self }
+    }
+
+    /// This trigger as a delayed one (CR 603.7), "the next time": "at the beginning of the
+    /// next end step" is `Trigger::step(TurnStep::End, Players::EachPlayer).next()`.
+    #[must_use]
+    pub const fn next(self) -> Trigger {
+        Trigger {
+            delayed: true,
+            ..self
+        }
+    }
+
+    /// This trigger as a delayed one with a stated duration
+    /// ([CR 603.7b](https://yawgatog.com/resources/magic-rules/#R6037b)): "A delayed
+    /// triggered ability will trigger only once—the next time its trigger event occurs—unless
+    /// it has a stated duration, such as “this turn.”" It triggers every time its event
+    /// happens until `duration` ends: "until your next turn, whenever a creature attacks you
+    /// or a planeswalker you control" is
+    /// `Trigger::of(TriggerEvent::Attacks, Subject::AttackingYouOrYourPlaneswalkers)
+    /// .until(Duration::UntilYourNextTurn)`, made by [`crate::Effect::GrantTrigger`].
+    #[must_use]
+    pub const fn until(self, duration: Duration) -> Trigger {
+        Trigger {
+            delayed: true,
+            until: Some(duration),
+            ..self
+        }
+    }
+
+    /// "At the beginning of the next turn's [step]", even if this turn has another such step.
+    pub const fn next_turn_step(step: TurnStep) -> Trigger {
+        Trigger {
+            next_turn: true,
+            ..Trigger::step(step, Players::EachPlayer).next()
+        }
+    }
+
+    /// "At the beginning of that turn's [step]": a delayed ability scheduled with an
+    /// extra turn, expiring with it if that step never begins (CR 603.7b and CR 614.10a).
+    pub const fn during_extra_turn(step: TurnStep) -> Trigger {
+        Trigger {
+            delayed: true,
+            exact_turn: true,
+            ..Trigger::step(step, Players::EachPlayer)
+        }
+    }
+}

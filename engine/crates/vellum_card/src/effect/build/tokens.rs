@@ -105,6 +105,22 @@ pub const fn become_copy_except(objects: Objects, of: Objects, except: ExceptIx)
 /// [`Effect::CopySpell`] of one copy made with the exception at `except` among those the
 /// ability's face lists, for which its controller may choose new targets: "Copy [spell], except
 /// .... You may choose new targets for the copy."
+///
+/// "Copy [spells][ [count] times][, except ...]. You may choose new targets for the copy"
+/// ([CR 707.10]): "To copy a spell, activated ability, or triggered ability means to put a
+/// copy of it onto the stack; a copy of a spell isn't cast ... A copy of a spell or ability
+/// copies both the characteristics of the spell or ability and all decisions made for it,
+/// including modes, targets, the value of X, and additional or alternative costs." The
+/// ability's controller controls and owns the copies. `except` names an exception of the
+/// ability's own face ([`crate::Face::excepts`]), as Fork's "except that the copy is red".
+/// With `new_targets`, the controller may choose new targets for each copy as it is made
+/// ([CR 707.10c]): "The player may leave any number of the targets unchanged, even if those
+/// targets would be illegal. If the player chooses to change some or all of the targets,
+/// the new targets must be legal." A spell that has left the stack is not copied, except
+/// the ability's own spell ([`Objects::This`], as storm's), copied as it last existed there.
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+/// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
 pub const fn copy_spell_except(spells: Objects, except: ExceptIx) -> Effect {
     Effect::CopySpell {
         spells,

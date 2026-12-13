@@ -111,21 +111,8 @@ pub enum Effect {
     /// into exile or on top of its owner's library (`Zone::Exile` or `Zone::Library`) and
     /// nowhere else ([`crate::Malformed::Countered`]).
     CounterInto { spells: Objects, zone: Zone },
-    /// "Copy [spells][ [count] times][, except ...]. You may choose new targets for the copy"
-    /// ([CR 707.10]): "To copy a spell, activated ability, or triggered ability means to put a
-    /// copy of it onto the stack; a copy of a spell isn't cast ... A copy of a spell or ability
-    /// copies both the characteristics of the spell or ability and all decisions made for it,
-    /// including modes, targets, the value of X, and additional or alternative costs." The
-    /// ability's controller controls and owns the copies. `except` names an exception of the
-    /// ability's own face ([`crate::Face::excepts`]), as Fork's "except that the copy is red".
-    /// With `new_targets`, the controller may choose new targets for each copy as it is made
-    /// ([CR 707.10c]): "The player may leave any number of the targets unchanged, even if those
-    /// targets would be illegal. If the player chooses to change some or all of the targets,
-    /// the new targets must be legal." A spell that has left the stack is not copied, except
-    /// the ability's own spell ([`Objects::This`], as storm's), copied as it last existed there.
-    ///
-    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
-    /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
+    /// "Copy [spells][ [count] times][, except ...]".
+    /// Its rules and rulings are on the docs of `build::copy_spell_except`.
     CopySpell {
         spells: Objects,
         count: Amount,
@@ -294,17 +281,8 @@ pub enum Effect {
         library: Players,
         count: Amount,
     },
-    /// "[Player] searches their library for [count] [filter] cards" ([`Found`] says
-    /// where the cards go and when the library is shuffled)
-    /// ([CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "To search for a
-    /// card in a zone, look at all cards in that zone (even if it's a hidden zone) and find
-    /// a card that matches the given description." When the search states a quality (a filter
-    /// other than [`Filter::Any`]), the player may find fewer, or none
-    /// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)); otherwise they must
-    /// find as many as the library holds up to `count`. The filter is read for the player
-    /// searching. A player told to search for no cards neither searches nor shuffles: "for each
-    /// creature exiled this way, its controller searches" has the players it exiled none of do
-    /// nothing.
+    /// "[Player] searches their library for [count] [filter] cards".
+    /// Its rules and rulings are on the docs of `build::search`.
     Search {
         player: Players,
         filter: Filter,
@@ -487,33 +465,15 @@ pub enum Effect {
     /// effect is held by reference, and a `const fn` cannot make a reference to an effect that
     /// holds its argument, so the effect names no terms of its own.
     AddProduct { player: Players },
-    /// "[Objects] get, gain or become [modifications] [duration]": a continuous effect from a
-    /// resolving spell or ability ([CR
-    /// 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): it "lasts as long as stated by
-    /// the spell or ability creating it (such as 'until end of turn')." What it affects is settled
-    /// as it begins ([CR 611.2c](https://yawgatog.com/resources/magic-rules/#R6112c)): "the set of
-    /// objects it affects is determined when that continuous effect begins. After that point, the
-    /// set won't change." Its modifications are the parts of one effect, which begin together with
-    /// one timestamp and each apply in their own layer ([CR
-    /// 613.6](https://yawgatog.com/resources/magic-rules/#R6136)): "If an effect should be applied
-    /// in different layers and/or sublayers, the parts of the effect each apply in their
-    /// appropriate ones."
+    /// "[Objects] get, gain or become [modifications] [duration]": a continuous effect.
+    /// Its rules and rulings are on the docs of `build::modify`.
     Modify {
         objects: Objects,
         modifications: &'static [Modification],
         duration: Duration,
     },
-    /// "Change the text of [objects] by replacing all instances of [words] [duration]", where the
-    /// words are "one color word with another or one basic land type with another" or one half of
-    /// that ([`crate::TextWords`]): a text-changing effect ([CR 612.1]): "Some continuous effects
-    /// change an object’s text. This can apply to any words or symbols printed on that object". Its
-    /// controller chooses the two words as it resolves (CR 608.2d), and the effect is on each
-    /// object, a spell or a permanent, as it is then. Only the object's own text changes
-    /// ([CR 612.3]): "any abilities that are granted to an object can't be modified by
-    /// text-changing effects that affect that object".
-    ///
-    /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
-    /// [CR 612.3]: https://yawgatog.com/resources/magic-rules/#R6123
+    /// "Change the text of [objects] by replacing all instances of [words] [duration]".
+    /// Its rules and rulings are on the docs of `build::change_text`.
     ChangeText {
         objects: Objects,
         words: crate::TextWords,
@@ -572,27 +532,8 @@ pub enum Effect {
         duration: Duration,
         terms: CastTerms,
     },
-    /// "[Player] may cast [card]", and with `free`, "without paying its mana cost"
-    /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)): "If an effect
-    /// specifically instructs or allows a player to cast a spell during resolution, they do
-    /// so by following the steps in rules 601.2a-i, except no player receives priority after
-    /// it's cast." The player may choose one cast from the cards the expression names.
-    /// Without its mana cost the card is cast for an alternative cost
-    /// ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)). The free cast can
-    /// require the resulting spell's mana value to be less than `free_below`.
-    ///
-    /// With `copy`, "copy [card]. [Player] may cast the copy": the player chooses among the
-    /// cards, and a copy of the card chosen is made in its zone and cast ([CR 707.12]): "the copy
-    /// is created in the same zone the object is in and then cast while another spell or
-    /// ability is resolving." A copy not cast would cease to exist at once, so none is made
-    /// for a player who declines.
-    ///
-    /// `face` says which way up the card is cast ([`CastFace`]). With `within_x`, only a card
-    /// "whose mana cost could be paid by some amount of, or all of, the mana you spent on
-    /// {X}" is offered: the activated ability resolving had {X} in its cost, and both the
-    /// amount and the kinds of mana spent on it count.
-    ///
-    /// [CR 707.12]: https://yawgatog.com/resources/magic-rules/#R70712
+    /// "[Player] may cast [card]", optionally without paying its mana cost.
+    /// Its rules and rulings are on the docs of `build::may_cast_free`.
     MayCast {
         player: Players,
         card: Objects,
@@ -611,21 +552,8 @@ pub enum Effect {
         count: Amount,
         permanents: Objects,
     },
-    /// "[When], [effect]", said in the middle of an effect: creates a delayed triggered ability
-    /// ([CR 603.7a](https://yawgatog.com/resources/magic-rules/#R6037a)): "Delayed triggered
-    /// abilities are created during the resolution of spells or abilities". Its controller
-    /// is the player who controls what is resolving
-    /// ([CR 603.7d](https://yawgatog.com/resources/magic-rules/#R6037d),
-    /// [CR 603.7e](https://yawgatog.com/resources/magic-rules/#R6037e)), and its source is
-    /// that spell or that ability's source.
-    ///
-    /// The ability is one of its face's, written with a delayed trigger ([`crate::Trigger::next`])
-    /// and named here by its place among them: a game keeps a waiting ability as its card, face and
-    /// place. `carrying` is a number (none carries 0) settled as this instruction is reached
-    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)), which the delayed ability
-    /// reads when it resolves, as "add an amount of {C} equal to that spell's mana value".
-    /// `object`, settled the same way, is the one object the delayed ability names as
-    /// [`Objects::Carried`]: the objects the expression names, as they are then.
+    /// "[When], [effect]", said in the middle of an effect: a delayed triggered ability.
+    /// Its rules and rulings are on the docs of `build::delay`.
     Delay {
         ability: AbilityIx,
         carrying: Option<Amount>,
@@ -636,19 +564,8 @@ pub enum Effect {
     /// Its controller and source are an [`Effect::Delay`]'s, and the ability is one of its
     /// face's, written with [`crate::Trigger::until`], as Jace, Architect of Thought's +1 is.
     GrantTrigger { ability: AbilityIx },
-    /// "When [condition], [effect]", said in the middle of an effect: a reflexive triggered
-    /// ability ([CR 603.12](https://yawgatog.com/resources/magic-rules/#R60312)): "A resolving
-    /// spell or ability may allow or instruct a player to take an action and create a triggered
-    /// ability that triggers “when [a player] [does or doesn’t]” take that action or “when
-    /// [something happens] this way.”" It triggers as this instruction is reached, when
-    /// `condition` holds then (with none, always): "a creature card was exiled this way" is
-    /// [`Condition::Is`] of [`Objects::Those`], which reads what the instruction before did.
-    /// It then waits with the other triggers and goes on the stack the next time a player
-    /// would receive priority, choosing its targets then, as any triggered ability does.
-    /// As for [`Effect::Delay`], the ability is one of its face's, written with
-    /// [`crate::Trigger::REFLEXIVE`] and named by its place, its controller and source are a
-    /// delayed ability's (CR 603.7d, CR 603.7e), and `carrying` is a number settled now that it
-    /// reads as [`Amount::Carried`]: Seasoned Cryomancer's "up to that many target creatures".
+    /// "When [condition], [effect]", said in the middle of an effect: a reflexive triggered ability.
+    /// Its rules and rulings are on the docs of `build::reflexive`.
     Reflexive {
         condition: Option<Condition>,
         ability: AbilityIx,

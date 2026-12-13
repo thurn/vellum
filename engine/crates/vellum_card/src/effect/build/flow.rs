@@ -199,6 +199,22 @@ pub const fn flip_coin(player: Players) -> Effect {
 
 /// [`Effect::Delay`] carrying nothing: "[when], [effect]", the delayed triggered ability
 /// that is the `ability`th of its face, counting from 0.
+///
+/// "[When], [effect]", said in the middle of an effect: creates a delayed triggered ability
+/// ([CR 603.7a](https://yawgatog.com/resources/magic-rules/#R6037a)): "Delayed triggered
+/// abilities are created during the resolution of spells or abilities". Its controller
+/// is the player who controls what is resolving
+/// ([CR 603.7d](https://yawgatog.com/resources/magic-rules/#R6037d),
+/// [CR 603.7e](https://yawgatog.com/resources/magic-rules/#R6037e)), and its source is
+/// that spell or that ability's source.
+///
+/// The ability is one of its face's, written with a delayed trigger ([`crate::Trigger::next`])
+/// and named here by its place among them: a game keeps a waiting ability as its card, face and
+/// place. `carrying` is a number (none carries 0) settled as this instruction is reached
+/// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)), which the delayed ability
+/// reads when it resolves, as "add an amount of {C} equal to that spell's mana value".
+/// `object`, settled the same way, is the one object the delayed ability names as
+/// [`Objects::Carried`]: the objects the expression names, as they are then.
 pub const fn delay(ability: u8) -> Effect {
     Effect::Delay {
         ability: AbilityIx::new(ability),
@@ -241,6 +257,20 @@ pub const fn grant_trigger(ability: u8) -> Effect {
 /// the `ability`th of its face, counting from 0, triggering if `condition` holds as this
 /// instruction is reached. `Condition::Is(those(), filter)` triggers once per matching object
 /// acted on by the previous instruction, as in "when a creature card is exiled this way".
+///
+/// "When [condition], [effect]", said in the middle of an effect: a reflexive triggered
+/// ability ([CR 603.12](https://yawgatog.com/resources/magic-rules/#R60312)): "A resolving
+/// spell or ability may allow or instruct a player to take an action and create a triggered
+/// ability that triggers “when [a player] [does or doesn’t]” take that action or “when
+/// [something happens] this way.”" It triggers as this instruction is reached, when
+/// `condition` holds then (with none, always): "a creature card was exiled this way" is
+/// [`Condition::Is`] of [`Objects::Those`], which reads what the instruction before did.
+/// It then waits with the other triggers and goes on the stack the next time a player
+/// would receive priority, choosing its targets then, as any triggered ability does.
+/// As for [`Effect::Delay`], the ability is one of its face's, written with
+/// [`crate::Trigger::REFLEXIVE`] and named by its place, its controller and source are a
+/// delayed ability's (CR 603.7d, CR 603.7e), and `carrying` is a number settled now that it
+/// reads as [`Amount::Carried`]: Seasoned Cryomancer's "up to that many target creatures".
 pub const fn reflexive(condition: Condition, ability: u8) -> Effect {
     Effect::Reflexive {
         condition: Some(condition),

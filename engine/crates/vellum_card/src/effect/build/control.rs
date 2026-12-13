@@ -6,6 +6,18 @@ use crate::effect::{Amount, Effect, Objects, Players};
 
 /// [`Effect::Modify`]: "[objects] get, gain or become [modifications] [duration]", the
 /// parts of one effect that begin together.
+///
+/// "[Objects] get, gain or become [modifications] [duration]": a continuous effect from a
+/// resolving spell or ability ([CR
+/// 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): it "lasts as long as stated by
+/// the spell or ability creating it (such as 'until end of turn')." What it affects is settled
+/// as it begins ([CR 611.2c](https://yawgatog.com/resources/magic-rules/#R6112c)): "the set of
+/// objects it affects is determined when that continuous effect begins. After that point, the
+/// set won't change." Its modifications are the parts of one effect, which begin together with
+/// one timestamp and each apply in their own layer ([CR
+/// 613.6](https://yawgatog.com/resources/magic-rules/#R6136)): "If an effect should be applied
+/// in different layers and/or sublayers, the parts of the effect each apply in their
+/// appropriate ones."
 pub const fn modify(
     objects: Objects,
     modifications: &'static [Modification],
@@ -21,6 +33,18 @@ pub const fn modify(
 /// [`Effect::ChangeText`]: "change the text of [objects] by replacing all instances of
 /// [words] [duration]", such as "one basic land type with another"
 /// ([`crate::TextWords::LandTypes`]).
+///
+/// "Change the text of [objects] by replacing all instances of [words] [duration]", where the
+/// words are "one color word with another or one basic land type with another" or one half of
+/// that ([`crate::TextWords`]): a text-changing effect ([CR 612.1]): "Some continuous effects
+/// change an object’s text. This can apply to any words or symbols printed on that object". Its
+/// controller chooses the two words as it resolves (CR 608.2d), and the effect is on each
+/// object, a spell or a permanent, as it is then. Only the object's own text changes
+/// ([CR 612.3]): "any abilities that are granted to an object can't be modified by
+/// text-changing effects that affect that object".
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+/// [CR 612.3]: https://yawgatog.com/resources/magic-rules/#R6123
 pub const fn change_text(objects: Objects, words: crate::TextWords, duration: Duration) -> Effect {
     Effect::ChangeText {
         objects,

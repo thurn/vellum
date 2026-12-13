@@ -1,0 +1,261 @@
+//! The rollout policy's answer to a decision: one arm per decision kind.
+
+use super::*;
+
+impl RolloutPolicy {
+    /// The rules' answer to `d`, its scores made a choice by `pick`. The policy picks
+    /// one answer directly for yes/no decisions and numbers, even in a softmax rollout.
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per decision kind.
+    pub(super) fn decide_by<L: Layout>(
+        &self,
+        t: &GameTable,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+        expert: bool,
+        pick: &mut Pick<'_, '_>,
+    ) -> Choice {
+        if d.decider != d.player && !matches!(pick, Pick::Scores(_)) {
+            return self.worst(t, obs, d, expert);
+        }
+        // The combo rule plays trial runs on the state the observation shows, which a scoring
+        // pick masks, so only a pick that plays answers by it.
+        if !self.combos.is_empty()
+            && !matches!(pick, Pick::Scores(_))
+            && let Some(c) = crate::combo::rule(t, obs.shown(), d, &self.combos, false)
+        {
+            return pick.fixed(d, c);
+        }
+        let p = self.view(t, obs, d.player, expert);
+        if t.can_any([
+            vellum_engine::table::Capability::AlternativeCostRule,
+            vellum_engine::table::Capability::Phyrexian,
+            vellum_engine::table::Capability::AbilityUsedThisTurn,
+        ]) && let Some(choice) = policy::special_choice(&p, d, pick)
+        {
+            return choice;
+        }
+        match d.kind {
+            DecisionKind::Priority => pick.choose(d, |c| c.option().map(|o| p.action(o))),
+            // A cast offered during a resolution cannot be held for a later step.
+            DecisionKind::CastOffer => pick.choose(d, |c| match c.option() {
+                Some(Opt::Cast { slot, face, costs }) => Some(p.cast(slot, face, costs)),
+                Some(Opt::Pass) => Some(0),
+                _ => None,
+            }),
+            DecisionKind::PlayOrDraw => {
+                pick.choose_fixed(d, |c| Some(i32::from(c.option() == Some(Opt::Play))))
+            }
+            DecisionKind::KeepOrMulligan => {
+                let keep = p.keep();
+                pick.choose_fixed(d, |c| Some(mulligan_score(keep, c.option())))
+            }
+            // A "may" is taken; life for an untapped land is paid only from above 10, and a
+            // process that may be repeated (Ad Nauseam's, which costs life) goes on only from
+            // above 10 as well; life for an "unless" (cumulative upkeep's) is paid only while
+            // more than 5 would be left, and a card is revealed for miracle only when its
+            // miracle cost could be paid; mana an effect offers (`Purpose::MayPay`) is paid; a
+            // commander goes to the command zone (`Purpose::CommandZone`), where it can be cast
+            // again; a fight is chosen unless only our creature would die (`Purpose::Fight`).
+            DecisionKind::YesNo => {
+                let yes = match d.prompt.purpose {
+                    Purpose::PayLife | Purpose::Repeat => {
+                        obs.player(p.me).life() > L::Life::from(10u8)
+                    }
+                    Purpose::UnlessPaysLife => {
+                        use vellum_engine::Number as _;
+                        let life = obs.player(p.me).life().to_i64();
+                        life - i64::from(d.prompt.count) > 5
+                    }
+                    Purpose::Miracle => miracle_castable(t, obs, d),
+                    Purpose::Exert => exert_worth(t, obs, d),
+                    // Fabricate's counters go on a creature with toughness 2 or more, which
+                    // they make harder to kill; a smaller one makes Servos.
+                    Purpose::Fabricate => d.about.sole().is_some_and(|slot| {
+                        use vellum_engine::Number as _;
+                        obs.derived(slot).toughness.to_i64() >= 2
+                    }),
+                    Purpose::Fight => p.fight_worth(d),
+                    Purpose::Discard
+                        if d.prompt.part == vellum_engine::card::Part::Instead
+                            && t.can(vellum_engine::table::Capability::Dungeons)
+                            && t.can(vellum_engine::table::Capability::AlternativeCostRule) =>
+                    {
+                        !dungeon::keep_venturer(t, obs, d)
+                    }
+                    _ => true,
+                };
+                pick.choose_fixed(d, |c| {
+                    Some(i32::from((c.option() == Some(Opt::Yes)) == yes))
+                })
+            }
+            // A card leaving the player's own hand (a mulligan's, a discard's) is the one least
+            // worth holding; anything else is taken by its value, as the legend to keep. Two
+            // costs are paid with the least: a crew's creatures, an exile cost's cards.
+            DecisionKind::ChooseObject if d.prompt.purpose == Purpose::RingBearer => {
+                p.ring_bearer(d, pick)
+            }
+            DecisionKind::ChooseObject if let Some(catalog) = Catalog::of(&p, d) => {
+                pick.choose_fixed(d, |c| catalog.score(c))
+            }
+            // A permanent to sacrifice by an effect's count, as annihilator's "defending player
+            // sacrifices six permanents": a nonland one, the first offered, and a land only
+            // when nothing else is left, so that a pick of six costs six passes and the seat
+            // keeps its mana. Its scores are fixed, even in a softmax rollout.
+            DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Blight => p.blight(d, pick),
+            DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Sacrifice => pick
+                .choose_fixed(d, |c| {
+                    let slot = c.object()?;
+                    Some(i32::from(
+                        !obs.derived(slot)
+                            .types
+                            .intersects(vellum_engine::card::Types::LAND),
+                    ))
+                }),
+            // A search of more than a library, as Doomsday's of "your library and graveyard":
+            // the first library card the decision lists, with nothing scored, so that a pick among sixty
+            // or more cards costs one pass over them.
+            DecisionKind::ChooseObject
+                if d.prompt.purpose == Purpose::Search
+                    && let Some(first) = beyond_library(obs, d) =>
+            {
+                pick.fixed(d, first)
+            }
+            DecisionKind::ChooseObject => pick.choose(d, |c| match c {
+                Candidate::Option(Opt::Cast { slot, face, costs }) => {
+                    Some(search_cast(&p, slot, face, costs))
+                }
+                _ => c.object().map(|slot| {
+                    let o = obs.object(slot);
+                    match d.prompt.purpose {
+                        // A crew's creatures, and the unblocked attacker a ninjutsu cost
+                        // returns to its owner's hand: the least valuable.
+                        Purpose::Crew | Purpose::Saddle => -p.value(slot),
+                        Purpose::Station => p.station_pick(slot),
+                        Purpose::ReturnToHandCost => p.return_cost(slot),
+                        // Craft's materials: a permanent only after every graveyard card.
+                        Purpose::ExileCost if o.zone() == Zone::Battlefield => {
+                            p.material_permanent(slot)
+                        }
+                        Purpose::ExileCost | Purpose::ExileOtherCost => -p.in_hand(slot),
+                        _ if o.zone() == Zone::Hand && o.owner() == Some(p.me) => -p.in_hand(slot),
+                        // KeepByType offers permanents to keep, so use their full board value.
+                        _ => p.value(slot),
+                    }
+                }),
+            }),
+            // A sacrifice the seat may end at once, as devour's and exploit's: only the seat's
+            // creature tokens with power 1 or less, which are worth least, then the end. Its
+            // scores are fixed, so a devour over many creatures is one pass a pick.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Sacrifice => pick
+                .choose_fixed(d, |c| match c.object() {
+                    Some(slot) => small_token(obs, p.me, slot).then_some(1),
+                    None => Some(0),
+                }),
+            // A proliferate's end comes first, so the default would never proliferate.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Proliferate => {
+                p.proliferate(d, pick)
+            }
+            // A splice's end comes first: rollouts splice nothing.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Splice => {
+                pick.choose_fixed(d, |c| Some(i32::from(c.option() == Some(Opt::Done))))
+            }
+            DecisionKind::ChooseUpTo => pick.choose(d, |c| match c {
+                Candidate::Option(Opt::Cast { slot, face, costs }) => {
+                    Some(search_cast(&p, slot, face, costs))
+                }
+                _ => match c.object() {
+                    Some(slot) => up_to(&p, obs, d, slot),
+                    None => Some(0),
+                },
+            }),
+            DecisionKind::Attacker => pick.choose(d, |c| match c.option() {
+                Some(Opt::Attack { slot, .. }) => p.attack_score(slot),
+                // Its members score alike, so where the policy would attack with one it
+                // attacks with all of them in one pick.
+                Some(Opt::AttackAll(slot)) => p.attack_score(slot).map(|score| score + 1),
+                Some(Opt::Done) => Some(0),
+                _ => None,
+            }),
+            DecisionKind::AttackTarget => pick.choose(d, |c| match c.option() {
+                // The one defending player of a game of two.
+                Some(Opt::Defender(None)) => {
+                    Some(if obs.player(p.leader()).life() <= L::Life::from(6u8) {
+                        1000
+                    } else {
+                        0
+                    })
+                }
+                Some(Opt::AttackPlayer(seat)) => Some(p.player_target(seat, d.about.sole())),
+                Some(Opt::Defender(Some(walker))) => Some(p.walker_target(walker, d.about.sole())),
+                _ => None,
+            }),
+            DecisionKind::Blocker => pick.choose(d, |c| match c.option() {
+                Some(Opt::Block(blocker)) => p.best_block(blocker),
+                _ => Some(0),
+            }),
+            DecisionKind::BlockTarget => {
+                let blocker = d.about.sole();
+                pick.choose(d, |c| {
+                    let attacker = c.object()?;
+                    Some(blocker.and_then(|b| p.block(b, attacker)).unwrap_or(0))
+                })
+            }
+            // Either player may divide combat damage: lethal picks name opposing creatures,
+            // while exact shares (with banding) assign a number to the creature named in `about`,
+            // which may be our own or the opponent's.
+            DecisionKind::DamageDivision => pick.choose(d, |c| match c.option() {
+                Some(Opt::Lethal(recipient)) => Some(1 + p.value(recipient)),
+                Some(Opt::Number(a)) => Some(p.damage_share(d.about.sole(), a.to_u8_saturating())),
+                _ => Some(0),
+            }),
+            DecisionKind::Target => {
+                let friendly = p.targeting_friendly(d);
+                pick.choose(d, |c| Some(p.target(c, friendly)))
+            }
+            DecisionKind::TargetCount => {
+                let sign = p
+                    .targeting()
+                    .and_then(|(s, f)| p.best_target(s, f))
+                    .map_or(-1, |_| 1);
+                pick.choose_fixed(d, |c| match c.option() {
+                    Some(Opt::Number(n)) => Some(sign * n.to_i32_saturating()),
+                    _ => None,
+                })
+            }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::PhyrexianCost => {
+                p.phyrexian_mode(d, pick)
+            }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::CostChoice => p.cost_choice(d, pick),
+            DecisionKind::Mode if d.prompt.purpose == Purpose::Replicate => {
+                p.replicate_mode(d, pick)
+            }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::PayAnyCounters => {
+                p.pay_any_counters(d, obs.resolving_ability(t), pick)
+            }
+            DecisionKind::Mode
+                if matches!(d.prompt.purpose, Purpose::Dungeon | Purpose::Room)
+                    && t.can(vellum_engine::table::Capability::Dungeons) =>
+            {
+                dungeon::choose(t, obs, d, pick)
+            }
+            // The first option would discard a card whenever no Lesson card is outside the game.
+            DecisionKind::Mode if d.prompt.purpose == Purpose::Learn => p.learn(d, pick),
+            DecisionKind::Mode => pick.choose(d, |_| Some(0)),
+            // The most X, or as many as more colors could count for a spell reading colors spent.
+            DecisionKind::X => {
+                let target = converge_x(t, obs, d).map(i32::from);
+                pick.choose_fixed(d, |c| match c.option() {
+                    Some(Opt::Number(n)) => {
+                        let v = n.to_i32_saturating();
+                        Some(target.map_or(v, |x| -(v - x).abs()))
+                    }
+                    _ => None,
+                })
+            }
+            // The first: a cost that offers permanents in place of mana lists mana first.
+            DecisionKind::TriggerOrder | DecisionKind::PaymentPlan | DecisionKind::ManaPayment => {
+                pick.fixed(d, Choice(0))
+            }
+        }
+    }
+}

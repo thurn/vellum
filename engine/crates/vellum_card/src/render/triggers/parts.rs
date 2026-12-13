@@ -1,0 +1,198 @@
+//! The wording of triggers that need a helper of their own: damage dealt to a player, blocking
+//! and blocked-by, graveyard triggers, batched subjects and whose step.
+
+use super::super::filters::{Kind, zone_name};
+use super::super::words::ordinal;
+use super::Ctx;
+use crate::continuous::Draws;
+use crate::effect::Players;
+use crate::ids::Zone;
+use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
+
+impl Ctx {
+    /// A player dealt damage: "whenever you're dealt damage", "whenever an opponent is dealt
+    /// combat damage", and with the source named, "whenever a creature deals damage to you",
+    /// "whenever a source deals damage to you". The permanent form is
+    /// [`Ctx::object_trigger_text`]'s.
+    pub(super) fn dealt_damage_text(
+        &mut self,
+        trigger: &Trigger,
+        to: DamageTaker,
+        combat: bool,
+    ) -> String {
+        let (whom, third) = self.trigger_player(trigger.whose);
+        let damage = if combat { "combat damage" } else { "damage" };
+        if to != DamageTaker::PlayerBySource {
+            let verb = match (trigger.whose, third) {
+                (Players::You, _) => "you're".to_owned(),
+                (_, true) => format!("{whom} is"),
+                (_, false) => format!("{whom} are"),
+            };
+            return format!("whenever {verb} dealt {damage}");
+        }
+        let source = match trigger.subject {
+            Subject::A(crate::Filter::Any) => "a source".to_owned(),
+            Subject::A(filter) => self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+            Subject::Another(filter) => format!(
+                "another {}",
+                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+            ),
+            Subject::AttachedTo => self.attached_to(),
+            Subject::This
+            | Subject::ThisOr(_)
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
+        };
+        format!("whenever {source} deals {damage} to {whom}")
+    }
+
+    /// "becomes blocked", or "becomes blocked by a non-Wall creature" with the filter the
+    /// opposing creature must pass.
+    pub(super) fn blocked_by(&mut self, verb: &str, by: Option<&crate::Filter>) -> String {
+        match by {
+            None => verb.to_owned(),
+            Some(filter) => {
+                let creature = self
+                    .noun(*filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!("{verb} by {creature}")
+            }
+        }
+    }
+
+    /// A card arriving in or leaving a graveyard: "when this card is put into your graveyard
+    /// from your library", "whenever an instant or sorcery card leaves your graveyard".
+    pub(super) fn graveyard_trigger_text(&mut self, trigger: &Trigger) -> String {
+        let kind = Kind::Card(None);
+        let (word, card) = match self.batched_subject(trigger, kind) {
+            Some(card) => ("whenever", card),
+            None => match trigger.subject {
+                Subject::A(filter) => ("whenever", self.noun(filter, kind).indefinite(kind)),
+                Subject::Another(filter) => (
+                    "whenever",
+                    format!("another {}", self.noun(filter, kind).singular(kind)),
+                ),
+                Subject::This
+                | Subject::AttachedTo
+                | Subject::Carried(_)
+                | Subject::AttackingYouOrYourPlaneswalkers
+                | Subject::ThisOr(_) => ("when", self.this.clone()),
+            },
+        };
+        let graveyard = format!("{} graveyard", self.zone_owner(trigger.whose));
+        let TriggerEvent::PutIntoGraveyard { from } = trigger.event else {
+            return format!("{word} {card} leaves {graveyard}");
+        };
+        let from = match from {
+            None => "anywhere".to_owned(),
+            Some(zone @ (Zone::Battlefield | Zone::Stack | Zone::Merged | Zone::Command)) => {
+                format!("the {}", zone_name(zone))
+            }
+            Some(zone @ (Zone::Exile | Zone::Nowhere)) => zone_name(zone).to_owned(),
+            Some(zone @ (Zone::Library | Zone::Hand | Zone::Graveyard)) => {
+                let whose = match trigger.whose {
+                    Players::You => "your",
+                    Players::EachPlayer => "a",
+                    Players::EachOpponent
+                    | Players::Target(_)
+                    | Players::ControllerOf(_)
+                    | Players::OwnerOf(_)
+                    | Players::Enchanted
+                    | Players::DefendingPlayer
+                    | Players::GiftRecipient
+                    | Players::ThatPlayer
+                    | Players::SubgameNonwinners
+                    | Players::EachOther(_) => "their",
+                };
+                format!("{whose} {}", zone_name(zone))
+            }
+        };
+        let verb = if trigger.batched { "are" } else { "is" };
+        format!("{word} {card} {verb} put into {graveyard} from {from}")
+    }
+
+    /// The plural subject of a trigger that counts a simultaneous zone change once.
+    pub(super) fn batched_subject(&mut self, trigger: &Trigger, kind: Kind) -> Option<String> {
+        if !trigger.batched {
+            return None;
+        }
+        let (other, filter) = match trigger.subject {
+            Subject::A(filter) => ("", filter),
+            Subject::Another(filter) => ("other ", filter),
+            Subject::This
+            | Subject::AttachedTo
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::ThisOr(_) => {
+                return None;
+            }
+        };
+        let whose = match (trigger.event, trigger.whose) {
+            (TriggerEvent::Dies | TriggerEvent::Leaves, Players::You) => " you control",
+            (TriggerEvent::Dies | TriggerEvent::Leaves, Players::EachOpponent) => {
+                " your opponents control"
+            }
+            _ => "",
+        };
+        let objects = self.noun(filter, kind).plural(kind);
+        Some(format!("one or more {other}{objects}{whose}"))
+    }
+
+    /// The player a trigger is about, and whether the verb after takes an "s": "you",
+    /// "an opponent", "a player".
+    pub(super) fn trigger_player(&mut self, whose: Players) -> (String, bool) {
+        match whose {
+            Players::You => ("you".to_owned(), false),
+            Players::EachOpponent => ("an opponent".to_owned(), true),
+            Players::EachPlayer => ("a player".to_owned(), true),
+            other @ (Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::EachOther(_)) => (self.player(other), true),
+        }
+    }
+
+    /// Whose step it is: "your upkeep", "each opponent's upkeep", "each end step", and for
+    /// a delayed trigger "the next end step", "your next main phase" or "that turn's end step"
+    /// (CR 603.7).
+    pub(super) fn whose_step(&mut self, trigger: &Trigger, step: &str) -> String {
+        if trigger.exact_turn {
+            return format!("that turn's {step}");
+        }
+        if trigger.next_turn {
+            return format!("the next turn's {step}");
+        }
+        match (trigger.whose, trigger.delayed) {
+            (Players::You, true) => format!("your next {step}"),
+            (Players::EachPlayer, true) => format!("the next {step}"),
+            (other, true) => format!("{} next {step}", self.possessive(other)),
+            (Players::You, false) => format!("your {step}"),
+            (Players::EachOpponent, false) => format!("each opponent's {step}"),
+            (Players::EachPlayer, false) => format!("each {step}"),
+            (other, false) => format!("{} {step}", self.possessive(other)),
+        }
+    }
+}
+
+/// The card a draw trigger is about: "a card", "a card except the first one you draw in each
+/// of your draw steps", "your third card each turn".
+pub(super) fn drawn_card(draws: Draws, whose: Players) -> String {
+    match (draws, whose) {
+        (Draws::Each, _) => "a card".to_owned(),
+        (Draws::ExceptFirstInDrawStep, Players::You) => {
+            "a card except the first one you draw in each of your draw steps".to_owned()
+        }
+        (Draws::ExceptFirstInDrawStep, _) => {
+            "a card except the first one they draw in each of their draw steps".to_owned()
+        }
+        (Draws::Nth(n), Players::You) => format!("your {} card each turn", ordinal(n)),
+        (Draws::Nth(n), _) => format!("their {} card each turn", ordinal(n)),
+    }
+}

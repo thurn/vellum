@@ -1,0 +1,237 @@
+//! The keyword lines of a casting option: kicker, impending, evoke, emerge, dash and the
+//! alternative costs no keyword names.
+
+use super::super::abilities::blitz_line;
+use super::super::filters::Kind;
+use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order};
+use super::Ctx;
+use super::face_down_line;
+use crate::characteristics::Types;
+use crate::cost::{CastingOption, Cost, CostPart};
+use crate::filter::Filter;
+use crate::mana::ManaCost;
+
+/// A casting option's keyword line, if it is printed `first` (kicker, offspring,
+/// impending, an alternative cost no keyword names) or last (overload, evoke): "Kicker {X}.
+/// X can't be 0.", "Impending 4—{2}{W}{W}", "Evoke—Exile a blue card from your hand.", "You
+/// may pay 1 life and exile a blue card from your hand rather than pay this spell's mana
+/// cost."
+/// ([CR 702.33a](https://yawgatog.com/resources/magic-rules/#R70233a),
+/// [CR 702.176a](https://yawgatog.com/resources/magic-rules/#R702176a),
+/// [CR 702.96a](https://yawgatog.com/resources/magic-rules/#R70296a),
+/// [CR 702.74a](https://yawgatog.com/resources/magic-rules/#R70274a),
+/// [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)).
+#[allow(clippy::too_many_lines)] // One exhaustive match, a line or a few per option.
+pub(super) fn casting_line(
+    ctx: &mut Ctx,
+    types: Types,
+    option: CastingOption,
+    first: bool,
+) -> Option<String> {
+    let line = match option {
+        // Gift's line is its second ability's ([`super::abilities::gift`]), which says what the
+        // gift is.
+        CastingOption::Fuse | CastingOption::Gift => return None,
+        CastingOption::Kicker { cost, min_x } => {
+            let mut line = format!("Kicker {}", mana_text(cost));
+            if min_x > 0 && cost.x > 0 {
+                line.push_str(". X can't be ");
+                line.push_str(&(min_x - 1).to_string());
+                line.push('.');
+            }
+            (true, line)
+        }
+        CastingOption::Offspring(cost) => (true, format!("Offspring {}", mana_text(cost))),
+        CastingOption::Replicate(cost) => (true, format!("Replicate {}", mana_text(cost))),
+        CastingOption::Impending { cost, counters } => (
+            true,
+            format!("Impending {counters}\u{2014}{}", mana_text(cost)),
+        ),
+        CastingOption::Overload { cost, .. } => (false, format!("Overload {}", mana_text(cost))),
+        // CR 702.140a: "Mutate [cost]", the first line of a mutating creature card.
+        CastingOption::Mutate { cost, .. } => (true, format!("Mutate {}", mana_text(cost))),
+        CastingOption::Morph(cost) => (false, face_down_line(ctx, "Morph", cost)),
+        CastingOption::Megamorph(cost) => (true, face_down_line(ctx, "Megamorph", cost)),
+        CastingOption::Disguise(cost) => (true, face_down_line(ctx, "Disguise", cost)),
+        CastingOption::Dash(cost) => (
+            false,
+            format!(
+                "Dash {} (You may cast this spell for its dash cost. If you do, it gains haste, \
+                 and it's returned from the battlefield to its owner's hand at the beginning \
+                 of the next end step.)",
+                mana_text(cost)
+            ),
+        ),
+        CastingOption::Warp(cost) => {
+            let permanent = if types.contains(Types::CREATURE) {
+                "creature"
+            } else if types.contains(Types::ENCHANTMENT) {
+                "enchantment"
+            } else {
+                "permanent"
+            };
+            (
+                false,
+                format!(
+                    "Warp {} (You may cast this card from your hand for its warp cost. Exile \
+                     this {permanent} at the beginning of the next end step, then you may cast \
+                     it from exile on a later turn.)",
+                    mana_text(cost)
+                ),
+            )
+        }
+        CastingOption::Evoke { cost, parts } => {
+            let line = if parts.is_empty() {
+                format!("Evoke {}", mana_text(cost))
+            } else {
+                let mut actions = ctx.cost_actions(Cost::of_parts(parts));
+                if !cost.is_zero() {
+                    actions.insert(0, mana_text(cost));
+                }
+                format!("Evoke\u{2014}{}.", capitalized(&list(&actions, "and")))
+            };
+            (false, line)
+        }
+        CastingOption::Alternative {
+            condition,
+            cost,
+            parts,
+        } => (
+            true,
+            ctx.alternative_casting(Cost::of(cost, parts), condition),
+        ),
+        // The prototype line (see CR 702.160a), the first line of the text.
+        CastingOption::Prototype {
+            cost,
+            power,
+            toughness,
+        } => (
+            true,
+            format!("Prototype {} \u{2014} {power}/{toughness}", mana_text(cost)),
+        ),
+        // The last line: escape (see CR 702.138a) or flashback (see CR 702.34a) with its cost.
+        CastingOption::Escape { .. } | CastingOption::Flashback { .. } => {
+            (false, graveyard_line(ctx, option))
+        }
+        // CR 702.94a: "Miracle [cost]", the last line of the text. Its triggered ability
+        // ([`crate::Ability::miracle`]) prints nothing of its own.
+        CastingOption::Miracle(cost) => (
+            false,
+            format!(
+                "Miracle {} (You may cast this card for its miracle cost when you draw it if \
+                 it's the first card you drew this turn.)",
+                mana_text(cost)
+            ),
+        ),
+        // CR 702.35a: "Madness [cost]", the last line of the text, which also says the discard
+        // into exile ([`crate::Ability::madness`]), an ability that prints nothing of its own.
+        CastingOption::Madness(cost) => (
+            false,
+            format!(
+                "Madness {} (If you discard this card, discard it into exile. When you do, cast \
+                 it for its madness cost or put it into your graveyard.)",
+                mana_text(cost)
+            ),
+        ),
+        // Foretell's keyword line, which also says its special action
+        // ([`crate::Ability::foretell`]).
+        CastingOption::Foretell(cost) => (
+            false,
+            format!(
+                "Foretell {} (During your turn, you may pay {{2}} and exile this card from your \
+                 hand face down. Cast it on a later turn for its foretell cost.)",
+                mana_text(cost)
+            ),
+        ),
+        CastingOption::Blitz { cost, parts } => (false, blitz_line(ctx, cost, parts)),
+        CastingOption::Emerge { cost, parts } => (true, emerge_line(ctx, cost, parts)),
+        CastingOption::Bestow(cost) => (true, format!("Bestow {}", mana_text(cost))),
+        CastingOption::Disturb(cost) => (false, format!("Disturb {}", mana_text(cost))),
+        CastingOption::Retrace => (false, "Retrace".to_owned()),
+        CastingOption::Bargain => (true, "Bargain".to_owned()),
+        CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
+        CastingOption::Buyback(cost) => (true, format!("Buyback {}", mana_text(cost))),
+        CastingOption::Entwine { cost, parts } => (
+            false,
+            if parts.is_empty() {
+                format!("Entwine {}", mana_text(cost))
+            } else {
+                format!("Entwine\u{2014}{}", dashed_cost(ctx, cost, parts))
+            },
+        ),
+        CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
+        CastingOption::Aftermath => (true, "Aftermath".to_owned()),
+    };
+    (line.0 == first).then_some(line.1)
+}
+
+/// A keyword cost written after a dash, its mana first and each other part capitalized
+/// after it: blitz's "{2}{B}{B}, Pay 2 life" ([CR 702.152a]).
+///
+/// [CR 702.152a]: https://yawgatog.com/resources/magic-rules/#R702152a
+pub(in crate::render) fn dashed_cost(
+    ctx: &mut Ctx,
+    cost: ManaCost,
+    parts: &'static [CostPart],
+) -> String {
+    let mut actions: Vec<String> = ctx
+        .cost_actions(Cost::of_parts(parts))
+        .iter()
+        .map(|action| capitalized(action))
+        .collect();
+    if !cost.is_zero() {
+        actions.insert(0, mana_text(cost));
+    }
+    actions.join(", ")
+}
+
+/// Emerge's keyword line: "Emerge {5}{U}{U}" when it sacrifices a creature, and "Emerge from
+/// artifact {5}{B}{B}" when it sacrifices a permanent of another quality ([CR 702.119b]):
+/// "'Emerge from [quality] [cost]' means 'You may cast this spell by paying [cost] and
+/// sacrificing a [quality] permanent rather than paying its mana cost'".
+///
+/// [CR 702.119b]: https://yawgatog.com/resources/magic-rules/#R702119b
+fn emerge_line(ctx: &mut Ctx, cost: ManaCost, parts: &'static [CostPart]) -> String {
+    match parts {
+        [CostPart::Chosen(_, chosen)] if chosen.filter != Filter::Types(Types::CREATURE) => {
+            let quality = ctx
+                .noun(chosen.filter, Kind::Permanent)
+                .singular(Kind::Permanent);
+            format!("Emerge from {quality} {}", mana_text(cost))
+        }
+        _ => format!("Emerge {}", mana_text(cost)),
+    }
+}
+
+/// A cost for casting the card from a graveyard, with its reminder text: "Escape--{R}{R},
+/// Exile four other cards from your graveyard.", "Flashback {2}{R}", "Flashback--Sacrifice
+/// three creatures." A cost with parts that are not mana takes the dash, and one of mana
+/// alone a space.
+fn graveyard_line(ctx: &mut Ctx, option: CastingOption) -> String {
+    let (keyword, reminder) = if matches!(option, CastingOption::Flashback { .. }) {
+        (
+            "Flashback",
+            "You may cast this card from your graveyard for its flashback cost. Then exile it.",
+        )
+    } else {
+        (
+            "Escape",
+            "You may cast this card from your graveyard for its escape cost.",
+        )
+    };
+    let (cost, parts) = (option.cost(), option.parts());
+    let mana = mana_text_in_pair_order(cost);
+    let price = if parts.is_empty() {
+        format!(" {mana}")
+    } else {
+        let mut actions = ctx.cost_actions(Cost::of_parts(parts));
+        if let Some(first) = actions.first_mut() {
+            *first = capitalized(first);
+        }
+        if !cost.is_zero() {
+            actions.insert(0, mana);
+        }
+        format!("—{}.", actions.join(", "))
+    };
+    format!("{keyword}{price} ({reminder})")
+}

@@ -25,6 +25,28 @@ pub const fn permit_cast(
 }
 
 /// [`Effect::MayCast`] for nothing: "[player] may cast [card] without paying its mana cost".
+///
+/// "[Player] may cast [card]", and with `free`, "without paying its mana cost"
+/// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)): "If an effect
+/// specifically instructs or allows a player to cast a spell during resolution, they do
+/// so by following the steps in rules 601.2a-i, except no player receives priority after
+/// it's cast." The player may choose one cast from the cards the expression names.
+/// Without its mana cost the card is cast for an alternative cost
+/// ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)). The free cast can
+/// require the resulting spell's mana value to be less than `free_below`.
+///
+/// With `copy`, "copy [card]. [Player] may cast the copy": the player chooses among the
+/// cards, and a copy of the card chosen is made in its zone and cast ([CR 707.12]): "the copy
+/// is created in the same zone the object is in and then cast while another spell or
+/// ability is resolving." A copy not cast would cease to exist at once, so none is made
+/// for a player who declines.
+///
+/// `face` says which way up the card is cast ([`CastFace`]). With `within_x`, only a card
+/// "whose mana cost could be paid by some amount of, or all of, the mana you spent on
+/// {X}" is offered: the activated ability resolving had {X} in its cost, and both the
+/// amount and the kinds of mana spent on it count.
+///
+/// [CR 707.12]: https://yawgatog.com/resources/magic-rules/#R70712
 pub const fn may_cast_free(player: Players, card: Objects) -> Effect {
     Effect::MayCast {
         player,
