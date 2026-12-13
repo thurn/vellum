@@ -303,7 +303,7 @@ impl RolloutPolicy {
         // pick masks, so only a pick that plays answers by it.
         if !self.combos.is_empty()
             && !matches!(pick, Pick::Scores(_))
-            && let Some(c) = crate::combo::rule(t, obs.shown(), d, &self.combos)
+            && let Some(c) = crate::combo::rule(t, obs.shown(), d, &self.combos, false)
         {
             return pick.fixed(d, c);
         }

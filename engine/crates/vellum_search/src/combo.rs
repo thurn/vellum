@@ -524,11 +524,14 @@ pub(crate) fn forget_work() {
 /// 2. At a priority with something on the stack, where passing lets an opponent reach a
 ///    priority in this step from which their combo wins, the first other candidate after which
 ///    none does ([`defuse`]): the opponent's pieces valued as a threat.
-/// 3. At a decision of at most [`MOST_TRIED`] candidates, the first after
-///    which the player reaches a priority in this step from which a combo wins
+/// 3. At a choice that is not a priority, of at most [`MOST_TRIED`] candidates, the first
+///    after which the player reaches a priority in this step from which a combo wins
 ///    ([`winning_after`]). Only for a combo the player holds the cards of ([`at_hand`]) and
 ///    has not yet placed: one already placed wins at the next priority whatever this choice
-///    is, and looking ahead for it would cost a trial for each candidate.
+///    is, and looking ahead for it would cost a trial for each candidate. At the `root`, an
+///    agent's real decision, it looks ahead at a priority too, such as one where a spell that
+///    puts a piece onto the battlefield sets up the combo. A rollout asks this rule at each of
+///    its priorities, where that look ahead would cost more than the rollout itself.
 /// 4. At a choice of objects bound for the hand, the first that is a piece; at one bound for
 ///    an end of the library, the first that is not, where some candidate is ([`keep_pieces`]).
 ///
@@ -540,9 +543,10 @@ pub(crate) fn rule<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     combos: &[&'static ComboDef],
+    root: bool,
 ) -> Option<Choice> {
     let mut counts = Counts::default();
-    let answer = rule_with(t, s, d, combos, &mut counts);
+    let answer = rule_with(t, s, d, combos, root, &mut counts);
     let mut uncharged = UNCHARGED.get();
     uncharged.add(&counts);
     UNCHARGED.set(uncharged);
@@ -555,6 +559,7 @@ fn rule_with<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     combos: &[&'static ComboDef],
+    root: bool,
     counts: &mut Counts,
 ) -> Option<Choice> {
     let tried = d.kind == DecisionKind::Priority && AFTER_RUN.get();
@@ -566,7 +571,8 @@ fn rule_with<L: Layout>(
     {
         return Some(c);
     }
-    if d.len() <= MOST_TRIED
+    if (root || d.kind != DecisionKind::Priority)
+        && d.len() <= MOST_TRIED
         && (combos.iter())
             .any(|combo| at_hand(t, s, d.player, combo) && !ready(t, s, d.player, combo))
         && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, counts))

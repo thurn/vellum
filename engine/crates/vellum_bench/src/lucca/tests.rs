@@ -112,7 +112,7 @@ fn decisions_never_change() {
             steps += m.work;
         }
     }
-    assert_eq!((h, steps), (17_686_162_622_801_522_346, 59_254));
+    assert_eq!((h, steps), (16_010_044_247_490_715_357, 52_251));
 }
 
 /// Games with Eldrazi Spawn tokens and Eldrazi Temple, played by the rollout policy with every

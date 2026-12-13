@@ -155,7 +155,7 @@ impl<L: Layout> Agent<L> for ExpertAgent<L> {
         if !self.policy.combos().is_empty() {
             // The combo rule comes first, in one world dealt as `LongSearch` deals it.
             let world = obs.determinize(t, &mut at.rng(self.seed));
-            let answer = crate::combo::rule(t, &world, d, self.policy.combos());
+            let answer = crate::combo::rule(t, &world, d, self.policy.combos(), true);
             self.policy.forget_combo_work();
             if let Some(c) = answer {
                 return c;
