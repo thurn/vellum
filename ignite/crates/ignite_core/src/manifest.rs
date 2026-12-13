@@ -291,6 +291,10 @@ pub struct Family {
     /// landing that made one of them fail.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub builds: bool,
+    /// Discovery or execution can compile code outside the declared products.
+    /// A gate that forbids extra builds can only use cached optional results.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub compiles_in_adapter: bool,
     /// What the family's `list` prints cannot depend on the comments in a Rust file, as with
     /// test names or what a compiled program does. Its listing hash and the hash of its
     /// listing's sources then cover each `.rs` file by its code without comments, so a change

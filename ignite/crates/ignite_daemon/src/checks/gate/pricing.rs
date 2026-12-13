@@ -19,6 +19,7 @@ pub(in crate::checks) struct Prices {
     pub(in crate::checks) scopes: BTreeMap<String, Vec<String>>,
     meter: Arc<Meter>,
     families: BTreeMap<String, Vec<String>>,
+    compiling_adapters: BTreeSet<String>,
     pub(super) optional_builds: BTreeSet<String>,
 }
 
@@ -156,6 +157,7 @@ impl Prices {
         let mut packages = BTreeMap::new();
         let mut scopes = BTreeMap::new();
         let mut families = BTreeMap::new();
+        let mut compiling_adapters = BTreeSet::new();
         let mut optional_builds = BTreeSet::new();
         let edited: BTreeSet<_> = changes
             .paths
@@ -183,6 +185,10 @@ impl Prices {
                 // A build check can compile inside its adapter even if its
                 // only declared product is the interpreter used to run it.
                 optional_builds.insert(name.to_owned());
+            }
+            if family.compiles_in_adapter {
+                compiling_adapters.insert(name.to_owned());
+                continue;
             }
             let listing = family.list_needs.as_ref().unwrap_or(&family.needs);
             if Checks::lists_packages(family)
@@ -234,16 +240,18 @@ impl Prices {
             scopes,
             meter,
             families,
+            compiling_adapters,
             optional_builds,
         })
     }
 
     pub(in crate::checks) fn defer_listing(&self, name: &str, family: &Family) -> bool {
         let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
-        !self.scopes.contains_key(name)
-            && needs
-                .iter()
-                .any(|need| !self.meter.whole.contains(need) && !self.meter.current.contains(need))
+        self.compiling_adapters.contains(name)
+            || !self.scopes.contains_key(name)
+                && needs.iter().any(|need| {
+                    !self.meter.whole.contains(need) && !self.meter.current.contains(need)
+                })
     }
 
     pub(in crate::checks) fn plan(
@@ -276,7 +284,8 @@ impl Prices {
                 foreign.insert(item.listed.check.clone());
             }
             let name = &item.listed.check;
-            if self.optional_builds.contains(name.family())
+            if self.compiling_adapters.contains(name.family())
+                || self.optional_builds.contains(name.family())
                 || self.families.get(name.family()).is_some_and(|needs| {
                     needs.iter().any(|need| {
                         !self.meter.whole.contains(need)

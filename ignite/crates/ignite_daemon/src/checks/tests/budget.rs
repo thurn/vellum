@@ -370,3 +370,30 @@ builds = true"#,
     assert_eq!(gated.left, 1);
     assert!(world.launcher.commands("runner").is_empty());
 }
+
+#[test]
+fn a_warm_interpreter_cannot_launch_a_compiler_even_during_discovery() {
+    for (enabled, mandatory, expect) in [(true, false, 0), (false, false, 1), (true, true, 1)] {
+        let manifest = [
+            DEPS.to_owned(),
+            family("unit", r#""deps""#, mandatory),
+            "compiles_in_adapter = true".into(),
+        ]
+        .join("\n");
+        let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = enabled;
+        world.ctx.config.gate.threshold = 0.0;
+        world
+            .builds
+            .script(&tree(), "deps", ignite_core::traits::BuildResult::Current);
+        list(&world, &["unit:a".to_owned()]);
+        let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+        assert!(gated.run.passed(), "{gated:?}");
+        assert_eq!(gated.run.ran, expect);
+        assert_eq!(world.launcher.commands("lister").len(), expect as usize);
+        assert!(gated.deferred_builds.is_empty());
+        if expect == 0 {
+            assert_eq!(gated.run.cold_families, ["unit"]);
+        }
+    }
+}
