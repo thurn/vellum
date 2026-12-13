@@ -1,6 +1,7 @@
 import argparse
 import base64
 import json
+import os
 import subprocess
 import tarfile
 from collections.abc import Callable
@@ -698,3 +699,49 @@ def test_vm_ensure_serializes_concurrent_starts(
     second.join(timeout=5)
     assert codes == [0, 0]
     assert starts[0] == 1
+
+
+def test_vm_ensure_restarts_a_running_guest_that_refuses_ssh(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fake `limactl` reports Running but fails `shell` with ssh's 255 until restarted."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "calls"
+    broken = tmp_path / "broken"
+    broken.write_text("")
+    fake = bin_dir / "limactl"
+    fake.write_text(
+        "#!/bin/sh\n"
+        f'echo "$*" >> {calls}\n'
+        'case "$1" in\n'
+        '  list) echo "vm Running" ;;\n'
+        f"  shell) [ -e {broken} ] && exit 255; exit 0 ;;\n"
+        f"  start) rm -f {broken} ;;\n"
+        "esac\n"
+    )
+    fake.chmod(0o755)
+    home = tmp_path / "lima"
+    (home / "vm").mkdir(parents=True)
+    log_file = home / "vm" / "ha.stderr.log"
+    log_file.write_text("x" * 1000)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("LIMA_HOME", str(home))
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(bench.vm_host, "NATIVE", False)
+    monkeypatch.setattr(bench.system, "WINDOWS", False)
+    monkeypatch.setattr(bench.paths, "main_checkout", lambda: bench.paths.REPO)
+    monkeypatch.setattr(bench.vm_host, "join", lambda _vm: None)
+    monkeypatch.setattr(bench.vm_host, "prioritize", lambda _vm: None)
+    assert bench.vm_ensure("vm") == 0
+    verbs = [line.split()[0] for line in calls.read_text().splitlines()]
+    assert verbs == ["list", "shell", "stop", "start"]
+    assert "stop -f vm" in calls.read_text()
+    assert log_file.read_text() == ""
+    # Now reachable: a second call leaves the guest alone.
+    calls.write_text("")
+    assert bench.vm_ensure("vm") == 0
+    assert [line.split()[0] for line in calls.read_text().splitlines()] == [
+        "list",
+        "shell",
+    ]

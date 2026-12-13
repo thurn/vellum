@@ -616,11 +616,34 @@ def vm_ensure(vm: str = VM, cpus: int = 4, memory_gib: int = 4) -> int:
                 cwd=vm_host.LIMA_HOST_CWD,
                 check=False,
             ).returncode
+        elif ssh_dead(vm):
+            # The guest is Running but its SSH forwarder is gone, so no command can reach it.
+            # Stopping it kills only runs that already cannot talk to it.
+            log(f"the {vm} VM is Running but refuses SSH; restarting it")
+            subprocess.run(["limactl", "stop", "-f", vm], check=False)
+            (vm_host.lima_home() / vm / "ha.stderr.log").write_text("")
+            code = subprocess.run(
+                ["limactl", "start", "--tty=false", vm],
+                cwd=vm_host.LIMA_HOST_CWD,
+                check=False,
+            ).returncode
         else:
             code = 0
     if code == 0:
         vm_host.prioritize(vm)
     return code
+
+
+def ssh_dead(vm: str) -> bool:
+    """Whether `limactl shell` cannot connect to the running machine `vm`: ssh exits 255 when
+    the connection fails, as when Lima's host agent stopped forwarding the SSH port."""
+    probe = subprocess.run(
+        ["limactl", "shell", vm, "true"],
+        cwd=vm_host.LIMA_HOST_CWD,
+        capture_output=True,
+        check=False,
+    )
+    return probe.returncode == 255
 
 
 def run_count(
