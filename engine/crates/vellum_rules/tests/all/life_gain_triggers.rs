@@ -367,7 +367,7 @@ fn a_token_stack_of_lifelink_attackers_triggers_once_for_each_token() {
         let find = |wanted: &dyn Fn(Opt<Large>) -> bool| {
             (0..d.len() as u16)
                 .map(Choice)
-                .find(|&c| d.candidates.option(c).is_some_and(|opt| wanted(opt)))
+                .find(|&c| d.candidates.option(c).is_some_and(wanted))
                 .unwrap_or_else(|| panic!("no such option in {d:?}"))
         };
         let c = match d.kind {
