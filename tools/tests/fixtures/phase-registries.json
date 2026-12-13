@@ -1,0 +1,604 @@
+{
+  "glorious sunrise": {
+    "name": "Glorious Sunrise",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Green"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "At the beginning of combat on your turn, choose one —\n• Creatures you control get +1/+1 and gain trample until end of turn.\n• Target land gains \"{T}: Add {G}{G}{G}\" until end of turn.\n• Draw a card if you control a creature with power 3 or greater.\n• You gain 3 life.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [],
+            "duration": null,
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "modal": {
+            "min_choices": 1,
+            "max_choices": 1,
+            "mode_count": 4,
+            "mode_descriptions": [
+              "Creatures you control get +1/+1 and gain trample until end of turn.",
+              "Target land gains \"{T}: Add {G}{G}{G}\" until end of turn.",
+              "Draw a card if you control a creature with power 3 or greater.",
+              "You gain 3 life."
+            ],
+            "allow_repeat_modes": false
+          },
+          "mode_abilities": [
+            {
+              "kind": "Spell",
+              "effect": {
+                "type": "PumpAll",
+                "power": {
+                  "type": "Fixed",
+                  "value": 1
+                },
+                "toughness": {
+                  "type": "Fixed",
+                  "value": 1
+                },
+                "target": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": "You",
+                  "properties": []
+                }
+              },
+              "cost": null,
+              "sub_ability": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "GenericEffect",
+                  "static_abilities": [
+                    {
+                      "mode": "Continuous",
+                      "affected": {
+                        "type": "SelfRef"
+                      },
+                      "modifications": [
+                        {
+                          "type": "AddKeyword",
+                          "keyword": "Trample"
+                        }
+                      ],
+                      "condition": null,
+                      "affected_zone": null,
+                      "effect_zone": null,
+                      "active_zones": [],
+                      "characteristic_defining": false,
+                      "description": "gain trample"
+                    }
+                  ],
+                  "duration": "UntilEndOfTurn",
+                  "target": null
+                },
+                "cost": null,
+                "sub_ability": null,
+                "duration": "UntilEndOfTurn",
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              },
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            {
+              "kind": "Spell",
+              "effect": {
+                "type": "GenericEffect",
+                "static_abilities": [
+                  {
+                    "mode": "Continuous",
+                    "affected": {
+                      "type": "ParentTarget"
+                    },
+                    "modifications": [
+                      {
+                        "type": "GrantAbility",
+                        "definition": {
+                          "kind": "Activated",
+                          "effect": {
+                            "type": "Mana",
+                            "produced": {
+                              "type": "Fixed",
+                              "colors": [
+                                "Green",
+                                "Green",
+                                "Green"
+                              ]
+                            }
+                          },
+                          "cost": {
+                            "type": "Tap"
+                          },
+                          "sub_ability": null,
+                          "duration": null,
+                          "description": "{T}: Add {G}{G}{G}",
+                          "target_prompt": null,
+                          "sorcery_speed": false,
+                          "condition": null,
+                          "optional_targeting": false,
+                          "optional": false,
+                          "forward_result": false
+                        }
+                      }
+                    ],
+                    "condition": null,
+                    "affected_zone": null,
+                    "effect_zone": null,
+                    "active_zones": [],
+                    "characteristic_defining": false,
+                    "description": "gain \"{T}: Add {G}{G}{G}\""
+                  }
+                ],
+                "duration": "UntilEndOfTurn",
+                "target": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Land"
+                  ],
+                  "controller": null,
+                  "properties": []
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": "UntilEndOfTurn",
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            {
+              "kind": "Spell",
+              "effect": {
+                "type": "Draw",
+                "count": {
+                  "type": "Fixed",
+                  "value": 1
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": {
+                "type": "QuantityCheck",
+                "lhs": {
+                  "type": "Ref",
+                  "qty": {
+                    "type": "ObjectCount",
+                    "filter": {
+                      "type": "Typed",
+                      "type_filters": [
+                        "Creature"
+                      ],
+                      "controller": "You",
+                      "properties": [
+                        {
+                          "type": "PowerGE",
+                          "value": {
+                            "type": "Fixed",
+                            "value": 3
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "comparator": "GE",
+                "rhs": {
+                  "type": "Fixed",
+                  "value": 1
+                }
+              },
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            {
+              "kind": "Spell",
+              "effect": {
+                "type": "GainLife",
+                "amount": {
+                  "type": "Fixed",
+                  "value": 3
+                },
+                "player": "controller"
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": null,
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            }
+          ],
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "BeginCombat",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of combat on your turn",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "844c1024-db80-4287-9770-3b10e53d0fc8",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DBL",
+      "PRM",
+      "PVOW",
+      "VOW"
+    ],
+    "rulings": [
+      {
+        "date": "2021-11-19",
+        "text": "Glorious Sunrise's third mode may be chosen even if you don't control any creatures with power 3 or greater as the ability goes on the stack. If you control a creature with power 3 or greater when it resolves, you will draw a card. If not, it will do nothing as it resolves."
+      }
+    ]
+  },
+  "savageborn hydra": {
+    "name": "Savageborn Hydra",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "X",
+        "Red",
+        "Green"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Hydra"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Double strike\nThis creature enters with X +1/+1 counters on it.\n{1}{R/G}: Put a +1/+1 counter on this creature. Activate only as a sorcery.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "DoubleStrike"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "PutCounter",
+          "counter_type": "P1P1",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "SelfRef"
+          }
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "RedGreen"
+            ],
+            "generic": 1
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{1}{R/G}: Put a +1/+1 counter on this creature. Activate only as a sorcery.",
+        "target_prompt": null,
+        "sorcery_speed": true,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Ref",
+              "qty": {
+                "type": "CostXPaid"
+              }
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "This creature enters with X +1/+1 counters on it.",
+        "condition": null
+      }
+    ],
+    "color_override": [
+      "Green",
+      "Red"
+    ],
+    "scryfall_oracle_id": "fa8e5291-1a50-4c05-820c-8ae756364d33",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2XM",
+      "DGM",
+      "GK2",
+      "IMA"
+    ]
+  },
+  "necrologia": {
+    "name": "Necrologia",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black",
+        "Black"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Cast this spell only during your end step.\nAs an additional cost to cast this spell, pay X life.\nDraw X cards.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Ref",
+            "qty": {
+              "type": "Variable",
+              "name": "X"
+            }
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Draw X cards.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "925f11c3-fd32-4aa7-a130-6554b81ad3eb",
+    "additional_cost": {
+      "type": "Required",
+      "data": {
+        "type": "PayLife",
+        "amount": {
+          "type": "Fixed",
+          "value": 0
+        }
+      }
+    },
+    "casting_restrictions": [
+      {
+        "type": "DuringYourEndStep"
+      }
+    ],
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "7ED",
+      "EXO",
+      "PLST",
+      "TPR"
+    ],
+    "rulings": [
+      {
+        "date": "2004-10-04",
+        "text": "This spell is cast during the End step. Since you discard down to 7 cards in the cleanup step, this card is used before the discard."
+      }
+    ]
+  },
+  "sivvi's ruse": {
+    "name": "Sivvi's Ruse",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "White"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "If an opponent controls a Mountain and you control a Plains, you may cast this spell without paying its mana cost.\nPrevent all damage that would be dealt this turn to creatures you control.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "Prevent all damage that would be dealt this turn to creatures you control.",
+        "condition": null,
+        "shield_kind": {
+          "Prevention": {
+            "amount": "All"
+          }
+        }
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "c5edfaae-3ecd-41ad-970f-8cecb09bf1e4",
+    "casting_options": [
+      {
+        "kind": "CastWithoutManaCost"
+      }
+    ],
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "NEM"
+    ]
+  }
+}

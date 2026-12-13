@@ -1,0 +1,173 @@
+"""The registries through which every reader dispatches on a Phase tag.
+
+A family module or a bridge module adds a reader by registering it here when it is
+imported, so that no ticket edits another's module to add one. Registering a key twice
+raises `RegistryError` at import.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from typing import Generic, Protocol, TypeVar
+
+from .build import Ability, Build, Target
+from .node import Node, Unsupported, node_kind
+
+R = TypeVar("R")
+
+
+class RegistryError(Exception):
+    """Two modules registered a reader for the same key."""
+
+
+class Registry(Generic[R]):
+    """Readers keyed by a Phase tag.
+
+    `field` is the Phase field the key comes from. `category` is the prefix of the node
+    kind a miss reports, when the coverage report has long used another word for it.
+    `bridge_only` marks a registry that no family module fills yet.
+    """
+
+    def __init__(
+        self, field: str, category: str = "", *, bridge_only: bool = False
+    ) -> None:
+        self.field = field
+        self.category: str = category or field
+        self.bridge_only = bridge_only
+        self.readers: dict[str, R] = {}
+
+    def register(self, key: str, reader: R) -> R:
+        if key in self.readers:
+            raise RegistryError(f"{self.category}: {key!r} is already registered")
+        self.readers[key] = reader
+        return reader
+
+    def reader(self, key: object) -> R:
+        if isinstance(key, str) and key in self.readers:
+            return self.readers[key]
+        raise Unsupported(
+            f"{self.category}: unsupported {key}", node_kind(self.category, key)
+        )
+
+    def __contains__(self, key: object) -> bool:
+        return isinstance(key, str) and key in self.readers
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.readers)
+
+    def __len__(self) -> int:
+        return len(self.readers)
+
+
+class Ordered(Generic[R]):
+    """Readers tried in the order they were added, each returning None to decline."""
+
+    def __init__(self, name: str, *, bridge_only: bool = False) -> None:
+        self.field = name
+        self.bridge_only = bridge_only
+        self.readers: list[R] = []
+
+    def add(self, reader: R) -> R:
+        if reader in self.readers:
+            raise RegistryError(f"{self.field}: {reader!r} is already registered")
+        self.readers.append(reader)
+        return reader
+
+    def __iter__(self) -> Iterator[R]:
+        return iter(self.readers)
+
+    def __len__(self) -> int:
+        return len(self.readers)
+
+
+# An effect, a quantity, a condition, a filter property or a modification: the Vellum
+# expression for the node.
+Reader = Callable[[Node, Build], str]
+# A target node and the most an optional target set may hold.
+TargetReader = Callable[[Node, Build, int], Target]
+# Folds a whole sub-ability chain into one effect, or declines with None.
+Fold = Callable[[list[Node], Build], str | None]
+# A raw duration tag.
+DurationReader = Callable[[object, Build], str]
+# A trigger node; one trigger can become several abilities in one paragraph.
+TriggerReader = Callable[[Node, Build], list[Ability]]
+# A node that Vellum states as a change to the ability expression it is given.
+Modifier = Callable[[Node, Build, str], str]
+# A replacement or static ability node.
+AbilityReader = Callable[[Node, Build], Ability]
+# A cost node: its mana cost and its other cost parts.
+CostReader = Callable[[Node, Build], tuple[str, list[str]]]
+# An activation or casting restriction and the ability expression it limits.
+RestrictionReader = Callable[[Node, str], str]
+# A keyword's payload: a `Keywords::` constant or the ability it is.
+KeywordReader = Callable[[object, Build], Ability | str]
+# A mana `produced` node and the cost expression: the whole mana ability.
+ProducedReader = Callable[[Node, Build, str], str]
+# A card-level field's value: the abilities it adds and the Oracle text of each.
+CardFieldReader = Callable[[object, Build], list[tuple[str, Ability]]]
+# A face's whole `triggers` list: the indexes consumed and their abilities, or None.
+TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | None]
+
+TARGETS: Registry[TargetReader] = Registry("target")
+PROPERTIES: Registry[Reader] = Registry("properties", "target_property")
+QUANTITIES: Registry[Reader] = Registry("qty")
+CONDITIONS: Registry[Reader] = Registry("condition", bridge_only=True)
+EFFECTS: Registry[Reader] = Registry("effect")
+FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
+DURATIONS: Registry[DurationReader] = Registry("duration")
+TRIGGERS: Registry[TriggerReader] = Registry("mode", "trigger")
+# `OncePerTurn` is keyed by its wording: `OncePerTurn:only-once`,
+# `OncePerTurn:first-time` or `OncePerTurn:do-once` (see `triggers.constraint_key`).
+CONSTRAINTS: Registry[Modifier] = Registry("constraint", bridge_only=True)
+# Keyed `"<trigger mode>+<condition type>"`: reads the whole trigger.
+TRIGGER_QUALIFIERS: Registry[TriggerReader] = Registry(
+    "condition", "trigger_condition", bridge_only=True
+)
+REPLACEMENTS: Registry[AbilityReader] = Registry("event", "replacement")
+MODIFICATIONS: Registry[Reader] = Registry(
+    "modifications", "modification", bridge_only=True
+)
+STATIC_MODES: Registry[AbilityReader] = Registry("mode", "static", bridge_only=True)
+COSTS: Registry[CostReader] = Registry("cost")
+RESTRICTIONS: Registry[RestrictionReader] = Registry(
+    "activation_restrictions", "restriction", bridge_only=True
+)
+KEYWORDS: Registry[KeywordReader] = Registry("keywords", "keyword", bridge_only=True)
+PRODUCED: Registry[ProducedReader] = Registry("produced", "mana_produced")
+# Keyed by field name, and `casting_options:<type>` for each casting option.
+CARD_FIELDS: Registry[CardFieldReader] = Registry("card", bridge_only=True)
+# A `condition` type that Vellum states as an ability modifier (`.if_you_control`,
+# `.at_class_level`), tried before the condition is rejected.
+GATES: Registry[Modifier] = Registry("condition", "gate", bridge_only=True)
+TRIGGER_LISTS: Ordered[TriggerList] = Ordered("triggers", bridge_only=True)
+
+
+class Listed(Protocol):
+    field: str
+    bridge_only: bool
+
+    def __len__(self) -> int: ...
+
+
+ALL: dict[str, Listed] = {
+    "TARGETS": TARGETS,
+    "PROPERTIES": PROPERTIES,
+    "QUANTITIES": QUANTITIES,
+    "CONDITIONS": CONDITIONS,
+    "EFFECTS": EFFECTS,
+    "FOLDS": FOLDS,
+    "DURATIONS": DURATIONS,
+    "TRIGGERS": TRIGGERS,
+    "CONSTRAINTS": CONSTRAINTS,
+    "TRIGGER_QUALIFIERS": TRIGGER_QUALIFIERS,
+    "REPLACEMENTS": REPLACEMENTS,
+    "MODIFICATIONS": MODIFICATIONS,
+    "STATIC_MODES": STATIC_MODES,
+    "COSTS": COSTS,
+    "RESTRICTIONS": RESTRICTIONS,
+    "KEYWORDS": KEYWORDS,
+    "PRODUCED": PRODUCED,
+    "CARD_FIELDS": CARD_FIELDS,
+    "GATES": GATES,
+    "TRIGGER_LISTS": TRIGGER_LISTS,
+}

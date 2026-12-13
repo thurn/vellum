@@ -1,0 +1,167 @@
+"""What one card's translation shares across its abilities, and one drafted ability."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from .node import Json, Unsupported
+
+# A predicate over (Phase field, raw node) that a keyword reader adds to `Build.drops`.
+Drop = Callable[[str, Json], bool]
+
+
+@dataclass(frozen=True)
+class Target:
+    """What an effect's `target` field names: a `TargetSpec` to add to the ability when
+    it is targeted, and the `Objects` or `Players` expression its effect acts on."""
+
+    spec: str = ""
+    objects: str = ""
+    players: str = ""
+    kind: str = ""
+
+
+@dataclass(frozen=True)
+class Scope:
+    """What `effects.effect` was told about the effect being read: the ability's
+    `duration`, the most an optional target set may hold, the keyword a pump shares
+    with its targets, and whether `player_scope` makes the effect act on each player."""
+
+    duration: object = None
+    up_to: int = 0
+    keyword: str = ""
+    all_players: bool = False
+
+
+@dataclass
+class Build:
+    """What one card's translation shares across its abilities.
+
+    `draft.definition` emits each face-level and card-level part only when it is not
+    empty: `Printed::X.keywords(..).abilities(&[..]).casting(&[..]).excepts(&[..])
+    .grants(&[..]).card().creating(&[..])`, with `statics` above `pub static CARD` and
+    `uses` after the prelude import.
+    """
+
+    # TargetSpec expressions of the ability being built; the index is its SpecIx.
+    targets: list[str] = field(default_factory=list)
+    # Abilities hoisted into the face's `.grants(&[...])`.
+    grants: list[str] = field(default_factory=list)
+    # Abilities for `delay(<index>)`, listed after the card's own abilities.
+    delayed: list[str] = field(default_factory=list)
+    # The Oracle text of the ability or trigger being read, or its parent's for a
+    # sub-ability without one. Readers that decide from wording read this, never the
+    # whole card's Oracle text. A keyword reader sets it to the line it read.
+    description: str = ""
+    # `CastingOption` expressions for the face's `.casting(&[..])`.
+    casting: list[str] = field(default_factory=list)
+    # `CopyException` expressions for the face's `.excepts(&[..])`.
+    excepts: list[str] = field(default_factory=list)
+    # Token and designation definitions (`&SERVO`) for `.creating(&[..])`, which is a
+    # method of `CardDef` and so follows `.card()`.
+    creating: list[str] = field(default_factory=list)
+    # `Keywords::` constants merged into the face's `.keywords(..)`.
+    flags: list[str] = field(default_factory=list)
+    # Whole `use` lines emitted after the prelude import.
+    uses: set[str] = field(default_factory=set)
+    # Card-local `static` declarations emitted above `pub static CARD`.
+    statics: list[str] = field(default_factory=list)
+    # A keyword reader marks the Phase node that only spells out its own rule.
+    # `draft.phase_candidates` reads `keywords` first, skips each node a predicate
+    # matches, and rejects the card with `keyword:<Name>.expansion` when one matches
+    # nothing.
+    drops: list[Drop] = field(default_factory=list)
+    # The face's Oracle text split into lines after `render_diff.strip_reminder_text`.
+    # A reader uses it only to find its own node's line.
+    oracle_lines: list[str] = field(default_factory=list)
+    # Further abilities of a keyword that is several abilities. `phase_candidates`
+    # places them right after the keyword's own ability, in order.
+    following: list[str] = field(default_factory=list)
+    # How many abilities `phase_candidates` has accepted for the face so far.
+    placed: int = 0
+    # Set by `effects.effect` for the reader of the effect being read.
+    scope: Scope = field(default_factory=Scope)
+
+    def add_target(self, spec: str) -> int:
+        """Appends a TargetSpec expression and returns its SpecIx."""
+        self.targets.append(spec)
+        return len(self.targets) - 1
+
+    def parent_target(self) -> int:
+        """The SpecIx of the last target added, for Phase's `ParentTarget`."""
+        if not self.targets:
+            raise Unsupported("target: no parent target", "target:ParentTarget")
+        return len(self.targets) - 1
+
+    def new_ability(self) -> None:
+        """Starts the targets of the next top-level ability."""
+        self.targets = []
+
+    def next_index(self) -> int:
+        """The index the next ability will have among the face's abilities, counting
+        the pending `following` abilities, in the order `phase_candidates` reads Phase's
+        lists."""
+        return self.placed + len(self.following)
+
+    def mark(self) -> tuple[int, ...]:
+        """The sizes of the card-level parts, so a rejected ability leaves none behind."""
+        return tuple(
+            len(part)
+            for part in (
+                self.grants,
+                self.delayed,
+                self.casting,
+                self.excepts,
+                self.creating,
+                self.flags,
+                self.statics,
+                self.drops,
+                self.following,
+            )
+        )
+
+    def rollback(self, mark: tuple[int, ...], uses: set[str]) -> None:
+        for part, size in zip(
+            (
+                self.grants,
+                self.delayed,
+                self.casting,
+                self.excepts,
+                self.creating,
+                self.flags,
+                self.statics,
+                self.drops,
+                self.following,
+            ),
+            mark,
+            strict=True,
+        ):
+            del part[size:]
+        self.uses = set(uses)
+
+
+@dataclass(frozen=True)
+class Ability:
+    """One ability's builder and effects, which can be combined for a spell."""
+
+    builder: str
+    effects: tuple[str, ...] = ()
+    targets: tuple[str, ...] = ()
+
+    def expression(self) -> str:
+        builder = self.builder
+        if len(self.targets) == 1:
+            builder += f".target(&{self.targets[0]})"
+        elif self.targets:
+            builder += f".targeting(&[{', '.join(self.targets)}])"
+        if not self.effects:
+            return builder
+        result = self.effects[0]
+        if len(self.effects) > 1:
+            result = f"sequence(&[{', '.join(self.effects)}])"
+        if not self.targets and builder == "Ability::triggered(&Trigger::ENTERS)":
+            return f"when_enters(&{result})"
+        if not self.targets and builder == "Ability::triggered(&Trigger::ATTACKS)":
+            return f"whenever_attacks(&{result})"
+        return f"{builder}.effect(&{result})"

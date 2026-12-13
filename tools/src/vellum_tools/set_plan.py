@@ -21,6 +21,7 @@ from . import (
     nearest,
     paths,
     phase_data,
+    phase_draft,
     render_diff,
     store_cards,
     system,
@@ -158,7 +159,9 @@ def vocabulary_groups(
     groups: dict[Group, list[str]] = {}
     clauses = tuple(unresolved)
     for clause in clauses:
-        if clause.node_kind:
+        # A field the translator rejects (`<path>.<field>`) is translator work, not a
+        # gap in the vocabulary, so only a Phase tag (`<field>:<Tag>`) names a group.
+        if phase_draft.is_tag_kind(clause.node_kind):
             groups.setdefault(Group("phase", clause.node_kind), []).append(clause.text)
     if groups:
         return groups

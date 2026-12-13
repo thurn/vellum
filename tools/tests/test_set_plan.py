@@ -43,7 +43,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
         spell("Unparsed", "Scry 2."),
         spell("No shape", "", layout="meld"),
         spell("Escalated", "Draw a card."),
-        spell("Census gap", "Bestow {2}.", keywords=["Bestow"]),
+        spell("Census gap", "Afflict 2.", keywords=["Afflict"]),
         spell("Old printing", "Draw a card.", first_set="lea", set="ths"),
         {
             "name": "Store",
@@ -82,7 +82,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
 
     (tmp_path / "census.json").write_text(
         json.dumps(
-            {"uncovered": [{"kind": "keyword:Bestow"}, {"kind": "keyword:Flying"}]}
+            {"uncovered": [{"kind": "keyword:Afflict"}, {"kind": "keyword:Flying"}]}
         )
     )
     (tmp_path / "phase").mkdir()
@@ -157,7 +157,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
 
 def test_keyword_abilities_are_checked_without_a_cached_census(tmp_path: Path) -> None:
     missing = set_plan.missing_keywords(tmp_path, card.Sources())
-    assert "bestow" in missing
+    assert "afflict" in missing
     assert missing.isdisjoint({"enchant", "flying", "heroic"})
 
 

@@ -119,7 +119,7 @@ pub static CARD: CardDef = Printed::Counterspell
 """
     translated = draft.portable_ability(source, spell=True)
     assert translated == phase_draft.Ability(
-        draft.SPELL, ("counter(target())",), "TargetSpec::spell()"
+        draft.SPELL, ("counter(target())",), ("TargetSpec::spell()",)
     )
     local = source.replace("counter(target())", "LOCAL_EFFECT")
     assert draft.portable_ability(local, spell=True) is None

@@ -5,7 +5,7 @@ from __future__ import annotations
 import difflib
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from typing import cast
@@ -23,6 +23,7 @@ from . import (
 
 Json = card_store.Json
 Ability = phase_draft.Ability
+Build = phase_draft.Build
 Unsupported = phase_draft.Unsupported
 
 SPELL = "Ability::spell()"
@@ -57,6 +58,8 @@ class Draft:
     expression: str
     unresolved: tuple[Clause, ...] = ()
     source_note: str = ""
+    # `use` lines and card-local statics that go above `pub static CARD`.
+    preamble: str = ""
 
     @property
     def complete(self) -> bool:
@@ -68,6 +71,9 @@ class Candidate:
     text: str
     ability: Ability
     card_name: str = ""
+    # Abilities placed right after this one: the rest of a keyword or trigger that is
+    # several abilities.
+    following: tuple[Ability, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -76,6 +82,7 @@ class PhaseCandidates:
     keywords: frozenset[str] = frozenset()
     rejected: tuple[Clause, ...] = ()
     note: str = ""
+    build: Build = field(default_factory=Build)
 
 
 def phase_candidates(
@@ -91,6 +98,10 @@ def phase_candidates(
         source_text, context
     ) != render_diff.normalize(oracle.text, context):
         return PhaseCandidates(note="The Phase and card store Oracle texts differ.")
+    build = Build(
+        oracle_lines=render_diff.strip_reminder_text(oracle.text, context).splitlines()
+    )
+    reading = Reading(build)
     known = store_cards.keywords()
     keywords: set[str] = set()
     for keyword in phase_draft.items(entry.get("keywords", [])):
@@ -100,61 +111,194 @@ def phase_candidates(
                 keywords.add(text)
             elif keyword.lower() in known:
                 keywords.add(keyword.lower())
-    abilities: list[Candidate] = []
-    rejected = [
-        Clause(
-            "",
-            f"card.{field}: requires manual review",
-            "" if field in {"non_ability_text", "parse_warnings"} else f"card:{field}",
-        )
-        for field in (
-            "non_ability_text",
-            "parse_warnings",
-            "additional_cost",
-            "modal",
-            "casting_restrictions",
-            "casting_options",
-            "strive_cost",
-            "solve_condition",
-        )
-        if entry.get(field)
-    ]
+        elif (
+            name := phase_draft.keywords.name(keyword)
+        ) in phase_draft.registry.KEYWORDS:
+            reading.keyword(str(name), keyword)
+    for field_name in phase_draft.card.FIELDS:
+        value = entry.get(field_name)
+        if value:
+            reading.card_field(field_name, value)
     intrinsic = {
         f"Ability::tap_for_mana(ManaSet::one(ManaColor::{color}))"
         for subtype, color in phase_draft.BASIC_LAND_COLORS.items()
         if subtype in land_types
     }
-    for field, convert in (
-        ("abilities", phase_draft.ability),
-        ("triggers", phase_draft.triggered),
-        ("replacements", phase_draft.replacement),
-        ("static_abilities", None),
+    triggers = phase_draft.items(entry.get("triggers", []))
+    consumed = reading.trigger_lists(triggers)
+    for field_name, convert in (
+        ("abilities", lambda raw: [phase_draft.ability(raw, build)]),
+        ("triggers", lambda raw: phase_draft.triggers.abilities(raw, build)),
+        ("replacements", lambda raw: [phase_draft.replacement(raw, build)]),
+        ("static_abilities", lambda raw: [phase_draft.statics.static(raw, build)]),
     ):
-        for raw in phase_draft.items(entry.get(field, [])):
-            node = phase_draft.Node(raw, field)
+        for index, raw in enumerate(phase_draft.items(entry.get(field_name, []))):
+            if field_name == "triggers" and index in consumed:
+                continue
+            if reading.dropped(field_name, raw):
+                continue
+            node = phase_draft.Node(raw, field_name)
             description = node.take("description")
             try:
                 if (
                     description is None
-                    and field == "abilities"
+                    and field_name == "abilities"
                     and intrinsic
                     and phase_draft.ability(raw).builder in intrinsic
                 ):
                     continue
-                if not isinstance(description, str) or not description:
-                    raise Unsupported(f"{field}: missing description")
-                if convert is None:
-                    mode = node.fields.get("mode")
-                    raise Unsupported(
-                        f"{field}: unsupported {mode!r}",
-                        phase_draft.node_kind("static", mode),
-                    )
-                abilities.append(Candidate(description, convert(raw)))
             except Unsupported as error:
-                rejected.append(
-                    Clause(str(description or ""), str(error), error.node_kind)
+                reading.rejected.append(Clause("", str(error), error.node_kind))
+                continue
+            reading.attempt(
+                str(description or ""),
+                lambda: convert(raw),
+                None if isinstance(description, str) and description else field_name,
+            )
+    reading.unmatched_drops()
+    return PhaseCandidates(
+        tuple(reading.abilities),
+        frozenset(keywords),
+        tuple(reading.rejected),
+        build=build,
+    )
+
+
+class Reading:
+    """The candidates and rejections of one face, as `phase_candidates` reads it."""
+
+    def __init__(self, build: Build) -> None:
+        self.build = build
+        self.abilities: list[Candidate] = []
+        self.rejected: list[Clause] = []
+        # The keyword whose reader added each of `build.drops`, and whether a node
+        # matched it.
+        self.drop_names: list[str] = []
+        self.drop_matched: list[bool] = []
+
+    def attempt(
+        self,
+        text: str,
+        convert: Callable[[], list[Ability]],
+        missing_description: str | None = None,
+    ) -> None:
+        """Adds the abilities `convert` returns as one candidate, or its rejection,
+        leaving nothing of a rejected ability in `build`."""
+        build = self.build
+        mark, uses = build.mark(), set(build.uses)
+        try:
+            if missing_description is not None:
+                raise Unsupported(f"{missing_description}: missing description")
+            drafted = convert()
+            if not drafted:
+                raise Unsupported("Phase node: no ability")
+            following = tuple(drafted[1:]) + tuple(Ability(e) for e in build.following)
+            build.following.clear()
+            self.abilities.append(Candidate(text, drafted[0], following=following))
+            build.placed += 1 + len(following)
+        except Unsupported as error:
+            build.rollback(mark, uses)
+            self.rejected.append(Clause(text, str(error), error.node_kind))
+
+    def keyword(self, name: str, value: object) -> None:
+        build = self.build
+        mark, uses = build.mark(), set(build.uses)
+        build.description = ""
+        drops = len(build.drops)
+        try:
+            result = phase_draft.keywords.keyword(value, build)
+        except Unsupported as error:
+            build.rollback(mark, uses)
+            self.rejected.append(Clause(build.description, str(error), error.node_kind))
+            return
+        added = len(build.drops) - drops
+        self.drop_names.extend([name] * added)
+        self.drop_matched.extend([False] * added)
+        if isinstance(result, str):
+            build.flags.append(result)
+            return
+        self.attempt(build.description, lambda: [result])
+
+    def card_field(self, name: str, value: object) -> None:
+        if not all(
+            key in phase_draft.registry.CARD_FIELDS
+            for key in phase_draft.card.keys(name, value)
+        ):
+            self.rejected.append(
+                Clause(
+                    "",
+                    f"card.{name}: requires manual review",
+                    (
+                        ""
+                        if name in {"non_ability_text", "parse_warnings"}
+                        else f"card:{name}"
+                    ),
                 )
-    return PhaseCandidates(tuple(abilities), frozenset(keywords), tuple(rejected))
+            )
+            return
+        build = self.build
+        mark, uses = build.mark(), set(build.uses)
+        try:
+            read = phase_draft.card.read(name, value, build)
+        except Unsupported as error:
+            build.rollback(mark, uses)
+            self.rejected.append(Clause("", str(error), error.node_kind))
+            return
+        for text, drafted in read:
+            self.attempt(text, lambda drafted=drafted: [drafted])
+
+    def trigger_lists(self, triggers: list[object]) -> set[int]:
+        """Runs `TRIGGER_LISTS` over a face's whole `triggers` list, and returns the
+        indexes the readers consumed."""
+        consumed: set[int] = set()
+        for reader in phase_draft.registry.TRIGGER_LISTS:
+            nodes = [phase_draft.Node(raw, "trigger") for raw in triggers]
+            build = self.build
+            mark, uses = build.mark(), set(build.uses)
+            try:
+                found = reader(nodes, build)
+            except Unsupported as error:
+                build.rollback(mark, uses)
+                self.rejected.append(Clause("", str(error), error.node_kind))
+                continue
+            if found is None:
+                continue
+            indexes, drafted = found
+            if indexes & consumed:
+                raise Unsupported("triggers: two readers consumed one trigger")
+            consumed |= indexes
+            text = "\n".join(
+                dict.fromkeys(
+                    str(nodes[index].fields.get("description") or "")
+                    for index in sorted(indexes)
+                )
+            )
+            self.attempt(text, lambda drafted=drafted: list(drafted))
+        return consumed
+
+    def dropped(self, field_name: str, raw: object) -> bool:
+        """Whether a keyword reader marked this node as its own rule."""
+        hit = False
+        if isinstance(raw, dict):
+            for index, drop in enumerate(self.build.drops):
+                if drop(field_name, cast(Json, raw)):
+                    self.drop_matched[index] = True
+                    hit = True
+        return hit
+
+    def unmatched_drops(self) -> None:
+        for name in dict.fromkeys(
+            name
+            for name, matched in zip(self.drop_names, self.drop_matched, strict=True)
+            if not matched
+        ):
+            self.rejected.append(
+                Clause(
+                    "",
+                    f"keyword:{name}: no Phase node spells out its rule",
+                    f"keyword:{name}.expansion",
+                )
+            )
 
 
 # A portable fallback comes from a prelude-only ability on a plain Printed face.
@@ -200,7 +344,8 @@ def portable_ability(source: str, spell: bool) -> Ability | None:
     if spell:
         matched = SPELL_ABILITY.fullmatch(expression)
         if matched is not None:
-            return Ability(SPELL, (matched[2].strip(),), (matched[1] or "").strip())
+            target = (matched[1] or "").strip()
+            return Ability(SPELL, (matched[2].strip(),), (target,) if target else ())
         return None
     return Ability(expression)
 
@@ -232,17 +377,42 @@ def rendered_candidates(
     return tuple(candidates)
 
 
-def definition(record: Json, abilities: list[Ability], keywords: list[str]) -> str:
+def definition(
+    record: Json,
+    abilities: list[Ability],
+    keywords: list[str],
+    build: Build | None = None,
+) -> str:
+    """The card's expression. The abilities `build` hoisted for `delay(n)` follow the
+    card's own, and each other part of `build` is emitted only when it is not empty."""
+    build = build if build is not None else Build()
     face = render_diff.oracle_faces(record)[0]
     expression = f"Printed::{set_groups.camel(face.name)}"
-    if keywords:
-        flags = [f"Keywords::{keyword}" for keyword in keywords]
+    flags = [f"Keywords::{keyword}" for keyword in keywords]
+    flags += [flag for flag in build.flags if flag not in flags]
+    if flags:
         expression += f".keywords({flags[0]}"
         expression += "".join(f".union({flag})" for flag in flags[1:]) + ")"
-    if abilities:
-        lines = "\n".join(f"    {ability.expression()}," for ability in abilities)
+    listed = [ability.expression() for ability in abilities] + build.delayed
+    if listed:
+        lines = "\n".join(f"    {ability}," for ability in listed)
         expression += f".abilities(&[\n{lines}\n])"
-    return expression + ".card()"
+    for method, parts in (
+        ("casting", build.casting),
+        ("excepts", build.excepts),
+        ("grants", build.grants),
+    ):
+        if parts:
+            expression += f".{method}(&[{', '.join(parts)}])"
+    expression += ".card()"
+    if build.creating:
+        expression += f".creating(&[{', '.join(build.creating)}])"
+    return expression
+
+
+def preamble(build: Build) -> str:
+    """The `use` lines and card-local statics a draft needs above `pub static CARD`."""
+    return "".join(f"{line}\n" for line in [*sorted(build.uses), *build.statics])
 
 
 def without_ability_word(sentence: str) -> str:
@@ -277,6 +447,7 @@ def compose(
     known = store_cards.keywords()
     keywords: list[str] = []
     covered: list[Ability] = []
+    build = phase.build
     unresolved: list[Clause] = []
     index = 0
     while index < len(text):
@@ -306,8 +477,8 @@ def compose(
             )
             index += 1
         else:
-            size, ability = match
-            covered.append(ability)
+            size, candidate = match
+            covered.extend((candidate.ability, *candidate.following))
             index += size
     for rejection in phase.rejected:
         if not rejection.text:
@@ -318,7 +489,7 @@ def compose(
         spell_abilities = [ability for ability in covered if ability.builder == SPELL]
         if (
             len(spell_abilities) != len(covered)
-            or sum(bool(a.target) for a in covered) > 1
+            or sum(bool(a.targets) for a in covered) > 1
         ):
             unresolved.append(
                 Clause(
@@ -330,12 +501,19 @@ def compose(
             effects = tuple(
                 effect for ability in spell_abilities for effect in ability.effects
             )
-            target = next((a.target for a in spell_abilities if a.target), "")
-            covered = [Ability(SPELL, effects, target)]
+            targets = next((a.targets for a in spell_abilities if a.targets), ())
+            covered = [Ability(SPELL, effects, targets)]
     code = (
-        definition(record, covered, keywords) if covered or keywords or not text else ""
+        definition(record, covered, keywords, build)
+        if covered or keywords or build.flags or not text
+        else ""
     )
-    return Draft(code, tuple(unresolved), source_note or phase.note)
+    return Draft(
+        code,
+        tuple(unresolved),
+        source_note or phase.note,
+        preamble(build) if code else "",
+    )
 
 
 def match_clause(
@@ -343,7 +521,7 @@ def match_clause(
     candidates: tuple[Candidate, ...],
     context: render_diff.Context,
     name: str,
-) -> tuple[int, Ability] | None:
+) -> tuple[int, Candidate] | None:
     for candidate in candidates:
         if candidate.card_name == name:
             continue
@@ -357,7 +535,7 @@ def match_clause(
         parts = clauses(candidate.text, source_context)
         if parts and remaining[: len(parts)] == parts:
             if (candidate.ability.builder == SPELL) == context.spell:
-                return len(parts), candidate.ability
+                return len(parts), candidate
     return None
 
 

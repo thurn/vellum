@@ -32,7 +32,7 @@ from . import (
 Json = card_store.Json
 
 
-def definition(record: Json, expression: str = "") -> str:
+def definition(record: Json, expression: str = "", preamble: str = "") -> str:
     """The draft or the card's smallest definition, after its header."""
     faces = cast(list[Json], record["faces"])
     if expression:
@@ -47,6 +47,7 @@ def definition(record: Json, expression: str = "") -> str:
     return (
         "\n"
         "use crate::prelude::*;\n"
+        f"{preamble}"
         "\n"
         f"pub static CARD: CardDef = {card};\n"
         "\n"
@@ -111,7 +112,9 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
     drafter = draft.Drafter(sources)
     proposal = drafter.draft(found)
     path.parent.mkdir(exist_ok=True)
-    source = card_header.header(found) + definition(found, proposal.expression)
+    source = card_header.header(found) + definition(
+        found, proposal.expression, proposal.preamble
+    )
     try:
         with path.open("x", encoding="utf-8") as file:
             file.write(source)

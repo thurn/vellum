@@ -202,7 +202,10 @@ def brief(record: Json, sources: Sources) -> str:
     drafter = draft.Drafter(sources)
     proposal = drafter.draft(record)
     if proposal.expression:
-        code = f"```rust\npub static CARD: CardDef = {proposal.expression};\n```"
+        code = (
+            f"```rust\n{proposal.preamble}"
+            f"pub static CARD: CardDef = {proposal.expression};\n```"
+        )
         parts.append(section("Draft", code))
         if name in drafter.files:
             status = draft.render_status(record, drafter.renderer([name]))

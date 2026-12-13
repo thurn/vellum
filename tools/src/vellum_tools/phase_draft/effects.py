@@ -1,0 +1,219 @@
+"""Effects, keyed by Phase's effect `type`."""
+
+from __future__ import annotations
+
+from .build import Build, Scope, Target
+from .node import Node, Unsupported, fixed
+from .registry import DURATIONS, EFFECTS, Reader, Registry
+from .targets import target
+
+__all__ = ["EFFECTS", "Reader", "Registry", "effect"]
+
+PLAYER_COUNTS = {
+    "Draw": ("draw", "count"),
+    "Discard": ("discard", "count"),
+    "Mill": ("mill", "count"),
+    "Scry": ("scry", "count"),
+    "GainLife": ("gain_life", "amount"),
+    "LoseLife": ("lose_life", "amount"),
+}
+OBJECT_EFFECTS = {
+    "Bounce": "return_to_hand",
+    "Destroy": "destroy",
+    "Counter": "counter",
+    "Regenerate": "regenerate",
+    "PhaseOut": "phase_out",
+    "Explore": "explore",
+}
+
+
+def effect(
+    code: Node,
+    build: Build,
+    duration: object,
+    up_to: int = 0,
+    keyword: str = "",
+    *,
+    all_players: bool = False,
+) -> str:
+    """The `Effect` expression of an effect node. A reader of a targeted effect adds the
+    target's TargetSpec to `build`."""
+    kind = code.take("type")
+    if not isinstance(kind, str):
+        raise Unsupported(f"effect.type: unsupported value {kind!r}")
+    reader = EFFECTS.reader(kind)
+    if up_to and kind != "Pump":
+        raise Unsupported(f"ability.multi_target: unsupported on {kind}")
+    build.scope = Scope(duration, up_to, keyword, all_players)
+    result = reader(code, build)
+    code.finish()
+    return result
+
+
+def affected(code: Node, build: Build, kind: str) -> Target:
+    """The players or objects an effect acts on, for the readers of this module."""
+    scope = build.scope
+    if scope.all_players:
+        code.expect("target", None)
+        result = Target(players="each_player()")
+    else:
+        result = target(code.take("target"), build, scope.up_to)
+    if kind not in ("Pump", "ChangeZone") and scope.duration is not None:
+        raise Unsupported(f"ability.duration: unsupported on {kind}")
+    return result
+
+
+def unsupported(kind: str) -> Unsupported:
+    return Unsupported(f"effect.type: unsupported {kind} with this target or duration")
+
+
+def targeted(build: Build, subject: Target, expression: str) -> str:
+    if subject.spec:
+        build.add_target(subject.spec)
+    return expression
+
+
+def monstrosity(code: Node, build: Build) -> str:
+    # Monstrosity acts on the permanent with the ability, which no target names.
+    if build.scope.duration is not None or build.scope.all_players:
+        raise Unsupported("effect.type: unsupported Monstrosity with this duration")
+    code.expect("target", None)
+    return f"monstrosity({fixed(code.take('count'))})"
+
+
+def player_count(kind: str) -> Reader:
+    builder: str = PLAYER_COUNTS[kind][0]
+    field: str = PLAYER_COUNTS[kind][1]
+
+    def read(code: Node, build: Build) -> str:
+        subject = affected(code, build, kind)
+        if not subject.players:
+            raise unsupported(kind)
+        if kind == "Mill":
+            code.expect("destination", "Graveyard")
+        if kind in ("GainLife", "LoseLife") and not (
+            subject.spec or build.scope.all_players
+        ):
+            code.expect("player", "controller")
+        return targeted(
+            build, subject, f"{builder}({subject.players}, {fixed(code.take(field))})"
+        )
+
+    return read
+
+
+def object_effect(kind: str) -> Reader:
+    def read(code: Node, build: Build) -> str:
+        subject = affected(code, build, kind)
+        if not subject.objects:
+            raise unsupported(kind)
+        builder = OBJECT_EFFECTS[kind]
+        if kind == "Destroy":
+            no_regeneration = code.take("cant_regenerate", False)
+            if type(no_regeneration) is not bool:
+                raise Unsupported("effect.cant_regenerate: expected a boolean")
+            if no_regeneration:
+                builder = "destroy_without_regeneration"
+        if kind == "Counter":
+            if subject.kind != "Spell":
+                raise Unsupported("effect.target: expected a spell")
+            code.expect("source_static", None)
+            code.expect("unless_payment", None)
+        if kind == "Bounce":
+            code.expect("destination", None)
+        return targeted(build, subject, f"{builder}({subject.objects})")
+
+    return read
+
+
+def deal_damage(code: Node, build: Build) -> str:
+    subject = affected(code, build, "DealDamage")
+    if not subject.spec:
+        raise unsupported("DealDamage")
+    amount = fixed(code.take("amount"))
+    if subject.kind == "Any":
+        result = f"deal_damage_to_any_target({amount})"
+    elif subject.players:
+        result = f"deal_damage_to({subject.players}, {amount})"
+    elif subject.kind == "Permanent":
+        result = (
+            f"Effect::DealDamage {{ to: Recipients::Permanents({subject.objects}), "
+            f"amount: Amount::Fixed({amount}) }}"
+        )
+    else:
+        raise Unsupported("effect.target: expected a damage recipient")
+    return targeted(build, subject, result)
+
+
+def pump(code: Node, build: Build) -> str:
+    subject = affected(code, build, "Pump")
+    duration = build.scope.duration
+    if not subject.objects or duration not in DURATIONS:
+        raise unsupported("Pump")
+    power = fixed(code.take("power"), -128, 127)
+    toughness = fixed(code.take("toughness"), -128, 127)
+    modifications = f"Modification::ModifyPt({power}, {toughness})"
+    if build.scope.keyword:
+        modifications += f", Modification::AddKeywords(Keywords::{build.scope.keyword})"
+    until = DURATIONS.reader(duration)(duration, build)
+    return targeted(
+        build, subject, f"modify({subject.objects}, &[{modifications}], {until})"
+    )
+
+
+def put_counter(code: Node, build: Build) -> str:
+    subject = affected(code, build, "PutCounter")
+    if not subject.objects:
+        raise unsupported("PutCounter")
+    counter_kind = code.take("counter_type")
+    if counter_kind not in ("P1P1", "M1M1"):
+        raise Unsupported(f"effect.counter_type: unsupported value {counter_kind!r}")
+    counter = "PlusOne" if counter_kind == "P1P1" else "MinusOne"
+    return targeted(
+        build,
+        subject,
+        f"add_counters({subject.objects}, CounterKind::{counter}, {fixed(code.take('count'))})",
+    )
+
+
+def change_zone(code: Node, build: Build) -> str:
+    subject = affected(code, build, "ChangeZone")
+    if not subject.objects:
+        raise unsupported("ChangeZone")
+    duration = build.scope.duration
+    code.expect("origin", None)
+    for flag in (
+        "owner_library",
+        "enter_transformed",
+        "under_your_control",
+        "enter_tapped",
+        "enters_attacking",
+    ):
+        code.expect(flag, False)
+    destination = code.take("destination")
+    if destination == "Exile" and duration == "UntilHostLeavesPlay":
+        return targeted(build, subject, f"exile_until_this_leaves({subject.objects})")
+    if destination == "Exile" and duration is None:
+        return targeted(build, subject, f"exile({subject.objects})")
+    raise Unsupported(
+        f"effect.destination: unsupported {destination!r} with duration {duration!r}"
+    )
+
+
+def end_of_turn(value: object, build: Build) -> str:
+    return "Duration::EndOfTurn"
+
+
+for _kind in PLAYER_COUNTS:
+    EFFECTS.register(_kind, player_count(_kind))
+for _kind in OBJECT_EFFECTS:
+    EFFECTS.register(_kind, object_effect(_kind))
+for _kind, _reader in (
+    ("DealDamage", deal_damage),
+    ("Pump", pump),
+    ("PutCounter", put_counter),
+    ("ChangeZone", change_zone),
+    ("Monstrosity", monstrosity),
+):
+    EFFECTS.register(_kind, _reader)
+DURATIONS.register("UntilEndOfTurn", end_of_turn)

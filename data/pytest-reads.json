@@ -147,6 +147,9 @@
       "data/phase-coverage-82bf5613ea79a221.json.gz",
       "data/phase-data.json"
     ],
+    "tools/src/vellum_tools/phase_draft/bridge/__init__.py": [
+      "tools/src/vellum_tools/phase_draft/bridge"
+    ],
     "tools/src/vellum_tools/publish/pack_macos.py": [
       "client/crates/vellum_client/macos/icon.icns"
     ],
@@ -332,6 +335,10 @@
     ],
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
+    ],
+    "tools/tests/test_phase_registries.py": [
+      "tools/src/vellum_tools/phase_draft/bridge",
+      "tools/tests/fixtures/phase-registries.json"
     ],
     "tools/tests/test_publish_page.py": [
       "README.md",
