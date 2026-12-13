@@ -154,7 +154,7 @@ impl Checks {
             .unwrap_or_default();
         // A newest listing can also come from a different key or an older manifest.
         // Never let this fallback bypass a changed declaration or an unreadable file.
-        let declared = if family.list_inputs.is_empty() {
+        let declared = if !ctx.config.gate.zero_extra_builds || family.list_inputs.is_empty() {
             None
         } else {
             if family.machine_relative || !family.digest_inputs.is_empty() {

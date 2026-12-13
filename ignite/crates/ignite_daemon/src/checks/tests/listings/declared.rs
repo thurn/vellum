@@ -7,7 +7,8 @@ fn declared_world(extra: &str) -> World {
         r#"list = "lister""#,
         &format!("list = \"lister\"\nlist_inputs = [\"src/**/*.py\", \"src/a.py\"]\n{extra}"),
     );
-    let world = world(&manifest, &[], FakeHistory::default());
+    let mut world = world(&manifest, &[], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
     *world.launcher.listing.lock().unwrap() = "{\"check\": \"unit:a\"}\n".to_owned();
     fs::create_dir_all(world.dir.join("src")).unwrap();
     fs::write(world.dir.join("src/a.py"), "base").unwrap();
@@ -94,5 +95,25 @@ fn declared_listing_files_do_not_hide_digest_or_observed_inputs() {
     world
         .git
         .set_object("data", Oid::new("d".repeat(40)).unwrap());
+    list(&world, &paths, 3);
+}
+
+#[test]
+fn disabling_the_gate_restores_the_original_key_with_the_declaration_still_present() {
+    let mut world = declared_world("");
+    let paths = ["src/a.py"];
+    world.ctx.config.gate.zero_extra_builds = false;
+    list(&world, &paths, 1);
+    world.ctx.config.gate.zero_extra_builds = true;
+    list(&world, &paths, 2);
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
+    list(&world, &paths, 2);
+    world.ctx.config.gate.zero_extra_builds = false;
+    list(&world, &paths, 3);
+    world
+        .git
+        .set_object("src", Oid::new("a".repeat(40)).unwrap());
     list(&world, &paths, 3);
 }

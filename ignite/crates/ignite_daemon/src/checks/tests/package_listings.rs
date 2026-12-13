@@ -518,7 +518,8 @@ fn declared_listing_bytes_override_comment_elision_for_only_the_affected_package
         "[family.rs]",
         "[family.rs]\nlist_inputs = [\"game/**/*.rs\", \"inventory.txt\"]",
     );
-    let world = world(&manifest, &[], FakeHistory::default());
+    let mut world = world(&manifest, &[], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
     write_workspace(&world, CARDS_V1, 'b');
     fs::write(world.dir.join("inventory.txt"), "v1").unwrap();
     let checks = daemon(

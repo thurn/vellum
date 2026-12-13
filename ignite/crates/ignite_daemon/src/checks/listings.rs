@@ -115,8 +115,17 @@ impl Checks {
         }
         every.extend(family.package_inputs.values().flatten().cloned());
         every.extend(family.digest_inputs.iter().cloned());
-        every.extend(family.list_inputs.iter().cloned().map(InputPattern::Path));
         every
+    }
+
+    /// Listing-only files can change what the gate must discover. Leave the scope and keys
+    /// of the old gate alone while these declarations roll out, and after a rollback.
+    pub(super) fn scope_patterns(&self, ctx: &Context, family: &Family) -> Vec<InputPattern> {
+        let mut patterns = self.listing_patterns(family);
+        if ctx.config.gate.zero_extra_builds {
+            patterns.extend(family.list_inputs.iter().cloned().map(InputPattern::Path));
+        }
+        patterns
     }
 
     /// The packages `crate-closure` stands for in a family's listing hash: every package of
@@ -239,7 +248,7 @@ impl Checks {
     ) -> HashMap<String, InputHash> {
         let mut resolved: Vec<(&str, &Family, Vec<String>)> = Vec::new();
         for &(name, family) in among {
-            let listing = if family.list_inputs.is_empty() {
+            let listing = if !ctx.config.gate.zero_extra_builds || family.list_inputs.is_empty() {
                 self.listing_patterns(family)
             } else {
                 family.digest_inputs.clone()
@@ -293,7 +302,7 @@ impl Checks {
                 } else {
                     self.listing_hash(family, &own)
                 };
-                let hash = if family.list_inputs.is_empty() {
+                let hash = if !ctx.config.gate.zero_extra_builds || family.list_inputs.is_empty() {
                     hash
                 } else {
                     Declared::read(self, tree, family, &[])?.key(&hash, "")

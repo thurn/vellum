@@ -51,8 +51,9 @@ impl Declared {
         }
         let products: Vec<_> = family
             .list_needs
+            .as_ref()
+            .unwrap_or(&family.needs)
             .iter()
-            .flatten()
             .map(|name| checks.settings.manifest.products.get(name))
             .collect();
         let settings = serde_json::to_string(&(family, products)).ok()?;

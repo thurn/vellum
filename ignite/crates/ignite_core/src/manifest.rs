@@ -175,7 +175,8 @@ pub struct Family {
     pub next: Option<String>,
     pub inputs: Vec<InputPattern>,
     /// Names or globs covering everything that can change which checks are listed.
-    /// Ignite keys the listing on their paths and bytes. Checks still hash their own inputs.
+    /// With `gate.zero_extra_builds` enabled, their paths and bytes key only the listing.
+    /// Checks still hash their own inputs. Disabling the gate restores the legacy key.
     /// Remove this key or set it to [] to use the full family and product inputs again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub list_inputs: Vec<String>,

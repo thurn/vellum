@@ -30,6 +30,9 @@ impl Verb for TestVerb {
     }
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
+        let mut current = ctx.clone();
+        crate::manifests::refresh_tip_policy(&mut current);
+        let ctx = &current;
         let (words, flags) = split_args(&req.args);
         if words.is_empty() {
             return Reply::text(

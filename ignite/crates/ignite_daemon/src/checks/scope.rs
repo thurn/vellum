@@ -170,7 +170,7 @@ impl Checks {
                     true
                 }
                 Some((_, listing)) => {
-                    let mut patterns = self.listing_patterns(family);
+                    let mut patterns = self.scope_patterns(ctx, family);
                     patterns.extend(Self::source_patterns(tree, &listing.checks));
                     // What the family's builds were observed to read, which its declared
                     // inputs no longer name.
@@ -336,7 +336,7 @@ impl Checks {
         family: &Family,
     ) -> Vec<InputPattern> {
         let manifest = &self.settings.manifest;
-        let mut patterns = self.listing_patterns(family);
+        let mut patterns = self.scope_patterns(ctx, family);
         for product in family.needs.iter().filter_map(|n| manifest.products.get(n)) {
             patterns.extend(product.inputs.iter().cloned());
         }
