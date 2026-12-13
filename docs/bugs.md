@@ -16,8 +16,8 @@ fixed in the same session. Newest first.
   and on transformation.
 - **A choice asked of an opponent who had left the game went to the object's
   controller.** In a game of four, P0's creature attacked P3 with a trigger
-  saying "defending player chooses a creature you control". P3 conceded with
-  the trigger on the stack, and when it resolved, P0 chose. CR 800.4g says the
+  saying "defending player chooses a creature you control". P3 conceded with the
+  trigger on the stack, and when it resolved, P0 chose. CR 800.4g says the
   controller picks another player to make the choice, and another opponent when
   the original chooser was an opponent. The interpreter built the question for
   the departed P3, and `State::decider` sent every decision of a departed player
