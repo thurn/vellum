@@ -203,6 +203,15 @@ impl Hub for SpyHub {
         }
         self.tip_verified(&report.verified)
     }
+    fn tip_coverage(&self) -> Result<ignite_core::tipround::TipCoverage> {
+        self.inner.tip_coverage()
+    }
+    fn update_tip_coverage(
+        &self,
+        update: &ignite_core::tipround::TipCoverageUpdate,
+    ) -> Result<bool> {
+        self.inner.update_tip_coverage(update)
+    }
     fn tip_verified(&self, verified: &TipVerified) -> Result<()> {
         self.gate("tip_verified")?;
         self.inner.tip_verified(verified)

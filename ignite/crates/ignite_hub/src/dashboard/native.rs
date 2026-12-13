@@ -180,7 +180,13 @@ fn last_promotion(conn: &Connection, now: Timestamp) -> Result<String, ReadError
     };
     let mut last = promoted.map_or_else(
         || "no recorded master promotion".to_owned(),
-        |(sha, at)| format!("last master promotion {} · {} ago",commit_label(&sha), age(now, Some(&at))),
+        |(sha, at)| {
+            format!(
+                "last master promotion {} · {} ago",
+                commit_label(&sha),
+                age(now, Some(&at))
+            )
+        },
     );
     if waived {
         last.push_str(" · waived · excluded from qualified throughput");
