@@ -37,6 +37,7 @@ impl Builder<'_> {
         amass: bool,
         cause: Option<Subject>,
     ) {
+        self.turn_up_with_counter(slot, counter, by, cause);
         let Some(mut object) = self.table.objects.get(&slot).cloned() else {
             return;
         };
@@ -62,5 +63,42 @@ impl Builder<'_> {
             amass,
         };
         self.emit(Act::Count { tally }, cause);
+    }
+
+    /// A permanent turned face up that gets a counter as it does (megamorph) turns over in a
+    /// step before the counter's, so the counter is placed on the face that shows it
+    /// ([CR 702.37b](https://yawgatog.com/resources/magic-rules/#R70237b): "As this permanent is
+    /// turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face
+    /// up."). The view's end says the face; the +1/+1 counter's
+    /// power and toughness are left for the counter's own step.
+    fn turn_up_with_counter(
+        &mut self,
+        slot: ObjectId,
+        counter: Counter,
+        by: i64,
+        cause: Option<Subject>,
+    ) {
+        let (Some(now), Some(next)) =
+            (self.table.objects.get(&slot), self.after.objects.get(&slot))
+        else {
+            return;
+        };
+        if now.facing == next.facing {
+            return;
+        }
+        let mut object = now.clone();
+        object.facing = next.facing;
+        object.name.clone_from(&next.name);
+        object.other_face.clone_from(&next.other_face);
+        object.types.clone_from(&next.types);
+        object.keywords.clone_from(&next.keywords);
+        object.pt = next.pt;
+        if counter == Counter::PlusOne
+            && let Some(pt) = &mut object.pt
+        {
+            pt.power = pt.power.saturating_sub(by);
+            pt.toughness = pt.toughness.saturating_sub(by);
+        }
+        self.emit(Act::Flip { object }, cause);
     }
 }
