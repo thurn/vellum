@@ -1309,21 +1309,21 @@ Rules for trees:
   binaries in `engine/target` and `client/target` and their compiled units in
   the shared build directory `target/` (Cargo's `build.build-dir`). Nextest
   products list `target` first in `outputs` so Ignite can observe the dependency
-  files and build script outputs that Cargo writes there. A Cargo
-  workspace that declares path dependencies outside its own root is an
-  exception: Cargo hashes external path dependencies by their full filesystem
-  path rather than relative to the workspace root, so every external dependency
-  and every workspace crate that depends on it gets a different metadata hash in
-  each worktree. Seeding such a target directory into a fresh tree still saves
-  compiling registry crates, whose paths live under `CARGO_HOME`, but
-  overwriting a tree that already holds its own build of that workspace destroys
-  its path-hashed units and leaves the donor's unusable artifacts behind. Once a
-  tree holds a target directory for such a workspace, seeding skips replacing
-  its existing target directories and only copies target directories the tree is
-  missing (updating modification times only inside the copied directories'
-  workspaces). Measured with two trees 14 commits apart, the `cli`, test-binary
-  and release fuzz-test builds took 5.4, 6.3 and 0.2 CPU-s after the copy,
-  against medians of 947, 1,070 and 1,390 CPU-s for a cold build.
+  files and build script outputs that Cargo writes there. A Cargo workspace that
+  declares path dependencies outside its own root is an exception: Cargo hashes
+  external path dependencies by their full filesystem path rather than relative
+  to the workspace root, so every external dependency and every workspace crate
+  that depends on it gets a different metadata hash in each worktree. Seeding
+  such a target directory into a fresh tree still saves compiling registry
+  crates, whose paths live under `CARGO_HOME`, but overwriting a tree that
+  already holds its own build of that workspace destroys its path-hashed units
+  and leaves the donor's unusable artifacts behind. Once a tree holds a target
+  directory for such a workspace, seeding skips replacing its existing target
+  directories and only copies target directories the tree is missing (updating
+  modification times only inside the copied directories' workspaces). Measured
+  with two trees 14 commits apart, the `cli`, test-binary and release fuzz-test
+  builds took 5.4, 6.3 and 0.2 CPU-s after the copy, against medians of 947,
+  1,070 and 1,390 CPU-s for a cold build.
 - The copy runs after `ignite start` has replied, on the thread that then
   prebuilds the tree. Under load a copy took up to 141 s, and the session could
   do nothing while `ignite start` waited for it. Every build in the tree waits
@@ -5821,43 +5821,43 @@ on its 4 cores, so the cloud `ignite start` of a compiling ticket starts from a
 build that a fleet machine on the same operating system made. That machine
 builds each green commit with the container's Cargo settings and packs the
 shared `target` and both `engine/target` and `client/target` directories,
-excluding `incremental/`, as the hub
-artifact `cloud-target-<commit>.tar.zst`. The pack also holds `cloud-pack.json`,
-which names the machine's checkout (`root`), its `CARGO_HOME`, its `rustc -V`,
-and the modification time of every file git lists and every directory of the
-checkout. The hub copies the pack to `[hub.mirror] url` in parts, listed by
-`<name>.parts`. The lease tries the pack of the leased commit and then of each
-first-parent ancestor, up to 30 commits back. If that search finds no usable
-pack, the lease reads `cloud-target-recent-v1.txt` from the mirror and checks
-its entries against up to 1,024 first-parent ancestors. It tries listed packs
-beyond the nearby window in first-parent order, so a burst of commits adds no
-mirror requests for unpublished packs. The list holds up to 16 commit IDs, and
-the lease reads each selected pack's own parts index before using it. It
-downloads the parts in parallel with `curl` and feeds each, in order and once
-complete, through `zstd -d | tar -x` into a directory beside the checkout,
-deleting it once fed, so no joined copy of the pack is written. The manifest is
-the pack's first member and gives each folder's unpacked size (`sizes`): when
-they and a 4 GB margin exceed the free space, as on a 32 GiB Codex Cloud disk,
-the largest target directories are left out of the extraction and keep the
-checkout's own build. Those whose workspace `[pool.cloud] repack_paths` names
-are left out last, the workspace of the last pattern listed first, and the pack
-is skipped when not even the first-listed workspace's target directory fits. It
-then sets times so that Cargo sees what it saw on the machine that made the
-pack. A file whose content at the leased commit is its content at the pack's
-commit takes the recorded time, and every other file is touched now. A directory
-takes the recorded time unless an entry directly in it was added or deleted
-since. Two path pairs are rewritten in Cargo's dependency files and build
-scripts' output, as a seed from another tree does: the pack's `root` becomes the
-checkout, and its `CARGO_HOME` becomes this machine's (`$HOME/.cargo` when
-unset). The manifest's `outside` list names folders that go under the home
-directory instead of into the checkout, such as the count gate's build, which
-Vellum keeps at `$HOME/targets/count-gate` (about 2.0 GB unpacked on `cygnus`,
-beside `engine/target`'s 21.3 GB). Each entry gives the folder in the pack, its
-path under the home directory, the path it was built at, which is rewritten to
-that path as well, its `stamps` (files whose whole content names the checkout
-that built it, rewritten to name this checkout), and optionally `families`, the
-check families that use the folder. When `families` is non-empty, the initial
-lease unpack and any repack leave the folder out of the extraction and record it
+excluding `incremental/`, as the hub artifact `cloud-target-<commit>.tar.zst`.
+The pack also holds `cloud-pack.json`, which names the machine's checkout
+(`root`), its `CARGO_HOME`, its `rustc -V`, and the modification time of every
+file git lists and every directory of the checkout. The hub copies the pack to
+`[hub.mirror] url` in parts, listed by `<name>.parts`. The lease tries the pack
+of the leased commit and then of each first-parent ancestor, up to 30 commits
+back. If that search finds no usable pack, the lease reads
+`cloud-target-recent-v1.txt` from the mirror and checks its entries against up
+to 1,024 first-parent ancestors. It tries listed packs beyond the nearby window
+in first-parent order, so a burst of commits adds no mirror requests for
+unpublished packs. The list holds up to 16 commit IDs, and the lease reads each
+selected pack's own parts index before using it. It downloads the parts in
+parallel with `curl` and feeds each, in order and once complete, through
+`zstd -d | tar -x` into a directory beside the checkout, deleting it once fed,
+so no joined copy of the pack is written. The manifest is the pack's first
+member and gives each folder's unpacked size (`sizes`): when they and a 4 GB
+margin exceed the free space, as on a 32 GiB Codex Cloud disk, the largest
+target directories are left out of the extraction and keep the checkout's own
+build. Those whose workspace `[pool.cloud] repack_paths` names are left out
+last, the workspace of the last pattern listed first, and the pack is skipped
+when not even the first-listed workspace's target directory fits. It then sets
+times so that Cargo sees what it saw on the machine that made the pack. A file
+whose content at the leased commit is its content at the pack's commit takes the
+recorded time, and every other file is touched now. A directory takes the
+recorded time unless an entry directly in it was added or deleted since. Two
+path pairs are rewritten in Cargo's dependency files and build scripts' output,
+as a seed from another tree does: the pack's `root` becomes the checkout, and
+its `CARGO_HOME` becomes this machine's (`$HOME/.cargo` when unset). The
+manifest's `outside` list names folders that go under the home directory instead
+of into the checkout, such as the count gate's build, which Vellum keeps at
+`$HOME/targets/count-gate` (about 2.0 GB unpacked on `cygnus`, beside
+`engine/target`'s 21.3 GB). Each entry gives the folder in the pack, its path
+under the home directory, the path it was built at, which is rewritten to that
+path as well, its `stamps` (files whose whole content names the checkout that
+built it, rewritten to name this checkout), and optionally `families`, the check
+families that use the folder. When `families` is non-empty, the initial lease
+unpack and any repack leave the folder out of the extraction and record it
 beside the checkout in `.<checkout>.cloud-pack-outside.json`. The daemon
 restores it when one of those families has uncached checks to run and free disk
 covers its unpacked size plus a 4 GB margin. `[pool.cloud.outside_reclaim]` also
