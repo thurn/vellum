@@ -7,8 +7,8 @@
 //! Implements: none. Groups trigger events by listener kind.
 
 use vellum_card::{
-    Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Draws, Filter, PlayerDesignation,
-    TriggerEvent, TurnStep, Zone,
+    Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Filter,
+    PlayerDesignation, TriggerEvent, TurnStep, Zone,
 };
 
 use crate::event::EventKind;
@@ -28,8 +28,8 @@ pub enum EntersTrigger {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttackTrigger {
     Attacks,
-    PlayerAttacks,
-    AttacksAlone,
+    PlayerAttacks(Declared),
+    AttacksWith(Declared),
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Damage`].
@@ -195,8 +195,12 @@ impl ClassifiedTrigger {
             TriggerEvent::Leaves => Self::Leaves,
             TriggerEvent::Attacks => Self::Attack(AttackTrigger::Attacks),
             TriggerEvent::Blocks => Self::Block,
-            TriggerEvent::PlayerAttacks => Self::Attack(AttackTrigger::PlayerAttacks),
-            TriggerEvent::AttacksAlone => Self::Attack(AttackTrigger::AttacksAlone),
+            TriggerEvent::PlayerAttacks(declared) => {
+                Self::Attack(AttackTrigger::PlayerAttacks(declared))
+            }
+            TriggerEvent::AttacksWith(declared) => {
+                Self::Attack(AttackTrigger::AttacksWith(declared))
+            }
             TriggerEvent::DealsDamage { dealing, to } => Self::Damage(DamageTrigger::Source {
                 dealing,
                 to: Toward::of(to),

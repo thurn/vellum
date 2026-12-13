@@ -244,8 +244,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }),
         // Attacking taps the attacker, and the untap step untaps the source tapped before it.
         TriggerEvent::Attacks
-        | TriggerEvent::PlayerAttacks
-        | TriggerEvent::AttacksAlone
+        | TriggerEvent::PlayerAttacks(_)
+        | TriggerEvent::AttacksWith(_)
         | TriggerEvent::BecomesTapped => on(event, Recipe::Attack),
         TriggerEvent::BecomesUntapped => vec![Recipe::BeginTurnWithTappedSource],
         TriggerEvent::Blocks => vec![Recipe::Attack(P1)],

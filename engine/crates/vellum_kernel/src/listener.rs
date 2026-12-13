@@ -162,7 +162,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Transformed => (About::This, false),
         // A land played enters the battlefield (see CR 305.1): the matcher reads why it moved.
         ClassifiedTrigger::Enters(EntersTrigger::PlaysLand)
-        | ClassifiedTrigger::Attack(AttackTrigger::PlayerAttacks | AttackTrigger::AttacksAlone)
+        | ClassifiedTrigger::Attack(AttackTrigger::PlayerAttacks(_))
         | ClassifiedTrigger::Tokens
         | ClassifiedTrigger::Cast(_)
         | ClassifiedTrigger::Discard
@@ -183,7 +183,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The exploiting creature, and the exploit ability's controller.
         | ClassifiedTrigger::Exploits
         // The cycled card, "this card" or another, and the cycler.
-        | ClassifiedTrigger::Cycled => (About::Either, true),
+        | ClassifiedTrigger::Cycled
+        // The creature declared, "this creature", "equipped creature" or the one a filter
+        // accepts when it attacks alone, and the attacking player.
+        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWith(_)) => (About::Either, true),
         // The player who acts. A permanent's acts are matched by the crew and saddle rules,
         // which this table does not index yet, and nobody acts as day and night change.
         ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),

@@ -1,7 +1,7 @@
 //! Trigger shapes supported by the rules engine.
 
 use crate::ability::{Ability, Limit};
-use crate::trigger::{Subject, TriggerEvent};
+use crate::trigger::{Declared, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 
@@ -21,6 +21,12 @@ pub(super) const fn check(ability: &Ability) -> Checked {
                 && !matches!(trigger.whose, crate::Players::EachPlayer)))
     {
         return Err(Malformed::Acts);
+    }
+    if let TriggerEvent::AttacksWith(declared) = trigger.event
+        && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+        && !matches!(declared, Declared::ALONE)
+    {
+        return Err(Malformed::AttacksWithFilter);
     }
     if let TriggerEvent::CountersPut(_) = trigger.event {
         return if trigger.batched && trigger.delayed {

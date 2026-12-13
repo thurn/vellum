@@ -175,7 +175,7 @@ static ATTACK_AND_BATCH_WATCHER: CardDef = CardDef {
         abilities: &[
             Ability::triggered(
                 &Trigger::of(
-                    TriggerEvent::PlayerAttacks,
+                    TriggerEvent::PlayerAttacks(vellum_card::Declared::ANY),
                     Subject::A(Filter::Types(Types::CREATURE)),
                 )
                 .whose(Players::You),

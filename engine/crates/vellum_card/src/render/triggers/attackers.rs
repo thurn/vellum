@@ -1,0 +1,69 @@
+//! The wording of triggers on a declaration of attackers that say how many creatures attack:
+//! "whenever you attack with three or more creatures", "whenever two or more creatures attack",
+//! "whenever this creature and at least two other creatures attack" and "whenever [subject]
+//! attacks alone".
+
+use super::super::filters::Kind;
+use super::super::words::number;
+use super::Ctx;
+use crate::effect::Players;
+use crate::trigger::{Declared, Subject, Trigger};
+
+impl Ctx {
+    /// "Whenever you attack", "whenever you attack with one or more [subject]", "whenever you
+    /// attack with three or more creatures" and "whenever two or more creatures attack"
+    /// ([`crate::TriggerEvent::PlayerAttacks`]).
+    pub(super) fn player_attacks_text(&mut self, trigger: &Trigger, declared: Declared) -> String {
+        let (who, third) = self.trigger_player(trigger.whose);
+        let attack = if third {
+            format!("{who} attacks")
+        } else {
+            format!("{who} attack")
+        };
+        let (filter, other) = match trigger.subject {
+            Subject::A(crate::Filter::Any) if declared == Declared::ANY => {
+                return format!("whenever {attack}");
+            }
+            Subject::A(filter) => (filter, ""),
+            Subject::Another(filter) => (filter, "other "),
+            Subject::This
+            | Subject::AttachedTo
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::ThisOr(_) => return format!("whenever {attack}"),
+        };
+        let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        let how_many = declared_count(declared);
+        // Argent Dais's "Whenever two or more creatures attack": any player's attack.
+        if trigger.whose == Players::EachPlayer && declared != Declared::ANY {
+            return format!("whenever {how_many} {other}{attackers} attack");
+        }
+        format!("whenever {attack} with {how_many} {other}{attackers}")
+    }
+
+    /// The verb of [`crate::TriggerEvent::AttacksWith`] after its subject: "attacks alone", or
+    /// "and at least two other creatures attack".
+    pub(super) fn attacks_with_verb(declared: Declared) -> String {
+        if declared == Declared::ALONE {
+            return "attacks alone".to_owned();
+        }
+        let others = declared.number().saturating_sub(1);
+        let creatures = if others == 1 { "creature" } else { "creatures" };
+        let bound = if declared.is_exact() {
+            "exactly"
+        } else {
+            "at least"
+        };
+        format!("and {bound} {} other {creatures} attack", number(others))
+    }
+}
+
+/// "One or more", "three or more", "exactly two".
+fn declared_count(declared: Declared) -> String {
+    let n = number(declared.number());
+    if declared.is_exact() {
+        format!("exactly {n}")
+    } else {
+        format!("{n} or more")
+    }
+}

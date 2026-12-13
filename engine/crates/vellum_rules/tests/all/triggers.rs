@@ -116,7 +116,7 @@ listener!(
     MARSHAL,
     "Test Marshal",
     Trigger::of(
-        TriggerEvent::PlayerAttacks,
+        TriggerEvent::PlayerAttacks(vellum_card::Declared::ANY),
         Subject::A(Filter::Subtype(Subtype::Knight)),
     )
     .whose(Players::You)
@@ -132,7 +132,7 @@ static CAPTAIN: CardDef = CardDef {
         toughness: Some(2),
         abilities: &[Ability::triggered(
             &Trigger::of(
-                TriggerEvent::PlayerAttacks,
+                TriggerEvent::PlayerAttacks(vellum_card::Declared::ANY),
                 Subject::Another(Filter::Types(Types::CREATURE)),
             )
             .whose(Players::You),

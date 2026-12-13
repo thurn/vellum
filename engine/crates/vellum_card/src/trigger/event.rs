@@ -38,7 +38,7 @@ impl TriggerEvent {
                     // loses 1 life". A creature's `Attacks` is left out: the player it records
                     // is the one it attacks, and Oracle text never calls that player "that
                     // player".
-                    | Self::PlayerAttacks
+                    | Self::PlayerAttacks(_)
                     // The player who scried, surveilled or searched: "Whenever an opponent
                     // searches their library, that player ..."
                     | Self::Acts(_)

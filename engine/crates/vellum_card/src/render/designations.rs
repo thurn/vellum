@@ -20,6 +20,7 @@ impl Ctx {
             Designation::Undergrowth => format!("Undergrowth — {text}"),
             Designation::Magecraft => format!("Magecraft — {text}"),
             Designation::Valiant => format!("Valiant — {text}"),
+            Designation::Battalion => format!("Battalion — {text}"),
             Designation::MaxSpeed => format!("Max speed — {text}"),
             Designation::Revolt => self
                 .revolt_alternative(ability)
@@ -119,6 +120,7 @@ impl Ctx {
             | Designation::Undergrowth
             | Designation::Magecraft
             | Designation::Valiant
+            | Designation::Battalion
             | Designation::MaxSpeed
             | Designation::Siege => None,
         }
