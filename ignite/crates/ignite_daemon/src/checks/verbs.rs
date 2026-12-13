@@ -502,7 +502,11 @@ pub(super) fn unbuilt<'a>(
 /// only the check each ticket was filed for.
 pub(super) fn open_regressions(ctx: &Context) -> BTreeMap<CheckName, TicketId> {
     if let Ok(open) = ctx.hub.open_regressions() {
-        return open.into_iter().map(|o| (o.check, o.ticket)).collect();
+        return open
+            .into_iter()
+            .filter(|o| !o.retiring)
+            .map(|o| (o.check, o.ticket))
+            .collect();
     }
     let query = TicketQuery {
         label: vec!["regression".to_owned()],

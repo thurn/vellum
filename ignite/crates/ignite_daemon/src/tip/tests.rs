@@ -313,6 +313,7 @@ fn a_failure_with_a_regression_ticket_does_not_keep_the_round_from_running_other
             check: name("unit:a"),
             ticket: ticket("tk.99"),
             off: false,
+            retiring: false,
         }]);
 
     // A later tip adds a second check while the first still fails and has its ticket. The round

@@ -35,7 +35,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::TipCandidateUpdate;
 use ignite_store::StoreError;
 use ignite_store::hub::{
-    checks, provider_usage, records, results, ticket_spend, tip_coverage, tips,
+    checks, provider_usage, records, results, retirements, ticket_spend, tip_coverage, tips,
 };
 
 use super::{Request, Response};
@@ -183,14 +183,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
             Ok(Response::json(200, &json!(updated)))
         }
         "/tips/claim" | "/tips/unclaimed" => tip_claims(conn, request, now),
-        "/tips/verified" => {
-            let verified: TipVerified = body(request)?;
-            tips::verified(conn, &verified, now).map_err(|e| store_failure(&e))?;
-            if verified.state == ignite_core::protocol::hub::TipState::Verified {
-                regressions::settle_after_change(conn, now);
-            }
-            Ok(done())
-        }
+        "/tips/verified" => tip_verified(conn, &body(request)?, now),
         "/landings/lookup" => {
             let request: LandingsRequest = body(request)?;
             let commits =
@@ -511,8 +504,30 @@ fn regression_repairs(conn: &Connection, ask: &TipCheckFailures) -> Result<Respo
     Ok(Response::json(200, &json!(repairs)))
 }
 
+/// Records a tip round's verdict, then settles the landings' retirements it reports on and the
+/// regressions a verified tip fixed.
+fn tip_verified(
+    conn: &mut Connection,
+    verified: &TipVerified,
+    now: Timestamp,
+) -> Result<Response, Response> {
+    tips::verified(conn, verified, now).map_err(|e| store_failure(&e))?;
+    // The tip is recorded whatever this finds, so a failure here is only reported.
+    if let Err(error) = regressions::confirm_by_tip(conn, verified, now) {
+        eprintln!(
+            "ignite-hub: settling landings' retirements at {} failed: {error}",
+            verified.commit
+        );
+    }
+    if verified.state == ignite_core::protocol::hub::TipState::Verified {
+        regressions::settle_after_change(conn, now);
+    }
+    Ok(done())
+}
+
 /// Every check with an open regression, the open ticket that holds it, and whether it is
-/// switched off.
+/// switched off, then each check a landing retired that no verified tip has confirmed absent
+/// yet, marked `retiring`.
 fn open_regressions(conn: &Connection) -> Result<Response, Response> {
     let rows = tips::open_regression_states(conn).map_err(|e| store_failure(&e))?;
     let regressions = rows
@@ -520,6 +535,7 @@ fn open_regressions(conn: &Connection) -> Result<Response, Response> {
         .map(|(check, ticket, off)| {
             Ok(OpenRegression {
                 off,
+                retiring: false,
                 check: check
                     .parse()
                     .map_err(|e| failure(500, &format!("check name {check:?}: {e}")))?,
@@ -529,6 +545,21 @@ fn open_regressions(conn: &Connection) -> Result<Response, Response> {
             })
         })
         .collect::<Result<Vec<_>, Response>>()?;
+    let mut regressions = regressions;
+    for pending in retirements::unconfirmed(conn).map_err(|e| store_failure(&e))? {
+        regressions.push(OpenRegression {
+            off: true,
+            retiring: true,
+            check: pending
+                .check
+                .parse()
+                .map_err(|e| failure(500, &format!("check name {:?}: {e}", pending.check)))?,
+            ticket: pending
+                .ticket
+                .parse()
+                .map_err(|e| failure(500, &format!("ticket ID {:?}: {e}", pending.ticket)))?,
+        });
+    }
     Ok(Response::json(200, &json!(OpenRegressions { regressions })))
 }
 

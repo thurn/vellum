@@ -240,6 +240,7 @@ mod tests {
             state: TipState::Verified,
             regression_passes: Some(Vec::new()),
             regression_absences: None,
+            regression_listed: None,
             failure: None,
             failed_descendant: None,
         };

@@ -19,6 +19,7 @@ fn holding_an_off_check() -> World {
         check: "rust:a".parse().unwrap(),
         ticket: TicketId::new("Tq.48").unwrap(),
         off: true,
+        retiring: false,
     }]);
     let req = world.request("start", &["Tq.48"], "/repo", WORKER);
     StartVerb(world.claims.clone()).run(&world.ctx, &req);

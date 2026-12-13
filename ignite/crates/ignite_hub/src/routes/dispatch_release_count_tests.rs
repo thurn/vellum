@@ -450,6 +450,7 @@ fn verified(commit: &str, checks: &[&str]) -> TipVerified {
         state: TipState::Verified,
         regression_passes: Some(checks.iter().map(|check| key(check)).collect()),
         regression_absences: None,
+        regression_listed: None,
         failed_descendant: None,
         failure: None,
     }

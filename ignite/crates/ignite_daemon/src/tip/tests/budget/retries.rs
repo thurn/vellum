@@ -180,6 +180,7 @@ fn a_saved_deferral_does_not_excuse_a_failure_or_an_open_regression() {
                     check: deferred.check.clone(),
                     ticket: ticket("tk.31"),
                     off: false,
+                    retiring: false,
                 }]);
             world
                 .work

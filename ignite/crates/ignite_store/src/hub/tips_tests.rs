@@ -239,6 +239,7 @@ fn a_finished_tip_supersedes_older_unfinished_ones() {
         state: TipState::Verified,
         regression_passes: None,
         regression_absences: None,
+        regression_listed: None,
         failed_descendant: None,
         failure: None,
     };
@@ -266,6 +267,7 @@ fn verifying_an_unseen_ancestor_preserves_newer_tips() {
         state: TipState::Failed,
         regression_passes: None,
         regression_absences: None,
+        regression_listed: None,
         failure: None,
         failed_descendant: None,
     };
@@ -278,6 +280,7 @@ fn verifying_an_unseen_ancestor_preserves_newer_tips() {
             state: TipState::Verified,
             regression_passes: Some(Vec::new()),
             regression_absences: None,
+            regression_listed: None,
             failed_descendant: Some(failed.commit.clone()),
             ..failed
         },
@@ -317,6 +320,7 @@ fn a_tip_goes_from_seen_to_verifying_to_verified() {
         state: TipState::Verified,
         regression_passes: None,
         regression_absences: None,
+        regression_listed: None,
         failed_descendant: None,
         failure: None,
     };

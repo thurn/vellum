@@ -403,7 +403,7 @@ impl HeadlessDispatch {
         };
         let covered = open
             .iter()
-            .any(|entry| entry.check.as_str() == current.check);
+            .any(|entry| !entry.retiring && entry.check.as_str() == current.check);
         if !covered && !current.reported {
             let report = JusticiarReport {
                 subject: format!("shared:{}", current.check),

@@ -534,7 +534,12 @@ impl TipVerifier {
         super::round::require_running()?;
         let mut open = open_regressions.clone();
         if let Ok(current) = ctx.hub.open_regressions() {
-            open.extend(current.into_iter().map(|regression| regression.check));
+            open.extend(
+                current
+                    .into_iter()
+                    .filter(|regression| !regression.retiring)
+                    .map(|regression| regression.check),
+            );
         }
         let plans = self.plan_blame(ctx, master, tip, &open, entries)?;
         let mut culprits = HashSet::new();

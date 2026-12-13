@@ -456,6 +456,7 @@ fn regression_with_an_off_check(extra: &[&str]) -> World {
         check: check.parse().unwrap(),
         ticket: TicketId::new(ticket).unwrap(),
         off,
+        retiring: false,
     };
     let mut regressions = vec![
         open("unit:a", "t.1", true),
@@ -648,6 +649,7 @@ fn regression_with_two_off_checks() -> World {
         check: check.parse().unwrap(),
         ticket: TicketId::new("t.1").unwrap(),
         off: true,
+        retiring: false,
     };
     world
         .hub

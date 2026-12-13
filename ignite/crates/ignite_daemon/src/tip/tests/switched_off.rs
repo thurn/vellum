@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::tip::cache::CHECK_STATES_TTL_S;
+use ignite_core::protocol::hub::OpenRegression;
 
 /// A tip at which `failing` fail and the other `checks` pass, after its failed round.
 fn failed_tip(world: &World, verifier: &mut TipVerifier, checks: &[&str], failing: &[&str]) {
@@ -88,4 +89,37 @@ fn an_unreachable_hub_leaves_the_failed_tip_settled() {
     world.hub.set_unreachable(false);
     *world.work.states_down.lock().unwrap() = false;
     assert!(verifier.due(&ctx, &tip));
+}
+
+/// A landing that retired checks as deleted leaves them switched off, and the hub asks tip
+/// verification about them as `retiring`. A verified tip reports each one its family's listing
+/// still names, so the hub reopens it, and each one the listing left out, so the hub switches it
+/// on. On 2026-12-12 a landing's gate listing left out 21 interface checks that tip
+/// verification's listing still had, and switching them on failed two later tips.
+#[test]
+fn a_verified_tip_reports_whether_its_listing_names_each_retired_check() {
+    let world = World::new();
+    let ctx = world.ctx("m-1");
+    let tip = commit("bbbb000");
+    world.land(&tip);
+    world
+        .work
+        .set_checks(&tip, vec![check("a", 'a'), check("kept", 'b')]);
+    world.work.switch_off(&tip, &name("unit:kept"));
+    let retiring = |text: &str| OpenRegression {
+        check: name(text),
+        ticket: ticket("tk.7"),
+        off: true,
+        retiring: true,
+    };
+    world
+        .hub
+        .set_open_regressions(vec![retiring("unit:kept"), retiring("unit:gone")]);
+
+    let outcome = world.verifier().verify(&ctx, &tip).unwrap();
+
+    assert_eq!(outcome, TipOutcome::Verified);
+    let reported = world.hub.tip_states().pop().unwrap();
+    assert_eq!(reported.regression_listed, Some(vec![name("unit:kept")]));
+    assert_eq!(reported.regression_absences, Some(vec![name("unit:gone")]));
 }

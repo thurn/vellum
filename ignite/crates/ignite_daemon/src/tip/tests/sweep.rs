@@ -231,6 +231,7 @@ fn a_round_held_only_by_ticketed_failures_sweeps_every_check_past_the_budget() {
         check: name("unit:a"),
         ticket: ticket("tk.open"),
         off: false,
+        retiring: false,
     }]);
     assert!(
         world

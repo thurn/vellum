@@ -37,7 +37,10 @@ use crate::server::Context;
 pub const ALLOW: &str = "--allow-off-checks";
 
 /// The flag that explicitly retires a deleted regression check held by the landing's ticket once
-/// the gate's authoritative listing confirms the check is gone.
+/// the gate's authoritative listing confirms the check is gone. The hub keeps a switched-off
+/// check off until a verified tip containing the landing confirms the deletion with tip
+/// verification's own listing, because on 2026-12-12 a gate's listing left out 21 interface
+/// checks that the tip's listing still had (see `crate::tip::promotion`).
 pub const RETIRE: &str = "--retire-check";
 
 /// The checks whose regression `ticket` holds, still unfixed, that the hub has switched off.
@@ -52,7 +55,7 @@ pub fn ticket_regressions(ctx: &Context, ticket: &TicketId) -> (Vec<CheckName>, 
     let mut off = Vec::new();
     let mut all = Vec::new();
     for open in ctx.hub.open_regressions().unwrap_or_default() {
-        if &open.ticket == ticket {
+        if &open.ticket == ticket && !open.retiring {
             if open.off {
                 off.push(open.check.clone());
             }

@@ -134,6 +134,7 @@ fn finish_tip(conn: &Connection, seconds: f64, failure: Option<Vec<ResultKey>>) 
             },
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failure: failure.map(|checks| TipFailure {
                 checks,
                 unverified_commits: vec![CANDIDATE.parse().unwrap()],

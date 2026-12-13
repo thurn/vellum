@@ -553,6 +553,7 @@ fn a_platform_wait_ticket_can_clear_when_its_tip_verifies_without_a_new_heartbea
             state: TipState::Verified,
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failed_descendant: None,
             failure: None,
         },

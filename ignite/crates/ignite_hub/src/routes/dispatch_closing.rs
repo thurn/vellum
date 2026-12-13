@@ -263,11 +263,17 @@ pub(super) const SWITCHED_ON: &str = "switched on by the landing that fixed it";
 /// The note on the record of a deleted check that a landing explicitly retired.
 pub(super) const RETIRED_BY_LANDING: &str = "retired by the landing that deleted it";
 
-/// Explicitly retires each check in `landed.retire`, the landing ticket's own regression checks
-/// whose deletion was confirmed by a successful authoritative listing at the candidate. Each
-/// regression is marked `retired` (never `fixed`), audited in `check_retirements` and in a
-/// ticket comment, and any stale `'off'` switch is cleared so a future deliberate reintroduction
-/// still runs. Checks held by another ticket are left alone.
+/// Retires each check in `landed.retire`, the landing ticket's own regression checks that the
+/// landing gate's listing of the candidate left out. Each regression is marked `retired` (never
+/// `fixed`) and audited in `check_retirements` and in a ticket comment, so the ticket can close.
+///
+/// A switched-off check stays off. On 2026-12-12 a landing retired 21 interface checks whose
+/// names its gate's listing left out but tip verification's listing of the same commits still
+/// had. The hub switched them back on, and two later tips failed on them. The gate's listing
+/// cannot settle a deletion by itself, so the first verified tip that contains the landing
+/// settles it (see `crate::upkeep::regressions::retiring::confirm_by_tip`): the check is
+/// switched on when that tip's listing confirms it absent, and its regression reopens when the
+/// listing still names it. Checks held by another ticket are left alone.
 pub(super) fn retire_deleted(
     tx: &mut Transaction,
     landed: &Landed,
@@ -289,6 +295,7 @@ pub(super) fn retire_deleted(
         landed.work.note.as_str()
     };
     let mut retired = Vec::new();
+    let mut kept_off = Vec::new();
     for check in &landed.retire {
         let name = check.as_str();
         let held = open
@@ -307,22 +314,13 @@ pub(super) fn retire_deleted(
                 actor: landed.session.as_str(),
                 machine: landed.machine.as_str(),
                 note,
-                evidence: "candidate-listing",
+                evidence: retirements::CANDIDATE_LISTING,
                 at: now,
             },
         )
         .map_err(fail)?;
         if check_state::state(tx, name).map_err(fail)? == Some(CheckState::Off) {
-            let switch = Switch {
-                check: name,
-                state: CheckState::On,
-                actor: landed.session.as_str(),
-                machine: landed.machine.as_str(),
-                note: RETIRED_BY_LANDING,
-                ticket: Some(landed.ticket.as_str()),
-                at: now,
-            };
-            check_state::switch(tx, &switch).map_err(fail)?;
+            kept_off.push(name);
         }
         retired.push(name);
     }
@@ -335,9 +333,19 @@ pub(super) fn retire_deleted(
         let ops = vec![Operation::Comment {
             id: landed.ticket.as_str().to_owned(),
             text: format!(
-                "{} retired deleted regression check(s) at {commit_label}: {}.",
+                "{} retired deleted regression check(s) at {commit_label}: {}.{}",
                 landed.session,
-                retired.join(", ")
+                retired.join(", "),
+                if kept_off.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        " These stay switched off until a verified tip that contains this \
+                         landing lists their families: {}. A check that tip's listing still \
+                         names was not deleted, and its regression reopens on this ticket.",
+                        kept_off.join(", ")
+                    )
+                }
             ),
         }];
         apply_in(tx, ops, &landed.session, &landed.machine, now)?;

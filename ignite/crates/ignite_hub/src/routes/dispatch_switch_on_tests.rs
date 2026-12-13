@@ -5,7 +5,7 @@ use ignite_core::protocol::hub::CheckState;
 use ignite_core::protocol::tickets::Status;
 use ignite_store::hub::{check_state, checks, rows};
 
-use super::closing::{RETIRED_BY_LANDING, SWITCHED_ON};
+use super::closing::SWITCHED_ON;
 use super::tests::{at, claim, file, landed, open, post, start};
 
 /// Workers once switched such a check on before landing its fix, and every tip round without
@@ -129,9 +129,11 @@ fn a_landing_retires_its_own_deleted_check_separately_from_passing() {
     };
     assert_eq!(reg_state("unit:deleted"), ignite_store::hub::tips::RETIRED);
     assert_eq!(reg_state("unit:other"), ignite_store::hub::tips::OPEN);
+    // A gate's listing cannot settle a deletion, so the check stays off until a verified tip
+    // that contains the landing confirms it (see `retired_checks_are_settled_by_the_next_tip`).
     assert_eq!(
         check_state::state(&conn, "unit:deleted").unwrap(),
-        Some(CheckState::On)
+        Some(CheckState::Off)
     );
     assert_eq!(
         check_state::state(&conn, "unit:other").unwrap(),
@@ -148,14 +150,6 @@ fn a_landing_retires_its_own_deleted_check_separately_from_passing() {
         (actor.as_str(), evidence.as_str(), note.as_str()),
         ("local_a", "candidate-listing", "remove obsolete test")
     );
-    let switch_note: String = conn
-        .query_row(
-            "SELECT note FROM check_state_changes WHERE check_name = 'unit:deleted' AND state = 'on'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap();
-    assert_eq!(switch_note, RETIRED_BY_LANDING);
     let count = |sql: &str| -> i64 { conn.query_row(sql, [], |row| row.get(0)).unwrap() };
     assert_eq!(
         count("SELECT count(*) FROM results WHERE check_name = 'unit:deleted'"),
@@ -297,4 +291,141 @@ fn a_landing_whose_gate_did_not_run_an_off_check_on_its_ticket_releases_the_tick
     let state = |check: &str| check_state::state(&conn, check).unwrap();
     assert_eq!(state("unit:a"), Some(CheckState::On));
     assert_eq!(state("unit:added"), Some(CheckState::Off));
+}
+
+/// Posts `/tips/verified` for `commit`, first seen at `seen`, whose listing left out `absent`
+/// and still names `listed`.
+fn verify_tip(
+    conn: &mut rusqlite::Connection,
+    commit: &str,
+    seen: f64,
+    absent: &[&str],
+    listed: &[&str],
+) {
+    use ignite_core::protocol::hub::{TipState, TipVerified};
+    ignite_store::hub::tips::seen(conn, commit, at(seen)).unwrap();
+    let names = |list: &[&str]| Some(list.iter().map(|c| c.parse().unwrap()).collect());
+    let tip = TipVerified {
+        commit: commit.parse().unwrap(),
+        machine: "m-1".parse().unwrap(),
+        state: TipState::Verified,
+        regression_passes: Some(Vec::new()),
+        regression_absences: names(absent),
+        regression_listed: names(listed),
+        failure: None,
+        failed_descendant: None,
+    };
+    let request = super::Request {
+        method: "POST".into(),
+        path: "/tips/verified".into(),
+        query: Vec::new(),
+        writer: Some(crate::auth::Writer {
+            machine: tip.machine.clone(),
+            actor: "verifier".into(),
+        }),
+        body: serde_json::to_vec(&tip).unwrap(),
+        headers: Vec::new(),
+    };
+    let response = crate::routes::checks::handle(conn, &request, at(seen + 1.0)).unwrap();
+    assert_eq!(response.status, 200);
+}
+
+/// On 2026-12-12 a landing retired 21 interface checks that its gate's listing left out but
+/// tip verification's listing of the same commits still named. The hub switched them on, and
+/// two later tips failed on them. Now they stay off, and the first verified tip that contains
+/// the landing settles each one: switched on when its listing leaves the check out, and
+/// reopened on its ticket when the listing still names it.
+#[test]
+fn retired_checks_are_settled_by_the_next_tip() {
+    let mut conn = open();
+    let ids = file(&mut conn, &[("delete tests", &[], &[])]);
+    let mine = ids[0].as_str();
+    let names = ["unit:gone", "unit:still-there", "other:unreported"];
+    let rows: Vec<rows::Check> = names
+        .iter()
+        .map(|name| rows::Check {
+            name: (*name).to_owned(),
+            family: name.split(':').next().unwrap().to_owned(),
+            kind: "regression".to_owned(),
+            state: "off".to_owned(),
+            check_group: "group".to_owned(),
+        })
+        .collect();
+    checks::upsert(&mut conn, &rows).unwrap();
+    for check in names {
+        conn.execute(
+            "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+             VALUES (?1, ?2, 'bbbb', 'aaaa', 'open')",
+            [check, mine],
+        )
+        .unwrap();
+    }
+    // A tip the hub saw before the landing does not contain it.
+    ignite_store::hub::tips::seen(&conn, "e0e0", at(0.5)).unwrap();
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(mine, "local_a"), start()).0,
+        200
+    );
+    let mut body = landed(mine, "local_a", "delete obsolete tests");
+    body["retire"] = serde_json::json!(names);
+    assert_eq!(post(&mut conn, "/landed", &body, at(1.0)).0, 200);
+    let state = |conn: &rusqlite::Connection, check: &str| check_state::state(conn, check).unwrap();
+    let reg_state = |conn: &rusqlite::Connection, check: &str| -> String {
+        conn.query_row(
+            "SELECT state FROM regressions WHERE check_name = ?1",
+            [check],
+            |row| row.get(0),
+        )
+        .unwrap()
+    };
+    let ticket_status = |conn: &rusqlite::Connection| -> String {
+        conn.query_row("SELECT status FROM tickets WHERE id = ?1", [mine], |row| {
+            row.get(0)
+        })
+        .unwrap()
+    };
+    assert_eq!(ticket_status(&conn), "closed");
+    let unconfirmed = ignite_store::hub::retirements::unconfirmed(&conn).unwrap();
+    assert_eq!(unconfirmed.len(), 3, "{unconfirmed:?}");
+
+    // The earlier tip's verdict arrives late; it says nothing of the landing's checks.
+    verify_tip(
+        &mut conn,
+        "e0e0",
+        0.5,
+        &["unit:gone"],
+        &["unit:still-there"],
+    );
+    assert_eq!(state(&conn, "unit:gone"), Some(CheckState::Off));
+    assert_eq!(reg_state(&conn, "unit:still-there"), "retired");
+
+    verify_tip(
+        &mut conn,
+        "f1f1",
+        10.0,
+        &["unit:gone"],
+        &["unit:still-there"],
+    );
+
+    assert_eq!(state(&conn, "unit:gone"), Some(CheckState::On));
+    assert_eq!(reg_state(&conn, "unit:gone"), "retired");
+    assert_eq!(state(&conn, "unit:still-there"), Some(CheckState::Off));
+    assert_eq!(reg_state(&conn, "unit:still-there"), "reopened");
+    assert_eq!(ticket_status(&conn), "open");
+    let reopened: String = conn
+        .query_row(
+            "SELECT group_concat(text, char(10)) FROM comments WHERE ticket = ?1",
+            [mine],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(reopened.contains("still lists it"), "{reopened}");
+    // A family the tip did not list authoritatively waits for a later tip.
+    assert_eq!(state(&conn, "other:unreported"), Some(CheckState::Off));
+    let left: Vec<String> = ignite_store::hub::retirements::unconfirmed(&conn)
+        .unwrap()
+        .into_iter()
+        .map(|pending| pending.check)
+        .collect();
+    assert_eq!(left, ["other:unreported"]);
 }

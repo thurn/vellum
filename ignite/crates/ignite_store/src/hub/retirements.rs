@@ -117,3 +117,69 @@ pub fn latest_verified_absence(
         Ok(VerifiedAbsence::NotConfirmed(commit))
     }
 }
+
+/// A check a landing retired as deleted that no verified tip has yet confirmed absent: its
+/// regression is `retired`, its latest retirement came from a landing's candidate listing, and
+/// the check is still switched off.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Unconfirmed {
+    pub check: String,
+    pub ticket: String,
+    pub first_bad: String,
+    pub last_good: String,
+    /// The operating system the check failed on, empty for a portable check.
+    pub platform: String,
+    /// The commit the landing pushed.
+    pub commit: String,
+    /// When the landing retired it.
+    pub at: Timestamp,
+}
+
+/// Where a landing's retirement records its evidence: the landing gate's listing of the
+/// candidate, which tip verification has not yet checked.
+pub const CANDIDATE_LISTING: &str = "candidate-listing";
+
+/// Every retirement by a landing that tip verification has not yet confirmed, by check name.
+pub fn unconfirmed(conn: &Connection) -> Result<Vec<Unconfirmed>> {
+    let mut select = conn.prepare(
+        "SELECT r.check_name, r.ticket, r.first_bad, r.last_good, coalesce(r.platform, ''),
+                cr.commit_sha, cr.at
+         FROM regressions r
+         JOIN checks c ON c.name = r.check_name AND c.state = 'off'
+         JOIN check_retirements cr ON cr.id = (
+           SELECT id FROM check_retirements WHERE check_name = r.check_name
+           ORDER BY at DESC, id DESC LIMIT 1)
+         WHERE r.state = 'retired' AND cr.evidence = ?1
+         ORDER BY r.check_name",
+    )?;
+    let rows = select
+        .query_map(params![CANDIDATE_LISTING], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+                row.get::<_, String>(5)?,
+                row.get::<_, String>(6)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    rows.into_iter()
+        .map(
+            |(check, ticket, first_bad, last_good, platform, commit, at)| {
+                Ok(Unconfirmed {
+                    check,
+                    ticket,
+                    first_bad,
+                    last_good,
+                    platform,
+                    commit,
+                    at: Timestamp::parse(&at).map_err(|error| {
+                        StoreError::Invalid(format!("retired at {at:?}: {error}"))
+                    })?,
+                })
+            },
+        )
+        .collect()
+}

@@ -11,6 +11,7 @@ use ignite_core::traits::Result;
 
 use super::coverage::{Required, Scope};
 use super::families::{RunPhase, observe_failed_verdicts};
+use super::promotion::Listings;
 use super::round::{master_reached, require_running};
 use super::state::FailedTip;
 use super::{
@@ -58,7 +59,7 @@ impl TipVerifier {
             // `master` already holds the tip: another machine verified it, or someone pushed it
             // by hand. The hub records it, so that it and older tips stop showing as waiting.
             let outcome =
-                self.record_verified(ctx, tip, Vec::new(), Vec::new(), failed_descendant)?;
+                self.record_verified(ctx, tip, Vec::new(), Listings::default(), failed_descendant)?;
             if let Some(descendant) = failed_descendant {
                 self.finish_fallback(ctx, tip, descendant, None)?;
             }
@@ -191,10 +192,20 @@ impl TipVerifier {
             );
         }
         require_running()?;
-        let mut regressions: HashSet<CheckName> = ctx
+        // A check a landing retired as deleted is not a regression a failure here would be filed
+        // under, but this round's listing settles whether it was deleted (see
+        // `promotion::regression_listings`).
+        let (retiring, open): (Vec<_>, Vec<_>) = ctx
             .hub
             .open_regressions()
             .unwrap_or_default()
+            .into_iter()
+            .partition(|regression| regression.retiring);
+        let mut regressions: HashSet<CheckName> = open
+            .into_iter()
+            .map(|regression| regression.check)
+            .collect();
+        let retiring: HashSet<CheckName> = retiring
             .into_iter()
             .map(|regression| regression.check)
             .collect();
@@ -441,7 +452,8 @@ impl TipVerifier {
         let filed_here = self.held_filing.filed_checks();
         let mut newly_covered_regressions = Vec::new();
         for regression in ctx.hub.open_regressions().unwrap_or_default() {
-            if !filed_here.contains(&regression.check)
+            if !regression.retiring
+                && !filed_here.contains(&regression.check)
                 && regressions.insert(regression.check.clone())
                 && potentially_covered.contains(&regression.check)
                 && !checks.iter().any(|check| check.check == regression.check)
@@ -588,6 +600,7 @@ impl TipVerifier {
                         regression_passes: (failed_descendant.is_none() && !passed.is_empty())
                             .then_some(passed),
                         regression_absences: None,
+                        regression_listed: None,
                         failed_descendant: failed_descendant.cloned(),
                         failure: Some(TipFailure {
                             checks: keys.clone(),
@@ -762,28 +775,16 @@ impl TipVerifier {
             })
             .map(|check| check.key.clone())
             .collect();
-        let regression_absences = super::promotion::regression_absences(
-            &regressions,
+        let listings = super::promotion::regression_listings(
+            &regressions.union(&retiring).cloned().collect(),
             &unlisted,
             &explicit_deferred_families,
             &authoritative_listings,
         );
         let outcome = if last == tip {
-            self.record_verified(
-                ctx,
-                tip,
-                regression_passes,
-                regression_absences,
-                failed_descendant,
-            )?
+            self.record_verified(ctx, tip, regression_passes, listings, failed_descendant)?
         } else {
-            self.move_master(
-                ctx,
-                tip,
-                regression_passes,
-                regression_absences,
-                failed_descendant,
-            )?
+            self.move_master(ctx, tip, regression_passes, listings, failed_descendant)?
         };
         if outcome != TipOutcome::Verified {
             return Ok(outcome);
