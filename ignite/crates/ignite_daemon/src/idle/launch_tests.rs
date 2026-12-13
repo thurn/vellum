@@ -521,3 +521,73 @@ fn an_off_machine_settles_its_running_idle_job_and_resumes_on_an_active_notice()
     idle.drive(&f.ctx, &runner, &pool).unwrap();
     assert_eq!(processes.starts(), 2);
 }
+
+/// A scheduled audit that finds no spare landing tree reports that it never started, and the
+/// loop asks for no other for five minutes. Before, a machine whose tip round kept one of its
+/// two landing trees asked every 30 seconds all day, starting a verb process each time that
+/// ran nothing, while the idle work that keeps a tree built waited behind them.
+#[test]
+fn a_scheduled_audit_without_a_spare_tree_waits_before_asking_again() {
+    use ignite_core::explore::{Assignment, AuditReply, AuditRequest, Lane};
+
+    let f = Fixture::new();
+    let mut ctx = f.ctx.clone();
+    ctx.config.audits.persistent_percent = 2.0;
+    f.host.busy.store(true, Ordering::SeqCst);
+    f.hub.script_audit_work(AuditReply {
+        enabled: true,
+        assigned: Some(Assignment {
+            id: 7,
+            commit: commit("aaaaaaa"),
+            lane: Lane::Differential,
+            family: "seeds".to_owned(),
+            omitted: None,
+            ticket: None,
+            max_cpu_s: None,
+            expires: None,
+            matrix: None,
+        }),
+        ..AuditReply::default()
+    });
+    let processes = Arc::new(Processes::default());
+    let idle = f.idle();
+    assert!(
+        idle.drive_scheduled(&ctx, &Runner(processes.clone()), 8)
+            .unwrap()
+    );
+    let job = processes.started.lock().unwrap()[0].1.clone();
+    // The verb process runs the job, which finds both landing trees taken.
+    f.idle().run(&ctx, &job).unwrap();
+    let polls = |requests: &[AuditRequest]| {
+        requests
+            .iter()
+            .filter(|r| matches!(r, AuditRequest::Poll { .. }))
+            .count()
+    };
+    let requests = f.hub.audit_work_requests();
+    assert!(
+        requests.iter().any(|r| matches!(
+            r,
+            AuditRequest::Finish(done) if done.id == 7 && done.outcome.is_none() && done.cpu_s == 0.
+        )),
+        "{requests:?}"
+    );
+    assert_eq!(polls(&requests), 1);
+
+    f.clock.advance(299.0);
+    assert!(
+        !idle
+            .drive_scheduled(&ctx, &Runner(processes.clone()), 8)
+            .unwrap()
+    );
+    assert_eq!(
+        polls(&f.hub.audit_work_requests()),
+        1,
+        "asked again at once"
+    );
+
+    f.clock.advance(2.0);
+    idle.drive_scheduled(&ctx, &Runner(processes.clone()), 8)
+        .unwrap();
+    assert_eq!(polls(&f.hub.audit_work_requests()), 2);
+}

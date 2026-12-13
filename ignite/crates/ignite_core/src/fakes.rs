@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::explore::{AuditReply, AuditRequest};
 use crate::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use crate::protocol::cli::TranscriptAppend;
 use crate::protocol::cli::TranscriptLine;
@@ -101,6 +102,8 @@ pub struct FakeHub {
     emergency: Mutex<Option<crate::protocol::emergency::Emergency>>,
     asked: Mutex<Vec<MachineFree>>,
     audits: Mutex<Vec<AuditReport>>,
+    /// Every `audit_work` request, and the replies scripted for the next ones.
+    audit_work: Mutex<(Vec<AuditRequest>, VecDeque<AuditReply>)>,
     finds: Mutex<Vec<ExplorationFind>>,
     justiciars: Mutex<Vec<JusticiarReport>>,
     justiciar_recoveries: Mutex<Vec<JusticiarCleared>>,
@@ -252,6 +255,16 @@ impl FakeHub {
 
     pub fn audit_reports(&self) -> Vec<AuditReport> {
         lock(&self.audits).clone()
+    }
+
+    /// Answers the next `audit_work` request with `reply`; unscripted requests get an empty one.
+    pub fn script_audit_work(&self, reply: AuditReply) {
+        lock(&self.audit_work).1.push_back(reply);
+    }
+
+    /// Every `audit_work` request so far, in order.
+    pub fn audit_work_requests(&self) -> Vec<AuditRequest> {
+        lock(&self.audit_work).0.clone()
     }
 
     /// Every incomplete-check report sent so far, in order.
@@ -803,6 +816,13 @@ impl Hub for FakeHub {
     fn emergency_in_force(&self) -> Result<Option<crate::protocol::emergency::Emergency>> {
         self.reachable()?;
         Ok(lock(&self.emergency).clone())
+    }
+
+    fn audit_work(&self, request: &AuditRequest) -> Result<AuditReply> {
+        self.reachable()?;
+        let mut work = lock(&self.audit_work);
+        work.0.push(request.clone());
+        Ok(work.1.pop_front().unwrap_or_default())
     }
 
     fn audit(&self, report: &AuditReport) -> Result<ReportFiled> {

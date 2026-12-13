@@ -11,7 +11,7 @@
 mod audits;
 mod work;
 pub use audits::{Audits, Budget, Lane, Yield, nightly_shares};
-pub use work::{Assignment, AuditReply, AuditRequest, Completion};
+pub use work::{Assignment, AuditReply, AuditRequest, Completion, RecentRuns};
 
 /// The smallest share a family keeps.
 pub const MIN_SHARE: f64 = 0.05;

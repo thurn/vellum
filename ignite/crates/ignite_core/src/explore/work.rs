@@ -75,4 +75,86 @@ pub struct AuditReply {
     pub matrix_shortfall_s: f64,
     pub nightly_cpu_s: f64,
     pub nightly_shortfall_s: f64,
+    /// Omitted-check samples drawn at the promoted `master`, executed or not.
+    pub drawn: i64,
+    /// Persistent runs assigned in the last 24 hours.
+    pub recent: RecentRuns,
+}
+
+/// What became of the persistent runs assigned in the last 24 hours. Only an executed run
+/// measures anything; the others say why the debt is unpaid.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RecentRuns {
+    /// Runs that reported a pass or a failure.
+    pub executed: i64,
+    /// CPU seconds the executed runs used.
+    pub cpu_s: f64,
+    /// Runs that ended without using any CPU: no spare landing tree was free, or the family
+    /// had nothing to run.
+    pub unstarted: i64,
+    /// Runs that used CPU but ended without a result: a failed build or a preemption.
+    pub stopped: i64,
+}
+
+impl AuditReply {
+    /// The text of `ignite audit --status`. It says "unmeasured" when work was due and no
+    /// run measured it, and "none due" when no lane had work to run, which a zero sample
+    /// count alone cannot tell apart.
+    pub fn status_text(&self) -> String {
+        let recent = &self.recent;
+        let runs = if recent.executed > 0 {
+            format!(
+                "Last 24 hours: {} runs executed using {:.1} CPU seconds",
+                recent.executed, recent.cpu_s
+            )
+        } else if self.debt_cpu_s >= 1.0 {
+            "Unmeasured: no run executed in the last 24 hours".to_owned()
+        } else {
+            "None due: no run executed in the last 24 hours".to_owned()
+        };
+        let samples = if self.samples > 0 {
+            format!(
+                "{} failures in {} executed samples. Represented population {}. Weighted failure rate {}.",
+                self.sampled_failures,
+                self.samples,
+                self.sampled_population,
+                self.weighted_failure_rate
+                    .map_or_else(|| "unknown".into(), |v| format!("{:.2}%", 100. * v)),
+            )
+        } else if self.drawn > 0 {
+            format!(
+                "Omitted checks unmeasured: {} samples drawn at the promoted master, none executed.",
+                self.drawn
+            )
+        } else {
+            "Omitted checks none due: the promoted master has no saved list of the checks its gate skipped."
+                .to_owned()
+        };
+        [
+            format!(
+                "Persistent audits {}. Debt {:.1} CPU seconds. {}",
+                if self.enabled { "enabled" } else { "disabled" },
+                self.debt_cpu_s,
+                if self.overdue {
+                    "Gate relaxation suspended for debt older than 24 hours."
+                } else {
+                    "No overdue debt."
+                },
+            ),
+            format!(
+                "{runs}; {} never started (no spare landing tree, or nothing to run) and {} stopped without a result.",
+                recent.unstarted, recent.stopped
+            ),
+            samples,
+            format!(
+                "Latest night used {:.1} CPU seconds with {:.1} unspent, including {:.1} matrix seconds with {:.1} unspent.",
+                self.nightly_cpu_s,
+                self.nightly_shortfall_s,
+                self.matrix_cpu_s,
+                self.matrix_shortfall_s
+            ),
+        ]
+        .join("\n")
+    }
 }

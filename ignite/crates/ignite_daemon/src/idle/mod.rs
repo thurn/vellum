@@ -620,28 +620,7 @@ impl Verb for AuditVerb {
                 .hub
                 .audit_work(&ignite_core::explore::AuditRequest::Status)
             {
-                Ok(r) => Reply::text(
-                    Exit::Success,
-                    format!(
-                        "Persistent audits {}. Debt {:.1} CPU seconds. {}\n{} failures in {} executed samples. Represented population {}. Weighted failure rate {}.\nLatest night used {:.1} CPU seconds with {:.1} unspent, including {:.1} matrix seconds with {:.1} unspent.",
-                        if r.enabled { "enabled" } else { "disabled" },
-                        r.debt_cpu_s,
-                        if r.overdue {
-                            "Gate relaxation suspended for debt older than 24 hours."
-                        } else {
-                            "No overdue debt."
-                        },
-                        r.sampled_failures,
-                        r.samples,
-                        r.sampled_population,
-                        r.weighted_failure_rate
-                            .map_or_else(|| "unknown".into(), |v| format!("{:.2}%", 100. * v)),
-                        r.nightly_cpu_s,
-                        r.nightly_shortfall_s,
-                        r.matrix_cpu_s,
-                        r.matrix_shortfall_s
-                    ),
-                ),
+                Ok(reply) => Reply::text(Exit::Success, reply.status_text()),
                 Err(e) => error_reply(&e),
             };
         }

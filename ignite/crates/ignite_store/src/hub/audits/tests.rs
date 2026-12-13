@@ -149,6 +149,79 @@ fn only_a_real_execution_on_master_pays_a_persisted_sample_debt() {
     assert!(work(&mut db, "host", &req, at).unwrap().healthy);
 }
 
+fn status(db: &mut Connection, at: Timestamp) -> String {
+    work(db, "host", &AuditRequest::Status, at)
+        .unwrap()
+        .status_text()
+}
+
+#[test]
+fn status_tells_unmeasured_from_none_due_and_a_family_without_results_yields_its_turn() {
+    let mut db = setup();
+    let none = AuditRequest::Poll {
+        master: pin(),
+        os: Os::Linux,
+        cores: 10,
+        available: vec![],
+    };
+    work(&mut db, "host", &none, start()).unwrap();
+    work(&mut db, "host", &none, start().plus_seconds(3600.)).unwrap();
+    let text = status(&mut db, start().plus_seconds(3600.));
+    assert!(text.contains("Debt 0.0 CPU seconds"), "{text}");
+    assert!(text.contains("None due: no run executed"), "{text}");
+    assert!(text.contains("Omitted checks none due"), "{text}");
+
+    // With no saved list of omitted checks, only the two lanes that have work accrue.
+    let req = AuditRequest::Poll {
+        master: pin(),
+        os: Os::Linux,
+        cores: 10,
+        available: vec!["random".into(), "novel".into()],
+    };
+    let at = start().plus_seconds(3700.);
+    let first = work(&mut db, "host", &req, at).unwrap();
+    assert!((first.debt_cpu_s - 5.).abs() < 1e-8, "{}", first.debt_cpu_s);
+    let first = first.assigned.unwrap();
+    assert_eq!(
+        (first.lane, first.family.as_str()),
+        (Lane::Differential, "novel")
+    );
+    work(&mut db, "host", &finish_run(first.id, 0.2, None), at).unwrap();
+    let text = status(&mut db, at);
+    assert!(text.contains("Unmeasured: no run executed"), "{text}");
+    assert!(text.contains("0 never started"), "{text}");
+    assert!(text.contains("1 stopped without a result"), "{text}");
+
+    // `novel` spent less CPU than nothing, but its last run gave no result.
+    let later = at.plus_seconds(10.);
+    let second = work(&mut db, "host", &req, later)
+        .unwrap()
+        .assigned
+        .unwrap();
+    assert_eq!(second.family, "random");
+    work(&mut db, "host", &finish_run(second.id, 0., None), later).unwrap();
+    let last = at.plus_seconds(20.);
+    let third = work(&mut db, "host", &req, last).unwrap().assigned.unwrap();
+    assert_eq!(
+        third.family, "novel",
+        "the longest-failed family goes first"
+    );
+    work(
+        &mut db,
+        "host",
+        &finish_run(third.id, 4., Some(Outcome::Pass)),
+        last,
+    )
+    .unwrap();
+    let text = status(&mut db, last);
+    assert!(
+        text.contains("Last 24 hours: 1 runs executed using 4.0 CPU seconds"),
+        "{text}"
+    );
+    assert!(text.contains("1 never started"), "{text}");
+    assert!(text.contains("Debt 2.0 CPU seconds"), "{text}");
+}
+
 fn capacity(db: &Connection, enabled: bool) {
     let settings = FleetSettings {
         cloud: Some(CloudPolicy {

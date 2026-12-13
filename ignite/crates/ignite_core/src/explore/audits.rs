@@ -91,7 +91,12 @@ pub struct Budget {
 }
 
 impl Budget {
-    pub fn accrue(&mut self, policy: &Audits, now: Timestamp, cores: u32) {
+    /// Accrue only for `lanes`, those with work this machine could run at this commit. A lane
+    /// with nothing to run owes nothing, so its unpaid debt is dropped. The omitted-check lane
+    /// has no samples until a promotion saves the list of checks its gate skipped. On
+    /// 2026-12-13 that lane accrued debt for hours of a frozen `master` while no sample
+    /// existed to pay it with.
+    pub fn accrue(&mut self, policy: &Audits, now: Timestamp, cores: u32, lanes: &[Lane]) {
         if !policy.enabled() {
             *self = Self::default();
             return;
@@ -99,8 +104,14 @@ impl Budget {
         let last = self.sampled_at.replace(now).unwrap_or(now);
         let elapsed = now.seconds_since(last).max(0.0);
         for lane in Lane::ALL {
-            let rate = f64::from(cores) * policy.persistent_percent * lane.share() / 100.0;
             let i = lane as usize;
+            if !lanes.contains(&lane) {
+                // Nothing to run means nothing owed, but earned credit is kept.
+                self.due[i] = self.due[i].min(0.0);
+                self.since[i] = None;
+                continue;
+            }
+            let rate = f64::from(cores) * policy.persistent_percent * lane.share() / 100.0;
             self.due[i] += elapsed * rate;
             if rate > 0.0 && self.due[i] > 0.0 && self.since[i].is_none() {
                 self.since[i] = Some(now.plus_seconds(-self.due[i] / rate));
@@ -178,8 +189,8 @@ mod tests {
         };
         let mut budget = Budget::default();
         let start = Timestamp::EPOCH;
-        budget.accrue(&policy, start, 10);
-        budget.accrue(&policy, start.plus_seconds(100.0), 10);
+        budget.accrue(&policy, start, 10, &Lane::ALL);
+        budget.accrue(&policy, start.plus_seconds(100.0), 10, &Lane::ALL);
         for (actual, expected) in budget.due.into_iter().zip([10., 5., 5.]) {
             assert!((actual - expected).abs() < 1e-10);
         }
@@ -187,7 +198,7 @@ mod tests {
         budget.charge(Lane::Omitted, 0.0, now);
         let mut budget: Budget =
             serde_json::from_str(&serde_json::to_string(&budget).unwrap()).unwrap();
-        budget.accrue(&policy, now, 10);
+        budget.accrue(&policy, now, 10, &Lane::ALL);
         assert!(budget.overdue(now));
         assert_eq!(budget.order(), Lane::ALL);
         for lane in Lane::ALL {
@@ -197,7 +208,7 @@ mod tests {
         budget.charge(Lane::Omitted, 10_000., now);
         assert!(!budget.order().contains(&Lane::Omitted));
         policy.persistent_percent = 0.0;
-        budget.accrue(&policy, now, 10);
+        budget.accrue(&policy, now, 10, &Lane::ALL);
         assert_eq!(budget, Budget::default());
     }
 

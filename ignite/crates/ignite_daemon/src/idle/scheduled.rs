@@ -18,6 +18,10 @@ use crate::server::Context;
 
 mod meter;
 
+/// How long the idle loop waits to ask for another scheduled audit after one found no spare
+/// landing tree.
+const NO_TREE_WAIT_S: f64 = 300.0;
+
 pub(crate) fn audit_options() -> RunOptions {
     RunOptions {
         verb: "audit".into(),
@@ -41,7 +45,13 @@ impl Idle {
     ) -> Result<bool> {
         self.refresh();
         self.flush_audit(ctx)?;
-        if self.state().journal.is_some() || !ctx.config.audits.enabled() {
+        let state = self.state();
+        if state.journal.is_some()
+            || !ctx.config.audits.enabled()
+            || state
+                .scheduled_wait
+                .is_some_and(|until| self.clock.now() < until)
+        {
             return Ok(false);
         }
         let request = AuditRequest::Poll {
@@ -173,7 +183,12 @@ impl Idle {
             });
         }
         let Some((tree, path)) = self.host.lease(&job.commit)? else {
-            return Ok(());
+            // A machine whose tip round keeps one of its two landing trees has no spare one
+            // for minutes at a time. On 2026-12-13 cygnus asked for an audit every 30 seconds
+            // for hours, and nearly all of 469 found no tree, each in a verb process that
+            // ran nothing, while the idle work that keeps a tree built waited behind them.
+            let until = self.clock.now().plus_seconds(NO_TREE_WAIT_S);
+            return self.update(|state| state.scheduled_wait = Some(until));
         };
         let ran = if let Some(key) = &job.omitted {
             if let Some((outcome, output)) = self.rerun.omitted(ctx, &tree, key) {

@@ -178,17 +178,57 @@ fn next_family(
     available: &[String],
     now: Timestamp,
 ) -> Result<Option<String>> {
-    let mut best: Option<(f64, i64, &String)> = None;
+    // The family that spent the least CPU goes first, but a family whose latest run ended
+    // without a result goes after every family that has not, the longest-failed first. On
+    // 2026-12-13 the `exhaust` family's build failed in a fraction of a second, so it spent
+    // the least CPU and took 434 of 469 assignments on one machine while `fuzz` waited.
+    let mut best: Option<(Option<String>, f64, i64, &String)> = None;
     for name in names.iter().filter(|f| available.contains(f)) {
-        let (cpu, attempts): (f64, i64) = conn.query_row(
-            "SELECT total(cpu_s), count(*) FROM audit_runs WHERE family=?1 AND assigned_at>?2 AND ticket IS NULL",
-            params![name, now.plus_seconds(-86_400.).to_string()], |r| Ok((r.get(0)?,r.get(1)?)))?;
-        let score = (cpu, attempts, name);
-        if best.is_none_or(|old| score < old) {
+        let (cpu, attempts, empty, executed): (f64, i64, Option<String>, Option<String>) = conn
+            .query_row(
+                "SELECT total(cpu_s), count(*),
+                    max(CASE WHEN finished_at IS NOT NULL AND outcome IS NULL THEN assigned_at END),
+                    max(CASE WHEN outcome IS NOT NULL THEN assigned_at END)
+                FROM audit_runs WHERE family=?1 AND assigned_at>?2 AND ticket IS NULL",
+                params![name, now.plus_seconds(-86_400.).to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )?;
+        let failing = empty.filter(|empty| executed.is_none_or(|ok| *empty > ok));
+        let score = (failing, cpu, attempts, name);
+        if best.as_ref().is_none_or(|old| score < *old) {
             best = Some(score);
         }
     }
-    Ok(best.map(|(_, _, name)| name.clone()))
+    Ok(best.map(|(_, _, _, name)| name.clone()))
+}
+
+/// The lanes this worker has something to run in at `master`. Only these accrue debt.
+fn lanes_with_work(
+    conn: &Connection,
+    worker: &Worker<'_>,
+    config: &Audits,
+    now: Timestamp,
+) -> Result<Vec<Lane>> {
+    sample(conn, worker.master)?;
+    let mut lanes = Vec::new();
+    let pending: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM audit_samples
+            WHERE commit_sha=?1 AND completed=0 AND platform IN ('',?2))",
+        params![worker.master.as_str(), worker.os.as_str()],
+        |r| r.get(0),
+    )?;
+    if pending {
+        lanes.push(Lane::Omitted);
+    }
+    for (lane, names) in [
+        (Lane::Differential, &config.differential_families),
+        (Lane::Ui, &config.ui_families),
+    ] {
+        if next_family(conn, names, worker.available, now)?.is_some() {
+            lanes.push(lane);
+        }
+    }
+    Ok(lanes)
 }
 
 struct Worker<'a> {
@@ -315,7 +355,7 @@ pub fn work(
     }
     reply.enabled = config.enabled();
     if matches!(request, AuditRequest::Status) {
-        progress::read(&tx, &mut reply)?;
+        progress::read(&tx, &mut reply, now)?;
     }
     if config.enabled() {
         match request {
@@ -330,15 +370,16 @@ pub fn work(
                 if !verified {
                     return Ok(reply);
                 }
-                let mut budget = load(&tx, machine)?;
-                budget.accrue(&config, now, *cores);
-                save(&tx, machine, &budget, now)?;
                 let worker = Worker {
                     machine,
                     master,
                     os: *os,
                     available,
                 };
+                let lanes = lanes_with_work(&tx, &worker, &config, now)?;
+                let mut budget = load(&tx, machine)?;
+                budget.accrue(&config, now, *cores, &lanes);
+                save(&tx, machine, &budget, now)?;
                 reply.assigned = choose(&tx, &worker, &config, &budget, now)?;
                 reply.debt_cpu_s = budget.due.iter().map(|v| v.max(0.)).sum();
             }
