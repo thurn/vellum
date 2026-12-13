@@ -71,8 +71,7 @@ def life_setup(
     if ORDER.index(start) <= ORDER.index("Upkeep"):
         return []
     if not any(
-        a["kind"] == "Triggered"
-        and a.get("trigger") in STEP_TRIGGERS
+        a["kind"] == "Triggered" and a.get("trigger") in STEP_TRIGGERS
         # Only a trigger of an earlier step fires in XMage's turns before the start: Dress
         # Down's sacrifice at the end step comes after a Draw start, so no damage precedes it.
         and ORDER.index(cast(str, a.get("trigger_step", "Untap"))) < ORDER.index(start)
