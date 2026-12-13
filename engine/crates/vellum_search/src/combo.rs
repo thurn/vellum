@@ -475,6 +475,23 @@ thread_local! {
     static UNCHARGED: Cell<Counts> = Cell::new(Counts::default());
 }
 
+thread_local! {
+    /// Whether the policy is answering a priority at which the rollout loop has just tried
+    /// [`run`] and found no combo that wins: [`rule`] then skips the same trial ([`after_run`]).
+    static AFTER_RUN: Cell<bool> = const { Cell::new(false) };
+}
+
+/// `choose`'s answer, given where the rollout loop has just tried [`run`] at the same decision
+/// and no combo won, so [`rule`] does not play the same trials again.
+#[cold]
+#[inline(never)]
+pub(crate) fn after_run<T>(choose: impl FnOnce() -> T) -> T {
+    AFTER_RUN.set(true);
+    let answer = choose();
+    AFTER_RUN.set(false);
+    answer
+}
+
 /// Adds the work [`rule`] did on this thread since the last charge to `x`'s counts.
 #[cold]
 #[inline(never)]
@@ -493,13 +510,16 @@ pub(crate) fn forget_work() {
 
 /// The rollout policy's combo rule, for `d`, a decision of its own player's in `s`. In order:
 ///
-/// 1. The first answer of a combo of `combos` whose trial run wins from here ([`winning`]).
+/// 1. The first answer of a combo of `combos` whose trial run wins from here ([`winning`]),
+///    except at a priority where the rollout loop has just found none does ([`after_run`]).
 /// 2. At a priority with something on the stack, where passing lets an opponent reach a
 ///    priority in this step from which their combo wins, the first other candidate after which
 ///    none does ([`defuse`]): the opponent's pieces valued as a threat.
 /// 3. At a choice that is not a priority, of at most [`MOST_TRIED`] candidates, the first after
 ///    which the player reaches a priority in this step from which a combo wins
-///    ([`winning_after`]).
+///    ([`winning_after`]). Only for a combo the player holds the cards of ([`at_hand`]) and
+///    has not yet placed: one already placed wins at the next priority whatever this choice
+///    is, and looking ahead for it would cost a trial for each candidate.
 /// 4. At a choice of objects bound for the hand, the first that is a piece; at one bound for
 ///    an end of the library, the first that is not, where some candidate is ([`keep_pieces`]).
 ///
@@ -528,14 +548,17 @@ fn rule_with<L: Layout>(
     combos: &[&'static ComboDef],
     x: &mut Scratch<L>,
 ) -> Option<Choice> {
-    if let Some(c) = winning(t, s, d, combos, x) {
+    let tried = d.kind == DecisionKind::Priority && AFTER_RUN.get();
+    if !tried && let Some(c) = winning(t, s, d, combos, x) {
         return Some(c);
     }
     if d.kind == DecisionKind::Priority {
         return defuse(t, s, d, combos, x);
     }
     if d.len() <= MOST_TRIED
-        && (combos.iter()).any(|combo| at_hand(t, s, d.player, combo))
+        && (combos.iter()).any(|combo| {
+            at_hand(t, s, d.player, combo) && !ready(t, s, d.player, combo)
+        })
         && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, x))
     {
         return Some(c);
