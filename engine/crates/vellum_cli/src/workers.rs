@@ -16,6 +16,44 @@ pub(crate) fn cores() -> usize {
         .map_or(available, |grant| grant.get().min(available))
 }
 
+/// The cores Ignite grants now: the number in the file `IGNITE_CORES_FILE` names, which the
+/// daemon raises as cores free up for a command run with `ignite run --grows`, else [`cores`].
+fn granted() -> usize {
+    let available = thread::available_parallelism().map_or(1, usize::from);
+    std::env::var_os("IGNITE_CORES_FILE")
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| text.trim().parse::<std::num::NonZeroUsize>().ok())
+        .map_or_else(cores, |grant| grant.get().min(available))
+}
+
+/// How long a thread beyond the grant waits before it reads the grant again.
+const GRANT_POLL: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Calls `job` on as many threads at once as Ignite grants cores, until a call returns `false`
+/// to say no job is left. A thread per core starts at once, and the threads beyond the grant
+/// wait, reading the grant again each second, so the work spreads as the grant grows. On a
+/// loaded machine a tournament was granted one core of the 18 it asked for: sized once at the
+/// start, it would have played its 20 four-seat games one after another for more than 12
+/// hours.
+pub(crate) fn growing(job: impl Fn() -> bool + Sync) {
+    let threads = thread::available_parallelism().map_or(1, usize::from);
+    let done = std::sync::atomic::AtomicBool::new(false);
+    let (job, done) = (&job, &done);
+    thread::scope(|scope| {
+        for i in 0..threads {
+            spawn(scope, move || {
+                while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                    if i >= granted() {
+                        thread::sleep(GRANT_POLL);
+                    } else if !job() {
+                        done.store(true, std::sync::atomic::Ordering::Relaxed);
+                    }
+                }
+            });
+        }
+    });
+}
+
 /// Runs `f` on a thread with a [`STACK`]-byte stack and returns its result, for a command
 /// whose search runs on the calling thread. A panic in `f` panics here.
 pub fn run<T: Send>(f: impl FnOnce() -> T + Send) -> T {

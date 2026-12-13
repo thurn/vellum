@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::thread;
 
 use serde::Serialize;
 use vellum_card_names::decks::KEYSTONE_FAMILIES;
@@ -129,34 +128,29 @@ pub fn run(
     let next = AtomicUsize::new(0);
     let running: Running<(usize, u32, Played)> = Running::new(jobs.len());
     let failure: Mutex<Option<String>> = Mutex::new(None);
-    let workers = crate::workers::cores();
-    thread::scope(|scope| {
-        for _ in 0..workers {
-            crate::workers::spawn(scope, || {
-                loop {
-                    let job = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(&(p, g)) = jobs.get(job) else { break };
-                    let (a, b) = pairs[p];
-                    // Seats alternate: `a` takes the first seat in even games.
-                    let names =
-                        if g % 2 == 0 { [a, b] } else { [b, a] }.map(|i| agents[i].as_str());
-                    let on = if paired { g / 2 } else { g };
-                    let game = game_seed(seed, p, on);
-                    let dealt = dealt(catalog, cards.as_deref(), named_table.is_some(), game);
-                    let t = dealt
-                        .as_ref()
-                        .or(named_table.as_ref())
-                        .expect("a table for the game");
-                    match play_reporting(t, game, &names, budget, check, &running, job) {
-                        Ok(played) => running.finish((p, g, played)),
-                        Err(e) => {
-                            failure.lock().unwrap().get_or_insert(e);
-                            next.store(jobs.len(), Ordering::Relaxed);
-                        }
-                    }
-                }
-            });
+    crate::workers::growing(|| {
+        let job = next.fetch_add(1, Ordering::Relaxed);
+        let Some(&(p, g)) = jobs.get(job) else {
+            return false;
+        };
+        let (a, b) = pairs[p];
+        // Seats alternate: `a` takes the first seat in even games.
+        let names = if g % 2 == 0 { [a, b] } else { [b, a] }.map(|i| agents[i].as_str());
+        let on = if paired { g / 2 } else { g };
+        let game = game_seed(seed, p, on);
+        let dealt = dealt(catalog, cards.as_deref(), named_table.is_some(), game);
+        let t = dealt
+            .as_ref()
+            .or(named_table.as_ref())
+            .expect("a table for the game");
+        match play_reporting(t, game, &names, budget, check, &running, job) {
+            Ok(played) => running.finish((p, g, played)),
+            Err(e) => {
+                failure.lock().unwrap().get_or_insert(e);
+                next.store(jobs.len(), Ordering::Relaxed);
+            }
         }
+        true
     });
     if let Some(e) = failure.into_inner().unwrap() {
         return Err(e);

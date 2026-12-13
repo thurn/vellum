@@ -242,6 +242,10 @@ robin for over 2 hours.
   priority (`taskpolicy -c utility`) so that other sessions' checks get the CPU
   first (`nice` doesn't do this on macOS). They slow down while the machine is
   busy.
+- Run a tournament under Ignite as
+  `ignite run --class batch --grows --hang-limit <time> -- just tournament ...`.
+  Its games start as the grant of cores grows, and it writes a progress line
+  each turn of a running game.
 - Reviewers (the sessions that evaluate AI changes) rerun only the matches that
   decide whether a change is accepted, never the ones that are only reported.
 - Each game of a `just ladder` match is its own process, so a game that crashes

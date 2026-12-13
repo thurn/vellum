@@ -5,7 +5,6 @@
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::thread;
 
 use serde::Serialize;
 use vellum_card_names::decks::COMMANDER_DECKS;
@@ -81,31 +80,23 @@ pub fn run(
     let next = AtomicUsize::new(0);
     let running: Running<(u32, Played)> = Running::new(games as usize);
     let failure: Mutex<Option<String>> = Mutex::new(None);
-    let workers = crate::workers::cores();
-    thread::scope(|scope| {
-        for _ in 0..workers {
-            crate::workers::spawn(scope, || {
-                loop {
-                    let g = next.fetch_add(1, Ordering::Relaxed);
-                    let Ok(g) = u32::try_from(g) else { break };
-                    if g >= games {
-                        break;
-                    }
-                    let names: Vec<&str> = (0..seats)
-                        .map(|seat| agents[entrant_in(seat, g, seats)].as_str())
-                        .collect();
-                    let job = g as usize;
-                    let game = game_seed(seed, 0, g);
-                    match play_reporting(&t, game, &names, budget, check, &running, job) {
-                        Ok(played) => running.finish((g, played)),
-                        Err(e) => {
-                            failure.lock().unwrap().get_or_insert(e);
-                            next.store(games as usize, Ordering::Relaxed);
-                        }
-                    }
-                }
-            });
+    crate::workers::growing(|| {
+        let job = next.fetch_add(1, Ordering::Relaxed);
+        let Some(g) = u32::try_from(job).ok().filter(|&g| g < games) else {
+            return false;
+        };
+        let names: Vec<&str> = (0..seats)
+            .map(|seat| agents[entrant_in(seat, g, seats)].as_str())
+            .collect();
+        let game = game_seed(seed, 0, g);
+        match play_reporting(&t, game, &names, budget, check, &running, job) {
+            Ok(played) => running.finish((g, played)),
+            Err(e) => {
+                failure.lock().unwrap().get_or_insert(e);
+                next.store(games as usize, Ordering::Relaxed);
+            }
         }
+        true
     });
     if let Some(e) = failure.into_inner().unwrap() {
         return Err(e);
