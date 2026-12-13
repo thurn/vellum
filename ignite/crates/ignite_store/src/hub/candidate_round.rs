@@ -31,6 +31,9 @@ mod builds;
 mod defer;
 #[path = "candidate_harness.rs"]
 mod harness;
+#[path = "candidate_retry.rs"]
+mod retry;
+use retry::BudgetRetry;
 #[path = "candidate_witnesses.rs"]
 mod witnesses;
 pub use witnesses::accept_catches;
@@ -59,7 +62,15 @@ struct State {
     /// An abandoned round can wake its assigned verifier once. A new SHA
     /// cancels the wakeup and receives a separate allowance.
     retry_platform: Option<Os>,
+    /// Whether a verifier of the current pin reported a failed check or a broken build.
+    pin_failed: bool,
+    /// The checks without a verdict that the verifiers of the current pin reported.
+    pin_missing: u64,
+    /// The last pin that stopped only because the CPU budget ran out, and how many checks
+    /// it left without a verdict. See [`State::settle`].
+    budget_retry: Option<BudgetRetry>,
 }
+
 
 /// Preserve the original acceptance time for staging landings that predate receipts.
 /// Only the new table is written, so older hubs can still read all prior data.
@@ -286,17 +297,20 @@ impl State {
                     commit,
                     work_due: !s.completed.contains(&platform),
                 });
-        let decision = should_cut_candidate(
-            &s.policy.candidate,
-            now,
-            CandidateWindow {
-                master,
-                staging,
-                pending: &pending,
-                round,
-                urgent,
-            },
-        );
+        let decision = match retry::cut(self.budget_retry.as_ref(), s, master, history) {
+            Some(commit) => CandidateDecision::Cut(commit),
+            None => should_cut_candidate(
+                &s.policy.candidate,
+                now,
+                CandidateWindow {
+                    master,
+                    staging,
+                    pending: &pending,
+                    round,
+                    urgent,
+                },
+            ),
+        };
         match decision {
             CandidateDecision::Cut(commit) => {
                 if incidents::enabled(&s.policy) {
@@ -330,14 +344,13 @@ impl State {
                     self.measured_cpu_s = 0.0;
                     self.last_record = Some(attempt::latest_record(conn)?);
                 }
-                self.retry_blocked = false;
-                self.urgent_after_pin = false;
                 *s = Status {
                     policy: s.policy.clone(),
                     pinned: Some(commit.clone()),
                     reserved_cpu_s: s.reserved_cpu_s,
                     ..Status::default()
                 };
+                self.start_pin();
                 Ok(Some(commit))
             }
             CandidateDecision::Join(commit) => Ok(Some(commit)),
@@ -406,22 +419,6 @@ impl State {
             params![commit.as_str(), value.as_str()],
         )?;
         Ok(())
-    }
-
-    fn settle(&mut self) {
-        let status = &mut self.status;
-        if status.completed.is_empty() {
-            return;
-        }
-        if status
-            .policy
-            .candidate
-            .canonical_hosts
-            .keys()
-            .all(|os| status.completed.contains(os) || self.waiting_on_peers.contains(os))
-        {
-            status.pinned = None;
-        }
     }
 
     fn reserve(&mut self, platform: Os, checks: &[(CheckName, f64)]) -> Result<Reply> {
@@ -738,8 +735,13 @@ fn record(
                 } = command
                 {
                     incidents::blocked(tx, commit, obstacles, *omitted)?;
+                    state.note_obstacles(obstacles, *omitted);
+                } else {
+                    // A finished verifier says nothing about which checks lack a verdict.
+                    state.pin_failed = true;
                 }
                 if *broken_build {
+                    state.pin_failed = true;
                     state.broken = Some(commit.clone());
                 }
                 state.status.completed.insert(*platform);

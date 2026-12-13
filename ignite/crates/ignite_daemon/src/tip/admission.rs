@@ -166,9 +166,9 @@ impl TipVerifier {
         let mut obstacles = Vec::new();
         for check in failed.iter().filter(|c| c.runnable) {
             let cause = if check.is_build() {
-                "build failure"
+                ignite_core::tipround::shared::BUILD_FAILURE
             } else {
-                "failed check"
+                ignite_core::tipround::shared::FAILED_CHECK
             };
             obstacles.push(Obstacle {
                 check: check.check.clone(),

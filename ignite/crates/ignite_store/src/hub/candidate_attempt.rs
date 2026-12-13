@@ -121,6 +121,7 @@ impl State {
         self.retry_platform = None;
         self.attempts.clear();
         self.broken = None;
+        self.budget_retry = None;
         self.last_master = Some(master.clone());
         Ok(())
     }

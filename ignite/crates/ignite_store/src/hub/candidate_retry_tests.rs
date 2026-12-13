@@ -1,0 +1,137 @@
+use super::super::*;
+use crate::hub::open_in_memory;
+use ignite_core::config::Candidate;
+use ignite_core::tipround::shared::{FAILED_CHECK, NO_RESULT, Obstacle};
+
+fn sha(value: &str) -> Commit {
+    Commit::new(value).unwrap()
+}
+
+fn setup(conn: &Connection) {
+    publish(
+        conn,
+        &Policy {
+            candidate: Candidate {
+                enabled: true,
+                landings: 2,
+                max_wait_minutes: 1,
+                budget_cpu_minutes: 1,
+                canonical_hosts: [(Os::Linux, "a".into()), (Os::Macos, "b".into())].into(),
+                ..Candidate::default()
+            },
+            ..Policy::default()
+        },
+    )
+    .unwrap();
+}
+
+/// Polls with `cccc` landed after the pin long enough ago that the wait alone would cut it.
+fn poll(conn: &mut Connection, seconds: f64) -> Option<Commit> {
+    apply(
+        conn,
+        &Command::Poll {
+            master: sha("aaaa"),
+            staging: sha("cccc"),
+            platform: Os::Linux,
+            history: vec![sha("bbbb"), sha("cccc")],
+            green: None,
+            revert: false,
+        },
+        Timestamp::EPOCH.plus_seconds(seconds),
+    )
+    .unwrap()
+    .selected
+}
+
+fn obstacle(cause: &str) -> Obstacle {
+    Obstacle {
+        check: CheckName::new("unit:main").unwrap(),
+        cause: cause.to_owned(),
+        inputs: Vec::new(),
+        broken_green: false,
+        infrastructure: false,
+        repair: None,
+    }
+}
+
+/// Runs one round of the pin `bbbb` that spends the whole allowance and leaves `missing`
+/// checks without a verdict on each platform, plus a failure on Linux when `fails`.
+fn exhaust(conn: &mut Connection, missing: u32, fails: bool) {
+    let reply = apply(
+        conn,
+        &Command::Reserve {
+            commit: sha("bbbb"),
+            platform: Os::Macos,
+            checks: vec![(CheckName::new("unit:main").unwrap(), 61.0)],
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap();
+    assert!(reply.shortfall.is_some());
+    for platform in [Os::Linux, Os::Macos] {
+        let mut obstacles = vec![obstacle(&format!("{NO_RESULT}past the CPU budget"))];
+        if fails && platform == Os::Linux {
+            obstacles.push(obstacle(FAILED_CHECK));
+        }
+        apply(
+            conn,
+            &Command::Blocked {
+                commit: sha("bbbb"),
+                platform,
+                broken_build: false,
+                obstacles,
+                omitted: missing - 1,
+            },
+            Timestamp::EPOCH,
+        )
+        .unwrap();
+    }
+    assert!(status(conn).unwrap().unwrap().pinned.is_none());
+}
+
+fn pinned_at_bbbb(conn: &mut Connection) {
+    setup(conn);
+    accept(conn, &sha("bbbb"), Timestamp::EPOCH, false).unwrap();
+    accept(conn, &sha("cccc"), Timestamp::EPOCH, false).unwrap();
+    assert_eq!(
+        apply(
+            conn,
+            &Command::Poll {
+                master: sha("aaaa"),
+                staging: sha("bbbb"),
+                platform: Os::Linux,
+                history: vec![sha("bbbb")],
+                green: None,
+                revert: false,
+            },
+            Timestamp::EPOCH.plus_seconds(60.0),
+        )
+        .unwrap()
+        .selected,
+        Some(sha("bbbb"))
+    );
+}
+
+#[test]
+fn a_pin_that_ran_out_of_budget_is_verified_again_while_its_missing_results_fall() {
+    let mut conn = open_in_memory().unwrap();
+    pinned_at_bbbb(&mut conn);
+    exhaust(&mut conn, 10, false);
+    assert_eq!(poll(&mut conn, 120.0), Some(sha("bbbb")));
+    let state = status(&conn).unwrap().unwrap();
+    assert!(state.blocked.is_none());
+    assert!(state.reserved_cpu_s.abs() < f64::EPSILON, "a fresh allowance");
+    exhaust(&mut conn, 4, false);
+    assert_eq!(poll(&mut conn, 180.0), Some(sha("bbbb")));
+    // A round that verified nothing more hands the candidate on to the newest commit.
+    exhaust(&mut conn, 4, false);
+    assert_eq!(poll(&mut conn, 240.0), Some(sha("cccc")));
+}
+
+#[test]
+fn a_pin_with_a_failed_check_is_handed_on_to_the_newest_commit() {
+    let mut conn = open_in_memory().unwrap();
+    pinned_at_bbbb(&mut conn);
+    exhaust(&mut conn, 10, true);
+    assert_eq!(poll(&mut conn, 120.0), Some(sha("cccc")));
+}

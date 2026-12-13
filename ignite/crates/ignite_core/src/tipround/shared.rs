@@ -294,6 +294,19 @@ pub struct BuildRepair {
 /// request.
 pub const MAX_OBSTACLES: usize = 32;
 
+/// The cause a verifier gives a required build check that failed on the candidate.
+pub const BUILD_FAILURE: &str = "build failure";
+
+/// The cause a verifier gives any other required check that failed on the candidate.
+pub const FAILED_CHECK: &str = "failed check";
+
+/// Whether `cause` reports a check that ran and failed, as opposed to one with no verdict.
+/// A candidate held back only by checks without a verdict can be verified further at the
+/// same commit, while a failure needs a repair or a revert first.
+pub fn failed(cause: &str) -> bool {
+    cause == BUILD_FAILURE || cause == FAILED_CHECK
+}
+
 /// The original report for a check with no local or peer result.
 pub const MISSING_RESULT: &str = "missing listing or peer result";
 
