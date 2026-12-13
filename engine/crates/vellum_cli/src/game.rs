@@ -268,10 +268,12 @@ pub struct Watch<'a> {
     /// to choose, the engine steps its search spent (blank for an agent that answered without
     /// searching), the number of legal actions it chose among and the kind of decision.
     pub decisions: Option<Box<dyn std::io::Write>>,
-    /// Called with the turn number and the decisions made so far when each new turn starts, so
-    /// a game of hours under `ignite run --hang-limit` can report its progress
-    /// ([`crate::progress`]) and is not taken for a stuck one.
-    pub on_turn: Option<&'a dyn Fn(u16, u32)>,
+    /// Called before each decision with the turn number and the decisions made so far,
+    /// counting this one, so a game of hours under `ignite run --hang-limit` can report its
+    /// progress ([`crate::progress`]) and is not taken for a stuck one. A single turn of a
+    /// four-seat game under a searching agent on a loaded machine can take most of an hour, so a
+    /// report only at each new turn is not enough.
+    pub on_decision: Option<&'a dyn Fn(u16, u32)>,
 }
 
 /// Plays game `seed` to its end, under the smart stops, searching agents with `budget`. With
@@ -340,7 +342,6 @@ where
             .map_err(|e| format!("writing a decision: {e}"))?;
     }
     let mut decisions = 0;
-    let mut reported = 0;
     let mut asked = vec![AgentDecision(0); agents.len()];
     let violation = |s: &State<L>, at: &str| {
         s.check_invariants(t)
@@ -354,11 +355,8 @@ where
             }
             Step::Decide(d) => {
                 decisions += 1;
-                if s.turn().number() != reported {
-                    reported = s.turn().number();
-                    if let Some(on_turn) = watch.on_turn {
-                        on_turn(reported, decisions);
-                    }
+                if let Some(on_decision) = watch.on_decision {
+                    on_decision(s.turn().number(), decisions);
                 }
                 if check {
                     violation(&s, &format!("at decision {decisions}"))?;

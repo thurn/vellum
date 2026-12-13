@@ -362,9 +362,9 @@ fn play_reporting<T>(
     running: &Running<T>,
     job: usize,
 ) -> Result<Played, String> {
-    let on_turn = |turn: u16, _decisions: u32| running.turn(job, turn);
+    let on_decision = |turn: u16, decisions: u32| running.decision(job, turn, decisions);
     let mut watch = game::Watch {
-        on_turn: Some(&on_turn),
+        on_decision: Some(&on_decision),
         ..game::Watch::default()
     };
     let played = game::play_watched(t, seed, names, budget, check, None, &mut watch);

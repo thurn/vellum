@@ -402,12 +402,17 @@ fn play_commander(f: &Flags) -> Result<(), String> {
         }
         None => None,
     };
+    // A line at each new turn, and every 50 decisions within a long one.
+    let reported = std::cell::Cell::new(0);
+    let on_decision = |turn: u16, decisions: u32| {
+        if turn != reported.replace(turn) || decisions.is_multiple_of(50) {
+            vellum_cli::progress::report(&format!("turn {turn}, decision {decisions}"));
+        }
+    };
     let mut watch = game::Watch {
         max_turns: f.max_turns,
         decisions,
-        on_turn: Some(&|turn, decisions| {
-            vellum_cli::progress::report(&format!("turn {turn}, decision {decisions}"));
-        }),
+        on_decision: Some(&on_decision),
     };
     let started = std::time::Instant::now();
     let played = game::play_watched(
