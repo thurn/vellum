@@ -698,7 +698,7 @@
     {
       "published_at": "2024-11-08",
       "hash": "753d0fafec82",
-      "covered": "Declared"
+      "covered": "TriggerEvent::PlayerAttacks"
     }
   ],
   "Ashmouth Hound": [
@@ -1613,7 +1613,7 @@
     {
       "published_at": "2013-04-15",
       "hash": "b536462729e1",
-      "covered": "Declared"
+      "covered": "TriggerEvent::AttacksWith"
     },
     {
       "published_at": "2024-01-12",
