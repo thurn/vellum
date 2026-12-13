@@ -190,3 +190,31 @@ fn a_typed_name_finds_the_closest_card() {
     assert_eq!(closest("  "), None);
     assert_eq!(closest("zzqx no card"), None);
 }
+
+#[test]
+fn an_equip_example_offers_the_activation_with_a_creature_to_equip() {
+    let generated = Box::leak(Box::new(generate(&TEST, "Nettlecyst")));
+    let example = generated
+        .examples
+        .iter()
+        .find(|example| example.title == "{2}")
+        .expect("an example for the equip ability");
+    let variant = &example.variants[0];
+    let (table, state) = prepare(&TEST, variant).unwrap();
+    let seat = variant.controller.seat();
+    assert!(
+        state.battlefield().iter().any(|&slot| state
+            .derived(slot)
+            .types
+            .intersects(Types::CREATURE)
+            && state.controller(slot) == seat),
+        "the controller has no creature to equip"
+    );
+    assert!(
+        state
+            .battlefield()
+            .iter()
+            .any(|&slot| state.name(&table, slot) == "Nettlecyst"),
+        "the Equipment is not on the battlefield"
+    );
+}

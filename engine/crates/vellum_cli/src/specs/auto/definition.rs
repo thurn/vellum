@@ -7,7 +7,7 @@ use vellum_card_names::names::{
     THIEVING_SKYDIVER,
 };
 use vellum_engine::card::{
-    AbilityKind, CardDef, CostAction, Face, Measure, Objects, Timing, Types,
+    AbilityKind, CardDef, CostAction, Face, Filter, Measure, Objects, Players, Timing, Types,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
@@ -208,6 +208,11 @@ pub(super) fn cause_of(actions: &[Action]) -> Option<&'static str> {
     })
 }
 
+/// What Equip and the like target: "creature you control".
+const fn own_creature() -> Filter {
+    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])
+}
+
 pub(super) type Activated = [(u8, &'static vellum_engine::card::Ability)];
 
 pub(super) fn from_definition(def: &'static CardDef) -> Vec<Candidate> {
@@ -227,8 +232,14 @@ pub(super) fn from_definition(def: &'static CardDef) -> Vec<Candidate> {
             let land = Permanent::new(l);
             if tapped { land.tapped() } else { land }
         });
+        // An ability that targets "creature you control", Equip among them, has no target
+        // unless its controller has a creature, and without one it is never offered.
+        let creature = ability
+            .filter(|a| a.targets().iter().any(|t| t.filter == own_creature()))
+            .map(|_| Permanent::new(THIEVING_SKYDIVER));
         leak(
             std::iter::once(permanent(def, face, ability))
+                .chain(creature)
                 .chain(lands)
                 .collect(),
         )
