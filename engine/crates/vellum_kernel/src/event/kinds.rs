@@ -148,6 +148,18 @@ pub enum EventKind {
     /// The Ring tempting a player: an event to be raised only in a game whose cards listen
     /// to it. No ability is classified under it yet.
     RingTempted,
+    /// A player acting (scrying, surveilling, searching their own library, crewing, saddling,
+    /// a permanent becoming crewed or saddled, day and night changing, expending): an event
+    /// to be raised only in a game whose cards listen to it. No ability is classified under
+    /// it yet.
+    Acted,
+    /// A permanent's {T} mana ability resolving and producing mana: an event to be raised
+    /// only in a game whose cards listen to it. No ability is classified under it yet.
+    TappedForMana,
+    /// A player discarding one or more cards, once per player per instruction, cost payment
+    /// or cleanup step: an event to be raised only in a game whose cards listen to it. No
+    /// ability is classified under it yet.
+    DiscardBatch,
 }
 
 impl EventKind {

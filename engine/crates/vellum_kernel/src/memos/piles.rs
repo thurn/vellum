@@ -46,6 +46,8 @@ impl<L: Layout> State<L> {
                 | Memo::FaceDownUnder(_)
                 | Memo::Morphed
                 | Memo::TurnsUpWhenUsed
+                | Memo::Holds(_)
+                | Memo::TributePaid
                 | Memo::AbilityUsedThisTurn(_)
                 | Memo::CastFromGraveyard
                 | Memo::ClassLevel(_)

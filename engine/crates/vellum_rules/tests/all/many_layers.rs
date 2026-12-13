@@ -307,7 +307,7 @@ fn merged_modify_pt_matches_unmerged_layer_results_across_200_seeds() {
     let durations = [
         Duration::EndOfTurn,
         Duration::Indefinite,
-        Duration::UntilYourNextTurn(Seat::P0),
+        Duration::until_your_next_turn(Seat::P0),
     ];
 
     let mut total_saved = 0usize;

@@ -143,7 +143,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
         let lasts = match until {
             vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
             vellum_card::Duration::UntilYourNextTurn => {
-                Duration::UntilYourNextTurn(d.of.controller.seat())
+                Duration::until_your_next_turn(d.of.controller.seat())
             }
             vellum_card::Duration::Indefinite => Duration::Indefinite,
             // The definition check refuses it until suspend's haste is built.

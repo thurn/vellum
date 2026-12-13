@@ -13,7 +13,7 @@
 //! Implements: none. Expires and clears stored records when the caller tells it to.
 
 use std::fmt::Debug;
-use std::hash::Hash;
+use std::hash::{Hash, Hasher};
 
 use crate::bitboard::Bitboard;
 use crate::fit::Misfit;
@@ -23,6 +23,10 @@ use crate::layout::{Layout, Small};
 use crate::relayout::Relayout;
 use crate::state::State;
 use crate::table::GameTable;
+
+mod seat_bound;
+
+pub use seat_bound::{SeatBound, SeatBoundKind};
 
 /// How long something a card created lasts
 /// (see [CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): "A continuous effect
@@ -34,13 +38,16 @@ use crate::table::GameTable;
 /// The rules say when one ends ([`State::expire`]). What is stored about an object ends with
 /// the object too, whatever its duration: once it leaves its zone it no longer exists
 /// (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Duration {
     /// "Until end of turn" and "this turn" (see CR 514.2).
     #[default]
     EndOfTurn,
-    /// "Until your next turn": it ends as that player's next turn begins.
-    UntilYourNextTurn(Seat),
+    /// A duration that names a player, as its kind and the player's seat: "until your next
+    /// turn" ([`Duration::until_your_next_turn`]), which ends as that player's next turn
+    /// begins, and the kinds of [`SeatBoundKind`] that no effect lasts for yet. It holds the
+    /// place, and so the hash, of the one duration that named a player before the others.
+    Seated(SeatBound),
     /// No duration stated.
     Indefinite,
     /// "Until you lose control of the spell or the permanent it becomes", as suspend gives a
@@ -49,24 +56,98 @@ pub enum Duration {
     /// battlefield. It ends once a control-changing effect gives the object another controller
     /// ([`State::end_lost_control`]), or as the object leaves its zone. A permanent spell's
     /// effect goes on with the permanent it becomes (see CR 400.7a). The entry names no seat:
-    /// a second seat-carrying variant would not fit an Effects entry in 24 bytes.
+    /// a seat would not fit an Effects entry in 24 bytes beside [`Duration::Seated`].
     WhileControlled,
     /// "Until it becomes unattached", which reconfigure's rule gives an Equipment as it is
     /// attached to a creature (see CR 702.151b). It is on one object, and ends as that object
     /// becomes unattached or is attached to something else ([`State::end_while_attached`]),
     /// once what it was attached to has left the battlefield, or as it leaves the battlefield.
     WhileAttached,
+    /// "Until end of combat": it ends as the end of combat step ends (see CR 511.3). No effect
+    /// lasts for it yet.
+    EndOfCombat,
+    /// "For as long as [the source] remains on the battlefield" (see CR 611.2b): it ends as
+    /// the effect's source leaves the battlefield. No effect lasts for it yet.
+    WhileSourceHere,
+    /// "For as long as [the source] remains tapped" (see CR 611.2b): it ends as the effect's
+    /// source untaps or leaves the battlefield. No effect lasts for it yet.
+    WhileSourceTapped,
 }
 
+const _: () = assert!(size_of::<Duration>() == 1);
+
 impl Duration {
+    /// "Until your next turn", of the player in `seat`.
+    #[inline]
+    #[must_use]
+    pub const fn until_your_next_turn(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::NextTurn, seat))
+    }
+
+    /// The kind and the player of a duration that names one.
+    #[inline]
+    #[must_use]
+    pub const fn seated(self) -> Option<(SeatBoundKind, Seat)> {
+        if let Duration::Seated(bound) = self {
+            Some((bound.kind(), bound.seat()))
+        } else {
+            None
+        }
+    }
+
+    /// The variant's number, which the hash writes first, as the derived hash did.
+    const fn variant(self) -> isize {
+        match self {
+            Duration::EndOfTurn => 0,
+            Duration::Seated(_) => 1,
+            Duration::Indefinite => 2,
+            Duration::WhileControlled => 3,
+            Duration::WhileAttached => 4,
+            Duration::EndOfCombat => 5,
+            Duration::WhileSourceHere => 6,
+            Duration::WhileSourceTapped => 7,
+        }
+    }
+
     /// The duration as a save's description words it.
     pub(crate) fn words(self) -> String {
         match self {
             Duration::EndOfTurn => "until end of turn".to_owned(),
-            Duration::UntilYourNextTurn(p) => format!("until player {}'s next turn", p.get()),
+            Duration::Seated(bound) => {
+                let p = bound.seat().get();
+                match bound.kind() {
+                    SeatBoundKind::NextTurn => format!("until player {p}'s next turn"),
+                    SeatBoundKind::NextEndStep => format!("until player {p}'s next end step"),
+                    SeatBoundKind::YouControlSource => {
+                        format!("while player {p} controls its source")
+                    }
+                    SeatBoundKind::YouControlSourceTapped => {
+                        format!("while player {p} controls its source and it stays tapped")
+                    }
+                }
+            }
             Duration::Indefinite => "indefinitely".to_owned(),
             Duration::WhileControlled => "while its controller keeps control".to_owned(),
             Duration::WhileAttached => "while it stays attached".to_owned(),
+            Duration::EndOfCombat => "until end of combat".to_owned(),
+            Duration::WhileSourceHere => "while its source stays on the battlefield".to_owned(),
+            Duration::WhileSourceTapped => "while its source stays tapped".to_owned(),
+        }
+    }
+}
+
+/// Written by hand so that every duration the kernel had before [`Duration::Seated`] named
+/// more than "until your next turn" hashes as its derived hash did: the variant's number as
+/// an `isize`, then for a seated duration the seat, then its kind only when the kind is not
+/// "until your next turn".
+impl Hash for Duration {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.variant().hash(state);
+        if let Duration::Seated(bound) = self {
+            bound.seat().hash(state);
+            if bound.kind() != SeatBoundKind::NextTurn {
+                (bound.kind() as u8).hash(state);
+            }
         }
     }
 }

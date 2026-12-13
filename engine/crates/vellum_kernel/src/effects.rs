@@ -32,7 +32,7 @@ use crate::reference::{Permanent, Spell};
 use crate::rule_changes::{RuleId, Rules};
 use crate::stack::{AbilityRef, TriggeredAbility};
 use crate::state::State;
-use crate::store::{Duration, Ended};
+use crate::store::{Duration, Ended, SeatBoundKind};
 use crate::table::GameTable;
 
 mod change;
@@ -767,7 +767,7 @@ impl<L: Layout> State<L> {
         for e in self.effects.of(Kinds::RULE) {
             if e.affected == affected
                 && e.payload == Payload::Rule(goaded)
-                && let Duration::UntilYourNextTurn(player) = e.duration
+                && let Some((SeatBoundKind::NextTurn, player)) = e.duration.seated()
             {
                 goaders.insert(player);
             }

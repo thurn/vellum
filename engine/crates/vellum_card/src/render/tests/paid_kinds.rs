@@ -1,5 +1,6 @@
 //! "If it was foretold", "if the gift was promised": whether a spell's madness, blitz,
-//! foretell, bargain or gift cost was paid, as the cards with those keywords ask it.
+//! foretell, bargain, gift, spectacle, surge, web-slinging, sneak or evidence cost was paid,
+//! as the cards with those keywords ask it.
 //!
 //! No casting option has these kinds yet, so a card that asks would not pass the checks of
 //! its definition. The abilities are rendered alone.
@@ -12,7 +13,7 @@ static DRAW: Effect = draw(you(), 1);
 
 /// For each kind, a cast trigger that draws a card if its cost was paid, and one that draws if
 /// it wasn't.
-static ASKS: [(CastingKind, Ability, Ability, &str, &str); 5] = {
+static ASKS: [(CastingKind, Ability, Ability, &str, &str); 10] = {
     const fn paid(condition: &'static Condition) -> Ability {
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()
@@ -55,11 +56,46 @@ static ASKS: [(CastingKind, Ability, Ability, &str, &str); 5] = {
             "the gift was promised",
             "the gift wasn't promised",
         ),
+        (
+            CastingKind::Spectacle,
+            paid(&Condition::Paid(CastingKind::Spectacle)),
+            paid(&Condition::Not(&Condition::Paid(CastingKind::Spectacle))),
+            "its spectacle cost was paid",
+            "its spectacle cost wasn't paid",
+        ),
+        (
+            CastingKind::Surge,
+            paid(&Condition::Paid(CastingKind::Surge)),
+            paid(&Condition::Not(&Condition::Paid(CastingKind::Surge))),
+            "its surge cost was paid",
+            "its surge cost wasn't paid",
+        ),
+        (
+            CastingKind::WebSlinging,
+            paid(&Condition::Paid(CastingKind::WebSlinging)),
+            paid(&Condition::Not(&Condition::Paid(CastingKind::WebSlinging))),
+            "it was cast using web-slinging",
+            "it wasn't cast using web-slinging",
+        ),
+        (
+            CastingKind::Sneak,
+            paid(&Condition::Paid(CastingKind::Sneak)),
+            paid(&Condition::Not(&Condition::Paid(CastingKind::Sneak))),
+            "its sneak cost was paid",
+            "its sneak cost wasn't paid",
+        ),
+        (
+            CastingKind::Evidence,
+            paid(&Condition::Paid(CastingKind::Evidence)),
+            paid(&Condition::Not(&Condition::Paid(CastingKind::Evidence))),
+            "evidence was collected",
+            "evidence wasn't collected",
+        ),
     ]
 };
 
 #[test]
-fn the_five_later_casting_kinds_render_in_oracle_wording() {
+fn the_later_casting_kinds_render_in_oracle_wording() {
     for (kind, if_paid, if_unpaid, paid, unpaid) in &ASKS {
         assert_eq!(
             render_ability_read(if_paid, &Words::NONE),

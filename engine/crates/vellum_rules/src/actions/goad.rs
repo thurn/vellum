@@ -55,7 +55,7 @@ pub fn goad<L: Layout>(
         game,
         resolution,
         change,
-        Duration::UntilYourNextTurn(player),
+        Duration::until_your_next_turn(player),
     )?;
     Ok(true)
 }

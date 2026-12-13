@@ -470,8 +470,10 @@ pub enum Capability {
     /// state-based checks end such an effect once its object's controller changes
     /// ([`crate::State::end_lost_control`]). A card that makes the Ring tempt a player sets it
     /// too, for a Ring-bearer stops being one in the same way
-    /// ([`crate::State::end_lost_ring_bearers`]).
-    EndsOnLostControl,
+    /// ([`crate::State::end_lost_ring_bearers`]). It will also gate the durations bound to a
+    /// source ("for as long as you control", "for as long as it remains tapped", "while it
+    /// remains on the battlefield") and effects that last "until end of combat".
+    BoundDurations,
     /// A face has soulbond, so creatures can be paired, and the state-based checks end a pair
     /// that is broken ([`crate::State::end_broken_pairs`]).
     Soulbond,
@@ -489,16 +491,27 @@ pub enum Capability {
     /// waiting or on the stack has as its source keeps its last-known information as it leaves
     /// the battlefield.
     ReadsSaddled,
+    /// A face's filter, modification or mana ability reads a value chosen as the permanent
+    /// entered or as the spell resolved as its X (a chosen player, color, card type, basic
+    /// land type or name), so the engine computes the chosen value where the face is read. No
+    /// face sets it yet.
+    ReadsChosen,
+    /// A face says "Cast this spell only …", so the priority decision reads the face's cast
+    /// condition before it offers the cast. No face sets it yet.
+    CastConditions,
+    /// A face has sneak, so the declare-blockers step offers the casting options that return
+    /// an unblocked attacker to its owner's hand. No face sets it yet.
+    SneakWindow,
 }
 
-const _: () = assert!((Capability::ReadsSaddled as u32) < Capabilities::BITS);
+const _: () = assert!((Capability::SneakWindow as u32) < Capabilities::BITS);
 
 pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
     let special = Capability::Ascend.bit()
         | Capability::StaticControl.bit()
         | Capability::Dungeons.bit()
         | Capability::CounterAnnihilation.bit()
-        | Capability::EndsOnLostControl.bit()
+        | Capability::BoundDurations.bit()
         | Capability::Soulbond.bit()
         | Capability::DayNight.bit()
         | Capability::Speed.bit();

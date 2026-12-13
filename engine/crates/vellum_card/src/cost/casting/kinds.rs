@@ -44,11 +44,25 @@ pub enum CastingKind {
     /// Gift, an additional cost, as "the gift was promised" asks
     /// ([`CastingOption::Gift`]).
     Gift,
+    /// Spectacle, as "its spectacle cost was paid" asks. An alternative cost kept as a bit of
+    /// the second byte: casting holds the one-alternative rule, not this encoding.
+    Spectacle,
+    /// Surge, as "its surge cost was paid" asks. An alternative cost kept as a bit of the
+    /// second byte.
+    Surge,
+    /// Web-slinging, as "it was cast using web-slinging" asks. An alternative cost kept as a
+    /// bit of the second byte.
+    WebSlinging,
+    /// Sneak, as "its sneak cost was paid" asks. An alternative cost kept as a bit of the
+    /// second byte.
+    Sneak,
+    /// Collecting evidence, an additional cost, as "evidence was collected" asks.
+    Evidence,
 }
 
 impl CastingKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [CastingKind; 19] = [
+    pub const ALL: [CastingKind; 24] = [
         CastingKind::Kicker,
         CastingKind::SecondKicker,
         CastingKind::Offspring,
@@ -68,6 +82,11 @@ impl CastingKind {
         CastingKind::Foretell,
         CastingKind::Bargain,
         CastingKind::Gift,
+        CastingKind::Spectacle,
+        CastingKind::Surge,
+        CastingKind::WebSlinging,
+        CastingKind::Sneak,
+        CastingKind::Evidence,
     ];
 
     /// This kind's position in the list of remembered casting costs.
@@ -83,7 +102,8 @@ enum Encoding {
     Additional(u8),
     /// The one alternative cost, a code from 1 in bits 3 to 6 of the first byte.
     Alternative(u8),
-    /// An additional cost, a bit of the second byte.
+    /// A bit of the second byte: an additional cost, or an alternative cost that casting
+    /// keeps from being paid with another ([`CastingKinds`] says why).
     Extra(u8),
 }
 
@@ -110,6 +130,11 @@ const fn encoding(kind: CastingKind) -> Encoding {
         CastingKind::Foretell => Encoding::Alternative(13),
         CastingKind::Bargain => Encoding::Extra(0),
         CastingKind::Gift => Encoding::Extra(1),
+        CastingKind::Spectacle => Encoding::Extra(2),
+        CastingKind::Surge => Encoding::Extra(3),
+        CastingKind::WebSlinging => Encoding::Extra(4),
+        CastingKind::Sneak => Encoding::Extra(5),
+        CastingKind::Evidence => Encoding::Extra(6),
     }
 }
 
@@ -144,8 +169,10 @@ const LARGEST_CODE: u8 = {
 /// remember them. In the first byte, bits 0 to 2 are kicker, the second kicker and
 /// offspring, bit 7 is replicate, and bits 3 to 6 hold the code of the one alternative cost
 /// paid, if any (see CR 118.9a): "Only one alternative cost can be applied to any one spell
-/// as it's being cast." The second byte has a bit for each later additional cost: bargain
-/// and gift. Alternative code 15 is never used: with the additional bits set, it would reach
+/// as it's being cast." The second byte has a bit for each later kind: bit 0 bargain, 1 gift,
+/// 2 spectacle, 3 surge, 4 web-slinging, 5 sneak and 6 evidence; bit 7 is free. Spectacle,
+/// surge, web-slinging and sneak are alternative costs, and casting, not this encoding, lets
+/// a spell use only one ([`CastingOption::is_alternative`]). Alternative code 15 is never used: with the additional bits set, it would reach
 /// the code `vellum_kernel`'s `AbilityController` keeps for a transformed source.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CastingKinds([u8; 2]);
@@ -154,7 +181,7 @@ const _: () = assert!(size_of::<CastingKinds>() == 2 && align_of::<CastingKinds>
 const _: () = assert!(LARGEST_CODE < 15);
 
 /// The first byte as the one-byte store hashed it, and the second only when it has a kind,
-/// so that every spell cast without bargain or gift hashes as it did before.
+/// so that every spell cast without a kind of the second byte hashes as it did before.
 impl Hash for CastingKinds {
     fn hash<H: Hasher>(&self, h: &mut H) {
         self.0[0].hash(h);
@@ -205,7 +232,8 @@ impl CastingKinds {
         self.0[0] == 0 && self.0[1] == 0
     }
 
-    /// Whether a kind of the second byte is among them: bargain or gift.
+    /// Whether a kind of the second byte is among them: bargain, gift, spectacle, surge,
+    /// web-slinging, sneak or evidence.
     #[inline]
     pub const fn has_second_byte(self) -> bool {
         self.0[1] != 0
@@ -218,8 +246,8 @@ impl CastingKinds {
     }
 
     /// The compact value used to store these kinds with a cast trigger: the first byte only.
-    /// A cast trigger that asks about bargain or gift reads the spell's casting options while
-    /// the spell is on the stack.
+    /// A cast trigger that asks about a kind of the second byte reads the spell's casting
+    /// options while the spell is on the stack.
     pub const fn packed(self) -> u8 {
         self.0[0]
     }
@@ -291,6 +319,17 @@ mod tests {
         CastingKind::Foretell,
     ];
 
+    /// The kinds of the second byte, which a spell may have beside the first byte's.
+    const SECOND_BYTE: [CastingKind; 7] = [
+        CastingKind::Bargain,
+        CastingKind::Gift,
+        CastingKind::Spectacle,
+        CastingKind::Surge,
+        CastingKind::WebSlinging,
+        CastingKind::Sneak,
+        CastingKind::Evidence,
+    ];
+
     #[test]
     fn casting_kinds_packs_all_additional_and_alternative_kinds_in_two_bytes() {
         assert_eq!(size_of::<CastingKinds>(), 2);
@@ -302,10 +341,9 @@ mod tests {
                 .with(alt);
             let roundtrip = CastingKinds::from_packed(first.packed());
             assert_eq!(roundtrip, first);
-            let kinds = first
-                .with(CastingKind::Replicate)
-                .with(CastingKind::Bargain)
-                .with(CastingKind::Gift);
+            let kinds = SECOND_BYTE
+                .into_iter()
+                .fold(first.with(CastingKind::Replicate), CastingKinds::with);
             for kind in CastingKind::ALL {
                 let alternative = ALTERNATIVES.contains(&kind);
                 assert_eq!(
@@ -318,7 +356,8 @@ mod tests {
             let bits = kinds.bits();
             assert_eq!(bits & 0b111, 0b111);
             assert_eq!(bits & (1 << alt.index()), 1 << alt.index());
-            assert_eq!(bits.count_ones(), 7);
+            // Three additional kinds, replicate, the alternative and the second byte's seven.
+            assert_eq!(bits.count_ones(), 12);
             assert_eq!(kinds.without_replicate().packed(), first.packed());
         }
     }
@@ -345,10 +384,12 @@ mod tests {
             CastingKinds::NONE.with(CastingKind::Foretell).packed(),
             13 << 3
         );
-        assert_eq!(CastingKinds::NONE.with(CastingKind::Gift).packed(), 0);
+        for kind in SECOND_BYTE {
+            assert_eq!(CastingKinds::NONE.with(kind).packed(), 0, "{kind:?}");
+        }
     }
 
-    /// The hash of kinds without bargain or gift is the hash of the old one-byte store.
+    /// The hash of kinds without a kind of the second byte is the hash of the old one-byte store.
     #[test]
     fn kinds_without_a_second_byte_hash_as_one_byte() {
         use std::collections::hash_map::DefaultHasher;

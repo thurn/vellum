@@ -440,7 +440,7 @@ fn on_spells<L: Layout>(
 pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
     match duration {
         vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
-        vellum_card::Duration::UntilYourNextTurn => Duration::UntilYourNextTurn(you),
+        vellum_card::Duration::UntilYourNextTurn => Duration::until_your_next_turn(you),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         // "Until you lose control of the spell or the permanent it becomes" (see CR 702.62a):
         // the state-based checks end it once someone else controls the object.

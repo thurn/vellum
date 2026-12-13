@@ -10,7 +10,7 @@ use vellum_card::{
     PlayerDesignation, PlayerRules,
 };
 
-use crate::effects::Permission;
+use crate::effects::{ContinuousEffect, Permission};
 use crate::event::{Event, EventKind};
 use crate::ids::{LargeSlot, Seat, Slot, SlotId};
 use crate::layout::{Large, Layout, Small};
@@ -18,6 +18,7 @@ use crate::memos::{AbilityKey, Link, Memo, ObjectMarks, Remembered};
 use crate::player_marks::{DayNight, PlayerMarks};
 use crate::stack::TriggerInfo;
 use crate::state::State;
+use crate::store::{Duration, SeatBound, SeatBoundKind};
 use crate::table::{Capabilities, Capability};
 use crate::trackers::TurnFlag;
 
@@ -35,6 +36,7 @@ fn layout_contract() {
     event_numbers();
     store_bits();
     casting_values();
+    durations();
     assert_eq!(size_of::<PlayerMarks>(), 8);
     assert_eq!(size_of::<CastingKinds>(), 2);
     assert!(size_of::<Remembered<Small>>() <= 4);
@@ -86,16 +88,20 @@ fn numbers() {
         (Capability::Speed, 116),
         (Capability::CounterAnnihilation, 117),
         (Capability::LibraryTop, 118),
-        (Capability::EndsOnLostControl, 119),
+        (Capability::BoundDurations, 119),
         (Capability::Soulbond, 120),
         (Capability::CostChoices, 121),
         (Capability::ReadsPaid, 122),
         (Capability::ReadsSaddled, 123),
+        (Capability::ReadsChosen, 124),
+        (Capability::CastConditions, 125),
+        (Capability::SneakWindow, 126),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
-    assert!((Capability::ReadsSaddled as u32) < Capabilities::BITS);
+    assert_eq!(Capabilities::BITS, 192);
+    assert!((Capability::SneakWindow as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -112,6 +118,9 @@ fn numbers() {
         (EventKind::SpellCopied, 33),
         (EventKind::Transformed, 34),
         (EventKind::RingTempted, 35),
+        (EventKind::Acted, 36),
+        (EventKind::TappedForMana, 37),
+        (EventKind::DiscardBatch, 38),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -125,10 +134,19 @@ fn numbers() {
         (CastingKind::Foretell, 16),
         (CastingKind::Bargain, 17),
         (CastingKind::Gift, 18),
+        (CastingKind::Spectacle, 19),
+        (CastingKind::Surge, 20),
+        (CastingKind::WebSlinging, 21),
+        (CastingKind::Sneak, 22),
+        (CastingKind::Evidence, 23),
     ];
     for (kind, index) in casting {
         assert_eq!(kind.index(), index, "{kind:?}");
         assert_eq!(CastingKinds::NONE.with(kind).bits(), 1 << index, "{kind:?}");
+        if index >= 17 {
+            // Kept in the second byte, which a cast trigger's controller does not store.
+            assert_eq!(CastingKinds::NONE.with(kind).packed(), 0, "{kind:?}");
+        }
     }
     let code = |kind| CastingKinds::NONE.with(kind).packed() >> 3;
     assert_eq!(code(CastingKind::Flashback), 10);
@@ -155,6 +173,8 @@ fn numbers() {
         (Memo::AbilityUsedOnce(own(0)), 40),
         (Memo::EmergeWith(link), 41),
         (Memo::PairedUnder(Seat::P0), 42),
+        (Memo::Holds([0, 0]), 43),
+        (Memo::TributePaid, 44),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -266,7 +286,17 @@ fn store_bits() {
         assert_eq!(flag.capability(), capability, "{flag:?}");
     }
 
-    assert_eq!(PlayerRules::CANT_GAIN_LIFE.bits(), 1 << 10);
+    let player_rules = [
+        (PlayerRules::CANT_GAIN_LIFE, 10),
+        (PlayerRules::LOOK_AT_TOP_OF_LIBRARY, 11),
+        (PlayerRules::TOP_CARD_REVEALED, 12),
+        (PlayerRules::CANT_LOSE_GAME, 13),
+        (PlayerRules::CANT_WIN_GAME, 14),
+        (PlayerRules::SHROUD, 15),
+    ];
+    for (rule, bit) in player_rules {
+        assert_eq!(rule.bits(), 1 << bit, "{rule:?}");
+    }
 
     // PlayerMarks: `holders` then `game`.
     let bytes = |write: fn(&mut PlayerMarks)| {
@@ -285,6 +315,33 @@ fn store_bits() {
     assert_eq!(bytes(|m| m.set_day_night(DayNight::Night)), [0, 2]);
     assert_eq!(bytes(|m| m.set_speed(Seat::P0, 4)), [0, 4 << 2]);
     assert_eq!(bytes(|m| m.set_speed(Seat::P1, 4)), [0, 4 << 5]);
+}
+
+/// The kernel's durations by the number their hashes write first, in one byte, so that a
+/// continuous effect entry stays 24 bytes.
+fn durations() {
+    let durations = [
+        (Duration::EndOfTurn, 0),
+        (Duration::until_your_next_turn(Seat::P0), 1),
+        (
+            Duration::Seated(SeatBound::new(
+                SeatBoundKind::YouControlSourceTapped,
+                Seat::P5,
+            )),
+            1,
+        ),
+        (Duration::Indefinite, 2),
+        (Duration::WhileControlled, 3),
+        (Duration::WhileAttached, 4),
+        (Duration::EndOfCombat, 5),
+        (Duration::WhileSourceHere, 6),
+        (Duration::WhileSourceTapped, 7),
+    ];
+    for (duration, number) in durations {
+        assert_eq!(variant(&duration), number, "{duration:?}");
+    }
+    assert_eq!(size_of::<Duration>(), 1);
+    assert_eq!(size_of::<ContinuousEffect<Small>>(), 24);
 }
 
 /// The bytes a value's `Hash` writes.

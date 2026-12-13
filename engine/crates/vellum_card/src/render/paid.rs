@@ -51,6 +51,20 @@ impl Ctx {
             CastingKind::Flashback => "flashback",
             CastingKind::Madness => "madness",
             CastingKind::Blitz => "blitz",
+            CastingKind::Spectacle => "spectacle",
+            CastingKind::Surge => "surge",
+            CastingKind::Sneak => "sneak",
+            CastingKind::WebSlinging => {
+                let verb = if paid { "was" } else { "wasn't" };
+                return format!("{it} {verb} cast using web-slinging");
+            }
+            CastingKind::Evidence => {
+                return if paid {
+                    "evidence was collected".to_owned()
+                } else {
+                    "evidence wasn't collected".to_owned()
+                };
+            }
             CastingKind::Foretell | CastingKind::Bargain => {
                 let verb = if paid { "was" } else { "wasn't" };
                 let participle = if matches!(kind, CastingKind::Foretell) {

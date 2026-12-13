@@ -130,7 +130,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(walked.get() | Capability::Speed.bit() | Capability::PlayerMarks.bit());
         } else if let Effect::RingTempts(_) = instruction {
             // A Ring-bearer stops being one once another player controls it (see CR 701.54a).
-            walked.set(walked.get() | Capability::EndsOnLostControl.bit());
+            walked.set(walked.get() | Capability::BoundDurations.bit());
         } else if let Effect::AddManaUntilEndOfCombat { .. } = instruction {
             // Firebending's markers of mana kept until end of combat are entries of the pool's
             // mana that remembers (`crate::mana_memory`).
@@ -147,7 +147,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             ..
         } = instruction
         {
-            walked.set(walked.get() | Capability::EndsOnLostControl.bit());
+            walked.set(walked.get() | Capability::BoundDurations.bit());
         }
         false
     });

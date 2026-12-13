@@ -1,28 +1,28 @@
-//! [`Capabilities`]: a set of [`Capability`] in two words.
+//! [`Capabilities`]: a set of [`Capability`] in three words.
 //!
 //! Implements: none. Holds which game mechanics the current card pool can use.
 
 use super::Capability;
 
-/// A set of [`Capability`], one bit each, in two 64-bit words. A capability's word index is a
+/// A set of [`Capability`], one bit each, in three 64-bit words. A capability's word index is a
 /// constant wherever it is named, so testing one ([`Capabilities::contains`]) reads one word
 /// and is one AND.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Capabilities([u64; 2]);
+pub struct Capabilities([u64; 3]);
 
 impl Capabilities {
     /// The set of no capability.
-    pub const NONE: Capabilities = Capabilities([0; 2]);
+    pub const NONE: Capabilities = Capabilities([0; 3]);
 
     /// How many capabilities a set can hold.
-    pub const BITS: u32 = 2 * u64::BITS;
+    pub const BITS: u32 = 3 * u64::BITS;
 
     /// The set of `capability` alone.
     #[inline]
     #[must_use]
     pub const fn of(capability: Capability) -> Capabilities {
         let (word, mask) = capability.word_and_mask();
-        let mut words = [0; 2];
+        let mut words = [0; 3];
         words[word] = mask;
         Capabilities(words)
     }
@@ -31,7 +31,11 @@ impl Capabilities {
     #[inline]
     #[must_use]
     pub const fn union(self, other: Capabilities) -> Capabilities {
-        Capabilities([self.0[0] | other.0[0], self.0[1] | other.0[1]])
+        Capabilities([
+            self.0[0] | other.0[0],
+            self.0[1] | other.0[1],
+            self.0[2] | other.0[2],
+        ])
     }
 
     /// Whether the set has `capability`.
@@ -46,14 +50,16 @@ impl Capabilities {
     #[inline]
     #[must_use]
     pub const fn intersects(self, other: Capabilities) -> bool {
-        (self.0[0] & other.0[0]) | (self.0[1] & other.0[1]) != 0
+        (self.0[0] & other.0[0]) | (self.0[1] & other.0[1]) | (self.0[2] & other.0[2]) != 0
     }
 
     /// Whether the set has every capability of `other`.
     #[inline]
     #[must_use]
     pub const fn contains_all(self, other: Capabilities) -> bool {
-        self.0[0] & other.0[0] == other.0[0] && self.0[1] & other.0[1] == other.0[1]
+        self.0[0] & other.0[0] == other.0[0]
+            && self.0[1] & other.0[1] == other.0[1]
+            && self.0[2] & other.0[2] == other.0[2]
     }
 
     /// The set of `capability` if `yes`, else the empty set.
@@ -115,5 +121,20 @@ mod tests {
         assert!(both.contains(late) && both.contains(Capability::DefinesColor));
         assert!(both.intersects(set) && both.contains_all(set) && !set.contains_all(both));
         assert!(!Capabilities::NONE.intersects(both));
+    }
+
+    #[test]
+    fn a_capability_in_the_third_word_is_set_and_read_alone() {
+        // No capability is declared at bit 128 or above yet, so the third word is tested with
+        // a hand-made set beside the last capability.
+        let last = Capability::SneakWindow;
+        let third = Capabilities([0, 0, 1 << 5]);
+        let both = Capabilities::of(last) | third;
+        assert!(both.contains(last) && !third.contains(last));
+        assert!(both.intersects(third) && both.contains_all(third));
+        assert!(!third.contains_all(both) && !third.intersects(Capabilities::of(last)));
+        assert!(!third.intersects(Capabilities([0, 0, 1 << 6])));
+        assert!(third.intersects(Capabilities([0, 0, (1 << 5) | 1])));
+        assert_eq!(Capabilities::BITS, 192);
     }
 }

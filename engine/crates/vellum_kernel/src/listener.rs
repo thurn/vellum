@@ -334,7 +334,10 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Crime
         | EventKind::SpellCopied
         | EventKind::Transformed
-        | EventKind::RingTempted => Err(Unmatched::Delayed),
+        | EventKind::RingTempted
+        | EventKind::Acted
+        | EventKind::TappedForMana
+        | EventKind::DiscardBatch => Err(Unmatched::Delayed),
     }
 }
 
@@ -533,7 +536,10 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
                 | EventKind::Crime
                 | EventKind::SpellCopied
                 | EventKind::Transformed
-                | EventKind::RingTempted,
+                | EventKind::RingTempted
+                | EventKind::Acted
+                | EventKind::TappedForMana
+                | EventKind::DiscardBatch,
             )
             | None,
         )

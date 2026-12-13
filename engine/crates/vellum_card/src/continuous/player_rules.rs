@@ -8,8 +8,8 @@ use super::Governed;
 
 /// What a [`Governed::Player`] changes about the players it applies to, one bit for each.
 ///
-/// Bits 0 to 11 are the constants below (bits 5 to 9 the colors of hexproof). Bits 12 to 15
-/// are free.
+/// Bits 0 to 15 are the constants below (bits 5 to 9 the colors of hexproof). All sixteen
+/// bits are used; the next rule widens it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u16);
 
@@ -70,6 +70,38 @@ impl PlayerRules {
     ///
     /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
     pub const LOOK_AT_TOP_OF_LIBRARY: PlayerRules = PlayerRules(1 << 11);
+
+    /// "Play with the top card of your library revealed" ([CR 401.5]): "Some effects tell a
+    /// player to play with the top card of their library revealed ... If the top card of the
+    /// player's library changes while a spell is being cast, the new top card won't be
+    /// revealed and can't be looked at until the spell becomes cast". No rule reads it yet.
+    ///
+    /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
+    pub const TOP_CARD_REVEALED: PlayerRules = PlayerRules(1 << 12);
+
+    /// "You can't lose the game": neither a state-based action ([CR 104.3b]): "If a player's
+    /// life total is 0 or less, that player loses the game the next time a player would
+    /// receive priority." nor an effect ([CR 104.3e]): "An effect may state that a player
+    /// loses the game." makes the player lose. No rule reads it yet.
+    ///
+    /// [CR 104.3b]: https://yawgatog.com/resources/magic-rules/#R1043b
+    /// [CR 104.3e]: https://yawgatog.com/resources/magic-rules/#R1043e
+    pub const CANT_LOSE_GAME: PlayerRules = PlayerRules(1 << 13);
+
+    /// "You can't win the game": an effect that says the player wins ([CR 104.2b]): "An effect
+    /// may state that a player wins the game." does nothing, though a player whose opponents
+    /// have all left still wins ([CR 104.2a]): "This happens immediately and overrides all
+    /// effects that would preclude that player from winning the game." No rule reads it yet.
+    ///
+    /// [CR 104.2a]: https://yawgatog.com/resources/magic-rules/#R1042a
+    /// [CR 104.2b]: https://yawgatog.com/resources/magic-rules/#R1042b
+    pub const CANT_WIN_GAME: PlayerRules = PlayerRules(1 << 14);
+
+    /// "You have shroud" ([CR 702.18a]): "This permanent or player can't be the target of
+    /// spells or abilities." No rule reads it yet.
+    ///
+    /// [CR 702.18a]: https://yawgatog.com/resources/magic-rules/#R70218a
+    pub const SHROUD: PlayerRules = PlayerRules(1 << 15);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

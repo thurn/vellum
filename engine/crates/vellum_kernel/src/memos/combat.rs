@@ -118,6 +118,8 @@ impl<L: Layout> State<L> {
                 | Memo::ExiledFromPileOf(_)
                 | Memo::Morphed
                 | Memo::TurnsUpWhenUsed
+                | Memo::Holds(_)
+                | Memo::TributePaid
                 | Memo::Cast
                 | Memo::ClassLevel(_)
                 | Memo::Solved

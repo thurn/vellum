@@ -1948,7 +1948,7 @@ fn granted_keywords_end_at_cleanup_and_until_your_next_turn_lasts_through_theirs
             game,
             resolution,
             Continuous::Layer(r, LayerChange::ModifyPt(-2, 0)),
-            Duration::UntilYourNextTurn(p),
+            Duration::until_your_next_turn(p),
         )
         .unwrap();
         counters::add(game, r, CounterKind::PlusOne, 1, true).unwrap();

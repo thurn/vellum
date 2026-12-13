@@ -312,9 +312,10 @@
 //!
 //! - **A duration ends.** [`State::expire`] ends everything, in every store, that lasts for
 //!   the [`store::Duration`] it is given. The rules call it as that moment comes, since the
-//!   kernel moves the turn and holds none of its rules: with `UntilYourNextTurn` of the
-//!   active player as a turn begins and `EndOfTurn` in the cleanup step. A
-//!   player-controlling effect or extra turn is `Indefinite`: its turn takes it (see CR 724.1b).
+//!   kernel moves the turn and holds none of its rules: with "until your next turn"
+//!   ([`store::Duration::until_your_next_turn`]) of the active player as a turn begins and
+//!   `EndOfTurn` in the cleanup step. A player-controlling effect or extra turn is
+//!   `Indefinite`: its turn takes it (see CR 724.1b).
 //! - **An object ends.** "While the card stays in its zone" is no duration: whatever is
 //!   stored about an object ends with it
 //!   (see [CR 400.7]), inside the three

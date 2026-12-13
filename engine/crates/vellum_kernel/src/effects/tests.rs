@@ -47,7 +47,7 @@ fn an_effect_survives_small_to_large_and_back() {
         .start_effect(
             CardIx::from_index(3),
             pump(seventh),
-            Duration::UntilYourNextTurn(Seat::P1),
+            Duration::until_your_next_turn(Seat::P1),
         )
         .unwrap();
     small
@@ -63,7 +63,7 @@ fn an_effect_survives_small_to_large_and_back() {
             ContinuousEffect {
                 source: LargeCardIx::from_index(3),
                 timestamp: 0,
-                duration: Duration::UntilYourNextTurn(Seat::P1),
+                duration: Duration::until_your_next_turn(Seat::P1),
                 affected: Affects::object(nth(&large, 7)),
                 payload: PUMP.relayout(),
             },
@@ -143,7 +143,7 @@ fn a_rule_change_on_a_player_survives_a_relayout_and_ends_with_its_duration() {
         .start_effect(
             CardIx::FIRST,
             Continuous::Rule(you, rule),
-            Duration::UntilYourNextTurn(Seat::P1),
+            Duration::until_your_next_turn(Seat::P1),
         )
         .unwrap();
     // It applies from the moment it starts, to that player and that rule alone, and is
@@ -169,12 +169,15 @@ fn a_rule_change_on_a_player_survives_a_relayout_and_ends_with_its_duration() {
 
     // The end of this turn and the other player's next turn end nothing; the player's
     // own next turn does, in either layout.
-    for ended in [Duration::EndOfTurn, Duration::UntilYourNextTurn(Seat::P0)] {
+    for ended in [
+        Duration::EndOfTurn,
+        Duration::until_your_next_turn(Seat::P0),
+    ] {
         small.expire(ended);
         assert!(small.rule_applies(&t, rule, you));
     }
-    small.expire(Duration::UntilYourNextTurn(Seat::P1));
-    large.expire(Duration::UntilYourNextTurn(Seat::P1));
+    small.expire(Duration::until_your_next_turn(Seat::P1));
+    large.expire(Duration::until_your_next_turn(Seat::P1));
     assert!(!small.rule_applies(&t, rule, you));
     assert!(!large.rule_applies(&t, rule, Subject::Player(Seat::P1)));
     assert!(small.effects().is_empty());
@@ -234,11 +237,15 @@ fn effects_end_with_their_duration_and_with_their_object() {
     };
     start(&mut s, pump(first), Duration::EndOfTurn);
     start(&mut s, exile(first), Duration::Indefinite);
-    start(&mut s, pump(second), Duration::UntilYourNextTurn(Seat::P0));
+    start(
+        &mut s,
+        pump(second),
+        Duration::until_your_next_turn(Seat::P0),
+    );
     s.flags.derived_dirty = false;
 
     // Another player's turn beginning ends nothing.
-    s.expire(Duration::UntilYourNextTurn(Seat::P1));
+    s.expire(Duration::until_your_next_turn(Seat::P1));
     assert_eq!(s.effects().len(), 3);
     assert!(!s.is_derived_stale());
 
@@ -325,7 +332,7 @@ fn a_permission_to_cast_ends_with_its_turn_or_with_its_card() {
 
     // Another player's next turn ends neither; the end of the turn ends the one that lasts
     // this turn; the other ends with its card's object and not before.
-    s.expire(Duration::UntilYourNextTurn(Seat::P1));
+    s.expire(Duration::until_your_next_turn(Seat::P1));
     assert_eq!(permitted(&s).len(), 2);
     s.expire(Duration::EndOfTurn);
     assert_eq!(permitted(&s).len(), 1);

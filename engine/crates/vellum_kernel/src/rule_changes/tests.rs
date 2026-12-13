@@ -1,6 +1,6 @@
 //! The numbering and classing of rule changes.
 
-use vellum_card::Ability;
+use vellum_card::{Ability, Named, Objects, When};
 
 use crate::event::Replaces;
 

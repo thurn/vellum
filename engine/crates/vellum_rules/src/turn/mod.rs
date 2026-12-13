@@ -119,9 +119,9 @@ fn take_turn<L: Layout>(
     let active = s.begin_turn()?;
     // See CR 611.2a: an effect lasts "as long as stated by the spell or ability creating it";
     // one that lasts until a player's next turn ends as that turn begins.
-    s.expire(Duration::UntilYourNextTurn(active));
+    s.expire(Duration::until_your_next_turn(active));
     if !s.delayed().is_empty() {
-        crate::stack::delayed_triggers::expire(s, t, Duration::UntilYourNextTurn(active));
+        crate::stack::delayed_triggers::expire(s, t, Duration::until_your_next_turn(active));
     }
     layers::refresh(s, t, sink)?;
     // See CR 800.4c: a control-changing effect that ended may leave a permanent to a player

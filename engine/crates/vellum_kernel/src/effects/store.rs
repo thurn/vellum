@@ -14,7 +14,7 @@ use crate::object::ObjectRef;
 use crate::relayout::{Relayout, card, per_player, queue, slot};
 use crate::rule_changes::Rules;
 use crate::state::{State, Zone};
-use crate::store::{Duration, Ended, Store};
+use crate::store::{Duration, Ended, SeatBoundKind, Store};
 use crate::table::GameTable;
 
 use super::sets::Sets;
@@ -238,15 +238,11 @@ impl<L: Layout> Store<L> for Effects<L> {
         let rule_change = || {
             self.entries.iter().find_map(|e| {
                 let (player, rule) = e.player_rule()?;
-                let lasting = match e.duration {
-                    Duration::UntilYourNextTurn(theirs) if theirs == player => {
+                let lasting = match e.duration.seated() {
+                    Some((SeatBoundKind::NextTurn, theirs)) if theirs == player => {
                         "until their next turn".to_owned()
                     }
-                    other @ (Duration::EndOfTurn
-                    | Duration::UntilYourNextTurn(_)
-                    | Duration::Indefinite
-                    | Duration::WhileControlled
-                    | Duration::WhileAttached) => other.words(),
+                    _ => e.duration.words(),
                 };
                 Some(format!(
                     "player {} {} {lasting}",

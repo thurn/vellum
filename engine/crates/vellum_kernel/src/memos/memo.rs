@@ -261,6 +261,19 @@ pub enum Memo<L: Layout = Small> {
     /// controlled by that player, so a pair whose two creatures change hands together still
     /// ends (see CR 702.95e). Written with the pair ([`State::pair`]).
     PairedUnder(Seat),
+    /// This permanent is the source of the continuous effect whose timestamp the bytes hold,
+    /// little-endian, one that lasts only while the source stays (`store::Duration`'s
+    /// `WhileSourceHere` and `WhileSourceTapped`): leaving the battlefield, untapping or a
+    /// control change ends the effect. No rule writes it yet.
+    Holds([u8; 2]),
+    /// Tribute was paid as this permanent entered: the chosen opponent had it enter with the
+    /// +1/+1 counters its tribute ability names (see [CR 702.104b]): "This condition is true
+    /// if the opponent chosen as a result of the tribute ability didn't have the creature
+    /// enter the battlefield with +1/+1 counters as specified by the creature's tribute
+    /// ability." No rule writes it yet.
+    ///
+    /// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
+    TributePaid,
 }
 
 impl<L: Layout> Memo<L> {
@@ -282,8 +295,8 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
             Memo::FaceDownUnder(_) => Kinds::FACE_DOWN_UNDER,
             Memo::Morphed | Memo::Manifested => Kinds::MORPHED,
-            Memo::TurnsUpWhenUsed => Kinds::TURNS_UP,
-            Memo::Cast | Memo::CastFrom(_) => Kinds::CAST,
+            Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
+            Memo::Cast | Memo::CastFrom(_) | Memo::TributePaid => Kinds::CAST,
             Memo::ClassLevel(_) => Kinds::CLASS_LEVEL,
             Memo::Solved | Memo::Monstrous | Memo::Marks(_) | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
@@ -337,7 +350,9 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
-            | Memo::EmergeWith(_) => Zone::Battlefield,
+            | Memo::EmergeWith(_)
+            | Memo::Holds(_)
+            | Memo::TributePaid => Zone::Battlefield,
             Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::ExiledFromPileOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::Modes(_) | Memo::ColorsSpent(_) | Memo::Spliced(_) => Zone::Stack,
@@ -412,7 +427,9 @@ impl<L: Layout> Memo<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
-            | Memo::EmergeWith(_) => false,
+            | Memo::EmergeWith(_)
+            | Memo::Holds(_)
+            | Memo::TributePaid => false,
         }
     }
 
@@ -454,7 +471,9 @@ impl<L: Layout> Memo<L> {
             | Memo::Kicked(_)
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
-            | Memo::AbilityUsedOnce(_) => None,
+            | Memo::AbilityUsedOnce(_)
+            | Memo::Holds(_)
+            | Memo::TributePaid => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
             | Memo::PutOntoBattlefieldWith(link)
@@ -517,7 +536,9 @@ impl<L: Layout> Memo<L> {
             | Memo::CastFrom(_)
             | Memo::Spliced(_)
             | Memo::GiftTo(_)
-            | Memo::AbilityUsedOnce(_) => true,
+            | Memo::AbilityUsedOnce(_)
+            | Memo::Holds(_)
+            | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::EmergeWith(spell) => zone(spell.slot) == Zone::Stack,
             // Somebody knew the face-down card: at least its controller (see CR 708.5).
@@ -580,6 +601,8 @@ impl<L: Layout> Memo<L> {
             Memo::GiftTo(player) => Memo::GiftTo(player),
             Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability),
             Memo::EmergeWith(link) => Memo::EmergeWith(link.relayout()),
+            Memo::Holds(timestamp) => Memo::Holds(timestamp),
+            Memo::TributePaid => Memo::TributePaid,
         }
     }
 
@@ -596,6 +619,8 @@ impl<L: Layout> Memo<L> {
             // (see CR 702.47b: "You can't splice any one card onto the same spell more than
             // once", which says nothing of another card with the same name).
             (Memo::Spliced(_), Memo::Spliced(_)) => false,
+            // A source may hold several effects, one memo for each timestamp.
+            (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // A card remembers one thing its cost's creature attacked, a player or a
             // planeswalker.
             (
