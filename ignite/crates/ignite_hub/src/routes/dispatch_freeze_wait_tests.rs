@@ -194,6 +194,7 @@ impl Recovery {
                 state: TipState::Failed,
                 regression_passes: None,
                 regression_absences: None,
+                regression_listed: None,
                 failure: Some(TipFailure {
                     checks: vec![key],
                     unverified_commits: vec![REPAIRED.parse().unwrap()],
@@ -231,6 +232,7 @@ fn freeze_recovery_stays_parked_through_progress_and_promotion() {
             state: TipState::Verified,
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failure: None,
             failed_descendant: None,
         },
@@ -470,6 +472,7 @@ fn retrying_failed_tip_with_owned_off_regression_keeps_recovery_parked() {
             state: TipState::Verified,
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failure: None,
             failed_descendant: None,
         },

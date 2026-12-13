@@ -112,6 +112,7 @@ fn a_covered_check_with_an_open_regression_reports_its_own_pass() {
             check: regressed.check.clone(),
             ticket: ticket("tk.1"),
             off: false,
+            retiring: false,
         }]);
     world.store(&covering.key, Outcome::Pass, "m-2");
     world
@@ -645,6 +646,7 @@ fn a_settled_failure_retries_the_same_tip_once_all_exact_keys_pass() {
             state: TipState::Failed,
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failed_descendant: None,
             failure: Some(TipFailure {
                 checks: vec![first.key.clone()],

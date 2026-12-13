@@ -567,8 +567,13 @@ impl TipVerifier {
         if last == *tip && !scope.catch_up_only() {
             // `master` already holds the tip: another machine verified it, or someone pushed it
             // by hand. The hub records it, so that it and older tips stop showing as waiting.
-            let outcome =
-                self.record_verified(ctx, tip, Vec::new(), Vec::new(), failed_descendant)?;
+            let outcome = self.record_verified(
+                ctx,
+                tip,
+                Vec::new(),
+                super::promotion::Listings::default(),
+                failed_descendant,
+            )?;
             if let Some(descendant) = failed_descendant {
                 self.finish_fallback(ctx, tip, descendant, None)?;
             }

@@ -458,6 +458,7 @@ fn a_grouped_regression_suppresses_the_report_and_lifts_the_hold() {
                 check: check.parse().unwrap(),
                 ticket: ticket.clone(),
                 off: false,
+                retiring: false,
             })
             .collect(),
     );
@@ -477,6 +478,7 @@ fn open_regression(rig: &Rig) {
         check: CHECK.parse().unwrap(),
         ticket: super::tests::ticket_id("R.3"),
         off: false,
+        retiring: false,
     }]);
 }
 

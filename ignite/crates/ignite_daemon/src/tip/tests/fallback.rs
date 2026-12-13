@@ -72,6 +72,7 @@ fn cold_ancestor_runs_missing_inputs_and_preserves_the_descendant_failure() {
         check: matches.check,
         ticket: ticket("tk.1"),
         off: false,
+        retiring: false,
     }]);
 
     let mac = world.ctx("m-1");

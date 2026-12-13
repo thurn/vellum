@@ -155,6 +155,7 @@ fn checks_only_takes_one_tip_repair_with_no_worker_room() {
             state: TipState::Verified,
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failed_descendant: None,
             failure: None,
         },

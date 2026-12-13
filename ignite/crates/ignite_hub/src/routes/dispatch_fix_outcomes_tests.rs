@@ -685,6 +685,7 @@ fn repair_evidence_requires_a_recorded_failure_and_a_same_platform_pass_on_its_l
             }),
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failed_descendant: None,
         },
         at(2.0),

@@ -9,30 +9,42 @@ use ignite_core::traits::{Push, Result};
 use super::{Listed, TipOutcome, TipSet, TipVerifier, Unlisted};
 use crate::server::Context;
 
-/// Open regressions positively confirmed absent by a successful authoritative listing at this
-/// tip, excluding any family that had an unlisted entry or explicit deferral.
-pub(super) fn regression_absences(
+/// What a tip's listings say about the checks the hub asked about: open regressions, and
+/// checks a landing retired as deleted that no verified tip has confirmed yet.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Listings {
+    /// Checks a successful authoritative listing of their family left out.
+    pub absent: Vec<CheckName>,
+    /// Checks a successful authoritative listing of their family still names.
+    pub listed: Vec<CheckName>,
+}
+
+/// Sorts `regressions` by what this tip's successful authoritative listings say of them,
+/// leaving out any family that had an unlisted entry or explicit deferral, whose listing says
+/// nothing either way.
+pub(super) fn regression_listings(
     regressions: &HashSet<CheckName>,
     unlisted: &[Unlisted],
     explicit_deferred: &BTreeSet<String>,
     authoritative_listings: &BTreeMap<String, BTreeSet<CheckName>>,
-) -> Vec<CheckName> {
+) -> Listings {
     let unlisted_families: HashSet<&str> =
         unlisted.iter().map(|entry| entry.family.as_str()).collect();
-    let mut absences: Vec<CheckName> = regressions
-        .iter()
-        .filter(|check| {
-            let family = check.family();
-            !explicit_deferred.contains(family)
-                && !unlisted_families.contains(family)
-                && authoritative_listings
-                    .get(family)
-                    .is_some_and(|listed| !listed.contains(*check))
-        })
-        .cloned()
-        .collect();
-    absences.sort();
-    absences
+    let mut found = Listings::default();
+    for check in regressions {
+        let family = check.family();
+        if explicit_deferred.contains(family) || unlisted_families.contains(family) {
+            continue;
+        }
+        match authoritative_listings.get(family) {
+            Some(listed) if listed.contains(check) => found.listed.push(check.clone()),
+            Some(_) => found.absent.push(check.clone()),
+            None => {}
+        }
+    }
+    found.absent.sort();
+    found.listed.sort();
+    found
 }
 
 impl TipVerifier {
@@ -57,7 +69,7 @@ impl TipVerifier {
         ctx: &Context,
         tip: &Commit,
         regression_passes: Vec<ResultKey>,
-        regression_absences: Vec<CheckName>,
+        listings: Listings,
         failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
         let repository = &ctx.config.repository;
@@ -77,13 +89,7 @@ impl TipVerifier {
                 }
             }
         }
-        self.record_verified(
-            ctx,
-            tip,
-            regression_passes,
-            regression_absences,
-            failed_descendant,
-        )
+        self.record_verified(ctx, tip, regression_passes, listings, failed_descendant)
     }
 
     /// Reports once that `master` refused the tip, and waits on it.
@@ -109,9 +115,15 @@ impl TipVerifier {
         ctx: &Context,
         tip: &Commit,
         regression_passes: Vec<ResultKey>,
-        regression_absences: Vec<CheckName>,
+        listings: Listings,
         failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
+        // A listing at an earlier landing says nothing of a descendant's checks.
+        let listings = if failed_descendant.is_none() {
+            listings
+        } else {
+            Listings::default()
+        };
         ctx.hub.tip_verified(&TipVerified {
             commit: tip.clone(),
             machine: ctx.machine.clone(),
@@ -122,11 +134,8 @@ impl TipVerifier {
             } else {
                 Vec::new()
             }),
-            regression_absences: Some(if failed_descendant.is_none() {
-                regression_absences
-            } else {
-                Vec::new()
-            }),
+            regression_absences: Some(listings.absent),
+            regression_listed: Some(listings.listed),
             failure: None,
             failed_descendant: failed_descendant.cloned(),
         })?;

@@ -711,11 +711,13 @@ fn the_gate_leaves_out_a_check_grouped_onto_another_checks_ticket() {
             check: name("unit:a"),
             ticket: TicketId::new("tk.1").unwrap(),
             off: false,
+            retiring: false,
         },
         OpenRegression {
             check: name("unit:b"),
             ticket: TicketId::new("tk.1").unwrap(),
             off: false,
+            retiring: false,
         },
     ]);
     let open = verbs::open_regressions(&world.ctx);
@@ -763,6 +765,7 @@ fn the_gate_runs_its_own_switched_off_regression_check_and_no_other() {
         check: name(check),
         ticket: TicketId::new(ticket).unwrap(),
         off: true,
+        retiring: false,
     };
     world
         .hub

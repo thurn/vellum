@@ -74,7 +74,9 @@ pub enum Command {
         #[arg(long)]
         allow_off_checks: bool,
         /// Explicitly retire a deleted regression check held by this ticket once the landing's
-        /// gate confirms it is absent from a successful authoritative listing of its family.
+        /// gate confirms it is absent from a successful authoritative listing of its family. A
+        /// switched-off check stays off until a verified tip that contains the landing confirms
+        /// the deletion with its own listing; if that tip still lists it, it reopens.
         #[arg(long = "retire-check")]
         retire_checks: Vec<String>,
     },

@@ -68,6 +68,7 @@ fn fix_and_fail(conn: &mut Connection, clock: &FakeClock, id: &str, commit: &str
             state: TipState::Failed,
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failed_descendant: None,
             failure: Some(TipFailure {
                 checks: vec![ResultKey {

@@ -174,6 +174,7 @@ fn a_replayed_repair_records_the_passing_gate_key_for_its_regression() {
             check: expected.check.clone(),
             ticket: "t.1".parse().unwrap(),
             off: false,
+            retiring: false,
         }]);
     store_verdict(&world, &base);
     world.git.land_other(&[("c.txt", "before")]);
@@ -785,6 +786,7 @@ fn a_ticket_holding_a_switched_off_check_runs_its_gate_despite_a_stored_verdict(
         check: "unit:a".parse().unwrap(),
         ticket: TicketId::new("t.1").unwrap(),
         off: true,
+        retiring: false,
     }]);
 
     let reply = world.land_as("tree-01", "local_a");

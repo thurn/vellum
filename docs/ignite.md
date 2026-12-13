@@ -4308,6 +4308,19 @@ output (last 40 lines; whole output on jarvis at ...)
   refusal names each such check, and the worker moves each check left failing to
   the follow-up ticket. A justiciar can pass `--allow-off-checks`, which
   switches nothing on. `GET /regressions/open` says which checks are off.
+- `ignite land --retire-check <check>` retires the regression of a check that
+  the change deleted, once the landing gate's listing of the candidate leaves it
+  out. The ticket can then close, but a switched-off check stays off: a gate's
+  listing cannot prove a deletion. On 2026-12-12 a gate's listing of the
+  interface checks left out 21 phone-window checks that tip verification's
+  listing of the same commits still had. The hub switched them on, and two later
+  tips failed on them. `GET /regressions/open` lists such a check as `retiring`,
+  and the first verified tip seen after the landing reports whether its family's
+  listing still names it (`regression_listed` in `POST /tips/verified`) or left
+  it out (`regression_absences`). The hub switches on a check the tip left out,
+  and files a check the tip still names again, which reopens its regression and
+  its ticket with the check still off. A tip whose listing of the family was
+  deferred or failed settles nothing, and a later tip does.
 - A check the ticket holds, switched off or not, that fails in the landing's
   gate and also fails where the change began (the comparison with the tip or
   base described under "A check can fail at the tip before tip verification has

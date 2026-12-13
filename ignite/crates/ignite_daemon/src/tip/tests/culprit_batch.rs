@@ -183,6 +183,7 @@ fn open_hub_regression_skips_redundant_bisection_unless_revert_eligible() {
         check: failing.check.clone(),
         ticket: ticket("tk.open"),
         off: false,
+        retiring: false,
     }]);
     world.hub.set_tip_coverage(TipCoverage {
         platforms: [(

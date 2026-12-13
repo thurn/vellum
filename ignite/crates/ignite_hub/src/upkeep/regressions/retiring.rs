@@ -245,6 +245,7 @@ mod tests {
                         .map(|c| c.parse::<CheckName>().unwrap())
                         .collect()
                 }),
+                regression_listed: None,
                 failure: None,
                 failed_descendant: None,
             },

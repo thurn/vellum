@@ -458,6 +458,7 @@ fn a_later_tip_verifying_clears_the_checks_a_cause_held_back() {
             state: TipState::Verified,
             regression_passes: None,
             regression_absences: None,
+            regression_listed: None,
             failed_descendant: None,
             failure: None,
         },

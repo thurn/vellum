@@ -344,6 +344,11 @@ pub struct TipVerified {
     /// at this tip.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub regression_absences: Option<Vec<CheckName>>,
+    /// Checks with an open regression, or retired by a landing and still switched off, that a
+    /// successful authoritative listing at this tip still names. A landing's retirement of such
+    /// a check was wrong, so the hub reopens its regression.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub regression_listed: Option<Vec<CheckName>>,
     /// Present on a failed round from a daemon that records which checks failed at this tip.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure: Option<TipFailure>,
@@ -452,6 +457,12 @@ pub struct OpenRegression {
     /// shows nowhere until someone switches it on. A hub too old to say answers `false`.
     #[serde(default)]
     pub off: bool,
+    /// A landing retired the check as deleted, and no verified tip that contains the landing has
+    /// listed its family yet. The regression is settled, so nothing waits on it, but tip
+    /// verification still reports whether its listing names the check: a check it names was
+    /// never deleted, and the hub reopens its regression.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub retiring: bool,
 }
 
 /// `GET /regressions/open`: every check with an open regression and its ticket.

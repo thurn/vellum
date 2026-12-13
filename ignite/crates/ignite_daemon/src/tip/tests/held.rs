@@ -152,6 +152,7 @@ fn a_failed_round_carries_its_unrun_checks_to_the_next_round() {
         check: name("first:a"),
         ticket: ticket("tk.open"),
         off: false,
+        retiring: false,
     }]);
     let next = commit("cccc000");
     world.work.add_landing("tk.31", &["cccc000"], &["src/e"]);
@@ -203,6 +204,7 @@ fn a_failed_round_without_a_budget_carries_nothing() {
         check: name("first:a"),
         ticket: ticket("tk.open"),
         off: false,
+        retiring: false,
     }]);
     let next = commit("cccc000");
     world.work.add_landing("tk.31", &["cccc000"], &["src/e"]);
