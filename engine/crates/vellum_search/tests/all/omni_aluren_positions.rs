@@ -214,6 +214,31 @@ fn digging_positions() -> Vec<Position> {
         },
         Position {
             scenario: main
+                .titled("Brainstorm with Aluren in hand and no Acererak drawn: keep Aluren")
+                .battlefield(P0, &[TROPICAL_ISLAND])
+                .hand(P0, &[BRAINSTORM, ALUREN])
+                .library(
+                    P0,
+                    &[
+                        ISLAND,
+                        POLLUTED_DELTA,
+                        FOREST,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                        ISLAND,
+                    ],
+                ),
+            setup: vec![ME.casts(BRAINSTORM), Resolve],
+            next: ME.picks(ISLAND),
+            want: Want::Keep(&[ALUREN]),
+            champion: false,
+        },
+        Position {
+            scenario: main
                 .titled("Stock Up with Aluren in hand finds Acererak: take it")
                 .battlefield(P0, &[TROPICAL_ISLAND, ISLAND, ISLAND])
                 .hand(P0, &[STOCK_UP, ALUREN, PONDER])

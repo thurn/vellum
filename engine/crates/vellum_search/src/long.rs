@@ -1634,6 +1634,7 @@ impl<L: Layout> Tree<L> {
                 (self.only(node, keys[usize::from(c.index())], d.decider), c)
             } else if policy_only {
                 let c = policy.choose(t, Observation::new(&s, d.decider), &d);
+                policy.charge_combos(&mut self.x);
                 (self.only(node, keys[usize::from(c.index())], d.decider), c)
             } else {
                 self.select(node, &keys, d.decider, |x| {
