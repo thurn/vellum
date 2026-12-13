@@ -379,9 +379,10 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     w.add_argument("name", help="the card's name or slug, e.g. 'Lightning Bolt'")
     w.set_defaults(func=run_path)
     # Imported here: both modules use this one's `find` and `Sources`.
-    from . import card_check, card_diverge, card_new, render_diff
+    from . import card_check, card_diverge, card_new, phase_coverage, render_diff
 
     card_new.register(commands)
+    phase_coverage.register(commands)
     card_check.register(commands)
     card_diverge.register(commands)
     render_diff.register(commands)
