@@ -62,7 +62,9 @@ def test_expensive_trees_go_by_age_only(tmp_path: Path) -> None:
     assert young.exists() and not stale.exists()
 
 
-def test_hourly_guard_runs_once_an_hour(tmp_path: Path, monkeypatch) -> None:
+def test_hourly_guard_runs_once_an_hour(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path))
     assert cache_prune.prune_hourly(tmp_path, now=NOW) == []
     assert cache_prune.prune_hourly(tmp_path, now=NOW + 3599) is None
