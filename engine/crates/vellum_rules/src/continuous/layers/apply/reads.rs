@@ -76,6 +76,12 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             {
                 Characteristics::CONTROLLER
             }
+            // A devotion reads who controls each permanent, and their mana costs, which only
+            // copy effects change, and those apply before every layer.
+            Amount::Devotion {
+                players: vellum_card::Players::You,
+                ..
+            } => Characteristics::CONTROLLER,
             Amount::ThatMany
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -123,6 +129,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseAbility(_)
         | LayerChange::DefinedPower(_)
+        | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
@@ -134,8 +141,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::AddEveryCreatureType
         | LayerChange::Lend { .. } => return Characteristics::NONE,
     };
-    match static_ability::amounts_of(spec, part) {
-        (power, None) => of(power),
-        (power, Some(toughness)) => of(power).union(of(toughness)),
-    }
+    let (power, toughness) = static_ability::amounts_of(spec, part);
+    [power, toughness]
+        .into_iter()
+        .flatten()
+        .fold(Characteristics::NONE, |reads, amount| reads.union(of(amount)))
 }

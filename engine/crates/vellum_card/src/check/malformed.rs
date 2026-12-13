@@ -53,7 +53,8 @@ pub enum Malformed {
     /// A battlefield entry under the control of players that may be several ("each player",
     /// "each opponent"): a permanent has one controller.
     Under,
-    /// A continuous effect that does nothing: no modification.
+    /// A continuous effect that does nothing: no modification, or a
+    /// [`Modification::DefinePt`] of neither power nor toughness.
     NoModification,
     /// A resolving continuous effect of more parts than [`MODIFY_PARTS`].
     Parts,

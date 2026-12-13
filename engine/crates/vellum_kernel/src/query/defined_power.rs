@@ -16,6 +16,7 @@
 //!
 //! [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
 
+use vellum_card::mana::devotion_symbols;
 use vellum_card::{Amount, Filter, Modification, Objects, Players, Types, Words, Zone};
 
 use crate::filter::Evaluate;
@@ -78,9 +79,16 @@ impl<L: Layout> State<L> {
             }
             for modification in spec.modifications {
                 match *modification {
-                    Modification::SetPower(amount) => power = number(amount),
-                    Modification::SetPt(p, tough) => {
-                        (power, toughness) = (number(p), number(tough));
+                    Modification::DefinePt {
+                        power: p,
+                        toughness: tough,
+                    } => {
+                        if let Some(p) = p {
+                            power = number(p);
+                        }
+                        if let Some(tough) = tough {
+                            toughness = number(tough);
+                        }
                     }
                     Modification::Control
                     | Modification::AddTypes(_)
@@ -183,6 +191,14 @@ impl<L: Layout> State<L> {
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
             Amount::X => 0,
+            // CR 700.5: "A player's devotion to [color] is equal to the number of mana symbols
+            // of that color among the mana costs of permanents that player controls." Daxos,
+            // Blessed by the Sun in a hand reads its owner's devotion to white. A card in a
+            // shared zone has no owner, so no player's devotion.
+            Amount::Devotion {
+                players: Players::You,
+                colors,
+            } => you.map_or(0, |you| self.devotion_of(t, you, colors)),
             Amount::ThatMany
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -212,6 +228,22 @@ impl<L: Layout> State<L> {
                 "the card table refuses an amount a characteristic-defining ability cannot read"
             ),
         }
+    }
+
+    /// The devotion of `you` to `colors` (see CR 700.5): the symbols of those colors in the
+    /// mana costs of the permanents `you` control, each cost after copy effects, each token
+    /// of a stack counted.
+    #[cold]
+    #[inline(never)]
+    fn devotion_of(&self, t: &GameTable, you: Seat, colors: vellum_card::Colors) -> usize {
+        (self.battlefield().iter())
+            .filter(|&&slot| self.controller(slot) == you)
+            .map(|&slot| {
+                let symbols = devotion_symbols(self.copiable(slot).mana_cost(t), colors);
+                let each = usize::try_from(symbols).unwrap_or(usize::MAX);
+                each.saturating_mul(usize::try_from(self.multiplicity(slot)).unwrap_or(usize::MAX))
+            })
+            .fold(0, usize::saturating_add)
     }
 
     /// Counts cards in the named graveyards, counting a shared graveyard once.
@@ -380,7 +412,7 @@ fn depends_on_you(filter: Filter) -> bool {
 mod tests {
     use vellum_card::definition::Shape;
     use vellum_card::{
-        Ability, Amount, CardDef, Face, LayerSpec, Modification, Objects, Types, Zone,
+        Ability, Amount, CardDef, Face, LayerSpec, Objects, Types, Zone,
     };
 
     use crate::format::Format;
@@ -399,7 +431,7 @@ mod tests {
             abilities: &[Ability::static_ability(&LayerSpec {
                 affected: Objects::This,
                 condition: None,
-                modifications: &[Modification::SetPower(&Amount::Times(
+                modifications: &[vellum_card::phrases::power_is(&Amount::Times(
                     255,
                     &Amount::Times(
                         255,

@@ -447,6 +447,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseAbility(_)
         | LayerChange::DefinedPower(_)
+        | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt

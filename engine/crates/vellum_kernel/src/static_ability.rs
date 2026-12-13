@@ -54,10 +54,11 @@ pub enum Unapplied {
     /// permanent passes a filter, and the number of permanents that pass one, each filter
     /// one of what the layers read ([`read_by_the_layers`]).
     Condition,
-    /// "Power is equal to [amount]" said by anything but a characteristic-defining ability:
+    /// "Power is equal to [amount]" or "toughness is equal to [amount]"
+    /// ([`Modification::DefinePt`]) said by anything but a characteristic-defining ability:
     /// by a static ability of another permanent or one with a condition, or by a resolving
-    /// spell or ability. Either sets a power alone in layer 7b, which the engine has only
-    /// as a base power and toughness together ([`Modification::SetBasePt`]).
+    /// spell or ability. Either sets a power or toughness alone in layer 7b, which the engine
+    /// has only as a base power and toughness together ([`Modification::SetBasePt`]).
     SetPower,
     /// A power or base power and toughness is an amount the layers do not read as they
     /// apply: anything but a number, a count of permanents by their characteristics and
@@ -147,7 +148,7 @@ fn found_by_the_layers(affected: Objects) -> bool {
 }
 
 /// Whether the layers can read each part of a static ability whose amount they read as it
-/// applies, or why not. "Power is equal to [amount]" ([`Modification::SetPower`]) has one
+/// applies, or why not. "Power is equal to [amount]" ([`Modification::DefinePt`]) has one
 /// path, a characteristic-defining ability's
 /// (see [CR 604.3a](https://yawgatog.com/resources/magic-rules/#R6043a)): the ability "defines
 /// an object's colors, subtypes, power, or toughness", "does not directly affect the
@@ -169,12 +170,12 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
         let base = matches!(modification, Modification::SetBasePt(..));
         let defining = matches!(
             modification,
-            Modification::SetPower(_) | Modification::SetPt(..)
+            Modification::DefinePt { .. }
         );
         if defining {
             defines(spec)?;
         }
-        for amount in [Some(power), toughness].into_iter().flatten() {
+        for amount in [power, toughness].into_iter().flatten() {
             // An X/X token's own X, which it remembers from the effect that created it
             // (`Ability::sized_by_x`).
             let its_x = defining && matches!(amount, Amount::X);
@@ -199,13 +200,16 @@ fn defines(spec: &LayerSpec) -> Result<(), Unapplied> {
 }
 
 /// The amounts the part at `part` of a static ability's continuous effect reads as its
-/// layer applies: the power of a [`Modification::SetPower`], or the power and toughness of
-/// a [`Modification::SetPt`] or a [`Modification::SetBasePt`].
+/// layer applies: the power, the toughness or both of a [`Modification::DefinePt`], or the
+/// power and toughness of a [`Modification::SetBasePt`] or a [`Modification::ModifyPtBy`].
 ///
 /// # Panics
 ///
 /// For a part that reads no amount, which the layers list as a settled change instead.
-pub fn amounts_of(spec: &LayerSpec, part: u8) -> (&'static Amount, Option<&'static Amount>) {
+pub fn amounts_of(
+    spec: &LayerSpec,
+    part: u8,
+) -> (Option<&'static Amount>, Option<&'static Amount>) {
     spec.modifications[usize::from(part)]
         .pt_amounts()
         .expect("the layers read the amounts of a part that has some")
@@ -385,7 +389,7 @@ fn read_layer_amount(modification: Modification) -> bool {
     !matches!(modification, Modification::SetBasePt(..))
         || !matches!(
             (power, toughness),
-            (Amount::Fixed(_), Some(Amount::Fixed(_)))
+            (Some(Amount::Fixed(_)), Some(Amount::Fixed(_)))
         )
 }
 

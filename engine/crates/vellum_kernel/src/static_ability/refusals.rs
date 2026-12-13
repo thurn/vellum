@@ -15,7 +15,7 @@ pub(super) fn sets_power(effect: &Effect) -> bool {
         effect
             .modifications()
             .iter()
-            .any(|m| matches!(m, Modification::SetPower(_) | Modification::SetPt(..)))
+            .any(|m| matches!(m, Modification::DefinePt { .. }))
     })
 }
 

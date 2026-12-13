@@ -464,3 +464,30 @@ pub const fn not_creature_below_devotion(colors: Colors, n: u8) -> Ability {
     }
     panic!("devotion to one color or two")
 }
+
+/// "[This]'s power is equal to [amount]", a characteristic-defining ability's
+/// [`Modification::DefinePt`] for the power alone, as Adeline, Resplendent Cathar's.
+pub const fn power_is(amount: &'static Amount) -> Modification {
+    Modification::DefinePt {
+        power: Some(amount),
+        toughness: None,
+    }
+}
+
+/// "[This]'s toughness is equal to [amount]", a characteristic-defining ability's
+/// [`Modification::DefinePt`] for the toughness alone, as People of the Woods's.
+pub const fn toughness_is(amount: &'static Amount) -> Modification {
+    Modification::DefinePt {
+        power: None,
+        toughness: Some(amount),
+    }
+}
+
+/// "[This]'s power is equal to [amount] and its toughness is equal to [amount]", a
+/// characteristic-defining ability's [`Modification::DefinePt`] for both, as Tarmogoyf's.
+pub const fn pt_are(power: &'static Amount, toughness: &'static Amount) -> Modification {
+    Modification::DefinePt {
+        power: Some(power),
+        toughness: Some(toughness),
+    }
+}

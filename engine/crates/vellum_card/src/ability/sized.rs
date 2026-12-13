@@ -10,7 +10,7 @@ use crate::effect::{Amount, Objects};
 static SIZED_BY_X: LayerSpec = LayerSpec {
     affected: Objects::This,
     condition: None,
-    modifications: &[Modification::SetPt(&Amount::X, &Amount::X)],
+    modifications: &[crate::phrases::pt_are(&Amount::X, &Amount::X)],
 };
 
 impl Ability {
@@ -35,7 +35,10 @@ impl Ability {
                 Some(LayerSpec {
                     affected: Objects::This,
                     condition: None,
-                    modifications: [Modification::SetPt(Amount::X, Amount::X)],
+                    modifications: [Modification::DefinePt {
+                        power: Some(Amount::X),
+                        toughness: Some(Amount::X),
+                    }],
                 })
             )
     }

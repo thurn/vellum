@@ -153,7 +153,7 @@ fn a_defined_power_and_toughness_may_read_the_graveyards() {
         zone: Zone::Graveyard,
         filter: Filter::Any,
     });
-    const DEFINES: &[Modification] = &[Modification::SetPt(&TYPES, &Amount::Plus(1, &TYPES))];
+    const DEFINES: &[Modification] = &[vellum_card::phrases::pt_are(&TYPES, &Amount::Plus(1, &TYPES))];
     static SPEC: LayerSpec = LayerSpec {
         affected: Objects::This,
         condition: None,
@@ -211,7 +211,7 @@ fn a_granted_ability_cannot_define_power_and_toughness() {
     static SPEC: LayerSpec = LayerSpec {
         affected: Objects::This,
         condition: None,
-        modifications: &[Modification::SetPt(&Amount::Fixed(1), &Amount::Fixed(2))],
+        modifications: &[vellum_card::phrases::pt_are(&Amount::Fixed(1), &Amount::Fixed(2))],
     };
     static FACES: &[Face] = &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)

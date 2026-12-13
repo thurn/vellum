@@ -237,8 +237,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::SetLandTypeWords(_)
             | Modification::AddKeywords(_)
             | Modification::Grant(_)
-            | Modification::SetPower(_)
-            | Modification::SetPt(..)
+            | Modification::DefinePt { .. }
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities
             | Modification::LoseAbility(_)

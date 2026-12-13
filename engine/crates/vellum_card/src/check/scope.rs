@@ -178,8 +178,7 @@ impl Scope<'_> {
                 | Modification::SetLandTypeWords(_)
                 | Modification::AddKeywords(_)
                 | Modification::Grant(_)
-                | Modification::SetPower(_)
-                | Modification::SetPt(..)
+                | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities

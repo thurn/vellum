@@ -25,10 +25,7 @@ pub static CARD: CardDef = Printed::Nethergoyf
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::SetPt(
-                &CARD_TYPES,
-                &Amount::Plus(1, &CARD_TYPES),
-            )],
+            modifications: &[pt_are(&CARD_TYPES, &Amount::Plus(1, &CARD_TYPES))],
         }),
         Ability::escape(),
     ])

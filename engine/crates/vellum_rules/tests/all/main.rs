@@ -70,6 +70,7 @@ mod damage_to_player;
 mod dash;
 mod day_night;
 mod dealt_damage;
+mod defined_toughness;
 mod delayed;
 mod designations;
 mod devoid;

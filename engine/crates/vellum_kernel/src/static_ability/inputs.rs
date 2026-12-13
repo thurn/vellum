@@ -83,7 +83,7 @@ impl Inputs {
             }
             let graveyards = spec.modifications.iter().any(|m| {
                 m.pt_amounts().is_some_and(|(power, toughness)| {
-                    reads_graveyards(power) || toughness.is_some_and(reads_graveyards)
+                    power.is_some_and(reads_graveyards) || toughness.is_some_and(reads_graveyards)
                 }) || matches!(
                     m,
                     Modification::Lend(lent) if matches!(lent.from, LentFrom::Graveyards(_))
@@ -199,7 +199,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
     }
     spec.modifications.iter().any(|m| {
         m.pt_amounts().is_some_and(|(power, toughness)| {
-            counts(power, kind) || toughness.is_some_and(|t| counts(t, kind))
+            power.is_some_and(|p| counts(p, kind)) || toughness.is_some_and(|t| counts(t, kind))
         })
     })
 }

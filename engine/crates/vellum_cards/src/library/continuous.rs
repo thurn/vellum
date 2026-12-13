@@ -498,3 +498,43 @@ pub const SIGNED_PT: &[Scenario] = &[
             THEM.pt(names::RUMBLING_BALOTH, 1, 1),
         ]),
 ];
+
+/// A characteristic-defining ability that defines a toughness alone
+/// ([CR 604.3](https://yawgatog.com/resources/magic-rules/#R6043)) applies in layer 7a and is
+/// read again whenever the layers apply
+/// ([CR 613.4a](https://yawgatog.com/resources/magic-rules/#R6134a)): "Effects from
+/// characteristic-defining abilities that define power and/or toughness are applied." People
+/// of the Woods with three Forests is 1/3 and survives blocking a 2/1. Once a Forest is
+/// destroyed it is 1/2 with 2 damage marked, and state-based actions put it into its owner's
+/// graveyard ([CR 704.5g](https://yawgatog.com/resources/magic-rules/#R7045g)).
+pub const DEFINED_TOUGHNESS: &[Scenario] = &[Scenario::new(
+    "a defined toughness that falls below the damage marked kills the creature",
+)
+.interaction(&[names::STRIP_MINE])
+.battlefield(P0, &[props::VANILLA.card, names::STRIP_MINE])
+.battlefield(
+    P1,
+    &[
+        names::PEOPLE_OF_THE_WOODS,
+        names::FOREST,
+        names::FOREST,
+        names::FOREST,
+    ],
+)
+.actions(&[
+    THEM.pt(names::PEOPLE_OF_THE_WOODS, 1, 3),
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(props::VANILLA.card),
+    ME.passes(),
+    THEM.chooses(DecisionKind::Blocker, names::PEOPLE_OF_THE_WOODS),
+    advance_to(1, TurnStep::EndOfCombat),
+    ME.has(Zone::Graveyard, props::VANILLA.card, 1),
+    THEM.controls(names::PEOPLE_OF_THE_WOODS, 1),
+    // {T}, Sacrifice Strip Mine: Destroy target land.
+    ME.activates(names::STRIP_MINE, 1),
+    ME.targets(names::FOREST),
+    Resolve,
+    THEM.controls(names::FOREST, 2),
+    THEM.has(Zone::Graveyard, names::PEOPLE_OF_THE_WOODS, 1),
+])];

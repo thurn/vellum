@@ -9,7 +9,7 @@ use super::LAND;
 use super::cast::{Game, index_of};
 use crate::facade::card::{
     Ability, CardDef, CastingOption, Castings, CostPart, Face, FaceIx, LayerSpec, ManaCost,
-    Modification, Trigger, Types,
+    Trigger, Types,
 };
 use crate::facade::decision::Choice;
 use crate::facade::filter::Filter;
@@ -64,7 +64,7 @@ static ESCAPER: CardDef = vellum_card::card(
             Ability::static_ability(&LayerSpec {
                 affected: Objects::This,
                 condition: None,
-                modifications: &[Modification::SetPt(
+                modifications: &[vellum_card::phrases::pt_are(
                     &OWN_TYPES,
                     &Amount::Plus(1, &OWN_TYPES),
                 )],

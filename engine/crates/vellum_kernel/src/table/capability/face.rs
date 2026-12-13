@@ -208,7 +208,7 @@ impl Capability {
                         Self::OffBattlefieldSelfStatic.bit() | Self::OtherZoneCharacteristics.bit();
                 }
                 if spec.modifications.iter().any(|m| {
-                    matches!(m, Modification::SetPower(_) | Modification::SetPt(..))
+                    matches!(m, Modification::DefinePt { .. })
                         || (self_static && matches!(m, Modification::SetBasePt(..)))
                 }) {
                     found |= Capability::DefinesPt.bit();

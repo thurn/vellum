@@ -249,9 +249,8 @@ impl LayerSpec {
 impl Modification {
     pub(super) fn walk(&self, visit: Visit) {
         if let Some((power, toughness)) = self.pt_amounts() {
-            power.walk(visit);
-            if let Some(toughness) = toughness {
-                toughness.walk(visit);
+            for amount in [power, toughness].into_iter().flatten() {
+                amount.walk(visit);
             }
         }
     }

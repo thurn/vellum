@@ -89,8 +89,8 @@ pub enum Capability {
     /// so pools may hold mana that remembers ([`crate::mana_memory`]) and the mana solver
     /// looks for it.
     RemembersMana,
-    /// A card has a characteristic-defining ability that defines its power or toughness
-    /// ([`vellum_card::Modification::SetPower`], [`vellum_card::Modification::SetPt`]), which
+    /// A card has a characteristic-defining ability that defines its power, its toughness or
+    /// both ([`vellum_card::Modification::DefinePt`]), which
     /// works in every zone, so a read of the power of an object off the battlefield looks for
     /// one ([`crate::query::defined_power`]).
     DefinesPt,
