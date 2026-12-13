@@ -99,7 +99,7 @@ static SOULSHIFT_FILTERS: [[Filter; 3]; SOULSHIFT_MOST as usize + 1] = {
     ]; SOULSHIFT_MOST as usize + 1];
     let mut n: u8 = 1;
     while n <= SOULSHIFT_MOST {
-        filters[n as usize][1] = crate::filter::stat::mana_value_at_most(n as i8);
+        filters[n as usize][1] = crate::filter::stat::mana_value_at_most(n.cast_signed());
         n += 1;
     }
     filters

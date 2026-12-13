@@ -97,20 +97,50 @@ impl Filter {
                 }
                 total
             }
-            _ => 0,
+            Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::Keywords(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Tapped
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::HasChosenName
+            | Filter::ManaCostIs(_)
+            | Filter::InZone(_)
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::EnteredThisTurn
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled => 0,
         }
     }
 
     /// The comparison of this filter's stat, if it is a [`Filter::Stat`] of `stat` with a
     /// printed number: `Some((AtMost, 2))` for "with mana value 2 or less".
     pub const fn stat_number(&self, stat: Stat) -> Option<(Comparison, i8)> {
-        match *self {
-            Filter::Stat {
-                stat: s,
-                cmp,
-                value: StatValue::Number(n),
-            } if s as u8 == stat as u8 => Some((cmp, n)),
-            _ => None,
+        if let Filter::Stat {
+            stat: s,
+            cmp,
+            value: StatValue::Number(n),
+        } = *self
+            && s as u8 == stat as u8
+        {
+            Some((cmp, n))
+        } else {
+            None
         }
     }
 }
