@@ -98,7 +98,7 @@ _CLIENT_DATA_INPUTS: list[str] = [
 def test_checks() -> list[Listed]:
     client_data = _CARD_DATA_INPUTS + _CLIENT_DATA_INPUTS
     extra_inputs = {
-        "vellum_net": ["engine/Cargo.lock"],
+        "vellum_net": ["Cargo.lock"],
         "vellum_host": client_data
         + [
             "client/test_data.rs",
@@ -137,6 +137,7 @@ def test_command(workspace: Path, crate: str) -> list[str]:
         windows_cross.TARGET,
         "--target-dir",
         str(windows_cross.debug_target_dir(workspace)),
+        *windows_cross.own_build_dir(windows_cross.debug_target_dir(workspace)),
         "-p",
         crate,
         "--no-fail-fast",

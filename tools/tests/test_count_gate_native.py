@@ -335,8 +335,7 @@ def test_codex_accepts_debian_13_with_pinned_valgrind(
 
     (tmp_path / "valgrind").mkdir()
     (tmp_path / "valgrind/version").write_text("1:3.24.0-3\n")
-    (tmp_path / "engine").mkdir()
-    (tmp_path / "engine/Cargo.lock").write_text(
+    (tmp_path / "Cargo.lock").write_text(
         '[[package]]\nname = "gungraun"\nversion = "0.99.1"\n'
         '[[package]]\nname = "gungraun-runner"\nversion = "0.99.1"\n'
     )
@@ -398,8 +397,7 @@ def test_codex_installs_the_locked_tools_only_when_missing(
             installed_targets if args[0] == "rustup" else "gungraun-runner 0.99.1\n"
         ),
     )
-    (tmp_path / "engine").mkdir()
-    (tmp_path / "engine/Cargo.lock").write_text(
+    (tmp_path / "Cargo.lock").write_text(
         '[[package]]\nname = "gungraun"\nversion = "0.99.1"\n'
         '[[package]]\nname = "gungraun-runner"\nversion = "0.99.1"\n'
     )

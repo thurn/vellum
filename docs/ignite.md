@@ -613,9 +613,8 @@ ticket. The expected ticket is about 26 minutes.
 
 ### A Vellum 3D change
 
-One change to Vellum 3D, the native client in its own Cargo workspace, took 72
-minutes: counter names, a lock mark and a refusal animation, with new tests and
-a recording.
+One change to Vellum 3D, the native client, took 72 minutes: counter names, a
+lock mark and a refusal animation, with new tests and a recording.
 
 | Minutes | Where it went                                                 |
 | ------- | ------------------------------------------------------------- |
@@ -1304,25 +1303,25 @@ Rules for trees:
   output are rewritten. The leased tree's own target directories are replaced,
   not merged, so that none of its older units looks current. A target directory
   belongs to the workspace whose root manifest is the nearest one above it with
-  a `[workspace]` table, which can be above the directory's parent: Vellum's
-  client workspace has its root manifest at the repository root, so that the
-  engine crates it depends on are under that root, while
-  `client/.cargo/config.toml` keeps its lock file and `client/target` in
-  `client/`. A Cargo workspace that declares path dependencies outside its own
-  root is an exception: Cargo hashes external path dependencies by their full
-  filesystem path rather than relative to the workspace root, so every external
-  dependency and every workspace crate that depends on it gets a different
-  metadata hash in each worktree. Seeding such a target directory into a fresh
-  tree still saves compiling registry crates, whose paths live under
-  `CARGO_HOME`, but overwriting a tree that already holds its own build of that
-  workspace destroys its path-hashed units and leaves the donor's unusable
-  artifacts behind. Once a tree holds a target directory for such a workspace,
-  seeding skips replacing its existing target directories and only copies target
-  directories the tree is missing (updating modification times only inside the
-  copied directories' workspaces). Measured with two trees 14 commits apart, the
-  `cli`, test-binary and release fuzz-test builds took 5.4, 6.3 and 0.2 CPU-s
-  after the copy, against medians of 947, 1,070 and 1,390 CPU-s for a cold
-  build.
+  a `[workspace]` table, which can be above the directory's parent: Vellum's one
+  workspace has its root manifest at the repository root, while
+  `engine/.cargo/config.toml` and `client/.cargo/config.toml` keep each side's
+  binaries in `engine/target` and `client/target` and their compiled units in
+  the shared build directory `target/` (Cargo's `build.build-dir`). A Cargo
+  workspace that declares path dependencies outside its own root is an
+  exception: Cargo hashes external path dependencies by their full filesystem
+  path rather than relative to the workspace root, so every external dependency
+  and every workspace crate that depends on it gets a different metadata hash in
+  each worktree. Seeding such a target directory into a fresh tree still saves
+  compiling registry crates, whose paths live under `CARGO_HOME`, but
+  overwriting a tree that already holds its own build of that workspace destroys
+  its path-hashed units and leaves the donor's unusable artifacts behind. Once a
+  tree holds a target directory for such a workspace, seeding skips replacing
+  its existing target directories and only copies target directories the tree is
+  missing (updating modification times only inside the copied directories'
+  workspaces). Measured with two trees 14 commits apart, the `cli`, test-binary
+  and release fuzz-test builds took 5.4, 6.3 and 0.2 CPU-s after the copy,
+  against medians of 947, 1,070 and 1,390 CPU-s for a cold build.
 - The copy runs after `ignite start` has replied, on the thread that then
   prebuilds the tree. Under load a copy took up to 141 s, and the session could
   do nothing while `ignite start` waited for it. Every build in the tree waits
@@ -6125,8 +6124,8 @@ available and compatible with the image's dynamic libraries
 (`ignite --version`). It ensures `zstd` is installed in `bin/` even when the
 oracle archive was already unpacked so that build-pack extraction always has
 `zstd` available, writes the container Cargo profile settings
-(`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml`, prefetches locked
-`engine/Cargo.toml` dependencies, and links
+(`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml`, prefetches the
+dependencies locked in the root `Cargo.lock`, and links
 `/workspace/scratch/ignite-cloud-cargo-home` to `$CARGO_HOME` so Cargo reuses
 the pack's registry fingerprints even when `/tmp` is read-only. The script is
 idempotent and reports failed steps by name.

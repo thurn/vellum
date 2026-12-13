@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from .. import paths
+from .. import paths, workspace
 from . import Listed, Result, listed, report
 
 # The card-text family's modules are imported inside its functions. Imported here, they put
@@ -35,14 +35,19 @@ if TYPE_CHECKING:
     from .. import card_store, render_diff
 
 # The package the families leave out: its iroh dependency's cold build alone outlasts a check.
-LEFT_OUT = "vellum_link_iroh"
-SCOPE: list[str] = ["--workspace", "--exclude", LEFT_OUT]
+LEFT_OUT: str = paths.NIGHTLY_PACKAGE
+# The engine's packages but `LEFT_OUT`.
+SCOPE: list[str] = workspace.BUILD_SCOPE
 
-# Clippy's own target directory, relative to `rust/` (`paths.CLIPPY_TARGET` says why).
+# Clippy's own target and build directory, relative to the side's directory (`engine/` or
+# `client/`; `paths.CLIPPY_TARGET` says why). Cargo reads a `--config` path relative to the
+# directory it runs in. Without the build directory, `build-dir` in that directory's
+# `.cargo/config.toml` would put clippy's units in the build directory the builds share.
 CLIPPY_TARGET = "target/clippy"
+OWN_BUILD_DIR: list[str] = ["--config", f'build.build-dir="{CLIPPY_TARGET}"']
 
 # Clippy with every lint capped at a warning. The workspace denies every warning
-# (`[workspace.lints.rust] warnings = "deny"` in engine/Cargo.toml), so without the cap a lint
+# (`[workspace.lints.rust] warnings = "deny"` in the root `Cargo.toml`), so without the cap a lint
 # fails its crate's unit, cargo keeps no result for it, and the run after the `clippy` product
 # would compile that crate again. Capped, every unit succeeds and cargo replays its cached
 # warnings on the next run, which reads each workspace package's warning as that package's
@@ -69,6 +74,7 @@ CLIPPY: list[str] = [
     "--all-targets",
     "--target-dir",
     CLIPPY_TARGET,
+    *OWN_BUILD_DIR,
     "--config",
     f'{CLIPPY_FLAGS}=["--cap-lints=warn"]',
     "--config",
@@ -80,10 +86,19 @@ CLIPPY: list[str] = [
 # `app_client/build.rs`, plus `ctt-*`/`zstd-sys` C/C++ build scripts) under `[profile.dev]`.
 # Disabling debuginfo and optimization here keeps lint coverage identical while cutting CPU;
 # card-store build-script crates stay at opt-level 1 so the 50 `cards_*` scripts stay fast.
-_CLIENT_CLIPPY_OPT0: list[str] = str(
-    '"*" app_client vellum_inspect ctt ctt-astcenc ctt-bc7f ctt-etcpak '
-    "fast_image_resize fearless_simd half miniz_oxide"
-).split()
+# `"*"` matches only packages outside the workspace, so the engine's packages, which the root
+# `Cargo.toml` builds at opt-level 1 in `dev`, are named too.
+_CLIENT_CLIPPY_OPT0: list[str] = [
+    *str(
+        '"*" app_client vellum_inspect ctt ctt-astcenc ctt-bc7f ctt-etcpak '
+        "fast_image_resize fearless_simd half miniz_oxide"
+    ).split(),
+    *(
+        name
+        for name in workspace.side_packages(paths.ENGINE)
+        if name not in ("vellum_card_build", "vellum_card_store")
+    ),
+]
 _CLIENT_CLIPPY_CONFIG: list[str] = [
     f'{CLIPPY_FLAGS}=["--cap-lints=warn"]',
     "profile.dev.debug=0",
@@ -97,10 +112,11 @@ CLIENT_CLIPPY: list[str] = [
     "cargo",
     "clippy",
     "--locked",
-    "--workspace",
+    *workspace.CLIENT_SCOPE,
     "--all-targets",
     "--target-dir",
     CLIPPY_TARGET,
+    *OWN_BUILD_DIR,
     *[arg for setting in _CLIENT_CLIPPY_CONFIG for arg in ("--config", setting)],
 ]
 
@@ -138,7 +154,7 @@ class Package:
 
 
 def packages() -> list[Package]:
-    """The workspace's packages but `LEFT_OUT`, from `cargo metadata`."""
+    """The engine's packages but `LEFT_OUT`, from `cargo metadata`."""
     run = subprocess.run(
         ["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked"],
         cwd=paths.ENGINE,
@@ -149,14 +165,20 @@ def packages() -> list[Package]:
     return parse_packages(run.stdout, paths.REPO)
 
 
-def parse_packages(metadata: str, checkout: Path) -> list[Package]:
-    """The packages in `cargo metadata` JSON, with directories relative to `checkout`."""
+def parse_packages(
+    metadata: str, checkout: Path, under: str = "engine"
+) -> list[Package]:
+    """The packages in `cargo metadata` JSON whose directory is under `under`, a directory
+    relative to `checkout` (the engine's or the client's side of the one workspace), with
+    directories relative to `checkout`."""
     found: list[Package] = []
     for package in cast(list[dict[str, object]], json.loads(metadata)["packages"]):
         name = str(package["name"])
         if name == LEFT_OUT:
             continue
         manifest = Path(str(package["manifest_path"])).parent
+        if not manifest.is_relative_to(checkout / under):
+            continue
         found.append(
             Package(
                 name,

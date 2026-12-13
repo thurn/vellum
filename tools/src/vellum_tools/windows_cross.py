@@ -23,7 +23,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-from . import paths, system
+from . import paths, system, workspace
 
 TARGET = "x86_64-pc-windows-msvc"
 SETUP_COMMAND = "just windows-setup"
@@ -340,9 +340,16 @@ def environment(base: dict[str, str] | None = None) -> dict[str, str]:
 # Cargo `--config` overrides for the debug Windows cross-build (`client-windows-build` and
 # `just smoke --target windows`): debuginfo and dependency optimization only waste CPU
 # (including C++ `ctt-*` and C `zstd-sys` build scripts). The card-store build-script crates
-# stay at opt-level 1 so the per-set `cards_*` scripts stay fast.
+# stay at opt-level 1 so the per-set `cards_*` scripts stay fast. `"*"` matches only packages
+# outside the workspace, so the engine's packages, which the root `Cargo.toml` builds at
+# opt-level 1 in `dev`, are named too.
 _CHECK_OPT0_PACKAGES: tuple[str, ...] = (
     '"*"',
+    *(
+        name
+        for name in workspace.side_packages(paths.ENGINE)
+        if name not in ("vellum_card_build", "vellum_card_store")
+    ),
     "app_client",
     "vellum_inspect",
     "ctt",
@@ -369,6 +376,13 @@ CHECK_PROFILE_CONFIG: tuple[str, ...] = tuple(
 def debug_target_dir(workspace: Path) -> Path:
     """Target directory for the debug Windows cross-build, kept separate from the native build."""
     return workspace / "target" / "windows-build"
+
+
+def own_build_dir(target_dir: Path) -> list[str]:
+    """Cargo's arguments that put a build's units in its own target directory, `target_dir`.
+    Without them, `build-dir` in `client/.cargo/config.toml` would put the cross-build's units
+    in the build directory that the native builds share, under that directory's lock."""
+    return ["--config", f'build.build-dir="{target_dir.as_posix()}"']
 
 
 def debug_binary(workspace: Path) -> Path:
@@ -406,7 +420,7 @@ def build_command(
     if release:
         command.append("--release")
     if target_dir is not None:
-        command += ["--target-dir", str(target_dir)]
+        command += ["--target-dir", str(target_dir), *own_build_dir(target_dir)]
     for setting in config:
         command += ["--config", setting]
     return [*command, "-p", "vellum_client", "--bin", "vellum", *features]

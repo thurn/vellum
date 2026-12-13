@@ -13,7 +13,22 @@ REPO: Path = Path(__file__).resolve().parents[3]
 # `vl`, run by a `vl` command as a child with the same interpreter.
 BY: list[str] = [sys.executable, "-m", "vellum_tools.cli"]
 ENGINE: Path = REPO / "engine"
+CLIENT: Path = REPO / "client"
 TOOLS: Path = REPO / "tools"
+
+# The repository's one Cargo workspace: its root manifest, its lock file and the build directory
+# that the engine's and the client's builds share (`build-dir` in `engine/.cargo/config.toml` and
+# `client/.cargo/config.toml`). Each side's binaries stay in its own `target`.
+MANIFEST: Path = REPO / "Cargo.toml"
+LOCK: Path = REPO / "Cargo.lock"
+BUILD_DIR: Path = REPO / "target"
+
+
+def own_target_env(target: Path) -> dict[str, str]:
+    """The variables that give a build its own target and build directory, `target`, so that it
+    keeps its own units and its own lock on them instead of sharing [`BUILD_DIR`]."""
+    return {"CARGO_TARGET_DIR": str(target), "CARGO_BUILD_BUILD_DIR": str(target)}
+
 
 # Environment variables that mark a run as an agent's: it must stay windowless and silent.
 # The Ignite daemon runs `ignite run` commands without the caller's environment, so a command an
@@ -114,12 +129,10 @@ RUN_TARGET: Path = (
 # has a check family of its own (`iroh` in ignite/checks/rest.toml).
 NIGHTLY_PACKAGE = "vellum_link_iroh"
 
-# What the Rust test builds name: the whole workspace but [`NIGHTLY_PACKAGE`].
-BUILD_SCOPE: list[str] = ["--workspace", "--exclude", NIGHTLY_PACKAGE]
 
 # The CLI and scenario binaries select `vellum_workspace_hack` to match the dependency features
-# of [`BUILD_SCOPE`]. Selecting `vellum_card_build` as well, or leaving it out, gives the same
-# units only while the engine's `test` profile leaves `lto` unset (engine/Cargo.toml says why).
+# of the Rust test builds (`workspace.BUILD_SCOPE`). Selecting `vellum_card_build` as well, or leaving it out, gives the same
+# units only while the engine's `test` profile leaves `lto` at its default (the root `Cargo.toml` says why).
 CLI_SCOPE: list[str] = [
     "-p",
     "vellum_cli_main",
@@ -161,11 +174,20 @@ CLI_BUILD: list[str] = [
 ]
 
 
+def run_target_vars() -> dict[str, str]:
+    """The variables for cargo building a binary `vl` runs ([`RUN_TARGET`]). Outside Windows
+    that is `engine/target`, which `engine/.cargo/config.toml` names already, with the shared
+    build directory; on Windows, a target and build directory of its own."""
+    if RUN_TARGET == ENGINE / "target":
+        return {"CARGO_TARGET_DIR": str(RUN_TARGET)}
+    return own_target_env(RUN_TARGET)
+
+
 def run_env() -> dict[str, str]:
     """The environment for cargo building a binary `vl` runs ([`RUN_TARGET`])."""
-    return {**os.environ, "CARGO_TARGET_DIR": str(RUN_TARGET)}
+    return {**os.environ, **run_target_vars()}
 
 
 def clippy_env() -> dict[str, str]:
     """The environment for cargo clippy ([`CLIPPY_TARGET`])."""
-    return {**os.environ, "CARGO_TARGET_DIR": str(CLIPPY_TARGET)}
+    return {**os.environ, **own_target_env(CLIPPY_TARGET)}

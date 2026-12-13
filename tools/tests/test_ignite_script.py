@@ -131,7 +131,7 @@ def reaches(path: str) -> str | None:
     if covered(path, digested) or (library and covered(path, sorted(built_from()))):
         return "digest"
     # A crate pattern also reads its workspace's manifest and lock file.
-    if path in ("engine/Cargo.toml", "engine/Cargo.lock"):
+    if path in ("Cargo.toml", "Cargo.lock"):
         return "digest"
     return None
 
@@ -184,7 +184,7 @@ def test_an_engine_crate_or_data_edit_relists_every_moment() -> None:
         "engine/crates/vellum_session/src/lib.rs",
         "engine/crates/vellum_scenario/src/lib.rs",
         "engine/crates/vellum_cli/src/lib.rs",
-        "engine/Cargo.toml",
+        "Cargo.toml",
         "data/card-store.tsv",
         "data/words/en/cards.ftl",
         "docs/sample-decks/legacy-jeskai-control.txt",

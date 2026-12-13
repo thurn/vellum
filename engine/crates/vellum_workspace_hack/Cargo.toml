@@ -20,14 +20,14 @@ workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
-bitflags = { version = "2.13.2", default-features = false, features = ["std"] }
+bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["std"] }
 crc32fast = { version = "1.5.4", default-features = false, features = ["default", "std"] }
 data-encoding = { version = "2.11.1", default-features = false, features = ["alloc", "default", "std"] }
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 dispatch2 = { version = "0.3.1", default-features = false, features = ["alloc", "block2", "default", "libc", "objc2", "std"] }
 flate2 = { version = "1.1.10", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
-hashbrown = { version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
+hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
 http = { version = "1.5.0", default-features = false, features = ["default", "std"] }
 httparse = { version = "1.10.1", default-features = false, features = ["default", "std"] }
 icu_collections = { version = "2.4.0", default-features = false, features = ["alloc"] }
@@ -66,14 +66,14 @@ zerovec = { version = "0.11.9", default-features = false, features = ["alloc", "
 
 [target.'cfg(target_os = "macos")'.build-dependencies]
 base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
-bitflags = { version = "2.13.2", default-features = false, features = ["std"] }
+bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["std"] }
 crc32fast = { version = "1.5.4", default-features = false, features = ["default", "std"] }
 data-encoding = { version = "2.11.1", default-features = false, features = ["alloc", "default", "std"] }
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 dispatch2 = { version = "0.3.1", default-features = false, features = ["alloc", "block2", "default", "libc", "objc2", "std"] }
 flate2 = { version = "1.1.10", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
-hashbrown = { version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
+hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
 http = { version = "1.5.0", default-features = false, features = ["default", "std"] }
 httparse = { version = "1.10.1", default-features = false, features = ["default", "std"] }
 icu_collections = { version = "2.4.0", default-features = false, features = ["alloc"] }
@@ -117,7 +117,7 @@ data-encoding = { version = "2.11.1", default-features = false, features = ["all
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 flate2 = { version = "1.1.10", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
-hashbrown = { version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
+hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
 http = { version = "1.5.0", default-features = false, features = ["default", "std"] }
 httparse = { version = "1.10.1", default-features = false, features = ["default", "std"] }
 memchr = { version = "2.8.3", default-features = false, features = ["alloc", "default", "std"] }
@@ -146,7 +146,7 @@ data-encoding = { version = "2.11.1", default-features = false, features = ["all
 der = { version = "0.8.3", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 flate2 = { version = "1.1.10", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
-hashbrown = { version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
+hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more"] }
 http = { version = "1.5.0", default-features = false, features = ["default", "std"] }
 httparse = { version = "1.10.1", default-features = false, features = ["default", "std"] }
 memchr = { version = "2.8.3", default-features = false, features = ["alloc", "default", "std"] }
@@ -171,7 +171,7 @@ zeroize = { version = "1.9.1", default-features = false, features = ["alloc", "d
 [target.'cfg(target_os = "linux")'.dependencies]
 arrayvec = { version = "0.7.8", default-features = false, features = ["default", "std"] }
 base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
-bitflags = { version = "2.13.2", default-features = false, features = ["serde", "serde_core", "std"] }
+bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["serde", "serde_core", "std"] }
 bytemuck = { version = "1.25.2", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 cc = { version = "1.11.2", default-features = false, features = ["parallel"] }
 crc32fast = { version = "1.5.5", default-features = false, features = ["default", "std"] }
@@ -183,7 +183,7 @@ digest = { version = "0.11.3", default-features = false, features = ["alloc", "b
 flate2 = { version = "1.1.11", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
 half = { version = "2.7.1", default-features = false, features = ["alloc", "bytemuck", "default", "num-traits", "std"] }
-hashbrown = { version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more", "raw-entry"] }
+hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more", "raw-entry"] }
 http = { version = "1.5.0", default-features = false, features = ["default", "std"] }
 httparse = { version = "1.10.1", default-features = false, features = ["default", "std"] }
 icu_collections = { version = "2.4.0", default-features = false, features = ["alloc"] }
@@ -192,7 +192,7 @@ icu_normalizer = { version = "2.4.0", default-features = false, features = ["com
 icu_properties = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 icu_provider = { version = "2.4.0", default-features = false, features = ["alloc", "baked", "sync"] }
 libc = { version = "0.2.191", default-features = false, features = ["default", "extra_traits", "std"] }
-linux-raw-sys = { version = "0.12.1", default-features = false, features = ["auxvec", "elf", "errno", "general", "if_ether", "ioctl", "net", "netlink", "no_std", "prctl", "system", "xdp"] }
+linux-raw-sys_0_12 = { package = "linux-raw-sys", version = "0.12.1", default-features = false, features = ["auxvec", "elf", "errno", "general", "if_ether", "ioctl", "net", "netlink", "no_std", "prctl", "system", "xdp"] }
 litemap = { version = "0.8.3", default-features = false, features = ["alloc"] }
 log = { version = "0.4.35", default-features = false, features = ["alloc", "std"] }
 memchr = { version = "2.8.3", default-features = false, features = ["alloc", "default", "std"] }
@@ -206,7 +206,7 @@ rand = { version = "0.10.3", default-features = false, features = ["alloc", "def
 regex = { version = "1.13.1", default-features = false, features = ["std", "unicode-perl"] }
 regex-automata = { version = "0.4.18", default-features = false, features = ["alloc", "dfa-search", "meta", "nfa-pikevm", "nfa-thompson", "std", "syntax", "unicode-perl", "unicode-word-boundary"] }
 regex-syntax = { version = "0.8.11", default-features = false, features = ["default", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
-rustix = { version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
+rustix_1 = { package = "rustix", version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
 rustls-pki-types = { version = "1.16.0", default-features = false, features = ["alloc", "default", "std"] }
 serde = { version = "1.0.229", default-features = false, features = ["alloc", "default", "derive", "rc", "serde_derive", "std"] }
 serde_core = { version = "1.0.229", default-features = false, features = ["alloc", "rc", "result", "std"] }
@@ -232,7 +232,7 @@ zerovec = { version = "0.11.9", default-features = false, features = ["alloc", "
 [target.'cfg(target_os = "linux")'.build-dependencies]
 arrayvec = { version = "0.7.8", default-features = false, features = ["default", "std"] }
 base64_0_23 = { package = "base64", version = "0.23.1", default-features = false, features = ["alloc", "default", "simd-unsafe", "std"] }
-bitflags = { version = "2.13.2", default-features = false, features = ["serde", "serde_core", "std"] }
+bitflags_2 = { package = "bitflags", version = "2.13.2", default-features = false, features = ["serde", "serde_core", "std"] }
 bytemuck = { version = "1.25.2", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 cc = { version = "1.11.2", default-features = false, features = ["parallel"] }
 crc32fast = { version = "1.5.5", default-features = false, features = ["default", "std"] }
@@ -244,7 +244,7 @@ digest = { version = "0.11.3", default-features = false, features = ["alloc", "b
 flate2 = { version = "1.1.11", default-features = false, features = ["any_impl", "any_zlib", "default", "miniz_oxide", "runtime_detection", "rust_backend", "zlib-rs"] }
 getrandom_0_4 = { package = "getrandom", version = "0.4.3", default-features = false, features = ["std", "sys_rng"] }
 half = { version = "2.7.1", default-features = false, features = ["alloc", "bytemuck", "default", "num-traits", "std"] }
-hashbrown = { version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more", "raw-entry"] }
+hashbrown_0_17 = { package = "hashbrown", version = "0.17.1", default-features = false, features = ["default-hasher", "inline-more", "raw-entry"] }
 http = { version = "1.5.0", default-features = false, features = ["default", "std"] }
 httparse = { version = "1.10.1", default-features = false, features = ["default", "std"] }
 icu_collections = { version = "2.4.0", default-features = false, features = ["alloc"] }
@@ -253,7 +253,7 @@ icu_normalizer = { version = "2.4.0", default-features = false, features = ["com
 icu_properties = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 icu_provider = { version = "2.4.0", default-features = false, features = ["alloc", "baked", "sync"] }
 libc = { version = "0.2.191", default-features = false, features = ["default", "extra_traits", "std"] }
-linux-raw-sys = { version = "0.12.1", default-features = false, features = ["auxvec", "elf", "errno", "general", "if_ether", "ioctl", "net", "netlink", "no_std", "prctl", "system", "xdp"] }
+linux-raw-sys_0_12 = { package = "linux-raw-sys", version = "0.12.1", default-features = false, features = ["auxvec", "elf", "errno", "general", "if_ether", "ioctl", "net", "netlink", "no_std", "prctl", "system", "xdp"] }
 litemap = { version = "0.8.3", default-features = false, features = ["alloc"] }
 log = { version = "0.4.35", default-features = false, features = ["alloc", "std"] }
 memchr = { version = "2.8.3", default-features = false, features = ["alloc", "default", "std"] }
@@ -267,7 +267,7 @@ rand = { version = "0.10.3", default-features = false, features = ["alloc", "def
 regex = { version = "1.13.1", default-features = false, features = ["std", "unicode-perl"] }
 regex-automata = { version = "0.4.18", default-features = false, features = ["alloc", "dfa-search", "meta", "nfa-pikevm", "nfa-thompson", "std", "syntax", "unicode-perl", "unicode-word-boundary"] }
 regex-syntax = { version = "0.8.11", default-features = false, features = ["default", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
-rustix = { version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
+rustix_1 = { package = "rustix", version = "1.1.6", default-features = false, features = ["alloc", "default", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
 rustls-pki-types = { version = "1.16.0", default-features = false, features = ["alloc", "default", "std"] }
 serde = { version = "1.0.229", default-features = false, features = ["alloc", "default", "derive", "rc", "serde_derive", "std"] }
 serde_core = { version = "1.0.229", default-features = false, features = ["alloc", "rc", "result", "std"] }

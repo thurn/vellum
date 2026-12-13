@@ -76,9 +76,9 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run cou
 inputs = [
   "crate:vellum_bench",
   "engine/crates/vellum_bench/count-gate.toml",
-  "engine/Cargo.toml",
+  "Cargo.toml",
   "engine/crates/vellum_link/src/wire/envelope.rs",
-  "engine/Cargo.lock",
+  "Cargo.lock",
   "rust-toolchain.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
@@ -123,7 +123,7 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run fuz
 inputs = [
   "crate:vellum_search",
   "crate:vellum_session",
-  "engine/Cargo.toml",
+  "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/table-commands.json",
@@ -167,8 +167,8 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rest list e
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.rest next exhaust"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run exhaust {checks}"
 inputs = [
-  "engine/Cargo.toml",
-  "engine/Cargo.lock",
+  "Cargo.toml",
+  "Cargo.lock",
   "engine/crates/vellum_card/**",
   "engine/crates/vellum_card_build/**",
   "engine/crates/vellum_card_names/**",
@@ -267,7 +267,7 @@ list = "cargo nextest list --locked -p vellum_link_iroh --cargo-message-format j
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
 run = "cargo nextest run --locked --cargo-quiet -p vellum_link_iroh --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
-inputs = ["crate:vellum_link_iroh", "engine/Cargo.toml", "engine/.config/nextest.toml"]
+inputs = ["crate:vellum_link_iroh", "Cargo.toml", "engine/.config/nextest.toml"]
 
 # Every test of Ignite's own workspace, as `ignite:<binary id>::<test>`. The workspace shares
 # nothing with the game's, so only a change under `ignite/` (or to `ignite.toml`) selects these
@@ -430,8 +430,8 @@ inputs = [
 [product.iroh-tests]
 build = "cargo nextest run --no-run --locked --cargo-quiet -p vellum_link_iroh"
 dir = "engine"
-inputs = ["crate:vellum_link_iroh", "engine/Cargo.toml"]
-outputs = ["engine/target"]
+inputs = ["crate:vellum_link_iroh", "Cargo.toml"]
+outputs = ["engine/target", "target"]
 
 # The integration test binaries the fuzz runner selects, optimized with debug assertions and
 # overflow checks on. The `rust` and `allocations` families build their own test binaries.
@@ -441,7 +441,7 @@ dir = "engine"
 inputs = [
   "crate:vellum_search",
   "crate:vellum_session",
-  "engine/Cargo.toml",
+  "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/table-commands.json",
@@ -452,14 +452,14 @@ inputs = [
   "data/set-groups.json",
   "engine/crates/vellum_link/src/wire/envelope.rs",
 ]
-outputs = ["engine/target"]
+outputs = ["engine/target", "target"]
 
 # The exhaustive search's test binary, built the same way.
 [product.exhaust-tests]
 build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_cards --test exhaust"
 dir = "engine"
-inputs = ["crate:vellum_cards", "engine/Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/table-commands.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json"]
-outputs = ["engine/target"]
+inputs = ["crate:vellum_cards", "Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/table-commands.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json"]
+outputs = ["engine/target", "target"]
 
 # Build the same targets the `ignite` family lists and runs. `--tests` includes unit and
 # integration tests and the `ignite` executable the CLI integration tests launch. It skips

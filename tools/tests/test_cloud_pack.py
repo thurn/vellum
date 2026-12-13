@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import cloud_pack
+from vellum_tools import cloud_builds, cloud_pack
 
 REPO: Path = Path(__file__).resolve().parents[2]
 RUNS_AS_ROOT: bool = hasattr(os, "geteuid") and os.geteuid() == 0
@@ -94,18 +94,28 @@ needs = ["fuzz-tests"]
 """
 
 
-def test_builds_cover_packed_products_for_enabled_linux_regression_families() -> None:
+def test_builds_cover_packed_products_for_enabled_linux_regression_families(
+    tmp_path: Path,
+) -> None:
     declared = tomllib.loads(CHECKS)
     skips = {"skipped": "too slow in a container"}
-    got = cloud_pack.builds(declared["product"], declared["family"], skips)
+    # One workspace with a package on each side: a product's `{packages}` is its `dir`'s.
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["engine/crates/*", "client/crates/*"]\n'
+    )
+    for side, name in (("engine", "rules"), ("client", "kit")):
+        crate = tmp_path / side / "crates" / name
+        crate.mkdir(parents=True)
+        (crate / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n')
+    got = cloud_builds.builds(declared["product"], declared["family"], skips, tmp_path)
     assert got == [
-        cloud_pack.Build("app", "client", ["cargo", "build"]),
-        cloud_pack.Build("lints", ".", ["cargo", "clippy"]),
-        cloud_pack.Build(
+        cloud_builds.Build("app", "client", ["cargo", "build"]),
+        cloud_builds.Build("lints", ".", ["cargo", "clippy"]),
+        cloud_builds.Build(
             "rust-tests",
             "engine",
             ["cargo", "nextest", "run", "--no-run", "--locked"]
-            + ["--workspace", "--exclude", "slow_crate"],
+            + ["--workspace", "--exclude", "slow_crate", "--exclude", "kit"],
         ),
     ]
 
@@ -121,7 +131,7 @@ CLOUD_CLIENT_FAMILIES: tuple[str, ...] = (
 
 
 def test_declared_builds_cover_the_engine_and_the_client() -> None:
-    names = [b.product for b in cloud_pack.declared_builds(REPO)]
+    names = [b.product for b in cloud_builds.declared_builds(REPO)]
     assert "rust-tests" in names and "clippy" in names
     # A container runs the client families, so the pack holds their builds.
     assert "client" in names and "client-tests" in names
@@ -145,7 +155,7 @@ def test_cloud_runs_the_client_families_and_refuses_no_client_path() -> None:
 def test_skipping_client_test_excludes_its_product() -> None:
     declared = tomllib.loads(CHECKS)
     skips = {"client-test": "deferred", "skipped": "too slow in a container"}
-    got = cloud_pack.builds(declared["product"], declared["family"], skips)
+    got = cloud_builds.builds(declared["product"], declared["family"], skips)
     assert "app" not in [b.product for b in got]
 
 
@@ -165,7 +175,10 @@ def test_run_builds_omits_client_target_when_no_client_build_is_declared(
     monkeypatch.setattr(cloud_pack, "build_retrying_link", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: None)
 
-    assert cloud_pack.run_builds(root, tmp_path / "cargo-home") == ("engine/target",)
+    assert cloud_pack.run_builds(root, tmp_path / "cargo-home") == (
+        "target",
+        "engine/target",
+    )
 
 
 @pytest.mark.parametrize("failed_product", ["app", "rust-tests"])
@@ -224,7 +237,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
         assert cloud_pack.build_once() == name
         assert uploaded == [name]
         assert built == ["app", "lints", "rust-tests", "count gate"]
-        assert "engine/target" in tar_command
+        assert "engine/target" in tar_command and "target" in tar_command
         assert "count-gate" in tar_command
         assert "client/target" not in tar_command
 
@@ -259,10 +272,10 @@ def test_an_upload_the_hub_drops_is_run_again(
 
 
 def test_the_engine_and_client_target_folders_are_packed() -> None:
-    assert cloud_pack.under_packed("engine/target")
-    assert cloud_pack.under_packed("client/target/debug")
-    assert not cloud_pack.under_packed("ignite/target")
-    assert not cloud_pack.under_packed("client/target2")
+    assert cloud_builds.under_packed("engine/target")
+    assert cloud_builds.under_packed("client/target/debug")
+    assert not cloud_builds.under_packed("ignite/target")
+    assert not cloud_builds.under_packed("client/target2")
     assert "client/target" in cloud_pack.TARGETS
 
 
@@ -283,7 +296,7 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
     monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
-    monkeypatch.setattr(cloud_pack, "run_builds", lambda *args: cloud_pack.PACKED)
+    monkeypatch.setattr(cloud_pack, "run_builds", lambda *args: cloud_builds.PACKED)
     monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
 
     def pack(root: Path, out: Path, folders: tuple[str, ...]) -> None:
@@ -302,7 +315,7 @@ def test_failed_upload_retries_with_engine_and_count_gate(
             cloud_pack.build_once()
     else:
         assert cloud_pack.build_once() == cloud_pack.pack_name(commit)
-    assert packs == [cloud_pack.PACKED, ("engine/target",)]
+    assert packs == [cloud_builds.PACKED, ("target", "engine/target")]
     assert uploads == [cloud_pack.pack_name(commit)] * 2
 
 
@@ -730,6 +743,8 @@ def test_a_new_green_commit_that_changes_the_script_runs_the_new_script(
     git(origin, "config", "user.email", "a@b.c")
     git(origin, "config", "user.name", "x")
     (origin / script).write_text(source)
+    builds = "tools/src/vellum_tools/cloud_builds.py"
+    (origin / builds).write_text((REPO / builds).read_text())
     git(origin, "add", ".")
     git(origin, "commit", "-qm", "old")
     old = subprocess.run(

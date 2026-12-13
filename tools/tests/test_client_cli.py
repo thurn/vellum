@@ -216,11 +216,15 @@ def test_release_build_records_the_local_filing_tools(
 
 
 def test_tests_run_the_workspace_or_the_named_crates() -> None:
-    assert cli.test_command([], [], nextest=False) == ["test", "-q", "--workspace"]
+    # The workspace's selection is the client's packages, never the engine's.
+    scope = cli.CLIENT_SCOPE
+    assert scope[0] == "--workspace" and "vellum_kernel" in scope
+    assert "vellum_inspect" not in scope
+    assert cli.test_command([], [], nextest=False) == ["test", "-q", *scope]
     assert cli.test_command([], ["pose", "turn"], nextest=False) == [
         "test",
         "-q",
-        "--workspace",
+        *scope,
         "--",
         "pose",
         "turn",
@@ -229,14 +233,14 @@ def test_tests_run_the_workspace_or_the_named_crates() -> None:
     assert plain == [
         "test",
         "-q",
-        "--workspace",
+        *scope,
         "--no-run",
         "--message-format=json-render-diagnostics",
     ]
     fast = cli.test_command(["a"], [], nextest=True)
     assert fast[:2] == ["nextest", "run"] and "--no-tests=pass" in fast
-    assert fast[-3:] == ["--workspace", "-E", "(package(=a))"]
-    assert cli.test_command([], [], nextest=True)[-1] == "--workspace"
+    assert fast[-len(scope) - 2 :] == [*scope, "-E", "(package(=a))"]
+    assert cli.test_command([], [], nextest=True)[-len(scope) :] == scope
 
 
 def test_named_crates_under_nextest_build_what_the_shared_build_built() -> None:
@@ -404,7 +408,7 @@ def test_a_named_fixture_builds_only_its_tool_and_records_a_current_pack(
         [
             "build",
             "-q",
-            "--workspace",
+            *cli.CLIENT_SCOPE,
             "--profile",
             "test",
             "--features",
@@ -455,6 +459,8 @@ def test_the_linkers_newest_binary_is_run(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(cli.paths, "WORKSPACE", tmp_path)
+    # The client's binaries and the build directory's units share one folder here.
+    monkeypatch.setattr(cli.repo_paths, "BUILD_DIR", tmp_path / "target")
     monkeypatch.setattr(cli.system, "WINDOWS", False)
     debug = tmp_path / "target" / "debug"
     deps = debug / "deps"
@@ -476,6 +482,8 @@ def test_a_newer_test_harness_of_the_crate_is_not_run_as_the_program(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(cli.paths, "WORKSPACE", tmp_path)
+    # The client's binaries and the build directory's units share one folder here.
+    monkeypatch.setattr(cli.repo_paths, "BUILD_DIR", tmp_path / "target")
     monkeypatch.setattr(cli.system, "WINDOWS", False)
     debug = tmp_path / "target" / "debug"
     deps = debug / "deps"

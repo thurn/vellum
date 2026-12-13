@@ -107,9 +107,8 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app r
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "client/Cargo.lock",
+  "Cargo.lock",
   "Cargo.toml",
-  "engine/Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
   "crate-lib:vellum_client",
   # app_client/build.rs collects the story catalog from every client crate.
@@ -153,6 +152,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",
@@ -189,7 +189,6 @@ inputs = [
   "Cargo.toml",
   "engine/crates/**",
   "engine/cards/**",
-  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/effects/**",
   "data/client/profiles/**",
@@ -224,6 +223,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",
@@ -264,9 +264,8 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app r
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "client/Cargo.lock",
+  "Cargo.lock",
   "Cargo.toml",
-  "engine/Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
   "crate-lib:vellum_client",
   "crate-lib:vellum_desktop",
@@ -312,6 +311,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",
@@ -354,7 +354,6 @@ inputs = [
   "Cargo.toml",
   "engine/crates/**",
   "engine/cards/**",
-  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/effects/**",
   "data/client/profiles/**",
@@ -389,6 +388,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",
@@ -436,7 +436,6 @@ inputs = [
   "Cargo.toml",
   "engine/crates/**",
   "engine/cards/**",
-  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/effects/**",
   "data/client/profiles/**",
@@ -471,6 +470,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",
@@ -507,7 +507,6 @@ dispatch_paths = [
   "tools/src/vellum_tools/client/swap_check.py",
   "tools/src/vellum_tools/client/swap_run.py",
   "tools/src/vellum_tools/client/swap_windows.py",
-  "tools/src/vellum_tools/client/swap_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
 ]
 needs = ["python-env"]
@@ -520,7 +519,6 @@ inputs = [
   "Cargo.toml",
   "engine/crates/**",
   "engine/cards/**",
-  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/effects/**",
   "data/client/profiles/**",
@@ -555,6 +553,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",
@@ -589,9 +588,8 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app r
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "client/Cargo.lock",
+  "Cargo.lock",
   "Cargo.toml",
-  "engine/Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
   "crate-lib:vellum_client",
   # app_client/build.rs collects the story catalog from every client crate.
@@ -634,6 +632,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",
@@ -659,9 +658,8 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.native_app r
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "client/Cargo.lock",
+  "Cargo.lock",
   "Cargo.toml",
-  "engine/Cargo.toml",
   # Hash the packages this build reaches, without their Rust integration tests.
   "crate-lib:vellum_client",
   # app_client/build.rs collects the story catalog from every client crate.
@@ -704,6 +702,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/native_app.py",
   "tools/src/vellum_tools/mobile_sdk.py",
   "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/bug_bundles.py",

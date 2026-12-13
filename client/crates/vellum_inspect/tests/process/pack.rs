@@ -277,7 +277,7 @@ fn root() -> PathBuf {
         vellum_test_files::read_dir(folder).unwrap();
     }
     vellum_test_files::read("data/client/fixtures.json").unwrap();
-    vellum_test_files::read("client/Cargo.lock").unwrap();
+    vellum_test_files::read("Cargo.lock").unwrap();
     vellum_test_files::root().unwrap().canonicalize().unwrap()
 }
 
