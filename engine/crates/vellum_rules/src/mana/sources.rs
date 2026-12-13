@@ -414,11 +414,14 @@ impl<L: Layout> Sources<L> {
                         && !c.is_hand()
                         && c.has_room(stack)
                         && c.least == s.definition(slot).key()
-                        && {
-                            // A twin's class has its one member.
-                            let member = c.members.min(|m| m).expect("a class has a member");
-                            sacrifice_alternative(s, t, player, member, alternatives).is_none()
-                        }
+                        // Not the consumed class of a source that also taps for mana without
+                        // being sacrificed, as Svyelunite Temple does: that source is the one
+                        // member of a class for its other mana too. Asking the member for a
+                        // mana ability that sacrifices it, as this once did, also found a
+                        // Treasure's own, so every Treasure was a class of its own.
+                        && !classes
+                            .iter()
+                            .any(|o| !o.is_consumed() && o.members == c.members)
                 };
                 if let Some(i) = classes.iter().position(same) {
                     let c = &mut classes.as_mut_slice()[i];

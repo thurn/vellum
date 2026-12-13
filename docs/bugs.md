@@ -32,6 +32,28 @@ fixed in the same session. Newest first.
   `Run::one`; no type tells a chooser from a player who performs an action, so
   the test is the guard.
 
+- **Every Treasure was a mana source of its own, and a four-seat game hung.** In
+  a four-seat Commander tournament, a game made no decision for 45 minutes. A
+  rollout of the hidden-information search was casting Craterhoof Behemoth with
+  13 lands and 66 Treasures, and the payment search walked through 55 classes of
+  Treasures, one or two Treasures each. The solver groups interchangeable
+  sources into one class (`Class` in `vellum_rules/src/mana/sources.rs`). A
+  sacrificed source such as a Treasure joined a class of its card only if
+  `sacrifice_alternative` found no mana ability that sacrifices the class's
+  member. That check was meant to keep out the consumed class of a source that
+  also taps for mana without being sacrificed, as Svyelunite Temple does. But it
+  also found the Treasure's own ability. The game reads `sacrifice_alternative`
+  only when some card in it can both tap and sacrifice for mana, so the bug
+  appeared only in games that had such a card. In the small layout, 17 Treasures
+  overflowed its 16 classes and the game stalled. In the large layout, the walk
+  tried every subset of the Treasures. A sacrificed source now stays out of a
+  class only when the class's member also has a class for its other mana.
+  Prevention: the scenario "Twenty Treasures beside Svyelunite Temple pay for
+  Craterhoof Behemoth", which stalled on capacity before the fix. No check
+  measures how much work one payment costs. `vellum_cli play --decisions` shows
+  each decision's wall time, and a stack sample (`sample` on macOS) of the stuck
+  game showed the walk.
+
 - **Three mistakes found reviewing the M7 activation and combat mechanics.**
 
   - Firebending mana kept mana it had not made. Zuko, Exiled Prince attacked and

@@ -21,7 +21,36 @@ pub static CARD: CardDef = Printed::SvyeluniteTemple
 pub mod scenarios {
     use crate::prelude::*;
 
+    const TREASURE: Permanent = Permanent::token("Treasure Token");
+
     pub const SCENARIOS: &[Scenario] = &[
+        // A card that both taps and sacrifices itself for mana once kept every Treasure in a
+        // class of its own, so a payment searched every subset of twenty Treasures. Badgermole
+        // Cub's extra mana for the Elves sends the payment down the path for such sources.
+        Scenario::new("Twenty Treasures beside Svyelunite Temple pay for Craterhoof Behemoth")
+            .interaction(&[
+                Card::RagavanNimblePilferer,
+                Card::BadgermoleCub,
+                Card::LlanowarElves,
+                Card::CraterhoofBehemoth,
+            ])
+            .battlefield(
+                P0,
+                &[
+                    Card::SvyeluniteTemple,
+                    Card::BadgermoleCub,
+                    Card::LlanowarElves,
+                ],
+            )
+            .permanents(P0, &[TREASURE; 20])
+            // Ragavan makes the Treasures.
+            .battlefield(P1, &[Card::RagavanNimblePilferer])
+            .hand(P0, &[Card::CraterhoofBehemoth])
+            .actions(&[
+                ME.casts(Card::CraterhoofBehemoth),
+                Action::Resolve,
+                ME.controls(Card::CraterhoofBehemoth, 1),
+            ]),
         Scenario::new("Svyelunite Temple alone pays for Lord of Atlantis")
             .interaction(&[Card::LordOfAtlantis])
             .battlefield(P0, &[Card::SvyeluniteTemple])
