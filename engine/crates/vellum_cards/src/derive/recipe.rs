@@ -88,7 +88,8 @@ enum Recipe {
     DamagePlayer,
     Destroy(Seat),
     RemoveSource,
-    TargetSource,
+    /// A spell cast by this player targets the source.
+    TargetSource(Seat),
     /// The opponent casts Lightning Bolt at the source, which is dealt damage.
     BoltSource,
     /// The player casts Lightning Bolt at the other player twice in a turn: two crimes.
@@ -300,7 +301,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         TriggerEvent::BecomesTarget
         | TriggerEvent::BecomesTargetOfSpell
-        | TriggerEvent::BecomesTargetOfSpellOrAbility => vec![Recipe::TargetSource],
+        | TriggerEvent::BecomesTargetOfSpellOrAbility => on(event, Recipe::TargetSource),
         TriggerEvent::Mutates => vec![Recipe::Mutate],
         TriggerEvent::DealsDamage => vec![Recipe::Attack(P0)],
         TriggerEvent::IsDealtDamage { to, .. } => opening::dealt_damage(event, to),

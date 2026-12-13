@@ -698,19 +698,8 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
             out.aim(P1, source);
             out
         }
-        Recipe::RemoveSource | Recipe::TargetSource => {
-            let mut out = new("target the source with removal");
-            if place == Place::Hand {
-                out.permanent(P0, props::VANILLA.card);
-                let setup = &mut out.start.setup.players[P1.index()];
-                setup.graveyard = Vec::leak([setup.graveyard, &[props::VANILLA.card]].concat());
-                out.cast(def, P0, def.name);
-            }
-            out.own_turn(P1);
-            out.cast(def, P1, props::REMOVAL.card);
-            out.aim(P1, source);
-            out
-        }
+        Recipe::RemoveSource => super::spells::target_source(def, place, source, P1),
+        Recipe::TargetSource(player) => super::spells::target_source(def, place, source, player),
         Recipe::ReturnCreature => {
             let mut out = new("return a creature from exile");
             out.cast(def, P0, names::FLICKERWISP);

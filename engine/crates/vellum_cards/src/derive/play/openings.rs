@@ -17,6 +17,7 @@ pub(super) fn battlefield_openings(
 ) -> Vec<(String, Vec<Stimulus>)> {
     (activations::mana_taps(def, f).into_iter())
         .chain(activations::boasts(def, f))
+        .chain(activations::during_step(def, f))
         .chain(activations::reconfigures(def, f))
         .chain(awaited(def, f))
         .collect()

@@ -7,7 +7,7 @@ use vellum_scenario::{Action, P0, P1, Pick};
 use super::opening::Opening;
 use crate::derive::play::Stimulus;
 use crate::derive::position::Place;
-use crate::names;
+use crate::{names, props};
 
 /// The other player of a two-player game.
 fn other(player: Seat) -> Seat {
@@ -72,5 +72,32 @@ pub(super) fn copy_spell(def: &'static CardDef, place: Place, player: Seat) -> O
         Action::cast(player, names::FORK),
     ));
     out.aim(player, names::LIGHTNING_BOLT);
+    out
+}
+
+/// `caster` casts a spell that targets the source, `source` by name. The opponent casts removal,
+/// which targets only what an opponent controls. The source's controller casts a sorcery that
+/// targets any creature.
+pub(super) fn target_source(
+    def: &'static CardDef,
+    place: Place,
+    source: &'static str,
+    caster: Seat,
+) -> Opening {
+    let mut out = Opening::new(def, place, "target the source with removal");
+    if place == Place::Hand {
+        out.permanent(P0, props::VANILLA.card);
+        let setup = &mut out.start.setup.players[P1.index()];
+        setup.graveyard = Vec::leak([setup.graveyard, &[props::VANILLA.card]].concat());
+        out.cast(def, P0, def.name);
+    }
+    out.own_turn(caster);
+    let spell = if caster == P0 {
+        props::SORCERY
+    } else {
+        props::REMOVAL
+    };
+    out.cast(def, caster, spell.card);
+    out.aim(caster, source);
     out
 }

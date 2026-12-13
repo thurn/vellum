@@ -2,7 +2,7 @@
 //! the main phase would not: a mana ability on its own, a boast ability after its creature
 //! attacked, and reconfigure's second ability after its first attached the card.
 
-use vellum_card::{Kinds, Limit, Term};
+use vellum_card::{Condition, Kinds, Limit, Players, Term, TurnPoint};
 use vellum_engine::TurnStep;
 use vellum_engine::card::{AbilityKind, CardDef, FaceIx};
 use vellum_scenario::{Action, P0};
@@ -55,6 +55,41 @@ pub(super) fn boasts(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stimu
                     Stimulus::Try(action),
                 ],
             )
+        })
+        .collect()
+}
+
+/// Pass to the step each activated ability of face `f` that can be activated only during one
+/// step of its controller's turn names ("Activate only during your upkeep"), then activate it:
+/// the first priority of the main phase is after that step.
+pub(super) fn during_step(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stimulus>)> {
+    def.face(f)
+        .abilities
+        .iter()
+        .enumerate()
+        .filter_map(|(i, a)| {
+            let Some(Condition::During {
+                turn: Some(Players::You),
+                point: TurnPoint::Step(step),
+            }) = a.condition()
+            else {
+                return None;
+            };
+            if a.kind() != AbilityKind::Activated {
+                return None;
+            }
+            let index = u8::try_from(i).expect("a face has fewer than 256 abilities");
+            let action = Action::activate(P0, def.name, index);
+            // The scenario starts in the main phase of `TURN`, past that turn's beginning phase.
+            let turn = if (*step as u8) > TurnStep::PrecombatMain as u8 {
+                TURN
+            } else {
+                TURN + 2
+            };
+            Some((
+                format!("pass to the {step:?} step, then activate ability {i}"),
+                vec![Stimulus::PassUntil(turn, *step), Stimulus::Try(action)],
+            ))
         })
         .collect()
 }
