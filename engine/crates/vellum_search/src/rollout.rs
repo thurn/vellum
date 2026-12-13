@@ -110,6 +110,9 @@ pub struct RolloutPolicy {
     values: CardValues,
     rules: Rules,
     weights: PolicyWeights,
+    /// The combo entries the game's decklists can run ([`GameTable::combos`]): a line ends
+    /// as a win where one of them wins from a player's priority.
+    combos: Vec<&'static vellum_engine::card::ComboDef>,
 }
 
 /// One candidate of a decision, objects and options alike.
@@ -155,6 +158,7 @@ impl RolloutPolicy {
             } else {
                 PolicyWeights::TUNED
             },
+            combos: t.combos().collect(),
         }
     }
 
@@ -169,7 +173,13 @@ impl RolloutPolicy {
             values: CardValues::with_overrides(t, Knowledge::Tuned, overrides),
             rules,
             weights,
+            combos: t.combos().collect(),
         }
+    }
+
+    /// The combo entries the game's decklists can run.
+    pub(crate) fn combos(&self) -> &[&'static vellum_engine::card::ComboDef] {
+        &self.combos
     }
 
     pub(super) fn appraises_walkers(&self) -> bool {
