@@ -194,6 +194,27 @@ fn combat_damage_from_a_copy_of_a_commander_does_not_count() {
     assert!(g.s.players().contains(Seat::P1));
 }
 
+/// CR 903.10a counts damage "by the same commander", whoever controls it. P2 gains control of
+/// P0's commander, which then deals P1 21 combat damage over three combats, and P1 loses. P2's
+/// own commander, of the same name, waits in the command zone so the legend rule asks nothing.
+#[test]
+fn a_commander_counts_its_damage_under_another_players_control() {
+    let mut g = pod(4);
+    let own = g.commander(Seat::P2);
+    g.s.board().place(own, Zone::Command).unwrap();
+    let commander = g.commander(Seat::P0);
+    g.s.board().set_controller(commander, Seat::P2);
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+    assert_eq!(g.s.controller(commander), Seat::P2);
+    for _ in 0..2 {
+        g.deal(commander, Seat::P1, 7, true);
+        assert_eq!(g.check(), []);
+    }
+    g.deal(commander, Seat::P1, 7, true);
+    assert_eq!(g.s.commander_damage(Seat::P1, commander), 21);
+    assert_eq!(g.check(), [(Seat::P1, LossCause::CommanderDamage)]);
+}
+
 /// A player who has left the game keeps the commander damage they were dealt, but the
 /// state-based action no longer looks at them (CR 800.4a): they can't lose a second time.
 #[test]

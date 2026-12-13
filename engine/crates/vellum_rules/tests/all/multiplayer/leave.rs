@@ -3,7 +3,7 @@
 //! CR 104.4a). Each game seats four players, P0 to P3, unless the test says otherwise.
 
 use vellum_card::effect::build::{modify, target};
-use vellum_card::{Duration, LayerSpec, Objects};
+use vellum_card::{Duration, LayerSpec, Objects, PlayerDesignation};
 
 use crate::LAND;
 use crate::facade::card::{
@@ -333,6 +333,64 @@ fn a_turn_whose_active_player_leaves_goes_on_and_the_next_player_takes_the_next_
             .all(|&(turn, active)| turn == 1 || active != Seat::P0),
         "a turn of the player who left began: {actives:?}"
     );
+}
+
+/// CR 800.4k: "If a player who has left the game would begin a turn, that turn doesn't begin."
+/// In a game of five, P1 and P3 leave during P0's turn. The turns that follow are P2's, P4's
+/// and P0's again, skipping both seats that left.
+#[test]
+fn turns_skip_every_player_who_has_left() {
+    let mut g = pod(5);
+    g.concede(Seat::P1);
+    g.concede(Seat::P3);
+    let mut actives = Vec::new();
+    for _ in 0..2000 {
+        for e in g.x.events.drain() {
+            if let Event::StepBegins { turn, active, .. } = e
+                && actives.last() != Some(&(turn, active))
+            {
+                actives.push((turn, active));
+            }
+        }
+        if g.s.turn().number() > 4 {
+            break;
+        }
+        let d = g.decide();
+        assert!(
+            ![Seat::P1, Seat::P3].contains(&d.player),
+            "a decision for a player who left"
+        );
+        crate::facade::apply(
+            &mut g.s,
+            &g.t,
+            &mut g.x,
+            &mut Replay,
+            crate::facade::Choice(0),
+        );
+    }
+    let turns: Vec<Seat> = (2..=4)
+        .map(|n| {
+            let found = actives.iter().find(|&&(turn, _)| turn == n);
+            found.expect("the turn began").1
+        })
+        .collect();
+    assert_eq!(turns, [Seat::P2, Seat::P4, Seat::P0], "{actives:?}");
+}
+
+/// CR 726.4: "If the monarch leaves the game, the active player becomes the monarch at the same
+/// time as that player leaves the game. If the active player is leaving the game or if there is
+/// no active player, the next player in turn order who can become the monarch becomes the
+/// monarch." P2 is the monarch and leaves during P0's turn, so P0 becomes the monarch. Then P0,
+/// the active player, leaves, and P1, next in turn order, becomes the monarch.
+#[test]
+fn the_monarch_passes_to_the_active_player_and_then_to_the_next_as_they_leave() {
+    let mut g = pod(4);
+    g.s.take_designation(Seat::P2, PlayerDesignation::Monarch);
+    g.concede(Seat::P2);
+    assert_eq!(g.s.holder(PlayerDesignation::Monarch), Some(Seat::P0));
+    g.concede(Seat::P0);
+    assert_eq!(g.s.turn().active(), Seat::P0);
+    assert_eq!(g.s.holder(PlayerDesignation::Monarch), Some(Seat::P1));
 }
 
 /// CR 104.2a: "A player still in the game wins the game if that player's opponents have all
