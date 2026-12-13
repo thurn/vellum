@@ -32,7 +32,8 @@ def imported_at_load(
     module: str, files: dict[str, Path], deep: bool = False
 ) -> set[str]:
     """The project modules `module` imports outside functions and `TYPE_CHECKING` blocks,
-    with their parent packages. With `deep`, imports inside functions and classes count too."""
+    with their parent packages. With `deep`, imports inside functions and classes count too.
+    """
     path = files[module]
     package = module if path.name == "__init__.py" else module.rpartition(".")[0]
     names: set[str] = set()
@@ -73,7 +74,8 @@ def closure(
     adapter: str, files: dict[str, Path], deep: Callable[[str], bool] | None = None
 ) -> set[str]:
     """Every project module that loading `adapter` loads, `adapter` included. For a module
-    that `deep` accepts, also every module one of its functions may import when it runs."""
+    that `deep` accepts, also every module one of its functions may import when it runs.
+    """
     seen: set[str] = set()
     stack = [adapter]
     while stack:
