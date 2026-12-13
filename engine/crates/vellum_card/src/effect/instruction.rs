@@ -745,8 +745,7 @@ pub enum Effect {
     MarkAbilityUsed,
     /// Adds [amount] mana of one color the player chooses on resolution (CR 608.2d).
     AddManaOfOneColor { player: Players, amount: Amount },
-    /// Each player keeps one permanent per available category (any of its types), with
-    /// repeats allowed, then simultaneously sacrifices the rest in `among` (CR 101.4).
+    /// Each player keeps one permanent of `among` per type in `types`, then sacrifices the rest.
     KeepByTypeSacrificeRest {
         players: Players,
         among: Filter,
@@ -773,8 +772,7 @@ pub enum Effect {
         token: &'static CardDef,
         count: Amount,
     },
-    /// "Adapt N" (see CR 701.46a): N +1/+1 counters if this permanent has none, so one whose
-    /// counters were all removed adapts again. Sharktocrab and Emperor of Bones.
+    /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none. Sharktocrab.
     Adapt(u8),
     /// "Unattach [objects]": each attached object becomes attached to nothing and stays on the
     /// battlefield (see CR 701.3d), as Lion Sash's reconfigure and Leech Gauntlet say.
@@ -785,8 +783,7 @@ pub enum Effect {
     /// "[Player's] speed increases by [n]" or, with a negative `by`, "reduce [player's] speed
     /// by [n]" (see CR 702.179): the inherent ability of speed and Spikeshell Harrier.
     ChangeSpeed { player: Players, by: i8 },
-    /// "The Ring tempts [players]" (see CR 701.54a): each levels up The Ring emblem and chooses
-    /// a Ring-bearer. Enraged Huorn, Call of the Ring, Dúnedain Rangers and Sméagol.
+    /// "The Ring tempts [players]" (see CR 701.54a): Enraged Huorn and Call of the Ring.
     RingTempts(Players),
     /// "Roll a d[sides]." and its results table, one ability (see CR 706): [`super::dice`].
     RollDie(super::Roll),
@@ -794,8 +791,7 @@ pub enum Effect {
     CreateSizedTokens(&'static super::SizedTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
-    /// "Add [amount] mana of [color]. Until end of combat, you don't lose this mana as steps
-    /// and phases end." (CR 702.189a) Zuko, Exiled Prince; Fire Sages; Azula, On the Hunt.
+    /// Firebending's mana, kept until end of combat (see CR 702.189a): Zuko, Exiled Prince.
     AddManaUntilEndOfCombat {
         player: Players,
         color: ManaColor,
