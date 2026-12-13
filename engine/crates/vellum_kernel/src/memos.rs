@@ -50,8 +50,8 @@ mod piles;
 mod preparation;
 mod spell;
 
-use kinds::Kinds;
 pub use graveyard_cast::AbilityKey;
+use kinds::Kinds;
 pub use link::{Link, LinkKind};
 pub use marks::ObjectMarks;
 pub use memo::Memo;

@@ -13,8 +13,8 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::{Duration, Tracker};
 use crate::facade::zone::Place;
-use vellum_card::FaceIx;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
+use vellum_card::FaceIx;
 use vellum_kernel::memos::AbilityKey;
 
 static RED_LAND: CardDef = card(
@@ -470,7 +470,8 @@ fn a_lent_exhaust_mana_ability_pays_once() {
     refresh(&mut g);
     let lent = ObjectAbility::Lent(0, 0);
     assert!(
-        g.s.abilities(&g.t, borrower).any(|(ability, _)| ability == lent),
+        g.s.abilities(&g.t, borrower)
+            .any(|(ability, _)| ability == lent),
         "the borrower has the donor's exhaust mana ability"
     );
     // Only the lent exhaust mana ability can pay {1}.
@@ -498,16 +499,18 @@ fn a_merged_permanent_uses_each_cards_once_each_turn_ability_once() {
     g.s.merge(&mut Sink::off(), card, FaceIx::FRONT, onto, true)
         .unwrap();
     refresh(&mut g);
-    let merged = g
-        .s
-        .abilities(&g.t, under)
-        .map(|(ability, _)| ability)
-        .find(|ability| matches!(ability, ObjectAbility::Merged(_, i) if i.get() == 0))
-        .expect("the under card's ability");
+    let merged =
+        g.s.abilities(&g.t, under)
+            .map(|(ability, _)| ability)
+            .find(|ability| matches!(ability, ObjectAbility::Merged(_, i) if i.get() == 0))
+            .expect("the under card's ability");
     let own = ObjectAbility::own(0);
     assert!(offers_ability(&mut g, under, own));
     assert!(offers_ability(&mut g, under, merged));
-    g.pick(Opt::Activate { slot: under, ability: own });
+    g.pick(Opt::Activate {
+        slot: under,
+        ability: own,
+    });
     g.pass_both();
     assert_eq!(life(&g), 22, "the top card's ability");
     assert!(!offers_ability(&mut g, under, own), "once each turn");

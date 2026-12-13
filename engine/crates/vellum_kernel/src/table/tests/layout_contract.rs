@@ -6,7 +6,8 @@
 use std::hash::{Hash, Hasher};
 
 use vellum_card::{
-    AbilityIx, CastingKind, CastingKinds, Castings, Keywords, ObjectAbility, PermitStatus, PlayerDesignation, PlayerRules,
+    AbilityIx, CastingKind, CastingKinds, Castings, Keywords, ObjectAbility, PermitStatus,
+    PlayerDesignation, PlayerRules,
 };
 
 use crate::effects::Permission;
@@ -158,7 +159,9 @@ fn numbers() {
     let after_variant = |memo: Memo<Small>| hashed(&memo)[size_of::<isize>()..].to_vec();
     assert_eq!(after_variant(Memo::AbilityUsedOnce(own(3))), [3]);
     assert_eq!(
-        after_variant(Memo::AbilityUsedOnce(AbilityKey::of(ObjectAbility::Granted(3)))),
+        after_variant(Memo::AbilityUsedOnce(AbilityKey::of(
+            ObjectAbility::Granted(3)
+        ))),
         [1, 3]
     );
     assert_eq!(
@@ -168,7 +171,9 @@ fn numbers() {
         [0x41, 3]
     );
     assert_eq!(
-        after_variant(Memo::AbilityUsedThisTurn(AbilityKey::of(ObjectAbility::Lent(2, 3)))),
+        after_variant(Memo::AbilityUsedThisTurn(AbilityKey::of(
+            ObjectAbility::Lent(2, 3)
+        ))),
         [0x82, 3]
     );
 }
