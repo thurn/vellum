@@ -124,6 +124,11 @@ fn take_turn<L: Layout>(
         crate::stack::delayed_triggers::expire(s, t, Duration::UntilYourNextTurn(active));
     }
     layers::refresh(s, t, sink)?;
+    // See CR 800.4c: a control-changing effect that ended may leave a permanent to a player
+    // who has left the game.
+    if s.has_departures() {
+        crate::game::leave::exile_orphans(s, t, sink)?;
+    }
     if let Some(to) = day_night {
         day_night::becomes(s, t, sink, to)?;
     }
@@ -659,6 +664,11 @@ fn finish_cleanup<L: Layout>(
     s.expire(Duration::EndOfTurn);
     if !s.delayed().is_empty() {
         crate::stack::delayed_triggers::expire(s, t, Duration::EndOfTurn);
+    }
+    // See CR 800.4c: a control-changing effect that ended may leave a permanent to a player
+    // who has left the game.
+    if s.has_departures() {
+        crate::game::leave::exile_orphans(s, t, sink)?;
     }
     if s.has_stacks() {
         crate::continuous::layers::refresh(s, t, sink)?;

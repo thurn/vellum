@@ -263,6 +263,43 @@ fn a_bribed_creature_leaves_with_its_owner_and_is_exiled_with_its_controller() {
     }
 }
 
+/// CR 800.4a and 800.4c: a creature of Carol's (P3) entered under Bianca's (P1) control, as
+/// Bribery puts one onto the battlefield, and Alex (P2) took it with Act of Treason. Bianca
+/// leaves: the creature stays, since Alex controls it. When the Treason effect ends at
+/// cleanup, its default controller has left, so it is exiled. Six seats go the same way.
+#[test]
+fn a_creature_another_player_took_stays_until_the_control_change_ends() {
+    for seats in [4, 6] {
+        let mut g = pod(seats);
+        let bear = g.put(Seat::P3, "Test Bear");
+        g.s.board().set_controller(bear, Seat::P1);
+        g.refresh();
+        let source = g.put(Seat::P2, "Test Bear");
+        g.resolve(source, &TREASON, bear);
+        assert_eq!(g.s.controller(bear), Seat::P2);
+        g.concede(Seat::P1);
+        assert_eq!(g.zone(bear), Zone::Battlefield, "{seats} seats");
+        assert_eq!(g.s.controller(bear), Seat::P2);
+        // Everyone passes until the turn ends.
+        for _ in 0..200 {
+            if g.s.turn().number() > 1 {
+                break;
+            }
+            g.decide();
+            crate::facade::apply(
+                &mut g.s,
+                &g.t,
+                &mut g.x,
+                &mut Replay,
+                crate::facade::Choice(0),
+            );
+        }
+        assert!(g.s.turn().number() > 1);
+        assert_eq!(g.zone(bear), Zone::Exile, "{seats} seats");
+        assert!(g.s.zone(ZoneKey::Of(Seat::P3, Zone::Exile)).contains(bear));
+    }
+}
+
 /// CR 800.4a: Alex controls Genesis Chamber, whose Myr tokens are created by each entering
 /// creature's controller. If Alex leaves, the Myr tokens Alex created leave, and those other
 /// players created stay.

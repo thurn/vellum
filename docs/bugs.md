@@ -3712,3 +3712,19 @@ fixed in the same session. Newest first.
   scenario `both_creatures_changing_control_together_unpair_them_for_good` in
   `vellum_rules/tests/all/soulbond.rs`, which also checks the pair does not
   re-form when control returns.
+
+- **A creature was exiled when its departed default controller left, though
+  another player controlled it.** In a game of four, P1 controlled a creature of
+  P3's that had entered under P1's control (as Bribery puts one onto the
+  battlefield), and P2 had taken it with an Act of Treason effect. When P1
+  conceded, the creature was exiled at once. `leave` in
+  `vellum_rules/src/game/leave.rs` exiled every permanent whose default
+  controller was the leaving player, whatever its controller after the layers.
+  CR 800.4a exiles only the objects still controlled by that player. It now
+  reads the controller after the layers, and `game::leave::exile_orphans`
+  implements CR 800.4c: when the effect ends at cleanup or as a turn begins, a
+  permanent whose controller would be a player who has left is exiled.
+  Prevention: the test
+  `a_creature_another_player_took_stays_until_the_control_change_ends` in
+  `vellum_rules/tests/all/multiplayer/leave.rs`. No type can tell a default
+  controller from a controller after the layers, so the test is the guard.
