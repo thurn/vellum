@@ -340,7 +340,8 @@ impl LandGate for CacheGate {
     }
 
     /// Each check's family is the part of its name before the colon; every family is in scope.
-    /// A family `carried` names, whose checks read none of its moved files, is carried over.
+    /// A family `carried` names, whose checks read none of its moved files or which it does not
+    /// judge again (see [`Carried::rejudges`]), is carried over.
     /// A check with an open regression is left out as known to fail unless the landing's own
     /// ticket holds it, switched off or not, as the real gate does.
     fn run(
@@ -361,10 +362,11 @@ impl LandGate for CacheGate {
         let carry = |family: &str| {
             carried.is_some_and(|c| {
                 c.families.iter().any(|f| f == family)
-                    && !self.checks.iter().any(|(name, paths)| {
-                        CheckName::new(*name).unwrap().family() == family
-                            && paths.iter().any(|p| c.moved.iter().any(|m| m == p))
-                    })
+                    && !(c.rejudges(family)
+                        && self.checks.iter().any(|(name, paths)| {
+                            CheckName::new(*name).unwrap().family() == family
+                                && paths.iter().any(|p| c.moved.iter().any(|m| m == p))
+                        }))
             })
         };
         let (carried, judged): (Vec<String>, Vec<String>) =

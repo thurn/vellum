@@ -263,6 +263,7 @@ fn a_later_pass_judges_only_the_families_the_landed_commits_touch() {
     let carried = Carried {
         families: gated.scoped.clone(),
         moved: vec!["data/client/layout.json".to_owned()],
+        rejudged: None,
     };
     let again = first.gate_carrying(
         &world.ctx,
@@ -295,6 +296,7 @@ fn a_later_pass_judges_only_the_families_the_landed_commits_touch() {
     let carried = Carried {
         families: gated.scoped.clone(),
         moved: vec!["tools/unread.py".to_owned()],
+        rejudged: None,
     };
     let none = first.gate_carrying(
         &world.ctx,

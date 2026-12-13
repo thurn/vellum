@@ -176,3 +176,90 @@ fn a_rebased_verdict_landing_offers_its_tree_a_warmer_build_before_the_gate() {
         [(TreeId::new("tree-01").unwrap(), before, rebased)]
     );
 }
+
+/// A file of Ignite's own source, which a verdict-mode landing gates on the exact tip.
+const CORE: &str = "ignite/crates/ignite_core/src/a.rs";
+
+/// A verdict-mode world whose release family `rel` reads Ignite's source, and whose family `fs`
+/// reads that source and `engine/e.rs`, as a check manifest's family reads both the manifest and
+/// the code it checks. The ticket in `tree-01` edits Ignite's source.
+fn ignite_change_in_verdict_mode() -> Arc<World> {
+    let mut world = super::release::release_world(
+        vec![
+            (
+                "rel:smoke",
+                vec![CORE, "ignite/crates/ignite_core/src/b.rs"],
+            ),
+            ("fs:all", vec![CORE, "engine/e.rs"]),
+        ],
+        Vec::new(),
+        Vec::new(),
+    );
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
+    world.hold("tree-01", "t.1", "local_a", &[(CORE, "mine")]);
+    Arc::new(world)
+}
+
+/// A commit that lands during the gate of an Ignite change and touches only what a family other
+/// than Ignite's own reads sends nothing back to be judged: the next pass pushes at once. Each
+/// pass of such a landing in a cloud container once rebuilt the client and replayed every card
+/// moment because engine commits kept landing.
+#[test]
+fn an_ignite_change_in_verdict_mode_judges_nothing_again_after_an_unrelated_tip_move() {
+    let world = ignite_change_in_verdict_mode();
+    lands_during_first_gate(&world, &[("engine/e.rs", "theirs")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    assert!(reply.text.contains("carried  2 families"), "{}", reply.text);
+    assert_eq!(
+        judged(&world),
+        [(tree_path(), vec!["rel".to_owned(), "fs".to_owned()])]
+    );
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// A commit that lands during the gate of an Ignite change and touches Ignite's own source sends
+/// the release family back to be judged on the exact tip, and only that family.
+#[test]
+fn an_ignite_change_in_verdict_mode_judges_the_release_family_again_when_ignite_moved() {
+    let world = ignite_change_in_verdict_mode();
+    lands_during_first_gate(
+        &world,
+        &[
+            ("ignite/crates/ignite_core/src/b.rs", "theirs"),
+            ("engine/e.rs", "theirs"),
+        ],
+    );
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let judged = judged(&world);
+    assert_eq!(judged.len(), 2, "{judged:?}");
+    assert_eq!(judged[1].1, ["rel"]);
+    assert!(reply.text.contains("carried  1 family"), "{}", reply.text);
+}
+
+/// In strict mode every family whose inputs the landed commits touch is judged again.
+#[test]
+fn an_ignite_change_in_strict_mode_judges_again_every_family_the_tip_move_touched() {
+    let world = ignite_change_in_verdict_mode();
+    let mut world = Arc::try_unwrap(world).ok().unwrap();
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Strict;
+    let world = Arc::new(world);
+    lands_during_first_gate(&world, &[("engine/e.rs", "theirs")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let judged = judged(&world);
+    assert_eq!(judged.len(), 2, "{judged:?}");
+    assert_eq!(judged[1].1, ["fs"]);
+}
+
+fn tree_path() -> PathBuf {
+    PathBuf::from("/ignite-test-trees/tree-01")
+}

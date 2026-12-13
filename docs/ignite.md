@@ -2958,6 +2958,26 @@ next     land the files under ignite/ and the other files as two tickets
 
 A check manifest with the tool it runs is not a mix.
 
+A cloud container has no express lane, so there such a change always goes
+through the gate on the exact tip. In verdict mode, a pass after the tip moved
+judges again only the families that the exact tip is for: the release family,
+the `[express] families` and, with `[land] recheck_builds`, the `builds = true`
+families, each only when the files changed since touch its inputs. Every other
+family the change can affect is carried over from the pass that passed, as a
+verdict would be. Those families answer the question a verdict answers for any
+other change, and each commit that landed meanwhile passed its own gate; tip
+verification checks the combination. Strict mode still judges again every family
+whose inputs the files changed since touch.
+
+On 2026-12-12 a cloud landing of an Ignite change that also edited the `script`
+check manifest started 14 gate passes in 4 hours without landing. Each pass
+rebuilt the client and replayed every card moment, about 25 minutes, because
+engine and client commits landed at about 30 an hour, so a pass rarely survived
+to its push. In the 7 days to 2026-12-12, 6 of the 84 tickets that landed
+Ignite's own source went through the gate, all of them in cloud containers, and
+all 6 needed more than one pass: 26 extra passes, about 11 CPU-hours and 5 hours
+of waiting.
+
 ### The gate
 
 The gate is the same in both modes; only the tree it runs in differs. Before
@@ -3097,8 +3117,10 @@ A strict landing that loses the race for the tip makes its next pass cheap:
   in its ticket tree stays there, because the rebase moves that tree too.
 - A pass after one whose gate passed judges again only the families whose inputs
   the files changed since that pass touch, by the same rule as step 4, and
-  carries the others over. When the files touch none, it pushes the rebased
-  commit without running anything. The output's `carried` line says how many
+  carries the others over. A change to Ignite's own source in verdict mode
+  judges again fewer (see
+  [Changes to Ignite's own source](#changes-to-ignites-own-source)). When the
+  files touch none, it pushes the rebased commit without running anything. The output's `carried` line says how many
   families were carried over. A rebase that changes the change's own files gates
   in full.
 

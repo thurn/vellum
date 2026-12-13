@@ -361,7 +361,7 @@ impl Landing {
                 path: held.path.clone(),
             };
             let carried = match &last_passed {
-                Some(earlier) => earlier.carried(ctx, &at.head, &changed).map_err(io)?,
+                Some(earlier) => earlier.carried(ctx, &at.head, &changed, None).map_err(io)?,
                 None => None,
             };
             // Another tree's build may leave less to compile at the rebased commit, or hold a

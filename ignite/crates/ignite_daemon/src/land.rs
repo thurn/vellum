@@ -18,6 +18,7 @@
 //! 4. The always set and the gate run there, each check from the result cache where it can be.
 //!    A pass after one whose gate passed judges again only the families whose inputs the
 //!    commits landed since touch, and pushes without running anything when they touch none.
+//!    In verdict mode it judges again only the families the exact tip is for (see [`passes`]).
 //!    An express pass after one whose commands passed runs them again only when the commits
 //!    landed since touch the change's own files or the workspace's build inputs.
 //! 5. The hub's lease on the integration branch is taken (180 seconds, renewed while held), only
@@ -467,9 +468,15 @@ impl Landing {
                 (GateRun::default(), Some(run))
             } else {
                 // A pass after one whose gate passed judges again only what the commits landed
-                // since can change (see `passes`).
+                // since can change, and in verdict mode only the families the exact tip is for
+                // (see `passes`).
                 let carried = match &last_passed {
-                    Some(earlier) => earlier.carried(ctx, &rebased.head, &changed).map_err(io)?,
+                    Some(earlier) => {
+                        let rejudged = self.exact_tip_families(ctx);
+                        earlier
+                            .carried(ctx, &rebased.head, &changed, rejudged)
+                            .map_err(io)?
+                    }
                     None => None,
                 };
                 steps::step(format!("running the gate in {}", gate_tree.tree));

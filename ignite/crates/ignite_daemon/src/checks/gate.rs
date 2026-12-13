@@ -33,6 +33,7 @@ use super::verbs::{counts, failure_lines, gate_view_of, unbuilt, worktree_change
 use super::{CheckRun, Checks, Keyed, OpenTree, Prepared, RunOptions, UnfiledRegression};
 use crate::server::Context;
 
+mod carried;
 mod notes;
 
 /// A check the gate chose, with its cached result when the plan takes it from the cache.
@@ -92,22 +93,7 @@ pub struct GateRun {
 /// known to fail, as it does a check with an open regression ticket.
 pub type Excused = BTreeMap<CheckName, TicketId>;
 
-/// What an earlier gate of the same landing, which passed, lets a later pass skip.
-///
-/// A landing that lost the race for the tip rebases onto the new tip and gates again. The
-/// rebased commit differs from the one that passed only in `moved`, the files the commits
-/// landed since changed, so a family the change could affect, and whose inputs `moved` touches
-/// none of, would read exactly what it read before. Such a family is carried over instead of
-/// being listed, hashed and looked up again; when every family is, the gate runs nothing and
-/// the landing pushes at once. The landing passes this only when the change's own files are
-/// the same as in the pass that passed, because the scope is judged from them.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Carried {
-    /// The families the passing gate judged: its [`GateRun::scoped`].
-    pub families: Vec<String>,
-    /// The paths that differ between the commit whose gate passed and the commit gated now.
-    pub moved: Vec<String>,
-}
+pub use carried::Carried;
 
 /// How the gate spent its budget, in billions of instructions from each check's recorded cost.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -462,8 +448,9 @@ impl Checks {
 
     /// Splits the families the change can affect into those to judge again and the names of
     /// those `carried` carries over: a family the earlier gate judged, whose inputs the files
-    /// in `carried.moved` touch none of. A family the earlier gate did not judge, such as one
-    /// the commits landed since declared, is always judged.
+    /// in `carried.moved` touch none of or that `carried` does not judge again whatever moved
+    /// (see [`Carried::rejudges`]). A family the earlier gate did not judge, such as one the
+    /// commits landed since declared, is always judged.
     fn carry<'a>(
         &self,
         ctx: &Context,
@@ -475,7 +462,11 @@ impl Checks {
             .iter()
             .copied()
             .partition(|(name, _)| carried.families.iter().any(|f| f == name));
-        let (touched, untouched) = self.scope(ctx, tree, &judged, &carried.moved);
+        let (judged, kept): (Vec<_>, Vec<_>) = judged
+            .into_iter()
+            .partition(|(name, _)| carried.rejudges(name));
+        let (touched, mut untouched) = self.scope(ctx, tree, &judged, &carried.moved);
+        untouched.extend(kept.iter().map(|(name, _)| (*name).to_owned()));
         let again = among
             .into_iter()
             .filter(|(name, _)| {

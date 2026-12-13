@@ -177,6 +177,7 @@ impl RebasingGate {
             Some(&super::super::Carried {
                 families: vec!["lint".to_owned(), "rust".to_owned()],
                 moved: vec!["src/a.py".to_owned()],
+                rejudged: None,
             }),
             &super::super::Excused::new(),
         );

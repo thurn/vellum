@@ -15,15 +15,18 @@
 //!   commit, such as a retry after a land that failed in a landing tree: that landing tree
 //!   built the rebased commit, and is freed with that commit recorded so the retry finds it.
 //! - [`Passed`]: the last gate that passed, so the next pass judges again only the families
-//!   whose inputs the commits landed since touch (see [`Carried`]).
+//!   whose inputs the commits landed since touch (see [`Carried`]). In verdict mode, where only
+//!   a change to Ignite's own source is gated on the exact tip, the next pass judges again only
+//!   the families that guarantee is for (see [`Landing::exact_tip_families`]).
 
 use std::sync::Arc;
 
+use ignite_core::config::LandMode;
 use ignite_core::ids::Commit;
 use ignite_core::traits::Result;
 
-use super::Rebased;
 use super::env::{GateTree, LandTrees, TicketTree};
+use super::{Landing, Rebased};
 use crate::checks::{Carried, GateRun};
 use crate::server::Context;
 use crate::steps;
@@ -207,7 +210,8 @@ impl Passed {
         }
     }
 
-    /// What the gate of `head` may carry over from this one. `None` when the change's own files
+    /// What the gate of `head` may carry over from this one, judging again only the families in
+    /// `rejudged` when it is set (see [`Carried::rejudged`]). `None` when the change's own files
     /// differ from those this gate passed with (a rebase that merged a landed edit into one of
     /// them), because the gate decides which families the change can affect from them.
     pub(super) fn carried(
@@ -215,6 +219,7 @@ impl Passed {
         ctx: &Context,
         head: &Commit,
         changed: &[String],
+        rejudged: Option<Vec<String>>,
     ) -> Result<Option<Carried>> {
         if self.changed != changed {
             return Ok(None);
@@ -222,6 +227,7 @@ impl Passed {
         Ok(Some(Carried {
             families: self.gated.scoped.clone(),
             moved: ctx.git.changed(&self.head, head)?,
+            rejudged,
         }))
     }
 
@@ -264,5 +270,41 @@ impl Passed {
             }
         }
         gated
+    }
+}
+
+impl Landing {
+    /// The families a pass of a change to Ignite's own source judges again after the tip moved,
+    /// in verdict mode: the release family and the `[express] families`, which compile and test
+    /// Ignite, and the `builds = true` families when `[land] recheck_builds` is set, as a replay
+    /// by verdict runs them again. `None` in strict mode, where every family is checked on the
+    /// exact tip.
+    ///
+    /// Verdict mode gates such a change on the exact tip only so that the commit that moves the
+    /// release ref, which every daemon builds and restarts into, was compiled and tested as it
+    /// lands ("Changes to Ignite's own source" in `docs/ignite.md`). Any other family answers
+    /// what a verdict answers for any other change, so the commits landed since, each of which
+    /// passed its own gate, do not send it back to be judged; tip verification checks the
+    /// combination as it does after every verdict.
+    pub(super) fn exact_tip_families(&self, ctx: &Context) -> Option<Vec<String>> {
+        if ctx.config.land.mode != LandMode::Verdict {
+            return None;
+        }
+        let mut families: Vec<String> = ctx
+            .config
+            .repository
+            .release_family
+            .clone()
+            .into_iter()
+            .collect();
+        if let Some(express) = &ctx.config.express {
+            families.extend(express.families.iter().cloned());
+        }
+        if ctx.config.land.recheck_builds {
+            families.extend(self.gate.build_families().into_keys());
+        }
+        families.sort();
+        families.dedup();
+        Some(families)
     }
 }
