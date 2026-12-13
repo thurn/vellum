@@ -37,9 +37,8 @@ pub const STILL_BLOCKED: &[Scenario] = &[Scenario::new(
     Resolve,
     THEM.has(Zone::Graveyard, BEARS, 1),
     ME.passes(),
+    // The attacker is the only blocked creature, so Smite targets it without asking.
     THEM.casts(names::SMITE),
-    THEM.targets(GROUND),
-    Resolve,
     ME.has(Zone::Graveyard, GROUND, 1),
 ])];
 
@@ -55,7 +54,6 @@ pub const BLOCKING_ONLY: &[Scenario] = &[Scenario::new(
     advance_to(1, TurnStep::BeginningOfCombat),
     ME.passes(),
     ME.attacks_with(GROUND),
-    ME.passes(),
     Action::choose(P1, DecisionKind::Blocker, BEARS),
     Action::choose(P1, DecisionKind::Blocker, WOLF),
     advance_to(1, TurnStep::DeclareBlockers),

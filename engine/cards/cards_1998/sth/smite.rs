@@ -36,7 +36,6 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(SKELETONS),
-                ME.passes(),
                 THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
                 advance_to(1, TurnStep::DeclareBlockers),
                 ME.passes(),
