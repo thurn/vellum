@@ -45,6 +45,14 @@ fn a_local_test_never_inherits_its_batch_wall_time() {
         ),
         ("legacy", guest, json!({"cpu_ms":30}), 120.0),
         ("old", local, json!({}), 934.873_744),
+        ("other::all::tiny", local, json!({}), 934.873_744),
+        (
+            "other::all::missing",
+            0,
+            json!({"cpu_ms":1234,"wall_ms":980,"shared_by":1}),
+            1.234,
+        ),
+        ("pkg::all::guest", guest, json!({"cpu_ms":0}), 120.0),
         (
             "count",
             local,

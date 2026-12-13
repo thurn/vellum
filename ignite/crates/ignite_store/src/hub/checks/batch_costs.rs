@@ -10,6 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::hub::meta;
 use crate::{Result, StoreError};
 
+#[path = "split_costs.rs"]
+mod split;
+
 const CURSOR: &str = "local_test_prices_v1";
 const PAGE: i64 = 4096;
 
@@ -55,6 +58,11 @@ struct Prices {
 // A page uses a primary key range. No result lookup, gate or replay pays for
 // this correction. The cursor and the derived estimates advance together.
 pub fn repair_batch_costs(conn: &mut Connection) -> Result<()> {
+    original_batches(conn)?;
+    split::repair(conn)
+}
+
+fn original_batches(conn: &mut Connection) -> Result<()> {
     let mut cursor = match meta::get::<Cursor>(conn, CURSOR)? {
         Some(saved) if saved.families.is_empty() => return Ok(()),
         Some(saved) => saved,
