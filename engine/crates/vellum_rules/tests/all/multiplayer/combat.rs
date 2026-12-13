@@ -411,30 +411,22 @@ fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_plane
     let mut g = pod(4);
     let banner = g.put(Seat::P0, "Test Banner");
     let walker = g.put(Seat::P2, "Test Walker");
-    let d = g.pass_until(DecisionKind::Attacker);
-    g.pick(&d, Opt::attack(banner));
-    let first = g.decide();
-    g.pick(&first, Opt::AttackPlayer(Seat::P1));
-    // Finish the declaration, then pass priority until the trigger asks for a token's target.
+    // The players being attacked are the defending players a token may attack.
+    let bear_at_p2 = g.put(Seat::P0, "Test Bear");
+    let bear_at_p3 = g.put(Seat::P0, "Test Bear");
+    g.attack(&[
+        (banner, Seat::P1),
+        (bear_at_p2, Seat::P2),
+        (bear_at_p3, Seat::P3),
+    ]);
+    // Pass priority until the trigger asks for a token's target.
     let mut seen = Vec::new();
     let aim = loop {
         let d = g.decide();
         seen.push((d.player, d.kind));
-        if seen.len() > 7 {
-            let board: Vec<_> =
-                crate::fixture_slots(g.s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield)))
-                    .map(|slot| {
-                        (
-                            g.s.definition_name(&g.t, slot),
-                            g.s.object(slot).attack_target(),
-                        )
-                    })
-                    .collect();
-            panic!("no token was aimed: {board:?} {d:?}");
-        }
+        assert!(seen.len() < 40, "no token was aimed: {seen:?}");
         match d.kind {
             DecisionKind::AttackTarget => break d,
-            DecisionKind::Attacker => g.pick(&d, Opt::Done),
             _ => g.pick(&d, Opt::Pass),
         }
     };
