@@ -21,16 +21,21 @@ use vellum_protocol::script::Subject;
 use super::{Draws, faded};
 use crate::art::orb;
 
-/// The player who lost the game `view` shows, if it shows one that someone lost.
-fn loser(view: &PlayerView) -> Option<Side> {
+/// Whether `side` has lost the game `view` shows: the loser of a game of two that is over, or a
+/// player who has left a game of more than two, which goes on without them (CR 800.4a).
+fn lost(view: &PlayerView, side: Side) -> bool {
+    if view.players.seats.len() > 2 {
+        return view
+            .players
+            .seats
+            .get(side.index())
+            .is_some_and(|seat| seat.left.is_some());
+    }
     match view.status {
         Status::Over {
             outcome: OutcomeView::Win { winner, .. },
-        } if view.players.seats.len() == 2 => Some(match winner {
-            Side::YOU => Side::OPPONENT,
-            _ => Side::YOU,
-        }),
-        _ => None,
+        } => winner != side,
+        _ => false,
     }
 }
 
@@ -52,18 +57,17 @@ impl Darkened {
         now: u64,
         tuning: &Tuning,
     ) -> [f32; 2] {
-        let lost = latest.and_then(loser);
         let mut levels = [0.0; 2];
         for ((side, since), level) in [Side::YOU, Side::OPPONENT]
             .into_iter()
             .zip(&self.0)
             .zip(&mut levels)
         {
-            if lost != Some(side) {
+            if !latest.is_some_and(|view| lost(view, side)) {
                 since.set(None);
                 continue;
             }
-            if shown.and_then(loser) == Some(side) {
+            if shown.is_some_and(|view| lost(view, side)) {
                 *level = 1.0;
                 continue;
             }

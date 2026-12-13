@@ -21,6 +21,8 @@ pub struct GameOver;
 #[derive(Debug, Default)]
 pub struct State {
     aside: bool,
+    /// Whether a human who has left a game of more than two chose to keep watching it.
+    watching: bool,
 }
 
 impl State {
@@ -35,7 +37,17 @@ impl State {
 pub enum Message {
     Shown(bool),
     NewGame,
+    /// "Keep watching": back to the table of a game that goes on without the viewer.
+    Watch,
+    /// "Leave": ends the session of a game the viewer has already left.
+    Leave,
     Reset,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    /// Concede again: the second concession of a player who has left ends the session.
+    Leave,
 }
 
 pub struct OpenStart;
@@ -49,6 +61,9 @@ pub struct Inputs {
     layout: ResultLayout,
     card: Card,
     outcome: Option<OutcomeView>,
+    /// The viewer has left a game of more than two that goes on, and has not yet chosen to keep
+    /// watching it (no result is shown yet).
+    left: bool,
     culprit: Option<FaceId>,
     /// Turns the messages of the result into text.
     words: Speech,
@@ -75,11 +90,16 @@ impl Inputs {
         faces: &FaceList,
         words: &Words,
     ) -> Option<Self> {
-        let outcome = match &view?.status {
+        let view = view?;
+        let left = view.players.you().left.is_some();
+        let outcome = match &view.status {
             Status::Over { outcome } => Some(outcome),
             Status::Stopped => None,
+            // A game of more than two goes on after the viewer has left it.
+            _ if left => None,
             _ => return None,
         };
+        let left = left && !matches!(view.status, Status::Over { .. } | Status::Stopped);
         let culprit = outcome.and_then(|outcome| match outcome {
             OutcomeView::Win { by: Some(by), .. } => {
                 let plate = by.ability.and_then(|ability| {
@@ -104,6 +124,7 @@ impl Inputs {
             layout: profile.data().hud.result,
             card: profile.card(),
             outcome: outcome.cloned(),
+            left,
             culprit,
             words: Speech(words.clone()),
         })
@@ -117,7 +138,7 @@ impl Feature for GameOver {
     type Message = Message;
     type Inputs<'a> = Inputs;
     type ViewKey = Inputs;
-    type Command = std::convert::Infallible;
+    type Command = Command;
     type Request = OpenStart;
 
     fn update(
@@ -134,7 +155,19 @@ impl Feature for GameOver {
                 context.request(OpenStart);
                 false
             }
-            Message::Reset => std::mem::take(&mut state.aside),
+            Message::Watch => {
+                state.watching = true;
+                true
+            }
+            Message::Leave => {
+                context.command(Command::Leave);
+                context.request(OpenStart);
+                false
+            }
+            Message::Reset => {
+                state.watching = false;
+                std::mem::take(&mut state.aside)
+            }
         }
     }
 
