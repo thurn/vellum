@@ -9,6 +9,9 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names::*, props::Prop, tokens::*};
 
+#[path = "../../tests/fixtures/distinctions.rs"]
+mod distinctions;
+
 pub(super) fn for_card(def: &'static CardDef) -> Vec<Scenario> {
     let card = def.name;
     let mut out = match card {
@@ -39,6 +42,7 @@ pub(super) fn for_card(def: &'static CardDef) -> Vec<Scenario> {
         UNDERWORLD_BREACH => vec![OPPONENT_GRAVEYARD],
         _ => Vec::new(),
     };
+    out.extend(distinctions::for_card(card));
     let sources =
         std::iter::once((def, false)).chain(def.tokens.iter().map(|&token| (token, true)));
     for (source, token) in sources {

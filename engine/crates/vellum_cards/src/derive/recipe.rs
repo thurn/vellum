@@ -21,6 +21,7 @@ mod delayed;
 mod designation;
 mod graveyard;
 mod opening;
+mod permanents;
 mod replacement;
 mod spells;
 mod stack;
@@ -29,6 +30,7 @@ pub(super) use delayed::next_delayed_step;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
 use opening::open_recipe;
 pub(super) use opening::{Opening, priced_mana_openings, spent_mana_openings};
+pub(super) use permanents::add as add_permanent_openings;
 use replacement::replacement;
 pub(super) use stack::openings as stack_openings;
 

@@ -6,6 +6,13 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Exiling a stolen permanent could give its controller a token instead of
+  returning the permanent.** The test for who controlled it read the owner after
+  exile. It now reads the controller saved when the effect moved it. Two
+  mutation tests steal a creature in opposite directions before turning
+  Unyielding Gatekeeper face up. They check who gets the tapped creature back
+  and who creates the Detective.
+
 - **A random card pick could refer to another card after the game widened.** The
   paused resolution recorded its slot as a number, so changing layouts copied
   the old slot number even when the player's deck started elsewhere. The record

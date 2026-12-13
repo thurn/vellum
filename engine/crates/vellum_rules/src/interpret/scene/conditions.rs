@@ -205,13 +205,13 @@ impl<L: Layout> Scene<'_, L> {
         each.peek().is_some() && each.all(|p| test(self.s, p))
     }
 
-    /// Whether there is an object `names` names and every one is a token. The ability's own
-    /// source that has left the battlefield is read as it last was there, from the last-known
-    /// information an ability that triggered on its leaving kept ([`State::last_known`])
-    /// (see [CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)): "Some zone-change
-    /// triggers look back in time."
-    /// "If you controlled it": an object the resolution moved is read from what it knew of it
-    /// as it left (see CR 608.2h), and one still where it was by who controls it now.
+    /// "If you controlled it" uses the same controller as "its controller".
+    /// A moved target has a saved row. For the objects the last instruction
+    /// moved, the controller is in the resolution's registers. After exile the
+    /// owner can be a different player ([CR 608.2h]): "if it’s no longer in
+    /// that zone ... the effect uses the object’s last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     fn was_controlled_by(&self, names: Objects, players: &Players) -> bool {
         let who = self.players(*players);
         let mut moved = self.moved(names).peekable();
@@ -219,9 +219,15 @@ impl<L: Layout> Scene<'_, L> {
             return moved.all(|known| who.contains(known.controller));
         }
         let objects = self.objects(names);
-        !objects.is_empty() && objects.all(|slot| who.contains(self.s.controller(slot)))
+        !objects.is_empty()
+            && objects.all(|slot| who.contains(self.controller(slot, names == Objects::Those)))
     }
 
+    /// Whether there is an object `names` names and every one is a token. The ability's own
+    /// source that has left the battlefield is read as it last was there, from the last-known
+    /// information an ability that triggered on its leaving kept ([`State::last_known`])
+    /// (see [CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)): "Some zone-change
+    /// triggers look back in time."
     fn is_a_token(&self, names: Objects) -> bool {
         let objects = self.objects(names);
         if objects.is_empty() && names == Objects::This {

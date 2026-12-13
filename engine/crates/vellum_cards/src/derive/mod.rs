@@ -240,6 +240,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
     {
         generator.play_recipe(&opening);
     }
+    recipe::add_permanent_openings(&mut generator);
     generated
 }
 
