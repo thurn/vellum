@@ -93,8 +93,23 @@ static FORAGER: CardDef = card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &SMALL, &LARGE, &DRAW, &COUNTER, &BLIGHT, &FORAGER]);
+/// A 1/1 creature: "{T} or {3}: Draw a card."
+static CREATURE_FORAGER: CardDef = card("Test Blight Creature Forager", &[CREATURE_FORAGER_FACE]);
+const CREATURE_FORAGER_FACE: Face = Face {
+    abilities: FORAGER.faces[0].abilities,
+    ..creature(1, 1)
+};
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &SMALL,
+    &LARGE,
+    &DRAW,
+    &COUNTER,
+    &BLIGHT,
+    &FORAGER,
+    &CREATURE_FORAGER,
+]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Blight One One"),
@@ -103,6 +118,7 @@ const DECK: &Decklist = &[
     (1, "Test Blight Counter"),
     (1, "Test Blight Instruction"),
     (1, "Test Blight Forager"),
+    (1, "Test Blight Creature Forager"),
 ];
 
 /// A game at its starting player's main phase with `lands` untapped lands of theirs.
@@ -296,4 +312,22 @@ fn an_activation_pays_its_choice_of_costs() {
         ability: crate::facade::card::ObjectAbility::Own(crate::facade::card::AbilityIx::new(0)),
     });
     assert_eq!(untapped_lands(&g), 0);
+}
+
+/// A creature that came under its controller's control this turn can't pay the {T} of a choice
+/// of costs (see CR 602.5a), so with no mana it has no way to pay "{T} or {3}".
+#[test]
+fn a_summoning_sick_creature_cannot_pay_a_tap_alternative() {
+    let mut g = game(0);
+    let forager = g.give(g.me, CREATURE_FORAGER.name, Zone::Battlefield);
+    g.s.board().set_sick(forager, true);
+    let activate = Opt::Activate {
+        slot: forager,
+        ability: crate::facade::card::ObjectAbility::Own(crate::facade::card::AbilityIx::new(0)),
+    };
+    let d = g.current();
+    assert!(super::cast::index_of(&d, activate).is_none(), "{d:?}");
+    g.s.board().set_sick(forager, false);
+    g.pick(activate);
+    assert!(g.s.object(forager).is_tapped());
 }

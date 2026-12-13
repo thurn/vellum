@@ -6,6 +6,35 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Three mistakes found reviewing the M7 activation and combat mechanics.**
+
+  - Firebending mana kept mana it had not made. Zuko, Exiled Prince attacked and
+    added {R}{R}{R}. The player spent all three, then tapped a Mountain for {R}
+    in the same step, and that {R} stayed in their pool into the next combat
+    step. `State::spend_mana` lowered the pool's counts but not the markers that
+    say how much of the pool is kept until end of combat, so at the step's end
+    `keep_combat_mana` found three markers and kept the ordinary {R}.
+    `spend_mana` now drops the markers of a color beyond what the pool still
+    holds of it. Prevention:
+    `firebending::mana_added_after_spending_the_firebending_mana_is_lost`. A
+    type could not have stopped this, because the markers and the counts are two
+    stores, so the test is the guard.
+  - A creature that came under its controller's control this turn could tap to
+    pay the {T} half of a choice of costs, such as "{T} or {3}: Draw a card".
+    The summoning-sickness check in `casting/legal/activation.rs` reads only the
+    cost's own tap flag, which a `CostPart::OneOf` does not set, and
+    `cost_choice::parts_payable` checked only whether the creature was tapped.
+    `parts_payable` now applies CR 602.5a too. No printed card has this shape
+    yet. Prevention:
+    `blight::a_summoning_sick_creature_cannot_pay_a_tap_alternative`.
+  - The card table accepted an activated ability that reads what its cost
+    discarded or exiled (`Objects::Paid(CostAction::Discard)`), and the engine
+    then read 0 for it: the discarded card is a new object, and only a
+    sacrificed permanent keeps its last-known information. `keeps_paid_object`
+    in `vellum_kernel/src/payable.rs` now refuses any action but sacrifice and
+    tap, so such a card fails when it is built instead of misplaying.
+    Prevention: the table refusal test in `payable/tests.rs`.
+
 - **Five trigger counts were wrong, four of them only in the large layout.**
   Reviewing the M3 trigger events found five places that miscounted triggers.
   Four of them only arise in the large layout, where alike tokens are one token

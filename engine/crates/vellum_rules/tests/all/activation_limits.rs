@@ -300,6 +300,19 @@ fn the_solver_keeps_an_exhaust_mana_ability_until_nothing_else_pays() {
     assert!(!offers(&mut g, only_if), "the exhaust mana ability is gone");
 }
 
+/// With several lands that could pay, and the exhaust mana ability first on the battlefield,
+/// the solver still pays with a land, whatever order it finds the plans in.
+#[test]
+fn the_solver_prefers_any_land_to_an_exhaust_mana_ability() {
+    let mut g = game();
+    let exhauster = g.give(g.me, EXHAUSTER.name, Zone::Battlefield);
+    lands(&mut g, 3, 0);
+    let only_if = g.give(g.me, ONLY_IF.name, Zone::Battlefield);
+    use_it(&mut g, only_if);
+    assert!(!g.s.ability_used_once(exhauster, 1));
+    assert_eq!(untapped_lands(&g), 2);
+}
+
 #[test]
 fn power_up_costs_less_the_turn_its_permanent_entered_and_works_once() {
     let mut g = game();

@@ -140,10 +140,18 @@ pub(crate) fn parts_payable<L: Layout>(
         CostPart::PayCounters(kind, _) => {
             super::parts::counter_parts_fit(s, t, player, *kind, || cost.parts().iter())
         }
-        // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
-        CostPart::This(CostAction::Tap) => s
-            .permanent_at(itself)
-            .is_some_and(|_| !s.object(itself).is_tapped()),
+        // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost". See
+        // CR 602.5a: "A creature's activated ability with the tap symbol ... in its activation
+        // cost can't be activated unless the creature has been under its controller's control
+        // since the start of their most recent turn."
+        CostPart::This(CostAction::Tap) => s.permanent_at(itself).is_some_and(|_| {
+            let o = s.object(itself);
+            let d = s.derived(itself);
+            let sick = d.types.intersects(crate::card::Types::CREATURE)
+                && o.is_summoning_sick()
+                && !d.keywords.contains(crate::card::Keywords::HASTE);
+            !o.is_tapped() && !sick
+        }),
         CostPart::This(CostAction::RemoveCounter(kind)) => {
             s.counters_of(itself, *kind).to_i64() >= 1
         }

@@ -352,6 +352,10 @@ impl<L: Layout> State<L> {
         let take = amount;
         debug_assert!(*pool >= take, "spending mana the pool lacks");
         *pool -= take;
+        let p = self.player_mut(player);
+        if (p.remembered.as_slice().last()).is_some_and(|m| m.restriction.until_end_of_combat()) {
+            drop_spent_markers(p, color);
+        }
     }
 
     /// Empties every player's mana pool
@@ -515,4 +519,24 @@ fn keep_combat_mana<L: Layout>(p: &mut Player<L>) {
         true
     });
     p.mana = kept;
+}
+
+/// After a player spends mana of `color`, drops the markers of kept mana of that kind beyond
+/// what the pool still holds, so mana added later in the step is not kept in its place (see
+/// [CR 702.189a](https://yawgatog.com/resources/magic-rules/#R702189a)): "add N {R}. Until end
+/// of combat, you don't lose this mana as steps and phases end." Only "this mana" is kept.
+#[cold]
+#[inline(never)]
+fn drop_spent_markers<L: Layout>(p: &mut Player<L>, color: ManaColor) {
+    let mut room = p.mana[color];
+    p.remembered.retain(|m| {
+        if !m.restriction.until_end_of_combat() || m.color != color {
+            return true;
+        }
+        if room.is_zero() {
+            return false;
+        }
+        room -= L::Mana::ONE;
+        true
+    });
 }

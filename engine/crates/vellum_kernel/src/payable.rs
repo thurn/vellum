@@ -254,7 +254,7 @@ fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// Whether the engine keeps what `a`'s cost took for its effect to read
 /// ([`vellum_card::Objects::Paid`]): `a` is an activated ability whose cost has one chosen
 /// part, which takes exactly one object (station's "Tap another untapped creature you
-/// control", "Sacrifice a creature"), and every reference to what the cost took names that
+/// control", "Sacrifice a creature") by tapping or sacrificing it, and every reference to what the cost took names that
 /// part's action. The casting steps record that object on the ability's stack entry.
 pub fn keeps_paid_object(a: &Ability) -> bool {
     if a.kind() != AbilityKind::Activated {
@@ -279,6 +279,12 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     let (Some(Some(action)), None) = (chosen.next(), chosen.next()) else {
         return false;
     };
+    // Only a sacrificed permanent keeps its last-known information for the effect, and a
+    // tapped one stays where it was: a discarded or exiled card is a new object the effect
+    // could not find (see CR 400.7).
+    if !matches!(action, CostAction::Sacrifice | CostAction::Tap) {
+        return false;
+    }
     let mut named = true;
     a.walk(&mut |node| {
         if let vellum_card::Node::Objects(vellum_card::Objects::Paid(paid)) = node {

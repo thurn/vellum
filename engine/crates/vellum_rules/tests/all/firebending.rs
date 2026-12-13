@@ -265,6 +265,22 @@ fn spending_part_of_the_red_mana_keeps_the_rest() {
     assert_eq!(red(&g.s, me), 1);
 }
 
+/// Mana added after the firebending mana was spent is ordinary mana: the markers of the spent
+/// mana don't keep it as the step ends.
+#[test]
+fn mana_added_after_spending_the_firebending_mana_is_lost() {
+    let mut g = Game::new();
+    let me = g.me;
+    let zuko = g.put(me, FIREBENDER.name);
+    g.attack(&[zuko]);
+    g.resolve();
+    g.s.spend_mana(me, ManaColor::Red, 3);
+    assert_eq!(g.s.player(me).kept_mana().len(), 0);
+    g.s.add_mana(me, None, ManaColor::Red, 1).unwrap();
+    g.advance_to(TurnStep::DeclareBlockers);
+    assert_eq!(red(&g.s, me), 0);
+}
+
 #[test]
 fn each_instance_of_firebending_adds_its_own_mana() {
     let mut g = Game::new();

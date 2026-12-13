@@ -152,6 +152,29 @@ static REMEMBERER: CardDef = CardDef {
     }],
     tokens: &[],
 };
+/// "Discard a creature card: You gain life equal to the discarded card's mana value.": the
+/// discarded card is a new object, which the engine does not keep.
+static DISCARDER: CardDef = CardDef {
+    name: "Discarder",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[activated(Cost::of_parts(&[CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                filter: CREATURE,
+                measure: Measure::Count(1),
+                other: false,
+            },
+        )]))
+        .effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::ManaValue(Objects::Paid(CostAction::Discard)),
+        })],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
 /// "Sacrifice a creature: Add {C}.": an outlet mana ability.
 static OUTLET: CardDef = CardDef {
     name: "Outlet",
@@ -321,6 +344,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TAP_OUTLET,
     &PRICED_OUTLET,
     &REMEMBERER,
+    &DISCARDER,
     &DELVING_CONVOKER,
     &HYBRID_CONVOKER,
     &HYBRID_IMPROVISER,
@@ -423,4 +447,9 @@ fn a_table_refuses_an_effect_that_names_what_a_cost_took() {
         unpayable: Unpayable::Named,
     };
     assert_eq!(table("Rememberer").err(), Some(refused));
+    let refused = TableError::Cost {
+        card: "Discarder",
+        unpayable: Unpayable::Named,
+    };
+    assert_eq!(table("Discarder").err(), Some(refused));
 }

@@ -474,13 +474,21 @@ fn stunned<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
     vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Stun)) > 0
 }
 
-/// Whether the permanent in `slot` carries a mark that keeps it tapped through an untap step:
-/// its controller's next one, or that of the player who exerted it (see CR 701.43a). Without
+/// Whether the permanent in `slot` carries a mark that keeps it tapped through its
+/// controller's next untap step: a skip mark, or an exert by its controller (see CR 701.43a:
+/// "you choose to have it not untap during your next untap step"). One exerted by a player who
+/// no longer controls it untaps in its controller's untap step. Without
 /// `Capability::SkipsUntap` no game writes either mark.
 fn skips_next_untap<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
-    let skips = ObjectMarks::SKIPS_NEXT_UNTAP.union(ObjectMarks::EXERTED);
-    let marked = |memo: Memo<L>| matches!(memo, Memo::Marks(m) if m.intersects(skips));
-    t.can(Capability::SkipsUntap) && obs.memos(slot).iter().any(marked)
+    if !t.can(Capability::SkipsUntap) {
+        return false;
+    }
+    let controller = obs.controller(slot);
+    let marked = |memo: Memo<L>| {
+        matches!(memo, Memo::Marks(m)
+            if m.intersects(ObjectMarks::SKIPS_NEXT_UNTAP) || m.exerter() == Some(controller))
+    };
+    obs.memos(slot).iter().any(marked)
 }
 
 fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> ObjectView {
