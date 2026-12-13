@@ -445,7 +445,7 @@ outputs = ["target", "engine/target"]
 
 # The exhaustive search's test binary, built the same way.
 [product.exhaust-tests]
-build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_cards --test exhaust"
+build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_cards --test cards"
 dir = "engine"
 inputs = ["engine/.cargo/config.toml", "crate:vellum_cards", "Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json"]
 outputs = ["target", "engine/target"]

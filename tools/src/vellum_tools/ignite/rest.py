@@ -550,7 +550,7 @@ def parse_pool(name: str) -> tuple[int, int] | None:
 
 
 def exhaust_test(test: str, env: dict[str, str], root: Path) -> tuple[int, str]:
-    """Runs the `exhaust` test binary's tests named `test`, ignored ones included, at the
+    """Runs the `exhaust::` tests of the `cards` test binary named `test`, ignored ones included, at the
     default bounds and with the environment `env` adds."""
     return cargo(
         [
@@ -560,7 +560,7 @@ def exhaust_test(test: str, env: dict[str, str], root: Path) -> tuple[int, str]:
             "-p",
             "vellum_cards",
             "--test",
-            "exhaust",
+            "cards",
             test,
             "--",
             "--nocapture",
@@ -583,14 +583,14 @@ def run_exhaust(names: Sequence[str], root: Path, results: Path) -> None:
         if pool:
             first, games = pool
             code, output = exhaust_test(
-                "pool_positions", {"VELLUM_EXHAUST_POOL": f"{first}+{games}"}, root
+                "exhaust::pool_positions", {"VELLUM_EXHAUST_POOL": f"{first}+{games}"}, root
             )
         else:
             card, depth, nodes = parse_exhaust(name)
             if card not in cards:
                 continue
             code, output = exhaust_test(
-                "every_scenario",
+                "exhaust::every_scenario",
                 {
                     "VELLUM_EXHAUST_CARD": cards[card],
                     "VELLUM_EXHAUST_DEPTH": str(depth),

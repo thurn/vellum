@@ -72,6 +72,10 @@ def test_the_manifest_declares_the_families_and_products() -> None:
     assert built_tests == {
         args[args.index("--test") + 1] for args, _ in adapter.FUZZ_TARGETS.values()
     }
+    # The exhaustive search's build must name the `cards` test binary that `exhaust_test` runs
+    # (the `exhaust` target no longer exists: its tests are `exhaust::` in `cards`).
+    exhaust_build = str(declared["product"]["exhaust-tests"]["build"]).split()
+    assert exhaust_build[exhaust_build.index("--test") + 1] == "cards"
     # The release branch waits on the `ignite` family (ignite.toml's `release_family`), so it
     # must hold Ignite's tests, and they must reuse the `ignite-tests` build.
     ignite = declared["family"]["ignite"]

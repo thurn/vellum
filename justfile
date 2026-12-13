@@ -269,8 +269,8 @@ exhaust *args:
         --pool) case "${2:-}" in *+*) pool="$2"; shift 2 ;; *) pool="0+16"; shift ;; esac ;; \
         *) card="$1"; shift ;; \
     esac; done; \
-    if [ -n "$pool" ]; then test="pool_positions -- --include-ignored"; else test="every_scenario --"; fi; \
-    cd engine && VELLUM_EXHAUST_CARD="$card" VELLUM_EXHAUST_POOL="$pool" VELLUM_EXHAUST_DEPTH="$depth" VELLUM_EXHAUST_NODES="$nodes" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true cargo test --release -p vellum_cards --test exhaust $test --nocapture
+    if [ -n "$pool" ]; then test="exhaust::pool_positions -- --include-ignored"; else test="exhaust::every_scenario --"; fi; \
+    cd engine && VELLUM_EXHAUST_CARD="$card" VELLUM_EXHAUST_POOL="$pool" VELLUM_EXHAUST_DEPTH="$depth" VELLUM_EXHAUST_NODES="$nodes" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true cargo test --release -p vellum_cards --test cards $test --nocapture
 
 # Freeze seeded games (--games N, --seed N), or one replay (--replay FILE)
 [group('test')]
