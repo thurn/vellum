@@ -30,6 +30,9 @@ use crate::handles::Handles;
 use crate::server::{Context, Verb};
 use crate::steps::Activity;
 
+#[path = "cargo_run.rs"]
+mod cargo_run;
+
 /// The environment variable that names the file a command writes its progress to.
 pub const PROGRESS_ENV: &str = "IGNITE_PROGRESS_FILE";
 
@@ -191,6 +194,15 @@ impl Verb for RunVerb {
         let args = match parse_run_args(&req.args) {
             Ok(args) => args,
             Err(message) => return Reply::text(Exit::Usage, message),
+        };
+        let _products = match cargo_run::writer(&req.cwd, &args.command, ctx.tree.as_ref()) {
+            Ok(lock) => lock,
+            Err(error) => {
+                return Reply::text(
+                    Exit::Conflict,
+                    format!("cannot reserve build products: {error}"),
+                );
+            }
         };
         // The scheduler holds a command to two thirds of the machine and shares what is free,
         // so asking for every core means "as many as I may have".

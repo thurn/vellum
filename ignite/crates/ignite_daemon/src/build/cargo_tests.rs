@@ -257,3 +257,210 @@ fn an_overdue_native_sweep_does_not_take_the_candidate_build_reserve() {
         }
     });
 }
+
+fn subset(f: &Fixture, name: &'static str) -> thread::JoinHandle<BuildResult> {
+    let manager = Arc::clone(&f.manager);
+    thread::spawn(move || manager.ensure(&tree(), "tests", &names(&[name])))
+}
+
+#[test]
+fn pending_subsets_run_once_and_publish_each_exact_state() {
+    let f = fixture("combined-packages", true);
+    let manager = Arc::clone(&f.manager);
+    let other = thread::spawn(move || manager.ensure(&tree(), "lint", &[]));
+    f.launcher.wait_for(|s| s.active == 1);
+    let a = subset(&f, "a");
+    let b = subset(&f, "b");
+    until_waiting(&f.manager, (0, 2));
+    for _ in 0..3 {
+        f.launcher.release_one();
+    }
+    assert!(matches!(other.join().unwrap(), BuildResult::Built { .. }));
+    let results = [a.join().unwrap(), b.join().unwrap()];
+    assert_eq!(
+        results
+            .iter()
+            .filter(|r| matches!(r, BuildResult::Built { .. }))
+            .count(),
+        1
+    );
+    assert_eq!(
+        results
+            .iter()
+            .filter(|r| matches!(r, BuildResult::Current))
+            .count(),
+        1
+    );
+    for packages in [names(&["a"]), names(&["b"]), names(&["b", "a"])] {
+        assert!(matches!(
+            f.manager.ensure(&tree(), "tests", &packages),
+            BuildResult::Current
+        ));
+    }
+    assert_eq!(
+        f.launcher.builds(),
+        [
+            names(&["cargo", "clippy", "--workspace"]),
+            names(&["cargo", "test", "--no-run", "-p", "a", "-p", "b"]),
+        ]
+    );
+    assert_eq!(f.launcher.with(|s| s.max_active), 1);
+}
+
+#[test]
+fn a_failed_union_cannot_attribute_a_failure_to_a_subset() {
+    let f = fixture("failed-union", true);
+    let manager = Arc::clone(&f.manager);
+    let other = thread::spawn(move || manager.ensure(&tree(), "lint", &[]));
+    f.launcher.wait_for(|s| s.active == 1);
+    let a = subset(&f, "a");
+    let b = subset(&f, "b");
+    until_waiting(&f.manager, (0, 2));
+    f.launcher.release_one();
+    other.join().unwrap();
+    f.launcher.wait_for(|s| s.builds == 2);
+    f.launcher
+        .with(|s| s.fail_with.push_back("cannot compile union".into()));
+    for _ in 0..3 {
+        f.launcher.release_one();
+    }
+    let wall = [a.join().unwrap(), b.join().unwrap()]
+        .into_iter()
+        .map(|r| {
+            let BuildResult::Built { usage, .. } = r else {
+                panic!("a single build should succeed")
+            };
+            usage.wall_s
+        })
+        .sum::<f64>();
+    assert!((wall - 9.0).abs() < f64::EPSILON);
+    assert_eq!(f.launcher.builds().len(), 4);
+    assert!(
+        !f.manager.is_current(
+            &f.manager
+                .plan(&tree(), "tests", &names(&["a", "b"]))
+                .unwrap()
+        )
+    );
+}
+
+#[test]
+fn unions_require_the_same_checkout_toolchain_and_cargo_arguments() {
+    let f = fixture("isolated-packages", false);
+    let a = f.manager.plan(&tree(), "tests", &names(&["a"])).unwrap();
+    let b = f.manager.plan(&tree(), "tests", &names(&["b"])).unwrap();
+    assert!(pending::compatible(&a, &b));
+    for flag in [
+        "--features native",
+        "--profile release",
+        "--locked",
+        "--target cross",
+        "--no-default-features",
+    ] {
+        let mut other = b.clone();
+        other.product.build.push(' ');
+        other.product.build.push_str(flag);
+        assert!(!pending::compatible(&a, &other));
+    }
+    let mut other = b.clone();
+    other.request.tree = TreeId::new("tree-02").unwrap();
+    assert!(!pending::compatible(&a, &other));
+    let mut other = b.clone();
+    other.product.dir = Some("elsewhere".to_owned());
+    assert!(!pending::compatible(&a, &other));
+    let mut other = b.clone();
+    other.product.outputs = names(&["nested/target"]);
+    assert!(!pending::compatible(&a, &other));
+    let mut other = b.clone();
+    other.cargo_state = hash_of(&[], &names(&["new toolchain"]));
+    assert!(!pending::compatible(&a, &other));
+    for crates in [Vec::new(), names(&["a"]), Vec::new()] {
+        let mut other = b.clone();
+        other.measurement = Some(rejoin::Measurement::new(other.hash.clone(), &crates));
+        assert!(!pending::compatible(&a, &other));
+        assert!(!pending::compatible(&other, &other));
+    }
+}
+
+#[test]
+fn a_waiting_writer_includes_new_requests_only_after_the_reader_finishes() {
+    let f = fixture("consumer-before-union", true);
+    let reader = product_lock(&f.dir).unwrap();
+    reader.lock_shared().unwrap();
+    let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
+    let work = steps.begin(
+        crate::steps::Kind::Verb("check".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let activity = Arc::clone(&work);
+    let manager = Arc::clone(&f.manager);
+    let a = thread::spawn(move || {
+        let _entered = activity.enter();
+        manager.ensure(&tree(), "tests", &names(&["a"]))
+    });
+    while work.waits().is_empty() {
+        assert!(!a.is_finished() && f.launcher.builds().is_empty());
+        thread::yield_now();
+    }
+    let b = subset(&f, "b");
+    until_waiting(&f.manager, (0, 1));
+    assert!(f.launcher.builds().is_empty());
+    drop(reader);
+    f.launcher.wait_for(|s| s.active == 1);
+    assert!(matches!(
+        product_lock(&f.dir).unwrap().try_lock_shared(),
+        Err(fs::TryLockError::WouldBlock)
+    ));
+    f.launcher.release_one();
+    f.launcher.release_one();
+    assert!(matches!(a.join().unwrap(), BuildResult::Built { .. }));
+    assert!(matches!(b.join().unwrap(), BuildResult::Current));
+    let next_reader = product_lock(&f.dir).unwrap();
+    next_reader.try_lock_shared().unwrap();
+    assert!(
+        f.manager
+            .is_current(&f.manager.plan(&tree(), "tests", &names(&["b"])).unwrap())
+    );
+}
+
+#[test]
+fn only_active_waiters_with_unchanged_inputs_join() {
+    let f = fixture("stale-waiter", false);
+    let a = f.manager.plan(&tree(), "tests", &names(&["a"])).unwrap();
+    let b = f.manager.plan(&tree(), "tests", &names(&["b"])).unwrap();
+    let queue = || lock(&f.manager.state).pending.queue(&b, false).unwrap();
+    let request = queue();
+    assert!(f.manager.collect_pending(&a, true).is_none());
+    assert!(f.manager.collect_pending(&a, false).is_some());
+    drop(request);
+    assert!(f.manager.collect_pending(&a, false).is_none());
+    let _next = queue();
+    f.git.set_object("b", oid('2'));
+    assert!(f.manager.collect_pending(&a, false).is_none());
+}
+
+#[test]
+fn cargo_settings_affect_the_stamp_even_outside_a_crates_inputs() {
+    let args = names(&["cargo", "test", "-p", "a"]);
+    let mut tests = product("cargo test {packages}", &["crate-closure"]);
+    tests.dir = Some("nested".to_owned());
+    let hash = |product: &Product, file: &str, version| {
+        crate::build::cargo::product_hash(product, &args, &[], &[(file.to_owned(), oid(version))])
+    };
+    for file in [
+        "rust-toolchain.toml",
+        "nested/rust-toolchain",
+        ".cargo/config.toml",
+        "nested/.cargo/config",
+    ] {
+        assert_ne!(hash(&tests, file, '1'), hash(&tests, file, '2'));
+    }
+    let other = "other/.cargo/config.toml";
+    let original = hash(&tests, other, '1');
+    assert_eq!(original, hash(&tests, other, '2'));
+    tests.outputs = names(&["elsewhere"]);
+    assert_ne!(original, hash(&tests, other, '1'));
+    tests.outputs = names(&["target"]);
+    tests.dir = None;
+    assert_ne!(original, hash(&tests, other, '1'));
+}

@@ -62,6 +62,8 @@ mod cargo;
 mod execute;
 mod flight;
 mod growth;
+mod pending;
+pub(crate) use pending::product_lock;
 mod rejoin;
 pub mod repair;
 mod room;
@@ -222,6 +224,7 @@ struct Request {
 
 #[derive(Default)]
 struct State {
+    pending: pending::Pending,
     /// The input hash each request was last built at.
     held: HashMap<Request, InputHash>,
     /// The input hash each request last failed at with an exit code, and that build's output.
@@ -250,6 +253,7 @@ struct State {
 }
 
 /// Everything a build of one request needs, worked out before any lock is taken.
+#[derive(Clone)]
 struct Plan {
     /// Private baseline and post-edit builds never publish ordinary product verdicts.
     measurement: Option<rejoin::Measurement>,
@@ -351,10 +355,11 @@ impl BuildManager {
         let tracked = self.trees.tracked(&path)?;
         let cargo_files: Vec<String> = tracked
             .iter()
-            .filter(|p| CARGO_FILES.contains(&file_name(p)))
+            .filter(|p| CARGO_FILES.contains(&file_name(p)) || cargo::settings(p))
             .cloned()
             .collect();
-        let cargo_state = hash_of(&self.git.object_ids(&path, &cargo_files)?, &[]);
+        let cargo_ids = inputs::object_ids(self.git.as_ref(), &path, &cargo_files)?;
+        let cargo_state = hash_of(&cargo_ids, &[]);
         let graph = self.graph(&path, &tracked, &cargo_state)?;
         let mut packages = if product.build.split_whitespace().any(|w| w == PACKAGES) {
             members(&product, packages, &graph)
@@ -373,7 +378,7 @@ impl BuildManager {
         let ids = inputs::object_ids(self.git.as_ref(), &path, &paths)?;
         let exclude = whole_exclude(&product, &graph);
         let args = command(&product.build, &packages, &exclude);
-        let hash = hash_of(&ids, &[args.join(" ")]);
+        let hash = cargo::product_hash(&product, &args, &ids, &cargo_ids);
         Ok(Plan {
             measurement: None,
             request: Request {

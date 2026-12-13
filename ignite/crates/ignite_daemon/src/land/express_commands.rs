@@ -64,6 +64,8 @@ impl MachineExpress {
         run: &mut ExpressRun,
         first: bool,
     ) -> Result<(), String> {
+        let products = crate::build::product_lock(tree).map_err(|error| error.to_string())?;
+        products.lock().map_err(|error| error.to_string())?;
         let tree_lock = crate::trees::command_lock(tree).map_err(|error| error.to_string())?;
         tree_lock.lock_shared().map_err(|error| error.to_string())?;
         let dir = tree.join(dir);

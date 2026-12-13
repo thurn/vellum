@@ -99,6 +99,7 @@ impl BuildManager {
         let compiled = self.tree_control.get().is_some() && self.tracks_compiled_outputs(plan);
         let mut state = lock(&self.state);
         let mut waiting: Option<Waiting> = None;
+        let mut queued = None;
         loop {
             if state.held.get(&plan.request) == Some(&plan.hash) {
                 return BuildResult::Current;
@@ -159,6 +160,9 @@ impl BuildManager {
                 break;
             };
             record_output_wait(&mut waiting, flight, request, &plan.request);
+            if queued.is_none() {
+                queued = state.pending.queue(plan, retry_failure);
+            }
             state.queued += 1;
             // Woken when a build ends, and every `STOP_RECHECK` to check for cancellation.
             state = self
@@ -168,6 +172,7 @@ impl BuildManager {
                 .0;
             state.queued -= 1;
         }
+        drop(queued);
         drop(waiting);
         let owner = activity.as_deref().map(describe_owner);
         let flight = Arc::new(Flight::new(
@@ -181,18 +186,34 @@ impl BuildManager {
 
         // The guard frees the directories and wakes the joiners even if `run` panics.
         let guard = FlightGuard::new(self, plan.request.clone(), plan.hash.clone(), flight);
-        self.run_reserved(plan, guard, &cancelled)
+        self.run_reserved(plan, guard, retry_failure, &cancelled)
     }
 
     fn run_reserved(
         &self,
         plan: &Plan,
         guard: FlightGuard<'_>,
+        retry_failure: bool,
         cancelled: &dyn Fn() -> bool,
     ) -> BuildResult {
         let mut prepared = match self.prepare_space(plan, &guard, cancelled) {
             Ok(prepared) => prepared,
             Err(result) => {
+                if plan.measurement.is_some() {
+                    guard.finish_measurement(&result);
+                } else {
+                    guard.finish(&result, false);
+                }
+                return result;
+            }
+        };
+        let _writer = match self.writer(plan, cancelled) {
+            Ok(writer) => writer,
+            Err(error) => {
+                let result = self.failure(
+                    &plan.request.product,
+                    &format!("{}{error}", super::NOT_STARTED),
+                );
                 if plan.measurement.is_some() {
                     guard.finish_measurement(&result);
                 } else {
@@ -215,15 +236,28 @@ impl BuildManager {
             guard.finish_measurement(&result);
             return result;
         }
+        let mut group = self.collect_pending(plan, retry_failure);
         let (result, remember) = if cancelled() {
             (self.stopped_waiting(plan, None), false)
         } else {
             let key = (plan.request.clone(), plan.hash.clone());
-            self.measuring(&key, || self.run(plan, &guard, &mut prepared, cancelled))
+            self.measuring(&key, || {
+                let needs_slot = prepared.is_some();
+                let run = |plan: &Plan| {
+                    if needs_slot && prepared.is_none() {
+                        return (
+                            self.failure(&plan.request.product, "the repair lost its build slot"),
+                            false,
+                        );
+                    }
+                    self.run(plan, &guard, &mut prepared, cancelled)
+                };
+                super::pending::run_group(plan, group.as_mut(), run, cancelled)
+            })
         };
         // Publish what the tree holds before releasing its lock, so cleanup cannot
         // erase the outputs and then have this build record them as current.
-        guard.finish(&result, remember);
+        guard.finish_group(&result, remember, group);
         result
     }
 }

@@ -138,6 +138,7 @@ impl Checks {
                 super::products::hold_build_products(
                     &tree.path,
                     &family.needs,
+                    self.product_access(family, &family.needs),
                     || {
                         self.build(
                             ctx,

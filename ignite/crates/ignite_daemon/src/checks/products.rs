@@ -248,15 +248,50 @@ impl Checks {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Access {
+    /// Only non-Cargo products, such as a Python environment.
+    Other,
+    Read,
+    Write,
+}
+
+impl Checks {
+    pub(super) fn product_access(&self, family: &Family, needs: &[String]) -> Access {
+        // Nextest runs Cargo again even when the requested packages are warm.
+        if family.compiles_in_adapter
+            || matches!(family.adapter, ignite_core::manifest::Adapter::Nextest)
+        {
+            Access::Write
+        } else if needs.iter().any(|name| {
+            self.settings
+                .manifest
+                .products
+                .get(name)
+                .is_none_or(ignite_core::manifest::Product::uses_build_slot)
+        }) {
+            Access::Read
+        } else {
+            Access::Other
+        }
+    }
+}
+
+pub(super) struct Products {
+    _cleanup: File,
+    _products: Option<File>,
+}
+
 // A check obtains its products before taking a shared tree lock. If a cleanup
 // invalidated that promise in the meantime, ask again while the check can still build.
 pub(super) fn hold_build_products<E>(
     tree: &Path,
     needs: &[String],
+    access: Access,
     mut prepare: impl FnMut() -> std::result::Result<(), E>,
     failure: impl Fn(io::Error) -> E,
-) -> std::result::Result<Option<File>, E> {
-    if needs.is_empty() || !tree.is_dir() {
+) -> std::result::Result<Option<Products>, E> {
+    if (needs.is_empty() && access == Access::Other) || !tree.is_dir() {
         prepare()?;
         return Ok(None);
     }
@@ -264,10 +299,24 @@ pub(super) fn hold_build_products<E>(
     let mut generation = lock.metadata().map_err(&failure)?.len();
     for _ in 0..3 {
         prepare()?;
+        let products = if access == Access::Other {
+            None
+        } else {
+            let products = crate::build::product_lock(tree).map_err(&failure)?;
+            if access == Access::Write {
+                products.lock().map_err(&failure)?;
+            } else {
+                products.lock_shared().map_err(&failure)?;
+            }
+            Some(products)
+        };
         lock.lock_shared().map_err(&failure)?;
         let current = lock.metadata().map_err(&failure)?.len();
         if current == generation {
-            return Ok(Some(lock));
+            return Ok(Some(Products {
+                _cleanup: lock,
+                _products: products,
+            }));
         }
         generation = current;
         lock.unlock().map_err(&failure)?;
@@ -275,4 +324,33 @@ pub(super) fn hold_build_products<E>(
     Err(failure(io::Error::other(
         "build outputs were cleared during each attempt to prepare this check",
     )))
+}
+
+#[test]
+fn hold_build_products_separates_consumers_compilers_and_environment_only_checks() {
+    let root = ignite_core::test_files::temp_dir()
+        .join(format!("check-output-lock-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let hold = |mode| {
+        hold_build_products(&root, &["product".to_owned()], mode, || Ok(()), |e| e)
+            .unwrap()
+            .unwrap()
+    };
+    let probe = crate::build::product_lock(&root).unwrap();
+    let reader = hold(Access::Read);
+    probe.try_lock_shared().unwrap();
+    probe.unlock().unwrap();
+    assert!(matches!(
+        probe.try_lock(),
+        Err(std::fs::TryLockError::WouldBlock)
+    ));
+    drop(reader);
+    let compiler = hold(Access::Write);
+    assert!(matches!(
+        probe.try_lock_shared(),
+        Err(std::fs::TryLockError::WouldBlock)
+    ));
+    let _environment = hold(Access::Other);
+    drop(compiler);
+    probe.try_lock().unwrap();
 }

@@ -16,6 +16,45 @@ use ignite_core::traits::{Error, Result};
 
 use super::{BuildManager, PACKAGES};
 
+/// Cargo walks up from its working directory. A sibling workspace's
+/// toolchain or local configuration must not expire this product.
+pub(super) fn settings(path: &str) -> bool {
+    setting_root(path).is_some()
+}
+
+fn setting_root(path: &str) -> Option<&std::path::Path> {
+    let parent = std::path::Path::new(path).parent()?;
+    match super::file_name(path) {
+        "rust-toolchain" | "rust-toolchain.toml" => Some(parent),
+        "config" | "config.toml" if parent.ends_with(".cargo") => parent.parent(),
+        _ => None,
+    }
+}
+
+/// The toolchain pin and repository Cargo configuration can change the artifacts
+/// even if a product only declares the crate sources as inputs.
+pub(super) fn product_hash(
+    product: &Product,
+    args: &[String],
+    ids: &[(String, ignite_core::ids::Oid)],
+    cargo_ids: &[(String, ignite_core::ids::Oid)],
+) -> InputHash {
+    let mut command = vec![args.join(" ")];
+    if args.first().is_some_and(|arg| arg == "cargo") {
+        let dir = product.dir.as_deref().unwrap_or_default();
+        let settings: Vec<_> = cargo_ids
+            .iter()
+            .filter(|(path, _)| {
+                setting_root(path).is_some_and(|root| std::path::Path::new(dir).starts_with(root))
+            })
+            .cloned()
+            .collect();
+        command.push(super::hash_of(&settings, &product.outputs).to_string());
+        command.push(dir.to_owned());
+    }
+    super::hash_of(ids, &command)
+}
+
 /// The packages of `packages` that a build in the product's directory can select: its
 /// directory's packages. Cargo refuses `-p` for a package of another workspace, even one the
 /// members depend on by path, and the whole build fails, and a package of the same workspace

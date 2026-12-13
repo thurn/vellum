@@ -657,7 +657,7 @@ pub fn source_error(output: &str) -> bool {
 }
 
 /// The sum of two commands' usage, for a build run twice.
-fn add_usage(a: &Usage, b: &Usage) -> Usage {
+pub(super) fn add_usage(a: &Usage, b: &Usage) -> Usage {
     Usage {
         queued_s: a.queued_s + b.queued_s,
         wall_s: a.wall_s + b.wall_s,

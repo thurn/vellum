@@ -372,3 +372,29 @@ fn restart_rejoins_only_the_matching_build_scope_and_never_publishes_a_private_r
         assert_eq!(rows(&db).len(), usize::from(requested == "ordinary"));
     }
 }
+
+#[test]
+fn a_restarted_manager_requires_an_exact_stamp_for_each_merged_request() {
+    let f = fixture("restart-merged", false);
+    let db = database(&f);
+    let f = stored(f, &db);
+    let b = f.manager.plan(&tree(), "tests", &names(&["b"])).unwrap();
+    let waiting = lock(&f.manager.state).pending.queue(&b, false).unwrap();
+    let a = f.manager.ensure(&tree(), "tests", &names(&["a"]));
+    drop(waiting);
+    assert!(matches!(a, BuildResult::Built { .. }));
+    assert_eq!(
+        f.launcher.builds(),
+        [names(&["cargo", "test", "--no-run", "-p", "a", "-p", "b"])]
+    );
+    fs::create_dir_all(f.dir.join("target")).unwrap();
+    fs::write(f.dir.join("target/CACHEDIR.TAG"), "x").unwrap();
+    let again = restarted(&f, &db);
+    for packages in [names(&["a"]), names(&["b"]), names(&["b", "a"])] {
+        assert!(again.manager.current(&tree(), "tests", &packages));
+    }
+    again.git.set_object("b", oid('2'));
+    assert!(again.manager.current(&tree(), "tests", &names(&["a"])));
+    assert!(!again.manager.current(&tree(), "tests", &names(&["b"])));
+    assert!(!again.manager.current(&tree(), "tests", &names(&["a", "b"])));
+}

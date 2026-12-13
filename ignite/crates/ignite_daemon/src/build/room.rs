@@ -166,7 +166,7 @@ impl BuildManager {
             .tree_control
             .get()
             .and_then(crate::trees::TreeBuildControl::trees);
-        let key = (plan.request.clone(), plan.hash.clone());
+        let key = flight.key();
         let result = match trees.as_ref() {
             Some(trees) if self.tracks_compiled_outputs(plan) => self
                 .prepare_compiled(

@@ -286,7 +286,20 @@ impl<'a> FlightGuard<'a> {
     /// Ends the build with `result`. `remember` says whether a failure is one the same inputs
     /// would repeat, so that later requests get it without building. What the tree now holds is
     /// stored before any joined request is woken.
-    pub(super) fn finish(mut self, result: &BuildResult, remember: bool) {
+    pub(super) fn finish(self, result: &BuildResult, remember: bool) {
+        self.finish_group(result, remember, None);
+    }
+
+    pub(super) fn key(&self) -> super::growth::FlightKey {
+        (self.request.clone(), self.hash.clone())
+    }
+
+    pub(super) fn finish_group(
+        mut self,
+        result: &BuildResult,
+        remember: bool,
+        group: Option<super::pending::Group>,
+    ) {
         self.finished = true;
         let mut state = lock(&self.manager.state);
         let built = matches!(result, BuildResult::Built { .. });
@@ -295,6 +308,9 @@ impl<'a> FlightGuard<'a> {
                 .remember_growth(&mut state, &self.request, sample);
         }
         let request = &self.request;
+        if let Some(group) = group {
+            group.publish(self.manager, &mut state, built);
+        }
         let change = match result {
             BuildResult::Built { .. } => {
                 state.failed.remove(request);

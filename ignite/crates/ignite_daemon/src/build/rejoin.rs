@@ -212,7 +212,10 @@ impl BuildManager {
                 .map(|path| {
                     let lock = crate::trees::command_lock(&path)?;
                     lock.try_lock_shared().map_err(io::Error::other)?;
-                    Ok::<_, io::Error>(lock)
+                    let writer = self
+                        .try_writer(&path)?
+                        .ok_or_else(|| io::Error::other("published products in use"))?;
+                    Ok::<_, io::Error>((lock, writer))
                 })
                 .transpose();
             let manager = Arc::clone(self);
