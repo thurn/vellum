@@ -256,42 +256,42 @@
         "boards": {
           "stress-255": {
             "worst_frame_instructions": {
-              "max": 5526000,
-              "why": "Cygnus measured 5,262,459 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 6161000,
+              "why": "Measured 5,867,179 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 11% from 5,262,459 at the reference revision. The phone pager for games of three or more players (4aeeeaf42) added 4% of that, and other client changes since Dec 3 added the rest in small steps. The limit adds 5% headroom and rounds up to the nearest thousand."
             },
             "total_instructions": {
-              "max": 97453000,
-              "why": "Cygnus measured 92,811,954 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 108586000,
+              "why": "Measured 103,414,429 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 11% from 92,811,954 at the reference revision, in small steps from client changes since Dec 3. The limit adds 5% headroom and rounds up to the nearest thousand."
             }
           },
           "stress-1024": {
             "worst_frame_instructions": {
-              "max": 18837000,
-              "why": "Cygnus measured 17,939,146 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 20942000,
+              "why": "Measured 19,944,495 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 11% from 17,939,146 at the reference revision, from client changes since Dec 3. The limit adds 5% headroom and rounds up to the nearest thousand."
             },
             "total_instructions": {
-              "max": 184783000,
-              "why": "Cygnus measured 175,982,980 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 207475000,
+              "why": "Measured 197,594,592 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 12% from 175,982,980 at the reference revision, from client changes since Dec 3. The limit adds 5% headroom and rounds up to the nearest thousand."
             }
           },
           "stress-verbs": {
             "worst_frame_instructions": {
-              "max": 9480000,
-              "why": "Cygnus measured 9,027,701 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 10545000,
+              "why": "Measured 10,042,447 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 11% from 9,027,701 at the reference revision, from client changes since Dec 3. The limit adds 5% headroom and rounds up to the nearest thousand."
             },
             "total_instructions": {
-              "max": 127424000,
-              "why": "Cygnus measured 121,355,561 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 136219000,
+              "why": "Measured 129,732,118 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 7% from 121,355,561 at the reference revision, from client changes since Dec 3. The limit adds 5% headroom and rounds up to the nearest thousand."
             }
           },
           "stress-hand": {
             "worst_frame_instructions": {
-              "max": 3051000,
-              "why": "Cygnus measured 2,905,359 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 3504000,
+              "why": "Measured 3,336,421 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 15% from 2,905,359 at the reference revision. The rise came in steps of 1% to 3% from several client changes between Dec 3 and Dec 7, including the colourblind bars on raised and lowered power and toughness (567e88d1e). The limit adds 5% headroom and rounds up to the nearest thousand."
             },
             "total_instructions": {
-              "max": 114032000,
-              "why": "Cygnus measured 108,601,635 instructions on the Linux host in two runs that differed by under 0.1%. The limit is 5% above."
+              "max": 124413000,
+              "why": "Measured 118,487,938 instructions in a cloud container, which counts as Cygnus's Linux host does, at staging 6929ddc. Up 9% from 108,601,635 at the reference revision, from client changes since Dec 3. The limit adds 5% headroom and rounds up to the nearest thousand."
             }
           },
           "stress-stack": {
@@ -348,6 +348,12 @@
                 "why": "Cygnus measured 1.633. The original ceiling holds on WSL."
               }
             }
+          }
+        },
+        "startup": {
+          "instructions": {
+            "max": 6546000000,
+            "why": "Instructions on the app's main thread from process start to the first frame, counted in a cloud container that shares this profile, at staging 6929ddc: 6,234,210,754. Ubuntu 24.04 on x86_64 counts far more than Jarvis's aarch64 guest, whose limit is in budgets.json: at 1a62eb28d, where that guest measured 3,256,520,709, this machine measured 5,643,328,053, because the C library work of a different Mesa software driver stays in the count. The limit adds 5% and rounds up to the nearest million."
           }
         }
       },
