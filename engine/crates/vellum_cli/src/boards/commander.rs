@@ -220,7 +220,9 @@ pub(super) const COMMANDER: &[Scenario] = &[
     // Grace attacks the blue seat and Soul Warden the green seat, and Adeline makes a token
     // attacking each opponent. Both attacked players block, one after the other in turn
     // order: the blue seat blocks Knight of Grace with Lord of Atlantis, then the green seat
-    // blocks Soul Warden with Tarmogoyf.
+    // blocks Soul Warden with Tarmogoyf. Only the token attacking the blue seat asks where to
+    // attack, because it may attack Narset, a planeswalker that seat controls (CR 506.2); the
+    // token attacking the green seat has no other legal target and is not asked.
     black(three("commander-pod-4-blocked", 4, 9), P3, 40, P1, 12).actions(&[
         choose(P0, DecisionKind::Attacker, KNIGHT_OF_GRACE),
         Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P1 }),
@@ -228,7 +230,6 @@ pub(super) const COMMANDER: &[Scenario] = &[
         Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P2 }),
         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
         Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P1 }),
-        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P2 }),
         choose(P1, DecisionKind::Blocker, LORD_OF_ATLANTIS),
         choose(P1, DecisionKind::BlockTarget, KNIGHT_OF_GRACE),
         Action::answer(P1, DecisionKind::Blocker, Pick::Done),
