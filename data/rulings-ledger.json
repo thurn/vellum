@@ -708,17 +708,17 @@
     {
       "published_at": "2021-03-19",
       "hash": "967d2b7ee5b1",
-      "covered": "Keywords::SHADOW"
+      "covered": "a shadow attacker gets past a creature without shadow"
     },
     {
       "published_at": "2021-03-19",
       "hash": "30b30e17b2b1",
-      "covered": "Keywords::SHADOW"
+      "untestable": "Keywords holds one bit for shadow, so a second instance of it cannot be represented and is redundant by construction."
     },
     {
       "published_at": "2021-03-19",
       "hash": "1630280f649c",
-      "covered": "Keywords::SHADOW"
+      "untestable": "Augur il-Vec's own abilities never change which creatures have shadow during combat; a blocked creature stays blocked by the general combat rules, not by anything of this card's."
     }
   ],
   "Augur of Autumn": [
