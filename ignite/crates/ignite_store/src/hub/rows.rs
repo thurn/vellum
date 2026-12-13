@@ -3,6 +3,30 @@
 //! protocol's types is the job of each table's module.
 
 crate::tables! {
+    PlatformWaiver = "platform_waivers" {
+        id: i64,
+        platform: String,
+        scope: String,
+        grant_json: String,
+        granted_at: String,
+        expires_at: String,
+        cleared_at: Option<String>,
+        cleared_by: Option<String>,
+    }
+
+    WaiverConfirmation = "waiver_confirmations" {
+        id: i64,
+        prefix_sha: String,
+        machine: String,
+        evidence: String,
+        confirmed_at: String,
+    }
+
+    WaivedPromotion = "waived_promotions" {
+        prefix_sha: String,
+        confirmation: i64,
+    }
+
     NativeCoverage = "native_coverage" {
         family: String,
         platform: String,
