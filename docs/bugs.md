@@ -3712,3 +3712,16 @@ fixed in the same session. Newest first.
   scenario `both_creatures_changing_control_together_unpair_them_for_good` in
   `vellum_rules/tests/all/soulbond.rs`, which also checks the pair does not
   re-form when control returns.
+
+- **A token created attacking one opponent was offered another opponent's
+  planeswalker.** In a four-player game, Adeline, Resplendent Cathar's attack
+  trigger made a token for each opponent "attacking that player or a
+  planeswalker they control", but the token for one opponent was also offered a
+  planeswalker that a different opponent controlled. `create_attacking` in
+  `vellum_rules/src/zones/tokens.rs` removed the other players from the options
+  but kept every planeswalker of every defending player. It now keeps only the
+  planeswalkers that one of the named players controls. Prevention: the
+  scenario
+  `a_token_created_attacking_one_opponent_is_not_offered_another_opponents_planeswalker`
+  in `vellum_rules/tests/all/multiplayer/combat.rs`. No lint or type can tell
+  which players an option belongs to, so the scenario is the guard.

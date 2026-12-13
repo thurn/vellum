@@ -4,6 +4,9 @@
 //! ability is the player it attacks, and goad keeps the players a goaded creature may attack
 //! apart. P0 is the active player in every game.
 
+use vellum_card::effect::build::{
+    create_attacking_tokens, each_opponent, for_each_player, that_player, you,
+};
 use vellum_card::{Amount, Effect, Players, SpecIx, Trigger};
 
 use crate::LAND;
@@ -75,13 +78,61 @@ static GOADER: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &RAIDER, &GOADER]);
+static HUMAN: CardDef = CardDef {
+    name: "Test Human",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// Adeline's trigger: "for each opponent, create a 1/1 white Human creature token that's
+/// tapped and attacking that player or a planeswalker they control."
+const HUMAN_FOR_EACH_OPPONENT: Effect = for_each_player(each_opponent(), &HUMAN_ATTACKING_THEM);
+const HUMAN_ATTACKING_THEM: Effect = create_attacking_tokens(you(), &HUMAN, 1, that_player());
+
+/// "Whenever you attack, for each opponent, create a Human tapped and attacking that player or
+/// a planeswalker they control."
+static BANNER: CardDef = CardDef {
+    name: "Test Banner",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(4),
+        abilities: &[
+            Ability::triggered(&Trigger::attack(Players::You)).effect(&HUMAN_FOR_EACH_OPPONENT),
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[&HUMAN],
+};
+
+static WALKER: CardDef = CardDef {
+    name: "Test Walker",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::PLANESWALKER,
+        loyalty: Some(3),
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &BEAR, &RAIDER, &GOADER, &BANNER, &WALKER, &HUMAN]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
     (4, "Test Bear"),
     (2, "Test Raider"),
     (1, "Test Goader"),
+    (1, "Test Banner"),
+    (1, "Test Walker"),
 ];
 
 struct Pod {
@@ -348,5 +399,39 @@ fn a_goaded_creature_attacks_a_player_other_than_its_goaders() {
         };
         let expected: Vec<_> = expected.iter().map(|&p| Opt::AttackPlayer(p)).collect();
         assert_eq!(offered, expected, "goaded by {goaders:?}");
+    }
+}
+
+/// CR 508.4 and CR 506.2: a token created attacking "that player or a planeswalker they
+/// control" is offered only that player and their planeswalkers. In a game of four where only
+/// P2 controls a planeswalker, P1's and P3's tokens are not offered it and need no choice, and
+/// P2's token is offered P2 and the planeswalker.
+#[test]
+fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_planeswalker() {
+    let mut g = pod(4);
+    let banner = g.put(Seat::P0, "Test Banner");
+    let walker = g.put(Seat::P2, "Test Walker");
+    g.attack(&[(banner, Seat::P1)]);
+    let aim = g.pass_until(DecisionKind::AttackTarget);
+    let offered: Vec<_> = aim.candidates.options().collect();
+    assert_eq!(
+        offered,
+        [Opt::AttackPlayer(Seat::P2), Opt::Defender(Some(walker))],
+        "P2's token: P2 and P2's planeswalker"
+    );
+    g.pick(&aim, Opt::AttackPlayer(Seat::P2));
+    // P3's token is offered only P3, so nothing more is asked about the tokens.
+    let d = g.decide();
+    assert_ne!(d.kind, DecisionKind::AttackTarget, "{d:?}");
+    let humans: Vec<_> = crate::fixture_slots(g.s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield)))
+        .filter(|&slot| g.s.definition_name(&g.t, slot) == "Test Human")
+        .map(|slot| g.s.object(slot).attack_target())
+        .collect();
+    assert_eq!(humans.len(), 3, "one token for each opponent");
+    for seat in [Seat::P1, Seat::P2, Seat::P3] {
+        assert!(
+            humans.contains(&Some(AttackTarget::Player(seat))),
+            "a token attacks {seat:?}: {humans:?}"
+        );
     }
 }

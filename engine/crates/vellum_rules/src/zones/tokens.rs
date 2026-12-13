@@ -13,7 +13,7 @@ use vellum_kernel::Number as _;
 use crate::PlayerSet;
 use crate::additions::Addition;
 use crate::bitboard::Bitboard;
-use crate::card::{CardDef, FaceIx, Part, Prompt, Purpose, Stop};
+use crate::card::{CardDef, FaceIx, Part, Prompt, Purpose, Stop, Types};
 use crate::combat;
 use crate::decision::Opt;
 use crate::fixed::Full;
@@ -200,7 +200,17 @@ pub fn create_attacking<L: Layout>(
     let opts = attacking
         .map(|_| {
             let mut opts = combat::attack_targets(game.state)?;
-            opts.retain(|opt| !matches!(opt, Opt::AttackPlayer(p) if !defending.contains(*p)));
+            // Only `defending` may be attacked ([CR 506.2]: "that player, planeswalkers they
+            // control, and battles they protect may be attacked"), so a planeswalker another
+            // defending player controls is not offered either.
+            opts.retain(|opt| match opt {
+                Opt::AttackPlayer(p) => defending.contains(*p),
+                Opt::Defender(Some(slot)) => {
+                    !s.types(game.table, *slot).contains(Types::PLANESWALKER)
+                        || defending.contains(s.controller(*slot))
+                }
+                _ => true,
+            });
             Ok::<_, Full>(opts)
         })
         .transpose()?;
