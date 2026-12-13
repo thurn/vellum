@@ -7,8 +7,8 @@ from vellum_tools import ignite_safety
 
 def _write_valid_tree(root: Path) -> None:
     files = {
+        ignite_safety.CONFIG_TIP_PATH: "pub const MAX_FREEZE_AFTER_HOURS: f64 = 24.0;\n",
         ignite_safety.CONFIG_PATH: (
-            "pub const MAX_FREEZE_AFTER_HOURS: f64 = 24.0;\n"
             "fn validate(&self) {\n"
             "    if !positive(self.rules.freeze_after_hours)\n"
             "        || self.rules.freeze_after_hours > MAX_FREEZE_AFTER_HOURS {}\n"
@@ -48,7 +48,7 @@ def test_raising_freeze_ceiling_fails_with_operator_approval_message(
     tmp_path: Path,
 ) -> None:
     _write_valid_tree(tmp_path)
-    config = tmp_path / ignite_safety.CONFIG_PATH
+    config = tmp_path / ignite_safety.CONFIG_TIP_PATH
     config.write_text(config.read_text().replace("24.0", "48.0"))
     problems = ignite_safety.check(tmp_path)
     assert len(problems) == 1

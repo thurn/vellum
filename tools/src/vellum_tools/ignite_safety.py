@@ -15,6 +15,8 @@ from pathlib import Path
 from . import paths
 
 CONFIG_PATH = "ignite/crates/ignite_core/src/config.rs"
+# `config.rs` re-exports the freeze ceiling from here, so the constant is read from this file.
+CONFIG_TIP_PATH = "ignite/crates/ignite_core/src/config_tip.rs"
 FREEZE_PATH = "ignite/crates/ignite_hub/src/upkeep/freeze.rs"
 # The master-lag constant and filing may move between files of upkeep, so the check reads every
 # non-test source file under it.
@@ -24,6 +26,7 @@ IGNITE_TOML_PATH = "ignite.toml"
 
 INPUTS: tuple[str, ...] = (
     CONFIG_PATH,
+    CONFIG_TIP_PATH,
     FREEZE_PATH,
     f"{UPKEEP_DIR}/**",
     UPKEEP_MOD_PATH,
@@ -68,22 +71,24 @@ def _read(root: Path, rel: str, problems: list[str]) -> str | None:
 
 
 def _check_config(root: Path, problems: list[str]) -> None:
+    tip_text = _read(root, CONFIG_TIP_PATH, problems)
+    if tip_text is not None:
+        match = CONST_MAX_FREEZE.search(tip_text)
+        if match is None:
+            problems.append(
+                f"{CONFIG_TIP_PATH}: MAX_FREEZE_AFTER_HOURS ceiling is missing; {APPROVAL}"
+            )
+        else:
+            value = _eval_product(match.group(1))
+            if value is None or value <= 0.0 or value > MAX_FREEZE_CEILING_HOURS:
+                problems.append(
+                    f"{CONFIG_TIP_PATH}: MAX_FREEZE_AFTER_HOURS ({match.group(1).strip()}) "
+                    f"exceeds {MAX_FREEZE_CEILING_HOURS:g} hours or is not a positive "
+                    f"constant; {APPROVAL}"
+                )
     text = _read(root, CONFIG_PATH, problems)
     if text is None:
         return
-    match = CONST_MAX_FREEZE.search(text)
-    if match is None:
-        problems.append(
-            f"{CONFIG_PATH}: MAX_FREEZE_AFTER_HOURS ceiling is missing; {APPROVAL}"
-        )
-    else:
-        value = _eval_product(match.group(1))
-        if value is None or value <= 0.0 or value > MAX_FREEZE_CEILING_HOURS:
-            problems.append(
-                f"{CONFIG_PATH}: MAX_FREEZE_AFTER_HOURS ({match.group(1).strip()}) "
-                f"exceeds {MAX_FREEZE_CEILING_HOURS:g} hours or is not a positive constant; "
-                f"{APPROVAL}"
-            )
     if (
         "freeze_after_hours > MAX_FREEZE_AFTER_HOURS" not in text
         or "positive(self.rules.freeze_after_hours)" not in text
