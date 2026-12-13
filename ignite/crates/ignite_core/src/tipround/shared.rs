@@ -160,7 +160,12 @@ pub enum Command {
         commit: Commit,
         platform: Os,
         broken_build: bool,
+        /// Every failure, incomplete run and check with an open regression, and at most
+        /// `MAX_OBSTACLES` checks with no result. An older daemon sent every check.
         obstacles: Vec<Obstacle>,
+        /// How many more checks with no result the verifier left out of `obstacles`.
+        #[serde(default, skip_serializing_if = "is_zero")]
+        omitted: u32,
     },
     /// A failure cannot release the pin before all canonical searches finish.
     Finished {
@@ -233,12 +238,26 @@ pub struct BuildRepair {
     pub landed: Commit,
 }
 
-/// Keep a few examples of missing results. A repair, an input conflict
-/// or an infrastructure failure must remain visible even after the sample fills.
+/// The most reports of missing results that an incident keeps as examples, and that a verifier
+/// sends in one report. A repair, an input conflict or an infrastructure failure must remain
+/// visible even after the sample fills. A round whose CPU budget admits only part of a large
+/// set of cache misses leaves the rest without a result: on 2026-12-13 a client change missed
+/// the cache for about 235,000 checks, and the verifier reported 236,933 of them in one
+/// request.
 pub const MAX_OBSTACLES: usize = 32;
 
 /// The original report for a check with no local or peer result.
 pub const MISSING_RESULT: &str = "missing listing or peer result";
+
+/// The start of every cause a current verifier gives a check that has no result, followed by
+/// the reason: it had no listing, its machine left it unrun, or its peer has not reported it.
+pub const NO_RESULT: &str = "no result: ";
+
+/// Whether `cause` reports a check with no result and no known action. The hub keeps a sample
+/// of these obstacles and counts the rest.
+pub fn missing_result(cause: &str) -> bool {
+    cause == MISSING_RESULT || cause.starts_with(NO_RESULT)
+}
 
 /// A check or resource that prevented a platform from promoting a candidate.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

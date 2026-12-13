@@ -73,6 +73,7 @@ fn a_large_budget_shortfall_keeps_the_last_conflict_and_infrastructure_failure()
             platform,
             broken_build: true,
             obstacles,
+            omitted: 0,
         },
         now,
     )

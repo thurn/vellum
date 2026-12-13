@@ -2,13 +2,16 @@
 //! retries of cached failures and checks with a regression, need a reservation.
 //! Estimates use the same median check cost and one startup per family as the gate.
 
-use super::{TipCheck, TipRun, TipVerifier, run_plan::RunPlan, verdict, verify::count};
+use super::{TipCheck, TipRun, TipVerifier, Unlisted, run_plan::RunPlan, verdict, verify::count};
 use crate::server::Context;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::{Outcome, hub::ResultKey};
-use ignite_core::tipround::{RoundBudget, candidate_budget, shared::Command};
+use ignite_core::tipround::{
+    RoundBudget, candidate_budget,
+    shared::{Command, NO_RESULT},
+};
 use ignite_core::traits::{Error, Result};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 impl TipVerifier {
     pub(super) fn begin_attempt(&mut self, ctx: &Context, tip: &Commit) -> Result<()> {
@@ -119,6 +122,12 @@ impl TipVerifier {
         Ok(())
     }
 
+    /// Reports the checks that kept this platform from promoting the pin. `waiting` holds
+    /// every required check without a verdict, which after a large change can be every check
+    /// in the repository. The report keeps every failure, every incomplete run and every check
+    /// with an open regression, but names at most `MAX_OBSTACLES` of the checks that simply
+    /// have no result, and counts the rest.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn finish_candidate(
         &self,
         ctx: &Context,
@@ -127,8 +136,10 @@ impl TipVerifier {
         failed: &[&TipCheck],
         waiting: &[CheckName],
         verdicts: &HashMap<ResultKey, TipRun>,
+        left: &Left<'_>,
     ) -> Result<()> {
-        use ignite_core::tipround::shared::Obstacle;
+        use ignite_core::protocol::hub::IncompleteReason;
+        use ignite_core::tipround::shared::{MAX_OBSTACLES, Obstacle};
         let Some(platform) = self.canonical_platform(ctx) else {
             return Ok(());
         };
@@ -166,24 +177,30 @@ impl TipVerifier {
                 repair: None,
             });
         }
-        // A budget shortfall can leave most of a large family waiting. Index
-        // the results once instead of searching the whole round for each name.
-        let mut by_name = HashMap::new();
+        // The same name is waiting once for each platform that has to pass it.
+        let waiting: BTreeSet<&CheckName> = waiting.iter().collect();
+        let mut runs: HashMap<&CheckName, &TipRun> = HashMap::new();
         for run in verdicts.values() {
-            by_name.entry(&run.check).or_insert(run);
+            // A run that says why it is incomplete explains the check better than one without.
+            let kept = runs.entry(&run.check).or_insert(run);
+            if kept.build.is_none() && kept.reason.is_none() {
+                *kept = run;
+            }
         }
+        let mut unrun = Vec::new();
         for check in waiting {
-            let run = by_name.get(check);
+            let run = runs.get(check).copied();
             let build = run.and_then(|r| r.build.as_ref());
             let reason = run.and_then(|r| r.reason.as_ref());
-            let cause = match (build, reason) {
-                (Some(product), _) => {
-                    format!("machine build failure for {product} on {}", self.host)
-                }
-                (_, Some(reason)) => format!("incomplete on {} ({reason:?})", self.host),
-                _ => ignite_core::tipround::shared::MISSING_RESULT.to_owned(),
+            let (cause, specific) = match (build, reason) {
+                (Some(product), _) => (
+                    format!("machine build failure for {product} on {}", self.host),
+                    true,
+                ),
+                (_, Some(reason)) => (format!("incomplete on {} ({reason:?})", self.host), true),
+                _ => (left.unrun_cause(check, &self.host), false),
             };
-            obstacles.push(Obstacle {
+            let obstacle = Obstacle {
                 check: check.clone(),
                 cause,
                 inputs: Vec::new(),
@@ -192,14 +209,23 @@ impl TipVerifier {
                     || matches!(
                         reason,
                         Some(
-                            ignite_core::protocol::hub::IncompleteReason::BuildFailed
-                                | ignite_core::protocol::hub::IncompleteReason::CannotRun
-                                | ignite_core::protocol::hub::IncompleteReason::Hung
+                            IncompleteReason::BuildFailed
+                                | IncompleteReason::CannotRun
+                                | IncompleteReason::Hung
                         )
                     ),
                 repair: None,
-            });
+            };
+            // A check with an open regression names the ticket that owns its repair.
+            if specific || left.regressions.contains(check) {
+                obstacles.push(obstacle);
+            } else {
+                unrun.push(obstacle);
+            }
         }
+        let omitted = u32::try_from(unrun.len().saturating_sub(MAX_OBSTACLES)).unwrap_or(u32::MAX);
+        unrun.truncate(MAX_OBSTACLES);
+        obstacles.append(&mut unrun);
         self.request(
             ctx,
             Command::Blocked {
@@ -207,6 +233,7 @@ impl TipVerifier {
                 platform,
                 broken_build,
                 obstacles,
+                omitted,
             },
         )?;
         Ok(())
@@ -313,5 +340,54 @@ impl TipVerifier {
         report.after = count(costs.len() - keep);
         report.after_billions = costs[keep..].iter().sum();
         Ok((Some(report), Some(reason)))
+    }
+}
+
+/// What a round knew about the checks it leaves without a verdict, to say why each is unrun.
+pub(super) struct Left<'a> {
+    /// Whether this machine can run some listed key of each check name.
+    runnable: HashMap<&'a CheckName, bool>,
+    unlisted: HashSet<&'a CheckName>,
+    /// The checks with an open regression, whose repair ticket the hub names.
+    regressions: HashSet<CheckName>,
+    /// The candidate's shared CPU budget admitted only part of this machine's checks.
+    exhausted: bool,
+}
+
+impl<'a> Left<'a> {
+    pub(super) fn new(
+        checks: &'a [TipCheck],
+        unlisted: &'a [Unlisted],
+        regressions: &HashSet<CheckName>,
+        exhausted: bool,
+    ) -> Self {
+        let mut runnable = HashMap::new();
+        for check in checks {
+            *runnable.entry(&check.check).or_default() |= check.runnable;
+        }
+        Self {
+            runnable,
+            unlisted: unlisted.iter().map(|missing| &missing.name).collect(),
+            regressions: regressions.clone(),
+            exhausted,
+        }
+    }
+
+    /// Why `check` has no result: it has no listing, this machine could run it but did not,
+    /// or only another platform's verifier can pass it.
+    fn unrun_cause(&self, check: &CheckName, host: &str) -> String {
+        let why = if self.unlisted.contains(check) {
+            "no listing".to_owned()
+        } else {
+            match self.runnable.get(check) {
+                Some(true) if self.exhausted => {
+                    format!("not run on {host}, past the candidate's CPU budget")
+                }
+                Some(true) => format!("not run on {host}"),
+                Some(false) => "waiting for another platform's verifier".to_owned(),
+                None => "not listed".to_owned(),
+            }
+        };
+        format!("{NO_RESULT}{why}")
     }
 }

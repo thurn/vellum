@@ -501,6 +501,8 @@ impl TipVerifier {
             }
         }
         split::note_deferred(tally, &deferred);
+        let left =
+            super::admission::Left::new(&checks, &unlisted, &regressions, exhausted.is_some());
         self.note_selected(
             tally,
             &split,
@@ -686,7 +688,7 @@ impl TipVerifier {
             if let Some(descendant) = failed_descendant {
                 self.finish_fallback(ctx, tip, descendant, Some(&blame))?;
             }
-            self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts)?;
+            self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts, &left)?;
             return Ok(TipOutcome::Failed {
                 checks: names_of(&failed),
                 promoted,
@@ -704,9 +706,9 @@ impl TipVerifier {
             if let Some(platform) = self.canonical_platform(ctx) {
                 if let Some(reason) = exhausted {
                     unrunnable.push(reason);
-                    self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts)?;
+                    self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts, &left)?;
                 } else if blocked_here || !unrunnable.is_empty() {
-                    self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts)?;
+                    self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts, &left)?;
                 } else if checks.iter().filter(|check| check.runnable).all(|check| {
                     verdicts
                         .get(&check.key)

@@ -52,6 +52,7 @@ fn fail(conn: &mut Connection, commit: &str, infrastructure: bool, now: Timestam
         commit: sha(commit),
         platform: Os::Linux,
         broken_build: true,
+        omitted: 0,
         obstacles: vec![Obstacle {
             check: CheckName::new("compile:all").unwrap(),
             cause: "machine build failure".into(),
@@ -341,6 +342,7 @@ fn a_round_missing_every_listing_keeps_a_bounded_incident() {
         commit: sha("bbbb"),
         platform: Os::Linux,
         broken_build: false,
+        omitted: 0,
         obstacles: (0..reported)
             .map(|n| Obstacle {
                 check: CheckName::new(format!("test:case_{n}")).unwrap(),
@@ -361,4 +363,37 @@ fn a_round_missing_every_listing_keeps_a_bounded_incident() {
     );
     assert_eq!(view.omitted_obstacles, 40);
     assert_eq!(view.obstacles[0].check.as_str(), "test:case_0");
+}
+
+/// A current verifier sends a sample of its missing results and counts the rest, so the
+/// incident's totals have to include the count as well as the sample.
+#[test]
+fn a_sampled_report_counts_the_missing_results_it_left_out() {
+    let now = start().now();
+    let mut conn = hub();
+    pin(&mut conn, &["bbbb"], now);
+    let sample = ignite_core::tipround::shared::MAX_OBSTACLES;
+    let report = Command::Blocked {
+        commit: sha("bbbb"),
+        platform: Os::Linux,
+        broken_build: false,
+        omitted: 1000,
+        obstacles: (0..sample)
+            .map(|n| Obstacle {
+                check: CheckName::new(format!("test:case_{n}")).unwrap(),
+                cause: "no result: not run on cygnus, past the candidate's CPU budget".into(),
+                inputs: Vec::new(),
+                broken_green: false,
+                infrastructure: false,
+                repair: None,
+            })
+            .collect(),
+    };
+    candidate_round::apply(&mut conn, &report, now).unwrap();
+    Upkeep::new(None).unwrap().pass(&mut conn, now).unwrap();
+    let view = incidents::current(&conn).unwrap().unwrap().view;
+    assert_eq!(view.obstacles.len(), sample);
+    assert_eq!(view.missing_results, 1000 + sample as u64);
+    assert_eq!(view.omitted_obstacles, 1000);
+    assert_eq!(view.resource, format!("{} missing results", 1000 + sample));
 }

@@ -8,7 +8,7 @@ use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{
     AcceptedLanding,
-    shared::{MAX_OBSTACLES, MISSING_RESULT, Obstacle, Policy, Recovery},
+    shared::{MAX_OBSTACLES, Obstacle, Policy, Recovery, missing_result},
 };
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -299,7 +299,7 @@ fn repairs(conn: &Connection) -> Result<HashMap<String, String>> {
 }
 
 fn missing(block: &Obstacle) -> bool {
-    block.cause == MISSING_RESULT
+    missing_result(&block.cause)
         && block.inputs.is_empty()
         && !block.broken_green
         && !block.infrastructure
@@ -332,7 +332,13 @@ fn summarize(
     *total = (*total).max(missing_count as u64);
 }
 
-pub(super) fn blocked(conn: &Connection, commit: &Commit, obstacles: &[Obstacle]) -> Result<()> {
+/// `omitted` counts the obstacles the verifier left out of `obstacles` (see `MAX_OBSTACLES`).
+pub(super) fn blocked(
+    conn: &Connection,
+    commit: &Commit,
+    obstacles: &[Obstacle],
+    omitted: u32,
+) -> Result<()> {
     let Some(mut issue) = current(conn)?.filter(|i| &i.view.candidate == commit && i.running)
     else {
         return Ok(());
@@ -340,6 +346,9 @@ pub(super) fn blocked(conn: &Connection, commit: &Commit, obstacles: &[Obstacle]
     let open = repairs(conn)?;
     let mut seen: HashSet<_> = issue.pending.iter().cloned().collect();
     let mut samples = issue.pending.iter().filter(|b| missing(b)).count();
+    // A current verifier sends only a sample of its missing results and counts the rest.
+    issue.pending_missing += u64::from(omitted);
+    issue.pending_omitted = issue.pending_omitted.saturating_add(omitted);
     for obstacle in obstacles {
         let repair = open.get(obstacle.check.as_str());
         if repair.is_none() && missing(obstacle) {

@@ -20,10 +20,12 @@ use ignite_core::traits::{Error, Hub, Result};
 
 type Spy = Box<dyn Fn(&str) + Send + Sync>;
 type Refuse = Box<dyn Fn(&str) -> Option<Error> + Send + Sync>;
+type Commands = Arc<std::sync::Mutex<Vec<ignite_core::tipround::shared::Command>>>;
 
 pub struct SpyHub {
     inner: Arc<FakeHub>,
     candidate_store: Option<std::sync::Arc<std::sync::Mutex<rusqlite::Connection>>>,
+    candidate_log: Option<Commands>,
     spy: Spy,
     refuse: Refuse,
 }
@@ -33,6 +35,7 @@ impl SpyHub {
         Self {
             inner,
             candidate_store: None,
+            candidate_log: None,
             spy: Box::new(|_| {}),
             refuse: Box::new(|_| None),
         }
@@ -40,6 +43,13 @@ impl SpyHub {
 
     pub fn with_candidates(mut self, store: Arc<std::sync::Mutex<rusqlite::Connection>>) -> Self {
         self.candidate_store = Some(store);
+        self
+    }
+
+    /// Appends every shared candidate command to `log` before the store applies it.
+    #[must_use]
+    pub fn recording_candidates(mut self, log: Commands) -> Self {
+        self.candidate_log = Some(log);
         self
     }
 
@@ -139,6 +149,9 @@ impl Hub for SpyHub {
         command: &ignite_core::tipround::shared::Command,
     ) -> Result<ignite_core::tipround::shared::Reply> {
         let store = self.candidate_store.as_ref().expect("test candidate store");
+        if let Some(log) = &self.candidate_log {
+            log.lock().unwrap().push(command.clone());
+        }
         ignite_store::hub::candidate_round::apply(
             &mut store.lock().unwrap(),
             command,

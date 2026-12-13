@@ -411,6 +411,7 @@ fn blocked_world(verdict: bool, green: bool) -> World {
                 commit: tip,
                 platform: Os::Linux,
                 broken_build: green,
+                omitted: 0,
                 obstacles: vec![Obstacle {
                     check: "unit:a".parse().unwrap(),
                     cause: "failed".into(),

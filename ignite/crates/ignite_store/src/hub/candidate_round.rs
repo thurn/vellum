@@ -763,8 +763,11 @@ fn record(
             if state.status.pinned.as_ref() == Some(commit)
                 && !state.status.completed.contains(platform)
             {
-                if let Command::Blocked { obstacles, .. } = command {
-                    incidents::blocked(tx, commit, obstacles)?;
+                if let Command::Blocked {
+                    obstacles, omitted, ..
+                } = command
+                {
+                    incidents::blocked(tx, commit, obstacles, *omitted)?;
                 }
                 if *broken_build {
                     state.broken = Some(commit.clone());

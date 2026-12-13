@@ -381,7 +381,7 @@ fn a_long_running_tip_loop_refreshes_both_activation_and_rollback() {
     }
 }
 
-fn recovery(world: &World) -> (Context, TipVerifier, Arc<Mutex<rusqlite::Connection>>) {
+pub(super) fn recovery(world: &World) -> (Context, TipVerifier, Arc<Mutex<rusqlite::Connection>>) {
     let (mut ctx, verifier, store) = shared(world);
     ctx.config.candidate.revert_first = true;
     ctx.config.revert.preflight_checks = vec![name("validator:corpus")];
