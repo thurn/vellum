@@ -20,6 +20,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .. import cache_prune
 from . import paths
 
 # The pack format this reader knows, `vellum_inspect::pack::VERSION`.
@@ -28,7 +29,9 @@ PACK_ENV = "VELLUM_CLIENT_PACK"
 
 
 def record(binary: Path, *selection: str) -> Path:
-    """Build the selected pack and read the path the recorder prints."""
+    """Build the selected pack and read the path the recorder prints. Before it, evicts old
+    cache entries (`cache_prune`), at most once an hour."""
+    cache_prune.prune_hourly()
     done = subprocess.run(
         [str(binary), *selection],
         cwd=paths.WORKSPACE,

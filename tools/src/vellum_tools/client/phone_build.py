@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .. import android_sdk, mobile_sdk, system
+from .. import android_sdk, cache_prune, mobile_sdk, system
 from . import paths
 
 CRATE: Path = paths.WORKSPACE / "crates" / "vellum_client"
@@ -161,6 +161,7 @@ def ios_app(
     """Builds the library and the Swift host for `sdk` (iphonesimulator or iphoneos), and
     returns the app. With `tests`, also builds the UI test bundle, and the `.xctestrun` file
     that runs it is in the app's products folder's parent."""
+    cache_prune.require_free_space()
     root = build_dir("ios")
     with system.file_lock(root / "build.lock"):
         target = (
@@ -197,6 +198,7 @@ def ios_app(
 
 def android_apk(*, library_config: tuple[str, ...] = ()) -> Path:
     """Builds the library and the Kotlin host, and returns the APK."""
+    cache_prune.require_free_space()
     root = build_dir("android")
     with system.file_lock(root / "build.lock"):
         prebuilt = android_sdk.ndk_tools().parent

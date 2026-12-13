@@ -86,6 +86,7 @@ inputs = [
   "data/client/corpus.txt",
   "data/client/fixtures.json",
   "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/cache_prune.py",
   "tools/src/vellum_tools/client/__init__.py",
   "tools/src/vellum_tools/client/pack.py",
   "tools/src/vellum_tools/client/paths.py",
