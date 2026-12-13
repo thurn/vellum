@@ -270,6 +270,7 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
         Recipe::TargetAttacker {
             attacker,
             action,
+            step,
             through_damage,
         } => {
             let (turn, label) = if attacker == P0 {
@@ -288,7 +289,7 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
                 CombatAction::Activate(index) => Action::activate(P0, source, index),
             };
             out.stimuli.extend([
-                Stimulus::PassUntil(turn, TurnStep::DeclareAttackers),
+                Stimulus::PassUntil(turn, step),
                 Stimulus::PassPriorityTo(P0),
                 Stimulus::Try(action),
             ]);

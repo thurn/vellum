@@ -27,6 +27,7 @@ mod costs;
 mod effects;
 mod faces;
 mod operands;
+mod roles;
 
 use abilities::{ability_neighbours, preserve};
 
@@ -523,6 +524,7 @@ mutation_kinds! {
     StaticAffected,
     StaticCondition,
     StaticModification,
+    TargetFilter,
     TargetOptional,
     TextChangeDuration,
     TriggerCondition,

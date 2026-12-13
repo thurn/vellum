@@ -40,9 +40,14 @@ enum Recipe {
     /// The source attacks into two untapped ground creatures, which may each block it.
     AttackIntoBlockers,
     AttackWithout(Filter),
+    /// A spell or ability that targets a creature by its combat role, tried in `step` of
+    /// `attacker`'s combat: the declare attackers step, or the declare blockers step for a
+    /// filter that names blocking or blocked creatures, which exist only once blockers are
+    /// declared.
     TargetAttacker {
         attacker: Seat,
         action: CombatAction,
+        step: TurnStep,
         through_damage: bool,
     },
     ActivateWithGraveyardTarget(u8, Filter),
@@ -589,7 +594,8 @@ fn small_hand(condition: &Condition) -> Option<u8> {
     }
 }
 
-/// Try a spell or activated ability that targets an attacker during each player's combat.
+/// Try a spell or activated ability that targets an attacker or a blocker during each
+/// player's combat.
 /// For a prevention shield, observe the game after combat damage has been dealt.
 fn attacker_target_recipes(
     place: Place,
@@ -608,21 +614,27 @@ fn attacker_target_recipes(
     let through_damage = matches!(ability.body(), Behavior::Data(effect) if effect.any(
         &|instruction| matches!(instruction, Effect::PreventDamage { .. })
     ));
+    let (mut attacking, mut blocking) = (false, false);
+    for target in ability.targets() {
+        target.filter.walk(&mut |node| match node {
+            Node::Filter(Filter::Attacking) => attacking = true,
+            Node::Filter(Filter::Blocking | Filter::Blocked) => blocking = true,
+            _ => {}
+        });
+    }
+    let step = if blocking {
+        TurnStep::DeclareBlockers
+    } else {
+        TurnStep::DeclareAttackers
+    };
     action
-        .filter(|_| {
-            ability.targets().iter().any(|target| {
-                let mut attacking = false;
-                target.filter.walk(&mut |node| {
-                    attacking |= matches!(node, Node::Filter(Filter::Attacking));
-                });
-                attacking
-            })
-        })
+        .filter(|_| attacking || blocking)
         .into_iter()
         .flat_map(move |action| {
             [Seat::P0, Seat::P1].map(|attacker| Recipe::TargetAttacker {
                 attacker,
                 action,
+                step,
                 through_damage,
             })
         })
