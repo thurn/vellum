@@ -1,12 +1,15 @@
 //! Holds that `ignite release --hold-until` puts on a released ticket, so the pool is not
-//! offered it until a time passes or the landings freeze ends.
+//! offered it until a time passes, the landings freeze ends, or another ticket closes.
 //!
 //! Without a hold, a ticket goes back to `open` and the next idle worker may claim it at once.
 //! In December 2026 the operator told a worker to stop because its ticket could not land while
 //! the landings freeze held; the worker released it, another worker claimed it 51 seconds later
-//! and ran about five more machine-hours of checks on a ticket that still could not land.
+//! and ran about five more machine-hours of checks on a ticket that still could not land. The
+//! same month, cloud sessions released tickets whose landings a check failing on staging
+//! refused, with notes saying they were blocked until that failure's verification ticket
+//! closed; each was claimed again within seconds and ran the same gate into the same failure.
 //!
-//! Both holds are the ticket's `defer_until`, which readiness already honours (rule 1 of
+//! Every hold is the ticket's `defer_until`, which readiness already honours (rule 1 of
 //! `ignite_core::ready`), so neither dispatch nor `ignite ticket ready` offers a held ticket:
 //!
 //! - A hold until a time sets `defer_until` to that time.
@@ -15,18 +18,25 @@
 //!   freeze on every pass, so [`sync`] moves each marked ticket's `defer_until` along with it,
 //!   and once no emergency refuses the ticket's landing, it clears `defer_until` and the mark.
 //!   If upkeep stops running, the hold still ends when the emergency it copied lapses.
+//! - A hold until a ticket closes sets `defer_until` [`TICKET_HOLD_LASTS_S`] ahead and marks
+//!   the ticket with [`HOLD_TICKET`], naming the other ticket. [`sync`] clears both once that
+//!   ticket closes or is deleted. If it stays open past the limit, the hold lapses anyway, so a
+//!   blocker that nobody works on does not hide the held ticket for ever: the next worker meets
+//!   the blocker again and holds the ticket again.
 //!
-//! A release with `--hold-until freeze` while no emergency refuses the ticket's landing holds
-//! nothing, and its comment says so.
+//! A release with `--hold-until freeze` while no emergency refuses the ticket's landing, or
+//! with `--hold-until <ticket>` naming a ticket already closed, holds nothing, and its comment
+//! says so.
 
 use std::collections::BTreeMap;
 
 use rusqlite::Connection;
 use serde_json::Value;
 
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::emergency::Emergency;
 use ignite_core::protocol::hub::ReleaseHold;
-use ignite_core::protocol::tickets::{BatchRequest, Operation, Ticket, TicketFields};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, Ticket, TicketFields};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::{batch, emergency, tickets};
@@ -36,27 +46,52 @@ use super::filing::UPKEEP;
 /// The ticket metadata key that marks a `defer_until` as a hold until the freeze ends.
 pub const HOLD_FREEZE: &str = "hold_freeze";
 
+/// The ticket metadata key that marks a `defer_until` as a hold until the ticket it names
+/// closes.
+pub const HOLD_TICKET: &str = "hold_ticket";
+
+/// The longest a hold until a ticket closes lasts: a day. A staging failure's verification
+/// ticket usually closes within an hour, and its repair within a few.
+pub const TICKET_HOLD_LASTS_S: f64 = 24.0 * 3600.0;
+
+/// What a hold waits for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Until {
+    /// Only its `defer_until`.
+    Time,
+    /// The landings freeze to end.
+    Freeze,
+    /// This ticket to close.
+    Ticket(TicketId),
+}
+
 /// The hold a release starts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Held {
     /// The ticket's new `defer_until`.
     pub until: Timestamp,
-    /// Whether the hold lasts until the freeze ends rather than until `until`.
-    pub freeze: bool,
+    /// What ends the hold before `until`.
+    pub on: Until,
 }
 
 impl Held {
     /// What the release's comment says about the hold.
-    pub fn describe(held: Option<Self>, asked: Option<ReleaseHold>) -> Option<String> {
+    pub fn describe(held: Option<&Self>, asked: Option<&ReleaseHold>) -> Option<String> {
         match (held, asked) {
-            (Some(Held { freeze: true, .. }), _) => {
+            (Some(Held { on: Until::Freeze, .. }), _) => {
                 Some("Held until the landings freeze ends.".to_owned())
             }
+            (Some(Held { on: Until::Ticket(blocker), until }), _) => Some(format!(
+                "Held until {blocker} closes, or until {until} if it is still open then."
+            )),
             (Some(Held { until, .. }), _) => Some(format!("Held until {until}.")),
             (None, Some(ReleaseHold::Freeze)) => Some(
                 "Not held: no emergency refuses this ticket's landing, so the pool may take it."
                     .to_owned(),
             ),
+            (None, Some(ReleaseHold::Ticket(blocker))) => Some(format!(
+                "Not held: {blocker} is already closed, so the pool may take this ticket."
+            )),
             (None, _) => None,
         }
     }
@@ -70,39 +105,59 @@ fn refusing(freeze: Option<&Emergency>, ticket: &Ticket) -> Option<Timestamp> {
         .map(Emergency::expires_at)
 }
 
+/// Whether the ticket a hold waits for has closed. A deleted ticket ends the hold too.
+fn closed(conn: &Connection, blocker: &str) -> Result<bool> {
+    Ok(tickets::load(conn, blocker)?.is_none_or(|t| t.status == Status::Closed))
+}
+
 /// The hold that `asked` puts on `ticket` at `now`, or why it is refused.
 pub fn begin(
     conn: &Connection,
     ticket: &Ticket,
-    asked: Option<ReleaseHold>,
+    asked: Option<&ReleaseHold>,
     now: Timestamp,
 ) -> std::result::Result<Option<Held>, String> {
     match asked {
         None => Ok(None),
-        Some(ReleaseHold::Until(until)) if until <= now => Err(format!(
+        Some(ReleaseHold::Until(until)) if *until <= now => Err(format!(
             "--hold-until {until} has already passed; name a later time"
         )),
         Some(ReleaseHold::Until(until)) => Ok(Some(Held {
-            until,
-            freeze: false,
+            until: *until,
+            on: Until::Time,
         })),
         Some(ReleaseHold::Freeze) => {
             let freeze = emergency::in_force(conn, now).map_err(|e| e.to_string())?;
             Ok(refusing(freeze.as_ref(), ticket).map(|until| Held {
                 until,
-                freeze: true,
+                on: Until::Freeze,
             }))
+        }
+        Some(ReleaseHold::Ticket(blocker)) if *blocker == ticket.id => Err(format!(
+            "--hold-until {blocker} names the ticket being released; name the ticket it waits on"
+        )),
+        Some(ReleaseHold::Ticket(blocker)) => {
+            match tickets::load(conn, blocker.as_str()).map_err(|e| e.to_string())? {
+                None => Err(format!("--hold-until {blocker}: no such ticket")),
+                Some(other) if other.status == Status::Closed => Ok(None),
+                Some(_) => Ok(Some(Held {
+                    until: now.plus_seconds(TICKET_HOLD_LASTS_S),
+                    on: Until::Ticket(blocker.clone()),
+                })),
+            }
         }
     }
 }
 
 /// Moves each freeze hold along with the emergency in force, and ends the holds of tickets
-/// whose landing no emergency refuses any more. Returns how many holds ended.
+/// whose landing no emergency refuses any more and of tickets whose blocker closed. Returns how
+/// many holds ended.
 pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
     let ids: Vec<String> = conn
         .prepare(
             "SELECT id FROM tickets WHERE status = 'open' \
-             AND json_extract(metadata, '$.hold_freeze') IS NOT NULL ORDER BY id",
+             AND (json_extract(metadata, '$.hold_freeze') IS NOT NULL \
+             OR json_extract(metadata, '$.hold_ticket') IS NOT NULL) ORDER BY id",
         )?
         .query_map([], |row| row.get(0))?
         .collect::<rusqlite::Result<_>>()?;
@@ -117,6 +172,24 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
             continue;
         };
         let holding = ticket.defer_until.is_some_and(|until| until >= now);
+        if let Some(blocker) = ticket.metadata.get(HOLD_TICKET).and_then(Value::as_str) {
+            let ended_now = holding && closed(conn, blocker)?;
+            if holding && !ended_now {
+                continue;
+            }
+            if ended_now {
+                ended += 1;
+                ops.push(Operation::Comment {
+                    id: id.clone(),
+                    text: format!(
+                        "{blocker} closed, so the hold from \
+                         `ignite release --hold-until {blocker}` ended."
+                    ),
+                });
+            }
+            ops.push(unhold(id, ended_now, HOLD_TICKET));
+            continue;
+        }
         let (defer_until, unmark) = match refusing(freeze.as_ref(), &ticket) {
             // Someone cleared or changed the deferral, or it lapsed: only the mark is left.
             _ if !holding => (None, true),
@@ -149,6 +222,9 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
             },
         });
     }
+    if ops.is_empty() {
+        return Ok(0);
+    }
     let request = BatchRequest {
         preconditions: Vec::new(),
         ops,
@@ -157,14 +233,38 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
     Ok(ended)
 }
 
-/// The metadata a release writes for `held`: the mark for a freeze hold, and the removal of
-/// an old mark otherwise.
-pub fn metadata(ticket: &Ticket, held: Option<Held>) -> (Option<(String, Value)>, Option<String>) {
-    if held.is_some_and(|held| held.freeze) {
-        (Some((HOLD_FREEZE.to_owned(), Value::Bool(true))), None)
-    } else if ticket.metadata.contains_key(HOLD_FREEZE) {
-        (None, Some(HOLD_FREEZE.to_owned()))
-    } else {
-        (None, None)
+/// Removes the hold's `mark`, and its `defer_until` when `clear` says the hold ended rather
+/// than lapsed or was changed by someone.
+fn unhold(id: String, clear: bool, mark: &str) -> Operation {
+    Operation::Update {
+        id,
+        set: Some(TicketFields {
+            defer_until: clear.then_some(None),
+            ..TicketFields::default()
+        }),
+        add_labels: Vec::new(),
+        remove_labels: Vec::new(),
+        set_meta: BTreeMap::default(),
+        unset_meta: vec![mark.to_owned()],
     }
+}
+
+/// The metadata a release writes for `held`: the mark of a freeze hold or a hold until a ticket
+/// closes, and the removal of any other mark the ticket still carries.
+pub fn metadata(ticket: &Ticket, held: Option<&Held>) -> (Vec<(String, Value)>, Vec<String>) {
+    let mark = match held.map(|held| &held.on) {
+        Some(Until::Freeze) => Some((HOLD_FREEZE, Value::Bool(true))),
+        Some(Until::Ticket(blocker)) => {
+            Some((HOLD_TICKET, Value::String(blocker.as_str().to_owned())))
+        }
+        Some(Until::Time) | None => None,
+    };
+    let unmark = [HOLD_FREEZE, HOLD_TICKET]
+        .into_iter()
+        .filter(|key| mark.as_ref().is_none_or(|(kept, _)| kept != key))
+        .filter(|key| ticket.metadata.contains_key(*key))
+        .map(str::to_owned)
+        .collect();
+    let mark = mark.map(|(key, value)| (key.to_owned(), value)).into_iter().collect();
+    (mark, unmark)
 }

@@ -99,9 +99,10 @@ pub enum Command {
         #[arg(long, conflicts_with = "needs")]
         await_tip: bool,
         /// Keep the ticket from the pool until a time (RFC 3339, such as
-        /// 2026-12-06T09:00:00Z), or `freeze` until the landings freeze ends. Use it when you
-        /// are told to pause, so no other worker claims the ticket meanwhile.
-        #[arg(long, value_name = "TIME|freeze", conflicts_with = "await_tip")]
+        /// 2026-12-06T09:00:00Z), `freeze` until the landings freeze ends, or a ticket ID until
+        /// that ticket closes. Use it when you are told to pause, or when another open ticket
+        /// blocks the landing, so no other worker claims the ticket meanwhile.
+        #[arg(long, value_name = "TIME|freeze|TICKET", conflicts_with = "await_tip")]
         hold_until: Option<String>,
     },
     /// Close the ticket without landing anything, and release the tree.

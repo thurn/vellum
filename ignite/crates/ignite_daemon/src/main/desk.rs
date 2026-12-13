@@ -120,7 +120,7 @@ impl TicketDesk for HubDesk {
             branch,
             cause: release.cause,
             recovery: release.recovery.clone(),
-            hold: release.hold,
+            hold: release.hold.clone(),
         };
         if request.recovery.is_some() {
             // An older hub does not have this route, so it cannot ignore the lease guard.

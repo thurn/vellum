@@ -1498,18 +1498,24 @@ work lost at release has to be done again from nothing.
   [Machine and provider pins](#machine-and-provider-pins)). `--needs person`
   sets it aside for the person: no worker is handed it, the dashboard lists it,
   and the note must state the exact need and what was tried.
-- `ignite release --hold-until <time | freeze>` keeps the ticket from the pool:
-  until an RFC 3339 time, or until no emergency refuses the ticket's landing. A
-  worker told to stop or pause releases this way. A plain release returns the
+- `ignite release --hold-until <time | freeze | ticket>` keeps the ticket from
+  the pool: until an RFC 3339 time, until no emergency refuses the ticket's
+  landing, or until the named ticket closes. A worker told to stop or pause
+  releases this way, and so does one whose landing was refused only by checks
+  failing on `staging` that an open ticket verifies or repairs: `ignite land`
+  prints that release command with the ticket named. A plain release returns the
   ticket to `open` at once: in December 2026 the operator stopped a worker whose
   ticket could not land during a landings freeze, and another worker claimed it
   51 seconds after the release and ran about five more machine-hours of checks.
-  Both holds set the ticket's `defer_until`, so neither dispatch nor
+  Every hold sets the ticket's `defer_until`, so neither dispatch nor
   `ignite ticket ready` offers it. A freeze hold follows the emergency as upkeep
   renews it, and ends at the next upkeep pass or emergency change after the
-  emergency ends; it also ends by itself if the emergency lapses. With no
-  emergency in force, `--hold-until freeze` holds nothing and the release's
-  comment says so. A held release is not counted toward holding the ticket back
+  emergency ends; it also ends by itself if the emergency lapses. A hold until a
+  ticket closes ends at the first upkeep pass after that ticket closes, and
+  after a day if it is still open, so a blocker nobody works on does not hide
+  the held ticket for ever. With no emergency in force, `--hold-until freeze`
+  holds nothing, nor does `--hold-until <ticket>` naming a closed ticket, and
+  the release's comment says so. A held release is not counted toward holding the ticket back
   for a justiciar. Neither is a release from a machine or provider that the
   ticket's `machine:` or `provider:` pin excludes, since dispatch sent the
   ticket to the wrong worker.

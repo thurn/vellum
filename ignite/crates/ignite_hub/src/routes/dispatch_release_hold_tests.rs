@@ -1,5 +1,5 @@
-//! `ignite release --hold-until` keeps the released ticket from the pool until a time passes or
-//! the landings freeze ends (see `crate::upkeep::freeze_holds`).
+//! `ignite release --hold-until` keeps the released ticket from the pool until a time passes,
+//! the landings freeze ends or another ticket closes (see `crate::upkeep::freeze_holds`).
 
 use rusqlite::Connection;
 use serde_json::json;
@@ -10,7 +10,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::hub::{emergency, tickets};
 
 use super::super::tests::{at, claim, file, free, open, post, register, release};
-use crate::upkeep::freeze_holds::{self, HOLD_FREEZE};
+use crate::upkeep::freeze_holds::{self, HOLD_FREEZE, HOLD_TICKET, TICKET_HOLD_LASTS_S};
 
 /// Files one ticket, has `local_a` claim it and release it with `hold` at `at(1)`.
 fn release_held(
@@ -19,6 +19,16 @@ fn release_held(
 ) -> (String, (u16, serde_json::Value)) {
     register(conn);
     let id = file(conn, &[("Paused work", &[], &[])])[0].to_string();
+    release_filed(conn, &id, hold)
+}
+
+/// Has `local_a` claim the filed ticket `id` and release it with `hold` at `at(1)`.
+fn release_filed(
+    conn: &mut Connection,
+    id: &str,
+    hold: serde_json::Value,
+) -> (String, (u16, serde_json::Value)) {
+    let id = id.to_owned();
     assert_eq!(
         post(conn, "/claims", &claim(&id, "local_a"), at(0.0)).0,
         200
@@ -148,4 +158,67 @@ fn a_held_release_is_not_counted_against_the_ticket() {
         );
     }
     assert!(offered(&mut conn, &id, "local_d", at(200.0)));
+}
+
+/// A landing refused only by a staging failure that a verification ticket holds: the worker
+/// releases with `--hold-until` that ticket, and the pool waits for it to close.
+#[test]
+fn a_ticket_held_until_another_closes_is_offered_after_the_next_sync() {
+    let mut conn = open();
+    register(&mut conn);
+    let filed = file(
+        &mut conn,
+        &[("Blocked work", &[], &[]), ("Verify staging", &[], &[])],
+    );
+    let (id, blocker) = (filed[0].to_string(), filed[1].to_string());
+    let (_, (status, reply)) = release_filed(&mut conn, &id, json!({"ticket": blocker}));
+    assert_eq!(status, 200, "{reply}");
+    let held = tickets::load(&conn, &id).unwrap().unwrap();
+    assert_eq!(held.defer_until, Some(at(1.0 + TICKET_HOLD_LASTS_S)));
+    assert_eq!(held.metadata[HOLD_TICKET], json!(blocker));
+    assert!(comments(&conn, &id).contains(&format!("Held until {blocker} closes")));
+
+    // While the blocker is open, a sync changes nothing and the pool does not offer the ticket
+    // (asking reserves the blocker itself, so each ask names a new worker).
+    assert_eq!(freeze_holds::sync(&mut conn, at(60.0)).unwrap(), 0);
+    assert!(!offered(&mut conn, &id, "local_b", at(60.0)));
+
+    conn.execute(
+        "UPDATE tickets SET status = 'closed' WHERE id = ?1",
+        [&blocker],
+    )
+    .unwrap();
+    assert_eq!(freeze_holds::sync(&mut conn, at(120.0)).unwrap(), 1);
+    let ended = tickets::load(&conn, &id).unwrap().unwrap();
+    assert_eq!(ended.defer_until, None);
+    assert!(!ended.metadata.contains_key(HOLD_TICKET));
+    assert!(comments(&conn, &id).contains(&format!("{blocker} closed")));
+    assert!(offered(&mut conn, &id, "local_c", at(120.0)));
+}
+
+#[test]
+fn a_hold_until_a_closed_ticket_holds_nothing_and_an_unknown_or_own_one_is_refused() {
+    let mut conn = open();
+    register(&mut conn);
+    let filed = file(
+        &mut conn,
+        &[("Blocked work", &[], &[]), ("Verify staging", &[], &[])],
+    );
+    let (id, blocker) = (filed[0].to_string(), filed[1].to_string());
+    for refused in [json!({"ticket": "TNONE"}), json!({"ticket": id})] {
+        let (_, (status, reply)) = release_filed(&mut conn, &id, refused);
+        assert_eq!(status, 400, "{reply}");
+        let mut plain = release(&id, "local_a");
+        plain["reason"] = json!("let go");
+        assert_eq!(post(&mut conn, "/release", &plain, at(2.0)).0, 200);
+    }
+    conn.execute(
+        "UPDATE tickets SET status = 'closed' WHERE id = ?1",
+        [&blocker],
+    )
+    .unwrap();
+    let (_, (status, reply)) = release_filed(&mut conn, &id, json!({"ticket": blocker}));
+    assert_eq!(status, 200, "{reply}");
+    assert!(comments(&conn, &id).contains("Not held"));
+    assert!(offered(&mut conn, &id, "local_b", at(60.0)));
 }

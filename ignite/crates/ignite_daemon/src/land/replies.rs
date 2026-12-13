@@ -46,6 +46,13 @@ fn refused_next(gated: &GateRun) -> String {
          land again; if it repeats, `ignite release` with a note naming the build and its \
          record; see `ignite guide blocked`"
             .to_owned()
+    } else if let Some(blocker) = only_verification(gated) {
+        format!(
+            "ignite release --hold-until {blocker} -m \"<note>\"; every failure also fails on \
+             staging and waits on {blocker}, so the hub keeps the branch and returns this \
+             ticket to the pool when {blocker} closes, and landing again then runs only what \
+             the commits landed meanwhile touch"
+        )
     } else if !gated.unfiled_regressions.is_empty() {
         let retry = retry_regression_filing(gated.unfiled_regressions.values());
         if gated.passes_at_base.is_empty() {
@@ -69,6 +76,32 @@ fn refused_next(gated: &GateRun) -> String {
          nothing landed and the tree stays rebased; see `ignite guide blocked`"
             .to_owned()
     }
+}
+
+/// The verification ticket of a gate refused only by checks that fail on staging too and wait
+/// for the fleet to verify that failure: no build failed, no failure passes at the base, and
+/// every failing check has a verification ticket. Several tickets name the first; the next
+/// worker meets any other one still open and holds the ticket again.
+///
+/// Telling the worker to land again once verification ends left a cloud session waiting, or
+/// releasing the ticket so the pool handed it straight back out. In December 2026 three cloud
+/// sessions in 15 minutes each claimed a ticket blocked this way and ran the landing gate
+/// into the same staging failure.
+fn only_verification(gated: &GateRun) -> Option<&TicketId> {
+    if !gated.run.build_failures.is_empty()
+        || !gated.passes_at_base.is_empty()
+        || gated.run.failures.is_empty()
+    {
+        return None;
+    }
+    let mut blockers = gated.run.failures.iter().map(|failure| {
+        match gated.unfiled_regressions.get(&failure.check) {
+            Some(UnfiledRegression::Verification(ticket)) => Some(ticket),
+            _ => None,
+        }
+    });
+    let first = blockers.next()??;
+    blockers.all(|blocker| blocker.is_some()).then_some(first)
 }
 
 /// The reply to a gate that failed: exit code 2, the failures with paths relative to the

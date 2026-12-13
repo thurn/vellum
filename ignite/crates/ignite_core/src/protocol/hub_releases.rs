@@ -36,8 +36,9 @@ pub struct Release {
     /// The lease a daemon observed before saving an absent worker's work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery: Option<ClaimRecovery>,
-    /// `ignite release --hold-until`: keep the ticket from the pool until a time or until the
-    /// landings freeze ends, so a worker told to pause is not followed by another one.
+    /// `ignite release --hold-until`: keep the ticket from the pool until a time, until the
+    /// landings freeze ends, or until another ticket closes, so a worker told to pause, or one
+    /// blocked by another ticket, is not followed by another one that meets the same obstacle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold: Option<ReleaseHold>,
 }
@@ -46,7 +47,7 @@ pub struct Release {
 /// claim it at once. In December 2026 an operator told a worker to stop because its ticket could
 /// not land during a landings freeze; the worker released, and another worker claimed the
 /// ticket 51 seconds later and spent about five more machine-hours on checks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReleaseHold {
     /// Defer the ticket until this time.
@@ -54,18 +55,32 @@ pub enum ReleaseHold {
     /// Defer the ticket while an emergency that refuses its landing is in force. The hub ends
     /// the hold when that emergency ends or lapses.
     Freeze,
+    /// Defer the ticket until this other ticket closes, such as the ticket that verifies or
+    /// repairs a check failing on staging that refused the landing. In December 2026 a ticket
+    /// released as "blocked by" a staging failure's verification ticket was claimed again
+    /// within seconds, and the next cloud session ran the same 152-check gate into the same
+    /// failure.
+    Ticket(TicketId),
 }
 
 impl ReleaseHold {
-    /// Reads `--hold-until`: `freeze`, or an RFC 3339 time such as 2026-12-06T09:00:00Z.
+    /// Reads `--hold-until`: `freeze`, an RFC 3339 time such as 2026-12-06T09:00:00Z, or a
+    /// ticket ID such as `APCTH`.
     pub fn parse(text: &str) -> Result<Self, String> {
         let text = text.trim();
         if text == "freeze" {
             return Ok(ReleaseHold::Freeze);
         }
-        Timestamp::parse(text)
-            .map(ReleaseHold::Until)
-            .map_err(|error| format!("--hold-until takes `freeze` or an RFC 3339 time: {error}"))
+        match Timestamp::parse(text) {
+            Ok(until) => Ok(ReleaseHold::Until(until)),
+            // A time starts with its year; a ticket ID never holds a colon.
+            Err(error) if text.contains(':') => Err(format!(
+                "--hold-until takes `freeze`, an RFC 3339 time or a ticket ID: {error}"
+            )),
+            Err(_) => TicketId::new(text).map(ReleaseHold::Ticket).map_err(|error| {
+                format!("--hold-until takes `freeze`, an RFC 3339 time or a ticket ID: {error}")
+            }),
+        }
     }
 }
 
@@ -212,13 +227,19 @@ mod tests {
     use super::ReleaseCause;
 
     #[test]
-    fn a_hold_reads_freeze_or_a_time_and_round_trips() {
+    fn a_hold_reads_freeze_a_time_or_a_ticket_and_round_trips() {
         use super::ReleaseHold;
         assert_eq!(ReleaseHold::parse("freeze"), Ok(ReleaseHold::Freeze));
         let until = ReleaseHold::parse("2026-12-06T09:00:00Z").unwrap();
         assert!(matches!(until, ReleaseHold::Until(_)));
-        assert!(ReleaseHold::parse("tomorrow").is_err());
-        for hold in [ReleaseHold::Freeze, until] {
+        let ticket = ReleaseHold::parse("APCTH").unwrap();
+        assert_eq!(
+            ticket,
+            ReleaseHold::Ticket(crate::ids::TicketId::new("APCTH").unwrap())
+        );
+        assert!(ReleaseHold::parse("2026-13-06T09:00:00Z").is_err());
+        assert!(ReleaseHold::parse("next week").is_err());
+        for hold in [ReleaseHold::Freeze, until, ticket] {
             let text = serde_json::to_string(&hold).unwrap();
             assert_eq!(serde_json::from_str::<ReleaseHold>(&text).unwrap(), hold);
         }

@@ -119,7 +119,7 @@ fn a_cloud_landing_retries_the_gate_after_the_fleet_confirms_its_baseline() {
     assert!(
         pending
             .text
-            .contains("run `ignite land` again after the fleet verification"),
+            .contains("next     ignite release --hold-until Tverify -m \"<note>\""),
         "{}",
         pending.text
     );

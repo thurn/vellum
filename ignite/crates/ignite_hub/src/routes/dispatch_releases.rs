@@ -15,8 +15,8 @@
 //! saved work waits for an allowance to land or for the freeze to end. A release after the
 //! hub moved the ticket's landing to a faster machine is not counted either, and its saved work
 //! is a landing retry too. A release with `--hold-until` is not counted: the worker was told to
-//! pause, and the hold keeps the ticket from the pool until it ends (see
-//! `crate::upkeep::freeze_holds`). Nor is a release from a machine or provider that the
+//! pause or found another ticket blocking it, and the hold keeps the ticket from the pool until
+//! it ends (see `crate::upkeep::freeze_holds`). Nor is a release from a machine or provider that the
 //! ticket's `machine:` or `provider:` pin excludes: dispatch sent it to the wrong worker, and
 //! the worker it is pinned to does not meet that obstacle. In December 2026 the hub dropped a
 //! `machine:cloud` pin and sent a cloud-only ticket to two workers on a fleet machine; each gave
@@ -131,7 +131,7 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
         return Err(failure(400, "--hold-until cannot be used with --await-tip"));
     }
     let held =
-        freeze_holds::begin(&tx, &ticket, release.hold, now).map_err(|e| failure(400, &e))?;
+        freeze_holds::begin(&tx, &ticket, release.hold.as_ref(), now).map_err(|e| failure(400, &e))?;
     freeze::release_recovery(&tx, &ticket.id, awaiting_tip, now).map_err(|error| match error {
         StoreError::Rejected(reason) => failure(409, &reason),
         other => store_failure(&other),
@@ -142,14 +142,14 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
         "Released"
     };
     let mut text = format!("{note}: {}", release.reason);
-    if let Some(hold) = Held::describe(held, release.hold) {
+    if let Some(hold) = Held::describe(held.as_ref(), release.hold.as_ref()) {
         text = format!("{text}\n\n{hold}");
     }
     let counted =
         counted(&tx, &ticket, release, held.is_some(), now).map_err(|e| store_failure(&e))?;
     let holder = continued_by(&tx, &ticket, release, counted).map_err(|e| store_failure(&e))?;
     let mut ops = vec![
-        release_update(&tx, &ticket, release, held, now)?,
+        release_update(&tx, &ticket, release, held.as_ref(), now)?,
         Operation::Comment {
             id: id.to_owned(),
             text,
@@ -190,7 +190,7 @@ fn release_update(
     conn: &Connection,
     ticket: &Ticket,
     release: &Release,
-    held: Option<Held>,
+    held: Option<&Held>,
     now: Timestamp,
 ) -> Result<Operation, super::Response> {
     let mut set = TicketFields {
