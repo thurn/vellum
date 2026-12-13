@@ -118,7 +118,7 @@ impl IrohLink {
 
 impl Drop for IrohLink {
     fn drop(&mut self) {
-        let _ = self.shared.close(&self.runtime);
+        self.shared.close(&self.runtime);
     }
 }
 
@@ -199,7 +199,7 @@ impl Shared {
         }
     }
 
-    fn close(self: &Arc<Self>, runtime: &OwnedRuntime) -> Result<(), LinkError> {
+    fn close(self: &Arc<Self>, runtime: &OwnedRuntime) {
         if self.mark_closed() {
             let shared = Arc::clone(self);
             runtime.runtime().spawn(async move {
@@ -212,7 +212,6 @@ impl Shared {
                 shared.connection.close(0u8.into(), b"");
             });
         }
-        Ok(())
     }
 }
 
@@ -222,7 +221,8 @@ impl LinkSender for Sender {
     }
 
     fn close(&self) -> Result<(), LinkError> {
-        self.shared.close(&self.runtime)
+        self.shared.close(&self.runtime);
+        Ok(())
     }
 }
 
