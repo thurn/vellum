@@ -203,13 +203,15 @@ pub fn create_attacking<L: Layout>(
             // Only `defending` may be attacked (see CR 506.2: "that player, planeswalkers they
             // control, and battles they protect may be attacked"), so a planeswalker another
             // defending player controls is not offered either.
-            opts.retain(|opt| match opt {
-                Opt::AttackPlayer(p) => defending.contains(*p),
-                Opt::Defender(Some(slot)) => {
-                    !s.types(game.table, *slot).contains(Types::PLANESWALKER)
-                        || defending.contains(s.controller(*slot))
+            opts.retain(|opt| {
+                if let Opt::AttackPlayer(p) = opt {
+                    return defending.contains(*p);
                 }
-                _ => true,
+                if let Opt::Defender(Some(slot)) = opt {
+                    let walker = s.types(game.table, *slot).contains(Types::PLANESWALKER);
+                    return !walker || defending.contains(s.controller(*slot));
+                }
+                true
             });
             Ok::<_, Full>(opts)
         })
