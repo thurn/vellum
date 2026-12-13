@@ -432,11 +432,8 @@ fn needed_tools(manifest: &Manifest, runnable: &BTreeSet<String>) -> BTreeSet<St
         .collect()
 }
 
-fn can_run(machine: &Machine, name: &str, platforms: &Platforms, os: Option<Os>) -> bool {
-    let listed = machine
-        .families
-        .as_ref()
-        .is_none_or(|f| f.iter().any(|n| n == name));
+fn can_run(families: Option<&[String]>, name: &str, platforms: &Platforms, os: Option<Os>) -> bool {
+    let listed = families.is_none_or(|f| f.iter().any(|n| n == name));
     let on_os = os.is_none_or(|os| platforms.supports(os));
     listed && on_os
 }
@@ -445,6 +442,9 @@ fn can_run(machine: &Machine, name: &str, platforms: &Platforms, os: Option<Os>)
 pub fn diagnose(input: &DoctorInput) -> Vec<Finding> {
     let mut findings = Vec::new();
     let hostname = input.host.hostname();
+    // A manifest edit can land without restarting the daemon. Read the matching
+    // allowlist before probing the hub. Capacity still describes the running daemon.
+    let families = crate::manifests::machine_families(input.repo, &hostname);
     findings.push(Finding::ok(
         "version",
         input.version.as_ref().map_or_else(
@@ -500,7 +500,18 @@ pub fn diagnose(input: &DoctorInput) -> Vec<Finding> {
     #[allow(clippy::disallowed_methods)]
     let temp = std::env::temp_dir();
     findings.push(host::temp_disk_finding(input.host, &temp));
-    family_findings(input, machine, &mut findings);
+    match families {
+        Ok(current) => family_findings(
+            input,
+            current.as_ref().unwrap_or(&machine.families).as_deref(),
+            &mut findings,
+        ),
+        Err(error) => findings.push(Finding::problem(
+            "families",
+            format!("cannot read the machine configuration in ignite.toml: {error}."),
+            "correct the configuration in the current checkout",
+        )),
+    }
     findings
 }
 
@@ -552,7 +563,7 @@ fn cli_findings(config: &Config, host: &dyn Host) -> Vec<Finding> {
         .collect()
 }
 
-fn family_findings(input: &DoctorInput, machine: &Machine, findings: &mut Vec<Finding>) {
+fn family_findings(input: &DoctorInput, families: Option<&[String]>, findings: &mut Vec<Finding>) {
     let manifest = match &input.manifest {
         Ok(manifest) => manifest,
         Err(error) => {
@@ -568,9 +579,8 @@ fn family_findings(input: &DoctorInput, machine: &Machine, findings: &mut Vec<Fi
         }
     };
     let os = Os::current();
-    let unknown: Vec<&String> = machine
-        .families
-        .iter()
+    let unknown: Vec<&String> = families
+        .into_iter()
         .flatten()
         .filter(|name| !manifest.families.contains_key(*name))
         .collect();
@@ -588,7 +598,7 @@ fn family_findings(input: &DoctorInput, machine: &Machine, findings: &mut Vec<Fi
     let runnable: BTreeSet<String> = manifest
         .families
         .iter()
-        .filter(|(name, d)| can_run(machine, name, &d.family.platforms, os))
+        .filter(|(name, d)| can_run(families, name, &d.family.platforms, os))
         .map(|(name, _)| name.clone())
         .collect();
     let names: Vec<&str> = runnable.iter().map(String::as_str).collect();
