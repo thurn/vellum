@@ -14,8 +14,8 @@ use vellum_card::target::{TargetKind, TargetSpec};
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::card::{
-    Ability, CardDef, Effect, Face, Keywords, ManaCost, Players, Subject, Trigger, TriggerEvent,
-    Types,
+    Ability, CardDef, Effect, Face, Keywords, ManaColor, ManaCost, ManaSet, Players, Subject,
+    Trigger, TriggerEvent, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
@@ -151,6 +151,30 @@ static STUNNER: CardDef = vellum_card::definition::card(
     }],
 );
 static BEAR: CardDef = creature!("Test Plain Bear", Keywords::NONE, &[]);
+/// "This land enters tapped."
+static TAPLAND: CardDef = vellum_card::definition::card(
+    "Test Tapland",
+    &[Face {
+        types: Types::LAND,
+        abilities: &[
+            Ability::replacing(&vellum_card::Replacement::ENTERS_TAPPED),
+            Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)),
+        ],
+        ..Face::EMPTY
+    }],
+);
+/// {1}, convoke: does nothing else.
+static CHORUS: CardDef = vellum_card::definition::card(
+    "Test Chorus",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::new(1, [0, 0, 0, 0, 0, 0]),
+        has_mana_cost: true,
+        keywords: Keywords::CONVOKE,
+        abilities: &[Ability::spell().effect(&Effect::Sequence(&[]))],
+        ..Face::EMPTY
+    }],
+);
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
@@ -166,6 +190,8 @@ static CARDS: CardTable = CardTable::new(&[
     &PING,
     &STUNNER,
     &BEAR,
+    &TAPLAND,
+    &CHORUS,
 ]);
 
 const DECK: &Decklist = &[
@@ -180,6 +206,17 @@ const DECK: &Decklist = &[
     (1, SPROUT.name),
     (1, PING.name),
     (1, STUNNER.name),
+    (4, BEAR.name),
+];
+
+/// The deck for the tests that need a tapped-entering land or a convoke spell; the cards sit in
+/// their own deck so that the shuffle of the others stays as it was.
+const EXTRA_DECK: &Decklist = &[
+    (20, LAND.name),
+    (2, SAGE.name),
+    (1, TAPLAND.name),
+    (1, CHORUS.name),
+    (1, LAND_WATCH.name),
     (4, BEAR.name),
 ];
 
@@ -429,4 +466,43 @@ fn the_events_classify_as_tapped_and_untapped_and_decks_without_them_do_not_list
     let g = Game::with(&CARDS, deck, Profile::EXACT);
     assert!(!g.t.listens_anywhere().hears(EventKind::Tapped));
     assert!(!g.t.listens_anywhere().hears(EventKind::Untapped));
+}
+
+/// CR 603.2e: a land that enters tapped through its own replacement effect did not become
+/// tapped, so "whenever a land you control becomes tapped" does not trigger.
+#[test]
+fn a_land_that_enters_tapped_does_not_trigger_becomes_tapped() {
+    let mut g = Game::with(&CARDS, EXTRA_DECK, Profile::EXACT);
+    mine(&mut g, LAND_WATCH.name);
+    let land = g.give(g.me, TAPLAND.name, Zone::Hand);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    crate::facade::replacement::event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        land,
+        Zone::Battlefield,
+        crate::facade::replacement::event::Reason::Effect,
+    )
+    .unwrap();
+    assert_eq!(g.s.object(land).zone(), Zone::Battlefield);
+    assert!(g.s.object(land).is_tapped(), "it entered tapped");
+    assert!(g.s.triggers().is_empty());
+    resolve(&mut g);
+    assert_eq!(life(&g), 20);
+}
+
+/// CR 702.51a: tapping an untapped creature to pay for convoke taps it, so its "whenever this
+/// creature becomes tapped" ability triggers.
+#[test]
+fn tapping_a_creature_to_pay_convoke_triggers_becomes_tapped() {
+    let mut g = Game::with(&CARDS, EXTRA_DECK, Profile::EXACT);
+    let sage = mine(&mut g, SAGE.name);
+    let chorus = g.give(g.me, CHORUS.name, Zone::Hand);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.pick(cast(chorus));
+    assert!(g.s.object(sage).is_tapped(), "it paid for convoke");
+    assert_eq!(g.s.object(chorus).zone(), Zone::Stack);
+    resolve(&mut g);
+    assert_eq!(life(&g), 30);
 }

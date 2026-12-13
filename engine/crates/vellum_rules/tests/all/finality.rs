@@ -7,7 +7,9 @@ use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::bitboard::Bitboard;
 use crate::facade::card::Purpose;
-use crate::facade::card::{Ability, Amount, CardDef, Effect, Face, Objects, Types};
+use crate::facade::card::{
+    Ability, Amount, CardDef, Effect, Face, Keywords, LayerSpec, Modification, Objects, Types,
+};
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{Reason, move_one};
@@ -84,7 +86,35 @@ static RECYCLE: CardDef = vellum_card::definition::card(
         ))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &FINALE, &WRATH, &REST, &RECYCLE]);
+/// A creature with vigilance, an ability it can lose.
+static GUARD: CardDef = vellum_card::definition::card(
+    "Test Guard",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        keywords: Keywords::VIGILANCE,
+        ..Face::EMPTY
+    }],
+);
+/// "Creatures lose all abilities."
+static HUMBLE: CardDef = vellum_card::definition::card(
+    "Test Humble",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: vellum_card::Zone::Battlefield,
+                filter: CREATURE,
+            },
+            condition: None,
+            modifications: &[Modification::LoseAllAbilities],
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BEAR, &FINALE, &WRATH, &REST, &RECYCLE, &GUARD, &HUMBLE,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -93,6 +123,8 @@ const DECK: &Decklist = &[
     (1, WRATH.name),
     (1, REST.name),
     (1, RECYCLE.name),
+    (1, GUARD.name),
+    (1, HUMBLE.name),
 ];
 
 fn game() -> Game {
@@ -240,4 +272,22 @@ fn the_creature_s_controller_chooses_between_finality_and_another_replacement() 
         g.x.events.asking.end();
         assert_eq!(s.object(bear).zone(), expected);
     }
+}
+
+/// CR 122.1h: finality is a replacement effect, not an ability, so a creature that had an
+/// ability and lost it is still exiled instead of going to the graveyard.
+#[test]
+fn a_creature_that_lost_its_abilities_is_still_exiled_by_its_finality_counter() {
+    let mut g = game();
+    let guard = g.give(g.me, GUARD.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(guard, CounterKind::Finality, 1)
+        .unwrap();
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    assert!(g.s.derived(guard).keywords.contains(Keywords::VIGILANCE));
+    g.give(g.them, HUMBLE.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    assert!(!g.s.derived(guard).keywords.contains(Keywords::VIGILANCE));
+    moved(&mut g, guard, Zone::Graveyard, Reason::Destroy);
+    assert_eq!(g.s.object(guard).zone(), Zone::Exile);
 }
