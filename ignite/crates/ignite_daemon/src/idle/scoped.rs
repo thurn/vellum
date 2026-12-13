@@ -84,8 +84,7 @@ pub(super) fn run(idle: &Idle, ctx: &Context, flags: &[&str]) -> Result<Reply> {
     for (product, units) in &products {
         let measured = totals(&crates, units)
             .map_err(|e| Error::Io(format!("{product} could not be measured. {e}")))?;
-        let matched: Vec<_> = units
-            .iter()
+        let matched: Vec<_> = compilations(units)
             .filter(|u| measured.contains_key(&u.crate_name))
             .collect();
         let sum = measured.values().copied().try_fold(0, add)?;
@@ -121,9 +120,18 @@ fn add(a: u64, b: u64) -> Result<u64> {
         .ok_or_else(|| Error::Io("Cachegrind instruction count overflow".into()))
 }
 
+/// Nextest launches test binaries to list their cases even with --no-run.
+/// Those rows share the compiler log and can have the same crate name. Only
+/// the runner marks its rows this way. Every other selected row needs proof.
+fn compilations(units: &[CompileUnit]) -> impl Iterator<Item = &CompileUnit> {
+    units
+        .iter()
+        .filter(|unit| unit.mode != crate::wrap::RUN_MODE)
+}
+
 pub(super) fn totals(crates: &[String], units: &[CompileUnit]) -> Result<BTreeMap<String, u64>> {
     let mut counts: BTreeMap<_, _> = crates.iter().cloned().map(|name| (name, 0)).collect();
-    for unit in units {
+    for unit in compilations(units) {
         let Some(count) = counts.get_mut(&unit.crate_name) else {
             continue;
         };

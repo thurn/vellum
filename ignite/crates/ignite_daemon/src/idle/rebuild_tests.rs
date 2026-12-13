@@ -238,6 +238,8 @@ fn scoped_rebuild_proves_every_product_and_restores_a_skipped_one() {
             .contains("product tests  33000000000 Ir  2 matched units")
     );
     assert_eq!(report.text.matches("unit core  30000000000 Ir").count(), 2);
+    assert_eq!(report.text.matches("unit core  3000000000 Ir").count(), 2);
+    assert_eq!(report.text.matches("unit core  ").count(), 4);
     assert!(report.text.contains("total  66000000000"));
     *f.compiler.skip_product.lock().unwrap() = Some("tests".into());
     let report = run();
@@ -278,4 +280,39 @@ fn a_restart_during_a_private_edit_restores_all_artifacts_before_releasing_the_t
     assert!(artifacts.values().all(|source| *source == before));
     assert_eq!(f.host.released.lock().unwrap().len(), 1);
     assert!(restarted.state().journal.is_none());
+}
+
+#[test]
+fn discovery_neither_replaces_nor_hides_an_uncounted_compiler_invocation() {
+    use super::super::scoped::totals;
+    use crate::wrap::{COUNT_MODE, RUN_MODE};
+    let unit = |mode: &str, instructions| CompileUnit {
+        crate_name: "core".into(),
+        mode: mode.into(),
+        instructions,
+        cpu_s: 1.0,
+        rebuilt: false,
+        hash_changed: None,
+    };
+    let selected = ["core".to_owned()];
+    let discovery = unit(RUN_MODE, None);
+    let counted = unit(COUNT_MODE, Some(31.0));
+    assert!(totals(&selected, std::slice::from_ref(&discovery)).is_err());
+    assert!(totals(&selected, &[unit(RUN_MODE, Some(72.0))]).is_err());
+    let valid = [
+        counted.clone(),
+        discovery.clone(),
+        counted.clone(),
+        unit(RUN_MODE, Some(7.0)),
+    ];
+    assert_eq!(totals(&selected, &valid).unwrap()["core"], 62);
+    for invalid in [
+        unit("build", Some(5.0)),
+        unit("test", None),
+        unit("unknown", Some(9.0)),
+        unit(COUNT_MODE, None),
+        unit(COUNT_MODE, Some(1.5)),
+    ] {
+        assert!(totals(&selected, &[counted.clone(), discovery.clone(), invalid]).is_err());
+    }
 }

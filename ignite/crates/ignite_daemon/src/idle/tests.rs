@@ -215,6 +215,20 @@ impl Builds for Compiler {
             {
                 unit.mode = crate::wrap::COUNT_MODE.into();
             }
+            if product == "tests" {
+                // Nextest lists both regular and ignored tests. A host may
+                // report hardware instructions for these runner processes.
+                for instructions in [None, Some(123.0)] {
+                    units.push(CompileUnit {
+                        crate_name: "core".into(),
+                        mode: crate::wrap::RUN_MODE.into(),
+                        instructions,
+                        cpu_s: 0.001,
+                        rebuilt: false,
+                        hash_changed: None,
+                    });
+                }
+            }
             if self.lose_count.load(Ordering::SeqCst) {
                 units[0].instructions = None;
             }
