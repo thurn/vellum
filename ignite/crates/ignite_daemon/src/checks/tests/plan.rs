@@ -426,7 +426,7 @@ candidate (30d) 0 product catches, 1 test-only repairs
 fix outcomes (30d) 1970-01-01  product  EFGH (gate)
 fix outcomes (30d) 1970-01-01  test-only  ABCD (regression)
 build CPU (30d) shared products script-deps
-edited-package 3.25 CPU s
+edited-package 3.25 CPU s (recent operation ID example a53c5ffa-6c83-433a-bc85-34218baa0c40)
 cache    no result for these inputs
 runs     in the gate: score 0.1266, threshold 0.004
 "
@@ -473,7 +473,7 @@ candidate (30d) 0 product catches, 1 test-only repairs
 fix outcomes (30d) 1970-01-01  product  EFGH (gate)
 fix outcomes (30d) 1970-01-01  test-only  ABCD (regression)
 build CPU (30d) shared products script-deps
-edited-package 3.25 CPU s
+edited-package 3.25 CPU s (recent operation ID example a53c5ffa-6c83-433a-bc85-34218baa0c40)
 runs     depends on the change: run ignite why in a build tree to see the gate's choice
 "
     );

@@ -299,7 +299,16 @@ fn family_shows_gate_and_candidate_repairs_and_only_its_own_shared_products() {
         conn.execute("INSERT INTO records (machine,verb,class,family,queued_s,wall_s,cpu_s,peak_mb,ignite,at,build_reason)
          VALUES ('m','build','land',?1,0,10,?2,100,'abc',?3,'edited-package')",rusqlite::params![product,cpu,NOW]).unwrap();
     }
+    conn.execute(
+        "UPDATE records SET operation_id = CASE family
+           WHEN 'desktop-dev' THEN 'excluded' ELSE 'example<&>' END WHERE verb='build'",
+        [],
+    )
+    .unwrap();
     let html = text(&conn, "/checks/one");
+    assert!(html.contains("Recent operation ID example"));
+    assert_eq!(html.matches("example&lt;&amp;&gt;").count(), 1);
+    assert!(!html.contains("example<&>") && !html.contains("excluded"));
     assert!(html.contains(r#">Gate</th><td class="c-num">1</td><td class="c-num">0"#));
     assert!(html.contains(r#">Candidate</th><td class="c-num">0</td><td class="c-num">1"#));
     assert!(html.contains(">Gate</span>") && !html.contains(">flaky<"));

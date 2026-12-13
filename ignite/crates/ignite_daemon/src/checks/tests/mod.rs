@@ -308,6 +308,7 @@ impl CheckHistory for FakeHistory {
                 reason: "edited-package".to_owned(),
                 builds: 2,
                 cpu_s: 3.25,
+                recent_operation_id: Some("a53c5ffa-6c83-433a-bc85-34218baa0c40".to_owned()),
             }],
             ..BuildReport::default()
         })

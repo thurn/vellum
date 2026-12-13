@@ -24,6 +24,9 @@ pub struct BuildCost {
     pub reason: String,
     pub builds: u32,
     pub cpu_s: f64,
+    /// One recent example from the builds counted here. Older records have no ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recent_operation_id: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]

@@ -49,6 +49,15 @@ fn gate_builds_count_each_commit_once_and_sum_only_requested_compilations() {
             }
         }
     }
+    // Only the first four records qualify. The first two share a chain,
+    // the third wins a timestamp tie, and the fourth lacks an operation.
+    conn.execute(
+        "UPDATE records SET operation_id = CASE commit_sha
+             WHEN 'a' THEN 'shared' WHEN 'b' THEN 'selected' WHEN 'c' THEN '  '
+             ELSE 'excluded' END",
+        [],
+    )
+    .unwrap();
     let params = [
         ("product", "desktop"),
         ("since", "2026-12-07T15:24:00Z"),
@@ -69,6 +78,10 @@ fn gate_builds_count_each_commit_once_and_sum_only_requested_compilations() {
     );
     assert_eq!(report.reasons.len(), 1);
     assert_eq!(report.reasons[0].builds, 4);
+    assert_eq!(
+        report.reasons[0].recent_operation_id.as_deref(),
+        Some("selected")
+    );
     assert!((report.reasons[0].cpu_s - 32.0).abs() < 1e-9);
     assert_eq!(report.crates.len(), 2);
     assert_eq!(report.crates[0].crate_name, "engine");
@@ -76,6 +89,53 @@ fn gate_builds_count_each_commit_once_and_sum_only_requested_compilations() {
     assert_eq!(report.crates[1].crate_name, "utils");
     assert!((report.crates[1].cpu_s - 1.0).abs() < 1e-9);
     assert!(!report.truncated);
+}
+
+#[test]
+fn a_legacy_report_needs_no_example() {
+    let report: BuildReport =
+        serde_json::from_str(r#"{"reasons":[{"reason":"recheck","builds":2,"cpu_s":4.5}]}"#)
+            .unwrap();
+    assert!(report.reasons[0].recent_operation_id.is_none());
+    assert_eq!(report.reasons[0].builds, 2);
+    assert!(
+        !serde_json::to_string(&report)
+            .unwrap()
+            .contains("recent_operation_id")
+    );
+}
+
+#[test]
+fn build_examples_follow_the_window_and_keep_shared_operations_in_each_reason() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let shared = "a53c5ffa-6c83-433a-bc85-34218baa0c40";
+    for (reason, op, days) in [
+        ("edited-package", Some(shared), 1.0),
+        ("edited-package", None, 0.5),
+        ("edited-package", Some("older"), 1.5),
+        ("recheck", Some(shared), 0.5),
+        ("recheck", Some("outside"), 0.0),
+        ("other", None, 1.0),
+    ] {
+        let id = seed_record(&conn, "build", "land", Some("desktop"), 2.0, days);
+        conn.execute(
+            "UPDATE records SET commit_sha='a',build_reason=?1,operation_id=?2 WHERE id=?3",
+            rusqlite::params![reason, op, id],
+        )
+        .unwrap();
+    }
+    let response = report(&mut conn, &[("product", "desktop"), ("until", NOW)]);
+    let report: BuildReport = serde_json::from_slice(&response.body).unwrap();
+    let costs = &report.reasons;
+    assert_eq!(costs.len(), 3);
+    assert_eq!(costs[0].reason, "edited-package");
+    assert_eq!(costs[0].builds, 3);
+    assert!((costs[0].cpu_s - 6.0).abs() < 1e-9);
+    assert_eq!(costs[0].recent_operation_id.as_deref(), Some(shared));
+    assert_eq!(costs[1].reason, "recheck");
+    assert_eq!(costs[1].recent_operation_id.as_deref(), Some(shared));
+    assert_eq!(costs[2].reason, "unattributed");
+    assert!(costs[2].recent_operation_id.is_none());
 }
 
 #[test]

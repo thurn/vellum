@@ -54,7 +54,7 @@ pub(super) fn panels(
     let stages = [("Gate", repairs.gate), ("Candidate", repairs.candidate)];
     let rows = stages
         .into_iter()
-        .map(|(name, c)| row(name, c.product, &c.test_only.to_string()))
+        .map(|(name, c)| row(name, c.product, &c.test_only.to_string(), None))
         .collect::<String>();
     let fixes = card(
         "Product catches and test-only repairs",
@@ -81,7 +81,14 @@ fn costs(builds: &BuildReport, family: bool) -> String {
     let rows = builds
         .reasons
         .iter()
-        .map(|r| row(&r.reason, r.builds, &format!("{:.2}", r.cpu_s)))
+        .map(|r| {
+            row(
+                &r.reason,
+                r.builds,
+                &format!("{:.2}", r.cpu_s),
+                r.recent_operation_id.as_deref(),
+            )
+        })
         .collect::<String>();
     let body = if rows.is_empty() {
         c::empty("No builds recorded in this window.")
@@ -91,9 +98,13 @@ fn costs(builds: &BuildReport, family: bool) -> String {
     card("Build CPU by reason", &sub, &body)
 }
 
-fn row(name: &str, count: u32, value: &str) -> String {
+fn row(name: &str, count: u32, value: &str, operation: Option<&str>) -> String {
+    let example = operation.map_or_else(String::new, |id| format!(
+        r#"<div class="c-muted c-checks-operation">Recent operation ID example<br><code>{}</code></div>"#,
+        esc(id)
+    ));
     format!(
-        r#"<tr><th scope="row">{}</th><td class="c-num">{count}</td><td class="c-num">{value}</td></tr>"#,
+        r#"<tr><th scope="row">{}{example}</th><td class="c-num">{count}</td><td class="c-num">{value}</td></tr>"#,
         esc(name)
     )
 }

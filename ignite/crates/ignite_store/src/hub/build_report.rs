@@ -39,14 +39,23 @@ pub fn read(
     let end = now.to_string();
     let filter = products.as_deref().map(names).transpose()?;
     let mut query = conn.prepare_cached(
-        "SELECT CASE WHEN build_reason IN ('edited-package','workspace-typecheck',
-                       'downstream-check','recheck','tip-candidate') THEN build_reason
-                     ELSE 'unattributed' END, COUNT(*), TOTAL(cpu_s)
-           FROM records
-          WHERE at BETWEEN ?1 AND ?2 AND verb = 'build'
-            AND (?3 IS NULL OR family IN (SELECT value FROM json_each(?3)))
-            AND (NOT ?4 OR (class = 'land' AND NULLIF(TRIM(commit_sha), '') IS NOT NULL))
-          GROUP BY 1 ORDER BY 3 DESC, 1",
+        "WITH selected AS (
+             SELECT CASE WHEN build_reason IN ('edited-package','workspace-typecheck',
+                            'downstream-check','recheck','tip-candidate') THEN build_reason
+                         ELSE 'unattributed' END AS reason,
+                    cpu_s, at, id, NULLIF(TRIM(operation_id), '') AS operation
+               FROM records
+              WHERE at BETWEEN ?1 AND ?2 AND verb = 'build'
+                AND (?3 IS NULL OR family IN (SELECT value FROM json_each(?3)))
+                AND (NOT ?4 OR (class = 'land' AND NULLIF(TRIM(commit_sha), '') IS NOT NULL))
+         ), ranked AS (
+             SELECT reason, cpu_s, operation,
+                    ROW_NUMBER() OVER (PARTITION BY reason
+                        ORDER BY operation IS NULL, at DESC, id DESC) AS position
+               FROM selected
+         )
+         SELECT reason, COUNT(*), TOTAL(cpu_s), MAX(operation) FILTER (WHERE position = 1)
+           FROM ranked GROUP BY reason ORDER BY 3 DESC, 1",
     )?;
     let reasons = query
         .query_map(params![start, end, filter, gate.is_some()], |row| {
@@ -54,6 +63,7 @@ pub fn read(
                 reason: row.get(0)?,
                 builds: row.get(1)?,
                 cpu_s: row.get(2)?,
+                recent_operation_id: row.get(3)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?;

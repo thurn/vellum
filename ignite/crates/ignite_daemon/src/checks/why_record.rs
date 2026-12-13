@@ -92,12 +92,14 @@ fn build_lines(checks: &Checks, family: &str, lines: &mut Vec<(String, String)>)
             if report.reasons.is_empty() {
                 lines.push(("builds".to_owned(), "none recorded".to_owned()));
             }
-            lines.extend(
-                report
-                    .reasons
-                    .into_iter()
-                    .map(|cost| (cost.reason, format!("{:.2} CPU s", cost.cpu_s))),
-            );
+            for cost in report.reasons {
+                let cpu = format!("{:.2} CPU s", cost.cpu_s);
+                let detail = match cost.recent_operation_id {
+                    Some(id) => format!("{cpu} (recent operation ID example {id})"),
+                    None => cpu,
+                };
+                lines.push((cost.reason, detail));
+            }
         }
     }
 }
