@@ -7,7 +7,8 @@
 //! [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
 //! [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
 
-use vellum_card::{Duration, Modification, Words, destroy, modify, target};
+use vellum_card::effect::build::{destroy, modify, target};
+use vellum_card::{Duration, Modification, Words};
 
 use super::{Game, KNIGHT, OGRE, SPIDER, stop_at};
 use crate::facade::card::{Ability, CardDef, Cost, Face, ObjectAbility, TargetSpec, Types};
@@ -131,7 +132,7 @@ fn combat_roles_a_blocker_that_changes_controller_is_no_longer_a_legal_target() 
     f.activate(1, 1, blocker);
     f.resolve_all();
     assert!(f.g.on_battlefield(blocker), "the destroy ability did nothing");
-    assert_eq!(f.g.s.object(blocker).controller(), f.g.attacker);
+    assert_eq!(f.g.s.controller(blocker), f.g.attacker);
     assert!(!passes(&f.g, Filter::Blocking, blocker));
     assert!(passes(&f.g, Filter::Blocked, f.attacker));
 }
