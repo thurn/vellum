@@ -333,8 +333,15 @@ def queue_answer(
         return
     resolving = source or ""
     purpose = action.get("purpose", p.purpose)
-    clashing, exporter.clashing = exporter.clashing, purpose == "top-or-bottom"
-    if kind == "YesNo" and purpose == "top-or-bottom":
+    # Only a clash's top-or-bottom choice goes through XMage's `ClashEffect`. Another card's,
+    # such as Subtlety's "its owner puts it on the top or bottom of their library", is a plain
+    # yes or no, answered below with no opponent chosen first.
+    clash = (
+        purpose == "top-or-bottom"
+        and "clash" in exporter.faces.oracle.get(resolving, "").lower()
+    )
+    clashing, exporter.clashing = exporter.clashing, clash
+    if kind == "YesNo" and clash:
         if not clashing and p.stack:
             # XMage's `ClashEffect` first has the controller choose an opponent, by name,
             # from the choice queue, though it has only one.
