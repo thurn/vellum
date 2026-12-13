@@ -329,6 +329,9 @@ mod tests {
         for &def in CARDS.cards() {
             let mut check = |filter: Filter, can_cast_aura: bool| {
                 let mut only_printed = !filter.needs_a_resolution();
+                // A filter that asks for a designation no printed card has, such as being a
+                // commander, which only the deal of a Commander game gives (CR 903.3), has no
+                // partner on a starting board.
                 filter.walk(&mut |node| {
                     if matches!(
                         node,
@@ -340,6 +343,7 @@ mod tests {
                                 | Filter::AttackedThisTurn
                                 | Filter::WithCounter(_)
                                 | Filter::RingBearer(_)
+                                | Filter::Commander
                         )
                     ) {
                         only_printed = false;
