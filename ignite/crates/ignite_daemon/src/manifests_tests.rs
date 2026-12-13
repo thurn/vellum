@@ -203,5 +203,5 @@ fn dispatch_refresh_publishes_config_only_activation_and_rollback() {
         assert_eq!(policy.candidate.enabled, enabled);
         assert_eq!(policy.auto_freeze, !enabled);
     }
-    std::fs::remove_dir_all(repo).unwrap();
+    let _ = std::fs::remove_dir_all(&repo);
 }
