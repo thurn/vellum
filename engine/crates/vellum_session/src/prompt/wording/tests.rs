@@ -311,6 +311,45 @@ fn a_target_pick_that_may_take_none_says_up_to_one() {
     assert_eq!(title(false, "a creature"), "Target a creature.");
 }
 
+/// Emerge's sacrifice is a selection (`TbrYIs2juCw` 54:31.5), and a retrace cast's discard names
+/// its land card (`IEXcjBn3BXk` 32:07.5); a sacrifice cost names its permanents as bargain's
+/// and casualty's do.
+#[test]
+fn cost_picks_name_what_they_take() {
+    let title = |prompt: &Prompt, holes: Holes| english(&holes.said(prompt, None).title);
+    let sacrifice = Prompt::new(Purpose::Sacrifice).most(1);
+    let emerge = Holes {
+        most: 1,
+        does: Does::Emerge,
+        ..Holes::default()
+    };
+    assert_eq!(title(&sacrifice, emerge), "Select a creature to sacrifice.");
+    for (what, words) in [
+        (
+            "an artifact, enchantment, or token",
+            "Sacrifice an artifact, enchantment, or token.",
+        ),
+        (
+            "a creature with power 1 or greater",
+            "Sacrifice a creature with power 1 or greater.",
+        ),
+    ] {
+        let holes = Holes {
+            most: 1,
+            what: Some(what),
+            ..Holes::default()
+        };
+        assert_eq!(title(&sacrifice, holes), words);
+    }
+    let discard = Prompt::new(Purpose::Discard).most(1);
+    let land = Holes {
+        most: 1,
+        what: Some("a land card"),
+        ..Holes::default()
+    };
+    assert_eq!(title(&discard, land), "Discard a land card.");
+}
+
 #[test]
 fn exile_cost_words_follow_whether_the_cost_excludes_its_source() {
     let said = |prompt: &Prompt, zone, holes: Holes| holes.said(prompt, zone);

@@ -36,4 +36,6 @@ pub(crate) enum Does {
     PlayCard,
     /// A Siege's intrinsic ability, which offers to cast the card transformed.
     Siege,
+    /// The choice of the permanent sacrificed for the spell's emerge cost.
+    Emerge,
 }

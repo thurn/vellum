@@ -291,6 +291,14 @@ impl Holes<'_> {
             Purpose::Discard if self.does == Does::Connive => {
                 Said::picks(Msg::prompt_discard_connive())
             }
+            // A cost that names its cards, retrace's "Discard a land card." (`IEXcjBn3BXk 32:07.5`).
+            Purpose::Discard if part == Part::Pick && most <= 1 && what.is_some() => {
+                Said::picks(named(
+                    what,
+                    |what| Msg::prompt_discard_named(what),
+                    Msg::prompt_discard_title(one),
+                ))
+            }
             Purpose::Discard => Said::picks(if part == Part::Instead {
                 Msg::prompt_discard_instead(most)
             } else {
@@ -384,6 +392,11 @@ impl Holes<'_> {
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
             // An optional sacrifice, asked first (`Part::Whether`) and folded into the pick:
             // "Sacrifice a creature?" over Decline and Submit 0.
+            // Emerge's cost names the permanent as a choice, "Select an artifact to sacrifice."
+            // (`TbrYIs2juCw 54:31.5`).
+            Purpose::Sacrifice if self.does == Does::Emerge => {
+                Said::picks(Msg::prompt_sacrifice_emerge())
+            }
             Purpose::Sacrifice if part == Part::Whether => Said::picks(named(
                 what,
                 |what| Msg::prompt_sacrifice_whether(what),

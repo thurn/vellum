@@ -645,6 +645,14 @@ pub fn chosen_cost_being_paid<L: Layout>(
     Some((action, chosen, s.entry_words(entry)))
 }
 
+/// Whether the caster is choosing the permanent to sacrifice for the spell's emerge cost.
+/// [CR 702.119c](https://yawgatog.com/resources/magic-rules/#R702119c): "You choose which
+/// permanent to sacrifice as you choose to pay a spell's emerge cost (see rule 601.2b), and you
+/// sacrifice that permanent as you pay the total cost (see rule 601.2h)."
+pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>) -> bool {
+    matches!(s.pending(), Pending::Casting(c) if matches!(c.step, CastStep::Emerge))
+}
+
 /// The total mana cost of the spell or ability being cast were its X announced as `x`; none
 /// when nothing is being cast.
 /// [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "The total cost is the

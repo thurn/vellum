@@ -95,7 +95,11 @@ pub(super) fn decision_view<L: Layout>(
     // Whether the spell or ability that asks is another player's, as Boseiju's search asks
     // the controller of the land it destroyed.
     let foreign = resolving.is_some_and(|e| e.controller() != d.player);
-    let does = asker_does(t, resolving);
+    let does = if vellum_engine::choosing_emerge_sacrifice(obs.shown()) {
+        Does::Emerge
+    } else {
+        asker_does(t, resolving)
+    };
     let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), foreign, does);
     // An offer to cast asks in the words of the sentence that makes it, as "Cast the exiled
     // card without paying its mana cost?" (`_R14oAqrau4 30:05.0`).
@@ -411,6 +415,7 @@ fn decision_what<L: Layout>(
             | Purpose::ExileCost
             | Purpose::ExileOtherCost
             | Purpose::Sacrifice
+            | Purpose::Discard
     ) {
         let paying = vellum_engine::chosen_cost_being_paid(obs.shown(), t);
         // A sacrifice asked as an ability resolves ("you may sacrifice a creature") pays no
@@ -418,7 +423,9 @@ fn decision_what<L: Layout>(
         if paying.is_none() && d.prompt.purpose == Purpose::Sacrifice {
             return resolved_filter_what(t, obs, d, resolving);
         }
-        return paying.and_then(|(action, chosen, words)| match (d.prompt.purpose, action) {
+        // A discard that no cost asks falls through to the questions below.
+        if paying.is_some() || d.prompt.purpose != Purpose::Discard {
+            return paying.and_then(|(action, chosen, words)| match (d.prompt.purpose, action) {
             (Purpose::ReturnToHandCost, CostAction::ReturnToHand) => {
                 let chosen = vellum_card::Chosen {
                     measure: Measure::Count(u8::try_from(d.prompt.most).unwrap_or(u8::MAX)),
@@ -441,11 +448,16 @@ fn decision_what<L: Layout>(
                 };
                 render_cost_permanents(chosen, &words)
             }
+            // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`).
+            (Purpose::Discard, CostAction::Discard) => {
+                Some(render_card_filter(chosen.filter, &words))
+            }
             (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile) => {
                 Some(render_card_filter(chosen.filter, &words))
             }
             _ => None,
         });
+        }
     }
     if d.prompt.purpose == Purpose::DivideDamage {
         return pending_target_spec(t, obs).map(|(spec, words)| {

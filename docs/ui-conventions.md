@@ -1707,6 +1707,10 @@ recordings do not show them.
   opens in a fitted preview. Testing opens a recording before choosing a seat or
   starting playback. The playground lists examples for the card a player
   chooses. Back restores the previous list and its filter.
+- **Aftermath halves from the graveyard.** An aftermath half is cast from the
+  graveyard through the way chooser, which shows the aftermath half's face
+  beside the other ways to cast the card. Aftermath is seen only in the deck
+  builder, so no recording shows the half being cast.
 - **An ability with no source on the battlefield.** It emerges from the pile its
   source lies in, and appears on the stack when it has no source. No trigger
   from a graveyard is seen.
@@ -2070,6 +2074,10 @@ recordings do not show them.
   the fourth face in the casting chooser puts both Kicker captions and their own
   mana costs under one Cast With heading. On the stack the spell has one Kicker
   marker.
+- **Paying echo.** At the upkeep of the turn after a permanent with echo enters,
+  its controller is asked to pay the echo cost with the existing pay-or-not
+  prompt, and declining sacrifices the permanent. No recording shows an echo
+  payment.
 - **Paying from a large counter balance.** Above 128 counters, the counter
   payment stepper also offers five-counter steps. The single steps can reach
   every amount up to the balance.
@@ -2317,6 +2325,15 @@ recordings do not show them.
   exactly one tier, so choosing another tier replaces the first. The player can
   change the tier before confirming with Submit 1. Arena shows no Tiered card.
   The watching player sees the cast spell and its chosen mode on the stack.
+- **Ways to cast with a keyword Arena's recordings do not show.** Disturb,
+  retrace, blitz, foretell, madness, multikicker, buyback, entwine and casualty
+  each open the way chooser ("Choose options." over the options, or "Choose One"
+  where they are alternatives) with the option captioned "Cast With" and the
+  keyword's name, in the shape Arena shows for bestow, emerge and bargain. The
+  sacrifice that casualty asks reads "Sacrifice a creature with power 1 or
+  greater." on the pattern of bargain's "Sacrifice an artifact, enchantment, or
+  token.", and a retrace cast asks "Discard a land card." as Arena does after
+  Six. No recording shows a cast with these keywords chosen from the chooser.
 - **Why a creature can't attack.** During Choose attackers, clicking or tapping
   a creature you control that cannot attack plays the refusal sound and opens
   the inspector with the reason under its face: "Tapped", "Summoning sickness",

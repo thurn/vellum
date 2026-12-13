@@ -168,6 +168,8 @@ prompt-discard-up-to =
 # Submit 0): `.whether`, the question a card asks as it enters; `.whether-unnamed` is composed.
 # Arena: _IBqPx0gcag 7:59.5 ("Discard a card. (If you discard a nonland card, put a +1/+1
 # counter on the conniving creature.)", over Submit 0): `.connive`, connive's discard.
+# Arena: IEXcjBn3BXk 32:07.5, RwKoGGUmw2k 40:02.0 ("Discard a land card.", the cost of a retrace
+# cast): `.named`.
 prompt-discard =
     .title =
         { $most ->
@@ -175,6 +177,7 @@ prompt-discard =
            *[other] Discard { prompt-number-word } cards.
         }
     .instead = Discard a basic land card or { prompt-number-word } cards.
+    .named = Discard { $what }.
     .whether = ({ $source }) Discard { $what }?
     .whether-unnamed = Discard a card?
     .connive = Discard a card. (If you discard a nonland card, put a +1/+1 counter on the conniving creature.)
@@ -336,7 +339,9 @@ prompt-return-to-hand-cost =
            *[other] Return { prompt-number-word } permanents you control to their owners' hands.
         }
 
-# Arena: IT6nwh6HtYk 14:59.5 ("Sacrifice a nontoken creature."); FGsR_FGChOU 39:33.0
+# Arena: TbrYIs2juCw 54:31.5 ("Select an artifact to sacrifice.", the choice of emerge's
+# cost: `.emerge`, which names the creature CR 702.119c's cost takes). Arena: IT6nwh6HtYk 14:59.5
+# ("Sacrifice a nontoken creature."); FGsR_FGChOU 39:33.0
 # ("Sacrifice 6 permanents." for annihilator 6, a digit, not a word). Composed: the single
 # permanent. Arena: XYkigNjhINU 33:11.0 ("Sacrifice a creature?" over Decline and Submit 0,
 # Grist's "you may sacrifice a creature"): `.whether`; also kQSea5k5YQs 9:56.0 ("Sacrifice two
@@ -353,6 +358,7 @@ prompt-sacrifice =
         }
     .whether = Sacrifice { $what }?
     .whether-unnamed = Sacrifice a permanent?
+    .emerge = Select a creature to sacrifice.
     .up-to-one =
         { $kind ->
             [1] Sacrifice a creature?
