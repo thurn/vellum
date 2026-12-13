@@ -1,8 +1,10 @@
+use std::collections::BTreeMap;
+
 use rusqlite::Connection;
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::hub::{FoundBy, RegressionReport};
-use ignite_core::protocol::tickets::{EdgeKind, Operation, Status, TicketType};
+use ignite_core::protocol::tickets::{EdgeKind, Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
 use ignite_store::StoreError;
@@ -11,6 +13,7 @@ use ignite_store::hub::{self, edges, tickets};
 use super::super::{ADDED_KEY, Outcome, file};
 use super::{Moved, move_check};
 use crate::upkeep::filing::{Author, UPKEEP};
+use crate::upkeep::freeze_holds::{HOLD_TICKET, TICKET_HOLD_LASTS_S};
 use crate::upkeep::tests::{apply, create, start, ticket};
 
 const WORKER: Author = Author {
@@ -331,4 +334,70 @@ fn an_epic_neither_takes_a_moved_check_nor_a_grouped_failure() {
     .unwrap();
     assert_ne!(filed, epic);
     assert_eq!(outcome, Outcome::Created);
+}
+
+/// Holds `id` until `blocker` closes, as `ignite release --hold-until <blocker>` does.
+fn hold(conn: &mut Connection, id: &str, blocker: &str, now: Timestamp) {
+    let op = Operation::Update {
+        id: id.to_owned(),
+        set: Some(TicketFields {
+            defer_until: Some(Some(now.plus_seconds(TICKET_HOLD_LASTS_S))),
+            ..TicketFields::default()
+        }),
+        add_labels: Vec::new(),
+        remove_labels: Vec::new(),
+        set_meta: BTreeMap::from([(HOLD_TICKET.to_owned(), serde_json::json!(blocker))]),
+        unset_meta: Vec::new(),
+    };
+    apply(conn, vec![op], now);
+}
+
+/// Regression ticket ANXM8 was released with `--hold-until EA952.5.12`, because its search
+/// check was the failure EA952.5.12 was fixing. Moving that check onto EA952.5.12 left ANXM8
+/// held for a day although its other checks had nothing to do with EA952.5.12.
+#[test]
+fn moving_a_check_onto_the_ticket_a_hold_names_ends_the_hold() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let (held, _) = file(
+        &mut conn,
+        UPKEEP,
+        &failing("rust:a::one", "1111"),
+        clock.now(),
+    )
+    .unwrap();
+    let (other, _) = file(&mut conn, UPKEEP, &failing("search:b", "1111"), clock.now()).unwrap();
+    assert_eq!(held, other);
+    let made = apply(
+        &mut conn,
+        vec![
+            create("Fix search", TicketType::Bug, None, &[]),
+            create("Fix something else", TicketType::Bug, None, &[]),
+        ],
+        clock.now(),
+    );
+    let (fixing, third) = (&made[0], &made[1]);
+
+    // A hold naming a third ticket survives the move.
+    clock.advance(60.0);
+    hold(&mut conn, &held, third, clock.now());
+    move_check(&mut conn, WORKER, &name("search:b"), fixing, clock.now()).unwrap();
+    let kept = ticket(&conn, &held);
+    assert!(kept.defer_until.is_some());
+    assert_eq!(kept.metadata[HOLD_TICKET], serde_json::json!(third));
+
+    // A hold naming the target ends in the same request, and the source says why.
+    clock.advance(60.0);
+    move_check(&mut conn, WORKER, &name("search:b"), &held, clock.now()).unwrap();
+    hold(&mut conn, &held, fixing, clock.now());
+    clock.advance(60.0);
+    move_check(&mut conn, WORKER, &name("search:b"), fixing, clock.now()).unwrap();
+    let ended = ticket(&conn, &held);
+    assert_eq!(ended.status, Status::Open);
+    assert_eq!(ended.defer_until, None);
+    assert!(!ended.metadata.contains_key(HOLD_TICKET));
+    let said = tickets::comments(&conn, &held).unwrap();
+    let said = &said.last().unwrap().text;
+    assert!(said.contains(&format!("moved to {fixing}")), "{said}");
+    assert!(said.contains("remain on it: rust:a::one"), "{said}");
 }

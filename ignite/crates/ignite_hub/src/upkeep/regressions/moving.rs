@@ -12,6 +12,14 @@
 //! [`ADDED_KEY`], so that only tips seen after the move can settle it (see [`super::resolution`]).
 //! The source keeps its other checks and settles once they pass. Moving a check onto the ticket
 //! that already holds it changes nothing, so a repeated request is harmless.
+//!
+//! A worker may have released the source with `ignite release --hold-until <target>` because
+//! the check was the same failure the target was already fixing. Once that check is on the
+//! target, the source no longer waits for the target, so the move ends that hold in the same
+//! transaction. Before it did, the source stayed held for up to a day (the hold's limit,
+//! [`TICKET_HOLD_LASTS_S`](crate::upkeep::freeze_holds::TICKET_HOLD_LASTS_S)) while no worker
+//! was offered its other checks, and `master` and every ticket waiting on the source waited
+//! with it. A hold that names any other ticket stays.
 
 use std::collections::BTreeMap;
 
@@ -19,7 +27,7 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::json;
 
 use ignite_core::ids::{CheckName, TicketId};
-use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, TicketType};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::{cycles, tickets};
@@ -27,6 +35,7 @@ use ignite_store::{Result, StoreError};
 
 use super::ADDED_KEY;
 use crate::upkeep::filing::Author;
+use crate::upkeep::freeze_holds::HOLD_TICKET;
 
 /// What a move did: the ticket the check was on and the ticket it is on now. They are equal
 /// when the check was already on the target.
@@ -99,7 +108,7 @@ pub fn move_check(
             remaining.join(", ")
         )
     };
-    let ops = vec![
+    let mut ops = vec![
         Operation::Comment {
             id: to.to_string(),
             text: format!(
@@ -124,6 +133,10 @@ pub fn move_check(
             ),
         },
     ];
+    let source = tickets::load(&tx, from.as_str())?;
+    if source.is_some_and(|t| holds_for(&t.metadata, &to)) {
+        ops.extend(end_hold(&from, &to, check, &remaining));
+    }
     let request = BatchRequest {
         preconditions: Vec::new(),
         ops,
@@ -139,6 +152,50 @@ pub fn move_check(
     }
     tx.commit()?;
     Ok(Moved { from, to })
+}
+
+/// Whether a ticket's metadata marks it held until `target` closes.
+fn holds_for(metadata: &BTreeMap<String, serde_json::Value>, target: &TicketId) -> bool {
+    metadata
+        .get(HOLD_TICKET)
+        .and_then(serde_json::Value::as_str)
+        == Some(target.as_str())
+}
+
+/// The operations that end the source's hold until the target closes, as
+/// `freeze_holds::sync` ends one whose blocker closed: clear `defer_until` and the mark, and say
+/// why on the source.
+fn end_hold(
+    from: &TicketId,
+    to: &TicketId,
+    check: &CheckName,
+    remaining: &[String],
+) -> [Operation; 2] {
+    let rest = if remaining.is_empty() {
+        "It has no other failing check.".to_owned()
+    } else {
+        format!("Its other checks remain on it: {}.", remaining.join(", "))
+    };
+    [
+        Operation::Comment {
+            id: from.to_string(),
+            text: format!(
+                "The hold from `ignite release --hold-until {to}` ended, because the check it \
+                 waited on, {check}, moved to {to}. {rest}"
+            ),
+        },
+        Operation::Update {
+            id: from.to_string(),
+            set: Some(TicketFields {
+                defer_until: Some(None),
+                ..TicketFields::default()
+            }),
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+            set_meta: BTreeMap::new(),
+            unset_meta: vec![HOLD_TICKET.to_owned()],
+        },
+    ]
 }
 
 /// The checks still on `ticket` whose regression is active (neither fixed nor retired).
