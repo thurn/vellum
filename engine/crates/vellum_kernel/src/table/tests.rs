@@ -211,8 +211,8 @@ static TOLL: CardDef = CardDef {
     }],
     tokens: &[],
 };
-/// "Creatures you control have 'When this creature dies, ...'": a granted triggered ability
-/// that looks back at a permanent that left, which the engine does not match as a granted one.
+/// "Creatures you control have 'When you win a flip, ...'": a granted state trigger, which the
+/// engine does not match as a granted one.
 static HERALDRY: CardDef = CardDef {
     name: "Heraldry",
     shape: vellum_card::definition::Shape::Single,
@@ -228,7 +228,10 @@ static HERALDRY: CardDef = CardDef {
             condition: None,
             modifications: &[Modification::grant(0)],
         })],
-        grants: &[Ability::triggered(&Trigger::DIES).effect(&Effect::NOTHING)],
+        grants: &[
+            Ability::triggered(&Trigger::state(&vellum_card::Condition::WonFlip))
+                .effect(&Effect::NOTHING),
+        ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -237,7 +240,7 @@ static HERALDRY: CardDef = CardDef {
 static UNREAD: CardTable = CardTable::new(&[&ALPHA, &ANTHEM, &TOLL, &HERALDRY]);
 
 /// A static ability the layers cannot apply would change nothing, a filter for players the
-/// engine cannot read there would accept nothing, and a granted "dies" trigger would never
+/// engine cannot read there would accept nothing, and a granted state trigger would never
 /// trigger: no table is built.
 #[test]
 fn a_table_refuses_what_the_engine_has_no_code_to_read() {

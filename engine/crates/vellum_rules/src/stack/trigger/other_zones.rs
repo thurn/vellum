@@ -147,6 +147,57 @@ pub(super) fn match_granted<L: Layout>(
     Ok(())
 }
 
+/// [`super::match_look_back`] for the triggered abilities that continuous effects grant the
+/// permanents on the battlefield ([`match_granted`]), as the permanent `left` leaves for `to`.
+/// Every permanent of the event is still on the battlefield with the rows of the table of
+/// grants it has now, just before it leaves (see [CR 603.10]): "the game “looks back in time” to
+/// determine if those abilities trigger, using the existence of those abilities and the
+/// appearance of objects immediately prior to the event." So a creature that gained "When this
+/// creature dies, ..." until end of turn sees itself die. Out of line: only a game with a card
+/// that grants a triggered ability that looks back looks ([`Capability::GrantsTriggers`]).
+///
+/// [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
+#[cold]
+#[inline(never)]
+pub(super) fn look_back_granted<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    left: L::Slot,
+    to: Zone,
+    reason: Reason,
+) -> Result<(), Full> {
+    let mut listening = 0;
+    for (i, row) in s.grant_rows().iter().enumerate() {
+        if !row.is_lent()
+            && t.granted_trigger(row.card, row.grant).is_some_and(|l| {
+                !l.trigger.batched && look_back_kinds(to, reason).any(|kind| kind == l.kind)
+            })
+        {
+            listening |= 1 << i;
+        }
+    }
+    if listening == 0 {
+        return Ok(());
+    }
+    let object = s.object_ref(left);
+    for i in 0..s.battlefield().len() {
+        let slot = s.battlefield()[i];
+        let mut rows = L::AbilityMask::from_bits(s.layer_results()[i].granted.bits() & listening);
+        while !rows.is_empty() {
+            let row = s.grant_rows()[rows.lowest()];
+            rows = rows.without_lowest();
+            let l = t
+                .granted_trigger(row.card, row.grant)
+                .expect("a listening grant");
+            let ability = TriggeredAbility::of(FaceAbility::Grant(row.grant));
+            let of = of_permanent(s, slot, row.card, FaceIx::FRONT, ability);
+            let words = s.grant_words(row);
+            look_back(s, t, l.trigger, of, &words, object, Some(words))?;
+        }
+    }
+    Ok(())
+}
+
 /// [`super::match_look_back`] for the triggered abilities of the cards under a merged
 /// permanent ([`Copiable::merged_faces`]), as the permanent `left` leaves for `to`: a card
 /// under it that says "when this creature dies" sees the permanent die, once, however many
@@ -184,6 +235,7 @@ pub(super) fn look_back_merged<L: Layout>(
                         AbilityRef { ability, ..of },
                         &words,
                         object,
+                        None,
                     )?;
                 }
             }
@@ -267,7 +319,7 @@ pub(super) fn look_back_away<L: Layout>(
                                 ability,
                                 controller,
                             };
-                            look_back(s, t, l.trigger, of, &words, object)?;
+                            look_back(s, t, l.trigger, of, &words, object, None)?;
                         }
                     }
                 }

@@ -487,6 +487,21 @@ impl Ctx {
                 {
                     return vec![text];
                 }
+                // "Until end of turn, face-up nontoken creatures you control gain "When this
+                // creature dies, ..."": Oracle puts the duration first when what is gained is a
+                // quoted triggered ability, as Whisperwood Elemental and Feign Death do.
+                if duration == Duration::EndOfTurn
+                    && let [crate::continuous::Modification::Grant(ix)] = modifications
+                    && self
+                        .face
+                        .and_then(|face| face.grants.get(ix.index()))
+                        .is_some_and(|ability| ability.kind() == crate::ability::AbilityKind::Triggered)
+                {
+                    return vec![format!(
+                        "until end of turn, {}",
+                        self.modify(objects, modifications)
+                    )];
+                }
                 let text = self.modify(objects, modifications);
                 let duration = duration_suffix(duration);
                 if let Some((change, amount)) = text.split_once(", where ") {
