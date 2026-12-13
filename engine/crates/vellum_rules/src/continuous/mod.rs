@@ -618,7 +618,8 @@ pub fn change_rule_about<L: Layout>(
 /// except ..." (see [CR 707.2]): "When copying an object, the copy acquires the copiable values of
 /// the original object’s characteristics ... Other effects (including type-changing and
 /// text-changing effects), status, counters, and stickers are not copied." A copy of an X/X
-/// token takes the token's X, which sizes it ([`sized_x`](crate::zones::tokens::sized_x)). What it copies is the first permanent `of` names; with none left, nothing happens. The
+/// token takes the token's X, which sizes it ([`sized_x`](crate::zones::tokens::sized_x)).
+/// What it copies is the first permanent `of` names; with none left, nothing happens. The
 /// exception at `except` of the resolving ability's face goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
 /// copies.
