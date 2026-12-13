@@ -3,15 +3,20 @@
 
 use crate::filter::Filter;
 
+/// The combat role filters and their adjectives.
+const ROLES: [(Filter, &str); 4] = [
+    (Filter::Attacking, "attacking"),
+    (Filter::Unblocked, "unblocked"),
+    (Filter::Blocking, "blocking"),
+    (Filter::Blocked, "blocked"),
+];
+
 /// The adjective for a combat role filter, or `None` for any other filter.
-pub(super) const fn adjective(filter: Filter) -> Option<&'static str> {
-    match filter {
-        Filter::Attacking => Some("attacking"),
-        Filter::Unblocked => Some("unblocked"),
-        Filter::Blocking => Some("blocking"),
-        Filter::Blocked => Some("blocked"),
-        _ => None,
-    }
+pub(super) fn adjective(filter: Filter) -> Option<&'static str> {
+    ROLES
+        .iter()
+        .find(|(role, _)| *role == filter)
+        .map(|&(_, word)| word)
 }
 
 /// The one adjective that alternatives of combat roles say together, as Divine Verdict's
