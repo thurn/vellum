@@ -89,16 +89,35 @@ impl Focus {
     }
 }
 
-/// The controller of a creature that attacks in `view` but did not in `before`, where an
-/// opponent attacks the viewer, one of the viewer's planeswalkers or a battle the viewer
-/// protects. A creature attacking no planeswalker or battle attacks a player: the one its
-/// record names in a game of more than two players, and the viewer at a table of two.
+/// The controller of a creature that attacks the viewer, one of the viewer's planeswalkers or a
+/// battle the viewer protects in `view` but did not in `before`. A creature attacking no
+/// planeswalker or battle attacks a player: the one its record names in a game of more than two
+/// players, and the viewer at a table of two. While attackers are declared, one view may show a
+/// creature attacking another player and the next the same creature attacking the viewer, so a
+/// creature that attacked someone else in `before` still counts as new.
 fn new_attacker(before: Option<&PlayerView>, view: &PlayerView) -> Option<Side> {
-    let attacking = |object: &ObjectView| {
-        matches!(object.combat, Some(Combat::Attacking { .. }))
-            && object.zone == ZoneName::Battlefield
+    let attacked_before = |object: &ObjectView| {
+        before.is_some_and(|before| {
+            before
+                .objects
+                .iter()
+                .any(|was| was.slot == object.slot && attacks_viewer(before, was))
+        })
     };
-    let at_viewer = |object: &ObjectView| match object.combat {
+    view.objects
+        .iter()
+        .filter(|object| object.controller != Side::YOU && attacks_viewer(view, object))
+        .find(|object| !attacked_before(object))
+        .map(|object| object.controller)
+}
+
+/// Whether `object` is on the battlefield in `view`, attacking the viewer, one of the viewer's
+/// planeswalkers or a battle the viewer protects.
+fn attacks_viewer(view: &PlayerView, object: &ObjectView) -> bool {
+    if object.zone != ZoneName::Battlefield {
+        return false;
+    }
+    match object.combat {
         Some(Combat::Attacking {
             planeswalker: Some(walker),
             ..
@@ -111,21 +130,9 @@ fn new_attacker(before: Option<&PlayerView>, view: &PlayerView) -> Option<Side> 
             player: Some(player),
             ..
         }) => player == Side::YOU,
-        _ => true,
-    };
-    let attacked_before = |object: &ObjectView| {
-        before.is_some_and(|before| {
-            before
-                .objects
-                .iter()
-                .any(|was| was.slot == object.slot && attacking(was))
-        })
-    };
-    view.objects
-        .iter()
-        .filter(|object| object.controller != Side::YOU && attacking(object))
-        .find(|object| at_viewer(object) && !attacked_before(object))
-        .map(|object| object.controller)
+        Some(Combat::Attacking { .. }) => true,
+        _ => false,
+    }
 }
 
 /// The controller of the top stack item in `view`, if an opponent controls it and it now aims

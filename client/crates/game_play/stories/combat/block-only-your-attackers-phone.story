@@ -1,13 +1,11 @@
 story table 393x759 phone
 // A four-player Commander game on the phone in the first opponent's turn. They attack the
-// viewer with Snapcaster Mage and the second opponent with Lord of Atlantis. The viewer taps
-// the first opponent's badge to see the attackers. Snapcaster Mage's line runs to the
-// viewer's life total and Lord of Atlantis's to the second opponent's badge. The viewer can
+// viewer with Snapcaster Mage and the second opponent with Lord of Atlantis, and the top half
+// of the table follows the first opponent. Snapcaster Mage's line runs to the viewer's life
+// total and Lord of Atlantis's to the second opponent's badge. The viewer can
 // block only Snapcaster Mage: Knight of Grace, pressed, blocks it at once.
 capture commander-pod-4-split-attack 2691500012 you 1 catch-up
 story-catalog []
-action press region "opponent's badge"
-action step 100ms
 action press card "Knight of Grace"
 action move 2,2
 action step 100ms
