@@ -3,8 +3,12 @@ use super::*;
 use ignite_core::ids::RecordId;
 
 fn split() -> World {
+    split_with(MANIFEST)
+}
+
+fn split_with(source: &str) -> World {
     // A fixed argument leaves too little space for two checks, even on macOS.
-    let manifest = MANIFEST.replace(
+    let manifest = source.replace(
         "runner {checks}",
         &format!("runner {} {{checks}}", "x".repeat(200_000)),
     );
@@ -122,4 +126,55 @@ fn separate_first_failures_do_not_count_as_a_single_failed_command() {
     assert_eq!(flaky.len(), 2);
     assert_ne!(flaky[0].command, flaky[1].command);
     assert!(flaky.iter().all(|r| r.failed_in_command == 1));
+}
+
+#[test]
+fn an_advisory_in_a_later_command_keeps_the_neighbor_cost_and_waits_for_new_proof() {
+    let mut w =
+        split_with(&MANIFEST.replace("[family.unit]", "[family.unit]\nharness_advisories=true"));
+    w.ctx.config.gate.zero_extra_builds = true;
+    w.ctx.config.gate.family_shares = true;
+    w.ctx.config.candidate.enabled = true;
+    let mut opts = options(false);
+    opts.class = Class::Tip;
+    opts.stage = RunStage::TipBefore;
+    w.launcher
+        .script("unit:b", &[Some("harness"), Some("harness"), Some("pass")]);
+    let invoke = || {
+        w.checks.run(
+            &w.ctx,
+            &TreeId::new("tree-01").unwrap(),
+            &[name("unit:a"), name("unit:b")],
+            &opts,
+        )
+    };
+    let first = invoke();
+    assert_eq!(outcome(&first, "unit:a"), Outcome::Pass);
+    assert_eq!(outcome(&first, "unit:b"), Outcome::Incomplete);
+    assert_eq!(first.advisories.len(), 1);
+    assert!(first.advisories.contains_key(&name("unit:b")));
+    assert!((first.spent["unit"].seconds - 14.).abs() < f64::EPSILON);
+    assert_ne!(number(&w, 8.), number(&w, 16.));
+    let stored = w.hub.stored_results();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].key.check, name("unit:a"));
+    assert_eq!(stored[0].record, number(&w, 4.));
+    assert_eq!(stored[0].cost.cpu_ms, 4000);
+    w.launcher.runner_usage.lock().unwrap().push_back(Usage {
+        cpu_s: 3.,
+        wall_s: 1.5,
+        ..Usage::default()
+    });
+    let second = invoke();
+    assert_eq!(second.from_cache, 1);
+    assert_eq!(outcome(&second, "unit:b"), Outcome::Pass);
+    assert!(second.advisories.is_empty());
+    let stored = w.hub.stored_results();
+    let b = stored
+        .iter()
+        .find(|r| r.key.check == name("unit:b"))
+        .unwrap();
+    assert_eq!(b.outcome, Outcome::Pass);
+    assert_eq!(b.record, number(&w, 3.));
+    assert_eq!(b.cost.cpu_ms, 3000);
 }

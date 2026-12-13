@@ -474,10 +474,16 @@ fn a_nightly_failure_invalidates_the_candidate_discovery_without_a_source_edit()
 
 #[test]
 fn only_two_explicit_harness_failures_can_be_advisory_and_neither_is_cached() {
-    for (active, second, expected) in [
-        (true, "harness", true),
-        (true, "fail", false),
-        (false, "harness", false),
+    for (active, first, second, expected) in [
+        (true, "harness", "harness", true),
+        (true, "harness", "fail", false),
+        (true, "fail", "harness", false),
+        (true, "harness", "hang", false),
+        (true, "harness", "cannot-run", false),
+        (true, "harness", "missing", false),
+        (true, "hung-harness", "harness", false),
+        (true, "harness", "hung-harness", false),
+        (false, "harness", "harness", false),
     ] {
         let mut world = held_world();
         tree_declares(&world, &format!("{TREE_MANIFEST}\nharness_advisories=true"));
@@ -487,9 +493,15 @@ fn only_two_explicit_harness_failures_can_be_advisory_and_neither_is_cached() {
         let mut options = options(false);
         options.class = Class::Tip;
         options.stage = RunStage::TipBefore;
-        world
-            .launcher
-            .script("unit:a", &[Some("harness"), Some(second)]);
+        if second == "missing" {
+            world
+                .launcher
+                .script("unit:a", &[Some(first), None, None, None, None]);
+        } else {
+            world
+                .launcher
+                .script("unit:a", &[Some(first), Some(second)]);
+        }
         let invoke = || {
             world
                 .checks

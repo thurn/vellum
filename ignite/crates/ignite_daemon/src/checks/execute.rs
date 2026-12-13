@@ -327,12 +327,15 @@ impl Checks {
                             continue;
                         }
                         Some((Outcome::Fail, _)) if failed.contains_key(&check) => {
-                            let current=report.is_some_and(|r|r.harness && !r.interrupted) && !killed && !output.hung;
+                            let current = report.is_some_and(|r| r.harness && !r.interrupted)
+                                && !killed
+                                && !output.hung;
                             let (report, first_output, first_record) = failed
                                 .remove(&check)
                                 .unwrap_or_else(|| unreachable!("a failed check is in the map"));
-                            if let Some(first) = first_tries.get_mut(&check){
-                                first.harness &= current && !first.interrupted;
+                            if let Some(first) = first_tries.get_mut(&check) {
+                                first.confirmed_harness =
+                                    report.harness && current && !first.interrupted;
                             }
                             let failure = failure(&report, &first_output);
                             super::gate::drain::first(ctx, stop, &failure);
@@ -348,12 +351,13 @@ impl Checks {
                             continue;
                         }
                         Some((Outcome::Fail, _)) => {
-                            let report = report.cloned().unwrap_or_else(|| unreachable!());
+                            let mut report = report.cloned().unwrap_or_else(|| unreachable!());
+                            report.harness &= !output.hung;
                             let interrupted = report.interrupted || killed;
                             first_tries.insert(
                                 check.clone(),
                                 FirstTry {
-                                    harness: report.harness && !output.hung,
+                                    confirmed_harness: false,
                                     interrupted,
                                     failed_in_command,
                                 },
@@ -460,7 +464,7 @@ impl Checks {
                 && !unkeyed.contains(&keyed.listed.check)
                 && first_tries
                     .get(&keyed.listed.check)
-                    .is_some_and(|f| f.harness)
+                    .is_some_and(|f| f.confirmed_harness)
             {
                 run.harness_fault(&keyed, failure);
                 continue;
