@@ -70,7 +70,9 @@ def life_setup(
         a["kind"] == "Triggered" and a.get("trigger") in STEP_TRIGGERS
         for seat in cast(list[Json], setup["players"])
         for p in cast(list[Json], seat.get("battlefield", []))
-        for a in cards.abilities(cast(str, p["card"]))
+        # Only the face that is up: a back face's abilities, such as Reflection of Kiki-Jiki's
+        # sacrifice at the next end step on Fable of the Mirror-Breaker, do not trigger.
+        for a in cards.abilities(cast(str, p["card"]), cast(int, p.get("face", 0)))
     ):
         return []
     turn = cast(int, setup["turn"]) - first_turn + 1
