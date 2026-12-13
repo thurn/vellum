@@ -260,6 +260,13 @@ crate::tables! {
         landing_attribution: Option<String>,
     }
 
+    PromotedCommit = "promoted_commits" {
+        commit_sha: String,
+        prefix_sha: String,
+        promoted_at: String,
+        product: Option<i64>,
+    }
+
     CandidateReceipt = "candidate_receipts" {
         commit_sha: String,
         accepted_at: Option<String>,

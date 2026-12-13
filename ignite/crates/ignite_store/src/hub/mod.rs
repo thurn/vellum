@@ -522,6 +522,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("candidate_receipts.sql"),
         code: Some(candidate_round::backfill),
     },
+    Migration {
+        version: 90,
+        sql: include_str!("promoted_commits.sql"),
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a
