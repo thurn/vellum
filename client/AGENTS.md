@@ -90,8 +90,9 @@ For a change in how something looks, open the picture from
 
 Use `just smoke` for windowless desktop startup and `just bundle` to package a
 desktop release. Use `just client live` to inspect a running debug process.
-`just crash-check` crashes the release app on purpose and checks the symbolicated
-Sentry event; it needs `sentry-cli` and the `sentry_*` secrets and is run by hand.
+`just crash-check` crashes the release app on purpose and checks the
+symbolicated Sentry event; it needs `sentry-cli` and the `sentry_*` secrets and
+is run by hand.
 
 For phone host changes, `just ios-smoke` and `just android-smoke` replay a
 recording headlessly and save a screenshot and frame log under
