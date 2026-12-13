@@ -572,7 +572,6 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Keyed { keyword, .. } if keyword.zone() == Zone::Graveyard => {
                     Capability::GraveyardCasts.bit()
                 }
-                CastingOption::Keyed { .. } => Capabilities::NONE,
                 // Miracle asks only of the first card a player draws each turn, so the cards
                 // each player drew this turn are counted.
                 CastingOption::Miracle(_) => {
@@ -596,6 +595,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 // A bestowed Aura becomes unattached and stops being bestowed (see CR 702.103f).
                 CastingOption::Bestow(_) => Capability::AttachmentStateChecks.bit(),
                 CastingOption::Foretell(_)
+                | CastingOption::Keyed { .. }
                 | CastingOption::Bargain
                 | CastingOption::Entwine { .. }
                 | CastingOption::Kicker { .. }

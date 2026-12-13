@@ -317,8 +317,6 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Mutate { .. } => 10,
                 // Jump-start: a card back from the graveyard, for a discard.
                 CastingOption::Keyed { keyword, .. } if keyword.exiles_on_leave() => 10,
-                // Spectacle, surge, web-slinging and sneak: the same spell for another cost.
-                CastingOption::Keyed { .. } => 0,
                 // Miracle: the same spell, cheaper, as its card is drawn.
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
@@ -338,6 +336,8 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Casualty(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
+                // Spectacle, surge, web-slinging and sneak: the same spell for another cost.
+                | CastingOption::Keyed { .. }
                 | CastingOption::Aftermath => 0,
                 // Dash trades a lasting blocker for an immediate attacker and keeps the card.
                 CastingOption::Impending { .. }

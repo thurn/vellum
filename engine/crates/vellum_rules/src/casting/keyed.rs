@@ -45,7 +45,14 @@ pub(super) fn offered<const GRAVEYARD: bool>(
     let zone_holds = match keyword.zone() {
         // "if the resulting spell is an instant or sorcery spell"
         Zone::Graveyard => GRAVEYARD && face.is_instant_or_sorcery(),
-        _ => !GRAVEYARD,
+        Zone::Library
+        | Zone::Hand
+        | Zone::Battlefield
+        | Zone::Exile
+        | Zone::Stack
+        | Zone::Nowhere
+        | Zone::Merged
+        | Zone::Command => !GRAVEYARD,
     };
     zone_holds
         && !(alternative && keyword.alternative())
