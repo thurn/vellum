@@ -659,6 +659,29 @@ fn ancestor_fallback_candidate_wakes_freeze_recovery() {
 }
 
 #[test]
+fn the_owner_can_park_recovery_on_the_fallback_round_it_found() {
+    let fall_back = |recovery: &mut Recovery, commit: &str| {
+        let change = TipCandidateUpdate {
+            superseding: false,
+            expected: tips::candidate(&recovery.conn).unwrap(),
+            replacement: TipCandidate::ancestor(commit.parse().unwrap(), REPAIRED.parse().unwrap()),
+        };
+        assert!(tips::update_candidate(&mut recovery.conn, &change, recovery.clock.now()).unwrap());
+        recovery.beat(Some((commit, "T-2", recovery.clock.now())));
+    };
+    let mut recovery = Recovery::new();
+    let _reg_ticket = recovery.seed_failed_tip_with_off_regression();
+    fall_back(&mut recovery, "9999999");
+    let (status, reply) = recovery.park();
+    assert_eq!(status, 200, "{reply}");
+    recovery.assert_parked();
+
+    // A fallback to another earlier landing is news the owner has not seen.
+    fall_back(&mut recovery, "8888888");
+    recovery.assert_claimable();
+}
+
+#[test]
 fn a_failure_whose_fix_landed_after_the_failing_tip_parks_recovery() {
     // The selected tip failed a check, then the check's fix landed and closed its regression
     // ticket. The fix is in a newer tip, so recovery waits for it rather than asking for an

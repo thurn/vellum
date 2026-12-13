@@ -27,6 +27,10 @@ pub(super) struct Verification {
     unavailable: BTreeSet<Os>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     repair: Option<RepairWait>,
+    /// The earlier landing a fallback round was checking when the owner parked. Only that
+    /// round keeps recovery parked: a fallback that starts later wakes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    fallback: Option<Commit>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,6 +48,9 @@ struct RepairEvidence {
 enum Progress {
     Verifying,
     Repairing(RepairEvidence),
+    /// A round is checking this earlier landing to move `master` while the failed tip after it
+    /// waits on repairs.
+    Fallback(Commit),
 }
 
 /// Updates the freeze along with its owner's release. Ordinary releases clear the wait so
@@ -75,11 +82,16 @@ pub(crate) fn release_recovery(
             ));
         }
         let unavailable = unavailable(conn, now)?;
+        let mut fallback = None;
         let repair = if caught_up(conn, freeze.since, now)? {
             None
         } else {
             match progress(conn, now)? {
                 Some(Progress::Verifying) => None,
+                Some(Progress::Fallback(commit)) => {
+                    fallback = Some(commit);
+                    None
+                }
                 Some(Progress::Repairing(evidence)) => Some(RepairWait {
                     evidence,
                     until: now.plus_seconds(TIP_STALL_SECONDS as f64),
@@ -94,6 +106,7 @@ pub(crate) fn release_recovery(
         Some(Verification {
             unavailable,
             repair,
+            fallback,
         })
     } else {
         None
@@ -122,6 +135,7 @@ pub(crate) fn parked_recovery(conn: &Connection, now: Timestamp) -> Result<Optio
     }
     let parked = match progress(conn, now)? {
         Some(Progress::Verifying) => true,
+        Some(Progress::Fallback(commit)) => waiting.fallback.as_ref() == Some(&commit),
         Some(Progress::Repairing(evidence)) => waiting
             .repair
             .as_ref()
@@ -176,9 +190,12 @@ pub(crate) fn candidate_active_rounds(
 }
 
 fn progress(conn: &Connection, now: Timestamp) -> Result<Option<Progress>> {
-    let Some(tip) = tips::candidate(conn)?.filter(|tip| tip.failed_descendant().is_none()) else {
+    let Some(tip) = tips::candidate(conn)? else {
         return Ok(None);
     };
+    if let Some(descendant) = tip.failed_descendant() {
+        return fallback_progress(conn, &tip.commit, descendant, now);
+    }
     let Some((failures, seen)) = candidate_failures(conn, &tip.commit)? else {
         return Ok(None);
     };
@@ -198,6 +215,32 @@ fn progress(conn: &Connection, now: Timestamp) -> Result<Option<Progress>> {
         })));
     }
     Ok(candidate_has_active_round(conn, &tip.commit, now)?.then_some(Progress::Verifying))
+}
+
+/// A fallback round checks an earlier landing so that `master` can move while the failed tip
+/// after it waits on repairs. It is progress while a machine advances it and every failure of
+/// the failed tip has a progressing owner or a landed repair. Before, any fallback woke
+/// recovery: on 2026-12-12 between 7:35 and 7:45 PM Pacific the freeze's recovery ticket was
+/// offered three times while one fallback round ran and every failure had an owner, because
+/// `ignite release --await-tip` refused to park during it.
+fn fallback_progress(
+    conn: &Connection,
+    commit: &Commit,
+    descendant: &Commit,
+    now: Timestamp,
+) -> Result<Option<Progress>> {
+    let Some((failures, seen)) = candidate_failures(conn, descendant)? else {
+        return Ok(None);
+    };
+    if failures_accounted_for(conn, &failures, seen, now)?.is_none()
+        || !regression_stalls::open_repairs(conn, now)?
+            .values()
+            .all(|status| status.owned && status.stall.is_none())
+    {
+        return Ok(None);
+    }
+    Ok(candidate_has_active_round(conn, commit, now)?
+        .then(|| Progress::Fallback(commit.clone())))
 }
 
 /// A tip's state, failure, observed failures, whether a platform wait names it, and when the
