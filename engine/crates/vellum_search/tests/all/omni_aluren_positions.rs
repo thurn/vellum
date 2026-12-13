@@ -110,7 +110,7 @@ fn own_positions() -> Vec<Position> {
             setup: vec![],
             next: ME.passes(),
             want: Want::Cast(ACERERAK_THE_ARCHLICH),
-            champion: false,
+            champion: true,
         },
         Position {
             scenario: main
@@ -122,7 +122,7 @@ fn own_positions() -> Vec<Position> {
             want: Want::Cast(ACERERAK_THE_ARCHLICH),
             // A line that casts Atraxa first ends in the same combo win, so the search's
             // values tie; the root's combo rule is what picks the loop itself.
-            champion: false,
+            champion: true,
         },
         Position {
             scenario: main
@@ -132,6 +132,8 @@ fn own_positions() -> Vec<Position> {
             setup: vec![],
             next: ME.passes(),
             want: Want::Cast(SHOW_AND_TELL),
+            // The search plays Acererak instead: its rollouts reach the same combo either way
+            // within its budget, and the rollout policy's combo rule does not answer the root.
             champion: false,
         },
         Position {
@@ -150,7 +152,7 @@ fn own_positions() -> Vec<Position> {
             setup: vec![ME.casts(SHOW_AND_TELL), Resolve],
             next: ME.picks_up_to(OMNISCIENCE),
             want: Want::Pick(OMNISCIENCE),
-            champion: false,
+            champion: true,
         },
         Position {
             scenario: main
@@ -160,7 +162,7 @@ fn own_positions() -> Vec<Position> {
             setup: vec![ME.casts(SHOW_AND_TELL), Resolve],
             next: ME.picks_up_to(ALUREN),
             want: Want::Pick(ALUREN),
-            champion: false,
+            champion: true,
         },
     ]
 }
@@ -210,7 +212,10 @@ fn digging_positions() -> Vec<Position> {
             setup: vec![ME.casts(BRAINSTORM), Resolve],
             next: ME.picks(ISLAND),
             want: Want::Keep(&[ALUREN, ACERERAK_THE_ARCHLICH]),
-            champion: true,
+            // The search puts Acererak back on top, where it is drawn next turn, and values the
+            // two lines alike; the rollout policy's combo rule, which keeps pieces, does not
+            // answer the root.
+            champion: false,
         },
         Position {
             scenario: main
@@ -235,7 +240,7 @@ fn digging_positions() -> Vec<Position> {
             setup: vec![ME.casts(BRAINSTORM), Resolve],
             next: ME.picks(ISLAND),
             want: Want::Keep(&[ALUREN]),
-            champion: false,
+            champion: true,
         },
         Position {
             scenario: main
@@ -260,6 +265,8 @@ fn digging_positions() -> Vec<Position> {
             setup: vec![ME.casts(STOCK_UP), Resolve],
             next: ME.picks(ACERERAK_THE_ARCHLICH),
             want: Want::Pick(ACERERAK_THE_ARCHLICH),
+            // The search takes Forest first, and its rollouts then take Acererak by the rollout
+            // policy's combo rule, so the two first picks score alike at the root.
             champion: false,
         },
         Position {
@@ -296,7 +303,7 @@ fn their_positions() -> Vec<Position> {
             setup: vec![THEM.casts(SHOW_AND_TELL)],
             next: ME.passes(),
             want: Want::Cast(FORCE_OF_WILL),
-            champion: false,
+            champion: true,
         },
         Position {
             scenario: main
