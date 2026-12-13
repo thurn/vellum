@@ -43,6 +43,30 @@ pub(super) fn set_counters(counters: &mut Vec<CounterView>, kind: Counter, count
 }
 
 impl Builder<'_> {
+    /// A player who leaves a game of more than two takes every object they own with them
+    /// ([CR 800.4a](https://yawgatog.com/resources/magic-rules/#R8004a): "When a player leaves
+    /// the game, all objects (see rule 109) owned by that player leave the game"). Each of them
+    /// fades out where it lies, as a token does when it ceases to exist; the player's region
+    /// stays in place.
+    pub(super) fn leave(&mut self, player: Side, cause: Option<Subject>) {
+        let owned: Vec<(ObjectId, ZoneName)> = (self.table.objects.iter())
+            .filter(|(slot, o)| o.owner == player && !self.after.objects.contains_key(slot))
+            .map(|(&slot, o)| (slot, o.zone))
+            .collect();
+        for (slot, from) in owned {
+            self.emit(
+                Act::Vanish {
+                    subject: Subject::Object { slot },
+                    from,
+                    why: Why::StateBased,
+                    object: None,
+                    at: None,
+                },
+                cause,
+            );
+        }
+    }
+
     /// A library is shuffled: its order is the view's end's, with the cards that leave it
     /// meanwhile on top, where a draw takes them from.
     pub(super) fn shuffle(&mut self, i: usize, player: Side, cause: Option<Subject>) {
