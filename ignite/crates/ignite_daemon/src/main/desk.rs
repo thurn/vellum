@@ -66,8 +66,7 @@ impl TicketDesk for HubDesk {
         self.hub.ticket(ticket)
     }
 
-    /// The hub has no route for a machine's landed tickets yet, so expected cores fall back to
-    /// the planner's figure and the defaults in `admission`.
+    /// Without a machine history route, use the planner's core estimate.
     fn history(&self, _machine: &MachineId) -> Result<Vec<Worked>> {
         Ok(Vec::new())
     }
@@ -250,13 +249,11 @@ impl TreeDesk for TreeDeskOver {
         ticket: &TicketId,
         session: &SessionId,
         tip: &Commit,
-        compiles: bool,
-        files: &[String],
+        build: claim::BuildChoice,
         start: &ignite_core::protocol::client::Request,
     ) -> Result<claim::Lease> {
         let saved = self.saved_head(ticket)?;
-        // Read the saved history before taking a tree so a Git error cannot leave an unclaimed
-        // lease.
+        // Read the saved history before taking a lease so a Git error cannot strand it.
         let resumed = saved
             .as_ref()
             .map(|saved| self.resumed(tip, saved))
@@ -271,8 +268,9 @@ impl TreeDesk for TreeDeskOver {
             branch: ticket.to_string(),
             at: saved.clone().unwrap_or_else(|| tip.clone()),
             tip: tip.clone(),
-            compiles,
-            files: files.to_vec(),
+            compiles: build.compiles,
+            files: build.files,
+            warm: build.warm,
         };
         let waiter = match self.trees.lease(request)? {
             trees::Lease::Ready(lease) => {

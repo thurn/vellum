@@ -63,6 +63,9 @@ pub use files::{
 };
 pub(super) use files::{named_implementation_files, resolved_files};
 
+#[path = "dispatch_bundle.rs"]
+pub(in crate::routes::dispatch) mod bundle;
+
 #[path = "dispatch_choice.rs"]
 pub mod choice;
 use choice::{Candidate, Cap, Choice, Pick, reserve};

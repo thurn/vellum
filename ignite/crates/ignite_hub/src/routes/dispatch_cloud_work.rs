@@ -80,7 +80,7 @@ pub fn claim_for_cloud(
             tree,
             code,
         };
-        claim_reserved(conn, &claim, CLOUD_MACHINE, now)
+        claim_reserved(conn, &claim, CLOUD_MACHINE, now, false)
     })();
     answer.unwrap_or_else(|response| response)
 }

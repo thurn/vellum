@@ -184,7 +184,7 @@ pub(super) fn repeat(
 ) -> Result<Option<Response>, Response> {
     let id = landed.ticket.as_str();
     if ticket.status == Status::Closed && ticket.session.as_ref() == Some(&landed.session) {
-        if ticket.landed.as_ref() != Some(&landed.work)
+        if ticket.landed.as_ref() != Some(&super::slices::primary(landed))
             || queue::chain_machine(tx, &landed.machine, now)
                 .map_err(|e| store_failure(&e))?
                 .is_none()
@@ -208,7 +208,7 @@ pub(super) fn repeat(
     // `closing::partly_fixed`): the work is recorded and the ticket no longer has an assignee.
     if ticket.status != Status::Closed
         && ticket.assignee.is_none()
-        && ticket.landed.as_ref() == Some(&landed.work)
+        && ticket.landed.as_ref() == Some(&super::slices::primary(landed))
     {
         return Ok(Some(Response::json(
             200,

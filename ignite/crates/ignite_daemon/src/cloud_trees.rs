@@ -48,12 +48,10 @@ impl TreeDesk for CloudTreeDesk {
         ticket: &TicketId,
         session: &SessionId,
         tip: &Commit,
-        compiles: bool,
-        files: &[String],
+        build: crate::claim::BuildChoice,
         start: &Request,
     ) -> Result<Lease> {
-        self.inner
-            .lease(ticket, session, tip, compiles, files, start)
+        self.inner.lease(ticket, session, tip, build, start)
     }
 
     /// Commits whatever the checkout holds as [`ignite_git::save`] does, and sends the commits

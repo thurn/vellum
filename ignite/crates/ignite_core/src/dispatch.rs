@@ -143,7 +143,118 @@ pub fn families_fit(required: &[RequiredFamily], os: Os, families: &[String]) ->
     })
 }
 
+/// A shared slice label on adjacent siblings declares a common rollback
+/// boundary. The hub also checks the artifacts, readied worker and active
+/// claims before it offers any companion to a worker.
+pub const MAX_BUNDLE: usize = 4;
+
+/// A bundle lists every commit owner, beginning with the claimed task.
+/// Paths are the proposed files on claim and the changed files on landing.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SliceMember {
+    pub ticket: TicketId,
+    pub files: Vec<String>,
+}
+
+/// A bundle is one complete ordered sequence of distinct, nonempty commits.
+/// Any unexpected path or additional migration needs its own ordinary gate.
+pub fn valid_bundle(
+    expected: &[SliceMember],
+    actual: &[SliceMember],
+    commits: &[crate::ids::Commit],
+    files: &[String],
+) -> bool {
+    let n = expected.len();
+    (2..=MAX_BUNDLE).contains(&n)
+        && actual.len() == n
+        && commits.len() == n
+        && commits
+            .iter()
+            .enumerate()
+            .all(|(i, c)| !commits[..i].contains(c))
+        && expected.iter().zip(actual).all(|(planned, landed)| {
+            planned.ticket == landed.ticket
+                && !landed.files.is_empty()
+                && landed.files.iter().all(|path| {
+                    slice_path(path) && planned.files.contains(path) && files.contains(path)
+                })
+        })
+        && files
+            .iter()
+            .all(|path| actual.iter().any(|m| m.files.contains(path)))
+}
+
+pub fn slice_path(path: &str) -> bool {
+    let leaf = path.rsplit('/').next().unwrap_or_default();
+    !matches!(
+        leaf,
+        "Cargo.toml" | "Cargo.lock" | "ignite.toml" | "lib.rs" | "mod.rs" | "build.rs"
+    ) && !std::path::Path::new(path)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("sql"))
+        && !path.split('/').any(|part| {
+            matches!(
+                part,
+                "migrations" | "schema" | "protocol" | "api" | "interfaces"
+            )
+        })
+}
+
 impl ReadyTicket {
+    /// A single nonempty slice is the planner's opt-in. A migration or
+    /// shared interface always needs its own gate.
+    pub fn slice(&self) -> Option<&str> {
+        let mut names = self.labels.iter().filter_map(|s| s.strip_prefix("slice:"));
+        let name = names.next()?;
+        let safe = !name.trim().is_empty()
+            && names.next().is_none()
+            && self.kind == TicketKind::Ordinary
+            && !self.holds_tip
+            && self.saved_work == SavedWork::None
+            && self.saved_files.is_empty()
+            && self.pins.machine.is_none()
+            && self.pins.provider.is_none()
+            && self.id.parent().is_some()
+            && !self.explicit_families
+            && !self.files.is_empty()
+            && self.files.iter().all(|p| slice_path(p))
+            && !self.labels.iter().any(|l| {
+                matches!(
+                    l.as_str(),
+                    JUSTICIAR
+                        | "migration"
+                        | "shared-interface"
+                        | "interface"
+                        | "audit"
+                        | "regression"
+                )
+            });
+        safe.then_some(name)
+    }
+
+    pub fn adjacent_in_slice(&self, other: &Self) -> bool {
+        let number = |t: &Self| t.id.as_str().rsplit_once('.')?.1.parse::<u32>().ok();
+        self.slice().is_some_and(|name| other.slice() == Some(name))
+            && self.id.parent() == other.id.parent()
+            && number(self)
+                .and_then(|n| n.checked_add(1))
+                .is_some_and(|next| number(other) == Some(next))
+            && self.allocation > 0
+            && other.allocation > 0
+            && other.expected_cores <= self.expected_cores
+            && self.families == other.families
+            && other
+                .needs
+                .iter()
+                .all(|n| self.needs.iter().any(|m| n.capability == m.capability))
+            && self.epic == other.epic
+            && self.needs_os == other.needs_os
+            && self.needs_build_slot == other.needs_build_slot
+            && ["tier:", "effort:", "lane:"]
+                .into_iter()
+                .all(|kind| label(&self.labels, kind) == label(&other.labels, kind))
+    }
+
     /// Whether the worker itself must run [`Self::families`] rather than deferring unavailable
     /// families to tip verification: true for active regressions and explicit check repairs.
     pub fn must_run_families(&self) -> bool {

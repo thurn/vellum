@@ -265,7 +265,9 @@ impl Hub for HubClient {
     }
 
     fn claim(&self, claim: &Claim) -> Result<TicketBrief> {
-        self.post("/claims", claim)
+        let mut request = serde_json::json!(claim);
+        request["accept_bundle"] = true.into();
+        self.post("/claims", &request)
     }
 
     fn gate_observation(

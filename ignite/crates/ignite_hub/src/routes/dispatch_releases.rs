@@ -121,6 +121,9 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
         }
     }
     holds(&ticket, &release.session)?;
+    if release.branch.is_none() {
+        super::slices::release(&tx, id, release.session.as_str(), now)?;
+    }
     if awaiting_tip && (release.needs.is_some() || release.reason.trim().is_empty()) {
         return Err(failure(
             400,

@@ -192,6 +192,7 @@ pub struct LeaseRequest {
     /// The files the ticket names, relative to the checkout's root: a compiling ticket prefers
     /// a tree that holds the build directories beside them ([`choice`]).
     pub files: Vec<String>,
+    pub warm: Vec<String>,
 }
 
 /// How [`Trees::lease`] answered.
@@ -457,22 +458,7 @@ impl Trees {
                 )
             })
             .collect();
-        // Fewest wanted build directories missing first; `None` (never built) sorts after every
-        // distance.
-        let key = |(missing, distance, row): &(usize, Option<usize>, &rows::Tree)| {
-            (*missing, distance.unwrap_or(usize::MAX), row.id.clone())
-        };
-        free.sort_by_key(key);
-        let chosen = if request.compiles {
-            free.first()
-        } else {
-            free.iter().max_by_key(|entry| {
-                (
-                    entry.1.unwrap_or(usize::MAX),
-                    std::cmp::Reverse(&entry.2.id),
-                )
-            })
-        };
+        let chosen = choice::best(&locked.db, &mut free, request);
         let id = if let Some((_, _, row)) = chosen {
             TreeId::new(row.id.clone()).map_err(|e| Error::Invalid(e.to_string()))?
         } else {

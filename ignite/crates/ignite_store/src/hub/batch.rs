@@ -497,7 +497,8 @@ impl<'a> Run<'a> {
     /// already holds in progress keeps its start time.
     fn claim(&mut self, index: usize, ticket: &Ticket) -> Step<()> {
         let reserved = self.conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM reservations WHERE ticket = ?1 AND expires_at > ?2)",
+            "SELECT EXISTS(SELECT 1 FROM reservations WHERE ticket = ?1 AND expires_at > ?2)
+             OR EXISTS(SELECT 1 FROM dispatch_slices WHERE member=?1 AND leader!=member)",
             params![ticket.id.as_str(), self.now.to_string()],
             |row| row.get::<_, bool>(0),
         )?;

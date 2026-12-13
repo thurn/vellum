@@ -65,6 +65,8 @@ pub fn get(
         &[id.as_str()],
     )?;
     Ok(Some(TicketDetail {
+        warm_products: Vec::new(),
+        bundle: super::slices::members(conn, id.as_str())?,
         edges: edges::of(conn, id.as_str())?,
         children,
         ready: blocked_by.is_empty(),

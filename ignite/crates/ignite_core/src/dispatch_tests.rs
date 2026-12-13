@@ -776,3 +776,21 @@ fn a_machine_of_any_listed_system_fits_an_any_of_family() {
         assert_eq!(super::platform_fits(&free, &work), fits, "{os:?}");
     }
 }
+
+#[test]
+fn a_slice_label_is_a_boundary_only_for_adjacent_ordinary_siblings() {
+    let mut first = with_labels(ticket("A.1", Some("A")), &["slice:probe"]);
+    first.files = vec!["crate/one.rs".into()];
+    let mut other = first.clone();
+    other.id = id("A.2");
+    assert!(first.adjacent_in_slice(&other));
+    for name in ["A.3", "B.2"] {
+        other.id = id(name);
+        assert!(!first.adjacent_in_slice(&other));
+    }
+    other.id = id("A.2");
+    other.files = vec!["crate/protocol/intro.rs".into()];
+    assert!(!first.adjacent_in_slice(&other));
+    other.files = vec!["crate/a.sql".into()];
+    assert!(!first.adjacent_in_slice(&other));
+}

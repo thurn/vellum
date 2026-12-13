@@ -57,6 +57,7 @@
 mod args;
 pub(crate) mod attribution;
 mod base;
+mod bundle;
 pub(crate) mod by_verdict;
 pub mod env;
 pub mod express;
@@ -592,7 +593,8 @@ impl Landing {
                     .map_err(io)?
                     .join("\n"),
             };
-            let work = LandedWork {
+            let mut work = LandedWork {
+                bundle: Vec::new(),
                 commits: self
                     .trees
                     .commits(&held.path, &rebased.onto, &rebased.head)
@@ -604,6 +606,7 @@ impl Landing {
                 displaced_catches: gated.displaced_catches.clone(),
                 emergency_heard: Some(heard),
             };
+            self.bundle(ctx, &held, &rebased.onto, &rebased.head, &mut work)?;
             let settled = off.settle(&ticket)?;
             let mut landed = by_verdict::landed_message(
                 ctx,

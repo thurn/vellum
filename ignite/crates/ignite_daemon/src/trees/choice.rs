@@ -126,6 +126,49 @@ pub(super) fn within(path: &str, dir: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
+type Candidate<'a> = (usize, Option<usize>, &'a ignite_store::local::rows::Tree);
+
+/// A warm build influences only the initial checkout. Actual requests
+/// still resolve the full package set and input hash through the manager.
+pub(super) fn best<'a, 'b>(
+    db: &rusqlite::Connection,
+    free: &'a mut [Candidate<'b>],
+    request: &super::LeaseRequest,
+) -> Option<&'a Candidate<'b>> {
+    use ignite_store::local::builds;
+    if !request.compiles {
+        return free.iter().max_by_key(|entry| {
+            (
+                entry.1.unwrap_or(usize::MAX),
+                std::cmp::Reverse(&entry.2.id),
+            )
+        });
+    }
+    let mut warm = BTreeMap::<String, usize>::new();
+    if !request.warm.is_empty()
+        && let Ok(held) = builds::all(db)
+    {
+        for b in held {
+            if b.outcome == builds::HELD
+                && b.built_commit.as_deref() == Some(request.at.as_str())
+                && b.packages == "[]"
+                && request.warm.contains(&b.product)
+            {
+                *warm.entry(b.tree).or_default() += 1;
+            }
+        }
+    }
+    free.sort_by_key(|(missing, distance, row)| {
+        (
+            *missing,
+            std::cmp::Reverse(warm.get(&row.id).copied().unwrap_or_default()),
+            distance.unwrap_or(usize::MAX),
+            row.id.clone(),
+        )
+    });
+    free.first()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -95,6 +95,8 @@ pub struct FakeDesk {
 impl FakeDesk {
     pub fn add(&self, ticket: Ticket) {
         let detail = TicketDetail {
+            warm_products: Vec::new(),
+            bundle: Vec::new(),
             ticket,
             edges: Vec::new(),
             children: Vec::new(),
@@ -203,6 +205,7 @@ impl FakeDesk {
             .get(ticket)
             .ok_or_else(|| Error::NotFound(ticket.to_string()))?;
         Ok(TicketBrief {
+            companions: Vec::new(),
             ticket: detail.ticket.clone(),
             needs: lock(&self.needs).get(ticket).cloned().unwrap_or_default(),
             saved_branch: None,
@@ -362,11 +365,10 @@ impl TreeDesk for FakeTrees {
         ticket: &TicketId,
         _session: &SessionId,
         tip: &Commit,
-        compiles: bool,
-        _files: &[String],
+        build: super::BuildChoice,
         _start: &ignite_core::protocol::client::Request,
     ) -> Result<Lease> {
-        lock(&self.leases).push((ticket.clone(), compiles));
+        lock(&self.leases).push((ticket.clone(), build.compiles));
         let Some(tree) = lock(&self.free).pop() else {
             return Ok(Lease::Waiting(Handle::new("T-1").unwrap()));
         };

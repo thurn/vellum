@@ -12,8 +12,8 @@ use ignite_core::ids::{MachineId, SessionId, TicketId};
 use ignite_core::protocol::hub::landing_move::LandingMove;
 use ignite_core::protocol::hub::release_queue::{PendingReleasesAsk, ReleaseSettled};
 use ignite_core::protocol::hub::{
-    AdhocClaim, Claim, Close, DependencyNote, FixOutcome, Heartbeat, Landed, LandedReply,
-    MachineFree, Pause, SessionTitle, TicketBrief,
+    AdhocClaim, Claim, Close, FixOutcome, Heartbeat, Landed, LandedReply, MachineFree, Pause,
+    SessionTitle, TicketBrief,
 };
 use ignite_core::protocol::tickets::{
     BatchRequest, CLI_LANDING_KEY, CliLanding, Operation, OperationResult, Status, Ticket,
@@ -23,7 +23,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::fix_outcomes::LandingFix;
-use ignite_store::hub::{edges, findings, fleet, session_titles, tickets};
+use ignite_store::hub::{findings, fleet, session_titles, tickets};
 
 use super::{Request, Response};
 
@@ -48,6 +48,7 @@ mod emergency_route;
 mod families;
 pub use families::explicit_check_families;
 pub use families::routing::{CLOUD_MACHINE, Routing};
+pub(crate) use families::warm_products;
 pub use families::{family_products, publish as publish_check_families};
 pub use machines::cloud::CLOUD_MACHINE_PREFIX;
 pub use machines::cloud::status as cloud_status;
@@ -57,6 +58,8 @@ mod usage;
 
 #[path = "dispatch_queue.rs"]
 mod queue;
+#[path = "dispatch_slices.rs"]
+mod slices;
 
 #[path = "dispatch_mix.rs"]
 mod mix;
@@ -218,10 +221,20 @@ fn route(
                 same_machine(request, &adhoc_claim.machine)?;
                 adhoc(conn, &adhoc_claim, now)
             } else {
+                let accepts = value
+                    .get("accept_bundle")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 let mut ticket_claim: Claim = parse(value)?;
                 same_machine(request, &ticket_claim.machine)?;
                 ticket_claim.ticket = canonical(conn, &ticket_claim.ticket)?;
-                claim(conn, &ticket_claim, now)
+                claim_reserved(
+                    conn,
+                    &ticket_claim,
+                    ticket_claim.machine.as_str(),
+                    now,
+                    accepts,
+                )
             }
         }
         "/gate/failures" => gate_observation::record(conn, request),
@@ -277,13 +290,7 @@ fn route(
     }
 }
 
-/// Claims a ticket for the session and tree, or returns the existing brief on retry.
-/// The checks, claim and reservation removal are one `IMMEDIATE` transaction.
-fn claim(conn: &mut Connection, claim: &Claim, now: Timestamp) -> Answer {
-    claim_reserved(conn, claim, claim.machine.as_str(), now)
-}
-
-/// [`claim`] of a ticket whose reservation was made for the machine `reserved_for`, which is
+/// Claim of a ticket whose reservation was made for the machine `reserved_for`, which is
 /// the claiming machine except for a cloud session: the hub reserves cloud work for the
 /// pseudo-machine `cloud`, and the session claims it as `cloud-<session>`.
 fn claim_reserved(
@@ -291,8 +298,14 @@ fn claim_reserved(
     claim: &Claim,
     reserved_for: &str,
     now: Timestamp,
+    accepts: bool,
 ) -> Answer {
     let id = claim.ticket.as_str();
+    let offer = accepts
+        .then(|| queue::bundle::propose(conn, claim, now))
+        .transpose()
+        .map_err(|e| store_failure(&e))?
+        .flatten();
     let mut tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(sql_failure)?;
@@ -334,6 +347,7 @@ fn claim_reserved(
     if let Some(refused) = refused {
         return Err(conflict(&format!("{id} {refused}"), Some(&ticket)));
     }
+    slices::assign(&tx, claim, offer, accepts, now)?;
     // A batch claim without a reservation code cannot take a live reservation.
     // Consume the validated reservation here, in the same transaction as the claim.
     let provider = if let Some((_, _, provider)) = reservation {
@@ -422,33 +436,7 @@ fn take(
     brief(tx, id)
 }
 
-/// The ticket and what each ticket it depends on left behind.
-fn brief(conn: &Connection, id: &str) -> Result<TicketBrief, Response> {
-    let ticket = load(conn, id)?;
-    let mut needs = Vec::new();
-    for edge in edges::from(conn, id).map_err(|e| store_failure(&e))? {
-        let dependency = load(conn, edge.dst.as_str())?;
-        needs.push(DependencyNote {
-            ticket: dependency.id,
-            title: dependency.title,
-            landed: dependency.landed,
-            close_reason: dependency.close_reason,
-        });
-    }
-    let saved_branch = ticket
-        .metadata
-        .get(SAVED_BRANCH)
-        .and_then(Value::as_str)
-        .map(str::to_owned);
-    let attachments = ignite_store::hub::attachments::list(conn, id);
-    Ok(TicketBrief {
-        epic_design: epic_design::for_ticket(conn, &ticket)?,
-        ticket,
-        needs,
-        saved_branch,
-        attachments: attachments.map_err(|e| store_failure(&e))?,
-    })
-}
+use slices::brief;
 
 /// Records what landed, closes the ticket, frees the worker and reserves the next ticket of
 /// its chain for the same session, all in one `IMMEDIATE` transaction, so an interruption
@@ -489,7 +477,8 @@ pub(crate) fn landed(
     } else {
         metadata.remove(CLI_LANDING_KEY);
     }
-    let work = serde_json::to_value(&landed.work).map_err(|e| failure(500, &e.to_string()))?;
+    let primary = slices::complete(&mut tx, landed, now, test_paths)?;
+    let work = serde_json::to_value(&primary).map_err(|e| failure(500, &e.to_string()))?;
     set_columns(
         &tx,
         id,
@@ -506,12 +495,12 @@ pub(crate) fn landed(
     let fix = LandingFix {
         gate: LandingFix::gate_outcomes(&tx, landed, test_paths).map_err(|e| store_failure(&e))?,
         outcome: FixOutcome::classify(
-            &landed.work.files,
+            &primary.files,
             test_paths,
             &landed.harness_files,
             &landed.test_only_files,
         ),
-        commit: landed.work.commits.last().cloned(),
+        commit: primary.commits.last().cloned(),
         prior_commits,
     };
     retire_deleted(&mut tx, landed, now)?;
@@ -526,7 +515,7 @@ pub(crate) fn landed(
         None,
     )?;
     let ticket = load(&tx, id)?;
-    if let Some(commit) = &fix.commit {
+    if let Some(commit) = landed.work.commits.last() {
         let repair = ticket
             .labels
             .iter()
@@ -596,6 +585,7 @@ fn close(conn: &mut Connection, close: &Close, now: Timestamp) -> Answer {
     let ticket = load(&tx, id)?;
     if !(ticket.status == Status::Closed && ticket.session.as_ref() == Some(&close.session)) {
         holds(&ticket, &close.session)?;
+        slices::release(&tx, id, close.session.as_str(), now)?;
         if let Some(refusal) =
             crate::upkeep::freeze::close_refusal(&tx, id).map_err(|e| store_failure(&e))?
         {

@@ -282,6 +282,7 @@ fn in_turn(answers: Vec<(u16, String)>) -> impl Fn(&str, &str, &str) -> (u16, St
 fn a_claim_is_sent_again_with_the_same_session_until_the_hub_answers() {
     use ignite_core::traits::Hub as _;
     let brief = ignite_core::protocol::hub::TicketBrief {
+        companions: Vec::new(),
         ticket: crate::claim::fakes::ticket("T1.2", "Cloud work", ""),
         needs: Vec::new(),
         saved_branch: None,

@@ -314,10 +314,27 @@ pub fn render(brief: &TicketBrief, tree: &TreeView) -> String {
         .to_owned(),
     ));
     let mut text = lines(&rows);
+    append_bundle(&mut text, brief);
     if let Some(design) = &brief.epic_design {
         append_scoped_design(&mut text, ticket, design);
     }
     text
+}
+
+fn append_bundle(text: &mut String, brief: &TicketBrief) {
+    use std::fmt::Write as _;
+    if brief.companions.is_empty() {
+        return;
+    }
+    text.push_str("\nThis tree holds a bundle. Make one clean commit for this task, then one for each task below in order. Run focused `ignite test` checks after each task. Run `ignite land` once at the end.\n");
+    for task in &brief.companions {
+        let _ = writeln!(text, "\n{}", title_of(Some(task), &task.ticket.id));
+        if let Some(design) = &task.epic_design {
+            append_scoped_design(text, &task.ticket, design);
+        } else {
+            let _ = writeln!(text, "{}\n{}", task.ticket.body, task.ticket.acceptance);
+        }
+    }
 }
 
 fn append_scoped_design(text: &mut String, ticket: &Ticket, design: &EpicDesign) {
@@ -369,6 +386,7 @@ fn reverted_line(ticket: &Ticket) -> Option<String> {
 pub fn json(brief: &TicketBrief, tree: &TreeView) -> Value {
     json!({
         "ticket": brief.ticket,
+        "companions":brief.companions,
         "epic_design": brief.epic_design,
         "needs": brief.needs,
         "tree": tree.tree,

@@ -179,8 +179,7 @@ pub trait TreeDesk: Send + Sync {
         ticket: &TicketId,
         session: &SessionId,
         tip: &Commit,
-        compiles: bool,
-        files: &[String],
+        build: BuildChoice,
         start: &Request,
     ) -> Result<Lease>;
     /// Commits whatever the tree holds as one commit marked as saved at release and pushes it
@@ -471,14 +470,8 @@ impl Claims {
             // a name before that.
             Target::Adhoc(_) => adhoc_branch_name(now),
         };
-        let files = detail
-            .as_ref()
-            .map(|detail| brief::named_files(&detail.ticket))
-            .unwrap_or_default();
-        let leased = match self
-            .trees
-            .lease(&lease_id, &session, &tip, compiles, &files, req)
-        {
+        let choice = BuildChoice::for_ticket(detail.as_ref(), compiles);
+        let leased = match self.trees.lease(&lease_id, &session, &tip, choice, req) {
             Ok(Lease::Leased(leased)) => leased,
             Ok(Lease::Waiting(handle)) => return brief::waiting_for_tree(handle),
             Err(error) => return failure(&error, "cannot lease a tree"),
@@ -745,28 +738,9 @@ fn held_at<'a>(state: &'a State, cwd: &Path) -> Option<&'a Held> {
     state.held.values().find(|h| cwd.starts_with(&h.path))
 }
 
-/// The prefix of [`adhoc_branch_name`].
-const PLACEHOLDER_PREFIX: &str = "adhoc";
-
-/// Whether `ticket` is an ad hoc placeholder from [`adhoc_branch_name`], not a ticket the hub
-/// filed.
-fn is_placeholder(ticket: &TicketId) -> bool {
-    ticket
-        .as_str()
-        .strip_prefix(PLACEHOLDER_PREFIX)
-        .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
-}
-
-/// The branch name for an ad hoc ticket's tree before the hub has numbered the ticket.
-fn adhoc_branch_name(now: Timestamp) -> TicketId {
-    let digits: String = now
-        .to_string()
-        .chars()
-        .filter(char::is_ascii_digit)
-        .collect();
-    TicketId::new(format!("{PLACEHOLDER_PREFIX}{digits}"))
-        .unwrap_or_else(|_| unreachable!("letters and digits"))
-}
+mod lease;
+pub use lease::BuildChoice;
+use lease::{adhoc_branch_name, is_placeholder};
 
 /// `ignite start`: claims a ticket, leases a build tree at the tip and prints the ticket.
 pub struct StartVerb(pub Arc<Claims>);

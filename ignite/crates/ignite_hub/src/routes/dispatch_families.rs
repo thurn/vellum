@@ -441,3 +441,38 @@ impl Requirements {
 #[cfg(test)]
 #[path = "dispatch_families_tests.rs"]
 mod tests;
+
+// A worker can use an existing build only on the machine that actually
+// reserved the task. An old capacity sample leaves the ordinary order alone.
+pub(crate) fn warm_products(
+    conn: &Connection,
+    ticket: &Ticket,
+    now: ignite_core::time::Timestamp,
+) -> Result<Vec<String>> {
+    use ignite_core::{machine_speed::Speed, placement};
+    use ignite_store::hub::{capacity, fleet};
+    if ticket.assignee.is_some() || !super::adaptive::enabled(conn)? {
+        return Ok(Vec::new());
+    }
+    let Some((machine, _, _)) = fleet::reservation_of(conn, ticket.id.as_str())? else {
+        return Ok(Vec::new());
+    };
+    let Some((at, report)) = capacity::for_machine(conn, &machine, now)? else {
+        return Ok(Vec::new());
+    };
+    if at < now.plus_seconds(-placement::REPORT_MAX_AGE_S)
+        || !(report.queue_seconds.is_finite()
+            && report.queue_seconds >= 0.
+            && report.queue_seconds < placement::cold_seconds(&report, Speed::ONE, 1))
+    {
+        return Ok(Vec::new());
+    }
+    let paths = super::named_files(&format!("{}\n{}", ticket.body, ticket.acceptance));
+    let mut products = BTreeSet::new();
+    for family in declarations(conn)?.into_values() {
+        if matches_files(&family.paths, &paths) {
+            products.extend(family.products);
+        }
+    }
+    Ok(products.into_iter().collect())
+}

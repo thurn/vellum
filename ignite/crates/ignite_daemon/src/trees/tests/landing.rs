@@ -92,3 +92,34 @@ fn a_ticket_tree_has_built_the_commit_of_its_newest_held_build() {
 
     assert_eq!(f.trees.ticket_built(&id("tree-01")).unwrap(), Some(f.tip()));
 }
+
+#[test]
+fn affinity_prefers_a_complete_product_only_at_the_requested_commit() {
+    for (packages, current, allowed, chosen) in [
+        ("[]", true, true, "tree-02"),
+        ("[]", true, false, "tree-01"),
+        ("[]", false, true, "tree-01"),
+        ("[\"one\"]", true, true, "tree-01"),
+    ] {
+        let f = Fixture::new(2, 2);
+        for tree in ["tree-01", "tree-02"] {
+            write(&f.repo.join(".worktrees").join(tree), "out/built", "x");
+            f.trees.record_build(&id(tree), &f.tip()).unwrap();
+        }
+        let commit = if current {
+            f.tip()
+        } else {
+            f.commits[0].clone()
+        };
+        hold(&f, "tree-02", "bin", packages, &commit);
+        let mut request = f.request("T.1", true);
+        request.files = vec!["src/lib.rs".into()];
+        if allowed {
+            request.warm = vec!["bin".into()];
+        }
+        let Lease::Ready(lease) = f.trees.lease(request).unwrap() else {
+            panic!("two free trees")
+        };
+        assert_eq!(lease.tree, id(chosen));
+    }
+}

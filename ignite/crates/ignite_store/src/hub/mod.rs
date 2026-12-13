@@ -56,6 +56,7 @@ pub mod rows;
 pub mod schedules;
 pub mod session_titles;
 pub mod shed;
+pub mod slices;
 pub mod startups;
 pub mod ticket_operations;
 pub mod ticket_spend;
@@ -585,6 +586,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 101,
         sql: include_str!("container_failures.sql"),
+        code: None,
+    },
+    Migration {
+        version: 102,
+        sql: include_str!("slices.sql"),
         code: None,
     },
 ];

@@ -38,6 +38,8 @@ pub const ID_COLUMNS: &[(&str, &str)] = &[
     ("aliases", "id"),
     ("workers", "ticket"),
     ("ticket_operations", "ticket"),
+    ("dispatch_slices", "leader"),
+    ("dispatch_slices", "member"),
     ("reservations", "ticket"),
     ("handoffs", "ticket"),
     ("regressions", "ticket"),

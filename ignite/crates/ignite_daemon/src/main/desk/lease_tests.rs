@@ -23,8 +23,14 @@ fn a_saved_ticket_fetches_its_base_and_never_leaks_a_tree_on_failure() {
     };
     let missing = Commit::new("1".repeat(40)).unwrap();
     assert!(
-        desk.lease(&ticket, &session, &missing, false, &[], &request)
-            .is_err()
+        desk.lease(
+            &ticket,
+            &session,
+            &missing,
+            crate::claim::BuildChoice::default(),
+            &request
+        )
+        .is_err()
     );
     assert_eq!(fixture.trees.free_ticket_trees().unwrap(), 1);
 
@@ -50,7 +56,13 @@ fn a_saved_ticket_fetches_its_base_and_never_leaks_a_tree_on_failure() {
     assert!(!refs::is_ancestor(&fixture.repo, &fixture.tip(), &base).unwrap());
 
     let claim::Lease::Leased(lease) = desk
-        .lease(&ticket, &session, &base, false, &[], &request)
+        .lease(
+            &ticket,
+            &session,
+            &base,
+            crate::claim::BuildChoice::default(),
+            &request,
+        )
         .unwrap()
     else {
         panic!("the failed start should have left the ticket tree available");

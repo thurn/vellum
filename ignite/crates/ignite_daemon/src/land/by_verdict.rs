@@ -556,7 +556,8 @@ impl Landing {
                 green = Self::green_parent(ctx, &onto)
                     && self.gate.builds_covered(ctx, &files, judged_families);
             }
-            let work = LandedWork {
+            let mut work = LandedWork {
+                bundle: Vec::new(),
                 commits: self
                     .trees
                     .commits(&held.path, &onto, &replayed)
@@ -574,6 +575,7 @@ impl Landing {
                 },
                 emergency_heard: Some(heard),
             };
+            self.bundle(ctx, held, &onto, &replayed, &mut work)?;
             let mut record = LandingRecord {
                 landed: landed_message(
                     ctx,

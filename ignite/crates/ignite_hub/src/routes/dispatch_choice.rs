@@ -166,6 +166,7 @@ fn free(
     let ticket_free: Option<(bool, bool)> = conn
         .query_row(
             "SELECT t.status = 'open' AND t.assignee IS NULL
+                AND NOT EXISTS (SELECT 1 FROM dispatch_slices s WHERE s.member=t.id AND s.leader!=s.member)
                 AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.ticket = t.id),
                 coalesce(json_type(t.metadata, '$.' || ?2) = 'object', 0)
              FROM tickets t WHERE t.id = ?1",

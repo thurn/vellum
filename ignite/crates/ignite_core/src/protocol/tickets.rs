@@ -121,6 +121,8 @@ pub fn cli_provider(session: &SessionId) -> Option<&str> {
 /// What one ticket landed, which the next ticket's `ignite start` prints.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LandedWork {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bundle: Vec<crate::dispatch::SliceMember>,
     pub commits: Vec<Commit>,
     pub files: Vec<String>,
     pub note: String,
@@ -470,6 +472,10 @@ pub struct EpicDesign {
 /// `GET /tickets/<id>`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TicketDetail {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warm_products: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bundle: Vec<crate::dispatch::SliceMember>,
     #[serde(flatten)]
     pub ticket: Ticket,
     /// Edges in both directions.
@@ -481,8 +487,7 @@ pub struct TicketDetail {
     pub comments: Option<Vec<Comment>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history: Option<Vec<History>>,
-    /// Other names that find this ticket, in lowercase: the IDs it had before it moved to
-    /// another parent, and names from earlier trackers.
+    /// The ticket's earlier IDs and names from earlier trackers.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
     /// The `tier:` and `effort:` labels the ticket runs with: each its own, or else its nearest

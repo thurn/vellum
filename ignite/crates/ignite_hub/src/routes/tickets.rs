@@ -78,7 +78,12 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
                 let comments = flag(request, "comments")?;
                 let history = flag(request, "history")?;
                 match tickets::get(conn, id, comments, history, now) {
-                    Ok(Some(detail)) => with_releases(conn, &detail, now),
+                    Ok(Some(mut detail)) => {
+                        detail.warm_products =
+                            super::dispatch::warm_products(conn, &detail.ticket, now)
+                                .unwrap_or_default();
+                        with_releases(conn, &detail, now)
+                    }
                     Ok(None) => Err(failure(404, &format!("Ticket {id} not found"))),
                     Err(error) => Err(store_failure(&error)),
                 }
