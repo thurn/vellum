@@ -248,7 +248,9 @@ fn parse_os(os: &str) -> Option<Os> {
 // consistent snapshot and publishes only the small aggregate. A concurrent
 // policy change wins over a sample started before the change.
 pub(crate) fn refresh(conn: &mut Connection, now: Timestamp) -> Result<()> {
-    let tx = conn.transaction()?;
+    // This snapshot only reads, so it never upgrades to a write lock; the write below takes
+    // its own `IMMEDIATE` transaction.
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Deferred)?;
     let previous = read(&tx)?;
     if !previous.enabled
         || previous
