@@ -19,12 +19,12 @@
 
 use vellum_card::{ChosenKind, Colors, TextWord, Types};
 
+use crate::PlayerSet;
 use crate::ids::{CardId, Seat};
 use crate::layout::{Layout, Small};
 use crate::relayout::card;
 use crate::state::State;
 use crate::table::GameTable;
-use crate::PlayerSet;
 
 /// The number of the candidate that stands for every creature type or card name the game has
 /// no card of. No subtype number is this high, and no game index a name is offered by

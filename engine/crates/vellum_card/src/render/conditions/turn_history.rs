@@ -29,9 +29,7 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
-            | Players::Chosen) => {
-                (self.player(other), if positive { "has" } else { "hasn't" })
-            }
+            | Players::Chosen) => (self.player(other), if positive { "has" } else { "hasn't" }),
         };
         let colors = color_names(ColorWords::new(colors).read(&self.words));
         format!(
@@ -73,9 +71,7 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
-            | Players::Chosen) => {
-                (self.player(other), if positive { "was" } else { "wasn't" })
-            }
+            | Players::Chosen) => (self.player(other), if positive { "was" } else { "wasn't" }),
         };
         format!("{who} {verb} dealt damage this turn")
     }

@@ -162,6 +162,14 @@ impl Player {
         self.answers(DecisionKind::Target, Pick::Player { player: player.0 })
     }
 
+    /// Chooses the player `player`, as "choose a player" and "choose an opponent" ask.
+    pub const fn chooses_player(self, player: Player) -> Action {
+        self.answers(
+            DecisionKind::ChooseObject,
+            Pick::Player { player: player.0 },
+        )
+    }
+
     /// Chooses how many targets.
     pub const fn target_count(self, n: u8) -> Action {
         self.answers(DecisionKind::TargetCount, Pick::Number { n: n as u64 })

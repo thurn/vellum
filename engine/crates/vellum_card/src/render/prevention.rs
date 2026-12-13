@@ -29,6 +29,10 @@ impl Ctx {
         }
         let to = if let Recipients::Permanents(objects @ Objects::All { .. }) = to {
             self.each_of(objects)
+        } else if to == Recipients::Permanents(Objects::This) {
+            // The object deals the damage, so it is dealt to "itself", as Stuffy Doll's
+            // "{T}: This creature deals 1 damage to itself."
+            "itself".to_owned()
         } else {
             self.recipients(to)
         };

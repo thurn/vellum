@@ -10921,6 +10921,20 @@
       ]
     }
   ],
+  "Stuffy Doll": [
+    {
+      "published_at": "2021-03-19",
+      "hash": "80806ce3bfa6",
+      "untestable": "Needs one event that deals damage to Stuffy Doll and to its controller at once, and no implemented card deals damage to a creature and a player together. State-based actions are performed before a triggered ability is put on the stack (CR 117.5), which the engine does for every trigger."
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "b6bc3920c5bf",
+      "scenario": [
+        "Lightning Bolt on Stuffy Doll deals 3 damage to the chosen player"
+      ]
+    }
+  ],
   "Sundial of the Infinite": [
     {
       "published_at": "2011-09-22",

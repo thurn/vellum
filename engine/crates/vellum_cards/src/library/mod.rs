@@ -11,6 +11,7 @@ pub mod actions;
 pub mod block_triggers;
 pub mod casting;
 pub mod choices;
+pub mod chosen;
 pub mod coins;
 pub mod combat;
 pub mod combat_roles;
@@ -401,6 +402,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("damage", names::BOROS_RECKONER, damage::DEALT_DAMAGE),
     ("damage", names::SWOOPING_PROTECTOR, damage::SHIELD_COUNTER),
     ("damage", names::SWOOPING_PROTECTOR, damage::SHIELD_RULINGS),
+    ("chosen", names::STUFFY_DOLL, chosen::CHOSEN_PLAYER),
     ("crimes", names::BLOOD_HUSTLER, crimes::CRIMES),
     ("damage", names::HYPNOTIC_SPECTER, damage::DAMAGE_TO_PLAYER),
     (
