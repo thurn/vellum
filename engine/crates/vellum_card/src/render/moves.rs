@@ -265,9 +265,11 @@ impl Ctx {
                 noun.plural(Kind::Card(None)),
             );
             // A search for cards with a quality may find fewer than it names (see CR 701.23b),
-            // which Oracle says as "up to" for more than one.
+            // which Oracle says as "up to" for more than one. The largest count already reads
+            // "any number of", which needs no "up to" (see `counted`).
             let cards = if let Amount::Fixed(n) = count
                 && n > 1
+                && n != u8::MAX
             {
                 format!("up to {}", c.count_of(count, &one, &many))
             } else {

@@ -147,6 +147,32 @@ fn a_search_of_your_library_into_exile_renders_as_the_card_says() {
     );
 }
 
+/// A search with a real numeric limit says "up to" for more than one card, and a search for one
+/// card says "a card".
+#[test]
+fn a_search_with_a_numeric_limit_renders_up_to_that_many() {
+    use crate::effect::Found;
+    const fn search(count: u8) -> Effect {
+        Effect::Search {
+            player: Players::You,
+            filter: Filter::Types(Types::LAND),
+            count: Amount::Fixed(count),
+            found: Found::ToHand,
+        }
+    }
+    const TWO: Effect = search(2);
+    const ONE: Effect = search(1);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&TWO)),
+        "Search your library for up to two land cards, put those cards into your hand, then \
+         shuffle."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&ONE)),
+        "Search your library for a land card, put that card into your hand, then shuffle."
+    );
+}
+
 /// Maelstrom Pulse: "Destroy target nonland permanent and all other permanents with the same
 /// name as that permanent."
 #[test]

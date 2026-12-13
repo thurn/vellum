@@ -182,6 +182,26 @@ impl DecisionVisitor for CheckPrompt<'_> {
                     "source is a candidate: {at}"
                 );
             }
+            // Devour: the entering permanent is what the question is about, and it is not
+            // among the permanents offered. Each offered permanent is one its controller has
+            // on the battlefield, which the sacrifice takes from them.
+            (Shape::Pick, _) if d.prompt.purpose == Purpose::Sacrifice && d.about.count() == 1 => {
+                let offered = offered(d);
+                assert!(
+                    (offered & d.about).is_empty(),
+                    "entering object is a candidate: {at}"
+                );
+                let on_battlefield: Bitboard<L::Slot> =
+                    state.battlefield().iter().copied().collect();
+                assert!(
+                    (offered & !on_battlefield).is_empty(),
+                    "candidate is not a permanent: {at}"
+                );
+                assert!(
+                    offered.all(|p| state.controller(p) == d.player),
+                    "candidate is not the chooser's: {at}"
+                );
+            }
             // The pick after a `Whether` keeps the set its candidates stand for.
             _ => assert!(
                 (offered(d) & !d.about).is_empty() || d.about.is_empty(),
