@@ -94,12 +94,15 @@ Phyrexian mana, day and night (Outland Liberator), opponent choices during
 resolution (Karn, Scion of Urza), piles (Liliana of the Veil), face-down exile
 (Memory Jar, Shelldock Isle), manifest dread (Abhorrent Oculus), coin flips
 (Mana Crypt), and an alternative win condition (Jace, Wielder of Mysteries).
-Absent, and so not designed for: votes, poison counters (the format records the
-threshold, §12.4, and nothing tracks poison) and infect. The monarch, the
-initiative and the Undercity dungeon were built since, for the Legacy keystone
-cards (third appendix). Controlling another player, game restarts, subgames,
-phasing, wishes, companions, dredge and morph were built since, for the keystone
-cards (third appendix).
+Absent, and so not designed for: votes. The monarch, the initiative and the
+Undercity dungeon were built since, for the Legacy keystone cards (third
+appendix). Controlling another player, game restarts, subgames, phasing, wishes,
+companions, dredge and morph were built since, for the keystone cards (third
+appendix). Poison counters, infect, wither, toxic, proliferate, ward, split
+second, changing a target, the combat keywords, the alternative and additional
+costs, the enters-and-dies and counter keywords, equipment and attack-time
+keywords, face-down variants, day and night, the Ring, dice, battles and speed
+were built after that, for the second set of keystone cards (third appendix).
 
 ## 2. Principles
 
@@ -1189,6 +1192,34 @@ what a discard triggers (CR 701.9). Amass (CR 701.47, `phrases::amass`) creates
 the Army token when you control none, asks which Army when two differ, puts the
 counters on it and adds the subtype with no end; the token enters as a 0/0
 before the counters.
+
+**Events added for the second keystones.** Each new `EventKind` is classified in
+`listener/classify.rs`, and an event that did not exist before is built only
+behind `t.listens_any().hears(kind)`, so a game with no listener never builds
+it.
+
+- `TriggerEvent::BecomesBlocked` and `BlocksOrBecomesBlocked` read the new
+  `Event::Blocked`, raised once for each blocking pair. Without a filter the
+  first matches once for an attacker however many creatures block it (CR
+  509.3c); with one it matches once for each blocker that passes it (CR 509.3d).
+- `TriggerEvent::LastCounterRemoved` reads `EventKind::CountersRemoved` in any
+  zone, so a suspended card in exile and a vanishing permanent are found through
+  `listens_away`.
+- `IsDealtDamage` reads the recipient side of `Event::Damage`, for an object, a
+  player or either, and for combat damage only or any damage. `Dread`'s "a
+  creature deals damage to you" is the same event.
+- `BecomesTapped`, `BecomesUntapped`, `GainsLife`, `Sacrifices` (a zone change
+  with `Reason::Sacrifice`) and `CountersPut` (optionally of one kind) read
+  events that already existed, through new kinds.
+- `Cycles` reads `Event::Cycled`, raised as any cycling ability is activated
+  (typecycling and landcycling included) with the X paid. `CommitsCrime` reads
+  `Event::Crime`, once for a spell or ability that targets an opponent, a
+  permanent they control or a card in their graveyard. `CastsOrCopies` reads
+  `Event::SpellCopied` and, for the cast half, the cast event. `Transforms` and
+  `EntersOrTransformsInto` read `Event::Transformed`. `RingTempts` reads
+  `Event::RingTempted`.
+- `AttacksAlone` is matched from the declaration of attackers and has no kind of
+  its own.
 
 ### 8.4 State-based actions
 
@@ -2947,6 +2978,141 @@ designations and the rest) each name their cards in
 | Costs                | The Tabernacle at Pendrell Vale | A trigger granted to every creature; cumulative upkeep; extra land plays; a land that enters only for a cost | Mox Diamond; Exploration; Crop Rotation; Wasteland; Glacial Chasm; Life from the Loam; Dark Depths; Thespian's Stage; Strip Mine                                                                             |
 | Costs                | Dismember                       | Mana or life for one symbol; the colors of mana a spell was paid with; an exile cost of a chosen card        | Surgical Extraction; Prismatic Ending; Thalia, Guardian of Thraben; Trinisphere; Snapcaster Mage                                                                                                             |
 | Other zones and text | Balustrade Spy                  | A library moved in one effect; triggers from a graveyard; flashback paid with creatures                      | Narcomoeba; Dread Return; Cabal Therapy; Life from the Loam; Rest in Peace; Bloodghast; Griselbrand                                                                                                          |
+
+### Keystones II (X)
+
+The decisions of the epic that built 100 keystone cards for the most-used
+missing mechanics (**X**), as shipped. Eight milestones ran as parallel tracks
+after one contract ticket: combat keywords, poison and counters, trigger events,
+ward and the stack, casting from other zones, enters-and-dies keywords,
+equipment and attack-time abilities, and face-down cards with game-wide
+designations. Each ended in an audit.
+
+| ID  | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Why                                                                                                                                                                                                           |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| X1  | One contract ticket assigned every `Capability` bit, keyword bit, event kind, memo variant, casting-kind code, player rule, turn flag and storage place before any mechanism started, and `layout_contract` (`vellum_kernel/src/table/tests/layout_contract.rs`) asserts each number. As built, the capability bits begin at 106 and not 104, because the Ascend and life-gain capabilities landed first, and the event kinds begin at 22. A ticket that needed a resource not listed took the next free number.                                                            | Parallel tickets that each pick "the next free bit" collide in the same four files, and a renumbered discriminant changes every state hash.                                                                   |
+| X2  | Nothing the epic made lives in a new field of `State`, `Player`, `Object`, `Turn`, `TriggerInfo` or `StackEntry`. State goes in existing stores: poison in `PlayerCounters`, "can't gain life" in `PlayerRules::CANT_GAIN_LIFE` (bit 10), day and night and speed in `PlayerMarks`' second byte, pairing, renown, saddling, exert and echo in `Memo::Marks` and `Memo::PairedWith`, foretold and plotted cards in Effects-store permissions. The epic added no counter kind: stun, shield, time, fade, poison, finality, defense and charge were already in the catalog.    | **K4**. A new counter kind renumbers every kind after it, and a field on `State` is copied by every rollout.                                                                                                  |
+| X3  | Defender, fear, intimidate, skulk and horsemanship are `Keywords` bits 38 to 42 and flanking is bit 43, but they set the existing `CombatRequirements` capability, as menace does, because their checks run in the attack and block declarations it already gates. Exalted, battle cry, bushido, persist and the rest are abilities, not bits, since they carry a number, a cost or a trigger.                                                                                                                                                                              | A keyword bit is cheap only where a rule asks "does it have this" for every creature. The bit that adds a keyword also lands its rules, rendering and card-store completion, so no keyword exists half built. |
+| X4  | Infect and wither are `Keywords` bits 44 and 45, and toxic is an ability. All three set `Capability::DamageKeywords`, so dealing damage reads the source's keywords only in a game that has one. Damage from a source with infect or wither puts -1/-1 counters on a creature, and damage from one with infect gives a player poison counters. A face that places -1/-1 counters (infect, wither, persist) also sets `Capability::CounterAnnihilation`, which was not in the design, for the state-based action that removes +1/+1 and -1/-1 counters in pairs (CR 704.5q). | Dealing damage is the hottest event in the engine. The annihilation action is a separate capability because persist needs it without needing infect.                                                          |
+| X5  | Ten or more poison counters is a state-based action (CR 704.5c) over the player's `PlayerCounters` row, behind `Capability::PlayerCounters`. A player given poison by an effect, as toxic and proliferate do, uses the same row.                                                                                                                                                                                                                                                                                                                                            | The format already recorded the threshold (§12.4), and a row of an existing store costs a game without poison nothing.                                                                                        |
+| X6  | Thirteen new event kinds, listed in §8.3, are each found through a `Listens` mask. A kind whose event already existed gains a classification arm after the existing listener test. A kind that did not exist is built only behind `t.listens_any().hears(kind)`.                                                                                                                                                                                                                                                                                                            | **R6** and the principle behind it: a game with no listener pays one AND.                                                                                                                                     |
+| X7  | Ward is a triggered ability that asks `Purpose::UnlessPays` or `UnlessPaysLife`. Split second sets `Capability::StackStatics`, so priority and activation read the stack only in a game that has it. Changing a target asks `Purpose::Retarget` and is a replacement (`Redirect`).                                                                                                                                                                                                                                                                                          | The three share the stack, so they were one milestone: a cost that is not mana, a rule that works on the stack, and a stack entry that changes.                                                               |
+| X8  | `CastingKinds` grew from one byte to two. Byte 0 is unchanged and gains the alternative codes 11 (madness), 12 (blitz) and 13 (foretell). Byte 1 holds the additional kinds, bit 0 bargain and bit 1 gift, and is hashed only when it is nonzero. Disturb, bestow, plot, emerge, buyback, entwine, casualty and aftermath have no kind: their face (`FaceIx::BACK`, `FaceIx::BESTOWED`) or a permission says how they were cast.                                                                                                                                            | The new alternative costs and additional costs did not fit one byte, and an unchanged hash keeps every frozen save playing (**H2** of the contract).                                                          |
+| X9  | Casting from other zones is data in the Effects store, not state on the card. Foretell and plot are cast permissions on the exiled card with an `unavailable_on_turn`, suspend is a card in exile with a time counter (CR 702.62b), and rebound, aftermath and splice read `Memo::CastFrom` and `Memo::Spliced`. Suspend, foretell and plot are abilities that work in the hand (`works_away`), the path cycling already takes.                                                                                                                                             | The Effects store already knows which entries are live, so nothing new needs cleaning up when a card leaves exile.                                                                                            |
+| X10 | A face-down card has one of two faces: `FaceIx::DOWN` (a 2/2) or `FaceIx::DOWN_WARD` (a 2/2 with ward {2}, for disguise and cloak), and `Memo::Morphed` or `Memo::Manifested` says how it got there. Day and night and speed are bits of `PlayerMarks`, and the Ring's level is which of four emblem definitions (`THE_RING`) sits in the player's emblem queue. A battle is an object with defense counters and `Memo::Protector`, attacked through `AttackTarget::Battle`.                                                                                                | Each reuses a shape the engine already stored, so the hashes of games without them do not change.                                                                                                             |
+| X11 | A decision a rollout would answer badly has its own `Purpose` and a rollout case that uses only what the deciding seat can see: pairing, fabricate, gift, learn, exert, saddle, station, proliferate, splice, madness, the Ring-bearer and a battle's protector. A list or quantity that outgrows `Small` returns `fixed::Full` and the game continues in `Large`.                                                                                                                                                                                                          | "Yes" and option 0 loop or play absurdly for an optional sacrifice, a ward payment, exert or a pile.                                                                                                          |
+| X12 | The keywords that matter only in Commander (partner, partner with, choose a background, Doctor's companion) are rendered and have no rules effect in a two-player 60-card game (CR 702.124).                                                                                                                                                                                                                                                                                                                                                                                | They change how a deck is built, not how a game is played.                                                                                                                                                    |
+| X13 | Each count-gate rise under 1% after three attempts landed as reason 5 of `count-gate.toml`, with the mechanism, the old and new bar and all three attempts in the commit body. The epic never raised `tolerance_percent`. The corpus tests (`decisions_never_change`, `corpus_never_changes`) were repinned only where a prompt or a rule the champion's pinned games reach had changed, such as the ward payment prompt.                                                                                                                                                   | A mechanic that a game does not use costs it nothing, and a bar raised past 1% needs the owner (**K1**).                                                                                                      |
+| X14 | Every mechanism ticket made both oracle harnesses and the scenario generator able to play it and landed one rules-library scenario that passes in Vellum, XMage and Forge. Where an oracle cannot express a mechanism the divergence is in `data/oracle-divergences.json` or the exporter gap in `data/oracle-exporter-gaps.json`.                                                                                                                                                                                                                                          | Rulings for these cards are a bounded list, and an oracle that cannot play a mechanism would otherwise hide a bug in it.                                                                                      |
+
+### The second keystone cards
+
+Each card is in a family file under `engine/crates/vellum_card_names/families/`
+and has its rulings in `data/rulings-ledger.json`. The first column names the
+milestone.
+
+| Milestone                  | Keystone                                  | What it proves                                                                                  |
+| -------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Combat keywords            | Sylvan Caryatid                           | Defender                                                                                        |
+| Combat keywords            | Dread                                     | Fear; "whenever a creature deals damage to you"                                                 |
+| Combat keywords            | Vela the Night-Clad                       | Intimidate, granted to others                                                                   |
+| Combat keywords            | Fogwalker                                 | Skulk                                                                                           |
+| Combat keywords            | Zhao Zilong, Tiger General                | Horsemanship                                                                                    |
+| Combat keywords            | Zhalfirin Knight                          | Flanking                                                                                        |
+| Combat keywords            | Samurai of the Pale Curtain               | Bushido                                                                                         |
+| Combat keywords            | Abomination                               | "Blocks or becomes blocked by"                                                                  |
+| Combat keywords            | Noble Hierarch                            | Exalted ("attacks alone")                                                                       |
+| Combat keywords            | Hero of Bladehold                         | Battle cry                                                                                      |
+| Combat keywords            | Kraul Harpooner                           | Fight as a keyword action; undergrowth                                                          |
+| Poison and counters        | Blightsteel Colossus                      | Infect; poison counters and the ten-poison state-based action                                   |
+| Poison and counters        | Venerated Rotpriest                       | Toxic; poison counters given as an effect                                                       |
+| Poison and counters        | Yawgmoth, Thran Physician                 | Proliferate over permanents and players; protection from a creature type                        |
+| Poison and counters        | Stigma Lasher                             | Wither; "can't gain life for the rest of the game"                                              |
+| Poison and counters        | Seasoned Cryomancer                       | Stun counters                                                                                   |
+| Poison and counters        | Wingshield Agent                          | Shield counters                                                                                 |
+| Trigger events             | Screaming Nemesis                         | "Is dealt damage"; "can't gain life for the rest of the game"                                   |
+| Trigger events             | Magda, Brazen Outlaw                      | "Becomes tapped"                                                                                |
+| Trigger events             | Pain Seer                                 | "Becomes untapped" (inspired)                                                                   |
+| Trigger events             | Heliod, Sun-Crowned                       | "Whenever you gain life"; not a creature while devotion is below N                              |
+| Trigger events             | Baloth Prime                              | "Whenever you sacrifice"; enters with stun counters                                             |
+| Trigger events             | Shark Typhoon                             | "When you cycle"; X in a cycling cost                                                           |
+| Trigger events             | Emperor of Bones                          | "One or more counters are put on"; adapt                                                        |
+| Trigger events             | Magda, the Hoardmaster                    | Commit a crime                                                                                  |
+| Trigger events             | Witherbloom Apprentice                    | "Cast or copy" (magecraft)                                                                      |
+| Ward and the stack         | Kappa Cannoneer                           | Ward {N}                                                                                        |
+| Ward and the stack         | Hexing Squelcher                          | Ward with a cost other than mana; ward granted to others                                        |
+| Ward and the stack         | Krosan Grip                               | Split second                                                                                    |
+| Ward and the stack         | Misdirection                              | Changing the target of a spell or ability                                                       |
+| Other zones and costs      | Living End                                | Suspend, time counters, cards with no mana cost                                                 |
+| Other zones and costs      | Fiery Temper                              | Madness                                                                                         |
+| Other zones and costs      | Slickshot Show-Off                        | Plot                                                                                            |
+| Other zones and costs      | Kaya's Onslaught                          | Foretell                                                                                        |
+| Other zones and costs      | Scrapwork Mutt                            | Unearth                                                                                         |
+| Other zones and costs      | Ephemerate                                | Rebound                                                                                         |
+| Other zones and costs      | Six                                       | Retrace, granted to permanent cards in a graveyard                                              |
+| Other zones and costs      | Timeless Witness                          | Eternalize (embalm is the same mechanism)                                                       |
+| Other zones and costs      | Through the Breach                        | Splice onto Arcane                                                                              |
+| Other zones and costs      | Three Steps Ahead                         | Spree                                                                                           |
+| Other zones and costs      | Beseech the Mirror                        | Bargain                                                                                         |
+| Other zones and costs      | Crabomination                             | Emerge                                                                                          |
+| Other zones and costs      | Capsize                                   | Buyback                                                                                         |
+| Other zones and costs      | Karmic Guide                              | Echo                                                                                            |
+| Other zones and costs      | Tooth and Nail                            | Entwine                                                                                         |
+| Other zones and costs      | Cut // Ribbons                            | Aftermath                                                                                       |
+| Other zones and costs      | Lunarch Veteran // Luminous Phantom       | Disturb                                                                                         |
+| Other zones and costs      | Everflowing Chalice                       | Multikicker                                                                                     |
+| Other zones and costs      | A Little Chat                             | Casualty                                                                                        |
+| Other zones and costs      | Tenacious Underdog                        | Blitz                                                                                           |
+| Other zones and costs      | Springheart Nantuko                       | Bestow                                                                                          |
+| Enters, dies and counters  | Parallax Wave                             | Fading                                                                                          |
+| Enters, dies and counters  | Keldon Marauders                          | Vanishing                                                                                       |
+| Enters, dies and counters  | Pentad Prism                              | Sunburst                                                                                        |
+| Enters, dies and counters  | Shelldock Isle                            | Hideaway                                                                                        |
+| Enters, dies and counters  | Arcbound Ravager                          | Modular                                                                                         |
+| Enters, dies and counters  | Woodfall Primus                           | Persist                                                                                         |
+| Enters, dies and counters  | Geralf's Messenger                        | Undying                                                                                         |
+| Enters, dies and counters  | Marionette Apprentice                     | Fabricate                                                                                       |
+| Enters, dies and counters  | Sunfall                                   | Incubate                                                                                        |
+| Enters, dies and counters  | Ledger Shredder                           | Connive                                                                                         |
+| Enters, dies and counters  | Scrapshooter                              | Gift                                                                                            |
+| Enters, dies and counters  | Monstrous Rage                            | Role tokens                                                                                     |
+| Enters, dies and counters  | Generous Ent                              | Landcycling, each basic type and basic landcycling                                              |
+| Enters, dies and counters  | Gut, True Soul Zealot                     | Keywords that matter only in Commander, inert in two-player play                                |
+| Enters, dies and counters  | Augur of Autumn                           | Coven; looking at the top card any time; playing lands and casting creature spells from the top |
+| Enters, dies and counters  | Kabira Outrider                           | Party                                                                                           |
+| Enters, dies and counters  | Mycoloth                                  | Devour                                                                                          |
+| Enters, dies and counters  | Sidisi, Undead Vizier                     | Exploit                                                                                         |
+| Enters, dies and counters  | Stormblood Berserker                      | Bloodthirst                                                                                     |
+| Enters, dies and counters  | Legion Warboss                            | Mentor                                                                                          |
+| Enters, dies and counters  | Topan Freeblade                           | Renown                                                                                          |
+| Enters, dies and counters  | Venerable Kumo                            | Soulshift                                                                                       |
+| Enters, dies and counters  | Trove Tracker                             | Encore                                                                                          |
+| Enters, dies and counters  | Experiment One                            | Evolve                                                                                          |
+| Enters, dies and counters  | Wolfir Silverheart                        | Soulbond                                                                                        |
+| Enters, dies and counters  | Vitu-Ghazi Guildmage                      | Populate                                                                                        |
+| Enters, dies and counters  | Sandsteppe Scavenger                      | Bolster                                                                                         |
+| Enters, dies and counters  | Whirlpool Whelm                           | Clash                                                                                           |
+| Enters, dies and counters  | Sparring Regimen                          | Learn                                                                                           |
+| Equipment and attacks      | Nettlecyst                                | Living weapon (job select is the same mechanism)                                                |
+| Equipment and attacks      | Lion Sash                                 | Reconfigure                                                                                     |
+| Equipment and attacks      | Caustic Bronco                            | Saddle                                                                                          |
+| Equipment and attacks      | Warmaker Gunship                          | Station; Spacecraft                                                                             |
+| Equipment and attacks      | Glorybringer                              | Exert                                                                                           |
+| Equipment and attacks      | Broadside Bombardiers                     | Boast                                                                                           |
+| Equipment and attacks      | Guardian Scalelord                        | Backup                                                                                          |
+| Equipment and attacks      | Loot, the Pathfinder                      | Exhaust                                                                                         |
+| Equipment and attacks      | Volcanic Villain                          | Power-up                                                                                        |
+| Equipment and attacks      | Zuko, Exiled Prince                       | Firebending                                                                                     |
+| Equipment and attacks      | Wild Unraveling                           | Blight                                                                                          |
+| Face-down and designations | Whisperwood Elemental                     | Manifest                                                                                        |
+| Face-down and designations | Stratus Dancer                            | Megamorph                                                                                       |
+| Face-down and designations | Unyielding Gatekeeper                     | Disguise; cloak is the same mechanism                                                           |
+| Face-down and designations | Brutal Cathar // Moonrage Brute           | Day and night; daybound and nightbound                                                          |
+| Face-down and designations | Boromir, Warden of the Tower              | The Ring tempts you; the Ring-bearer                                                            |
+| Face-down and designations | Arcane Investigator                       | Rolling dice with result tables                                                                 |
+| Face-down and designations | Invasion of Zendikar // Awakened Skyclave | The Battle card type: defense counters, protector, attacking battles, defeated battles          |
+| Face-down and designations | Walking Sarcophagus                       | Start your engines: speed and max speed                                                         |
+| Face-down and designations | Tithing Blade // Consuming Sepulcher      | Craft                                                                                           |
 
 ### Measurements behind Part II
 
