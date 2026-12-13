@@ -30,6 +30,7 @@ class Build:
     product: str
     dir: str
     command: list[str]
+    outputs: tuple[str, ...]
 
 
 def under_packed(output: str) -> bool:
@@ -86,7 +87,9 @@ def builds(
         command = []
         for word in shlex.split(product["build"]):
             command += packages if word == "{packages}" else [word]
-        out.append(Build(name, product.get("dir", "."), command))
+        out.append(
+            Build(name, product.get("dir", "."), command, tuple(product["outputs"]))
+        )
     return out
 
 
