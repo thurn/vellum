@@ -20,6 +20,7 @@ const ONE_CREATURE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };
 
@@ -36,6 +37,7 @@ const TWO_CREATURES: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };
 
@@ -76,6 +78,7 @@ const GREATER_CREATURE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[ME.casts(names::GRIZZLED_OUTRIDER), Resolve],
 };
 

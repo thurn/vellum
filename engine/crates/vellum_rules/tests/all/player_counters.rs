@@ -8,8 +8,8 @@ use vellum_card::{
     Ability, Amount, CardDef, Condition, Cost, CostPart, CounterKind, Effect, Face, Filter,
     ManaCost, ObjectAbility, Players, Trigger, Types,
     effect::build::{
-        add_player_counters, destroy, may_pay_any_counters, may_pay_cost, permanents,
-        reflexive, sequence,
+        add_player_counters, destroy, may_pay_any_counters, may_pay_cost, permanents, reflexive,
+        sequence,
     },
 };
 
@@ -33,7 +33,10 @@ static ENERGY_DEVICE: CardDef = CardDef {
             Ability::activated(Cost::NONE).effect(&add_player_counters(Players::You, ENERGY, 2)),
             Ability::activated(Cost::NONE).effect(&add_player_counters(Players::You, ENERGY, 3)),
             Ability::activated(Cost::NONE).effect(&sequence(&[
-                may_pay_cost(Players::You, Cost::of_parts(&[CostPart::PayCounters(ENERGY, 3)])),
+                may_pay_cost(
+                    Players::You,
+                    Cost::of_parts(&[CostPart::PayCounters(ENERGY, 3)]),
+                ),
                 reflexive(Condition::Did, 4),
             ])),
             Ability::triggered(&Trigger::REFLEXIVE).effect(&Effect::GainLife {

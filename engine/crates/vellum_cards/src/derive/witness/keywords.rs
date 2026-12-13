@@ -19,6 +19,7 @@ pub(super) const TIED_CREATURES: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };
 
@@ -37,6 +38,7 @@ pub(super) const CHANGED_TOUGHNESS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[
         ME.casts(names::HOLY_STRENGTH),
         ME.targets(props::VANILLA.card),
@@ -59,6 +61,7 @@ pub(super) const ONE_CREATURE_TOKEN: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };
 
@@ -72,6 +75,7 @@ pub(super) const TWO_CREATURE_TOKENS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };
 
@@ -88,6 +92,7 @@ pub(super) const ROLE_ON_CREATURE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[ME.casts(names::MONSTROUS_RAGE), Resolve],
 };
 
@@ -100,5 +105,6 @@ pub(super) const MANA_TO_TRANSFORM: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };

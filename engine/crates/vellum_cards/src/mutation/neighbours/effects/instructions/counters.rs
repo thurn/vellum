@@ -38,7 +38,10 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             }
             if cost.parts().is_empty() {
                 for generic in unsigned(cost.mana.generic) {
-                    let mana = ManaCost { generic, ..cost.mana };
+                    let mana = ManaCost {
+                        generic,
+                        ..cost.mana
+                    };
                     add(
                         Kind::Amount,
                         format!("generic {generic}"),
