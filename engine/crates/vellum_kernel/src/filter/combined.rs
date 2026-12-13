@@ -51,21 +51,14 @@ pub(super) fn combined<L: Layout>(
         Filter::Not(f) => !f.matches_x(s, t, slot, you, words, x),
         Filter::All(fs) => fs.iter().all(|f| f.matches_x(s, t, slot, you, words, x)),
         Filter::AnyOf(fs) => fs.iter().any(|f| f.matches_x(s, t, slot, you, words, x)),
-        // The parent module reads mana value; power and toughness are derived after the layers.
-        Filter::Stat {
-            stat: stat @ (Stat::Power | Stat::Toughness),
-            cmp,
-            value,
-        } => {
-            let have = if stat == Stat::Power {
-                s.power(t, slot)
-            } else {
-                s.toughness(t, slot)
+        // Out of line: most filters compare no stat.
+        Filter::Stat { stat, cmp, value } => {
+            let have = match stat {
+                Stat::ManaValue => i64::try_from(s.mana_value(t, slot)).unwrap_or(i64::MAX),
+                Stat::Power => crate::layout::Number::to_i64(s.power(t, slot)),
+                Stat::Toughness => crate::layout::Number::to_i64(s.toughness(t, slot)),
             };
-            cmp.holds_wide(
-                crate::layout::Number::to_i64(have),
-                super::stat_value(value, x),
-            )
+            cmp.holds_wide(have, super::stat_value(value, x))
         }
         // See CR 702.112b: "Only permanents can be or become renowned." The mark ends with its
         // permanent, so a card elsewhere has none.
@@ -105,7 +98,6 @@ pub(super) fn combined<L: Layout>(
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
-        | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)

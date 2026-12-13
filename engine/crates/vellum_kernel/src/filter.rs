@@ -178,16 +178,6 @@ impl Evaluate for Filter {
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.definition(slot).name(t) == name,
-            // Mana value is the stat most filters compare, so it stays in this match; power and
-            // toughness are read out of line.
-            Filter::Stat {
-                stat: Stat::ManaValue,
-                cmp,
-                value,
-            } => cmp.holds_wide(
-                i64::try_from(s.mana_value(t, slot)).unwrap_or(i64::MAX),
-                stat_value(value, x),
-            ),
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             // Only a resolution names the other object or chooses a name, and its interpreter
