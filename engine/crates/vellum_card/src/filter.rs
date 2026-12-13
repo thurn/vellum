@@ -234,6 +234,22 @@ pub enum Filter {
     ///
     /// [CR 702.171b]: https://yawgatog.com/resources/magic-rules/#R702171b
     Saddled,
+    /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
+    /// defending player becomes a blocking creature. ... It remains a blocking creature until
+    /// it's removed from combat or the combat phase ends, whichever comes first."
+    /// Righteousness's "target blocking creature", Eiganjo, Seat of the Empire's "attacking or
+    /// blocking creature" (with [`Filter::Attacking`] in an [`Filter::AnyOf`]), and rampage's
+    /// "for each creature blocking it".
+    ///
+    /// [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
+    Blocking,
+    /// A blocked creature ([CR 509.1h]): "A creature remains blocked even if all the creatures
+    /// blocking it are removed from combat." An attacker that had a blocker declared for it
+    /// stays blocked until it leaves combat or combat ends, as Smite's "target blocked
+    /// creature" says. [`Filter::Unblocked`] is the attacker no blocker was declared for.
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    Blocked,
 }
 
 mod queries;

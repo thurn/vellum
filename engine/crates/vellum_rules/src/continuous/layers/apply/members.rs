@@ -270,7 +270,9 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::AnyOf(_)
             | Filter::InZone(_)
             | Filter::Attacking
-            | Filter::Unblocked => self
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked => self
                 .s
                 .battlefield()
                 .iter()

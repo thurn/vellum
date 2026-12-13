@@ -172,7 +172,9 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::ManaValueGreaterThan(_)
             | Filter::InZone(_)
             | Filter::Attacking
-            | Filter::Unblocked) => other.matches_x(
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked) => other.matches_x(
                 self.s,
                 self.t,
                 slot,

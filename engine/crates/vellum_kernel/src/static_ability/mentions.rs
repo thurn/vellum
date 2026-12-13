@@ -24,6 +24,8 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Owned(_)
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
@@ -73,6 +75,8 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::Token

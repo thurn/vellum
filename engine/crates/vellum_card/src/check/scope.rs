@@ -560,6 +560,8 @@ impl Scope<'_> {
             | Filter::Colored
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)

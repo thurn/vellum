@@ -158,6 +158,8 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Owned(_)
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)

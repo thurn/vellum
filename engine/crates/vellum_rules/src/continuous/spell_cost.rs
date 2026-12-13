@@ -261,7 +261,9 @@ fn last_drop_in_filter(
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking
-        | Filter::Unblocked => None,
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked => None,
     }
 }
 

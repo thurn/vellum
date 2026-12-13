@@ -102,6 +102,8 @@ fn matches_spell<L: Layout>(
         | Filter::ManaValueAtMostOf(_)
         | Filter::InZone(_)
         | Filter::Attacking
-        | Filter::Unblocked => unreachable!("the table only accepts spell characteristics"),
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked => unreachable!("the table only accepts spell characteristics"),
     }
 }

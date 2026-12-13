@@ -13,6 +13,7 @@ use crate::target::{Abilities, TargetKind, TargetSpec};
 
 mod alternatives;
 mod card_types;
+mod combat;
 mod divided;
 mod target;
 mod zone;
@@ -267,8 +268,9 @@ impl Ctx {
                 noun.suffix(verb.to_owned());
             }
             Filter::Tapped => noun.adjectives.push("tapped".to_owned()),
-            Filter::Attacking => noun.adjectives.push("attacking".to_owned()),
-            Filter::Unblocked => noun.adjectives.push("unblocked".to_owned()),
+            Filter::Attacking | Filter::Unblocked | Filter::Blocking | Filter::Blocked => {
+                noun.adjectives.extend(combat::adjective(filter).map(str::to_owned));
+            }
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
             Filter::WithCounter(counter) => {
@@ -467,6 +469,8 @@ impl Ctx {
             | Filter::HasChosenName
             | Filter::InZone(_)
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::Not(_)
             | Filter::All(_)
             | Filter::AnyOf(_) => {

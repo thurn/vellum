@@ -30,6 +30,8 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Owned(_)
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::Renowned
         | Filter::Unpaired
@@ -74,6 +76,8 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)

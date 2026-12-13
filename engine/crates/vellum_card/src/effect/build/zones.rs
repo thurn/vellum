@@ -388,7 +388,9 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::AnyOf(_)
         | Filter::InZone(_)
         | Filter::Attacking
-        | Filter::Unblocked => false,
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked => false,
     }
 }
 
