@@ -20,6 +20,19 @@ fixed in the same session. Newest first.
   characteristic-defining amount are separate matches over `Amount`, so no type
   ties them; a test of each amount the layers admit, read in a hand, is the
   guard.
+- **Mentor's counter was lost when the mentor left before its trigger resolved.**
+  Mentor's target is "attacking creature with lesser power", which compares with
+  the mentor's own power. Once the mentor had left the battlefield the target
+  rules looked for its last known power, but nothing had recorded it, so they
+  found none, called the target illegal and the trigger did nothing. Arcane
+  Proxy and Guardian Scalelord read their source's power the same way. A game
+  whose cards compare with a source's power now records the last known
+  information of each departing permanent that is the source of an ability
+  waiting or on the stack (`keep_power_sources` in
+  `vellum_rules/src/stack/trigger/look_back.rs`). Prevention: the test
+  `source_power_uses_the_last_known_power_of_a_source_that_left` in
+  `vellum_rules/tests/all/stat_filters.rs`. No type ties a reader of last known
+  information to the code that records it, so the test is the guard.
 
 - **Exiling a stolen permanent could give its controller a token instead of
   returning the permanent.** The test for who controlled it read the owner after

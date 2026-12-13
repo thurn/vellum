@@ -187,6 +187,7 @@ fn toughness_n_or_greater_is_a_lower_bound() {
     let mut g = game();
     let bear = mine(&mut g, BEAR.name);
     let wall = mine(&mut g, WALL.name);
+    refresh(&mut g);
     assert!(passes(&g, toughness_at_least(3), wall, 0));
     assert!(passes(&g, toughness_at_least(4), wall, 0));
     assert!(!passes(&g, toughness_at_least(5), wall, 0));

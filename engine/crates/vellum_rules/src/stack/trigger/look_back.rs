@@ -44,6 +44,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsTriggeringController,
         Capability::ReadsPaid,
         Capability::ReadsSaddled,
+        Capability::ReadsSourcePower,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -62,6 +63,9 @@ pub(crate) fn match_look_back<L: Layout>(
         }
         if t.can(Capability::ReadsPaid) {
             keep_paid_objects(s, leaving.clone().map(to))?;
+        }
+        if t.can(Capability::ReadsSourcePower) {
+            keep_power_sources(s, leaving.clone().map(to))?;
         }
         if t.can(Capability::ReadsSaddled) {
             keep_saddled_sources(s, leaving.map(to))?;
@@ -299,6 +303,35 @@ fn keep_paid_objects<L: Layout>(
         };
         let object = Some(permanent.into());
         if s.stack().iter().any(|entry| entry.paid() == object) {
+            s.record_last_known(permanent)?;
+        }
+    }
+    Ok(())
+}
+
+/// Keeps the last-known information of each departing permanent that is the source of an
+/// ability waiting or on the stack, in a game where a target compares with its source's power
+/// (`StatValue::SourcePower`), such as mentor's "target attacking creature with lesser power"
+/// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last
+/// known information." The target rules read the power from this row once the source has left.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn keep_power_sources<L: Layout>(
+    s: &mut State<L>,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        let source = Some(permanent.into());
+        if s.stack().iter().any(|entry| entry.source() == source)
+            || s.triggers()
+                .iter()
+                .any(|pending| pending.of.source == source)
+        {
             s.record_last_known(permanent)?;
         }
     }
