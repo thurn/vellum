@@ -200,7 +200,7 @@ pub fn create_attacking<L: Layout>(
     let opts = attacking
         .map(|_| {
             let mut opts = combat::attack_targets(game.state)?;
-            // Only `defending` may be attacked ([CR 506.2]: "that player, planeswalkers they
+            // Only `defending` may be attacked (see CR 506.2: "that player, planeswalkers they
             // control, and battles they protect may be attacked"), so a planeswalker another
             // defending player controls is not offered either.
             opts.retain(|opt| match opt {
