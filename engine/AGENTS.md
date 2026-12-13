@@ -66,10 +66,13 @@ Each of these checks explains itself when it fails.
   citation of another module's rule with `see`. Two modules never declare the
   same rule. `CR 400.7 only` claims a rule without its subrules.
 - `card-names`: no card names in generic code, with exceptions in its allowlist.
-- `two-player`: rules code and card code never assume there is exactly one other
-  player. They ask the game state for a player's opponents, the defending
-  players or the next player in turn order ("Players" in `vellum_kernel`'s
-  contract).
+- `two-player`: rules, card, search and session code never name the other
+  player of two. `Seat` has no `opponent` and no `BOTH`, and `TwoPlayerSeat` and
+  the `two_player` module are gone, so the check refuses those names. Ask the
+  game state for a player's opponents (`opponents_of`), the defending players
+  (`defending_players`), the next player (`next_player`) or everyone in turn
+  order (`players_in_turn_order`, `players()`). Never write `Seat::P1` or
+  `index ^ 1` in their place ("Players" in `vellum_kernel`'s contract).
 - `board-door`: rules code and card code never access the board directly through
   `.board()` or `board::Board`. They change the game state through mutator
   functions ("Mutators" in `vellum_kernel`'s contract).
