@@ -204,3 +204,48 @@ fn the_baseline_tier_draws_the_banner_without_a_procedural_effect() {
     let mut page = over_in(win(Side::YOU, LossReason::Life, None), Tier::Baseline);
     assert!(vfx_kinds(&mut page).is_empty());
 }
+
+/// A page showing a game of four whose viewer has left it, while the others play on.
+fn left_at_four() -> (Page, vellum_protocol::protocol::PlayerView) {
+    let mut builder = ViewBuilder::new();
+    builder.card(
+        ZoneName::Battlefield,
+        Side::OPPONENT,
+        "Jace, the Mind Sculptor",
+    );
+    builder.script(ScriptBuilder::reset().build());
+    let mut update = builder.update();
+    let seat = update.view.players.you().clone();
+    update.view.players.seats.push(seat.clone());
+    update.view.players.seats.push(seat);
+    update.view.players.you_mut().left = Some(LossReason::Life);
+    update.view.status = Status::Thinking;
+    let mut messages = vec![FixtureMessage::game_update(&update)];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        WINDOW,
+    )
+    .expect("the view can be read")
+    .with_tier(Tier::Baseline);
+    page.still();
+    (page, update.view)
+}
+
+/// A viewer who has left a game of four sees the defeat with "Keep watching" and "Leave";
+/// "Keep watching" clears it away, with no prompt, and the game ends on its own result screen.
+#[test]
+fn a_viewer_who_left_a_game_of_four_keeps_watching() {
+    let (mut page, _) = left_at_four();
+    let tree = texts(&mut page);
+    assert!(tree.contains("\"Defeat\""), "{tree}");
+    assert!(page.try_find("button \"Leave\"").is_ok(), "{tree}");
+    page.press("button \"Keep watching\"");
+    assert!(
+        page.try_find("region \"game over\"").is_err(),
+        "{}",
+        page.tree()
+    );
+}
