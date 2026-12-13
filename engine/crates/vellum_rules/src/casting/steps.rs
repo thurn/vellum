@@ -422,8 +422,7 @@ pub(super) fn pay_mana<L: Layout>(
             let mut matched = cost;
             let plans =
                 mana_payment::plans(s, t, sink, entry, &mut matched, payment == Payment::Greedy)?;
-            // A spell or ability offered is payable. With no plan it would be cast with nothing
-            // paid, so the game stops here instead.
+            // An offered spell is payable: with no plan it would be cast for nothing, so stop.
             assert!(!plans.is_empty(), "a spell offered is payable");
             if plans.len() > 1 || crate::turn::stops::asks_payment(s, c.player) {
                 c.step = CastStep::Plan;

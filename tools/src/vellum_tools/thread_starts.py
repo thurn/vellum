@@ -43,6 +43,21 @@ WHY = (
 )
 
 
+# The call that starts a `thread::Builder`'s thread.
+BUILDER_SPAWN: re.Pattern[str] = re.compile(r"\.spawn(_scoped)?\s*\(")
+
+
+def scoped(code: str, end: int) -> bool:
+    """Whether the start that ends at `end` is a `thread::Builder` whose thread is scoped, so
+    that `thread::scope` joins it before it returns."""
+    spawn = BUILDER_SPAWN.search(code, end)
+    return (
+        code[end - len("Builder::new") : end] == "Builder::new"
+        and spawn is not None
+        and spawn.group(1) is not None
+    )
+
+
 def starts(root: Path) -> dict[str, int]:
     """The direct thread starts in each in-scope source file under `root`, by path."""
     found: dict[str, int] = {}
@@ -55,9 +70,8 @@ def starts(root: Path) -> dict[str, int]:
             text = re.split(
                 r"^#\[cfg\(test\)\]", path.read_text(), maxsplit=1, flags=re.M
             )[0]
-            count = sum(
-                1 for line in text.splitlines() if START.search(line.split("//", 1)[0])
-            )
+            code = "\n".join(line.split("//", 1)[0] for line in text.splitlines())
+            count = sum(1 for m in START.finditer(code) if not scoped(code, m.end()))
             if count:
                 found[rel] = count
     return found

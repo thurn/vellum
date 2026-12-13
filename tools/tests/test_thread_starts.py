@@ -47,3 +47,15 @@ def test_the_allowlist_may_only_shrink(tmp_path: Path) -> None:
     )
     allow(tmp_path, {f"{CRATE}/src/a.rs": 1})
     assert "up from 1" in thread_starts.check(tmp_path)[0]
+
+
+def test_a_scoped_builder_is_exempt_and_a_detached_one_is_not(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        f"{CRATE}/src/a.rs",
+        "fn f() {\n    thread::Builder::new()\n        .stack_size(1)\n"
+        "        .spawn_scoped(scope, f);\n}\n"
+        "fn g() { thread::Builder::new().name(n).spawn(f); }\n",
+    )
+    allow(tmp_path, {f"{CRATE}/src/a.rs": 1})
+    assert thread_starts.check(tmp_path) == []
