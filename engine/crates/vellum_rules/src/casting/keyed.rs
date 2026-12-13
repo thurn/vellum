@@ -58,5 +58,5 @@ pub(super) fn offered<const GRAVEYARD: bool>(
         && !(alternative && keyword.alternative())
         && keyword
             .condition()
-            .is_none_or(|condition| meets_condition(condition))
+            .is_none_or(meets_condition)
 }
