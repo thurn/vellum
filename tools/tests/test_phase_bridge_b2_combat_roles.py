@@ -45,7 +45,7 @@ def test_divine_verdict_targets_an_attacking_or_blocking_creature(
 
 
 def eiganjo_target(phase: dict[str, card_store.Json], description: str) -> str:
-    ability = cast(dict[str, object], phase["eiganjo_seat_of_the_empire"])
+    ability = phase["eiganjo_seat_of_the_empire"]
     effect = cast(dict[str, object], ability["effect"])
     build = Build(description=description)
     return target(copy.deepcopy(effect["target"]), build).spec
@@ -54,8 +54,7 @@ def eiganjo_target(phase: dict[str, card_store.Json], description: str) -> str:
 def test_eiganjo_channel_target_says_attacking_or_blocking(
     phase: dict[str, card_store.Json],
 ) -> None:
-    ability = cast(dict[str, object], phase["eiganjo_seat_of_the_empire"])
-    description = cast(str, ability["description"])
+    description = cast(str, phase["eiganjo_seat_of_the_empire"]["description"])
     assert eiganjo_target(phase, description) == (
         f"TargetSpec::one(TargetKind::Permanent, {ATTACKING_OR_BLOCKING})"
     )
