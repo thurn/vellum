@@ -488,7 +488,8 @@ impl Panel {
         // The width the thumbnails take side by side, for where they stand beside the choices.
         let thumbnails = picked.map_or(0, |counts| counts.iter().map(|&n| usize::from(n)).sum());
         #[expect(clippy::cast_precision_loss, reason = "a few thumbnails")]
-        let beside = (thumbnails > 0).then(|| thumbnails as f32 * (width * pick_scale + gap) - gap);
+        let beside =
+            (thumbnails > 0).then_some(thumbnails as f32 * (width * pick_scale + gap) - gap);
         let mut body = self.arrange(options, picks, actions, (stacked, beside));
         body.layer_depth = LayerDepth::AboveCards;
         body
