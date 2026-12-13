@@ -10,6 +10,8 @@ outputs = ["tools/.venv"]
 # Formatting: one check per project, since black cannot check a part of one.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.black]
+stage = "gate"
+cpu_minutes = 0.05
 # Project names and the input patterns for each check are constants.
 list_inputs = ["tools/src/vellum_tools/ignite/python.py"]
 kind = "regression"
@@ -35,6 +37,8 @@ inputs = [
 # deferred because no fleet machine runs Windows, and Linux because cygnus, the only Linux
 # fleet machine, is not yet trusted to hold `master` back.
 [family.pyre]
+stage = "gate"
+cpu_minutes = 0.2
 # Project names and the input patterns for each check are constants.
 list_inputs = ["tools/src/vellum_tools/ignite/python.py"]
 kind = "regression"
@@ -63,6 +67,8 @@ inputs = [
 # fails a test that reads a tracked file the record does not list.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.pytest]
+stage = "gate"
+cpu_minutes = 0.4
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

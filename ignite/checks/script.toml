@@ -36,6 +36,8 @@
 # every card file and the two data files `engine-bins` does not read, as their own inputs.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.script]
+stage = "gate"
+cpu_minutes = 1.7
 # In a gate that forbids extra builds, play only edited cards when the listing
 # products are current. A candidate and a rollback still list every moment.
 gate_list_paths = ["engine/cards/*/*/*.rs"]
@@ -119,6 +121,9 @@ check_inputs = [
 # Linux families.
 # Smoke tests and packaging can invoke a compiler even when Python is current.
 [family.native-app]
+stage = "candidate"
+cpu_minutes = 10.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
@@ -197,6 +202,9 @@ inputs = [
 # Linux only, and deferred like the other Linux families, because cygnus is the only Linux
 # fleet machine.
 [family.client-windows-smoke]
+stage = "nightly"
+cpu_minutes = 30.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
@@ -276,6 +284,9 @@ inputs = [
 # Windows is deferred because no fleet machine runs Windows, and Linux like cygnus's other
 # Linux families.
 [family.native-swap]
+stage = "candidate"
+cpu_minutes = 8.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
@@ -377,6 +388,9 @@ inputs = [
 # needs `hdiutil`, the bundle would have to travel from a Mac and back for the run step, and
 # packing and signing take seconds against the build's minutes, so the Mac would save nothing.
 [family.native-package]
+stage = "nightly"
+cpu_minutes = 45.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
@@ -465,6 +479,9 @@ inputs = [
 # ("Shader library compile failed (Error code 3)", from SPIRV-Cross's `spvUnsafeArray` constant
 # array) and wgpu lost the device. That is Wine on macOS, not the product.
 [family.client-windows-package]
+stage = "nightly"
+cpu_minutes = 45.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
@@ -551,6 +568,9 @@ inputs = [
 # the first and marks the second bad. Linux only and deferred, as `client-windows-package` is,
 # because cygnus is the only Linux fleet machine with the Windows cross-build tools and Wine.
 [family.client-windows-swap]
+stage = "nightly"
+cpu_minutes = 30.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
@@ -640,6 +660,9 @@ inputs = [
 # Build the unsigned arm64 Simulator app with Xcode and check for its executable.
 # Not on Linux: it needs a host that Linux cannot provide (iOS needs macOS).
 [family.native-ios]
+stage = "nightly"
+cpu_minutes = 90.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
@@ -719,6 +742,9 @@ inputs = [
 # On Linux `just mobile-setup` installs the SDK and NDK from Google's archives. Windows is
 # deferred because no fleet machine runs Windows, and Linux like cygnus's other Linux families.
 [family.native-android]
+stage = "nightly"
+cpu_minutes = 90.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # The list is the fixed name in the adapter's CHECKS table.
 list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]

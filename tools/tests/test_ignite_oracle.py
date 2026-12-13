@@ -477,3 +477,91 @@ def test_xmage_classpath_cache_ignores_unbuilt_maven_target_directories(
         xmage, "pin", root, no_mvn, tmp_path, tmp_path / "log"
     )
     assert found == cp
+
+
+def test_scoped_oracle_lists_filter_before_export_and_protect_repair_witnesses(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = repo_with_lists(tmp_path, [])
+    edited = "engine/cards/c/abc/dandan.rs"
+    files = {"Dandân": edited, "Trinket Mage": "engine/cards/c/def/trinket_mage.rs"}
+    monkeypatch.setattr(adapter, "card_paths", lambda _: files)
+    monkeypatch.setattr(adapter, "dump", lambda *args: ENTRIES)
+    monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
+    exports = []
+
+    def export(entries: list[dict[str, object]]) -> dict[str, str]:
+        exports.append(entries)
+        return {adapter.oracle_exports.label(e): "x" for e in entries}
+
+    monkeypatch.setattr(adapter, "exported", export)
+    path = tmp_path / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(path))
+    first = adapter.check_name("oracle", ENTRIES[0], "forge")
+    second = adapter.check_name("oracle", ENTRIES[1], "xmage")
+    path.write_text(
+        json.dumps({"changed_paths": [edited], "scores": {first: 1, second: 3}})
+    )
+    gate = adapter.list_checks("oracle", repo, "gate")
+    assert len(gate) == 2 and all(line["inputs"] == [edited] for line in gate)
+    assert exports[-1] == ENTRIES[-1:]
+    monkeypatch.setattr(adapter, "SAMPLE_SCENARIOS", 1)
+    adapter.list_checks("oracle", repo, "candidate")
+    assert exports[-1] == ENTRIES[1:2]
+    path.write_text(
+        json.dumps({"required": [first], "changed_paths": [], "scores": {second: 3}})
+    )
+    for stage in ("gate", "candidate"):
+        adapter.list_checks("oracle", repo, stage)
+        assert exports[-1] == ENTRIES[:1]
+    for stage in ("legacy", "author", "nightly"):
+        assert len(adapter.list_checks("oracle-nightly", repo, stage)) == 6
+        assert exports[-1] == ENTRIES
+    monkeypatch.setenv("IGNITE_GATE_PATHS", "[]")
+    path.write_text(json.dumps({"changed_paths": [edited]}))
+    assert adapter.list_checks("oracle", repo, "gate") == []
+    monkeypatch.setenv("IGNITE_GATE_PATHS", "{}")
+    with pytest.raises(ValueError):
+        adapter.list_checks("oracle", repo, "gate")
+
+
+def test_advisory_requires_a_current_explicit_harness_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        adapter.oracles, "EXPORTER_GAPS", {("forge", "Trinket Mage", "gap"): "recorded"}
+    )
+    result: dict[str, object] = {
+        "scenarios": [
+            scenario("unable", status="unsupported", reason="unsupported setup"),
+            scenario("unknown", status="unsupported"),
+            scenario("gap", status="fail", failure="stored gap"),
+            scenario("comparison", status="fail", failure="life 20, expected 18"),
+            scenario("known", status="allowlisted", reason="recorded divergence"),
+        ]
+    }
+    wanted = {
+        f"Trinket Mage / {key}": {"forge"}
+        for key in ("unable", "unknown", "gap", "comparison", "known", "missing")
+    }
+    rows = adapter.report("oracle", "forge", result, wanted, "candidate")
+    by_name = {adapter.parse_name(r["check"])[1]: r for r in rows}
+    for stage in ("gate", "nightly", "legacy"):
+        same = {
+            "scenarios": [
+                scenario("unable", status="unsupported", reason="unsupported setup")
+            ]
+        }
+        unchanged = adapter.report("oracle", "forge", same, wanted, stage)
+        assert unchanged[0]["outcome"] == "pass"
+        assert "advisory" not in unchanged[0]
+    assert "missing" not in by_name
+    assert (
+        by_name["unable"]["advisory"] == "harness"
+        and by_name["unable"]["outcome"] == "fail"
+    )
+    for name in ("comparison", "unknown"):
+        assert by_name[name]["outcome"] == "fail" and "advisory" not in by_name[name]
+    for name in ("gap", "known"):
+        assert by_name[name]["outcome"] == "pass" and "advisory" not in by_name[name]

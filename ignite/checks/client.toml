@@ -115,6 +115,8 @@ inputs = [
 outputs = ["target"]
 
 [family.client-boundary]
+stage = "gate"
+cpu_minutes = 0.4
 kind = "regression"
 zero_extra_builds_only = true
 zero_extra_builds_always_when = [
@@ -263,6 +265,8 @@ outputs = ["client/target/windows-build"]
 
 # rustfmt over each package of the workspace, one check per package, hashed over its directory.
 [family.client-format]
+stage = "gate"
+cpu_minutes = 0.1
 # Cargo metadata supplies the member names and directories.
 list_inputs = [
   ".cargo/config.toml",
@@ -338,6 +342,9 @@ inputs = [
 # that it calls. The candidate checks Clippy on macOS. Linux
 # and Windows coverage can finish after master moves.
 [family.client-clippy]
+stage = "candidate"
+cpu_minutes = 20.0
+legacy_stage = "gate"
 # Cargo metadata supplies the member names and directories.
 list_inputs = [
   ".cargo/config.toml",
@@ -453,6 +460,10 @@ inputs = [
 # A ticket repairing a regression or a recent catch can still require a named
 # check in the gate. An edit on its own does not run the scheduled suite there.
 [family.client-windows-build]
+stage = "nightly"
+cpu_minutes = 45.0
+legacy_stage = "gate"
+# Verify the entire native suite on a pinned master every six hours.
 native_tier = "scheduled"
 schedule_hours = 6
 kind = "regression"
@@ -536,6 +547,8 @@ inputs = [
 # check needs the NDK, which the Macs have. A Mac without the NDK reports the Android check as
 # `cannot-run`. A client change landed on Linux leaves the family to tip verification on a Mac.
 [family.client-phone-clippy]
+stage = "gate"
+cpu_minutes = 0.35
 compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
@@ -604,6 +617,9 @@ inputs = [
 # ("Shader library compile failed (Error code 3)", from SPIRV-Cross's `spvUnsafeArray` constant
 # array) and wgpu lost the device. That is Wine on macOS, not the product.
 [family.client-windows-test]
+stage = "nightly"
+cpu_minutes = 90.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # Test a fixed master revision every six hours when candidate verification
 # and `zero_extra_builds` are active. Otherwise the original input rules apply.
@@ -671,6 +687,8 @@ inputs = [
 # declared by its listing. The shared inputs cover the adapter and its imports.
 # Includes locked Cargo dependency resolution without a client build, including on Linux.
 [family.client-source]
+stage = "gate"
+cpu_minutes = 0.1
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -721,6 +739,8 @@ inputs = [
 # cannot hold up the source checks.
 # Linux and Windows are eligible for local runs and deferred verification.
 [family.client-validation]
+stage = "gate"
+cpu_minutes = 0.35
 # Listing the two check names does not open the inspector or recorder.
 list_needs = ["python-env"]
 list_inputs = [
@@ -781,6 +801,8 @@ inputs = [
 # outcomes from the libtest JSON.
 # Linux and Windows are eligible for local runs and deferred verification.
 [family.client-test]
+stage = "gate"
+cpu_minutes = 1.35
 kind = "regression"
 adapter = "nextest"
 platforms = ["macos", "windows", "linux"]
@@ -957,6 +979,8 @@ vellum_host = [
 # A Linux landing, including one whose profile or allowance edit forces checks into the gate,
 # needs only its own run; tip verification then runs it on macOS before `master` moves.
 [family.client-interface]
+stage = "gate"
+cpu_minutes = 2.0
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 61 s
@@ -992,12 +1016,14 @@ grows = true
 # about 55 CPU-seconds spent 14 of them before playing a test. It now lists only the recordings
 # its names play, and starts in about half a CPU-second.
 test_limit = 2000
-list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface list"
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface list --stage {stage}"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
-run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface run {checks}"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface run --stage {stage} {checks}"
 inputs = [
+  "tools/src/vellum_tools/ignite/stage_history.py",
+  "tools/src/vellum_tools/ignite/interface_matrix.py",
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
@@ -1120,6 +1146,9 @@ inputs = [
 # 325 left cost about 2,000 CPU-seconds in total (the measured total fell, so the seed count
 # was kept).
 [family.client-autoplay]
+stage = "candidate"
+cpu_minutes = 25.0
+legacy_stage = "gate"
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -1160,6 +1189,9 @@ inputs = [
 # spec moment starts at one. An order on the library, such as Doomsday's, is a one-row `split` with
 # the `arrange` purpose, so the `split/arrange` groups' `/reorder` checks drag one.
 [family.client-completion]
+stage = "candidate"
+cpu_minutes = 16.0
+legacy_stage = "gate"
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -1196,6 +1228,9 @@ inputs = [
 
 # Exploration reserves fresh seeds; only passing seeds become regression checks.
 [family.client-autoplay-explore]
+stage = "nightly"
+cpu_minutes = 260.0
+legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -1289,6 +1324,9 @@ inputs = [
 # Run it on idle cores because expected frame-count changes can exceed those limits.
 # Linux runs it with the native profile registered for cygnus's verifier (data/client/frame-calibration.json).
 [family.client-interface-frame-limits]
+stage = "nightly"
+cpu_minutes = 35.0
+legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -1387,6 +1425,9 @@ inputs = [
 # Sweep all card recordings and report interface faults or signatures missing from the corpus.
 # Linux and Windows are eligible for local runs and deferred verification.
 [family.client-corpus]
+stage = "nightly"
+cpu_minutes = 30.0
+legacy_stage = "gate"
 # The landing gate checks the corpus and fixtures. The full sweep runs on idle cores.
 kind = "exploration"
 # The adapter reports one result per card crate as soon as its sweep finishes.
@@ -1454,6 +1495,9 @@ inputs = [
 # Idle work samples the boards together. Intentional layout changes can move blended area.
 # Linux and Windows are eligible for local runs and deferred verification.
 [family.client-gate]
+stage = "nightly"
+cpu_minutes = 30.0
+legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -1534,13 +1578,15 @@ inputs = [
 # does: cygnus has its own profile in `frame-calibration.json`, measured on the host with its
 # Ubuntu 24.04 tools. Linux is deferred like cygnus's other Linux families.
 [family.client-frame-counts]
+stage = "nightly"
+cpu_minutes = 45.0
+legacy_stage = "after-master"
 compiles_in_adapter = true
 kind = "regression"
 # Never chosen by score in a landing gate, and run by tip verification after `master` moves, for
 # the reasons given on `counts` in rest.toml: it waits on the same single `bench-vm`. Its one
 # check cost about 22,650 billion instructions a run, failed 77 of 221 runs, caught no product
 # regression in the 30 days to 2026-12-09 and was switched off as flaky.
-stage = "after-master"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
@@ -1627,12 +1673,14 @@ inputs = [
 # counted under Callgrind on the frame counts' calibrated guest (`client/startup.py`). A family of
 # its own because it reads the whole app, `vellum_client`, which the frame counts do not.
 [family.client-startup-counts]
+stage = "nightly"
+cpu_minutes = 45.0
+legacy_stage = "after-master"
 compiles_in_adapter = true
 kind = "regression"
 # Never chosen by score in a landing gate, and run by tip verification after `master` moves, for
 # the reasons given on `counts` in rest.toml: it waits on the same single `bench-vm` and caught no
 # product regression in the 30 days to 2026-12-09.
-stage = "after-master"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
@@ -1739,6 +1787,9 @@ inputs = [
 # Frame work trends across verified commits, using the same boards as the native frame gate.
 # Linux samples it with the native profile registered for cygnus's verifier.
 [family.client-frame-trend]
+stage = "nightly"
+cpu_minutes = 30.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 # Idle work samples verified commits and reports increases without holding a landing.
 kind = "exploration"
@@ -1791,6 +1842,114 @@ inputs = [
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/ignite/client_frame_trend.py",
   "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/card.py",
+  "tools/src/vellum_tools/card_crates.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_header.py",
+  "tools/src/vellum_tools/card_names.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/card_text.py",
+  "tools/src/vellum_tools/cards.py",
+  "tools/src/vellum_tools/catalogs.py",
+  "tools/src/vellum_tools/nearest.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
+  "tools/src/vellum_tools/render_diff.py",
+  "tools/src/vellum_tools/rulings.py",
+  "tools/src/vellum_tools/scryfall.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/store_cards.py",
+  "tools/src/vellum_tools/system.py",
+  "tools/src/vellum_tools/vocabulary.py",
+  "tools/src/vellum_tools/xmage_classes.py",
+]
+
+# The full matrix runs once a day on the promoted commit. It shares all
+# verdict inputs with the smaller gate and candidate lists.
+[family.client-interface-nightly]
+stage = "nightly"
+cpu_minutes = 1100.0
+family_shares_only = true
+native_tier = "scheduled"
+schedule_hours = 24
+kind = "regression"
+adapter = "jsonl"
+platforms = ["macos", "windows", "linux"]
+defer_platforms = ["windows", "linux"]
+needs = ["python-env", "client"]
+digest_inputs = [
+  "data/client/test-faults/*.json",
+  "data/client/profiles/*.json",
+  "engine/cards/*/*/*.rs",
+]
+grows = true
+test_limit = 2000
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface-nightly list --stage {stage}"
+listing_ignores_comments = true
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface-nightly run --stage {stage} {checks}"
+inputs = [
+  "tools/src/vellum_tools/ignite/stage_history.py",
+  "tools/src/vellum_tools/ignite/interface_matrix.py",
+  "engine/cards/*/Cargo.toml",
+  "engine/cards/*/build.rs",
+  "engine/cards/*/lib.rs",
+  "Cargo.toml",
+  "data/client/audit.json",
+  "data/client/autoplay-seeds.json",
+  "data/client/badges.json",
+  "data/client/budgets.json",
+  "data/client/camera-fit.json",
+  "data/client/card.json",
+  "data/client/catch-up.json",
+  "data/client/fixtures.json",
+  "data/client/flat.json",
+  "data/client/frame-calibration.json",
+  "data/client/frame-rate.json",
+  "data/client/gates.json",
+  "data/client/hud.json",
+  "data/client/input.json",
+  "data/client/levels.json",
+  "data/client/light.json",
+  "data/client/lighting.json",
+  "data/client/motion-recordings.json",
+  "data/client/notices.json",
+  "data/client/own.json",
+  "data/client/pointer.json",
+  "data/client/revealed.json",
+  "data/client/screens.json",
+  "data/client/shown.json",
+  "data/client/slide.json",
+  "data/client/tier-probe.json",
+  "data/client/type-style-literals.json",
+  "data/client/verbs.json",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/effects/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/cache_prune.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_profile_digests.py",
+  "tools/src/vellum_tools/ignite/client_validation.py",
+  "tools/src/vellum_tools/ignite/client_windows.py",
+  "tools/src/vellum_tools/windows_cross.py",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/client/__init__.py",
+  "tools/src/vellum_tools/client/gate.py",
+  "tools/src/vellum_tools/client/pack.py",
+  "tools/src/vellum_tools/client/paths.py",
+  "tools/src/vellum_tools/client/crate_levels.py",
+  "tools/src/vellum_tools/client/purity.py",
   "tools/src/vellum_tools/card.py",
   "tools/src/vellum_tools/card_crates.py",
   "tools/src/vellum_tools/card_files.py",

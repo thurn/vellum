@@ -220,3 +220,40 @@ def test_unconfigured_key_prints_and_exits_zero(
     assert cli.keygen(argparse.Namespace()) == 0
     assert cli.status(argparse.Namespace(verify_key=True)) == 0
     assert "not configured: manifest_key_path" in capsys.readouterr().out
+
+
+def test_ignite_family_shares_and_matrix_rollback() -> None:
+    import tomllib
+    from decimal import Decimal
+
+    repo = Path(__file__).resolve().parents[2]
+    totals = {key: Decimal(0) for key in ("author", "gate", "candidate", "nightly")}
+    families = {
+        name: family
+        for path in (repo / "ignite/checks").glob("*.toml")
+        for name, family in tomllib.loads(path.read_text())["family"].items()
+    }
+    for family in families.values():
+        amount = Decimal(str(family["cpu_minutes"]))
+        assert amount > 0 and amount * 1000 == int(amount * 1000)
+        totals[family["stage"]] += amount
+    for stage, limit in (("gate", 12), ("candidate", 180), ("nightly", 3600)):
+        assert 0 < totals[stage] <= limit
+    assert {
+        name
+        for name, family in families.items()
+        if family.get("legacy_stage") == "after-master"
+    } == {"counts", "client-frame-counts", "client-startup-counts"}
+    for name in ("client-interface", "oracle"):
+        short = families[name]
+        full = families[name + "-nightly"]
+        assert short["stage"] == "gate" and full["stage"] == "nightly"
+        assert full["family_shares_only"] and full["schedule_hours"] == 24
+        assert full["native_tier"] == "scheduled"
+        assert bool(full.get("schedule_cloud")) == (name == "oracle")
+        for key in ("needs", "inputs", "digest_inputs", "platforms"):
+            assert short[key] == full[key]
+        for key in ("list", "run"):
+            assert "{stage}" in short[key] and "{stage}" in full[key]
+    assert families["oracle"]["harness_advisories"] is True
+    assert families["oracle"]["gate_list_paths"] == ["engine/cards/*/*/*.rs"]

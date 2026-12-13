@@ -13,6 +13,9 @@
 # corpus, and this adapter. `data/client/corpus.txt` is a family input because a line's card
 # is not a file, so a corpus edit reruns every check.
 [family.recording-references]
+stage = "candidate"
+cpu_minutes = 1.0
+legacy_stage = "gate"
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

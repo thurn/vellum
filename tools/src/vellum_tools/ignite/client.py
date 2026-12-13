@@ -1,10 +1,4 @@
-"""Lists and runs the the client families in ignite/checks/client.toml.
-
-The client product builds the workspace in the test profile and makes its recordings pack.
-Checks run the binaries it built. The recorder and the inspector read the core grant from
-IGNITE_CORES and IGNITE_CORES_FILE. Each replay check hashes the card files its recording
-plays, alongside the shared inputs declared in the manifest.
-"""
+"""Play client checks using the shared binaries and recording pack."""
 
 from __future__ import annotations
 
@@ -29,14 +23,8 @@ WORKSPACE: Path = client_paths.WORKSPACE
 # The `test` profile builds into target/debug, as `dev` does.
 DEBUG: Path = WORKSPACE / "target" / "debug"
 
-# The shared library and tool build for replay, validation, autoplay and test families: compiles
-# workspace libraries and the four Ignite binaries once without test binaries or examples. Passing
-# the workspace's dev-only features aligns library units with `[product.client-tests]`; bare
-# `tools` activates `vellum_client/tools` on both `vellum_client` and `--bin vellum` under
-# `--workspace` (whereas `vellum_client/tools` is ignored when no other member depends on it).
-# The workspace's selection is the client's packages (`workspace.CLIENT_SCOPE`), as Ignite selects
-# `[product.client-tests]`'s: the engine's packages are compiled only as the client's
-# dependencies, into the build directory the engine's builds share.
+# Share test-profile libraries with client-tests. The client's package scope
+# also includes dev features on vellum_client and the vellum binary.
 SHARED_BUILD: list[str] = [
     *["cargo", "build", "--locked", "-q", *workspace.CLIENT_SCOPE],
     *["--profile", "test"],
@@ -74,6 +62,7 @@ TEST_DECKS: tuple[str, ...] = (
 )
 
 INTERFACE_FAMILY = "client-interface"
+NIGHTLY_INTERFACE = "client-interface-nightly"
 FRAME_LIMITS_FAMILY = "client-interface-frame-limits"
 FRAME_LIMITS = f"{FRAME_LIMITS_FAMILY}:corpus"
 BUDGET_SUITES: dict[str, str] = {
@@ -114,6 +103,7 @@ def build(to_stderr: bool = False) -> int:
 
 
 RECORDING_FAMILIES: tuple[str, ...] = (
+    NIGHTLY_INTERFACE,
     INTERFACE_FAMILY,
     FRAME_LIMITS_FAMILY,
     "client-corpus",
@@ -315,22 +305,26 @@ def load_test_faults(root: Path | None = None) -> dict[str, object]:
     return merged
 
 
-def interface_list() -> list[Listed]:
+def interface_list(
+    stage: str = "legacy", family: str = INTERFACE_FAMILY
+) -> list[Listed]:
     """List each scene with its card inputs and a digest of its allowance and layout."""
     from .client_profile_digests import ProfileDigests
+    from .interface_matrix import Replay, select
 
     cards = cards_by_recording()
     faults = load_test_faults()
     profiles = ProfileDigests(paths.REPO / "data/client/profiles")
     return [
-        Listed(
-            f"{INTERFACE_FAMILY}:{t}",
+        Replay(
+            f"{family}:{t}",
             cards.get(recording_of(t), []),
             digest=profiles.digest(
                 split_variant(t)[0].rsplit("/", 1)[1], faults.get(f"client:{t}")
             ),
+            candidate_required=required,
         )
-        for t in test_names()
+        for t, required in select(test_names(), stage, paths.REPO, split_variant, cards)
     ]
 
 
@@ -341,7 +335,9 @@ def frame_limits_list() -> list[Listed]:
     return [Listed(FRAME_LIMITS, every)]
 
 
-def interface_results(output: dict[str, object], wanted: list[str]) -> list[Result]:
+def interface_results(
+    output: dict[str, object], wanted: list[str], family: str = INTERFACE_FAMILY
+) -> list[Result]:
     """Each wanted check's result from `b3d test --json`'s output: a test passes or fails by its
     entry in `results`, which counts a fault over the list of allowed faults. A test the run
     did not play is left out, so incomplete.
@@ -366,7 +362,7 @@ def interface_results(output: dict[str, object], wanted: list[str]) -> list[Resu
             messages.setdefault(test, []).append(json.dumps(fault))
     results: list[Result] = []
     for name in wanted:
-        check = f"{INTERFACE_FAMILY}:{name}"
+        check = f"{family}:{name}"
         if name in outcomes:
             text = "\n".join(messages.get(name, []))
             if outcomes[name] == "fail" and not text:
@@ -375,13 +371,20 @@ def interface_results(output: dict[str, object], wanted: list[str]) -> list[Resu
     return results
 
 
-def interface_run(checks: list[str]) -> list[Result]:
-    wanted = asked(INTERFACE_FAMILY, checks)
+def interface_run(
+    checks: list[str], family: str = INTERFACE_FAMILY, group: bool = False
+) -> list[Result]:
+    wanted = asked(family, checks)
     if not wanted:
         return []
-    # One process plays the whole batch, whatever its recordings and variants.
-    output = replay_output(["--tests-file", "-"], "\n".join(wanted))
-    return interface_results(output, wanted) if output is not None else []
+    # Consecutive widths for the same seat share a decoded recording in the inspector.
+    order = (
+        sorted(wanted, key=lambda name: split_variant(name)[0].rsplit("/", 1)[0])
+        if group
+        else wanted
+    )
+    output = replay_output(["--tests-file", "-"], "\n".join(order))
+    return interface_results(output, wanted, family) if output is not None else []
 
 
 def replay_output(
@@ -748,6 +751,22 @@ def main(args: list[str]) -> int:
             result = budget_sample_run(family, check)
             report([result])
             return int(result.outcome == "fail")
+        case [family, verb, "--stage", stage, *names] if family in (
+            INTERFACE_FAMILY,
+            NIGHTLY_INTERFACE,
+        ):
+            if stage == "legacy" and family == INTERFACE_FAMILY:
+                return main([family, verb, *names])
+            if verb == "list":
+                from .interface_matrix import emit
+
+                emit(interface_list(stage, family))
+                return 0
+            if verb != "run":
+                return 1
+            results = interface_run(names, family, group=True)
+            report(results)
+            return int(any(r.outcome == "fail" for r in results))
         case [family, "list"] if family in LISTS:
             if family in LIST_NEEDS_BUILD and not exe(DEBUG / "record").is_file():
                 built = build(to_stderr=True)

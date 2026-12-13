@@ -31,6 +31,9 @@
 # deferred like cygnus's other Linux families until tip rounds on cygnus have passed it, and
 # Windows because no machine runs it.
 [family.counts]
+stage = "nightly"
+cpu_minutes = 40.0
+legacy_stage = "after-master"
 compiles_in_adapter = true
 kind = "regression"
 # Checks of this family are never chosen by score in a landing gate, and tip verification runs
@@ -41,7 +44,6 @@ kind = "regression"
 # cost about 9,850 billion instructions a run and held `master` back twice, and the checks were
 # removed once the champion benchmark replaced them. An edit to a check's own file and the
 # landing that fixes its regression still run it in the gate.
-stage = "after-master"
 adapter = "jsonl"
 machine_relative = true
 platforms = ["macos", "windows", "linux"]
@@ -107,6 +109,9 @@ inputs = [
 # engine's games, the games that shrink to a few choices, the keystone families' games and the
 # session's games with every script checked (the four searches of `just fuzz`).
 [family.fuzz]
+stage = "nightly"
+cpu_minutes = 450.0
+legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
 platforms = "any"
@@ -152,6 +157,9 @@ inputs = [
 # them, so no two rounds replay a game. A pool check has no card file of its own, so its inputs
 # are the family's.
 [family.exhaust]
+stage = "nightly"
+cpu_minutes = 450.0
+legacy_stage = "gate"
 kind = "exploration"
 adapter = "jsonl"
 platforms = "any"
@@ -204,6 +212,9 @@ inputs = [
 # rerun them there. Each check's inputs are what `pytest` would give it plus the card crates
 # and files, and they run here in the same way, with the plugin of python.py.
 [family.scale]
+stage = "candidate"
+cpu_minutes = 4.0
+legacy_stage = "gate"
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -259,6 +270,8 @@ inputs = [
 # profile leaves out. All crates stay in the run: testing
 # `ignite_daemon` alone once missed a failing test in `ignite_core`.
 [family.ignite]
+stage = "gate"
+cpu_minutes = 0.4
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
@@ -310,6 +323,9 @@ ignite_hub = ["ignite.toml", "ignite/.config/**"]
 # The listing's filterset is written without spaces, since Ignite splits the command on
 # whitespace; the run command names no tests (see the `rust` family).
 [family.ignite-platform]
+stage = "candidate"
+cpu_minutes = 6.0
+legacy_stage = "gate"
 kind = "regression"
 adapter = "nextest"
 platforms = ["macos", "linux", "windows"]
@@ -349,6 +365,8 @@ ignite_daemon = ["ignite.toml", "ignite/.config/**", ".gitignore"]
 # leave clippy to tip verification, and a lint failure then landed on `staging` that an
 # Ignite-only change would have caught. They still run only when their inputs change.
 [family.ignite-lint]
+stage = "gate"
+cpu_minutes = 0.05
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -371,6 +389,8 @@ inputs = [
 ]
 
 [family.ignite-clippy]
+stage = "gate"
+cpu_minutes = 0.3
 # Keep the lint mandatory when its workspace or adapter changes. In an
 # unrelated cold tree Python being current does not make Clippy current.
 zero_extra_builds_always_when = [

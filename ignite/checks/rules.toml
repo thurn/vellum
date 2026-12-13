@@ -6,6 +6,8 @@
 # IGNITE_BASE, which no tree ID covers, so Ignite must look it up or run it for the exact
 # commit that lands.
 [family.commit]
+stage = "gate"
+cpu_minutes = 0.025
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -27,6 +29,8 @@ inputs = [
 # The rulings check likewise downloads the Scryfall rulings when its cache file is missing.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.source]
+stage = "gate"
+cpu_minutes = 0.25
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 14 s
@@ -46,6 +50,8 @@ inputs = [
 
 # Everything that reads Markdown, so that a change to documentation reruns only these.
 [family.markdown]
+stage = "gate"
+cpu_minutes = 0.075
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -60,6 +66,8 @@ inputs = [
 
 # The justfile's format, and the two generated files held to their data.
 [family.repository]
+stage = "gate"
+cpu_minutes = 0.05
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

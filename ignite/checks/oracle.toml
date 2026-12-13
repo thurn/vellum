@@ -64,6 +64,10 @@
 # One check per scenario and engine: every card's scenarios and the random ones of the first
 # 100 seeds, as `vl oracle` plays them today.
 [family.oracle]
+stage = "gate"
+cpu_minutes = 1.25
+gate_list_paths = ["engine/cards/*/*/*.rs"]
+harness_advisories = true
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 78 s
@@ -92,7 +96,7 @@ platforms = "any"
 tip_claim_seconds = 300
 needs = ["engine-bins", "python-env"]
 resources = ["oracle"]
-list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle"
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle --stage {stage}"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
@@ -112,6 +116,7 @@ own_inputs_run_in_gate = true
 digest_changes_run_in_gate = true
 digest_gate_inputs = { "oracle:*/generated+*:+cast+with+options+*/forge" = ["tools/src/vellum_tools/forge.py", "tools/src/vellum_tools/forge_payment.py"] }
 digest_inputs = [
+  "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
   "data/oracle-divergences.json",
@@ -173,7 +178,7 @@ digest_inputs = [
   "docs/sample-decks/**",
   "data/set-groups.json",
 ]
-run = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle run oracle {checks}"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle run oracle --stage {stage} {checks}"
 # Only the modules whose code decides a verdict once a scenario is exported (`RUN_MODULES` in
 # the adapter, which tools/tests/test_ignite_inputs.py holds this list to). The modules that
 # only build the exported text are in `digest_inputs` above.
@@ -193,6 +198,9 @@ inputs = [
 # Random scenarios from seeds nobody has played: `next` reserves a batch of new seeds on this
 # machine and yields the scenarios they make.
 [family.oracle-generated]
+stage = "nightly"
+cpu_minutes = 260.0
+legacy_stage = "gate"
 # The exploration list is empty. Only next and run need the engine.
 list_needs = ["python-env"]
 list_inputs = ["tools/src/vellum_tools/ignite/oracle.py"]
@@ -257,4 +265,89 @@ inputs = [
   "tools/src/vellum_tools/deck_printings.py",
   "tools/src/vellum_tools/outlets.py",
   "tools/src/vellum_tools/random_choices.py",
+]
+
+# The full matrix runs once a day on the promoted commit. It shares all
+# verdict inputs with the smaller gate and candidate lists.
+[family.oracle-nightly]
+stage = "nightly"
+cpu_minutes = 120.0
+family_shares_only = true
+native_tier = "scheduled"
+schedule_hours = 24
+schedule_cloud = true
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+tip_claim_seconds = 300
+needs = ["engine-bins", "python-env"]
+resources = ["oracle"]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-nightly --stage {stage}"
+listing_ignores_comments = true
+digest_inputs = [
+  "tools/src/vellum_tools/ignite/stage_history.py",
+  "tools/oracles/**",
+  "tools/src/vellum_tools/VellumScenarioTest.java",
+  "data/oracle-divergences.json",
+  "data/oracle-exporter-gaps.json",
+  "tools/src/vellum_tools/card_facts.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_images.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/cards.py",
+  "tools/src/vellum_tools/casting_facts.py",
+  "tools/src/vellum_tools/catalogs.py",
+  "tools/src/vellum_tools/deck_printings.py",
+  "tools/src/vellum_tools/dungeon_rooms.py",
+  "tools/src/vellum_tools/forge.py",
+  "tools/src/vellum_tools/forge_abilities.py",
+  "tools/src/vellum_tools/forge_casting.py",
+  "tools/src/vellum_tools/forge_commander.py",
+  "tools/src/vellum_tools/forge_payment.py",
+  "tools/src/vellum_tools/mana_symbols.py",
+  "tools/src/vellum_tools/outlets.py",
+  "tools/src/vellum_tools/payment_trace.py",
+  "tools/src/vellum_tools/random_choices.py",
+  "tools/src/vellum_tools/scenario_names.py",
+  "tools/src/vellum_tools/scryfall.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/trigger_facts.py",
+  "tools/src/vellum_tools/unprinted_tokens.py",
+  "tools/src/vellum_tools/ward_facts.py",
+  "tools/src/vellum_tools/xmage.py",
+  "tools/src/vellum_tools/xmage_answer.py",
+  "tools/src/vellum_tools/xmage_classes.py",
+  "tools/src/vellum_tools/xmage_commander.py",
+  "tools/src/vellum_tools/xmage_costs.py",
+  "tools/src/vellum_tools/xmage_devour.py",
+  "tools/src/vellum_tools/xmage_exile.py",
+  "tools/src/vellum_tools/xmage_export.py",
+  "tools/src/vellum_tools/xmage_java.py",
+  "tools/src/vellum_tools/xmage_payment.py",
+  "tools/src/vellum_tools/xmage_retarget.py",
+  "tools/src/vellum_tools/xmage_take.py",
+  "tools/src/vellum_tools/xmage_trace.py",
+  "Cargo.toml",
+  "Cargo.lock",
+  "engine/**",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "docs/sample-decks/**",
+  "data/set-groups.json",
+]
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle run oracle-nightly --stage {stage} {checks}"
+inputs = [
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/deps.py",
+  "tools/src/vellum_tools/ignite/oracle.py",
+  "tools/src/vellum_tools/oracle_exports.py",
+  "tools/src/vellum_tools/oracle_linux.py",
+  "tools/src/vellum_tools/oracle_runner.py",
+  "tools/src/vellum_tools/oracle_summary.py",
+  "tools/src/vellum_tools/oracles.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/system.py",
 ]

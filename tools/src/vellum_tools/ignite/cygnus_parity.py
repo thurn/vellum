@@ -59,6 +59,11 @@ def cygnus_inventory(root: Path) -> tuple[set[str], list[str]]:
             or config["gate"].get("zero_extra_builds")
             or name in enabled
         )
+        and (
+            not family.get("family_shares_only")
+            or config["gate"].get("family_shares")
+            or name in enabled
+        )
     }
     gaps = [f"{name}: missing {os} enrollment" for name in sorted(expected - enabled)]
     gaps.extend(

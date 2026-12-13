@@ -49,6 +49,8 @@
 # "Declaring a family").
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.rust]
+stage = "gate"
+cpu_minutes = 0.9
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
@@ -77,6 +79,9 @@ vellum_cli = ["docs/incidents/**", "data/blunders.json", "data/blunders/**", "do
 # are where a `compile_fail` block holds that one index type cannot pass for another.
 # Rustdoc compiles each example separately. A warm interpreter cannot certify it.
 [family.doctests]
+stage = "candidate"
+cpu_minutes = 8.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
@@ -110,6 +115,9 @@ inputs = [
 # made a landing that changed one Python module these checks hash wait 40 minutes for a cold
 # build of the workspace's tests in its tree, only to list two checks.
 [family.allocations]
+stage = "candidate"
+cpu_minutes = 4.0
+legacy_stage = "gate"
 compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
@@ -138,6 +146,8 @@ inputs = [
 # blocks every landing that touches its inputs. The family inherits the compile inputs from
 # the product below, including the data that its test targets embed.
 [family.clippy]
+stage = "gate"
+cpu_minutes = 1.0
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -164,6 +174,8 @@ inputs = [
 # rustfmt over each package's Rust files, the card files included, which no crate root reaches.
 # One check per package, hashed over the package's directory alone.
 [family.rust-format]
+stage = "gate"
+cpu_minutes = 0.15
 # Cargo metadata supplies the member names and directories.
 list_inputs = [
   ".cargo/config.toml",
@@ -202,6 +214,8 @@ inputs = [
 # says why), one check per card file and `card-text:allowlist` for allowlist entries that name
 # no card file. One render covers every card, so every check reads the whole renderer.
 [family.card-text]
+stage = "gate"
+cpu_minutes = 0.1
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

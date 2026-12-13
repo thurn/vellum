@@ -64,7 +64,7 @@ from urllib.parse import quote_plus, unquote_plus
 from .. import card_files, oracle_exports, oracles, paths, system
 
 RESULTS_ENV = "IGNITE_RESULTS"
-FAMILIES = ("oracle", "oracle-generated")
+FAMILIES = ("oracle", "oracle-nightly", "oracle-generated")
 ENGINES = ("xmage", "forge")
 
 # The card the dump files random scenarios under (`vellum_cards::generate::CARD`), and what
@@ -146,7 +146,7 @@ def parse_name(check: str) -> tuple[str, str, str]:
     parts = rest.split("/")
     if family == "oracle-generated" and len(parts) == 2:
         return GENERATED, f"{GENERATED_PREFIX}{parts[0]}", parts[1]
-    if family == "oracle" and len(parts) == 3:
+    if family in {"oracle", "oracle-nightly"} and len(parts) == 3:
         return unquote_plus(parts[0]), unquote_plus(parts[1]), parts[2]
     raise ValueError(f"not a check of the oracle families: {check!r}")
 
@@ -226,6 +226,7 @@ def lines(
     exports: Mapping[str, str],
     repo: Path,
     files: Mapping[str, str] | None = None,
+    include_card_paths: bool = False,
 ) -> list[dict[str, object]]:
     """The list lines of `entries`, each played in both engines. A random scenario's line also
     names, as its own `inputs`, the files of the cards its setup draws (from `files`, card
@@ -239,10 +240,16 @@ def lines(
         label = oracle_exports.label(entry)
         inputs: list[str] = []
         # Only the regression family has a gate; an exploration family's checks run once.
-        if family == "oracle" and entry["card"] == GENERATED:
+        if family != "oracle-generated" and entry["card"] == GENERATED:
             if files is None:
                 files = card_paths(repo)
             inputs = drawn(entry.get("setup"), files)
+        elif (
+            include_card_paths
+            and files
+            and (card_path := files.get(str(entry["card"])))
+        ):
+            inputs = [card_path]
         for engine in ENGINES:
             line: dict[str, object] = {
                 "check": check_name(family, entry, engine),
@@ -352,12 +359,87 @@ def exported(entries: list[dict[str, object]]) -> dict[str, str]:
 # --- list and next ---
 
 
-def list_checks(family: str, repo: Path) -> list[dict[str, object]]:
-    if family != "oracle":
-        return []  # An exploration family's checks come from `next`.
+# At the measured 24 CPU seconds of JVM startup and 0.016 seconds per check,
+# 256 scenarios in both engines leave time for export within the family share.
+SAMPLE_SCENARIOS = 256
+
+
+def scoped(
+    family: str, entries: list[dict[str, object]], repo: Path, stage: str
+) -> tuple[list[dict[str, object]], dict[str, str] | None]:
+    if stage in {"author", "nightly", "legacy"}:
+        return entries, None
+    from . import stage_history
+
+    history = stage_history.read()
+    required, optional = [], []
+    for entry in entries:
+        if any(check_name(family, entry, e) in history.required for e in ENGINES):
+            required.append(entry)
+        else:
+            optional.append(entry)
+    if stage == "gate":
+        paths = history.paths
+        if raw := os.environ.get("IGNITE_GATE_PATHS"):
+            items = json.loads(raw)
+            if not isinstance(items, list) or not all(
+                isinstance(p, str) for p in items
+            ):
+                raise ValueError("Expected a JSON list of edited paths")
+            paths = frozenset(items)
+        elif not history.supplied_paths:
+            raise ValueError("The gate must provide the paths changed by the landing")
+        files = card_paths(repo)
+        for entry in optional:
+            if files.get(str(entry["card"])) in paths:
+                required.append(entry)
+        return required, files
+    if stage != "candidate":
+        raise ValueError(f"Unexpected oracle stage {stage}")
+
+    from statistics import median
+
+    prior = [
+        score for name, score in history.scores.items() if name.startswith("oracle:")
+    ]
+    initial = median(prior) if prior else 0.0
+
+    def rank(entry: dict[str, object]) -> tuple[bool, float, str]:
+        names = [check_name(family, entry, e) for e in ENGINES]
+        failed = any(
+            name in history.failed
+            or name.replace("oracle:", "oracle-nightly:", 1) in history.failed
+            for name in names
+        )
+        return (
+            not failed,
+            -max(history.scores.get(name, initial) for name in names),
+            oracle_exports.label(entry),
+        )
+
+    limit = max(0, SAMPLE_SCENARIOS - len(required))
+    return required + sorted(optional, key=rank)[:limit], None
+
+
+def list_checks(
+    family: str, repo: Path, stage: str = "legacy"
+) -> list[dict[str, object]]:
+    if family == "oracle-generated":
+        return []  # An exploration family's checks come from next.
     oracles.require_built()
-    entries = dump(repo, oracles.GENERATED)
-    return lines(family, entries, exported(entries), repo)
+    entries, files = scoped(family, dump(repo, oracles.GENERATED), repo, stage)
+    return (
+        lines(
+            family,
+            entries,
+            exported(entries),
+            repo,
+            files,
+            include_card_paths=stage == "gate",
+        )
+        if entries
+        else []
+    )
 
 
 def state_path() -> Path:
@@ -460,6 +542,7 @@ def report(
     engine: str,
     result: dict[str, object],
     wanted: Mapping[str, set[str]],
+    stage: str = "legacy",
 ) -> list[dict[str, str]]:
     """The result lines of one engine's summary, for the checks named. Exporter gaps are
     applied first, as `vl oracle` applies them."""
@@ -468,9 +551,28 @@ def report(
     for s in cast(list[dict[str, object]], result["scenarios"]):
         label = oracle_exports.label(s)
         if engine in wanted.get(label, set()):
-            out.append(
-                {"check": check_name(family, s, engine), **verdict(s, label in stale)}
-            )
+            gap = (engine, s["card"], s["name"]) in oracles.EXPORTER_GAPS
+            reason = s.get("reason")
+            if stage == "candidate" and s["status"] == "unsupported" and not gap:
+                # Only an explicit unsupported export demonstrates a harness limitation.
+                # Neither an absent result nor a comparison failure proves one.
+                outcome = {
+                    "outcome": "fail",
+                    "message": "unsupported without an explanation",
+                }
+                if (
+                    isinstance(reason, str)
+                    and reason.strip()
+                    and not (s.get("failures") or s.get("failure"))
+                ):
+                    outcome = {
+                        "outcome": "fail",
+                        "advisory": "harness",
+                        "message": clip(reason),
+                    }
+            else:
+                outcome = verdict(s, label in stale)
+            out.append({"check": check_name(family, s, engine), **outcome})
     return out
 
 
@@ -480,7 +582,9 @@ def append(results: Path, found: Sequence[Mapping[str, str]]) -> None:
             out.write(json.dumps(line) + "\n")
 
 
-def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
+def run_checks(
+    family: str, names: Sequence[str], repo: Path, results: Path, stage: str = "legacy"
+) -> None:
     """Plays the checks named, one engine at a time, holding the oracles' lock: `vl oracle`
     shares the checkouts until the switch. An engine that fails to run reports nothing.
     """
@@ -510,7 +614,7 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
             ) as e:
                 print(f"oracle: {engine}: {e}", file=sys.stderr)
                 continue
-            append(results, report(family, engine, result, wanted))
+            append(results, report(family, engine, result, wanted, stage))
 
 
 def main(argv: Sequence[str]) -> int:
@@ -520,10 +624,15 @@ def main(argv: Sequence[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 1
     verb, family, rest = argv[0], argv[1], list(argv[2:])
+    stage = "legacy"
+    if len(rest) >= 2 and rest[0] == "--stage":
+        stage, rest = rest[1], rest[2:]
+        if stage not in {"gate", "candidate", "author", "nightly", "legacy"}:
+            return 1
     try:
         if verb in ("list", "next"):
             found = (
-                list_checks(family, repo)
+                list_checks(family, repo, stage)
                 if verb == "list"
                 else next_checks(family, repo, state_path())
             )
@@ -534,7 +643,7 @@ def main(argv: Sequence[str]) -> int:
         if not results:
             print(f"{RESULTS_ENV} is not set", file=sys.stderr)
             return 1
-        run_checks(family, rest, repo, Path(results))
+        run_checks(family, rest, repo, Path(results), stage)
     except (oracles.StepFailed, RuntimeError, ValueError) as e:
         print(f"oracle: {e}", file=sys.stderr)
         return 1
