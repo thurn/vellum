@@ -85,12 +85,12 @@ tick. `tree` prints locators you can pass to `explain` or use in `--do` actions.
 The [client skill](../.agents/skills/client/SKILL.md) shows how to read their
 output.
 
-For a change in how something looks, open the picture from `just client png
---scale 2` or a film. Record its path and what you saw. Use `just smoke` for
-windowless desktop startup, `just bundle` to package a desktop release and
-`just client live` to inspect a running debug process. `just crash-check`
-crashes the release app and checks its Sentry event; it needs `sentry-cli` and
-`sentry_*` secrets, and is run by hand.
+For a change in how something looks, open the picture from
+`just client png --scale 2` or a film. Record its path and what you saw. Use
+`just smoke` for windowless desktop startup, `just bundle` to package a desktop
+release and `just client live` to inspect a running debug process.
+`just crash-check` crashes the release app and checks its Sentry event; it needs
+`sentry-cli` and `sentry_*` secrets, and is run by hand.
 
 For phone host changes, `just ios-smoke` and `just android-smoke` replay a
 recording headlessly and save a screenshot and frame log under
@@ -110,9 +110,9 @@ desktop's bugs folder, and `--device` also pulls from a paired iPhone.
 
 The table has one `Region` per seat (`game_table/src/table/region.rs`, at most
 six). A desktop grid (`anchored::Grid`, `profiles/grid.rs`) splits it into two
-rows. The phone pager (`Layout::pager`) shows the viewer and one opponent
-chosen from a badge strip. The `commander-pod-*` fixtures and `pager-*` stories
-cover them.
+rows. The phone pager (`Layout::pager`) shows the viewer and one opponent chosen
+from a badge strip. The `commander-pod-*` fixtures and `pager-*` stories cover
+them.
 
 ## Sizes on a phone
 
