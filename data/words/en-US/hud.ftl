@@ -23,6 +23,11 @@ hud-graveyard = Graveyard
 hud-badge-dungeon = Dungeon
 # Composed: as `hud-badge-dungeon`, on an emblem's plate.
 hud-badge-emblem = Emblem
+# Composed: Arena has no commander damage. The tip over a plate of the combat damage one
+# commander has dealt a player, above the commander's card.
+hud-badge-commander-damage = Commander damage
+# Composed: as `hud-badge-dungeon`, on a commander damage plate.
+hud-badge-commander = Commander
 # Composed: after an emblem's card for two or more of the same name, as a pile of lands counts
 # its cards.
 hud-badge-count = x{ $count }

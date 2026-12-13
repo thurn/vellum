@@ -2184,6 +2184,12 @@
       "where": ["step precombatMain"]
     },
     {
+      "name": "commander-pod-4-damage",
+      "board": "commander-pod-4-damage",
+      "until": "first priority decision for seat 0 from turn 9",
+      "where": ["step precombatMain"]
+    },
+    {
       "name": "commander-pod-4-attack",
       "board": "commander-pod-4-attack",
       "until": "first blocker decision for seat 0"

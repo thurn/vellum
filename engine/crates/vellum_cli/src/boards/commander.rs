@@ -137,6 +137,11 @@ pub(super) const COMMANDER: &[Scenario] = &[
     three("commander-pod-3", 3, 7).commander_damage(P1, P2, 5),
     // Four seats, turn 9: the black seat's Griselbrand is in the command zone.
     black(three("commander-pod-4", 4, 9), P3, 40, P1, 12),
+    // The four seats of turn 9 with the first seat dealt damage by two commanders besides
+    // Reki's 6: Urza's 16 is past the client's warning tint, and Griselbrand's 3 is not.
+    black(three("commander-pod-4-damage", 4, 9), P3, 40, P1, 12)
+        .commander_damage(P0, P1, 16)
+        .commander_damage(P0, P3, 3),
     // The same four seats a turn later, in the blue seat's precombat main phase. The black seat
     // aims Blood Artist's trigger at the first seat (Kalonian Hydra, put on the battlefield
     // without its counters, dies at once) and casts Fatal Push at the first seat's Soul Warden,

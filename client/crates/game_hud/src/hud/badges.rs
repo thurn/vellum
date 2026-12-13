@@ -30,6 +30,14 @@
 //! can't gain life". No recording shows one ("A player who can't gain life" under "Not seen in
 //! Arena").
 //!
+//! Each commander that has dealt a player combat damage (CR 903.10a) gets a plate after their
+//! other badges: the commander's card, as a small picture, and the total they have dealt. At 15
+//! or more, a few points short of the 21 that lose the game, the plate's border and number take
+//! the red of `color::STAT_DOWN`, which marks every loss on Vellum's table. Its tip reads
+//! "Commander damage" over the commander's card ("Commander damage" under "Not seen in Arena";
+//! Arena has no multiplayer game and so no commander damage). On the phone the opponents'
+//! totals are already on their pager badges (`counts::players`), so this row is the viewer's.
+//!
 //! The city's blessing gets a badge of the monarch's kind with a city on it, after the
 //! monarch's and the initiative's. Arena shows a shield-shaped plate with a picture of a golden
 //! city at the same place, the left edge of its holder's half, which pops in with a flash as the
@@ -62,6 +70,10 @@ const RING: &str = "The Ring";
 
 /// The greatest speed (CR 702.178: "Max speed").
 const MAX_SPEED: u8 = 4;
+
+/// The commander damage from which a plate takes the warning tint (CR 903.10a loses the game
+/// at 21).
+const WARN_DAMAGE: u8 = 15;
 
 const SHOWN: [PlayerDesignation; 4] = [
     PlayerDesignation::Monarch,
@@ -119,6 +131,9 @@ pub struct Plates {
     ring: u8,
     speed: u8,
     day_night: Option<DayNight>,
+    /// How many commanders have dealt the player damage and the total, so that the plates are
+    /// built again when a commander deals more.
+    hits: (usize, u32),
 }
 
 /// The [`Plates`] of the player of each of the first `sides` sides in `played`, the view at rest after the
@@ -136,6 +151,12 @@ pub fn plates_held(sides: usize, played: Option<&PlayerView>) -> PerSide<Plates>
                 ring: state.ring_level,
                 speed: state.speed,
                 day_night: view.day_night,
+                hits: (
+                    state.commander_damage.len(),
+                    (state.commander_damage.iter())
+                        .map(|damage| u32::from(damage.amount))
+                        .sum(),
+                ),
             }
         })
     })
@@ -154,6 +175,29 @@ fn emblems(view: &PlayerView, side: Side) -> Vec<(&str, usize)> {
     named
 }
 
+/// The commanders that have dealt `side` combat damage in `view`, each with its name and the
+/// total it has dealt (CR 903.10a). The name is `None` while the view does not carry the
+/// commander's card, as the view of a commander in the command zone does not yet.
+fn commander_hits(view: &PlayerView, side: Side) -> Vec<Hit<'_>> {
+    (view.players.at(side).commander_damage.iter())
+        .map(|damage| Hit {
+            id: damage.from.0,
+            name: (view.objects.iter())
+                .find(|o| o.slot == damage.from)
+                .and_then(|object| object.name.as_deref()),
+            amount: damage.amount,
+        })
+        .collect()
+}
+
+/// One commander's damage to a player: the commander's slot, its name when known, and the total.
+#[derive(Clone, Copy)]
+struct Hit<'a> {
+    id: u16,
+    name: Option<&'a str>,
+    amount: u8,
+}
+
 /// The cards the badges' tips show at full size: the designations', the emblems' and the
 /// dungeons'.
 pub fn faces(input: &HudIn<'_>) -> impl Iterator<Item = FaceId> {
@@ -169,7 +213,17 @@ pub fn faces(input: &HudIn<'_>) -> impl Iterator<Item = FaceId> {
         .flat_map(move |view| badges.sides().map(|side| &view.players.at(side).dungeon))
         .flatten()
         .filter_map(move |dungeon| faces?.find(&dungeon.name));
-    designations.chain(emblems).chain(dungeons)
+    let commanders = (input.played.into_iter())
+        .flat_map(move |view| {
+            badges
+                .sides()
+                .flat_map(move |side| commander_hits(view, side))
+        })
+        .filter_map(move |hit| faces?.find(hit.name?));
+    designations
+        .chain(emblems)
+        .chain(dungeons)
+        .chain(commanders)
 }
 
 /// The badges of the designations held as the table shows them, and of each player's emblems
@@ -214,6 +268,13 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             badges.extend(badge(input, Shows::Speed(speed), side, along)?);
             along += if speed >= MAX_SPEED { 2 } else { 1 };
         }
+        for hit in (input.played)
+            .map(|view| commander_hits(view, side))
+            .unwrap_or_default()
+        {
+            badges.extend(badge(input, Shows::Commander(hit), side, along)?);
+            along += 1;
+        }
         if side == Side::YOU
             && let Some(day_night) = input.played.and_then(|view| view.day_night)
         {
@@ -249,6 +310,8 @@ enum Shows<'a> {
     /// Whether it is day or night, which belongs to the game.
     DayNight(DayNight),
     Emblem(&'a str, usize),
+    /// A commander and the combat damage it has dealt the badge's holder.
+    Commander(Hit<'a>),
     Dungeon(&'a DungeonView),
 }
 
@@ -328,6 +391,19 @@ fn with_mark(
         Shows::Ring(level) => plate
             .child(picture(input, face, area.height, &Msg::hud_badge_emblem()))
             .child(plaque(&level.to_string(), mark)),
+        Shows::Commander(Hit { amount, .. }) => plate
+            // Without the card's face only the number shows: the word would not fit the plate.
+            .children(face.map(|_| picture(input, face, area.height, &Msg::hud_badge_commander())))
+            .child(
+                text(&amount.to_string())
+                    .style(type_style::TIP)
+                    .color(if amount >= WARN_DAMAGE {
+                        color::STAT_DOWN
+                    } else {
+                        color::TEXT
+                    })
+                    .passes(true),
+            ),
         Shows::Speed(speed) if speed >= MAX_SPEED => {
             plate.style.width = Some(2.0 * area.width + space::S);
             plate.child(plaque(
@@ -349,6 +425,23 @@ fn with_mark(
                 .child(picture(input, face, area.height, &Msg::hud_badge_dungeon()))
                 .child(room_mark(dungeon.room, mark))
         }
+    }
+}
+
+/// The name of the plate of `hit`, the damage a commander dealt `side`: the commander's name
+/// (or its slot, while the view lacks the card) tells one player's plates apart, and the
+/// seat tells the plates of different players apart.
+fn commander_name(input: &HudIn<'_>, hit: Hit<'_>, title: &str, side: Side) -> String {
+    let label = (input.words).lower(&input.words.format(&Msg::hud_badge_commander_damage()));
+    let id = if hit.name.is_none() {
+        format!(" {}", hit.id)
+    } else {
+        String::new()
+    };
+    match side.index() {
+        0 => format!("Your {label} from {title}{id}"),
+        1 => format!("Opponent's {label} from {title}{id}"),
+        n => format!("Opponent {n}'s {label} from {title}{id}"),
     }
 }
 
@@ -382,9 +475,11 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         }
     }
     let tuning = input.data.flat.badge;
+    let commander = &input.words.format(&Msg::hud_badge_commander());
     let title = match shows {
         Shows::Designation(designation) => designation.title(),
         Shows::Emblem(title, _) => title,
+        Shows::Commander(hit) => hit.name.unwrap_or(commander),
         Shows::Dungeon(dungeon) => &dungeon.name,
         Shows::Ring(_) => RING,
         Shows::Speed(_) => "Speed",
@@ -397,6 +492,8 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let glides = matches!(shows, Shows::Designation(d) if exclusive(d));
     let name = if glides || matches!(shows, Shows::DayNight(_)) {
         title.to_owned()
+    } else if let Shows::Commander(hit) = shows {
+        commander_name(input, hit, title, side)
     } else {
         // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
         let lowered = input.words.lower(title);
@@ -432,6 +529,9 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         .passes(false);
     let mark = area.height * tuning.crown;
     let mut plate = with_mark(input, plate, shows, face, area, mark);
+    if matches!(shows, Shows::Commander(hit) if hit.amount >= WARN_DAMAGE) {
+        plate.style.border = Some((color::STAT_DOWN, size::MENU_BORDER).into());
+    }
     plate.layer_depth = LayerDepth::AboveCards;
     if snaps {
         // Every element slides by default, so snapping takes a slide of no length.
@@ -452,10 +552,11 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         },
     );
     let room = match shows {
-        Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)),
+        Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)).cloned(),
+        Shows::Commander(..) => Some(input.words.format(&Msg::hud_badge_commander_damage())),
         _ => None,
     };
-    let mut preview = inspection(input, title, room.map(String::as_str), face).passes(true);
+    let mut preview = inspection(input, title, room.as_deref(), face).passes(true);
     preview.name = tip.name;
     preview.anchor = tip.anchor;
     Some([plate, preview])

@@ -1915,6 +1915,15 @@ recordings do not show them.
   One that runs a chosen number of times first asks "How many times?" with X's
   stepper, and Cancel goes back to the priority. Pressing nothing leaves the
   loop to be offered again at the next priority. Arena has no combo shortcut.
+- **Commander damage.** Each commander that has dealt a player combat damage
+  gets a plate after that player's other badges, beside their life orb, showing
+  the commander's card as a small picture and the total it has dealt. At 15 or
+  more the plate's border and number take the red `color::STAT_DOWN` that marks
+  lost life and -1/-1 counters; Vellum's life orb has no low-life tint to reuse.
+  Hovering or pressing and holding the plate shows "Commander damage" over the
+  commander's card. On the phone the opponents' totals are on their pager
+  badges, so the plates are the viewer's own. Arena has no free-for-all
+  multiplayer and no commander damage.
 - **Commander format and opponent count in Single Player.** Single Player offers
   Constructed and Commander. Commander lists the available decks in one
   dropdown. The Opponents buttons let you choose one to five opponents, with
