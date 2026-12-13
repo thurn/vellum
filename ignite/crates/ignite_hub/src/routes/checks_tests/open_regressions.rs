@@ -1,5 +1,6 @@
 //! `/regressions/open`: every check whose regression is not fixed, with the open ticket that
-//! holds it and whether the hub has switched it off.
+//! holds it and whether the hub has switched it off. `/regressions/closed`: every check whose
+//! regression ticket is closed.
 
 use serde_json::json;
 
@@ -8,7 +9,7 @@ use ignite_core::protocol::hub::CheckState;
 use super::TestHub;
 
 #[test]
-fn open_regressions_list_a_check_grouped_onto_another_checks_ticket_and_whether_it_is_off() {
+fn open_and_closed_regressions_list_each_check_by_its_tickets_status() {
     let hub = TestHub::start("open-regressions");
     {
         let conn = hub.conn.lock().unwrap();
@@ -38,6 +39,9 @@ fn open_regressions_list_a_check_grouped_onto_another_checks_ticket_and_whether_
         // Upkeep switched `rust:b` off, so no gate runs it and a landing must not close tk.1.
         ignite_store::hub::checks::set_state(&conn, "rust:b", CheckState::Off).unwrap();
     }
+    let (status, closed) = hub.send("GET", "/regressions/closed", None, false);
+    assert_eq!(status, 200);
+    assert_eq!(closed, json!({"checks": ["rust:d"]}));
     let (status, reply) = hub.send("GET", "/regressions/open", None, false);
     assert_eq!(status, 200);
     assert_eq!(

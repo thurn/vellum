@@ -16,6 +16,16 @@
 //! ticket exists while the round goes on with its other families. The round's own culprit
 //! search then skips the check, because it is already reported, unless the search may end in a
 //! revert, which only the round can make. The hub keeps one regression ticket per check.
+//!
+//! A failure that the round's search may end by reverting is held back for that search, since
+//! a revert files no ticket, unless the check's regression ticket is closed. Then the early
+//! filing reopens that ticket. A search that may end in a revert still runs in the round, and
+//! otherwise the pool's search adds the culprit to the reopened ticket. On
+//! 2026-12-12 the phone `late-game` interface checks, whose regression ticket had closed two
+//! days before, failed again at 4:17 AM Pacific during a nine-hour stall. A fix of theirs had
+//! changed product behavior, so a revert could end their search, and their ticket was reopened
+//! only when the search reported at 4:52 AM. For those 35 minutes no ticket for a known failure
+//! was in the pool.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, PoisonError};
@@ -61,7 +71,8 @@ impl TipVerifier {
     /// no open regression in `regressions` nor an earlier report. A failure the round's own
     /// search may end by reverting the landing that caused it is left to that search, because
     /// a revert files no ticket: a build's, and with `[revert]` reverts configured, a protected
-    /// or proven check's (see `can_revert_non_build` in `verify`).
+    /// or proven check's (see `can_revert_non_build` in `verify`). A protected or proven check
+    /// whose regression ticket is closed is filed all the same, to reopen that ticket.
     pub(super) fn prepare_held_filing(
         &mut self,
         ctx: &Context,
@@ -81,10 +92,23 @@ impl TipVerifier {
         } else {
             None
         };
+        let reopens: HashSet<CheckName> = if proven.is_some() {
+            ctx.hub
+                .closed_regressions()
+                .unwrap_or_else(|error| {
+                    eprintln!("ignite: no closed regressions from the hub: {error}");
+                    Vec::new()
+                })
+                .into_iter()
+                .collect()
+        } else {
+            HashSet::new()
+        };
         let may_revert = |check: &TipCheck| {
-            proven.as_ref().is_some_and(|proven| {
-                rules.is_protected(check.check.as_str()) || proven.contains(&check.check)
-            })
+            !reopens.contains(&check.check)
+                && proven.as_ref().is_some_and(|proven| {
+                    rules.is_protected(check.check.as_str()) || proven.contains(&check.check)
+                })
         };
         self.held_filing.eligible = split
             .within

@@ -584,6 +584,13 @@ pub struct OpenRegressions {
     pub regressions: Vec<OpenRegression>,
 }
 
+/// `GET /regressions/closed`: every check whose regression ticket is closed. A failure of such
+/// a check reopens that ticket rather than filing a new one.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClosedRegressions {
+    pub checks: Vec<CheckName>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RegressionFiled {
     pub ticket: TicketId,

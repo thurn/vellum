@@ -563,6 +563,10 @@ pub trait Hub: Send + Sync {
     fn open_regressions(&self) -> Result<Vec<OpenRegression>> {
         Err(not_supported("list open regressions"))
     }
+    /// Every check whose regression ticket is closed (`GET /regressions/closed`).
+    fn closed_regressions(&self) -> Result<Vec<CheckName>> {
+        Err(not_supported("list closed regressions"))
+    }
     /// Landed repairs for the reported result keys at an old tip. An older hub returns none.
     fn regression_repairs(
         &self,

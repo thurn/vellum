@@ -455,6 +455,19 @@ pub fn open_regression_states(conn: &Connection) -> Result<Vec<(String, String, 
     Ok(rows)
 }
 
+/// Each check whose regression ticket is closed, in name order. A new failure of one of them
+/// reopens that ticket rather than filing another.
+pub fn closed_regressions(conn: &Connection) -> Result<Vec<String>> {
+    let mut statement = conn.prepare(
+        "SELECT r.check_name FROM regressions r JOIN tickets t ON t.id = r.ticket
+         WHERE t.status = 'closed' ORDER BY r.check_name",
+    )?;
+    let rows = statement
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows)
+}
+
 /// Each check whose regression is active (neither fixed nor retired), with its ticket, for the
 /// tickets that are not closed. A check the hub added to another check's ticket is listed with
 /// that ticket.

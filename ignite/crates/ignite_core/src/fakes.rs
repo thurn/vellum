@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::ids::{Commit, RecordId, Seq, TicketId};
+use crate::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use crate::protocol::cli::TranscriptAppend;
 use crate::protocol::cli::TranscriptLine;
 use crate::protocol::hub::{
@@ -85,6 +85,8 @@ pub struct FakeHub {
     /// The open regressions `open_regressions` answers; none set means the hub does not know the
     /// request (see `set_open_regressions`).
     open_regressions: Mutex<Option<Vec<OpenRegression>>>,
+    /// The checks `closed_regressions` answers (see `set_closed_regressions`).
+    closed_regressions: Mutex<Vec<CheckName>>,
     tips_waiting: Mutex<Vec<TipWaiting>>,
     tickets: Mutex<BTreeMap<TicketId, TicketDetail>>,
     /// Whole tickets, for `export` and `import` (see `whole`).
@@ -231,6 +233,11 @@ impl FakeHub {
     /// Sets what `open_regressions` answers.
     pub fn set_open_regressions(&self, open: Vec<OpenRegression>) {
         *lock(&self.open_regressions) = Some(open);
+    }
+
+    /// Sets what `closed_regressions` answers.
+    pub fn set_closed_regressions(&self, closed: Vec<CheckName>) {
+        *lock(&self.closed_regressions) = closed;
     }
 
     /// Every regression reported so far, in order.
@@ -644,6 +651,11 @@ impl Hub for FakeHub {
         lock(&self.open_regressions)
             .clone()
             .ok_or_else(|| Error::Invalid("open regressions are not supported".to_owned()))
+    }
+
+    fn closed_regressions(&self) -> Result<Vec<CheckName>> {
+        self.reachable()?;
+        Ok(lock(&self.closed_regressions).clone())
     }
 
     fn ticket(&self, id: &TicketId) -> Result<TicketDetail> {

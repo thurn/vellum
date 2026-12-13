@@ -277,3 +277,47 @@ fn a_held_round_files_a_failure_before_it_finishes() {
         })
     );
 }
+
+/// What the hub had filed when the held round at `tip` started on the `second` family.
+fn filed_while_second_runs(world: &World, ctx: &Context, tip: &Commit) -> Vec<String> {
+    world
+        .clock
+        .advance(ctx.config.tip.held_minutes * 60.0 + 60.0);
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let hub = world.hub.clone();
+    let record = seen.clone();
+    world.work.on_family_run.lock().unwrap().insert(
+        (tip.clone(), "second".to_owned()),
+        Arc::new(move || {
+            *record.lock().unwrap() = hub
+                .regressions()
+                .iter()
+                .map(|report| report.check.to_string())
+                .collect();
+        }),
+    );
+    world.verifier().verify(ctx, tip).unwrap();
+    seen.lock().unwrap().clone()
+}
+
+/// A proven check's failure is left to the round's own search, which may revert its culprit
+/// and so file no ticket. When the check's regression ticket is closed, the failure is filed
+/// as soon as its family finishes all the same, so that the ticket is reopened at once and
+/// not only when the search reports.
+#[test]
+fn a_held_round_files_a_proven_failure_at_once_when_its_ticket_is_closed() {
+    for closed in [false, true] {
+        let world = World::new();
+        let (mut ctx, tip) = three_breakages(&world);
+        ctx.config.revert.stall_minutes = Some(120);
+        world.work.set_proven(&name("first:a"));
+        if closed {
+            world.hub.set_closed_regressions(vec![name("first:a")]);
+        }
+
+        let filed = filed_while_second_runs(&world, &ctx, &tip);
+
+        let expected: &[&str] = if closed { &["first:a"] } else { &[] };
+        assert_eq!(filed, expected, "closed: {closed}");
+    }
+}

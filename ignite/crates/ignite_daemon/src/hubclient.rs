@@ -22,7 +22,7 @@ use ignite_core::config::HubConfig;
 use ignite_core::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use ignite_core::protocol::cli::{TranscriptAppend, TranscriptPage};
 use ignite_core::protocol::hub::{
-    AuditReport, CachedResult, Claim, CulpritSearcher, ExplorationFind, FlakyReport,
+    AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind, FlakyReport,
     IncompleteReport, JusticiarCleared, JusticiarReport, Landed, LandedCommit, LandedReply,
     LandingAttribution, LandingRegression, LandingsReply, LandingsRequest, ListingKey,
     ListingLookup, ListingReply, LookupReply, LookupRequest, MAX_BODY_BYTES, MachineFree,
@@ -556,6 +556,11 @@ impl Hub for HubClient {
     fn open_regressions(&self) -> Result<Vec<OpenRegression>> {
         let reply: OpenRegressions = self.get("/regressions/open", &[])?;
         Ok(reply.regressions)
+    }
+
+    fn closed_regressions(&self) -> Result<Vec<CheckName>> {
+        let reply: ClosedRegressions = self.get("/regressions/closed", &[])?;
+        Ok(reply.checks)
     }
 
     fn audit(&self, report: &AuditReport) -> Result<ReportFiled> {

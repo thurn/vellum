@@ -56,6 +56,8 @@ pub(crate) mod landing;
 mod moving;
 #[cfg(test)]
 mod no_culprit_tests;
+#[cfg(test)]
+mod reopen_tests;
 mod resolution;
 mod retiring;
 pub(crate) mod searcher;

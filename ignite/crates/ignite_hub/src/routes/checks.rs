@@ -25,7 +25,7 @@ use ignite_core::fleet::ProviderSample;
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
-    AuditReport, ExplorationFind, FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport,
+    AuditReport, ClosedRegressions, ExplorationFind, FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport,
     LandingsReply, LandingsRequest, LookupReply, LookupRequest, MetricsImport, NewResult,
     OpenRegression, OpenRegressions, RecordBatch, RegressionMove, RegressionMoved,
     RegressionRetire, RegressionRetired, ReportFiled, RevertFiled, Reverted, StoreRequest,
@@ -58,6 +58,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         "/checks/stats"
         | "/checks/fix-outcomes"
         | "/regressions/open"
+        | "/regressions/closed"
         | "/tips/candidate"
         | "/tips/coverage"
         | "/tips/selection/summary"
@@ -128,6 +129,18 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/checks/stats" => super::check_page::stats(conn, &request.query),
         "/checks/fix-outcomes" => fixes(conn, &request.query, now),
         "/regressions/open" => open_regressions(conn),
+        "/regressions/closed" => {
+            let checks = tips::closed_regressions(conn)
+                .map_err(|e| store_failure(&e))?
+                .into_iter()
+                .map(|check| {
+                    check
+                        .parse()
+                        .map_err(|e| failure(500, &format!("check name {check:?}: {e}")))
+                })
+                .collect::<Result<Vec<CheckName>, Response>>()?;
+            Ok(Response::json(200, &json!(ClosedRegressions { checks })))
+        }
         "/tips/candidate" => {
             let candidate = tips::candidate(conn).map_err(|e| store_failure(&e))?;
             Ok(Response::json(200, &json!(candidate)))
@@ -183,7 +196,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
             Ok(Response::json(200, &json!(LandingsReply { commits })))
         }
         "/tips/waiting" => tip_waiting(conn, request, &body(request)?, now),
-        // `/regressions/open` is answered above; `handle` admits only the other known paths.
+        // `/regressions/open` and `/regressions/closed` are answered above; `handle` admits only the other known paths.
         path if path.starts_with("/regressions") => regression(conn, request, now),
         "/reverted" => reverted(conn, request, &body(request)?, now),
         "/records" => {

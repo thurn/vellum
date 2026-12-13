@@ -3654,7 +3654,13 @@ How a daemon verifies a tip:
   search to the pool, as for an unproven check, and goes on with its other
   checks. Its own search after the verdict skips the check unless the search may
   end in a revert. Build checks are left to that search, which may revert the
-  landing that broke them. On 2026-12-09 four checks broke at 20:54Z during a
+  landing that broke them, and so are protected and proven checks when
+  `[revert]` is configured, unless the check's regression ticket is closed
+  (`GET /regressions/closed`). Such a failure is filed at once all the same, so
+  that it reopens that ticket. A search that may end in a revert still runs in
+  the round, and otherwise the pool's search adds the culprit. On 2026-12-12 a closed ticket for the phone
+  `late-game` interface checks was reopened only when the search reported, 35
+  minutes after the failing verdict at 4:17 AM Pacific. On 2026-12-09 four checks broke at 20:54Z during a
   nine-hour stall, and their ticket was filed only at 21:57Z. Other platforms'
   rounds waited on the held round's checks for that hour, which is how long the
   hub lets a waiting round count as able to finish.
