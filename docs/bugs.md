@@ -19,8 +19,8 @@ fixed in the same session. Newest first.
   was written in, so `corpus_never_changes` failed at that commit with the hash
   c6548661bf produces. Reverting c6548661bf on that commit restored the old
   hash, which confirmed no later commit moved the states. The pin now names the
-  commit that last moved it, and its failure message prints both hashes and
-  says to repin only after reverting the suspected change restores the old pin.
+  commit that last moved it, and its failure message prints both hashes and says
+  to repin only after reverting the suspected change restores the old pin.
 
 - **A random card pick could refer to another card after the game widened.** The
   paused resolution recorded its slot as a number, so changing layouts copied
