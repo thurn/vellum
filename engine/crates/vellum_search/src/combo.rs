@@ -524,7 +524,7 @@ pub(crate) fn forget_work() {
 /// 2. At a priority with something on the stack, where passing lets an opponent reach a
 ///    priority in this step from which their combo wins, the first other candidate after which
 ///    none does ([`defuse`]): the opponent's pieces valued as a threat.
-/// 3. At a choice that is not a priority, of at most [`MOST_TRIED`] candidates, the first after
+/// 3. At a decision of at most [`MOST_TRIED`] candidates, the first after
 ///    which the player reaches a priority in this step from which a combo wins
 ///    ([`winning_after`]). Only for a combo the player holds the cards of ([`at_hand`]) and
 ///    has not yet placed: one already placed wins at the next priority whatever this choice
@@ -561,8 +561,10 @@ fn rule_with<L: Layout>(
     if !tried && let Some(c) = winning_counted(t, s, d, combos, counts) {
         return Some(c);
     }
-    if d.kind == DecisionKind::Priority {
-        return defuse(t, s, d, combos, counts);
+    if d.kind == DecisionKind::Priority
+        && let Some(c) = defuse(t, s, d, combos, counts)
+    {
+        return Some(c);
     }
     if d.len() <= MOST_TRIED
         && (combos.iter())
@@ -570,6 +572,9 @@ fn rule_with<L: Layout>(
         && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, counts))
     {
         return Some(c);
+    }
+    if d.kind == DecisionKind::Priority {
+        return None;
     }
     keep_pieces(t, s, d, combos)
 }
@@ -609,12 +614,41 @@ fn winning_after<L: Layout>(
             if next.decider == me && next.kind == DecisionKind::Priority {
                 return Some(winning_counted(t, &copy, &next, combos, &mut own.counts).is_some());
             }
-            c = finish(&next)?;
+            c = finish_toward(t, &copy, &next, combos)?;
         }
         Some(false)
     })();
     counts.add(&own.counts);
     reached == Some(true)
+}
+
+/// [`finish`], except that a choice of objects that is not a priority takes the first
+/// candidate that is a piece of a combo of `combos` or a card one needs one of, as when
+/// a spell puts a permanent onto the battlefield from the hand: the look ahead then
+/// follows a cast that places a piece.
+fn finish_toward<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    combos: &[&'static ComboDef],
+) -> Option<Choice> {
+    if d.kind != DecisionKind::Priority
+        && let Some(c) = choices(d).find(|&c| {
+            let slot = match d.candidates.option(c) {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => d.candidates.object(c),
+            };
+            slot.is_some_and(|slot| {
+                let name = s.name(t, slot);
+                (combos.iter()).any(|combo| {
+                    (combo.pieces.iter().chain(combo.needs_one)).any(|&(card, _)| card == name)
+                })
+            })
+        })
+    {
+        return Some(c);
+    }
+    finish(d)
 }
 
 /// Applies `c` on `s` and goes on to the next decision in the step `seen`: none where the

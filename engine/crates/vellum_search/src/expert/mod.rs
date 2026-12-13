@@ -152,6 +152,15 @@ impl<L: Layout> Agent<L> for ExpertAgent<L> {
             return self.policy.decide(t, obs, d, true);
         }
         let mut rng = at.rng(self.seed);
+        if !self.policy.combos().is_empty() {
+            // The combo rule comes first, in one world dealt as `LongSearch` deals it.
+            let world = obs.determinize(t, &mut at.rng(self.seed));
+            let answer = crate::combo::rule(t, &world, d, self.policy.combos());
+            self.policy.forget_combo_work();
+            if let Some(c) = answer {
+                return c;
+            }
+        }
         let e = Expert::new(self.policy.view(t, obs, d.player, true));
         match d.kind {
             DecisionKind::Priority => best(d, |c| c.option().map(|o| e.action(o))),
