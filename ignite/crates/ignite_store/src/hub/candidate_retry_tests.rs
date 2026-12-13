@@ -120,7 +120,10 @@ fn a_pin_that_ran_out_of_budget_is_verified_again_while_its_missing_results_fall
     assert_eq!(poll(&mut conn, 120.0), Some(sha("bbbb")));
     let state = status(&conn).unwrap().unwrap();
     assert!(state.blocked.is_none());
-    assert!(state.reserved_cpu_s.abs() < f64::EPSILON, "a fresh allowance");
+    assert!(
+        state.reserved_cpu_s.abs() < f64::EPSILON,
+        "a fresh allowance"
+    );
     exhaust(&mut conn, 4, false);
     assert_eq!(poll(&mut conn, 180.0), Some(sha("bbbb")));
     // A round that verified nothing more hands the candidate on to the newest commit.

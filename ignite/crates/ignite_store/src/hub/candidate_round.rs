@@ -71,7 +71,6 @@ struct State {
     budget_retry: Option<BudgetRetry>,
 }
 
-
 /// Preserve the original acceptance time for staging landings that predate receipts.
 /// Only the new table is written, so older hubs can still read all prior data.
 pub(super) fn backfill(tx: &rusqlite::Transaction<'_>) -> Result<()> {
