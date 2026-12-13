@@ -186,7 +186,9 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             badges.extend(badge(input, Shows::Designation(designation), side, along)?);
             along += 1;
         }
-        let ring = input.played.map_or(0, |view| view.players.at(side).ring_level);
+        let ring = input
+            .played
+            .map_or(0, |view| view.players.at(side).ring_level);
         for (name, count) in input
             .played
             .map(|view| emblems(view, side))
@@ -372,7 +374,10 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
             .child(plaque(&level.to_string(), mark)),
         Shows::Speed(speed) if speed >= MAX_SPEED => {
             plate.style.width = Some(2.0 * area.width + space::S);
-            plate.child(plaque(&input.words.format(&Msg::hud_badge_max_speed()), mark))
+            plate.child(plaque(
+                &input.words.format(&Msg::hud_badge_max_speed()),
+                mark,
+            ))
         }
         Shows::Speed(speed) => plate.child(plaque(&speed.to_string(), mark)),
         Shows::DayNight(day_night) => plate.child(plaque(
@@ -462,8 +467,7 @@ fn picture(input: &HudIn<'_>, face: Option<FaceId>, height: f32, fallback: &Msg)
 /// the top as a Roman numeral on the gold plate a Saga's current chapter wears
 /// (`game_table::table::badges::saga`).
 fn room_mark(room: u8, height: f32) -> Element {
-    plaque(&roman(room.saturating_add(1)), height)
-        .name("venture marker")
+    plaque(&roman(room.saturating_add(1)), height).name("venture marker")
 }
 
 /// `label` on a gold plate `height` points tall, as a Saga's chapter wears its number.

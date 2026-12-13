@@ -7,9 +7,10 @@ use vellum_messages::Msg;
 use crate::card_records::PrintingIx;
 
 use super::{
-    CardType, CommanderDamage, CompanionView, Counter, DecisionView, Declaration, DungeonView,
-    FaceName, GameEvent, Keyword, LossReason, ManaPool, ManualAbility, NamedCounter, OutcomeView,
-    PlayerDesignation, Players, RowName, Side, Step, StopsSetting, TableView, ZoneName,
+    CardType, CommanderDamage, CompanionView, Counter, DayNight, DecisionView, Declaration,
+    DungeonView, FaceName, GameEvent, Keyword, LossReason, ManaPool, ManualAbility, NamedCounter,
+    OutcomeView, PlayerDesignation, Players, RowName, Side, Step, StopsSetting, TableView,
+    ZoneName,
 };
 
 mod battle;
@@ -66,7 +67,7 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_attackers: Option<Vec<ObjectId>>,
     pub turn: TurnView,
-    /// Whether it is day or night (CR 732.1), once a card has made it either; none before then.
+    /// Day or night (CR 732.1), once a card has made it either.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub day_night: Option<DayNight>,
     pub players: Players,
@@ -627,14 +628,6 @@ impl ObjectView {
                 _ => None,
             })
     }
-}
-
-/// Whether it is day or night (CR 732.1).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum DayNight {
-    Day,
-    Night,
 }
 
 /// A designation a permanent has. A designation is not a characteristic, a counter or a

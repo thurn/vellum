@@ -69,3 +69,11 @@ impl PlayerDesignation {
         }
     }
 }
+
+/// Whether it is day or night (CR 732.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DayNight {
+    Day,
+    Night,
+}

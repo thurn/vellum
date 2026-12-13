@@ -12,7 +12,9 @@ use std::collections::BTreeMap;
 
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{DesignationView, ExileStatus, ObjectView, PlayerView, Side, ZoneName};
+use vellum_protocol::protocol::{
+    DesignationView, ExileStatus, ObjectView, PlayerView, Side, ZoneName,
+};
 
 use super::{Badges, On, Plate, panel};
 use kit_base::data::BadgeTuning;
@@ -175,9 +177,11 @@ impl Tags {
 
     /// What `object` says and its shaped line, if it says something and the line is shaped.
     pub fn note(&self, object: &ObjectView) -> Option<(&str, &Line)> {
-        let (said, line) =
-            self.lines
-                .get_key_value(said(object, &self.changed, (&self.protector, &self.ring_bearer))?)?;
+        let (said, line) = self.lines.get_key_value(said(
+            object,
+            &self.changed,
+            (&self.protector, &self.ring_bearer),
+        )?)?;
         Some((said.as_str(), line))
     }
 
@@ -432,14 +436,32 @@ mod tests {
     fn a_battle_names_its_protector_only_when_its_controller_protects_it() {
         let labels = labels();
         // A Siege: its controller's opponent protects it, and its side of the table says so.
-        assert_eq!(said(&battle(Side::YOU, Side::OPPONENT), "", (&labels, "Ring-Bearer")), None);
-        assert_eq!(said(&battle(Side::OPPONENT, Side::YOU), "", (&labels, "Ring-Bearer")), None);
+        assert_eq!(
+            said(
+                &battle(Side::YOU, Side::OPPONENT),
+                "",
+                (&labels, "Ring-Bearer")
+            ),
+            None
+        );
+        assert_eq!(
+            said(
+                &battle(Side::OPPONENT, Side::YOU),
+                "",
+                (&labels, "Ring-Bearer")
+            ),
+            None
+        );
         assert_eq!(
             said(&battle(Side::YOU, Side::YOU), "", (&labels, "Ring-Bearer")),
             Some("You protect")
         );
         assert_eq!(
-            said(&battle(Side::OPPONENT, Side::OPPONENT), "", (&labels, "Ring-Bearer")),
+            said(
+                &battle(Side::OPPONENT, Side::OPPONENT),
+                "",
+                (&labels, "Ring-Bearer")
+            ),
             Some("Opponent protects")
         );
     }
@@ -447,23 +469,40 @@ mod tests {
     #[test]
     fn a_note_wins_over_a_chosen_value() {
         assert_eq!(
-            said(&permanent(Some("Mine"), Some("Red")), "", (&labels(), "Ring-Bearer")),
+            said(
+                &permanent(Some("Mine"), Some("Red")),
+                "",
+                (&labels(), "Ring-Bearer")
+            ),
             Some("Mine")
         );
         assert_eq!(
-            said(&permanent(None, Some("Red")), "", (&labels(), "Ring-Bearer")),
+            said(
+                &permanent(None, Some("Red")),
+                "",
+                (&labels(), "Ring-Bearer")
+            ),
             Some("Red")
         );
-        assert_eq!(said(&permanent(Some(""), None), "", (&labels(), "Ring-Bearer")), None);
+        assert_eq!(
+            said(&permanent(Some(""), None), "", (&labels(), "Ring-Bearer")),
+            None
+        );
     }
 
     #[test]
     fn only_changed_rules_text_is_tagged_since_the_face_prints_a_changed_type_line() {
         let mut copy = permanent(None, None);
         copy.type_line = Some("Creature \u{2014} Zombie Bird".to_owned());
-        assert_eq!(said(&copy, "Text changed", (&labels(), "Ring-Bearer")), None);
+        assert_eq!(
+            said(&copy, "Text changed", (&labels(), "Ring-Bearer")),
+            None
+        );
         copy.text = Some("Flying".to_owned());
-        assert_eq!(said(&copy, "Text changed", (&labels(), "Ring-Bearer")), Some("Text changed"));
+        assert_eq!(
+            said(&copy, "Text changed", (&labels(), "Ring-Bearer")),
+            Some("Text changed")
+        );
     }
 
     #[test]

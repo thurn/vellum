@@ -183,11 +183,7 @@ pub fn player_view<L: Layout>(
         handling,
         shared,
         pending_attackers: pending_attackers(moment),
-        day_night: match obs.shown().day_night() {
-            vellum_engine::DayNight::Neither => None,
-            vellum_engine::DayNight::Day => Some(super::DayNight::Day),
-            vellum_engine::DayNight::Night => Some(super::DayNight::Night),
-        },
+        day_night: day_night(obs.shown().day_night()),
         turn: TurnView {
             number: turn.number(),
             own_number: own_number(turn.number()),
@@ -781,4 +777,13 @@ pub(super) fn paragraphs_before(
         .get(index)
         .is_some_and(|a| of_kind(a) && a.shares_paragraph());
     u8::try_from(before - usize::from(shares)).expect("a face has fewer than 256 abilities")
+}
+
+/// Whether the view says it is day or night: nothing until a card makes it either.
+fn day_night(state: vellum_engine::DayNight) -> Option<super::DayNight> {
+    match state {
+        vellum_engine::DayNight::Neither => None,
+        vellum_engine::DayNight::Day => Some(super::DayNight::Day),
+        vellum_engine::DayNight::Night => Some(super::DayNight::Night),
+    }
 }
