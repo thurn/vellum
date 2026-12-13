@@ -8,10 +8,12 @@ use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{
     AcceptedLanding,
-    shared::{MAX_OBSTACLES, Obstacle, Policy, Recovery},
+    shared::{MISSING_RESULT, Obstacle, Policy, Recovery},
 };
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::{HashMap, HashSet};
 
 pub const STALE: f64 = 30.0 * 60.0;
 pub const ACTIVE: &str = "active";
@@ -32,9 +34,8 @@ pub struct Incident {
     path: Vec<Commit>,
     /// Collect each verifier's terminal report until the last peer settles.
     pending: Vec<Obstacle>,
-    /// How many reported obstacles `pending` left out because it already held `MAX_OBSTACLES`.
     #[serde(default)]
-    pending_omitted: u32,
+    pending_missing: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -59,7 +60,21 @@ fn invalid(e: &serde_json::Error) -> StoreError {
 fn load(conn: &Connection, state: &str) -> Result<Vec<Incident>> {
     let mut stmt = conn.prepare_cached("SELECT details FROM incidents WHERE state=?1 LIMIT 64")?;
     stmt.query_map([state], |row| row.get::<_, String>(0))?
-        .map(|row| serde_json::from_str(&row?).map_err(|e| invalid(&e)))
+        .map(|row| {
+            let mut issue: Incident = serde_json::from_str(&row?).map_err(|e| invalid(&e))?;
+            // A previous hub could save a whole waiting list in either field.
+            // Project it before serving the very first read after an upgrade.
+            if issue
+                .view
+                .obstacles
+                .iter()
+                .chain(&issue.pending)
+                .any(missing)
+            {
+                issue.refresh_repairs(conn)?;
+            }
+            Ok(issue)
+        })
         .collect()
 }
 
@@ -97,9 +112,9 @@ impl Incident {
     /// A repair may have been filed or closed while the round was waiting.
     pub fn refresh_repairs(&mut self, conn: &Connection) -> Result<()> {
         let v = &mut self.view;
-        for block in &mut v.obstacles {
-            block.repair = repair(conn, block)?;
-        }
+        let open = repairs(conn)?;
+        v.missing_results += summarize(&mut v.obstacles, &open);
+        self.pending_missing += summarize(&mut self.pending, &open);
         if !self.running && !self.retried {
             v.owner = v
                 .obstacles
@@ -129,14 +144,19 @@ impl Incident {
         let signature = if keys.is_empty() {
             v.resource.clone()
         } else {
-            keys.join(",")
+            let mut hash = Sha256::new();
+            for key in keys {
+                hash.update((key.len() as u64).to_le_bytes());
+                hash.update(key.as_bytes());
+            }
+            format!("sha256:{:x}", hash.finalize())
         };
         // Changing the diagnosis preserves the previous round count, owner
         // and ticket. There is only one chain of failed rounds per landing.
         conn.execute(
             "UPDATE incidents SET state='superseded'
-              WHERE oldest_outstanding_landing=?1 AND failure_signature!=?2 AND state='active'",
-            params![v.oldest.as_str(), signature],
+              WHERE oldest_outstanding_landing=?1 AND failure_signature!=?2 AND (state='active' OR (state='closing' AND ?3='resolved'))",
+            params![v.oldest.as_str(), signature, state],
         )?;
         conn.execute(
             "INSERT INTO incidents (oldest_outstanding_landing, failure_signature, state,
@@ -214,6 +234,7 @@ pub(super) fn start(
                 last_evidence_at: now,
                 owner: None,
                 obstacles: Vec::new(),
+                missing_results: 0,
                 resource: "required checks".into(),
                 next_action: String::new(),
                 deadline: now.plus_seconds(STALE),
@@ -222,7 +243,6 @@ pub(super) fn start(
                 ticket: None,
                 green_broken_at: None,
                 broken_commit: None,
-                omitted_obstacles: 0,
             },
             retried: false,
             inspected_at: None,
@@ -231,7 +251,7 @@ pub(super) fn start(
             completed_cpu_s: 0.0,
             timeline: Vec::new(),
             pending: Vec::new(),
-            pending_omitted: 0,
+            pending_missing: 0,
             path: Vec::new(),
         },
     };
@@ -248,19 +268,38 @@ pub(super) fn start(
     issue.completed_cpu_s = 0.0;
     issue.view.estimated_reserved_finish_at = None;
     issue.pending.clear();
-    issue.pending_omitted = 0;
+    issue.pending_missing = 0;
     issue.note(now, "The hub pinned this candidate.");
     issue.save(conn, ACTIVE)
 }
 
-fn repair(conn: &Connection, block: &Obstacle) -> Result<Option<String>> {
+fn repairs(conn: &Connection) -> Result<HashMap<String, String>> {
     let mut query = conn.prepare_cached(
-        "SELECT r.ticket FROM regressions r JOIN tickets t ON r.ticket=t.id
-         WHERE r.check_name=?1 AND r.state IN ('open','reopened') AND t.status!='closed'",
+        "SELECT r.check_name, r.ticket FROM regressions r JOIN tickets t ON r.ticket=t.id
+         WHERE r.state IN ('open','reopened') AND t.status!='closed'",
     )?;
     Ok(query
-        .query_row([block.check.as_str()], |row| row.get(0))
-        .optional()?)
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+fn missing(block: &Obstacle) -> bool {
+    block.cause == MISSING_RESULT
+        && block.inputs.is_empty()
+        && !block.broken_green
+        && !block.infrastructure
+        && block.repair.is_none()
+}
+
+/// Count only reports with no verdict or action. In particular a build
+/// failure and an open repair must remain visible even with no input paths.
+fn summarize(blocks: &mut Vec<Obstacle>, open: &HashMap<String, String>) -> u64 {
+    let before = blocks.len();
+    blocks.retain_mut(|block| {
+        block.repair = open.get(block.check.as_str()).cloned();
+        !missing(block)
+    });
+    (before - blocks.len()) as u64
 }
 
 pub(super) fn blocked(conn: &Connection, commit: &Commit, obstacles: &[Obstacle]) -> Result<()> {
@@ -268,14 +307,17 @@ pub(super) fn blocked(conn: &Connection, commit: &Commit, obstacles: &[Obstacle]
     else {
         return Ok(());
     };
+    let open = repairs(conn)?;
+    let mut seen: HashSet<_> = issue.pending.iter().cloned().collect();
     for obstacle in obstacles {
-        if issue.pending.len() >= MAX_OBSTACLES {
-            issue.pending_omitted = issue.pending_omitted.saturating_add(1);
+        let repair = open.get(obstacle.check.as_str());
+        if repair.is_none() && missing(obstacle) {
+            issue.pending_missing += 1;
             continue;
         }
         let mut block = obstacle.clone();
-        block.repair = repair(conn, obstacle)?;
-        if !issue.pending.contains(&block) {
+        block.repair = repair.cloned();
+        if seen.insert(block.clone()) {
             issue.pending.push(block);
         }
     }
@@ -305,15 +347,14 @@ pub(super) fn finished(
     } else {
         obstacles.extend(v.obstacles.drain(..).filter(|o| o.broken_green));
     }
-    let kept = obstacles.len().min(MAX_OBSTACLES);
-    let dropped = u32::try_from(obstacles.len() - kept).unwrap_or(u32::MAX);
-    v.omitted_obstacles = std::mem::take(&mut issue.pending_omitted).saturating_add(dropped);
-    obstacles.truncate(kept);
     v.obstacles = obstacles;
+    v.missing_results = std::mem::take(&mut issue.pending_missing);
     v.resource = v.obstacles.first().map_or_else(
         || {
             if broken {
                 "machine build failure".into()
+            } else if v.missing_results != 0 {
+                format!("{} missing results", v.missing_results)
             } else {
                 "incomplete round".into()
             }

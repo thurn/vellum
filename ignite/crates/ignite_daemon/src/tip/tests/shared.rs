@@ -185,7 +185,7 @@ fn a_held_round_cannot_force_more_checks_than_the_entire_candidate_can_afford() 
     world
         .git
         .set_committed_at(&tip, Timestamp::EPOCH.plus_seconds(-86400.0));
-    let (ctx, mut verifier, store) = shared(&world);
+    let (ctx, mut verifier, store) = recovery(&world);
     assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
     let checks = (0..61)
         .map(|i| {
@@ -222,6 +222,7 @@ fn a_held_round_cannot_force_more_checks_than_the_entire_candidate_can_afford() 
         .unwrap();
     assert!(status.blocked.unwrap().contains("CPU seconds"));
     assert!(status.pinned.is_none());
+    assert_eq!(status.recovery.unwrap().missing_results, 1);
 }
 
 #[test]

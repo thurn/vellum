@@ -336,7 +336,15 @@ impl CloudHub {
         };
         let answered = sent.and_then(|mut response| {
             let status = response.status().as_u16();
-            let text = response.body_mut().read_to_string()?;
+            let text = if path == "/candidate/recovery" && status == 200 {
+                response
+                    .body_mut()
+                    .with_config()
+                    .limit(ignite_core::protocol::hub::MAX_BODY_BYTES)
+                    .read_to_string()?
+            } else {
+                response.body_mut().read_to_string()?
+            };
             Ok(Sent::Answered { status, text })
         });
         answered.unwrap_or_else(|error| Sent::Lost(format!("{url}: {error}")))

@@ -166,8 +166,14 @@ impl TipVerifier {
                 repair: None,
             });
         }
+        // A budget shortfall can leave most of a large family waiting. Index
+        // the results once instead of searching the whole round for each name.
+        let mut by_name = HashMap::new();
+        for run in verdicts.values() {
+            by_name.entry(&run.check).or_insert(run);
+        }
         for check in waiting {
-            let run = verdicts.values().find(|r| r.check == *check);
+            let run = by_name.get(check);
             let build = run.and_then(|r| r.build.as_ref());
             let reason = run.and_then(|r| r.reason.as_ref());
             let cause = match (build, reason) {
@@ -175,7 +181,7 @@ impl TipVerifier {
                     format!("machine build failure for {product} on {}", self.host)
                 }
                 (_, Some(reason)) => format!("incomplete on {} ({reason:?})", self.host),
-                _ => "missing listing or peer result".to_owned(),
+                _ => ignite_core::tipround::shared::MISSING_RESULT.to_owned(),
             };
             obstacles.push(Obstacle {
                 check: check.clone(),

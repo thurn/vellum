@@ -330,35 +330,3 @@ fn a_waiting_peer_cannot_retry_the_missing_platform_or_double_count_the_round() 
     assert_eq!(issue.view.ticket.as_ref(), Some(&id));
     assert_eq!(all_tickets(&conn, now).len(), 1);
 }
-
-#[test]
-fn a_round_missing_every_listing_keeps_a_bounded_incident() {
-    let now = start().now();
-    let mut conn = hub();
-    pin(&mut conn, &["bbbb"], now);
-    let reported = ignite_core::tipround::shared::MAX_OBSTACLES + 40;
-    let report = Command::Blocked {
-        commit: sha("bbbb"),
-        platform: Os::Linux,
-        broken_build: false,
-        obstacles: (0..reported)
-            .map(|n| Obstacle {
-                check: CheckName::new(format!("test:case_{n}")).unwrap(),
-                cause: "missing listing or peer result".into(),
-                inputs: Vec::new(),
-                broken_green: false,
-                infrastructure: false,
-                repair: None,
-            })
-            .collect(),
-    };
-    candidate_round::apply(&mut conn, &report, now).unwrap();
-    Upkeep::new(None).unwrap().pass(&mut conn, now).unwrap();
-    let view = incidents::current(&conn).unwrap().unwrap().view;
-    assert_eq!(
-        view.obstacles.len(),
-        ignite_core::tipround::shared::MAX_OBSTACLES
-    );
-    assert_eq!(view.omitted_obstacles, 40);
-    assert_eq!(view.obstacles[0].check.as_str(), "test:case_0");
-}

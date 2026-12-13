@@ -164,3 +164,56 @@ fn verifiers_cut_identical_batches_from_frozen_cost_pages() {
 
 #[path = "tips/selection.rs"]
 mod selection;
+
+#[test]
+fn recovery_can_read_a_large_legacy_incident_without_losing_the_last_input() {
+    use ignite_core::tipround::shared::{Command, Obstacle, Reply};
+    let mut obstacles: Vec<_> = (0..70_000)
+        .map(|n| Obstacle {
+            check: format!("unit:check_with_a_long_name_{n:08}")
+                .parse()
+                .unwrap(),
+            cause: "missing listing or peer result".into(),
+            inputs: vec![],
+            broken_green: false,
+            infrastructure: false,
+            repair: None,
+        })
+        .collect();
+    let last = obstacles.last_mut().unwrap();
+    last.inputs.push("src".into());
+    last.broken_green = true;
+
+    let recovery = serde_json::json!({
+        "oldest":"bbbb", "master":"aaaa", "candidate":"bbbb",
+        "accepted_at":ignite_core::time::Timestamp::EPOCH,
+        "last_evidence_at":ignite_core::time::Timestamp::EPOCH,
+        "deadline":ignite_core::time::Timestamp::EPOCH,
+        "obstacles":[], "resource":"waiting", "next_action":"retry", "empty_rounds":1
+    });
+    let body = serde_json::json!({"recovery":recovery})
+        .to_string()
+        .replace(
+            "\"obstacles\":[]",
+            &format!(
+                "\"obstacles\":{}",
+                serde_json::to_string(&obstacles).unwrap()
+            ),
+        );
+    assert!(body.len() > 10 * 1024 * 1024);
+    let hub = FakeHttpHub::start(move |_, _, _| (200, body.clone()));
+    let reply: Reply = hub.client().candidate_round(&Command::Recovery).unwrap();
+    let view = reply.recovery.unwrap();
+    assert_eq!(view.missing_results, 0);
+    let last = view.obstacles.last().unwrap();
+    assert!(last.broken_green);
+    assert_eq!(last.inputs, ["src"]);
+    assert_eq!(hub.seen()[0].url, "/test/api/tips/shared");
+}
+
+#[test]
+fn a_missing_recovery_body_is_an_error() {
+    use ignite_core::tipround::shared::Command;
+    let hub = FakeHttpHub::start(|_, _, _| (200, String::new()));
+    assert!(hub.client().candidate_round(&Command::Recovery).is_err());
+}

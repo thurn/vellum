@@ -735,3 +735,6 @@ fn a_merged_pin_keeps_every_receipts_witnesses_and_rejects_stale_attempts() {
     let previous: Reply = serde_json::from_str(r#"{"admitted":1}"#).unwrap();
     assert!(previous.displaced_catches.is_none());
 }
+
+#[path = "recovery_size_tests.rs"]
+mod recovery_size;

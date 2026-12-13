@@ -169,23 +169,6 @@ impl HubClient {
         self.get_with_limit(path, query, None)
     }
 
-    fn get_with_limit<R: DeserializeOwned>(
-        &self,
-        path: &str,
-        query: &[(&str, String)],
-        limit: Option<u64>,
-    ) -> Result<R> {
-        let url = format!("{}{path}", self.base);
-        let answer = self.with_retries(path, limit, || {
-            let mut request = self.authorized(self.agent.get(&url));
-            for (key, value) in query {
-                request = request.query(*key, value);
-            }
-            request.call()
-        })?;
-        decode(path, &self.ok(path, answer)?.body)
-    }
-
     pub(crate) fn post<B: Serialize, R: DeserializeOwned>(
         &self,
         path: &str,
@@ -216,31 +199,6 @@ impl HubClient {
         let answer = self.post_raw(path, &request, Some(MAX_BODY_BYTES))?;
         let reply: ListingReply = decode(path, &self.ok(path, answer)?.body)?;
         Ok(reply.listings)
-    }
-
-    fn post_raw<B: Serialize>(
-        &self,
-        path: &str,
-        body: &B,
-        success_body_limit: Option<u64>,
-    ) -> Result<Answer> {
-        let bytes = serde_json::to_vec(body).map_err(|e| Error::Invalid(e.to_string()))?;
-        // The hub answers an oversized body with 413 and closes the connection before reading
-        // it, so the client, still writing, sees a broken pipe instead of the 413. Checking the
-        // size first gives the caller the verdict without sending the body.
-        if bytes.len() as u64 > MAX_BODY_BYTES {
-            return Err(Error::Invalid(format!(
-                "{TOO_LARGE}{path}: the body is {} bytes, over the hub's limit of \
-                 {MAX_BODY_BYTES}; it was not sent",
-                bytes.len()
-            )));
-        }
-        let url = format!("{}{path}", self.base);
-        self.with_retries(path, success_body_limit, || {
-            self.authorized(self.agent.post(&url))
-                .header("Content-Type", "application/json")
-                .send(&bytes[..])
-        })
     }
 
     fn authorized<B>(&self, request: ureq::RequestBuilder<B>) -> ureq::RequestBuilder<B> {
@@ -415,14 +373,14 @@ impl Hub for HubClient {
     }
 
     fn native_sweep(&self, request: &native::Request) -> Result<native::Reply> {
-        self.post("/tips/native", request)
+        self.post_large("/tips/native", request)
     }
     fn candidate_round(&self, command: &shared::Command) -> Result<shared::Reply> {
-        self.post("/tips/shared", command)
+        self.post_large("/tips/shared", command)
     }
 
     fn tip_candidate(&self) -> Result<Option<TipCandidate>> {
-        match self.get("/tips/candidate", &[]) {
+        match self.get_with_limit("/tips/candidate", &[], Some(MAX_BODY_BYTES)) {
             Err(Error::NotFound(_)) => Ok(None),
             reply => reply,
         }
@@ -658,7 +616,7 @@ impl Hub for HubClient {
             let bytes = serde_json::to_vec(&FleetUpdate { version, settings })
                 .map_err(|e| Error::Invalid(e.to_string()))?;
             let url = format!("{}/fleet", client.base);
-            let reply = client.with_retries("/fleet", None, || {
+            let reply = client.with_retries("/fleet", Some(MAX_BODY_BYTES), || {
                 client
                     .authorized(client.agent.put(&url))
                     .header("Content-Type", "application/json")

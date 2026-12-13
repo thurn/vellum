@@ -15,7 +15,7 @@ impl HubClient {
     }
 
     pub(crate) fn fleet_view(&self) -> Result<ignite_core::fleet::FleetView> {
-        self.get("/fleet", &[])
+        self.get_with_limit("/fleet", &[], Some(super::MAX_BODY_BYTES))
     }
 
     /// `POST /machines/heartbeat`.

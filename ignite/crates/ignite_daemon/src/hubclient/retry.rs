@@ -1,12 +1,80 @@
 //! Retries requests while the hub is starting or unavailable.
 
-use std::time::Duration;
+use serde::{Serialize, de::DeserializeOwned};
+use std::time::{Duration, Instant};
 
 use ignite_core::traits::{Error, Result};
 
-use super::{Answer, HubClient, MAX_RETRY_PAUSE};
+use super::{
+    Answer, HubClient, MAX_BODY_BYTES, MAX_RETRY_PAUSE, REQUEST_TIMEOUT, TOO_LARGE, decode,
+};
+
+/// A pre-upgrade hub can take almost two minutes to join a large waiting list
+/// to its repairs. Share one deadline between retries so a landing still
+/// stops before the staging lease's initial three minutes have elapsed.
+fn timeout(path: &str, elapsed: Duration) -> std::result::Result<Duration, ureq::Error> {
+    if matches!(path, "/tips/shared" | "/fleet") {
+        Duration::from_secs(150)
+            .checked_sub(elapsed)
+            .filter(|d| !d.is_zero())
+            .ok_or(ureq::Error::Timeout(ureq::Timeout::Global))
+    } else {
+        Ok(REQUEST_TIMEOUT)
+    }
+}
 
 impl HubClient {
+    pub(super) fn get_with_limit<R: DeserializeOwned>(
+        &self,
+        path: &str,
+        query: &[(&str, String)],
+        limit: Option<u64>,
+    ) -> Result<R> {
+        let url = format!("{}{path}", self.base);
+        let started = Instant::now();
+        let answer = self.with_retries(path, limit, || {
+            let mut request = self.authorized(self.agent.get(&url));
+            for (key, value) in query {
+                request = request.query(*key, value);
+            }
+            request
+                .config()
+                .timeout_global(Some(timeout(path, started.elapsed())?))
+                .build()
+                .call()
+        })?;
+        decode(path, &self.ok(path, answer)?.body)
+    }
+
+    pub(super) fn post_raw<B: Serialize>(
+        &self,
+        path: &str,
+        body: &B,
+        success_body_limit: Option<u64>,
+    ) -> Result<Answer> {
+        let bytes = serde_json::to_vec(body).map_err(|e| Error::Invalid(e.to_string()))?;
+        // The hub answers an oversized body with 413 and closes the connection before reading
+        // it, so the client, still writing, sees a broken pipe instead of the 413. Checking the
+        // size first gives the caller the verdict without sending the body.
+        if bytes.len() as u64 > MAX_BODY_BYTES {
+            return Err(Error::Invalid(format!(
+                "{TOO_LARGE}{path}: the body is {} bytes, over the hub's limit of \
+                 {MAX_BODY_BYTES}; it was not sent",
+                bytes.len()
+            )));
+        }
+        let url = format!("{}{path}", self.base);
+        let started = Instant::now();
+        self.with_retries(path, success_body_limit, || {
+            self.authorized(self.agent.post(&url))
+                .header("Content-Type", "application/json")
+                .config()
+                .timeout_global(Some(timeout(path, started.elapsed())?))
+                .build()
+                .send(&bytes[..])
+        })
+    }
+
     /// Sends a request, trying again while the hub cannot be reached or answers with a server
     /// error: `retries` times, and for as long as [`HubClient::restart_window`] while the hub
     /// looks like it is restarting ([`restarting_status`], [`restarting_error`]), counted from the
@@ -116,4 +184,19 @@ fn restarting_error(error: &ureq::Error) -> bool {
         ),
         _ => false,
     }
+}
+
+#[test]
+fn recovery_and_fleet_share_a_single_rollout_deadline_between_attempts() {
+    for path in ["/tips/shared", "/fleet"] {
+        assert_eq!(
+            timeout(path, Duration::from_secs(110)).unwrap(),
+            Duration::from_secs(40)
+        );
+        assert!(timeout(path, Duration::from_secs(150)).is_err());
+    }
+    assert_eq!(
+        timeout("/tickets", Duration::from_secs(110)).unwrap(),
+        REQUEST_TIMEOUT
+    );
 }

@@ -233,15 +233,11 @@ pub struct BuildRepair {
     pub landed: Commit,
 }
 
-/// The most obstacles an incident keeps, in its view and in the reports it collects from
-/// peers during a round. A round in which no listing arrived reports every check in the
-/// repository as waiting. On 2026-12-13 that was 236,933 obstacles in one 52 MB incident row,
-/// which the hub parsed and checked for repairs on every `/fleet` read, shared tip poll and
-/// upkeep pass, and the hub stopped answering. The checks past this limit are only counted.
-pub const MAX_OBSTACLES: usize = 32;
+/// The original report for a check with no local or peer result.
+pub const MISSING_RESULT: &str = "missing listing or peer result";
 
 /// A check or resource that prevented a platform from promoting a candidate.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Obstacle {
     pub check: CheckName,
     pub cause: String,
@@ -261,6 +257,10 @@ pub struct Recovery {
     pub candidate: Commit,
     pub last_evidence_at: Timestamp,
     pub owner: Option<String>,
+    /// Missing results reported by the verifiers without an error or a repair.
+    /// Exact keys and reservations stay with the candidate, outside this diagnosis.
+    #[serde(default)]
+    pub missing_results: u64,
     pub obstacles: Vec<Obstacle>,
     pub resource: String,
     pub next_action: String,
@@ -273,12 +273,4 @@ pub struct Recovery {
     pub ticket: Option<String>,
     pub green_broken_at: Option<Timestamp>,
     pub broken_commit: Option<Commit>,
-    /// How many obstacles the round reported beyond the `MAX_OBSTACLES` kept in `obstacles`.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub omitted_obstacles: u32,
-}
-
-#[allow(clippy::trivially_copy_pass_by_ref)]
-fn is_zero(count: &u32) -> bool {
-    *count == 0
 }
