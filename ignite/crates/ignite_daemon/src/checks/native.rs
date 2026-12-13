@@ -11,6 +11,51 @@ use std::path::Path;
 use std::sync::Arc;
 
 impl Checks {
+    /// Run a leased suite only at the assigned commit. The cloud worker
+    /// additionally checks that no files changed before accepting evidence.
+    pub fn native_report(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        job: &ignite_core::tipround::native::Coverage,
+        reserve: bool,
+    ) -> Result<ignite_core::tipround::native::Request> {
+        let target = job
+            .target
+            .clone()
+            .ok_or_else(|| Error::Invalid("missing native assignment".into()))?;
+        let at_target = || {
+            self.trees
+                .path(tree)
+                .and_then(|path| self.trees.head(&path).ok())
+                .as_ref()
+                == Some(&target)
+        };
+        let wrong = || Error::Conflict("the checkout does not match its assigned master".into());
+        let mut result = if at_target() {
+            self.run_native(ctx, tree, &job.schedule.family, reserve)
+        } else {
+            Err(wrong())
+        };
+        if !at_target() || crate::manifests::candidate_policy_changed(ctx) {
+            result = Err(wrong());
+        }
+        let missing_manifest = matches!(result, Err(Error::NotFound(_)));
+        let (passed, total, failed, incomplete) =
+            result.unwrap_or_else(|error| (0, 0, None, Some(error.to_string())));
+        Ok(ignite_core::tipround::native::Request::Report {
+            family: job.schedule.family.clone(),
+            platform: job.schedule.platform,
+            target,
+            attempt: job.attempt,
+            passed,
+            total,
+            failed,
+            incomplete,
+            missing_manifest,
+        })
+    }
+
     pub(crate) fn run_native(
         &self,
         ctx: &Context,

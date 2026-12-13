@@ -146,6 +146,9 @@ pub struct Family {
     /// Hours between successful scheduled passes. A zero interval is invalid.
     #[serde(default = "native::interval", skip_serializing_if = "native::ordinary")]
     pub schedule_hours: std::num::NonZeroU16,
+    /// Only a nightly portable suite may run in a leased cloud checkout.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub schedule_cloud: bool,
     /// Platforms that verify this family after master moves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub defer_platforms: Vec<Os>,
@@ -680,6 +683,7 @@ fn check_family(family: &Family) -> Result<(), (String, String)> {
         );
     }
     check_platforms(family)?;
+    native::validate(family)?;
     if family.tip_claim_seconds == Some(0) {
         return fail("tip_claim_seconds", "must be above zero");
     }

@@ -474,6 +474,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     let mut policy = Policy::default();
     policy.candidate.enabled = true;
     let schedule = |family: &str, hours| Schedule {
+        cloud: false,
         family: family.to_owned(),
         hours,
         host: Some("jarvis".into()),

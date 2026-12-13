@@ -15,6 +15,8 @@ pub struct Schedule {
     pub platform: Os,
     pub host: Option<String>,
     pub hours: u16,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cloud: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,6 +105,16 @@ pub fn schedules(
         if !family.scheduled(config) {
             continue;
         }
+        if family.schedule_cloud {
+            schedules.push(Schedule {
+                family: name.clone(),
+                platform: Os::Linux,
+                host: Some("cloud".into()),
+                hours: 24,
+                cloud: true,
+            });
+            continue;
+        }
         let portable = [config.portable_verifier(name).unwrap_or(Os::Linux)];
         for &platform in family.platforms.tip_platforms().unwrap_or(&portable) {
             let host = hosts
@@ -118,6 +130,7 @@ pub fn schedules(
                 family: name.clone(),
                 platform,
                 host,
+                cloud: false,
                 hours: family.schedule_hours.get(),
             });
         }

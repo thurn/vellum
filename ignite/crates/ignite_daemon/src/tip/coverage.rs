@@ -219,7 +219,12 @@ impl<'a> Scope<'a> {
             })
             .unzip();
         unlisted.retain_mut(|missing| {
-            if self.only.is_some() || missing.platforms.is_empty() {
+            // A local match does not prove that the missing platform
+            // would have the same result for this named witness.
+            if self.only.is_some()
+                || missing.platforms.is_empty()
+                || self.witnesses.iter().any(|w| w.family() == missing.family)
+            {
                 return true;
             }
             missing.platforms.retain(|os| {

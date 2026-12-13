@@ -47,31 +47,31 @@ fn sweep(ctx: &Context, checks: &Checks, host: &dyn IdleHost) -> Result<()> {
     let Some(job) = reply.job else { return Ok(()) };
     let target = job
         .target
+        .clone()
         .ok_or_else(|| Error::Invalid("missing native target".into()))?;
-    let result = match host.lease(&target) {
+    let report = match host.lease(&target) {
         Ok(Some((tree, _))) => {
-            let result = checks.run_native(ctx, &tree, &job.schedule.family, reply.reserve);
+            let result = checks.native_report(ctx, &tree, &job, reply.reserve);
             host.release(&tree, Some(&target))?;
-            result
+            result?
         }
-        Ok(None) => Err(Error::Invalid("no spare tree for platform checks".into())),
-        Err(error) => Err(error),
-    };
-    let missing_manifest = matches!(result, Err(Error::NotFound(_)));
-    let (passed, total, failed, incomplete) =
-        result.unwrap_or_else(|error| (0, 0, None, Some(error.to_string())));
-    if !crate::manifests::candidate_policy_changed(ctx) {
-        ctx.hub.native_sweep(&Request::Report {
+        fault => Request::Report {
             family: job.schedule.family,
             platform: job.schedule.platform,
             target,
             attempt: job.attempt,
-            passed,
-            total,
-            failed,
-            incomplete,
-            missing_manifest,
-        })?;
+            passed: 0,
+            total: 0,
+            failed: None,
+            incomplete: Some(fault.err().map_or_else(
+                || "no spare tree for platform checks".into(),
+                |error| error.to_string(),
+            )),
+            missing_manifest: false,
+        },
+    };
+    if !crate::manifests::candidate_policy_changed(ctx) {
+        ctx.hub.native_sweep(&report)?;
     }
     Ok(())
 }

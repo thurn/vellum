@@ -753,3 +753,16 @@ fn old_manifests_keep_candidate_coverage_and_short_or_unknown_schedules_are_reje
     assert_eq!(family.native_tier, NativeTier::Scheduled);
     assert_eq!(family.schedule_hours.get(), 24);
 }
+
+#[test]
+fn only_portable_nightly_regressions_can_use_a_scheduled_cloud_assignment() {
+    let read = |tier: &str, hours: u16, platforms: &str| {
+        let text=RUST.replace("kind =",&format!("schedule_cloud = true\nnative_tier = \"{tier}\"\nschedule_hours = {hours}\nkind ="))
+            .replace("platforms = \"any\"",&format!("platforms = {platforms}"));
+        Manifest::from_files(&files(&[("checks/rust.toml", &text)]))
+    };
+    assert!(read("scheduled", 24, "\"any\"").is_ok());
+    assert!(read("candidate", 24, "\"any\"").is_err());
+    assert!(read("scheduled", 6, "\"any\"").is_err());
+    assert!(read("scheduled", 24, "[\"macos\"]").is_err());
+}

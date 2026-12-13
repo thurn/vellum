@@ -427,6 +427,7 @@ fn one_overdue_native_family_creates_one_host_repair_until_recovered() {
         &conn,
         &policy,
         &[Schedule {
+            cloud: false,
             family: "ios".into(),
             platform: Os::Macos,
             host: None,

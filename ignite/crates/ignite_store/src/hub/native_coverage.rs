@@ -63,12 +63,59 @@ pub fn apply(
         .find(|row| row.id == writer.as_str())
         .ok_or_else(|| StoreError::Rejected("unregistered native verifier".into()))?;
     let owned = active(&tx)?.into_iter().filter(|r| {
-        r.schedule.platform.as_str() == machine.os
+        !r.schedule.cloud
+            && r.schedule.platform.as_str() == machine.os
             && r.schedule
                 .host
                 .as_ref()
                 .is_some_and(|h| h.eq_ignore_ascii_case(&machine.name))
     });
+    let reply = dispatch(&tx, owned, request, now)?;
+    tx.commit()?;
+    Ok(reply)
+}
+
+/// Called by the authenticated nightly job dispatcher in its assignment
+/// transaction. No daemon may take a cloud lease through the host route.
+pub fn claim_cloud(
+    conn: &Connection,
+    family: &str,
+    master: &ignite_core::ids::Commit,
+    now: Timestamp,
+) -> Result<Option<Coverage>> {
+    let owned = active(conn)?
+        .into_iter()
+        .filter(|r| r.schedule.cloud && r.schedule.family == family);
+    Ok(dispatch(
+        conn,
+        owned,
+        &Request::Claim {
+            master: master.clone(),
+        },
+        now,
+    )?
+    .job)
+}
+
+/// The nightly dispatcher checks the work token and the clean checkout
+/// before it commits the report with the rest of the job's evidence.
+pub fn report_cloud(conn: &Connection, request: &Request, now: Timestamp) -> Result<()> {
+    if !matches!(request, Request::Report { .. }) {
+        return Err(StoreError::Rejected(
+            "expected a cloud coverage report".into(),
+        ));
+    }
+    let owned = active(conn)?.into_iter().filter(|r| r.schedule.cloud);
+    dispatch(conn, owned, request, now)?;
+    Ok(())
+}
+
+fn dispatch(
+    conn: &Connection,
+    mut owned: impl Iterator<Item = Coverage>,
+    request: &Request,
+    now: Timestamp,
+) -> Result<Reply> {
     let mut reply = Reply::default();
     match request {
         Request::Claim { master } => {
@@ -84,11 +131,11 @@ pub fn apply(
                 // Never reuse an assignment from a previous policy, even when
                 // rollback and reactivation occur in the same clock tick.
                 row.attempt =
-                    tx.query_row("SELECT (random() & 9223372036854775807) | 1", [], |r| {
+                    conn.query_row("SELECT (random() & 9223372036854775807) | 1", [], |r| {
                         r.get(0)
                     })?;
                 row.next_try = now.plus_seconds(1800.0);
-                save(&tx, &row)?;
+                save(conn, &row)?;
                 reply.job = Some(row);
             }
         }
@@ -104,7 +151,6 @@ pub fn apply(
             missing_manifest,
         } => {
             let mut row = owned
-                .into_iter()
                 .find(|r| {
                     r.schedule.family == *family
                         && r.schedule.platform == *platform
@@ -147,10 +193,10 @@ pub fn apply(
                     row.started = None;
                 }
             }
-            save(&tx, &row)?;
+            save(conn, &row)?;
         }
     }
-    tx.commit()?;
+
     Ok(reply)
 }
 
@@ -165,6 +211,7 @@ mod tests {
     }
     fn schedule() -> Schedule {
         Schedule {
+            cloud: false,
             family: "ios".into(),
             host: Some("primary".into()),
             platform: Os::Macos,
@@ -307,5 +354,35 @@ mod tests {
             .unwrap();
         assert_eq!(next.target.unwrap().as_str(), "bbbb");
         assert!(next.verified.is_none());
+    }
+
+    #[test]
+    fn nightly_cloud_work_is_separate_from_local_attempts_and_requires_the_live_pin() {
+        let (mut conn, host, _) = setup();
+        let mut nightly = schedule();
+        nightly.cloud = true;
+        nightly.hours = 24;
+        publish(&conn, &[nightly], now(0.0)).unwrap();
+        assert!(
+            apply(&mut conn, &host, &claim("aaaa"), now(1.0))
+                .unwrap()
+                .job
+                .is_none()
+        );
+        let target = Commit::new("bbbb").unwrap();
+        let tx = conn.transaction().unwrap();
+        let leased = claim_cloud(&tx, "ios", &target, now(1.0)).unwrap().unwrap();
+        assert_eq!(leased.target.as_ref(), Some(&target));
+        assert!(
+            claim_cloud(&tx, "ios", &target, now(2.0))
+                .unwrap()
+                .is_none()
+        );
+        tx.commit().unwrap();
+        let result = report(&leased, 2);
+        assert!(apply(&mut conn, &host, &result, now(3.0)).is_err());
+        report_cloud(&conn, &result, now(3.0)).unwrap();
+        assert!(report_cloud(&conn, &result, now(4.0)).is_err());
+        assert_eq!(active(&conn).unwrap()[0].verified, Some(target));
     }
 }

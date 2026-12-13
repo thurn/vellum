@@ -38,3 +38,18 @@ impl Family {
             && self.native_tier == NativeTier::Scheduled
     }
 }
+
+pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
+    if family.schedule_cloud
+        && (family.native_tier != NativeTier::Scheduled
+            || family.kind != Kind::Regression
+            || !family.platforms.is_any()
+            || family.schedule_hours.get() != 24)
+    {
+        return Err((
+            "schedule_cloud".into(),
+            "requires a scheduled portable 24-hour regression suite".into(),
+        ));
+    }
+    Ok(())
+}
