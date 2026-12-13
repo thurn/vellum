@@ -38,6 +38,7 @@ pub mod scenarios {
                 THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
                 advance_to(1, TurnStep::DeclareBlockers),
                 ME.casts(Card::Righteousness),
+                Resolve,
                 THEM.pt(Prop::GreenCreature, 9, 9),
                 advance_to(2, TurnStep::PrecombatMain),
                 THEM.pt(Prop::GreenCreature, 2, 2),
