@@ -557,6 +557,11 @@ impl Ctx {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
+            // What a cost took is a long phrase, so Oracle text leads with the number: "2 plus the
+            // sacrificed permanent's mana value".
+            Amount::Plus(n, amount @ Amount::ManaValue(Objects::Paid(_))) => {
+                format!("{n} plus {}", self.amount(*amount))
+            }
             Amount::Plus(n, amount) => format!("{} plus {n}", self.amount(*amount)),
             Amount::DividedBy { of, by } => self.divided_amount(*of, by),
             Amount::Half { of, round_up } => self.half(*of, round_up),

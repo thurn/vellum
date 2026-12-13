@@ -3620,3 +3620,15 @@ fixed in the same session. Newest first.
   places that check the limit now ask `State::decisions_spent`, which scales the
   limit by the seats dealt in (`Limits::decisions_for`); a game of two keeps
   500\. Prevention: the same six-seat test, which plays that game to its end.
+
+- **A sacrificed double-faced permanent with its back face up counted as mana
+  value 0 for "the sacrificed permanent's mana value".** With Broadside
+  Bombardiers' boast ability, sacrificing a transformed Outland Liberator
+  ({1}{G} front face) dealt 2 damage instead of 4. `known_mana_value` in
+  `vellum_rules/src/interpret/scene/amounts.rs` read the mana cost of the face
+  that was up, and a back face has none. The live-object path
+  (`State::mana_value`) already used the front face (CR 712.6d); the last-known
+  path now does too, through `Copiable::front_face`. Prevention: the scenario
+  "Broadside Bombardiers counts the front face's mana value of a transformed
+  permanent". No type or lint can tell the two paths apart, so the scenario is
+  the guard.

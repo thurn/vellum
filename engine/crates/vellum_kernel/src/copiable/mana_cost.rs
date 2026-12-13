@@ -30,4 +30,12 @@ impl<L: Layout> Copiable<L> {
             .flat_map(|addition| addition.changes(t))
             .any(|change| matches!(change, CopyChange::WithoutManaCost))
     }
+
+    /// The front face of the card these values come from, whichever face is up: a nonmodal
+    /// double-faced permanent with its back face up has its mana value calculated from the mana
+    /// cost of its front face (see CR 712.6d).
+    #[inline]
+    pub fn front_face(self, t: &GameTable) -> &'static vellum_card::Face {
+        t.def(self.card).front()
+    }
 }
