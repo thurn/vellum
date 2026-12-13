@@ -209,10 +209,21 @@ fn value_name<L: Layout>(
 /// Whether `combo`'s pieces are where it says, for `player`: in their zone, and on the
 /// battlefield under their control.
 pub fn placed<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, combo: &ComboDef) -> bool {
-    combo.pieces.iter().all(|&(card, zone)| {
-        s.zone(ZoneKey::Of(player, zone)).any(|slot| {
-            s.name(t, slot) == card && (zone != Zone::Battlefield || s.controller(slot) == player)
-        })
+    (combo.pieces.iter()).all(|&piece| has(t, s, player, piece))
+}
+
+/// Whether `combo`'s pieces are placed for `player` and, where it lists cards it needs one of,
+/// one of them is where it says: a loop missing all of them can't run, so no trial is played.
+fn ready<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, combo: &ComboDef) -> bool {
+    placed(t, s, player, combo)
+        && (combo.needs_one.is_empty()
+            || (combo.needs_one.iter()).any(|&card| has(t, s, player, card)))
+}
+
+/// Whether `player` has `card` in `zone`, controlling it on the battlefield.
+fn has<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, (card, zone): (&str, Zone)) -> bool {
+    s.zone(ZoneKey::Of(player, zone)).any(|slot| {
+        s.name(t, slot) == card && (zone != Zone::Battlefield || s.controller(slot) == player)
     })
 }
 
@@ -409,7 +420,7 @@ fn first_answer<L: Layout>(
     d: &Decision<L>,
     combo: &ComboDef,
 ) -> Option<Choice> {
-    if combo.outcome != ComboOutcome::Win || !placed(t, s, d.decider, combo) {
+    if combo.outcome != ComboOutcome::Win || !ready(t, s, d.decider, combo) {
         return None;
     }
     answer(t, s, d, combo, None, &mut Progress::default()).ok()
