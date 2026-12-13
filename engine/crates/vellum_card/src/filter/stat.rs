@@ -83,10 +83,9 @@ impl Filter {
     pub const fn stat_values(&self) -> usize {
         match self {
             Filter::Stat {
-                value: StatValue::Number(_),
+                value: StatValue::X | StatValue::SourcePower | StatValue::Amount(_),
                 ..
-            } => 0,
-            Filter::Stat { .. } => 1,
+            } => 1,
             Filter::Not(filter) => filter.stat_values(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut total = 0;
@@ -124,7 +123,11 @@ impl Filter {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
-            | Filter::Saddled => 0,
+            | Filter::Saddled
+            | Filter::Stat {
+                value: StatValue::Number(_),
+                ..
+            } => 0,
         }
     }
 
