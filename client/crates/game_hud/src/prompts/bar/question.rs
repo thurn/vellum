@@ -117,13 +117,30 @@ pub(super) fn scale_short_dock(mut dock: Element, profile: Profile) -> Element {
     column().name("prompt").width(0.0).height(0.0).child(dock)
 }
 
+/// The right edge of what stands left of the dock in the table's bottom row, which the dock
+/// keeps clear: the viewer's step stops, and the life total of each other player whose region
+/// is in the bottom row.
 pub(super) fn stops_right(profile: Profile) -> Option<f32> {
-    profile
+    let stops = profile
         .data()
         .hud
         .table
         .contains(&Piece::StepStops)
-        .then(|| face_centre(Side::YOU, profile).x + size::STEPS_WIDTH / 2.0)
+        .then(|| face_centre(Side::YOU, profile).x + size::STEPS_WIDTH / 2.0)?;
+    // On a table of more than two players, another player's region can stand in the bottom
+    // row between the viewer's and the dock, with its life total where a long label of the
+    // dock would reach.
+    let window = profile.window().size;
+    let dock_left = window.width - DOCK_RIGHT - size::BUTTON_WIDTH;
+    let half_orb = size::ORB_WIDTH * profile.data().play.life.orb_scale / 2.0;
+    Some(
+        profile
+            .seated_sides()
+            .filter(|&side| side != Side::YOU)
+            .map(|side| face_centre(side, profile))
+            .filter(|face| face.y > window.height / 2.0 && face.x < dock_left)
+            .fold(stops, |right, face| right.max(face.x + half_orb)),
+    )
 }
 
 /// The line under the title of `prompt` that says how to answer, where the session sends one,

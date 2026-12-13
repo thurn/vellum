@@ -377,6 +377,11 @@ impl<'a> Profile<'a> {
         self.anchor_point(anchored.players[profiled(side)].life)
     }
 
+    /// The sides of a table of more than two players, each with its own place; none for two.
+    pub fn seated_sides(self) -> impl Iterator<Item = Side> + 'a {
+        self.seats.into_iter().flat_map(PerSide::sides)
+    }
+
     /// `side`'s place on a table of more than two players.
     fn seat(self, side: Side) -> Option<Seat> {
         self.seats?.get(side).copied()

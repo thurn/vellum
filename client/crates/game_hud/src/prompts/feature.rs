@@ -66,7 +66,8 @@ pub(super) enum Details {
         /// Labels of candidate buttons and whether Cancel is offered for `ShapeBody::Candidates`.
         candidates: Vec<String>,
         cancellable: bool,
-        /// Right edge of the viewer's step stops, which the dock keeps clear.
+        /// Right edge of the viewer's step stops and the bottom row's other life totals, which the
+        /// dock keeps clear.
         stops_right: Option<f32>,
         /// Whether the desktop game log column is open, which the table heading keeps clear of.
         log_open: bool,
