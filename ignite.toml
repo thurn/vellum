@@ -28,6 +28,11 @@ green = "refs/ignite/green"
 # the next `ignite start` of the ticket checks it out (docs/ignite.md, "Releasing work").
 saved = "refs/ignite/tickets/"
 
+# The ledger counts promoted work in these directories after applying the test and
+# harness exclusions below. Remove this key to restore unknown product status on
+# subsequent promotions without restarting Ignite.
+product_paths = ["engine/**", "client/**", "data/**"]
+
 # Paths that count as test files when Ignite classifies a landed check fix.
 # Card, rules, search, client and shipped data files count as product code;
 # test suites and their expected outputs do not. A fix that changes only these files is
