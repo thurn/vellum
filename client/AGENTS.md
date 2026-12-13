@@ -73,8 +73,7 @@ The Gameplay settings' Language row selects a `Locale`; without a saved choice,
 the host's supported system language supplies the default. The inspector's
 `--locale en-US|doubled|japanese` selects English or a pseudo-locale for a
 scene. Interface tests also accept the `/doubled` and `/japanese` suffixes.
-These test locales exercise longer text and Japanese-shaped text, respectively;
-they are not translations. See
+These test locales are not translations. See
 [localization](../docs/vellum-3d-architecture.md#localization).
 
 ## Seeing the result
@@ -87,16 +86,13 @@ The [client skill](../.agents/skills/client/SKILL.md) shows how to read their
 output.
 
 For a change in how something looks, open the picture from
-`just client png --scale 2` or a film of the affected span. Record the picture's
-path and what you saw on the ticket.
+`just client png --scale 2` or a film. Record its path and what you saw.
 
 Use `just smoke` for windowless desktop startup and `just bundle` to package a
 desktop release. Use `just table-pair --headless` for a localhost manual table
 and `just client live` to inspect a running debug process. `just crash-check`
-uploads the release app's debug files, crashes it on purpose over a scratch
-home, waits up to three minutes for the event in the real Sentry project,
-requires its panic frame to be symbolicated, then resolves its issue; it needs
-`sentry-cli` and the `sentry_*` secrets and is run by hand, not by a check.
+crashes the release app on purpose and checks the symbolicated Sentry event; it
+needs `sentry-cli` and the `sentry_*` secrets and is run by hand.
 
 For phone host changes, `just ios-smoke` and `just android-smoke` replay a
 recording headlessly and save a screenshot and frame log under
@@ -112,6 +108,14 @@ either, the first paired device that `devicectl` lists gets it.
 `just mobile-bugs` pulls the bug reports the phone smokes saved into the
 desktop's bugs folder, and `--device` also pulls from a paired iPhone.
 
+## More than two players
+
+The table has one `Region` per seat (`game_table/src/table/region.rs`, at most
+six). A desktop grid (`anchored::Grid`, `profiles/grid.rs`) splits it into two
+rows of regions. The phone pager (`Layout::pager`) shows the viewer and one
+focused opponent, chosen from a badge strip. The `commander-pod-*` fixtures in
+`data/client/fixtures.json` and the `pager-*` stories cover them.
+
 ## Sizes on a phone
 
 Everything a finger presses on a phone is at least 40 by 40 points on its own
@@ -120,9 +124,8 @@ things cannot all keep that size, such as a crowded row of permanents, collapse
 the group into one target that opens a browser of all of them. Never shrink them
 below the target, and never show a count of the ones left out. Lands are read by
 pressing them and are not targets of their own, so their row may draw them
-smaller. A table card's press area includes a margin of up to 3 points around it
-where nothing else catches the press (`kit_scene::hit::PRESS_MARGIN`), so a card
-drawn 36 points wide is pressed over 40.
+smaller. A card's press area has a margin of up to 3 points
+(`kit_scene::hit::PRESS_MARGIN`), so a 36-point card is pressed over 40.
 
 ## Frame budgets
 
