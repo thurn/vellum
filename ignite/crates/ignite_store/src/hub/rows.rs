@@ -27,6 +27,23 @@ crate::tables! {
         confirmation: i64,
     }
 
+    HarnessAdvisory = "harness_advisories" {
+        prefix: String,
+        platform: String,
+        attempt: i64,
+        key_json: String,
+        detail: String,
+        at: String,
+    }
+
+    NightlyRotation = "nightly_rotation" {
+        prefix: String,
+        family: String,
+        platform: String,
+        keys_json: String,
+        promoted_at: Option<String>,
+    }
+
     NativeCoverage = "native_coverage" {
         family: String,
         platform: String,

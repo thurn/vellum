@@ -225,6 +225,7 @@ impl Gate {
                     }),
                     family_rate: rate,
                     family_median_cost: Cost::Billions(family_median * share),
+                    share: None,
                     family_startup: Cost::CpuSeconds(startup),
                     needs: facts.map(|f| f.needs.clone()).unwrap_or_default(),
                     group: None,

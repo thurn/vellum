@@ -241,8 +241,59 @@ impl TipVerifier {
         Ok(())
     }
 
+    fn nightly(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        checks: Vec<ResultKey>,
+    ) -> Result<HashSet<ResultKey>> {
+        let platform = self
+            .canonical_platform(ctx)
+            .ok_or_else(|| Error::Conflict("no canonical platform".into()))?;
+        let reply = self.request(
+            ctx,
+            Command::Nightly {
+                commit: tip.clone(),
+                platform,
+                checks,
+            },
+        )?;
+        Ok(reply
+            .nightly
+            .ok_or_else(|| Error::Conflict("no confirmed nightly selection".into()))?
+            .into_iter()
+            .collect())
+    }
+
+    pub(super) fn peer_selection(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        scope: &super::coverage::Scope<'_>,
+        checks: &[TipCheck],
+    ) -> Result<HashSet<ResultKey>> {
+        if !ctx.config.family_shares() {
+            return scope.peer_after(ctx, tip, checks);
+        }
+        let mut keys = self.nightly(ctx, tip, Vec::new())?;
+        let eligible: HashSet<_> = checks
+            .iter()
+            .filter(|c| {
+                !c.runnable
+                    && c.reuse
+                    && !c.is_build()
+                    && !self.displaced_catches.contains(&c.check)
+                    && !ctx.config.rules.is_protected(c.check.as_str())
+            })
+            .map(|c| &c.key)
+            .collect();
+        keys.retain(|k| eligible.contains(k));
+        Ok(keys)
+    }
+
     /// A denied reservation never counts as a passing check. Report the unmet
     /// obligation and let a fresh cut try again with any new exact cache hits.
+    #[allow(clippy::too_many_lines)]
     pub(super) fn admit(
         &self,
         ctx: &Context,
@@ -263,7 +314,7 @@ impl TipVerifier {
         );
         plan.recheck
             .sort_by_key(|c| !self.displaced_catches.contains(&c.check));
-        let asked: Vec<_> = plan.recheck.iter().chain(&plan.queued).copied().collect();
+        let mut asked: Vec<_> = plan.recheck.iter().chain(&plan.queued).copied().collect();
         let mut report = RoundBudget {
             seconds: budget.seconds,
             rate: budget.rate,
@@ -284,12 +335,60 @@ impl TipVerifier {
             .iter()
             .map(|record| (&record.check, record))
             .collect();
+        if ctx.config.family_shares() && !plan.queued.is_empty() {
+            let required: HashSet<_> = plan
+                .recheck
+                .iter()
+                .chain(&plan.queued)
+                .filter(|c| {
+                    c.is_build()
+                        || !c.reuse
+                        || ctx.config.rules.is_protected(c.check.as_str())
+                        || self.carried.contains(&c.check)
+                })
+                .chain(&plan.recheck)
+                .map(|c| &c.check)
+                .collect();
+            let overflow = ignite_core::tipround::nightly_overflow(&scoring.checks, &required);
+            let proposed: Vec<_> = plan
+                .queued
+                .iter()
+                .filter(|c| overflow.contains(&c.check))
+                .map(|c| c.key.clone())
+                .collect();
+            if !proposed.is_empty() {
+                let accepted = self.nightly(ctx, tip, proposed)?;
+                plan.nightly.extend(plan.queued.extract_if(.., |c| {
+                    overflow.contains(&c.check) && accepted.contains(&c.key)
+                }));
+            }
+            let value = |c: &&TipCheck| {
+                records
+                    .get(&c.check)
+                    .and_then(|r| r.share)
+                    .map_or(0., |s| s.value)
+            };
+            plan.queued
+                .sort_by(|a, b| value(b).total_cmp(&value(a)).then(a.check.cmp(&b.check)));
+            asked = plan.recheck.iter().chain(&plan.queued).copied().collect();
+            report.within = count(plan.queued.len());
+            report.after = count(plan.nightly.len());
+            report.after_billions = plan
+                .nightly
+                .iter()
+                .filter_map(|c| records.get(&c.check)?.share)
+                .map(|s| s.seconds * budget.rate)
+                .sum();
+        }
         let mut families = HashSet::new();
         let mut costs = Vec::with_capacity(asked.len());
         for (index, check) in asked.iter().enumerate() {
             // A newly listed check without a history row still has to consume
             // capacity. Estimate one CPU second until the hub measures its cost.
             let cost = records.get(&check.check).map_or(budget.rate, |record| {
+                if let Some(share) = record.share {
+                    return share.seconds * budget.rate;
+                }
                 let run = record
                     .history
                     .as_ref()
@@ -339,8 +438,8 @@ impl TipVerifier {
         report.forced = count(plan.recheck.len());
         report.forced_billions = costs[..plan.recheck.len()].iter().sum();
         report.within_billions = costs[plan.recheck.len()..keep].iter().sum();
-        report.after = count(costs.len() - keep);
-        report.after_billions = costs[keep..].iter().sum();
+        report.after += count(costs.len() - keep);
+        report.after_billions += costs[keep..].iter().sum::<f64>();
         Ok((Some(report), Some(reason)))
     }
 }

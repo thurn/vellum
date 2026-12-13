@@ -33,7 +33,13 @@ impl Checks {
         };
         let wrong = || Error::Conflict("the checkout does not match its assigned master".into());
         let mut result = if at_target() {
-            self.run_native(ctx, tree, &job.schedule.family, reserve)
+            self.run_selection(
+                ctx,
+                tree,
+                &job.schedule.family,
+                reserve,
+                job.rotation.then_some(&job.selected),
+            )
         } else {
             Err(wrong())
         };
@@ -56,6 +62,7 @@ impl Checks {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn run_native(
         &self,
         ctx: &Context,
@@ -63,11 +70,29 @@ impl Checks {
         family: &str,
         reserve: bool,
     ) -> Result<(u32, u32, Option<CheckName>, Option<String>)> {
-        let (checks, open) = self.open(ctx, tree)?;
-        if !checks
-            .families()
-            .any(|(name, f)| name == family && f.scheduled(&ctx.config))
-            || crate::manifests::candidate_policy_changed(ctx)
+        self.run_selection(ctx, tree, family, reserve, None)
+    }
+
+    fn run_selection(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        family: &str,
+        reserve: bool,
+        selected: Option<&Vec<CheckName>>,
+    ) -> Result<(u32, u32, Option<CheckName>, Option<String>)> {
+        let (checks, open) = self.open_for(ctx, tree, RunStage::TipAfter)?;
+        if !checks.families().any(|(name, f)| {
+            name == family
+                && if let Some(names) = selected {
+                    ctx.config.family_shares()
+                        && !names.is_empty()
+                        && !f.scheduled(&ctx.config)
+                        && !f.builds
+                } else {
+                    f.scheduled(&ctx.config)
+                }
+        }) || crate::manifests::candidate_policy_changed(ctx)
         {
             return Err(Error::NotFound(
                 "native family unavailable on this master".into(),
@@ -89,6 +114,12 @@ impl Checks {
         };
         let mut run = CheckRun::default();
         let mut prepared = checks.prepare(&ctx, &open, &[family], &options, &mut run);
+        let selected = selected.map(|names| names.iter().collect::<std::collections::HashSet<_>>());
+        if let Some(names) = &selected {
+            for p in &mut prepared {
+                p.keep(|check| names.contains(check), &mut run);
+            }
+        }
         let total: usize = prepared
             .iter()
             .map(|p| p.keyed.len() + p.broken.len())
@@ -110,7 +141,10 @@ impl Checks {
             .iter()
             .find(|(_, o)| *o == Outcome::Fail)
             .map(|(check, _)| check.clone());
-        let incomplete = (!run.passed() || passed != total || total == 0)
+        let incomplete = (selected.is_some_and(|s| s.len() != total)
+            || !run.passed()
+            || passed != total
+            || total == 0)
             .then(|| "the native suite has missing, disabled or incomplete checks".to_string());
         Ok((passed as u32, total as u32, failed, incomplete))
     }

@@ -216,3 +216,35 @@ pub fn by_check(conn: &Connection, family: &str, since_day: &str) -> Result<Vec<
 #[cfg(test)]
 #[path = "check_run_days_tests.rs"]
 mod tests;
+
+/// Only historical failures and product catches affect discovery. An index
+/// of the small set of failures avoids scanning a whole matrix per gate.
+pub fn stage_history(
+    conn: &Connection,
+    family: &str,
+    now: Timestamp,
+) -> Result<ignite_core::score::shares::StageHistory> {
+    let mut history = ignite_core::score::shares::StageHistory::default();
+    let since = now.plus_seconds(-29. * 86_400.).day();
+    let mut failures=conn.prepare_cached("SELECT DISTINCT check_name FROM check_run_days WHERE failures>0 AND day>=?1 AND (substr(check_name,1,instr(check_name,':')-1)=?2 OR substr(check_name,1,instr(check_name,':')-1)=?3)")?;
+    let nightly = format!("{family}-nightly");
+    for name in failures.query_map(params![since, family, nightly], |r| r.get::<_, String>(0))? {
+        history.failed_30d.insert(name?);
+    }
+    let mut catches = std::collections::BTreeMap::<_, u32>::new();
+    for fix in super::fix_outcomes::products(conn)? {
+        if (fix.check.family() == family || fix.check.family() == nightly)
+            && (0.0..30. * 86400.).contains(&now.seconds_since(fix.at))
+        {
+            *catches.entry(fix.check).or_default() += 1;
+        }
+    }
+    let mut observed=conn.prepare_cached("SELECT coalesce(total(cpu_s)/nullif(sum(runs),0),1) FROM check_run_days WHERE check_name=?1 AND day>=?2")?;
+    for (check, caught) in catches {
+        let cost: f64 = observed.query_row(params![check.as_str(), since], |r| r.get(0))?;
+        history
+            .scores
+            .insert(check.to_string(), f64::from(caught) / cost.max(0.000_001));
+    }
+    Ok(history)
+}

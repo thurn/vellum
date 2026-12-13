@@ -29,6 +29,8 @@ mod attempt;
 mod builds;
 #[path = "candidate_defer.rs"]
 mod defer;
+#[path = "candidate_harness.rs"]
+mod harness;
 #[path = "candidate_witnesses.rs"]
 mod witnesses;
 pub use witnesses::accept_catches;
@@ -90,10 +92,12 @@ pub fn publish_schedules(
     now: Timestamp,
 ) -> Result<()> {
     let tx = conn.unchecked_transaction()?;
+    super::audits::nightly::reserve_matrices(&tx, &policy.matrix_minutes)?;
+    let schedules = super::tip_coverage::rotation::retain(&tx, policy, schedules)?;
     super::tip_coverage::native::publish(
         &tx,
         if policy.candidate.enabled {
-            schedules
+            &schedules
         } else {
             &[]
         },
@@ -466,49 +470,6 @@ pub fn apply(conn: &mut Connection, command: &Command, now: Timestamp) -> Result
     execute(conn, None, command, now)
 }
 
-fn validate_writer(
-    conn: &Connection,
-    machine: &MachineId,
-    command: &Command,
-    policy: &Policy,
-) -> Result<()> {
-    let platform = match command {
-        Command::Attempt { .. } => unreachable!("attempts are checked before authorization"),
-        Command::BuildPassed { platform, .. }
-        | Command::Probe { platform, .. }
-        | Command::Confirm { platform, .. }
-        | Command::Begin { platform, .. }
-        | Command::Advanced { platform, .. }
-        | Command::Restored { platform, .. }
-        | Command::Blocked { platform, .. }
-        | Command::Defer { platform, .. }
-        | Command::Evidence { platform, .. }
-        | Command::Poll { platform, .. }
-        | Command::Waiting { platform, .. }
-        | Command::Finished { platform, .. }
-        | Command::Reserve { platform, .. } => Some(*platform),
-        Command::Urgent { .. } | Command::Recovery | Command::OffBuilds { .. } => None,
-    };
-    if let Some(os) = platform {
-        let registered = super::fleet::machines(conn)?
-            .into_iter()
-            .find(|row| row.id == machine.as_str());
-        if !registered.is_some_and(|row| {
-            row.os == os.as_str()
-                && policy
-                    .candidate
-                    .canonical_hosts
-                    .get(&os)
-                    .is_some_and(|name| name.eq_ignore_ascii_case(&row.name))
-        }) {
-            return Err(StoreError::Rejected(format!(
-                "{machine} is not the canonical verifier for {os}"
-            )));
-        }
-    }
-    Ok(())
-}
-
 fn execute(
     conn: &mut Connection,
     machine: Option<&MachineId>,
@@ -528,7 +489,7 @@ fn execute(
     let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
     let command = prior.checked(command)?;
     if let Some(machine) = machine {
-        validate_writer(&tx, machine, command, &policy)?;
+        attempt::validate_writer(&tx, machine, command, &policy)?;
     }
     let mut state = prior.clone();
     state.status.policy = policy;
@@ -630,19 +591,13 @@ fn dispatch(
             platform,
             uncached,
             waived,
+            advisories,
+            nightly,
         } => {
             state.require_active(commit, *platform)?;
-            if !state.status.completed.is_empty()
-                || uncached.iter().any(|key| {
-                    !state
-                        .uncached_passes
-                        .values()
-                        .any(|passed| passed.contains(key))
-                })
-            {
-                return Err(StoreError::Rejected(
-                    "candidate results changed before promotion".into(),
-                ));
+            harness::confirm_uncached(state, uncached)?;
+            if !nightly.is_empty() || !advisories.is_empty() {
+                harness::confirm(tx, state, commit, *platform, nightly, advisories)?;
             }
             if !waived.is_empty() {
                 reply.waiver_confirmation = Some(super::tip_coverage::waiver::confirm(
@@ -729,6 +684,14 @@ fn record(
 ) -> Result<Reply> {
     let mut reply = Reply::default();
     match command {
+        Command::Harness {
+            commit,
+            platform,
+            faults,
+        } => {
+            state.require_active(commit, *platform)?;
+            reply.advisories = harness::exchange(tx, state, commit, *platform, faults, now)?;
+        }
         Command::Evidence {
             commit,
             platform,
@@ -782,6 +745,20 @@ fn record(
                 state.status.completed.insert(*platform);
                 state.settle();
             }
+        }
+        Command::Nightly {
+            commit,
+            platform,
+            checks,
+        } => {
+            state.require_active(commit, *platform)?;
+            reply.nightly = Some(super::tip_coverage::rotation::select(
+                tx,
+                &state.status.policy,
+                commit,
+                *platform,
+                checks,
+            )?);
         }
         Command::Reserve {
             commit,

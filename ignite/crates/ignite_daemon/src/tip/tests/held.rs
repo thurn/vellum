@@ -20,6 +20,7 @@ use crate::checks::Scoring;
 fn scored(text: &str, failures: u32) -> GateCheck {
     GateCheck {
         last_result: None,
+        share: None,
         family_startup: Cost::Billions(0.0),
         check: name(text),
         always: false,

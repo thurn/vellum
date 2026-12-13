@@ -47,7 +47,7 @@ pub use decisions::{CheckDecision, Decision, ROUND_DECISION_LIMIT, prefix_has_ex
 mod budget;
 pub use budget::{RoundBudget, candidate_budget};
 pub(crate) mod select;
-pub use select::{Selection, ToRun, allow_held_sweep, select};
+pub use select::{Selection, ToRun, allow_held_sweep, nightly_overflow, select};
 mod ends;
 pub use ends::{ENDS_KEPT, ENDS_REPORTED, TipRoundEnd, TipRoundsWithoutVerdict};
 mod spans;

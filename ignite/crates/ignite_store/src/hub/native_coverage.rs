@@ -22,7 +22,7 @@ pub fn active(conn: &Connection) -> Result<Vec<Coverage>> {
     Ok(rows)
 }
 
-fn save(conn: &Connection, row: &Coverage) -> Result<()> {
+pub(super) fn save(conn: &Connection, row: &Coverage) -> Result<()> {
     let json = serde_json::to_string(row).map_err(|e| StoreError::Invalid(e.to_string()))?;
     conn.execute(
         "INSERT INTO native_coverage(family,platform,active,snapshot) VALUES (?1,?2,1,?3)
@@ -124,6 +124,9 @@ fn dispatch(
                 .min_by_key(|r| (r.due, r.started))
             {
                 reply.reserve = row.reserve(now);
+                if row.rotation {
+                    super::rotation::assign(conn, &mut row)?;
+                }
                 if row.target.is_none() {
                     row.target = Some(master.clone());
                     row.started = Some(now);
@@ -141,7 +144,14 @@ fn dispatch(
                 } else {
                     1800.0
                 });
-                save(conn, &row)?;
+                if row.rotation {
+                    row.started.get_or_insert(now);
+                    let selected = std::mem::take(&mut row.selected);
+                    save(conn, &row)?;
+                    row.selected = selected;
+                } else {
+                    save(conn, &row)?;
+                }
                 reply.job = Some(row);
             }
         }

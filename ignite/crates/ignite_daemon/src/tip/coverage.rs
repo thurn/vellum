@@ -247,7 +247,9 @@ impl<'a> Scope<'a> {
 
     /// After the local gate passes, shares the native results it left until after promotion.
     pub fn publish_budget(&self, ctx: &Context, tip: &Commit, after: &[&TipCheck]) -> Result<()> {
-        if let Some(os) = self.local {
+        if !ctx.config.family_shares()
+            && let Some(os) = self.local
+        {
             let after: Vec<_> = after
                 .iter()
                 .filter(|check| check.key.platform == Some(os))

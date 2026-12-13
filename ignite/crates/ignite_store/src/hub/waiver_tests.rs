@@ -56,6 +56,8 @@ fn only_the_current_attempt_can_use_a_still_needed_and_unexpired_grant() {
             commit: commit.clone(),
             platform: Os::Linux,
             uncached: vec![],
+            advisories: vec![],
+            nightly: vec![],
             waived: vec![Missing {
                 grant: grant.id,
                 platform: Os::Macos,

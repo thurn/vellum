@@ -28,6 +28,7 @@ pub struct Pricing {
     pub measured_cpu_s: f64,
     pub estimated_cpu_s: f64,
     pub deferred_products: BTreeSet<String>,
+    pub nightly: Vec<CheckName>,
     pub displaced_catches: Vec<CheckName>,
     pub overrun: bool,
 }
@@ -56,7 +57,10 @@ impl<'a> Choice<'a> {
         let name = &check.check;
         let cached = check.cached && why != Why::DeletedInput;
         let cost = cost(&self.input, check);
-        let score = unit(&self.input, vec![check]).score();
+        let score = check.share.map_or_else(
+            || unit(&self.input, vec![check]).score(),
+            |share| share.value,
+        );
         let left = || Left {
             check: name.clone(),
             score,
@@ -98,7 +102,11 @@ impl<'a> Choice<'a> {
                 self.witnesses -= charge;
             }
             self.started.insert(name.family());
-            self.plan.forced_cost += charge;
+            if item.why == Why::Scored {
+                self.plan.scored_cost += charge;
+            } else {
+                self.plan.forced_cost += charge;
+            }
             self.plan.run.push(item);
         }
     }
@@ -139,6 +147,14 @@ pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> 
     let mut scored = Vec::new();
     let mut held = Vec::new();
     let mut recent = Vec::new();
+    let spill = crate::score::shares::overflow(checks.iter().copied(), |c| {
+        c.always || c.edited || c.regression.is_some() || input.deleted_inputs.contains(&c.check)
+    });
+    checks.sort_by(|a, b| {
+        b.share
+            .map_or(0., |s| s.value)
+            .total_cmp(&a.share.map_or(0., |s| s.value))
+    });
     for check in checks {
         let name = &check.check;
         let known = check
@@ -158,6 +174,18 @@ pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> 
             choice.add(check, Why::Fixes, true);
         } else if check.edited {
             edited.push(check);
+        } else if spill.contains(name)
+            && !check.cached
+            && !input
+                .recent_product_catches
+                .iter()
+                .any(|group| group.contains(name))
+        {
+            choice.plan.past_budget.push(Left {
+                check: name.clone(),
+                cost: cost(input, check),
+                score: check.share.unwrap().value,
+            });
         } else if check.inputs_changed || check.digest_changed {
             own.push(check);
         } else if check.held {
@@ -187,6 +215,41 @@ pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> 
             false,
         );
     }
+    let used = select_witnesses(&mut choice, &recent);
+    scored.extend(recent.into_iter().filter(|c| !used.contains(&c.check)));
+    choice.plan.held = left_held(input, held);
+    if scored.iter().any(|c| c.share.is_some()) {
+        scored.sort_by(|a, b| {
+            b.share
+                .map_or(0., |s| s.value)
+                .total_cmp(&a.share.map_or(0., |s| s.value))
+        });
+        for c in scored.drain(..) {
+            choice.add(c, Why::Scored, false);
+        }
+    }
+    choice.with_nightly(scored, budget, &spill)
+}
+
+impl<'a> Choice<'a> {
+    fn with_nightly(
+        self,
+        scored: Vec<&'a GateCheck>,
+        budget: &Budget,
+        spill: &BTreeSet<CheckName>,
+    ) -> GatePlan {
+        let mut plan = self.finish(scored, budget);
+        let chosen = chosen(&plan);
+        if let Some(pricing) = &mut plan.pricing {
+            pricing.nightly = spill.difference(&chosen).cloned().collect();
+        }
+        plan
+    }
+}
+
+fn select_witnesses<'a>(choice: &mut Choice<'a>, recent: &[&'a GateCheck]) -> BTreeSet<CheckName> {
+    let input = &choice.input;
+    let allowance = choice.allowance;
     let covered = chosen(&choice.plan);
     let mut used = BTreeSet::new();
     let mut candidates = Vec::new();
@@ -218,9 +281,7 @@ pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> 
     for check in candidates {
         choice.add(check, Why::RecentProductCatch, false);
     }
-    scored.extend(recent.into_iter().filter(|c| !used.contains(&c.check)));
-    choice.plan.held = left_held(input, held);
-    choice.finish(scored, budget)
+    used
 }
 
 fn chosen(plan: &GatePlan) -> BTreeSet<CheckName> {
@@ -287,6 +348,7 @@ impl<'a> Choice<'a> {
         let estimated = self.allowance.spent_cpu_s
             + (self.plan.paid_cost + self.plan.forced_cost + self.plan.scored_cost) / rate;
         self.plan.pricing = Some(Pricing {
+            nightly: Vec::new(),
             limit_cpu_s: self.allowance.total_cpu_s,
             measured_cpu_s: self.allowance.spent_cpu_s,
             estimated_cpu_s: estimated,

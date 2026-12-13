@@ -291,6 +291,7 @@ pub fn verified_prefix(
             .is_some_and(|entry| entry.commit == verdict.commit)
     {
         super::audits::snapshot(&tx, &verdict.commit)?;
+        super::tip_coverage::rotation::promoted(&tx, &verdict.commit, now)?;
         if let Some(receipt) = report.waiver_confirmation {
             super::tip_coverage::waiver::promoted(&tx, &verdict.machine, &verdict.commit, receipt)?;
         }

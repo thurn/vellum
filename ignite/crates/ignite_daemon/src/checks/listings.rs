@@ -27,8 +27,10 @@
 
 mod declared;
 mod foreign;
+mod history;
 mod selected;
 pub(super) use declared::Declared;
+pub(super) use history::Signals;
 pub(super) use selected::GatePaths;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -310,6 +312,7 @@ impl Checks {
                 } else {
                     Declared::read(self, tree, family, &[])?.key(&hash, "")
                 };
+                let hash = tree.signals.key(self, ctx, tree, name, family, hash);
                 Some((name.to_owned(), hash))
             })
             .collect()
@@ -550,6 +553,9 @@ impl Checks {
         let listing = (|| {
             for _ in 0..TRIES {
                 let mut env = base_env(ctx);
+                if let Some(path) = tree.signals.path(name) {
+                    env.push(("IGNITE_STAGE_HISTORY".into(), path));
+                }
                 if let Some(paths) = tree.gate_paths.get(name) {
                     env.push(("IGNITE_GATE_PATHS".to_owned(), paths.clone()));
                 }

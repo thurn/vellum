@@ -14,6 +14,7 @@ use super::{KEEP, gate_checks, replay, report};
 fn check(name: &str, areas: &[&str], runs: u32, failures: u32, cost: f64) -> GateCheck {
     GateCheck {
         last_result: None,
+        share: None,
         family_startup: Cost::Billions(0.0),
         check: CheckName::new(name).unwrap(),
         always: false,

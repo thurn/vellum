@@ -14,7 +14,11 @@ use super::checks::{failure, store_failure};
 
 /// Answers both the private and cloud history routes. The old reply is kept for clients
 /// that omit `limit`. An empty `area=` asks for states and costs without area counts.
-pub(super) fn stats(conn: &Connection, query: &[(String, String)]) -> Result<Response, Response> {
+pub(super) fn stats(
+    conn: &Connection,
+    query: &[(String, String)],
+    now: ignite_core::time::Timestamp,
+) -> Result<Response, Response> {
     let param = |name| {
         query
             .iter()
@@ -22,6 +26,14 @@ pub(super) fn stats(conn: &Connection, query: &[(String, String)]) -> Result<Res
             .map(|(_, value)| value.as_str())
     };
     let family = param("family").ok_or_else(|| failure(400, "missing the family parameter"))?;
+    if param("stage_history") == Some("1") {
+        let signals = ignite_store::hub::check_run_days::stage_history(conn, family, now)
+            .map_err(|e| store_failure(&e))?;
+        if serde_json::to_vec(&signals).map_or(true, |s| s.len() > CHECK_PAGE_BYTES) {
+            return Err(failure(413, "discovery history exceeds one page"));
+        }
+        return Ok(Response::json(200, &json!(signals)));
+    }
     let areas: Vec<&str> = query
         .iter()
         .filter(|(key, _)| key == "area")

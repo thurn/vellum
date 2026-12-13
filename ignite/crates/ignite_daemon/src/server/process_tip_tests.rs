@@ -19,8 +19,7 @@ use crate::tip::{
     TipSet, TipWork,
 };
 
-/// One check, `unit:a`, whose run is one command through the round's launcher, which runs until
-/// the test finishes it. Counts the runs.
+/// Counts runs of `unit:a`. Its command waits for the test to finish it.
 #[derive(Default)]
 struct OneCheck {
     runs: Arc<AtomicUsize>,
@@ -136,6 +135,7 @@ impl TipWork for OneCheck {
             .map(|check| TipRun {
                 check: check.clone(),
                 input_hash: None,
+                advisory: None,
                 failure_key: (outcome == Outcome::Fail).then(|| self.check_at(at, check).key),
                 outcome,
                 output: None,

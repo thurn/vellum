@@ -15,6 +15,7 @@ use crate::server::Context;
 /// What the try in which a check first failed said beyond the failure itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct FirstTry {
+    pub harness: bool,
     /// A signal or a cancellation ended the check, not its own failure: the adapter said so,
     /// or a signal ended the whole command.
     pub interrupted: bool,

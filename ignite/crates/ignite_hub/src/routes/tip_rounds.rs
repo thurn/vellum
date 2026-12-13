@@ -477,6 +477,9 @@ mod shared_tests {
             auto_freeze: false,
             builds: std::collections::BTreeSet::default(),
             native: std::collections::BTreeMap::default(),
+            advisory_families: std::collections::BTreeSet::new(),
+            rotation: std::collections::BTreeSet::new(),
+            matrix_minutes: std::collections::BTreeMap::new(),
             protected: None,
         };
         hub::candidate_round::publish(&conn, &policy).unwrap();

@@ -766,3 +766,6 @@ fn only_portable_nightly_regressions_can_use_a_scheduled_cloud_assignment() {
     assert!(read("scheduled", 6, "\"any\"").is_err());
     assert!(read("scheduled", 24, "[\"macos\"]").is_err());
 }
+
+#[path = "shares_tests.rs"]
+mod shares_tests;

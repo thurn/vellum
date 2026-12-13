@@ -163,3 +163,32 @@ fn one_witness_per_close_is_enough_and_unlisted_or_expensive_ones_reach_the_cand
         [name("cold:unlisted"), name("recent:large")]
     );
 }
+
+#[test]
+fn a_new_test_gets_median_value_and_displaces_the_least_useful_check() {
+    use crate::score::{BILLIONS_PER_CPU_SECOND, shares};
+    let mut checks: Vec<_> = ["a", "b", "c", "new"]
+        .into_iter()
+        .map(|s| check(&format!("unit:{s}"), 0, 20, 0.05, BILLIONS_PER_CPU_SECOND))
+        .collect();
+    checks[3].history = None;
+    checks[3].edited = true;
+    checks[3].family_median_cost = checks[0].history.as_ref().unwrap().median_cost;
+    let names = [name("unit:a"), name("unit:b")];
+    let catches = std::collections::BTreeMap::from([(&names[0], 4), (&names[1], 1)]);
+    shares::rank(
+        &mut checks.iter_mut().collect::<Vec<_>>(),
+        6.,
+        Some(4.),
+        &catches,
+    );
+    assert_eq!(checks[3].share, checks[1].share);
+    assert!((checks[0].share.unwrap().value - 2.5).abs() < 0.0001);
+    let result = select(&checks, &allowance(500.), &[], &BTreeSet::new());
+    assert_eq!(result.pricing.unwrap().nightly, [name("unit:c")]);
+    assert!(result.run.iter().any(|p| p.check == name("unit:new")));
+    let required = std::collections::HashSet::from([&checks[2].check]);
+    let after = crate::tipround::nightly_overflow(&checks, &required);
+    assert!(!after.contains(&checks[2].check));
+    assert_eq!(after.len(), 1);
+}

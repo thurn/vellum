@@ -490,6 +490,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     .unwrap();
     let before = page(&conn, "/");
     assert!(before.contains("waived · excluded from qualified throughput"));
+    assert_harness_advisory(&conn, now);
     assert!(
         before.contains("24h Rolling Matrix Coverage</strong> · no scheduled matrices configured")
     );
@@ -552,4 +553,20 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     assert!(!body.contains("<offline>"));
     candidate_round::publish(&conn, &Policy::default()).unwrap();
     assert!(!page(&conn, "/").contains("Platform Smoke"));
+}
+
+fn assert_harness_advisory(conn: &Connection, now: Timestamp) {
+    conn.execute(
+        "INSERT INTO harness_advisories VALUES ('aaaa777','macos',1,?1,'<transport>',?2)",
+        [
+            r#"{"check":"model:example","hash":"ab0123456789"}"#,
+            &now.to_string(),
+        ],
+    )
+    .unwrap();
+    let advisory = page(conn, "/");
+    assert!(advisory.contains("Harness advisory observed"));
+    assert!(advisory.contains("model:example · input"));
+    assert!(advisory.contains("&lt;transport&gt;"));
+    assert!(!advisory.contains("<transport>"));
 }

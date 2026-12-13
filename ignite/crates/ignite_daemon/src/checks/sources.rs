@@ -78,6 +78,10 @@ pub trait CheckHistory: Send + Sync {
     /// `GET /checks/stats?family=`.
     fn stats(&self, family: &str) -> Result<CheckStatsReply>;
 
+    fn stage_history(&self, _family: &str) -> Option<score::shares::StageHistory> {
+        None
+    }
+
     /// The build CPU of products used by the family, shared with other checks.
     fn build_report(&self, family: &str) -> Result<ignite_core::protocol::builds::BuildReport>;
 
@@ -225,6 +229,15 @@ impl CheckHistory for HubHistory {
             self.base,
             encoded(family)
         ))
+    }
+
+    fn stage_history(&self, family: &str) -> Option<score::shares::StageHistory> {
+        self.get(&format!(
+            "{}/checks/stats?family={}&stage_history=1",
+            self.base,
+            encoded(family)
+        ))
+        .ok()
     }
 
     fn stats(&self, family: &str) -> Result<CheckStatsReply> {

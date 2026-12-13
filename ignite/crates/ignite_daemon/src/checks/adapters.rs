@@ -88,6 +88,7 @@ pub struct Target {
 /// What a run said about one check.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reported {
+    pub harness: bool,
     pub check: CheckName,
     pub outcome: Outcome,
     /// The file and line of a failure, such as `src/a.rs:88`.
@@ -273,6 +274,8 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
     struct Line {
         check: CheckName,
         outcome: Outcome,
+        #[serde(default)]
+        advisory: serde_json::Value,
         at: Option<String>,
         message: Option<String>,
         #[serde(default)]
@@ -288,15 +291,26 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
         .filter_map(|l| serde_json::from_str::<Line>(l.trim()).ok())
     {
         last = Some(line.check.clone());
-        if reported
-            .iter()
-            .any(|r| r.check == line.check && r.outcome == Outcome::Fail)
+        let harness = line.outcome == Outcome::Fail
+            && line.advisory.as_str() == Some("harness")
+            && !line.partial
+            && line
+                .message
+                .as_deref()
+                .is_some_and(|s| !s.trim().is_empty());
+        if let Some(prior) = reported
+            .iter_mut()
+            .find(|r| r.check == line.check && r.outcome == Outcome::Fail)
         {
+            if line.outcome != Outcome::Pass {
+                prior.harness &= harness;
+            }
             continue;
         }
         reported.retain(|r| r.check != line.check);
         let unfinished = line.partial && line.outcome == Outcome::Pass;
         reported.push(Reported {
+            harness,
             check: line.check,
             outcome: if unfinished {
                 Outcome::Incomplete
@@ -422,6 +436,7 @@ pub fn nextest_results(text: &str, listed: &[Listed]) -> Vec<Reported> {
                 killed.iter().any(|line| line.ends_with(&name))
             });
         reported.push(Reported {
+            harness: false,
             check: found.check.clone(),
             outcome,
             at,

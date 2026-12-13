@@ -365,7 +365,7 @@ impl TipVerifier {
                 });
             }
         }
-        let peer_after = scope.peer_after(ctx, tip, &checks)?;
+        let peer_after = self.peer_selection(ctx, tip, scope, &checks)?;
         let after_budget = |check: &TipCheck| {
             split.is_after(check) || (!check.runnable && peer_after.contains(&check.key))
         };
@@ -431,12 +431,20 @@ impl TipVerifier {
                 green::advance_if_ready(self, ctx, tip, &builds, &unlisted_builds, &verdicts);
             }
         }
+        let mut checks = self.obligations(
+            ctx,
+            tip,
+            &checks,
+            &verdicts,
+            &regressions,
+            |c| after_budget(c) && !needs_confirmation.contains(&c.key),
+            failed_descendant.is_none(),
+        )?;
         self.note_incomplete(ctx, tip, &checks, &verdicts, true);
         self.report_unlisted(ctx, tip, &unlisted);
         self.save(ctx);
         self.require_machine_on()?;
         let explicit_deferred_families = super::waiver::local_deferred(scope.local, &deferred);
-        let mut checks = std::borrow::Cow::Borrowed(checks.as_slice());
         if shared && failed_descendant.is_none() && last != tip && !self.waivers.grants.is_empty() {
             self.waivers.defer(
                 ctx.clock.now(),
@@ -752,16 +760,8 @@ impl TipVerifier {
             return Ok(TipOutcome::Superseded { by });
         }
         scope.record_deferrals(ctx, last, tip, &deferred)?;
-        let regression_passes = checks
-            .iter()
-            .filter(|check| regressions.contains(&check.check))
-            .filter(|check| {
-                verdicts
-                    .get(&check.key)
-                    .is_some_and(|run| matches!(run.outcome, Outcome::Pass | Outcome::Flaky))
-            })
-            .map(|check| check.key.clone())
-            .collect();
+        let regression_passes =
+            super::exceptions::regression_passes(&checks, &regressions, &verdicts);
         let listings = super::promotion::regression_listings(
             &regressions.union(&retiring).cloned().collect(),
             &unlisted,

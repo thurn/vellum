@@ -131,7 +131,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/flaky" => record_flakes(conn, &[body(request)?], now),
         "/flaky/batch" => record_flakes(conn, &body::<Vec<FlakyReport>>(request)?, now),
         "/checks/builds" => super::check_page::builds(conn, &request.query, now),
-        "/checks/stats" => super::check_page::stats(conn, &request.query),
+        "/checks/stats" => super::check_page::stats(conn, &request.query, now),
         "/checks/fix-outcomes" => fixes(conn, &request.query, now),
         "/regressions/open" => super::check_page::open_regressions(conn),
         "/regressions/closed" => closed_regressions(conn),

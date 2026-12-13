@@ -202,3 +202,36 @@ fn rows_older_than_35_days_are_pruned() {
     let left = by_check(&conn, "rust", "2026-10-01").unwrap();
     assert_eq!(left[0].stages, vec![runs(Some(RunStage::Gate), 1, 0, 1.5)]);
 }
+
+#[test]
+fn discovery_includes_nightly_and_daytime_failures_for_the_last_thirty_days() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let stage = Some(RunStage::TipAfter);
+    store(
+        &mut conn,
+        1,
+        &[
+            result("matrix-nightly:small", '1', 1, Outcome::Fail, stage),
+            result("matrix-nightly:large", '2', 1, Outcome::Pass, stage),
+            result("other:small", '3', 1, Outcome::Fail, stage),
+        ],
+    );
+    store(
+        &mut conn,
+        18,
+        &[result(
+            "matrix:medium",
+            '4',
+            1,
+            Outcome::Fail,
+            Some(RunStage::TipBefore),
+        )],
+    );
+    let within = stage_history(&conn, "matrix", at(30)).unwrap();
+    assert_eq!(
+        within.failed_30d,
+        ["matrix-nightly:small".into(), "matrix:medium".into()].into()
+    );
+    let later = stage_history(&conn, "matrix", at(30).plus_seconds(86400.)).unwrap();
+    assert_eq!(later.failed_30d, ["matrix:medium".into()].into());
+}

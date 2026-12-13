@@ -36,6 +36,7 @@ pub(super) struct DigestBaselines<'a> {
 }
 
 struct Baseline<'a> {
+    shares: bool,
     patterns: Vec<&'a str>,
     listing: Option<Kept>,
 }
@@ -54,7 +55,8 @@ impl<'a> DigestBaselines<'a> {
             .iter()
             .filter_map(|&(name, family)| {
                 let patterns = family.digest_gate_patterns(changed);
-                (!patterns.is_empty()).then_some((name, family, patterns))
+                (!patterns.is_empty() || ctx.config.family_shares())
+                    .then_some((name, family, patterns))
             })
             .collect();
         if relevant.is_empty() {
@@ -78,9 +80,39 @@ impl<'a> DigestBaselines<'a> {
                         None
                     }
                 });
-            by_family.insert(name.to_owned(), Baseline { patterns, listing });
+            by_family.insert(
+                name.to_owned(),
+                Baseline {
+                    shares: ctx.config.family_shares() && !family.stage_history,
+                    patterns,
+                    listing,
+                },
+            );
         }
         Self { by_family }
+    }
+
+    /// New tests run on the change adding them, even when a higher scoring
+    /// check would have used up the share. A scoped listing is not a baseline.
+    pub(super) fn mark_added(&self, checks: &mut [ignite_core::gate::GateCheck]) {
+        let mut seen = HashMap::new();
+        for (family, baseline) in &self.by_family {
+            if baseline.shares
+                && let Some(old) = &baseline.listing
+            {
+                let names: std::collections::HashSet<_> =
+                    old.checks.iter().map(|listed| &listed.check).collect();
+                seen.insert(family.as_str(), names);
+            }
+        }
+        for check in checks {
+            if seen
+                .get(check.check.family())
+                .is_some_and(|names| !names.contains(&check.check))
+            {
+                check.edited = true;
+            }
+        }
     }
 
     /// The checks the gate forces: [`Self::changed_checks`] less those the change, known by

@@ -116,6 +116,21 @@ impl Gate {
 }
 
 impl ScriptLauncher {
+    fn discovery(&self, spec: &CommandSpec) -> String {
+        if let Some((_, file)) = spec.env.iter().find(|(n, _)| n == "IGNITE_STAGE_HISTORY") {
+            let signals: serde_json::Value =
+                serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
+            assert!(signals["changed_paths"].is_array() && signals["required"].is_array());
+            if signals["failed_30d"]
+                .as_array()
+                .is_some_and(|failed| failed.iter().any(|name| name == "unit-nightly:small"))
+            {
+                *self.listing.lock().unwrap() = r#"{"check":"unit:small"}"#.into();
+            }
+        }
+        self.listing.lock().unwrap().clone()
+    }
+
     fn script(&self, check: &str, outcomes: &[Option<&'static str>]) {
         let mut scripted = self.outcomes.lock().unwrap();
         scripted.insert(check.to_owned(), outcomes.iter().copied().collect());
@@ -138,7 +153,7 @@ impl Launcher for ScriptLauncher {
         let text = match spec.args[0].as_str() {
             "lister" => {
                 exit = Some(*self.list_exit.lock().unwrap());
-                self.listing.lock().unwrap().clone()
+                self.discovery(spec)
             }
             // A `list` command that always fails.
             "broken" => {
@@ -168,7 +183,13 @@ impl Launcher for ScriptLauncher {
                         .get_mut(check)
                         .and_then(VecDeque::pop_front)
                         .unwrap_or(Some("pass"));
-                    if next == Some("hang") {
+                    if next == Some("harness") {
+                        let _ = writeln!(
+                            lines,
+                            "{}",
+                            serde_json::json!({"check":check,"outcome":"fail","advisory":"harness","message":"adapter precondition mismatch"})
+                        );
+                    } else if next == Some("hang") {
                         hung = true;
                     } else if next == Some("cannot-run") {
                         let _ = writeln!(
@@ -298,12 +319,17 @@ impl TreeSource for FakeTrees {
 
 #[derive(Default)]
 struct FakeHistory {
+    signals: Arc<Mutex<Option<ignite_core::score::shares::StageHistory>>>,
     replies: BTreeMap<String, CheckStatsReply>,
     fixes: BTreeMap<String, Vec<ignite_core::protocol::hub::CheckFix>>,
     fail_stats: std::collections::BTreeSet<String>,
 }
 
 impl CheckHistory for FakeHistory {
+    fn stage_history(&self, _family: &str) -> Option<ignite_core::score::shares::StageHistory> {
+        self.signals.lock().unwrap().clone()
+    }
+
     fn build_report(&self, family: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
         use ignite_core::protocol::builds::{BuildCost, BuildReport};
         Ok(BuildReport {

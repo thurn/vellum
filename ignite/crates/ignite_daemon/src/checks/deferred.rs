@@ -76,9 +76,6 @@ impl Checks {
         tree: &TreeId,
         settings: &mut CheckSettings,
     ) {
-        settings
-            .manifest
-            .apply_gate_policy(ctx.config.gate.zero_extra_builds);
         for declared in settings.manifest.families.values_mut() {
             if declared.family.scheduled(&ctx.config) {
                 declared.family.always = false;

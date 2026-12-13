@@ -17,6 +17,10 @@ use ignite_core::time::Timestamp;
 use super::sources::{TipView, scoring_stats};
 use super::{Checks, OpenTree, Prepared};
 use crate::server::Context;
+#[path = "plan_history.rs"]
+mod plan_history;
+pub(super) use plan_history::{edited, own_inputs_changed, rank};
+use plan_history::{family_median_cost, history};
 
 /// How many entries `ignite check --plan` lists under `top`.
 const TOP: usize = 2;
@@ -190,6 +194,7 @@ pub(super) fn scored_record(
         history: record.and_then(history),
         family_rate: reply.map_or(0.0, |r| r.family_rate),
         family_median_cost: median,
+        share: None,
         family_startup: reply.map_or(NO_STARTUP, family_startup),
         needs: declared.needs.clone(),
         group: None,
@@ -407,10 +412,14 @@ impl super::Checks {
         };
         let stats = scoring_stats(self, families, &areas, &catches, Some(tip));
         let regressions = super::verbs::open_regressions(ctx);
+        let medians: HashMap<_, _> = stats
+            .iter()
+            .map(|(name, r)| (name, family_median_cost(r)))
+            .collect();
         let records: HashMap<_, _> = stats
             .values()
             .flat_map(|reply| {
-                let median = family_median_cost(reply);
+                let median = medians.get(&reply.family).copied().unwrap_or(UNKNOWN_COST);
                 reply
                     .checks
                     .iter()
@@ -420,16 +429,28 @@ impl super::Checks {
         // Whether each family is in the always set, found once per family rather than once per
         // check.
         let mut always = HashMap::new();
-        let scored = checks
+        let mut scored: Vec<_> = checks
             .iter()
             .filter_map(|(check, family, _)| {
                 let declared = &view.settings.manifest.families.get(family)?.family;
-                let &(reply, record, median) = records.get(check)?;
+                let (reply, record, median) =
+                    if let Some(&(reply, record, median)) = records.get(check) {
+                        (Some(reply), Some(record), median)
+                    } else if ctx.config.family_shares() {
+                        let reply = stats.get(family);
+                        (
+                            reply,
+                            None,
+                            medians.get(family).copied().unwrap_or(UNKNOWN_COST),
+                        )
+                    } else {
+                        return None;
+                    };
                 let mut scored = scored_record(
                     check,
                     declared,
-                    Some(reply),
-                    Some(record),
+                    reply,
+                    record,
                     median,
                     regressions.get(check).cloned(),
                     None,
@@ -441,6 +462,14 @@ impl super::Checks {
                 Some(scored)
             })
             .collect();
+        if ctx.config.family_shares() {
+            rank(
+                &mut scored,
+                &view.settings.manifest,
+                &catches,
+                ctx.clock.now(),
+            );
+        }
         Ok(Scoring {
             areas,
             checks: scored,
@@ -492,64 +521,6 @@ pub(crate) fn run_order(view: &GateView, gate_plan: &GatePlan) -> BTreeMap<Strin
         .into_iter()
         .map(|(family, (cost, chance))| (family, cost / chance))
         .collect()
-}
-
-/// A check's own file is one the change edits: its name, after the family, starts with that
-/// path and goes on with `:` or `/` or ends there.
-pub(super) fn edited(check: &CheckName, changed: &ChangedPaths) -> bool {
-    let name = check.as_str().split_once(':').map_or("", |(_, name)| name);
-    changed.holds_prefix_of(name)
-}
-
-/// One of a check's own inputs, the path patterns its list line names, is a path the change
-/// adds, edits or deletes. `changed` holds the deleted paths too, so a check that loses an
-/// input runs as well.
-pub(super) fn own_inputs_changed(own: &[String], changed: &ChangedPaths) -> bool {
-    own.iter().any(|pattern| changed.any_matches(pattern))
-}
-
-fn cost(stats: &CheckStats) -> Option<Cost> {
-    stats.median_cost.map(|median| {
-        if stats.unit == "cpu_s" {
-            Cost::CpuSeconds(median)
-        } else {
-            Cost::Billions(median)
-        }
-    })
-}
-
-/// A check's history, or `None` for a check that has never run.
-fn history(stats: &CheckStats) -> Option<History> {
-    let median_cost = cost(stats)?;
-    Some(History {
-        areas: stats
-            .areas
-            .iter()
-            .map(|a| {
-                let record = AreaRecord {
-                    runs: a.runs,
-                    failures: a.failures,
-                };
-                (a.area.clone(), record)
-            })
-            .collect(),
-        median_cost,
-    })
-}
-
-/// The median of the family's checks' median costs, in billions of instructions.
-fn family_median_cost(reply: &CheckStatsReply) -> Cost {
-    let mut costs: Vec<f64> = reply
-        .checks
-        .iter()
-        .filter_map(cost)
-        .map(|c| c.billions(score::BILLIONS_PER_CPU_SECOND))
-        .collect();
-    if costs.is_empty() {
-        return UNKNOWN_COST;
-    }
-    costs.sort_by(f64::total_cmp);
-    Cost::Billions(costs[costs.len() / 2])
 }
 
 /// The labelled lines of `ignite check --plan`.

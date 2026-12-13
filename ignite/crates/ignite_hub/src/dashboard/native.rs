@@ -30,6 +30,27 @@ pub(super) fn lines(
         },
     );
     let mut lines = vec![format!("<strong>Candidate</strong> · {state} · {last}")];
+    if conn.table_exists(None, "harness_advisories")? {
+        let mut seen = conn.prepare_cached(
+            "SELECT a.prefix, a.platform, json_extract(a.key_json,'$.check'),
+                    json_extract(a.key_json,'$.hash'), a.detail
+             FROM harness_advisories a WHERE a.prefix=(
+               SELECT prefix_sha FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1)
+             ORDER BY a.at DESC LIMIT 5",
+        )?;
+        let mut rows = seen.query([])?;
+        while let Some(row) = rows.next()? {
+            let value = |index: usize| row.get::<_, String>(index);
+            lines.push(format!(
+                "Harness advisory observed at {} · {} · {} · input {} · {}",
+                commit_label(&value(0)?),
+                esc(&value(1)?),
+                esc(&value(2)?),
+                commit_label(&value(3)?),
+                esc(&value(4)?)
+            ));
+        }
+    }
     for grant in ignite_store::hub::tip_coverage::waiver::active(conn, now)? {
         let remaining = grant.expires_at.seconds_since(now).div_euclid(60.0);
         lines.push(format!("Native waiver · {} · {} · expires in {remaining:.0} min · missing proof recorded by {}",
@@ -38,7 +59,10 @@ pub(super) fn lines(
     let mut passed = 0_u64;
     let mut total = 0_u64;
     let mut missing = 0;
-    for row in rows.iter().filter(|r| r.schedule.hours >= 24) {
+    for row in rows
+        .iter()
+        .filter(|r| !r.rotation && r.schedule.hours >= 24)
+    {
         if row.total == 0 {
             missing += 1;
         }
@@ -51,6 +75,9 @@ pub(super) fn lines(
         }
     }
     smoke(&mut lines, rows, now);
+    for row in rows.iter().filter(|r| r.rotation) {
+        lines.push(format!("Nightly rotation · {}", badge(row, now)));
+    }
     if rows.is_empty() {
         return Ok(lines);
     }
@@ -78,7 +105,7 @@ pub(super) fn lines(
         ));
         lines.extend(
             rows.iter()
-                .filter(|r| r.schedule.hours >= 24)
+                .filter(|r| !r.rotation && r.schedule.hours >= 24)
                 .map(|row| badge(row, now)),
         );
     }

@@ -32,11 +32,13 @@ fn lint(dir: &Path) -> Result<Reply, String> {
         .map_err(|e| format!("{}: {e}", config_path.display()))?;
     let config = Config::parse(CONFIG_FILE, &text).map_err(|e| e.to_string())?;
     let mut manifest = read_manifest(&root.join(&config.repository.checks))?;
-    manifest.apply_gate_policy(config.gate.zero_extra_builds);
+    let share_errors = manifest.share_errors(&config);
+    manifest.select_stage(&config, ignite_core::protocol::hub::RunStage::TipBefore);
     let tracked = ignite_git::tracked::files(&root).map_err(|e| e.to_string())?;
     let graph = crate_graph(&root, &tracked)?;
     let findings = inputs::lint(&manifest, &graph, &tracked);
     let mut lines: Vec<String> = findings.iter().map(ToString::to_string).collect();
+    lines.extend(share_errors);
     // Tip verification waits for a pass on every platform a family names, so a family that no
     // declared machine runs on one of them keeps `master` from ever moving.
     lines.extend(

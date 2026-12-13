@@ -33,6 +33,7 @@ const START: Timestamp = Timestamp::from_millis(1_765_400_000_000);
 fn scored(name: &str, failures: u32, cost: f64) -> GateCheck {
     GateCheck {
         last_result: Some(START.plus_seconds(-3600.0)),
+        share: None,
         family_startup: ignite_core::score::Cost::Billions(0.0),
         check: CheckName::new(name).unwrap(),
         always: false,

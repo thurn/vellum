@@ -1,0 +1,121 @@
+//! The candidate can omit only exact keys confirmed by the hub. An
+//! advisory describes a failed harness and never supplies a pass.
+use super::{
+    CheckName, Commit, Context, HashMap, HashSet, Outcome, ResultKey, TipCheck, TipRun, TipVerifier,
+};
+use ignite_core::tipround::shared::Command;
+use std::borrow::Cow;
+
+#[derive(Default)]
+pub(super) struct Exceptions {
+    pub nightly: Vec<ResultKey>,
+    pub advisories: Vec<ResultKey>,
+}
+
+/// Files each run's outcome under the key of the runnable check it names.
+/// The outputs of these runs are files this machine wrote, so `own` remembers them for [`tail`].
+pub(super) fn settle_runs(
+    checks: &[TipCheck],
+    runs: Vec<TipRun>,
+    verdicts: &mut HashMap<ResultKey, TipRun>,
+    own: &mut HashSet<String>,
+) {
+    for run in runs {
+        own.extend(run.output.clone());
+        if let Some(check) = checks.iter().find(|c| c.runnable && c.check == run.check)
+            && (!(check.is_build() || check.machine_relative)
+                || run.outcome == Outcome::Incomplete
+                || run.input_hash.as_ref() == Some(&check.key.hash))
+        {
+            verdicts.insert(check.key.clone(), run);
+        }
+    }
+}
+
+impl TipVerifier {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn obligations<'a>(
+        &mut self,
+        ctx: &Context,
+        tip: &Commit,
+        checks: &'a [TipCheck],
+        verdicts: &HashMap<ResultKey, TipRun>,
+        regressions: &HashSet<CheckName>,
+        after: impl Fn(&TipCheck) -> bool,
+        full: bool,
+    ) -> ignite_core::traits::Result<Cow<'a, [TipCheck]>> {
+        self.exceptions = Exceptions::default();
+        if !ctx.config.family_shares() || !full {
+            return Ok(Cow::Borrowed(checks));
+        }
+        let mandatory = |c: &TipCheck| {
+            c.is_build()
+                || !c.reuse
+                || self.displaced_catches.contains(&c.check)
+                || regressions.contains(&c.check)
+                || ctx.config.rules.is_protected(c.check.as_str())
+        };
+        let faults: Vec<_> = checks
+            .iter()
+            .filter(|c| c.runnable && !mandatory(c))
+            .filter_map(|c| {
+                let run = verdicts.get(&c.key)?;
+                let fault = run.advisory.as_ref()?;
+                (run.outcome == Outcome::Incomplete && fault.key == c.key).then(|| fault.clone())
+            })
+            .collect();
+        let Some(platform) = self.canonical_platform(ctx) else {
+            return Ok(Cow::Borrowed(checks));
+        };
+        let reply = self.request(
+            ctx,
+            Command::Harness {
+                commit: tip.clone(),
+                platform,
+                faults,
+            },
+        )?;
+        let advisory: HashSet<_> = reply.advisories.into_iter().collect();
+        let mut skipped = HashSet::new();
+        for c in checks.iter().filter(|c| !mandatory(c)) {
+            let run = verdicts.get(&c.key);
+            if advisory.contains(&c.key)
+                && (run.is_none() && !c.runnable
+                    || run.is_some_and(|r| r.advisory.as_ref().is_some_and(|a| a.key == c.key)))
+            {
+                self.exceptions.advisories.push(c.key.clone());
+                skipped.insert(&c.key);
+            } else if after(c) && run.is_none() {
+                self.exceptions.nightly.push(c.key.clone());
+                skipped.insert(&c.key);
+            }
+        }
+        if skipped.is_empty() {
+            return Ok(Cow::Borrowed(checks));
+        }
+        Ok(Cow::Owned(
+            checks
+                .iter()
+                .filter(|c| !skipped.contains(&c.key))
+                .cloned()
+                .collect(),
+        ))
+    }
+}
+
+pub(super) fn regression_passes(
+    checks: &[TipCheck],
+    regressions: &HashSet<CheckName>,
+    verdicts: &HashMap<ResultKey, TipRun>,
+) -> Vec<ResultKey> {
+    checks
+        .iter()
+        .filter(|check| regressions.contains(&check.check))
+        .filter(|check| {
+            verdicts
+                .get(&check.key)
+                .is_some_and(|run| matches!(run.outcome, Outcome::Pass | Outcome::Flaky))
+        })
+        .map(|check| check.key.clone())
+        .collect()
+}

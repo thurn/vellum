@@ -13,6 +13,7 @@ use crate::server::Context;
 /// The checks of one phase that need a run, separating those that must ignore the cache.
 #[derive(Default)]
 pub(super) struct RunPlan<'a> {
+    pub nightly: Vec<&'a TipCheck>,
     pub queued: Vec<&'a TipCheck>,
     pub recheck: Vec<&'a TipCheck>,
 }

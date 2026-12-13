@@ -155,6 +155,8 @@ impl TipVerifier {
         if let Some(budget) = admitted {
             return Ok(Split {
                 budget: Some(budget),
+                after: plan.nightly.clone(),
+                after_keys: plan.nightly.iter().map(|c| c.key.clone()).collect(),
                 ..Split::unbudgeted(&plan.queued, &plan.recheck)
             });
         }
@@ -284,7 +286,7 @@ impl TipVerifier {
         tally: &mut Tally,
     ) -> Result<()> {
         tally.master_at = Some(ctx.clock.now());
-        if split.after.is_empty() {
+        if split.after.is_empty() || ctx.config.family_shares() {
             return Ok(());
         }
         eprintln!(

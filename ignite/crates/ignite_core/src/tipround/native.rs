@@ -22,6 +22,11 @@ pub struct Schedule {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Coverage {
     pub schedule: Schedule,
+    /// A ranked subset never counts as a full matrix.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rotation: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub selected: Vec<CheckName>,
     pub due: Timestamp,
     pub verified: Option<Commit>,
     pub passed_at: Option<Timestamp>,
@@ -39,6 +44,8 @@ impl Coverage {
     pub fn new(schedule: Schedule, now: Timestamp) -> Self {
         Self {
             schedule,
+            rotation: false,
+            selected: Vec::new(),
             due: now,
             verified: None,
             passed_at: None,

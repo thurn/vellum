@@ -325,6 +325,7 @@ fn leaving_out_checks_that_cannot_be_chosen_keeps_the_split() {
                     history,
                     family_rate: 0.01 * next(5) as f64,
                     family_median_cost: Cost::Billions(30.0),
+                    share: None,
                     family_startup: Cost::Billions(next(3) as f64 * 40.0),
                     needs: Vec::new(),
                     group: (next(30) == 0).then_some(format!("g{}", next(3))),

@@ -354,13 +354,29 @@ impl DispatchManifest {
         if audit_ready == Some(false) {
             landed.restore_legacy_gate();
         }
-        manifest.apply_gate_policy(landed.gate.zero_extra_builds);
+        let errors = manifest.share_errors(&landed);
+        if !errors.is_empty() && landed.family_shares() {
+            return Err(errors.join("\n"));
+        }
+        manifest.select_stage(&landed, ignite_core::protocol::hub::RunStage::TipBefore);
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
+        policy.matrix_minutes = manifest.cloud_minutes(&landed);
         let schedules = ignite_core::tipround::native::schedules(&landed, &manifest);
         for (name, declared) in &manifest.families {
             let family = &declared.family;
+            if landed.family_shares()
+                && !family.scheduled(&landed)
+                && family.kind == ignite_core::manifest::Kind::Regression
+                && !family.builds
+                && family.cpu_minutes.is_some()
+            {
+                policy.rotation.insert(name.clone());
+                if family.harness_advisories {
+                    policy.advisory_families.insert(name.clone());
+                }
+            }
             let platforms = family.required_platforms();
             if !family.scheduled(&landed)
                 && family.kind == ignite_core::manifest::Kind::Regression

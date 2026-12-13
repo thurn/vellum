@@ -19,6 +19,9 @@
 //! family's record. A change that touches several areas takes the largest P among them. See
 //! "Scores" in `docs/ignite.md`; [`crate::gate`] chooses checks by these scores.
 
+#[path = "score_shares.rs"]
+pub mod shares;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::config::Rules;

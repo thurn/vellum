@@ -222,6 +222,7 @@ impl CheckRun {
         let CheckRun {
             outcomes,
             input_hashes,
+            advisories,
             failed_keys,
             passed_keys,
             from_cache,
@@ -247,6 +248,7 @@ impl CheckRun {
         } = other;
         self.outcomes.extend(outcomes);
         self.input_hashes.extend(input_hashes);
+        self.advisories.extend(advisories);
         self.failed_keys.extend(failed_keys);
         self.passed_keys.extend(passed_keys);
         self.from_cache += from_cache;

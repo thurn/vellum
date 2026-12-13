@@ -327,9 +327,13 @@ impl Checks {
                             continue;
                         }
                         Some((Outcome::Fail, _)) if failed.contains_key(&check) => {
+                            let current=report.is_some_and(|r|r.harness && !r.interrupted) && !killed && !output.hung;
                             let (report, first_output, first_record) = failed
                                 .remove(&check)
                                 .unwrap_or_else(|| unreachable!("a failed check is in the map"));
+                            if let Some(first) = first_tries.get_mut(&check){
+                                first.harness &= current && !first.interrupted;
+                            }
                             let failure = failure(&report, &first_output);
                             super::gate::drain::first(ctx, stop, &failure);
                             finals.push((
@@ -349,6 +353,7 @@ impl Checks {
                             first_tries.insert(
                                 check.clone(),
                                 FirstTry {
+                                    harness: report.harness && !output.hung,
                                     interrupted,
                                     failed_in_command,
                                 },
@@ -444,6 +449,20 @@ impl Checks {
                 let check = &keyed.listed.check;
                 let error = Error::Io("inputs changed during the run; run the check again".into());
                 run.finish(check, Outcome::Incomplete, Some(incomplete(check, &error)));
+                continue;
+            }
+            if family.harness_advisories
+                && ctx.config.family_shares()
+                && !family.builds
+                && options.stage == ignite_core::protocol::hub::RunStage::TipBefore
+                && outcome == Outcome::Fail
+                && !inputs_moved
+                && !unkeyed.contains(&keyed.listed.check)
+                && first_tries
+                    .get(&keyed.listed.check)
+                    .is_some_and(|f| f.harness)
+            {
+                run.harness_fault(&keyed, failure);
                 continue;
             }
             if let Some(id) = record
@@ -770,22 +789,7 @@ impl Checks {
     }
 }
 
-/// What a run's Cargo build said when it failed before any check ran (see
-/// [`repair::run_failure`]).
-fn build_failure(reported: &[Reported], output: &RunResult) -> Option<repair::CompileFailure> {
-    let ran = reported
-        .iter()
-        .any(|r| matches!(r.outcome, Outcome::Pass | Outcome::Fail | Outcome::Flaky));
-    repair::run_failure(ran, output)
-}
-
-/// The two commands of a family, as pass times name them.
-pub(super) const LIST: &str = "list";
-pub(super) const RUN: &str = "run";
-
-/// The cores a check command asks the scheduler for. A `list` command only prints what the
-/// family has, so it asks for one core and starts at once; a `run` command asks for the
-/// family's `cores`, or else the settings' cores. A gate whose checks are all cached launches neither, so it asks for none.
-fn cores_for(command: &str, run_cores: u32) -> u32 {
-    if command == LIST { 1 } else { run_cores }
-}
+#[path = "execute_support.rs"]
+mod execute_support;
+pub(super) use execute_support::LIST;
+use execute_support::{RUN, build_failure, cores_for};

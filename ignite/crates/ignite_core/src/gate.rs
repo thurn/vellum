@@ -90,6 +90,8 @@ pub struct GateCheck {
     /// What starting one of the family's commands costs, paid once for the family however many
     /// of its checks run; zero while unknown.
     pub family_startup: Cost,
+    /// Absent while family budgets are disabled.
+    pub share: Option<crate::score::shares::Share>,
     /// Build products that must be current before the check runs.
     pub needs: Vec<String>,
     /// Checks that failed in exactly the same runs share a group.

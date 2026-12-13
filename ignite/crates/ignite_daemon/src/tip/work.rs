@@ -583,6 +583,7 @@ pub(super) fn tip_runs(
                     return TipRun {
                         input_hash: run.input_hashes.get(&check).cloned(),
                         check,
+                        advisory: None,
                         failure_key: None,
                         outcome: Outcome::Fail,
                         output: Some(build_output),
@@ -593,6 +594,7 @@ pub(super) fn tip_runs(
                 return TipRun {
                     check,
                     input_hash: None,
+                    advisory: None,
                     failure_key: None,
                     outcome,
                     output: Some(build_output),
@@ -618,6 +620,7 @@ pub(super) fn tip_runs(
             });
             TipRun {
                 input_hash: run.input_hashes.get(&check).cloned(),
+                advisory: run.advisories.get(&check).cloned(),
                 failure_key,
                 check,
                 outcome,
@@ -638,6 +641,7 @@ pub(super) fn not_run<'a>(
         .map(|check| TipRun {
             check: check.clone(),
             input_hash: None,
+            advisory: None,
             failure_key: None,
             outcome: Outcome::Incomplete,
             output: Some(error.to_string()),

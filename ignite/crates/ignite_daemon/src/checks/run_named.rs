@@ -15,7 +15,7 @@ impl Checks {
         options: &RunOptions,
     ) -> CheckRun {
         let mut run = CheckRun::default();
-        let (checks, tree) = match self.open(ctx, tree) {
+        let (checks, tree) = match self.open_for(ctx, tree, options.stage) {
             Ok(opened) => opened,
             Err(error) => {
                 for name in names {

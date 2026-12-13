@@ -1,5 +1,6 @@
 mod shared;
 mod shared_blocked;
+mod shares;
 use std::path::PathBuf;
 use std::sync::Arc;
 

@@ -502,6 +502,7 @@ impl FakeWork {
                 input_hash: listed
                     .filter(|c| c.is_build() || c.machine_relative)
                     .map(|c| c.key.hash.clone()),
+                advisory: None,
                 failure_key: listed
                     .filter(|_| outcome == Outcome::Fail)
                     .map(|c| c.key.clone()),

@@ -24,6 +24,7 @@ use crate::testhub::SpyHub;
 fn scored(text: &str) -> GateCheck {
     GateCheck {
         last_result: None,
+        share: None,
         family_startup: Cost::Billions(0.0),
         check: name(text),
         always: false,

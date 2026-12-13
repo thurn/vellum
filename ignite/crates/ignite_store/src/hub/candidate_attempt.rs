@@ -40,10 +40,10 @@ impl State {
             _ => (None, command),
         };
         if serial.is_none()
-            && matches!(request, Command::Confirm { waived, .. } if !waived.is_empty())
+            && matches!(request, Command::Confirm { waived, nightly, advisories, .. } if !waived.is_empty() || !nightly.is_empty() || !advisories.is_empty())
         {
             return Err(StoreError::Rejected(
-                "waivers require a current verifier attempt".to_owned(),
+                "candidate exceptions require a current verifier attempt".to_owned(),
             ));
         }
         let platform = match request {
@@ -56,6 +56,8 @@ impl State {
             | Command::Evidence { platform, .. }
             | Command::Waiting { platform, .. }
             | Command::Finished { platform, .. }
+            | Command::Harness { platform, .. }
+            | Command::Nightly { platform, .. }
             | Command::Reserve { platform, .. } => platform,
             _ if serial.is_none() => return Ok(request),
             _ => {
@@ -64,7 +66,10 @@ impl State {
                 ));
             }
         };
-        if serial != self.attempts.get(platform).copied() {
+        if serial != self.attempts.get(platform).copied()
+            || serial.is_none()
+                && matches!(request, Command::Nightly { .. } | Command::Harness { .. })
+        {
             return Err(StoreError::Rejected(
                 "another verifier superseded this attempt".into(),
             ));
@@ -183,4 +188,49 @@ impl State {
             })
         }
     }
+}
+
+pub(super) fn validate_writer(
+    conn: &Connection,
+    machine: &super::MachineId,
+    command: &Command,
+    policy: &super::Policy,
+) -> Result<()> {
+    let platform = match command {
+        Command::Attempt { .. } => unreachable!("attempts are checked before authorization"),
+        Command::BuildPassed { platform, .. }
+        | Command::Probe { platform, .. }
+        | Command::Confirm { platform, .. }
+        | Command::Begin { platform, .. }
+        | Command::Advanced { platform, .. }
+        | Command::Restored { platform, .. }
+        | Command::Blocked { platform, .. }
+        | Command::Defer { platform, .. }
+        | Command::Evidence { platform, .. }
+        | Command::Poll { platform, .. }
+        | Command::Waiting { platform, .. }
+        | Command::Finished { platform, .. }
+        | Command::Harness { platform, .. }
+        | Command::Nightly { platform, .. }
+        | Command::Reserve { platform, .. } => Some(*platform),
+        Command::Urgent { .. } | Command::Recovery | Command::OffBuilds { .. } => None,
+    };
+    if let Some(os) = platform {
+        let registered = crate::hub::fleet::machines(conn)?
+            .into_iter()
+            .find(|row| row.id == machine.as_str());
+        if !registered.is_some_and(|row| {
+            row.os == os.as_str()
+                && policy
+                    .candidate
+                    .canonical_hosts
+                    .get(&os)
+                    .is_some_and(|name| name.eq_ignore_ascii_case(&row.name))
+        }) {
+            return Err(StoreError::Rejected(format!(
+                "{machine} is not the canonical verifier for {os}"
+            )));
+        }
+    }
+    Ok(())
 }

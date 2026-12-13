@@ -376,3 +376,14 @@ fn stale<'p>(
 pub fn allow_held_sweep(config: &crate::config::Config, held: bool) -> bool {
     held && config.effective_candidate().is_none()
 }
+
+/// Candidate overflow is ranked within its family. Missing records, failed
+/// retries, repairs and explicit gate witnesses stay in the blocking set.
+pub fn nightly_overflow<S: std::hash::BuildHasher>(
+    checks: &[GateCheck],
+    required: &HashSet<&CheckName, S>,
+) -> BTreeSet<CheckName> {
+    crate::score::shares::overflow(checks.iter(), |c| {
+        c.always || c.regression.is_some() || required.contains(&c.check)
+    })
+}

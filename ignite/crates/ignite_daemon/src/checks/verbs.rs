@@ -180,6 +180,7 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let hits = checks.lookup(&prepared, options);
     let mut view = gate_view_of(checks, ctx, tree, &prepared, &hits, &changes, catches, None);
     if let Some(prices) = &priced {
+        baselines.mark_added(&mut view.checks);
         prices.plan(&mut view, &prepared, &hits, &BTreeSet::new());
     }
     let mut gate_plan = view.plan(&ctx.config.gate);
@@ -322,7 +323,15 @@ trait TreeVerb {
                 )
             })?;
         checks
-            .open(ctx, &id)
+            .open_for(
+                ctx,
+                &id,
+                if req.verb == "check" {
+                    RunStage::Gate
+                } else {
+                    RunStage::Agent
+                },
+            )
             .map_err(|e| Reply::text(Exit::Usage, format!("cannot read tree {id}: {e}")))
     }
 }
@@ -400,6 +409,11 @@ pub(super) fn gate_view_of(
             }
         }
     }
+    let records = if ctx.config.family_shares() {
+        Some(catches.records.clone())
+    } else {
+        None
+    };
     let mut view = GateView::new(
         prepared,
         hits,
@@ -411,6 +425,9 @@ pub(super) fn gate_view_of(
         catches,
         landing,
     );
+    if let Some(records) = records {
+        plan::rank(&mut view.checks, manifest, &records, ctx.clock.now());
+    }
     view.unbuilt = unbuilt(ctx, tree, prepared.iter().filter_map(|p| family(&p.family)));
     // The rate of the gates of the last hour on this daemon, or the hub's for the day, and the
     // checks the change's last gate chose (see `spent`).

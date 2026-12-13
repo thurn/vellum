@@ -17,6 +17,9 @@ pub struct Gate {
     /// Stream a confirmed failure and cancel the other queued gate work.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stream_fail_fast: bool,
+    /// Enforce family shares after the gate and candidate prerequisites are live.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub family_shares: bool,
     /// CPU minutes for builds, listings and checks together when the build limit is active.
     #[serde(default = "default_minutes", skip_serializing_if = "standard_minutes")]
     pub total_cpu_minutes: u64,
@@ -42,6 +45,12 @@ fn standard_minutes(minutes: &u64) -> bool {
 }
 
 impl super::Config {
+    pub fn family_shares(&self) -> bool {
+        self.gate.family_shares
+            && self.gate.zero_extra_builds
+            && self.effective_candidate().is_some()
+    }
+
     /// Apply the same protections when a prerequisite is unavailable as on a manual rollback.
     pub fn restore_legacy_gate(&mut self) {
         self.gate.zero_extra_builds = false;

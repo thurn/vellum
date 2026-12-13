@@ -72,7 +72,7 @@ impl Checks {
         callbacks: &BatchCallbacks<'_>,
     ) -> (CheckRun, usize) {
         let mut run = CheckRun::default();
-        let (checks, tree) = match self.open(ctx, tree) {
+        let (checks, mut tree) = match self.open_for(ctx, tree, options.stage) {
             Ok(opened) => opened,
             Err(error) => {
                 for name in batches.iter().flat_map(|(_, names)| names) {
@@ -91,6 +91,9 @@ impl Checks {
             .iter()
             .flat_map(|(_, names)| names.iter().cloned())
             .collect();
+        // A selected witness still has to be listed when history changes
+        // between discovery and running a batch.
+        tree.signals.required.extend(only.iter().cloned());
         let prepared = checks.prepare_only(ctx, &tree, &[family], options, &mut run, Some(&only));
         let family_failed = run.incomplete_families.iter().any(|(f, _)| f == family);
         let keyed_by_name: HashMap<&CheckName, usize> = prepared

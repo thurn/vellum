@@ -175,6 +175,8 @@ impl TipVerifier {
                 ignite_core::tipround::shared::Command::Confirm {
                     commit: pin.clone(),
                     waived: self.waivers.used.clone(),
+                    advisories: self.exceptions.advisories.clone(),
+                    nightly: self.exceptions.nightly.clone(),
                     platform,
                     uncached: checks
                         .iter()

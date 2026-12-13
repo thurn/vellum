@@ -56,6 +56,12 @@ pub struct Policy {
     /// Reviewed candidate families that require a separate pass on each named OS.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub native: BTreeMap<String, BTreeSet<Os>>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub rotation: BTreeSet<String>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub advisory_families: BTreeSet<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub matrix_minutes: BTreeMap<String, u32>,
     pub auto_freeze: bool,
     /// Absent on older writers. The hub must know the reviewed exemptions
     /// before accepting any request to switch off a check.
@@ -71,6 +77,9 @@ impl Policy {
             candidate,
             builds: BTreeSet::new(),
             native: BTreeMap::new(),
+            rotation: BTreeSet::new(),
+            advisory_families: BTreeSet::new(),
+            matrix_minutes: BTreeMap::new(),
             protected: Some(config.rules.protected.iter().cloned().collect()),
             auto_freeze: config.effective_candidate().is_none() || config.rules.auto_freeze,
         }
@@ -80,6 +89,11 @@ impl Policy {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Command {
+    Harness {
+        commit: Commit,
+        platform: Os,
+        faults: Vec<Harness>,
+    },
     /// Each new worker invocation supersedes older attempts for the same OS.
     Begin {
         commit: Commit,
@@ -128,6 +142,16 @@ pub enum Command {
         uncached: Vec<ResultKey>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         waived: Vec<super::waiver::Missing>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        advisories: Vec<ResultKey>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        nightly: Vec<ResultKey>,
+    },
+    /// Persist the exact nightly selection before any verifier can rely on it.
+    Nightly {
+        commit: Commit,
+        platform: Os,
+        checks: Vec<ResultKey>,
     },
     /// Reserve the estimated CPU cost of each named check once per platform.
     Reserve {
@@ -190,6 +214,10 @@ pub enum Command {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Reply {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub advisories: Vec<ResultKey>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nightly: Option<Vec<ResultKey>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub waivers: Vec<super::waiver::PlatformWaiver>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -314,4 +342,10 @@ pub struct Recovery {
 #[allow(clippy::trivially_copy_pass_by_ref)]
 fn is_zero(count: &u32) -> bool {
     *count == 0
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Harness {
+    pub key: ResultKey,
+    pub detail: String,
 }

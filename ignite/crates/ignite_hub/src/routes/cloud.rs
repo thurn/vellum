@@ -219,7 +219,7 @@ pub fn handle(
             checks::lookup(conn, &request, now).unwrap_or_else(|response| response)
         }
         CloudRouteKind::CheckStats => {
-            super::check_page::stats(conn, call.query).unwrap_or_else(|response| response)
+            super::check_page::stats(conn, call.query, now).unwrap_or_else(|response| response)
         }
         CloudRouteKind::CheckFixOutcomes => {
             checks::fixes(conn, call.query, now).unwrap_or_else(|response| response)

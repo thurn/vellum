@@ -13,7 +13,9 @@ use serde::{Deserialize, Serialize};
 use crate::config::Os;
 
 mod native;
+mod shares;
 pub use native::NativeTier;
+pub use shares::CpuMinutes;
 
 /// Whether a family's checks verify commits or search for new bugs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,6 +43,12 @@ pub enum Stage {
     /// Never chosen by score in the landing gate, and in tip verification only after `master`
     /// moves.
     AfterMaster,
+    /// Named author selections, outside automatic budgets.
+    Author,
+    /// Candidate verification before promotion.
+    Candidate,
+    /// A scheduled master regression or exploratory job.
+    Nightly,
 }
 
 /// How a family's results are read.
@@ -316,6 +324,20 @@ pub struct Family {
     /// virtual machine, sets `"tip"` or `"after-master"` so that landings stop paying for it.
     #[serde(default, skip_serializing_if = "is_gate")]
     pub stage: Stage,
+    /// Placement before the family budget switch, when it differs from the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy_stage: Option<Stage>,
+    /// CPU minutes per selected stage. An older declaration has no share.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_minutes: Option<CpuMinutes>,
+    /// Add this family only while the budget policy is active.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub family_shares_only: bool,
+    /// A structured harness fault may be advisory for this candidate family.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub harness_advisories: bool,
+    #[serde(skip)]
+    pub stage_history: bool,
     /// What the family should cost, for reporting only: the gate and the tip round name a family
     /// that spent past it, and never refuse anything for it (see `crate::family_budget`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -671,6 +693,7 @@ fn check_platforms(family: &Family) -> Result<(), (String, String)> {
 
 /// The field at fault, after `family.<name>.`, and what is wrong with it.
 fn check_family(family: &Family) -> Result<(), (String, String)> {
+    shares::validate(family)?;
     let fail = |field: &str, message: &str| Err((field.to_owned(), message.to_owned()));
     if family.machine_relative
         && (family.adapter != Adapter::Jsonl

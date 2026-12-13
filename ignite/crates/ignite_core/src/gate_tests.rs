@@ -34,6 +34,7 @@ fn check(check: &str, failures: u32, runs: u32, family_rate: f64, cost: f64) -> 
         }),
         family_rate,
         family_median_cost: Cost::Billions(1.0),
+        share: None,
         family_startup: Cost::Billions(0.0),
         needs: Vec::new(),
         group: None,

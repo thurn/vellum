@@ -24,6 +24,9 @@ fn setup(conn: &Connection) {
             builds: BTreeSet::default(),
             protected: None,
             native: BTreeMap::new(),
+            advisory_families: std::collections::BTreeSet::new(),
+            rotation: std::collections::BTreeSet::new(),
+            matrix_minutes: std::collections::BTreeMap::new(),
         },
     )
     .unwrap();
@@ -741,3 +744,6 @@ fn a_merged_pin_keeps_every_receipts_witnesses_and_rejects_stale_attempts() {
 mod recovery_size;
 #[path = "waiver_tests.rs"]
 mod waiver_tests;
+
+#[path = "nightly_rotation_tests.rs"]
+mod rotation_tests;

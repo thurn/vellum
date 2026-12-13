@@ -224,6 +224,7 @@ pub struct Built {
 /// The result of running a set of checks.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CheckRun {
+    pub(crate) advisories: HashMap<CheckName, ignite_core::tipround::shared::Harness>,
     pub outcomes: Vec<(CheckName, Outcome)>,
     /// Verified hashes for build and calibration-dependent checks, for tip verification.
     pub(crate) input_hashes: HashMap<CheckName, InputHash>,
@@ -326,6 +327,7 @@ pub(crate) struct OpenTree {
     pub tracked: Vec<String>,
     pub graph: CrateGraph,
     gate_paths: listings::GatePaths,
+    signals: listings::Signals,
 }
 
 /// The message of a check that a build it needs kept from running.
@@ -512,6 +514,15 @@ impl Checks {
     /// waits for the family, and the daemon waits for `master`. A tree whose `ignite.toml` does
     /// not parse keeps the runner's own list.
     pub(crate) fn open(&self, ctx: &Context, tree: &TreeId) -> Result<(Checks, OpenTree)> {
+        self.open_for(ctx, tree, RunStage::TipBefore)
+    }
+
+    fn open_for(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        stage: RunStage,
+    ) -> Result<(Checks, OpenTree)> {
         let path = self
             .trees
             .path(tree)
@@ -524,6 +535,7 @@ impl Checks {
         if let Some(own) = own {
             settings.manifest = own;
         }
+        settings.manifest.select_stage(&ctx.config, stage);
         self.apply_machine_table(ctx, &path, tree, &mut settings);
         let tree = OpenTree {
             pending: None,
@@ -532,6 +544,7 @@ impl Checks {
             tracked,
             graph,
             gate_paths: listings::GatePaths::default(),
+            signals: listings::Signals::new(stage),
         };
         Ok((self.with_settings(settings), tree))
     }

@@ -29,6 +29,8 @@
 //!   The hub hears immediately if no machine can run a required family.
 
 mod admission;
+mod exceptions;
+use exceptions::settle_runs;
 mod ancestor;
 mod batch;
 mod bisect;
@@ -136,6 +138,7 @@ impl TipCheck {
 /// One check's outcome from a run at one commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TipRun {
+    pub advisory: Option<ignite_core::tipround::shared::Harness>,
     pub check: CheckName,
     /// The hash the runner verified for a build or calibration-dependent check.
     pub input_hash: Option<ignite_core::ids::InputHash>,
@@ -488,6 +491,7 @@ pub struct TipVerifier {
     /// Where master was at the start of the most recent round.
     attempt: Option<u64>,
     waivers: waiver::Waivers,
+    exceptions: exceptions::Exceptions,
     displaced_catches: BTreeSet<CheckName>,
     master_at_start: Option<Commit>,
     /// Failures already reported, so a cached failure that stands for later tips is reported
@@ -568,6 +572,7 @@ impl TipVerifier {
             fleet_version: None,
             attempt: None,
             waivers: waiver::Waivers::default(),
+            exceptions: exceptions::Exceptions::default(),
             displaced_catches: BTreeSet::new(),
             master_at_start: None,
             reported: HashSet::new(),
@@ -732,31 +737,12 @@ fn verdict(check: &TipCheck, outcome: Outcome, output: Option<String>) -> TipRun
     TipRun {
         check: check.check.clone(),
         input_hash: (check.is_build() || check.machine_relative).then(|| check.key.hash.clone()),
+        advisory: None,
         failure_key: (outcome == Outcome::Fail).then(|| check.key.clone()),
         outcome,
         output,
         reason: None,
         build: None,
-    }
-}
-
-/// Files each run's outcome under the key of the runnable check it names.
-/// The outputs of these runs are files this machine wrote, so `own` remembers them for [`tail`].
-fn settle_runs(
-    checks: &[TipCheck],
-    runs: Vec<TipRun>,
-    verdicts: &mut HashMap<ResultKey, TipRun>,
-    own: &mut HashSet<String>,
-) {
-    for run in runs {
-        own.extend(run.output.clone());
-        if let Some(check) = checks.iter().find(|c| c.runnable && c.check == run.check)
-            && (!(check.is_build() || check.machine_relative)
-                || run.outcome == Outcome::Incomplete
-                || run.input_hash.as_ref() == Some(&check.key.hash))
-        {
-            verdicts.insert(check.key.clone(), run);
-        }
     }
 }
 

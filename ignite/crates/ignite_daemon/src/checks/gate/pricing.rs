@@ -517,10 +517,23 @@ pub(in crate::checks) fn lines(plan: &GatePlan) -> Vec<(String, String)> {
             ),
         ));
     }
+    for check in price.nightly.iter().take(10) {
+        lines.push((
+            "displaced".into(),
+            format!("{check} to nightly by the {} CPU share", check.family()),
+        ));
+    }
+    if price.nightly.len() > 10 {
+        lines.push((
+            "displaced".into(),
+            format!("{} more checks to nightly", price.nightly.len() - 10),
+        ));
+    }
     let names: BTreeSet<_> = plan
         .cold
         .iter()
         .chain(&plan.past_budget)
+        .filter(|p| price.nightly.binary_search(&p.check).is_err())
         .map(|p| p.check.as_str())
         .chain(price.displaced_catches.iter().map(CheckName::as_str))
         .collect();

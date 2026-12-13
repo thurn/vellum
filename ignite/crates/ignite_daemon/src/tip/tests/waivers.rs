@@ -31,6 +31,7 @@ fn a_waiver_never_masks_a_failure_a_witness_or_another_missing_platform() {
     let verdict = crate::tip::TipRun {
         check: peer.check.clone(),
         input_hash: None,
+        advisory: None,
         failure_key: Some(peer.key.clone()),
         outcome: Outcome::Fail,
         output: None,

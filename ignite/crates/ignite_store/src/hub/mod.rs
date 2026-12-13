@@ -570,6 +570,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("platform_waivers.sql"),
         code: None,
     },
+    Migration {
+        version: 99,
+        sql: include_str!("nightly_rotation.sql"),
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

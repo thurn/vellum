@@ -48,3 +48,20 @@ impl CheckRun {
         self.finish(&keyed.key.check, outcome, failure);
     }
 }
+
+impl CheckRun {
+    pub(super) fn harness_fault(&mut self, keyed: &Keyed, failure: Option<Failure>) {
+        if let Some(detail) = failure.as_ref().and_then(|f| f.message.as_ref()) {
+            let evidence = ignite_core::tipround::shared::Harness {
+                key: keyed.key.clone(),
+                detail: detail.chars().take(512).collect(),
+            };
+            crate::steps::step(format!(
+                "Harness advisory for {} · {}",
+                keyed.key.check, evidence.detail
+            ));
+            self.advisories.insert(keyed.key.check.clone(), evidence);
+        }
+        self.finish(&keyed.key.check, Outcome::Incomplete, failure);
+    }
+}

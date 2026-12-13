@@ -90,7 +90,8 @@ impl Checks {
         phase: ListingPhase,
         witnesses: &std::collections::BTreeSet<CheckName>,
     ) -> Result<TipSet> {
-        let (mut checks, tree) = self.open(ctx, tree)?;
+        let (mut checks, mut tree) = self.open(ctx, tree)?;
+        tree.signals.required.extend(witnesses.iter().cloned());
         let mut scheduled = std::collections::BTreeSet::new();
         for check in witnesses {
             if let Some(declaration) = checks.settings.manifest.families.get_mut(check.family())

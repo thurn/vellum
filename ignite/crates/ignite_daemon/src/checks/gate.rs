@@ -158,7 +158,7 @@ impl Checks {
         excused: &Excused,
     ) -> GateRun {
         let opening = Stopwatch::start(ctx);
-        match self.open(ctx, tree) {
+        match self.open_for(ctx, tree, super::RunStage::Gate) {
             Ok((checks, mut tree)) => {
                 let mut gated = checks.gate_in(ctx, &mut tree, options, carried, excused);
                 gated.opened(ctx, opening);
@@ -327,6 +327,7 @@ impl Checks {
         let mut view = gate_view_of(
             self, ctx, tree, &prepared, &hits, &changes, catches, landing,
         );
+        digest_baselines.mark_added(&mut view.checks);
         let fails_at_base = landing_view(&mut view, excused);
         if let Some(prices) = &priced {
             prices.plan(&mut view, &prepared, &hits, &fast_done);

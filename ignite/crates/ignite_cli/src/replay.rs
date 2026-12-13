@@ -300,6 +300,7 @@ pub fn gate_checks(replies: &[CheckStatsReply], left_out: &BTreeSet<String>) -> 
                 });
             checks.push(GateCheck {
                 last_result: None,
+                share: None,
                 family_startup: match (reply.startup_billions, reply.startup_cpu_s) {
                     (Some(billions), _) => Cost::Billions(billions),
                     (None, Some(seconds)) => Cost::CpuSeconds(seconds),
@@ -418,7 +419,7 @@ fn load(
     let config = Config::parse(CONFIG_FILE, &text).map_err(|e| e.to_string())?;
     let mut manifest = read_manifest(&root.join(&config.repository.checks))?;
     let all = manifest.families.keys().cloned().collect::<BTreeSet<_>>();
-    manifest.apply_gate_policy(config.gate.zero_extra_builds);
+    manifest.select_stage(&config, ignite_core::protocol::hub::RunStage::Gate);
     let left_out: BTreeSet<String> = manifest
         .families
         .iter()

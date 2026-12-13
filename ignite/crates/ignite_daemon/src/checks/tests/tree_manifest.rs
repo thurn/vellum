@@ -399,3 +399,101 @@ fn a_cloud_tree_uses_stagings_skips_before_greens() {
         "staging skips `unit`, so the cloud tree must not run it"
     );
 }
+
+#[test]
+fn stage_dependent_commands_are_keyed_separately_and_rollback_reuses_legacy_results() {
+    let mut world = held_world();
+    tree_declares(
+        &world,
+        &TREE_MANIFEST
+            .replace("--tree", "--{stage}")
+            .replace("runner {checks}", "runner --{stage} {checks}"),
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = true;
+    for on in [false, true, false, true] {
+        world.ctx.config.gate.family_shares = on;
+        let run = run(&world, &["unit:a"]);
+        assert_eq!(outcome(&run, "unit:a"), Outcome::Pass);
+    }
+    let commands = world.launcher.commands("lister");
+    assert_eq!(commands.len(), 2, "{commands:?}");
+    assert_eq!(commands[0], ["lister", "--legacy"]);
+    assert_eq!(commands[1], ["lister", "--author"]);
+    assert_eq!(world.launcher.commands("runner").len(), 2);
+}
+
+#[test]
+fn a_nightly_failure_invalidates_the_candidate_discovery_without_a_source_edit() {
+    let history = FakeHistory::default();
+    let signals = history.signals.clone();
+    *signals.lock().unwrap() = Some(ignite_core::score::shares::StageHistory::default());
+    let mut world = world(
+        &TREE_MANIFEST.replace("--tree", "--{stage}"),
+        &["src/a.py"],
+        history,
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    world.hub.set_open_regressions(vec![]);
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:desktop"}"#.into();
+    for _ in 0..2 {
+        assert_eq!(runnable_here(&world.checks, &world), ["unit:desktop"]);
+    }
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+    signals
+        .lock()
+        .unwrap()
+        .as_mut()
+        .unwrap()
+        .failed_30d
+        .insert("unit-nightly:small".into());
+    assert_eq!(runnable_here(&world.checks, &world), ["unit:small"]);
+    assert_eq!(world.launcher.commands("lister").len(), 2);
+    *signals.lock().unwrap() = None;
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:full"}"#.into();
+    assert_eq!(runnable_here(&world.checks, &world), ["unit:full"]);
+    assert_eq!(world.launcher.commands("lister").len(), 3);
+}
+
+#[test]
+fn only_two_explicit_harness_failures_can_be_advisory_and_neither_is_cached() {
+    for (active, second, expected) in [
+        (true, "harness", true),
+        (true, "fail", false),
+        (false, "harness", false),
+    ] {
+        let mut world = held_world();
+        tree_declares(&world, &format!("{TREE_MANIFEST}\nharness_advisories=true"));
+        world.ctx.config.gate.zero_extra_builds = true;
+        world.ctx.config.candidate.enabled = true;
+        world.ctx.config.gate.family_shares = active;
+        let mut options = options(false);
+        options.class = Class::Tip;
+        options.stage = RunStage::TipBefore;
+        world
+            .launcher
+            .script("unit:a", &[Some("harness"), Some(second)]);
+        let invoke = || {
+            world
+                .checks
+                .run(&world.ctx, &tree(), &[name("unit:a")], &options)
+        };
+        let first = invoke();
+        assert_eq!(
+            first.advisories.contains_key(&name("unit:a")),
+            expected,
+            "{first:?}"
+        );
+        if expected {
+            assert!(first.failed_keys.is_empty() && first.passed_keys.is_empty());
+            assert_eq!(outcome(&first, "unit:a"), Outcome::Incomplete);
+            let retried = invoke();
+            assert_eq!(retried.from_cache, 0);
+            assert_eq!(outcome(&retried, "unit:a"), Outcome::Pass);
+        } else {
+            assert_eq!(outcome(&first, "unit:a"), Outcome::Fail);
+        }
+    }
+}

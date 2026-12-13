@@ -359,6 +359,7 @@ fn scored(
         }),
         family_rate: family.rate,
         family_median_cost: Cost::Billions(family.median_billions),
+        share: None,
         family_startup: Cost::CpuSeconds(family.listing_s),
         needs: Vec::new(),
         group: None,
