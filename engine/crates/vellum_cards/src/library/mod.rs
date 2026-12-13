@@ -8,6 +8,7 @@ use crate::{names, props};
 
 pub mod ability_costs;
 pub mod actions;
+pub mod attackers_count;
 pub mod block_triggers;
 pub mod casting;
 pub mod choices;
@@ -75,6 +76,16 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "eldrazi_aggro",
         names::ELDRAZI_OBLIGATOR,
         eldrazi_aggro::OBLIGATOR_PAYMENT,
+    ),
+    (
+        "attackers_count",
+        names::BOROS_ELITE,
+        attackers_count::BATTALION,
+    ),
+    (
+        "attackers_count",
+        names::ARMASAUR_GUIDE,
+        attackers_count::ATTACK_WITH,
     ),
     ("library", names::UNDERCITY_SEWERS, library::SURVEIL),
     ("library", names::CURATE, library::SURVEIL_AND_DRAW),

@@ -1,0 +1,77 @@
+//! Attack triggers that count the creatures declared: battalion, "whenever equipped creature and
+//! at least one other creature attack", "whenever you attack with three or more creatures" and
+//! "whenever two or more creatures attack".
+
+use crate::definition::{CardDef, Face, card};
+use crate::effect::build::{creature, draw, gain_life};
+use crate::effect::{Effect, Players};
+use crate::phrases::battalion;
+use crate::render::render;
+use crate::trigger::{Declared, Subject, Trigger};
+use crate::{Ability, Subtype, Subtypes, Types};
+
+static GAIN: Effect = gain_life(Players::You, 1);
+static DRAW: Effect = draw(Players::You, 1);
+
+static ELITE: CardDef = card(
+    "Test Elite",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[battalion(&GAIN)],
+        ..Face::EMPTY
+    }],
+);
+
+static EQUIPPED_AND_ONE: Trigger =
+    Trigger::attacks_with(Subject::AttachedTo, Declared::at_least(2), Players::You);
+static LENS: CardDef = card(
+    "Test Lens",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::triggered(&EQUIPPED_AND_ONE).effect(&DRAW)],
+        ..Face::EMPTY
+    }
+    .subtypes(Subtypes::of(&[Subtype::Equipment]))],
+);
+
+static THREE: Trigger = Trigger::attack_with(Players::You, creature(), Declared::at_least(3));
+static TWO_ANY: Trigger =
+    Trigger::attack_with(Players::EachPlayer, creature(), Declared::at_least(2));
+static GUIDE: CardDef = card(
+    "Test Guide",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::triggered(&THREE).effect(&GAIN),
+            Ability::triggered(&TWO_ANY).effect(&GAIN),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+#[test]
+fn battalion_is_an_ability_word_on_this_creature_and_two_others() {
+    assert_eq!(
+        render(&ELITE),
+        "Battalion — Whenever this creature and at least two other creatures attack, you gain 1 life."
+    );
+}
+
+#[test]
+fn equipped_creature_and_one_other_creature_attack() {
+    assert_eq!(
+        render(&LENS),
+        "Whenever equipped creature and at least one other creature attack, draw a card."
+    );
+}
+
+#[test]
+fn a_count_of_a_players_attackers() {
+    assert_eq!(
+        render(&GUIDE),
+        "Whenever you attack with three or more creatures, you gain 1 life.\n\
+         Whenever two or more creatures attack, you gain 1 life."
+    );
+}

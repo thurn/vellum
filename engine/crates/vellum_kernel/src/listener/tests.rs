@@ -119,7 +119,10 @@ fn a_subject_the_engine_does_not_match_is_refused() {
         Trigger::of(TriggerEvent::Casts, Subject::This),
         Trigger::of(TriggerEvent::Discards, Subject::This),
         Trigger::of(TriggerEvent::CreatesTokens, Subject::This),
-        Trigger::of(TriggerEvent::PlayerAttacks(vellum_card::Declared::ANY), Subject::This),
+        Trigger::of(
+            TriggerEvent::PlayerAttacks(vellum_card::Declared::ANY),
+            Subject::This,
+        ),
         // A subject where the event is about no object.
         Trigger::of(TriggerEvent::Step(TurnStep::Upkeep), creature),
         Trigger::of(TriggerEvent::MainPhase, Subject::This),

@@ -25,6 +25,7 @@ mod alternative_cost_rule;
 mod amass;
 mod any_target;
 mod attack_keywords;
+mod attackers_count;
 mod banned;
 mod batched_storm;
 mod batched_triggers;

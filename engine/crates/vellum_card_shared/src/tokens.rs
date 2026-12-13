@@ -149,7 +149,7 @@ pub const PHYREXIAN_GERM_TOKEN: &str = "Phyrexian Germ Token";
 pub static PHYREXIAN_GERM: CardDef = Token::PhyrexianGermToken.card();
 
 /// "When this Equipment enters, create [token], then attach this Equipment to it": the
-/// triggered ability living weapon and job select stand for, given the steps that create the
+/// triggered ability living weapon, job select and For Mirrodin! stand for, given the steps that create the
 /// token and attach this Equipment to it ([`attach_to_new_token_steps`]). A const fn cannot
 /// make a static of its argument, so each token's steps are a static of their own. Batterskull,
 /// Nettlecyst and Warrior's Sword have such an ability.
@@ -203,6 +203,24 @@ pub const fn job_select() -> Ability {
 
 static JOB_SELECT_STEPS: [Effect; 2] = attach_to_new_token_steps(&HERO);
 static JOB_SELECT: Effect = sequence(&JOB_SELECT_STEPS);
+
+/// The 2/2 red Rebel creature token that For Mirrodin! creates.
+pub static REBEL: CardDef = Token::RebelToken.card();
+
+/// The Rebel token's name: its subtype plus the word "Token"
+/// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
+pub const REBEL_TOKEN: &str = "Rebel Token";
+
+/// For Mirrodin! ([CR 702.163a](https://yawgatog.com/resources/magic-rules/#R702163a)): "For
+/// Mirrodin! is a triggered ability. 'For Mirrodin!' means 'When this Equipment enters, create a
+/// 2/2 red Rebel creature token, then attach this Equipment to it.'" Glimmer Lens, Hexgold
+/// Halberd and Barbed Batterfist have it.
+pub const fn for_mirrodin() -> Ability {
+    attach_to_new_token(&FOR_MIRRODIN)
+}
+
+static FOR_MIRRODIN_STEPS: [Effect; 2] = attach_to_new_token_steps(&REBEL);
+static FOR_MIRRODIN: Effect = sequence(&FOR_MIRRODIN_STEPS);
 
 /// The Servo token's name: its subtype plus the word "Token"
 /// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
