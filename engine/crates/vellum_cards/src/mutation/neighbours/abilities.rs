@@ -74,26 +74,8 @@ pub(super) fn ability_neighbours(
             ability.only_if(leak(Condition::Not(condition))),
         );
     }
-    for (j, spec) in ability.targets().iter().enumerate() {
-        for (name, changed) in super::roles::target_role_swaps(ability, j) {
-            add(&format!("target {j} filter"), Kind::TargetFilter, name, changed);
-        }
-        if spec.minimum > 0 {
-            continue;
-        }
-        let mut specs = ability.targets().to_vec();
-        specs[j].optional = !spec.optional;
-        add(
-            &format!("target {j}"),
-            Kind::TargetOptional,
-            if spec.optional {
-                "required"
-            } else {
-                "optional"
-            }
-            .to_owned(),
-            ability.targeting(leak_slice(specs)),
-        );
+    for (field, kind, name, changed) in target_neighbours(ability) {
+        add(&field, kind, name, changed);
     }
     if ability.kind() != AbilityKind::Mana
         && let Behavior::Data(effect) = ability.body()
@@ -113,6 +95,42 @@ pub(super) fn ability_neighbours(
             };
             out.push((node, kind, neighbour, ability.effect(leak(changed))));
         }
+    }
+    out
+}
+
+/// Neighbours of an ability's targets: a combat role in a target's filter swapped for
+/// another, and an optional target made required or the reverse.
+fn target_neighbours(ability: &Ability) -> Vec<(String, Kind, String, Ability)> {
+    let mut out = Vec::new();
+    let mut add = |field: &str, kind, name, changed| {
+        out.push((field.to_owned(), kind, name, changed));
+    };
+    for (j, spec) in ability.targets().iter().enumerate() {
+        for (name, changed) in super::roles::target_role_swaps(ability, j) {
+            add(
+                &format!("target {j} filter"),
+                Kind::TargetFilter,
+                name,
+                changed,
+            );
+        }
+        if spec.minimum > 0 {
+            continue;
+        }
+        let mut specs = ability.targets().to_vec();
+        specs[j].optional = !spec.optional;
+        add(
+            &format!("target {j}"),
+            Kind::TargetOptional,
+            if spec.optional {
+                "required"
+            } else {
+                "optional"
+            }
+            .to_owned(),
+            ability.targeting(leak_slice(specs)),
+        );
     }
     out
 }
