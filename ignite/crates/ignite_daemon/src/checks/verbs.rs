@@ -50,6 +50,9 @@ impl Verb for CheckVerb {
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
         let (_, flags) = split_args(&req.args);
+        let mut current = ctx.clone();
+        crate::manifests::refresh_tip_policy(&mut current);
+        let ctx = &current;
         let options = options("check", req, flags.contains(&"--rerun"));
         let opening = Stopwatch::start(ctx);
         let (mut checks, mut tree) = match self.tree(ctx, req) {
@@ -62,7 +65,13 @@ impl Verb for CheckVerb {
             return refused;
         }
         if !flags.contains(&"--plan") {
-            let formatted = if flags.contains(&"--no-format") || ctx.config.format.rules.is_empty()
+            let format = !flags.contains(&"--no-format");
+            let asked = Asked::Gate {
+                format: format && !ctx.config.gate.zero_extra_builds,
+            };
+            let formatted = if !format
+                || !ctx.config.gate.zero_extra_builds
+                || ctx.config.format.rules.is_empty()
             {
                 None
             } else {
@@ -86,11 +95,15 @@ impl Verb for CheckVerb {
             }
             let mut lines: Vec<_> = formatted.into_iter().collect();
             let lane = self.express.as_ref();
-            if let Some(mut reply) = express_reply(lane, &checks, ctx, &tree, Asked::Gate) {
+            if let Some(mut reply) = express_reply(lane, &checks, ctx, &tree, asked) {
                 reply.text = format!("{}{}", render(&lines), reply.text);
                 return reply;
             }
-            let before = super::verdict::snapshot(ctx, &checks, &tree);
+            let before = ctx
+                .config
+                .gate
+                .zero_extra_builds
+                .then(|| super::verdict::snapshot(ctx, &checks, &tree));
             let mut gated = checks.gate_in(ctx, &mut tree, &options, None, &super::Excused::new());
             gated.opened(ctx, opening);
             lines.extend(built_lines(&gated.run));

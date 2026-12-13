@@ -254,7 +254,12 @@ pub trait LandGate: Send + Sync {
             families: gated.scoped.clone(),
             left_to_tip: u32::try_from(gated.left).unwrap_or(u32::MAX),
             always_not_run: Vec::new(),
-            verified_builds: gated.verified_builds(|name| self.build_families().contains_key(name)),
+            verified_builds: if ctx.config.gate.zero_extra_builds {
+                let builds = self.build_families();
+                gated.verified_builds(|name| builds.contains_key(name))
+            } else {
+                Vec::new()
+            },
         })
     }
     /// When the landing's handle began. A daemon restart that cuts a landing off runs it again

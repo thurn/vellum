@@ -20,12 +20,12 @@ pub(super) fn store_lines(
     checks: &Checks,
     tree: &OpenTree,
     gated: &GateRun,
-    before: Result<VerdictKey>,
+    before: Option<Result<VerdictKey>>,
 ) -> Vec<(String, String)> {
     if !gated.run.passed() {
         return Vec::new();
     }
-    let line = match before.and_then(|key| store(ctx, checks, tree, gated, key)) {
+    let line = match store(ctx, checks, tree, gated, before) {
         Ok(()) => "stored for this tree".to_owned(),
         Err(error) => format!("not stored: {error}"),
     };
@@ -42,10 +42,13 @@ fn store(
     checks: &Checks,
     tree: &OpenTree,
     gated: &GateRun,
-    key: VerdictKey,
+    before: Option<Result<VerdictKey>>,
 ) -> Result<()> {
     let head = checks.trees.head(&tree.path)?;
-    if verdicts::key_for(ctx, &tree.path, &head)? != key {
+    let key = verdicts::key_for(ctx, &tree.path, &head)?;
+    if let Some(before) = before
+        && before? != key
+    {
         return Err(Error::Conflict(
             "the tree or its base changed during the gate".to_owned(),
         ));
@@ -69,14 +72,18 @@ pub(crate) fn store_keyed(
         machine: ctx.machine.as_str().to_owned(),
         passed_at: ctx.clock.now(),
         families: gated.scoped.clone(),
-        verified_builds: gated.verified_builds(|name| {
-            checks
-                .settings
-                .manifest
-                .families
-                .get(name)
-                .is_some_and(|declared| declared.family.builds)
-        }),
+        verified_builds: if ctx.config.gate.zero_extra_builds {
+            gated.verified_builds(|name| {
+                checks
+                    .settings
+                    .manifest
+                    .families
+                    .get(name)
+                    .is_some_and(|declared| declared.family.builds)
+            })
+        } else {
+            Vec::new()
+        },
         left_to_tip: u32::try_from(gated.left).unwrap_or(u32::MAX),
         always_not_run: always_not_run(ctx, checks, tree, gated),
     };

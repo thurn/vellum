@@ -311,7 +311,9 @@ impl Landing {
                 break Judged::Reused {
                     age_s: ctx.clock.now().seconds_since(verdict.passed_at).max(0.0),
                     families: verdict.families,
-                    verified_builds: if verdict.machine == ctx.machine.as_str() {
+                    verified_builds: if ctx.config.gate.zero_extra_builds
+                        && verdict.machine == ctx.machine.as_str()
+                    {
                         verdict.verified_builds
                     } else {
                         Vec::new()

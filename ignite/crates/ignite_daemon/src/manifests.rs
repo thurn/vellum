@@ -281,14 +281,17 @@ fn dispatch_config(repo: &Path, commit: &Commit) -> Result<Config, String> {
 /// A landing or a tip round can run across a committed switch. A cached
 /// startup context must not publish green or push under an obsolete policy.
 pub fn candidate_policy_changed(ctx: &crate::server::Context) -> bool {
-    cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false)
-        .is_some_and(|config| config.effective_candidate() != ctx.config.effective_candidate())
+    cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false).is_some_and(|config| {
+        config.effective_candidate() != ctx.config.effective_candidate()
+            || config.gate != ctx.config.gate
+    })
 }
 
 /// A configuration-only landing may change verifier assignments or restore the
 /// continuous policy while the daemon and its startup context stay alive.
 pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
     if let Some(config) = cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false) {
+        ctx.config.gate = config.gate;
         ctx.config.candidate = config.candidate;
         ctx.config.rules = config.rules;
         ctx.config.machine = config.machine;

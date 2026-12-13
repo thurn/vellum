@@ -35,7 +35,7 @@ pub(super) enum Asked<'a> {
     /// `ignite test` of these names.
     Named(&'a [&'a str]),
     /// `ignite check`: what the landing gate would run.
-    Gate,
+    Gate { format: bool },
 }
 
 /// The reply of an express run in `tree`, when the machine has an express lane, the repository
@@ -72,16 +72,16 @@ pub(super) fn express_reply(
             format!("{}: the whole express command list ran", words.join(" "))
         }
         Asked::Named(_) => return None,
-        Asked::Gate => "the gate's checks".to_owned(),
+        Asked::Gate { .. } => "the gate's checks".to_owned(),
     };
     let changed = changed_paths(checks, ctx, tree).ok()?;
     if !express.covers(&changed) {
         return None;
     }
-    // A check has already formatted the tree before choosing a lane.
+    // With the new gate enabled, check formatted the tree before choosing a lane.
     let formatted = match asked {
-        Asked::Named(_) => format_first(ctx, tree, &changed),
-        Asked::Gate => None,
+        Asked::Named(_) | Asked::Gate { format: true } => format_first(ctx, tree, &changed),
+        Asked::Gate { format: false } => None,
     };
     let mut reply = reply(&lane.run_in(&tree.path, &express, &changed), &what);
     if let Some(line) = formatted {

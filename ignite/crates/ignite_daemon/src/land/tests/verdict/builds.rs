@@ -125,13 +125,16 @@ fn enable_green(world: &mut World) {
 
 #[test]
 fn a_fresh_exact_verdict_carries_build_proof_without_another_gate() {
-    for (machine, family, publish) in [
-        ("m-1", "unit", true),
-        ("m-2", "unit", false),
-        ("m-1", "other", false),
+    for (enabled, machine, family, publish) in [
+        (false, "m-1", "unit", false),
+        (true, "m-1", "unit", true),
+        (true, "m-2", "unit", false),
+        (true, "m-1", "other", false),
     ] {
         let mut world = gated_ticket();
         enable_green(&mut world);
+        world.ctx.config.gate.zero_extra_builds = enabled;
+        store_verdict(&world, &base_of(&world));
         let key = super::key_now(&world, &base_of(&world));
         let mut verdict = world.hub.verdict(&key).unwrap().unwrap();
         verdict.machine = machine.to_owned();
@@ -169,6 +172,8 @@ fn a_verdict_expires_after_two_hours() {
 #[test]
 fn a_new_base_rechecks_a_previously_verified_build() {
     let mut world = gated_ticket();
+    world.ctx.config.gate.zero_extra_builds = true;
+    store_verdict(&world, &base_of(&world));
     enable_green(&mut world);
     let key = super::key_now(&world, &base_of(&world));
     let mut verdict = world.hub.verdict(&key).unwrap().unwrap();

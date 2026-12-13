@@ -297,6 +297,9 @@ fn check_formats_before_the_gate_unless_planning_or_opted_out() {
         dir: String::new(),
         command: "sh fmt.sh {files}".to_owned(),
     }];
+    assert_eq!(check(&world).exit, Exit::Success);
+    assert_eq!(fs::read_to_string(&path).unwrap(), "before");
+    world.ctx.config.gate.zero_extra_builds = true;
     for flag in ["--plan", "--no-format"] {
         let reply = check_args(&world, &world.ctx, &[flag]);
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
@@ -311,11 +314,19 @@ fn check_formats_before_the_gate_unless_planning_or_opted_out() {
 #[test]
 fn the_verdict_records_only_complete_build_families() {
     let manifest = ALWAYS.replace("always = true", "always = true\nbuilds = true");
-    let world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
     *world.launcher.listing.lock().unwrap() = "{\"check\": \"unit:a\"}\n".to_owned();
     world.git.set_tree_id(&world.dir, "tree-1");
     let reply = check(&world);
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        found(&world, &world.ctx)
+            .unwrap()
+            .verified_builds
+            .is_empty()
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    assert_eq!(check(&world).exit, Exit::Success);
     assert_eq!(found(&world, &world.ctx).unwrap().verified_builds, ["unit"]);
 
     let mut gate = crate::checks::GateRun {

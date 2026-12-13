@@ -277,6 +277,35 @@ fn fixing_one_check_at_the_tip_cannot_promote_a_broken_earlier_prefix() {
 }
 
 #[test]
+fn a_config_commit_enables_and_rolls_back_the_gate_without_a_restart() {
+    let world = World::new();
+    let mut ctx = world.ctx("m-1");
+    let old = ignite_core::verdict_settings(&ctx.config);
+    for (sha, enabled) in [("bbbb001", true), ("bbbb002", false)] {
+        let tip = commit(sha);
+        world.land(&tip);
+        let config = if enabled {
+            CONFIG.replace(
+                "[gate]",
+                "[gate]\nzero_extra_builds = true\ntotal_cpu_minutes = 9",
+            )
+        } else {
+            CONFIG.to_owned()
+        };
+        world.git.set_file(&tip, "ignite.toml", &config);
+        assert!(crate::manifests::candidate_policy_changed(&ctx));
+        crate::manifests::refresh_tip_policy(&mut ctx);
+        assert!(!crate::manifests::candidate_policy_changed(&ctx));
+        assert_eq!(ctx.config.gate.zero_extra_builds, enabled);
+        assert_eq!(
+            ctx.config.gate.total_cpu_minutes,
+            if enabled { 9 } else { 12 }
+        );
+        assert_eq!(ignite_core::verdict_settings(&ctx.config) != old, enabled);
+    }
+}
+
+#[test]
 fn a_long_running_tip_loop_refreshes_both_activation_and_rollback() {
     let world = World::new();
     let mut ctx = world.ctx("m-1");

@@ -19,6 +19,8 @@ mod cli;
 mod cloud;
 #[path = "config_delegate.rs"]
 pub mod delegate;
+#[path = "config_gate.rs"]
+mod gate;
 #[path = "config_land.rs"]
 mod land;
 #[path = "config_tip.rs"]
@@ -29,6 +31,7 @@ pub use cloud::{
     CodexDriver, OutsideCache,
 };
 pub use delegate::Delegate;
+pub use gate::Gate;
 pub use land::{Candidate, Land, LandMode, Revert};
 pub use tip::{DEFAULT_FREEZE_AFTER_HOURS, MAX_FREEZE_AFTER_HOURS, Rules, Tip};
 
@@ -374,21 +377,6 @@ impl HubConfig {
             .unwrap_or(crate::protocol::attachments::DEFAULT_BUDGET_MB)
             .saturating_mul(1024 * 1024)
     }
-}
-
-/// The landing gate's values. Only a commit changes them.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Gate {
-    /// Expected failures per billion instructions above which a check runs at the gate.
-    pub threshold: f64,
-    /// Seconds of running checks that the checks chosen by score may spend per landing, at the
-    /// rate `land`-class check commands achieve (see [`crate::budget`]). Builds are not counted.
-    #[serde(default = "default_gate_seconds")]
-    pub seconds: f64,
-}
-
-fn default_gate_seconds() -> f64 {
-    60.0
 }
 
 /// The share of hand-offs that improvement tickets get.
