@@ -408,16 +408,16 @@ fn an_unpressable_pack_does_not_hide_following_lands() {
         // The desktop row scrolls, and its tucked cards take room, so it scrolls the first
         // land off. The phone gives a card tucked under a land no press target of its own, so
         // the tucks take no room there and all 41 lands stay in view.
-        let phone = size != WINDOW;
-        assert_eq!(first(&mut page), usize::from(!phone), "{size:?}");
-        assert_eq!(count(&mut page, "left"), (!phone).then_some(1), "{size:?}");
+        let narrow = size != WINDOW;
+        assert_eq!(first(&mut page), usize::from(!narrow), "{size:?}");
+        assert_eq!(count(&mut page, "left"), (!narrow).then_some(1), "{size:?}");
         // The desktop row leaves the tucked cards out of view. The phone draws them at a
         // land's size under their land, where they are read through the land.
         let frame = page.frame();
         let drawn = frame.resolved.iter().any(|element| {
             element.opacity > 0.0 && frame.name(element.name).starts_with("Exiled ")
         });
-        assert_eq!(drawn, phone, "{size:?}");
+        assert_eq!(drawn, narrow, "{size:?}");
         let point = on_card(&mut page, 0);
         page.wheel(point, NOTCH_DOWN * 100.0);
         page.still();
