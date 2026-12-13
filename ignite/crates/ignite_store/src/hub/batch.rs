@@ -27,7 +27,7 @@ use crate::hub::fix_outcomes::{self, LandingFix};
 use crate::hub::{feed, findings, flaky_triage, fleet, placement_deferrals, releases, tickets};
 use crate::{Result, StoreError};
 
-mod ancestors;
+pub(crate) mod ancestors;
 pub mod automatic;
 mod create;
 mod epic_dependencies;

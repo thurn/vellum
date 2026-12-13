@@ -219,6 +219,33 @@ fn a_follow_up_depends_on_the_filers_unlanded_ticket_unless_independent_or_autom
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn a_held_audit_waits_on_the_follow_up_its_session_files() {
+    let (dir, token, running) = hub_in_dir("ignite-cli-audit-follow-up");
+    let as_session = |args: &[&str]| {
+        let mut command = ignite(&dir, &token, args);
+        command.env("IGNITE_SESSION", "s-filer");
+        command.output().unwrap()
+    };
+    let audit = json(&as_session(&["create", "Audit", "--labels", "audit"]))["results"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    json(&as_session(&["claim", &audit]));
+
+    let text = ignite_cli_text(&dir, &token, &["create", "Fix"]);
+    let fix = text
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .unwrap()
+        .to_owned();
+    assert!(text.contains(&format!("{audit} now waits on {fix}")), "{text}");
+    assert!(!text.contains("depends on"), "{text}");
+    running.stop();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The text reply of `ignite ticket <args>` as the session that holds the ticket.
 fn ignite_cli_text(dir: &Path, token: &str, args: &[&str]) -> String {
     let mut command = ignite_bin();

@@ -296,11 +296,20 @@ pub fn written(verb: &str, reply: &Value) -> String {
         );
     }
     for added in reply["filer_dependencies"].as_array().into_iter().flatten() {
-        let _ = write!(
-            out,
-            "\ndepends on {}, which you hold unlanded; add --independent to file without that",
-            text(added, "on")
-        );
+        let held = text(added, "on");
+        if added["waiter"] == "held" {
+            // An audit lands nothing, so it waits on the fixes it files rather than the reverse.
+            let new = added["op"]
+                .as_u64()
+                .and_then(|op| reply["results"].get(usize::try_from(op).ok()?))
+                .map_or("the new ticket", |row| text(row, "id"));
+            let _ = write!(out, "\n{held} now waits on {new}");
+        } else {
+            let _ = write!(
+                out,
+                "\ndepends on {held}, which you hold unlanded; add --independent to file without that"
+            );
+        }
     }
     out
 }

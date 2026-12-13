@@ -19,7 +19,7 @@ use super::{Run, Step, parse_id};
 use crate::hub::tickets;
 
 /// The metadata key that marks a verify child, holding the ID of the epic it verifies.
-const VERIFIES_ACCEPTANCE: &str = "verifies_acceptance";
+pub(crate) const VERIFIES_ACCEPTANCE: &str = "verifies_acceptance";
 
 /// The label prefix that gives a ticket its model tier.
 const TIER_PREFIX: &str = "tier:";

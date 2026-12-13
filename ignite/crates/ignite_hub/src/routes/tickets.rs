@@ -141,6 +141,9 @@ pub(crate) fn apply_batch_as(
     }
     // A follow-up filed by a session that holds unlanded work in the same line depends on that
     // work, unless the filer opts out or a program filed it; see `filer_deps`.
+    // The step may append `dep_add` operations that make a held audit wait on its follow-ups;
+    // the reply leaves their results out, so it lists only what the filer asked for.
+    let requested = batch.ops.len();
     let independent = raw.get(INDEPENDENT).and_then(Value::as_bool) == Some(true);
     let added = if independent || automatic {
         Vec::new()
@@ -170,7 +173,7 @@ pub(crate) fn apply_batch_as(
         None => batch::apply_in(&mut tx, &batch, actor, machine, now),
     };
     match outcome {
-        Ok(BatchOutcome::Applied(reply)) => {
+        Ok(BatchOutcome::Applied(mut reply)) => {
             let allow = raw.get(ALLOW_UNPLACEABLE).and_then(Value::as_bool) == Some(true);
             if let Some(refusal) = placement::check(&tx, &batch, &reply, actor, allow, now)
                 .map_err(|e| store_failure(&e))?
@@ -180,6 +183,7 @@ pub(crate) fn apply_batch_as(
             }
             forget_releases(&tx, &batch).map_err(|e| store_failure(&e))?;
             tx.commit().map_err(|e| store_failure(&e.into()))?;
+            reply.results.truncate(requested);
             let mut value = json!(reply);
             if !added.is_empty() {
                 value[FILER_DEPENDENCIES] = json!(added);
@@ -289,7 +293,9 @@ fn with_releases(
 pub const INDEPENDENT: &str = "independent";
 
 /// The key of `POST /batch`'s reply listing the dependencies the hub added on the filer's
-/// unlanded work, each as `{"op": <index of the create>, "on": <ticket>}`. Left out when none.
+/// unlanded work, each as `{"op": <index of the create>, "on": <held ticket>, "waiter": "new"}`,
+/// or `"waiter": "held"` when the held ticket (an audit) now waits on the new one. Left out when
+/// none.
 pub const FILER_DEPENDENCIES: &str = "filer_dependencies";
 
 /// The key of `POST /batch`'s body that is `true` when a program filed the batch's tickets, such

@@ -4652,6 +4652,16 @@ ignite ticket ready --limit 10 --brief
 ignite ticket wait TIG9A.1 --status closed
 ```
 
+A ticket filed by a session that holds unlanded `in_progress` work under the
+same parent depends on that work by default, so the pool does not hand the
+follow-up out before the code it builds on lands. `ignite ticket create` prints
+`depends on <held>, which you hold unlanded`, and `--independent` files the
+ticket without the dependency. An audit (label `audit`) and a ticket that
+verifies an epic's acceptance land no code and close only after the fixes they
+file, so for those held tickets the edge points the other way: the held ticket
+waits on the new one, and the command prints `<held> now waits on <new>`. A new
+ticket that already lists the held ticket as a dependency gets neither edge.
+
 A ticket's ID always extends its parent's ID by one dotted number, and a ticket
 with no parent has a root ID with no dots. The hub keeps this true for every
 ticket. Giving a ticket another parent with
