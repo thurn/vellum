@@ -3120,9 +3120,9 @@ A strict landing that loses the race for the tip makes its next pass cheap:
   carries the others over. A change to Ignite's own source in verdict mode
   judges again fewer (see
   [Changes to Ignite's own source](#changes-to-ignites-own-source)). When the
-  files touch none, it pushes the rebased commit without running anything. The output's `carried` line says how many
-  families were carried over. A rebase that changes the change's own files gates
-  in full.
+  files touch none, it pushes the rebased commit without running anything. The
+  output's `carried` line says how many families were carried over. A rebase
+  that changes the change's own files gates in full.
 
 ### Rules for every landing
 
