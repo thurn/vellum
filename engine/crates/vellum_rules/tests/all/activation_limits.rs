@@ -13,7 +13,9 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::{Duration, Tracker};
 use crate::facade::zone::Place;
+use vellum_card::FaceIx;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
+use vellum_kernel::memos::AbilityKey;
 
 static RED_LAND: CardDef = card(
     "Test Red Land",
@@ -88,8 +90,72 @@ static ONLY_IF: CardDef = card(
             ))])],
 );
 
+/// A creature card with "Exhaust — {T}: Add {W}{W}{W}.", lent from a graveyard.
+static EXHAUST_DONOR: CardDef = card(
+    "Test Exhaust Donor",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::tap_for_mana(ManaSet::of(ManaColor::White, 3)).exhaust()])],
+);
+
+/// "All activated abilities of all creature cards in all graveyards."
+static GRAVEYARD_CREATURES: Lent = Lent {
+    from: LentFrom::Graveyards(Filter::Types(Types::CREATURE)),
+    which: Lends::Activated,
+};
+
+/// A creature that has all activated abilities of all creature cards in all graveyards.
+static BORROWER: CardDef = card(
+    "Test Graveyard Borrower",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(4, 3)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::Lend(&GRAVEYARD_CREATURES)],
+        })])],
+);
+
+/// "{0}: You gain 1 life. Activate only once each turn.", on a creature.
+static ONCE_A: CardDef = card(
+    "Test Once A",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .effect(&gain_life(you(), 1))
+            .once_each_turn()])],
+);
+
+/// "{0}: You gain 2 life. Activate only once each turn.", on a creature.
+static ONCE_B: CardDef = card(
+    "Test Once B",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(3, 3)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .effect(&gain_life(you(), 2))
+            .once_each_turn()])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &RED_LAND, &BOASTER, &EXHAUSTER, &POWER_UP, &OFF_COLOR, &ONLY_IF,
+    &LAND,
+    &RED_LAND,
+    &BOASTER,
+    &EXHAUSTER,
+    &POWER_UP,
+    &OFF_COLOR,
+    &ONLY_IF,
+    &EXHAUST_DONOR,
+    &BORROWER,
+    &ONCE_A,
+    &ONCE_B,
 ]);
 const DECK: &[(u8, &str)] = &[
     (12, LAND.name),
@@ -99,10 +165,28 @@ const DECK: &[(u8, &str)] = &[
     (2, POWER_UP.name),
     (1, OFF_COLOR.name),
     (1, ONLY_IF.name),
+    (1, EXHAUST_DONOR.name),
+    (1, BORROWER.name),
+    (1, ONCE_A.name),
+    (1, ONCE_B.name),
 ];
 
 fn game() -> Game {
     Game::with(&CARDS, DECK, Profile::EXACT)
+}
+
+/// The use memo key of the own ability at `index`.
+fn own(index: u8) -> AbilityKey {
+    AbilityKey::of(ObjectAbility::own(index))
+}
+
+fn refresh(g: &mut Game) {
+    continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+}
+
+fn offers_ability(g: &mut Game, slot: Slot, ability: ObjectAbility) -> bool {
+    let d = g.current();
+    d.kind == DecisionKind::Priority && index_of(&d, Opt::Activate { slot, ability }).is_some()
 }
 
 fn activate(slot: Slot) -> Opt {
@@ -282,7 +366,7 @@ fn the_solver_keeps_an_exhaust_mana_ability_until_nothing_else_pays() {
     // The land pays {1}: the exhaust mana ability stays unused.
     use_it(&mut g, only_if);
     assert!(!g.s.object(exhauster).is_tapped());
-    assert!(!g.s.ability_used_once(exhauster, 1));
+    assert!(!g.s.ability_used_once(exhauster, own(1)));
     g.s.begin_turn().unwrap();
     g.main(g.me);
     let land = g.s.battlefield()[0];
@@ -290,7 +374,7 @@ fn the_solver_keeps_an_exhaust_mana_ability_until_nothing_else_pays() {
     // Only the exhaust mana ability can pay now. It does, once.
     assert_eq!(untapped_lands(&g), 0);
     use_it(&mut g, only_if);
-    assert!(g.s.ability_used_once(exhauster, 1));
+    assert!(g.s.ability_used_once(exhauster, own(1)));
     g.s.begin_turn().unwrap();
     g.main(g.me);
     let land = g.s.battlefield()[0];
@@ -365,4 +449,71 @@ fn an_activated_ability_is_offered_only_while_its_condition_holds() {
     assert!(offers(&mut g, slot));
     g.s.board().set_life(g.me, 19);
     assert!(!offers(&mut g, slot));
+}
+
+/// An exhaust mana ability a permanent has from a card in a graveyard is limited as its own
+/// would be (see CR 702.177a: "Activate only once."): the solver pays with it once and never
+/// again.
+#[test]
+fn a_lent_exhaust_mana_ability_pays_once() {
+    let mut g = game();
+    let borrower = g.give(g.me, BORROWER.name, Zone::Battlefield);
+    g.give(g.me, EXHAUST_DONOR.name, Zone::Graveyard);
+    let only_if = g.give(g.me, ONLY_IF.name, Zone::Battlefield);
+    refresh(&mut g);
+    let lent = ObjectAbility::Lent(0, 0);
+    assert!(
+        g.s.abilities(&g.t, borrower).any(|(ability, _)| ability == lent),
+        "the borrower has the donor's exhaust mana ability"
+    );
+    // Only the lent exhaust mana ability can pay {1}.
+    use_it(&mut g, only_if);
+    assert_eq!(life(&g), 21);
+    assert!(g.s.ability_used_once(borrower, AbilityKey::of(lent)));
+    g.s.begin_turn().unwrap();
+    g.main(g.me);
+    g.s.board().set_tapped(borrower, false);
+    g.s.empty_mana_pools(false);
+    assert!(!offers(&mut g, only_if), "the exhaust mana ability is gone");
+}
+
+/// A merged permanent has the abilities of each of its cards (see CR 702.140e), and two
+/// "Activate only once each turn" abilities at the same index on two of its cards are limited
+/// apart: each can be activated once each turn.
+#[test]
+fn a_merged_permanent_uses_each_cards_once_each_turn_ability_once() {
+    let mut g = game();
+    let under = g.give(g.me, ONCE_A.name, Zone::Battlefield);
+    let top = g.give(g.me, ONCE_B.name, Zone::Hand);
+    g.s.board().place(top, Zone::Stack).unwrap();
+    let card = g.s.spell(g.s.object_ref(top)).unwrap();
+    let onto = g.s.permanent_at(under).unwrap();
+    g.s.merge(&mut Sink::off(), card, FaceIx::FRONT, onto, true)
+        .unwrap();
+    refresh(&mut g);
+    let merged = g
+        .s
+        .abilities(&g.t, under)
+        .map(|(ability, _)| ability)
+        .find(|ability| matches!(ability, ObjectAbility::Merged(_, i) if i.get() == 0))
+        .expect("the under card's ability");
+    let own = ObjectAbility::own(0);
+    assert!(offers_ability(&mut g, under, own));
+    assert!(offers_ability(&mut g, under, merged));
+    g.pick(Opt::Activate { slot: under, ability: own });
+    g.pass_both();
+    assert_eq!(life(&g), 22, "the top card's ability");
+    assert!(!offers_ability(&mut g, under, own), "once each turn");
+    assert!(
+        offers_ability(&mut g, under, merged),
+        "the under card's ability is not used yet"
+    );
+    g.pick(Opt::Activate {
+        slot: under,
+        ability: merged,
+    });
+    g.pass_both();
+    assert_eq!(life(&g), 23, "the under card's ability");
+    assert!(!offers_ability(&mut g, under, merged), "once each turn");
+    assert!(!offers_ability(&mut g, under, own));
 }

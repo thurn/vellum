@@ -6,14 +6,14 @@
 use std::hash::{Hash, Hasher};
 
 use vellum_card::{
-    CastingKind, CastingKinds, Castings, Keywords, PermitStatus, PlayerDesignation, PlayerRules,
+    AbilityIx, CastingKind, CastingKinds, Castings, Keywords, ObjectAbility, PermitStatus, PlayerDesignation, PlayerRules,
 };
 
 use crate::effects::Permission;
 use crate::event::{Event, EventKind};
 use crate::ids::{LargeSlot, Seat, Slot, SlotId};
 use crate::layout::{Large, Layout, Small};
-use crate::memos::{Link, Memo, ObjectMarks, Remembered};
+use crate::memos::{AbilityKey, Link, Memo, ObjectMarks, Remembered};
 use crate::player_marks::{DayNight, PlayerMarks};
 use crate::stack::TriggerInfo;
 use crate::state::State;
@@ -136,7 +136,7 @@ fn numbers() {
     // Memo variants, in the order their hashes number them.
     let link: Link<Small> = Link::to(crate::object::ObjectRef::default());
     let memos = [
-        (Memo::AbilityUsedThisTurn(0), 29),
+        (Memo::AbilityUsedThisTurn(own(0)), 29),
         (Memo::Marks(ObjectMarks::SKIPS_NEXT_UNTAP), 30),
         (Memo::PairedWith(link), 31),
         (Memo::RingBearer(Seat::P0), 32),
@@ -147,12 +147,35 @@ fn numbers() {
         (Memo::Kicked(1), 37),
         (Memo::Devoured(1), 38),
         (Memo::GiftTo(Seat::P1), 39),
-        (Memo::AbilityUsedOnce(0), 40),
+        (Memo::AbilityUsedOnce(own(0)), 40),
         (Memo::EmergeWith(link), 41),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
     }
+    // An own ability's use hashes as its index byte alone, as it did before other kinds of
+    // ability had keys, and every other kind adds a kind byte before it.
+    let after_variant = |memo: Memo<Small>| hashed(&memo)[size_of::<isize>()..].to_vec();
+    assert_eq!(after_variant(Memo::AbilityUsedOnce(own(3))), [3]);
+    assert_eq!(
+        after_variant(Memo::AbilityUsedOnce(AbilityKey::of(ObjectAbility::Granted(3)))),
+        [1, 3]
+    );
+    assert_eq!(
+        after_variant(Memo::AbilityUsedThisTurn(AbilityKey::of(
+            ObjectAbility::Merged(1, AbilityIx::new(3))
+        ))),
+        [0x41, 3]
+    );
+    assert_eq!(
+        after_variant(Memo::AbilityUsedThisTurn(AbilityKey::of(ObjectAbility::Lent(2, 3)))),
+        [0x82, 3]
+    );
+}
+
+/// The use memo key of the own ability at `index`.
+fn own(index: u8) -> AbilityKey {
+    AbilityKey::of(ObjectAbility::own(index))
 }
 
 /// The event variants, in the order their hashes number them.

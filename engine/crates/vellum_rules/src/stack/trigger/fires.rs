@@ -486,7 +486,7 @@ pub(super) fn first_this_turn<L: Layout>(
     let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
         return Ok(true);
     };
-    let ability = of.ability.number();
+    let ability = vellum_kernel::memos::AbilityKey::numbered(of.ability.number());
     if s.ability_used_this_turn(source.slot, ability) {
         return Ok(false);
     }

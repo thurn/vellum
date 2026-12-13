@@ -51,6 +51,7 @@ mod preparation;
 mod spell;
 
 use kinds::Kinds;
+pub use graveyard_cast::AbilityKey;
 pub use link::{Link, LinkKind};
 pub use marks::ObjectMarks;
 pub use memo::Memo;

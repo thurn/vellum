@@ -18,6 +18,7 @@ use crate::layout::{Layout, Queue};
 use crate::mana;
 use crate::state::{State, Tracker, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::memos::AbilityKey;
 
 use super::super::activation_payment::{self, ActivationPayment};
 use super::super::parts;
@@ -192,21 +193,22 @@ fn limit_allows<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    let (_, index) = activated(s, t, slot, ability).expect("an activated ability");
-    let index = index.number();
+    // The use is kept by the ability's kind as well as its index, so a granted, merged or lent
+    // ability at the index of an own ability has a limit of its own.
+    let key = AbilityKey::of(ability);
     let allowed = match a.limit() {
         Limit::None => true,
-        Limit::OnceEachTurn => !s.ability_used_this_turn(slot, index),
+        Limit::OnceEachTurn => !s.ability_used_this_turn(slot, key),
         // See CR 702.142a: "Activate only if this creature attacked this turn and only once
         // each turn." Only a creature declared as an attacker attacked (see CR 508.4), which
         // the tracker notes.
         Limit::Boast => {
-            s.tracked(Tracker::AttackedThisTurn, slot) && !s.ability_used_this_turn(slot, index)
+            s.tracked(Tracker::AttackedThisTurn, slot) && !s.ability_used_this_turn(slot, key)
         }
         // See CR 702.177a: "Activate only once." See CR 702.193a: "Activate this ability only
         // once." The memo ends with the object, so a permanent that returns is a new object
         // that may activate it again (see CR 400.7).
-        Limit::Exhaust | Limit::PowerUp => !s.ability_used_once(slot, index),
+        Limit::Exhaust | Limit::PowerUp => !s.ability_used_once(slot, key),
     };
     // See CR 602.5: "A player can't begin to activate an ability that's prohibited from being
     // activated", as one whose "Activate only if" condition is false is.

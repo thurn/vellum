@@ -11,6 +11,7 @@ use crate::state::{
     AbilityRef, CastKind, CastStep, Casting, StackEntry, StackItem, State, Tracker, Zone,
 };
 use crate::table::{Capability, GameTable};
+use vellum_kernel::memos::AbilityKey;
 
 use super::super::costs::locked_activation_reduction;
 use super::super::parts;
@@ -42,7 +43,7 @@ pub(crate) fn begin_activate<L: Layout>(
     let a = source.face(t).ability(index);
     let (card, face) = source.record(t);
     if a.limit() != crate::card::Limit::None && t.can(Capability::AbilityUsedThisTurn) {
-        s.mark_limited_use(slot, a.limit(), index.number())?;
+        s.mark_limited_use(slot, a.limit(), AbilityKey::of(ability))?;
     }
     if a.is_loyalty()
         && let Some(permanent) = s.permanent_at(slot)

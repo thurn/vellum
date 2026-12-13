@@ -5,7 +5,7 @@
 
 use vellum_card::{ColorWords, Condition, Filter, Objects, Players};
 use vellum_kernel::Number as _;
-use vellum_kernel::memos::ObjectMarks;
+use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -36,7 +36,9 @@ impl<L: Layout> Scene<'_, L> {
                 .source()
                 .zip(self.subject.of.ability.face_ability())
                 .is_none_or(|(source, ability)| {
-                    !self.s.ability_used_this_turn(source.slot, ability.number())
+                    !self
+                        .s
+                        .ability_used_this_turn(source.slot, AbilityKey::numbered(ability.number()))
                 }),
             // A coin flip did something when its player won it (`coins::instruction`).
             Condition::Did | Condition::WonFlip | Condition::WonClash => self.registers.outcome.did,

@@ -10,6 +10,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
+use vellum_kernel::memos::AbilityKey;
 
 /// Whether `player` may activate a mana ability of the permanent in `slot` now (see
 /// [CR 602.5](https://yawgatog.com/resources/magic-rules/#R6025)): "A player can't begin to
@@ -44,7 +45,9 @@ pub(super) fn allowed<L: Layout>(
 /// Whether `a`, the ability `ability` of the permanent in `slot`, can be activated only once and
 /// has been (see [CR 702.177a]): "'Exhaust — [Cost]: [Effect]' means '[Cost]: [Effect].
 /// Activate only once.'" Only an exhaust mana ability is asked: such an ability is planned in
-/// sequence (`crate::table::is_planned`), never a plain source.
+/// sequence (`crate::table::is_planned`), never a plain source. The use is kept under the
+/// ability's [`AbilityKey`], so an exhaust ability the permanent was granted, has from a card
+/// under it or was lent is limited as its own is, and apart from its own at the same index.
 ///
 /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
 #[inline]
@@ -54,8 +57,7 @@ pub(super) fn used_up<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    a.limit() != Limit::None
-        && matches!(ability, ObjectAbility::Own(i) if s.ability_used_once(slot, i.get()))
+    a.limit() != Limit::None && s.ability_used_once(slot, AbilityKey::of(ability))
 }
 
 /// Records that `ability` of the permanent in `slot`, if it is a mana ability with an activation
@@ -73,19 +75,5 @@ pub(super) fn mark_used<L: Layout>(
     if a.limit() == Limit::None {
         return Ok(());
     }
-    mark_limited(s, slot, ability, a)
-}
-
-#[cold]
-#[inline(never)]
-fn mark_limited<L: Layout>(
-    s: &mut State<L>,
-    slot: L::Slot,
-    ability: ObjectAbility,
-    a: &Ability,
-) -> Result<(), Full> {
-    match ability {
-        ObjectAbility::Own(i) => s.mark_limited_use(slot, a.limit(), i.get()),
-        ObjectAbility::Granted(_) | ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => Ok(()),
-    }
+    s.mark_limited_use(slot, a.limit(), AbilityKey::of(ability))
 }

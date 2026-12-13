@@ -11,6 +11,7 @@
 //! Implements: CR 608.2f
 
 use vellum_card::{Amount, Effect};
+use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
     amass, attach, coins, counter, destroy, dice, discard, earthbend, exile, explore, fateseal,
@@ -474,11 +475,11 @@ impl<L: Layout> Run<'_, '_, L> {
             && let Some(ability) = self.resolution().entry.ability()
             && !self
                 .state()
-                .ability_used_this_turn(source.slot, ability.number())
+                .ability_used_this_turn(source.slot, AbilityKey::numbered(ability.number()))
         {
             self.game()
                 .state
-                .mark_ability_used(source.slot, ability.number())?;
+                .mark_ability_used(source.slot, AbilityKey::numbered(ability.number()))?;
         }
         Ok(outcome)
     }
