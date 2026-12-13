@@ -213,9 +213,11 @@ impl Client {
             self.features.bug().table_time(self.now),
             self.show.table().data().shown.opening.flip_ms,
         );
-        // A result put aside comes back with the next game's end.
+        // A result put aside comes back with the next game's end. A viewer who has left a game
+        // that goes on keeps their choice to watch it until a game they are still in.
         if self.show.latest().is_none_or(|update| {
             !matches!(update.view.status, Status::Over { .. } | Status::Stopped)
+                && update.view.players.you().left.is_none()
         }) {
             self.features.reset_result();
         }
