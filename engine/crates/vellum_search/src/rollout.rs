@@ -46,8 +46,8 @@ use vellum_engine::card::{Place, Purpose};
 use vellum_engine::layout::Queue;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat, Small,
-    UnsignedNumber as _, Zone,
+    Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Scratch, Seat,
+    Small, State, UnsignedNumber as _, Zone,
 };
 
 use crate::values::{CardValues, Knowledge};
@@ -180,6 +180,20 @@ impl RolloutPolicy {
     /// The combo entries the game's decklists can run.
     pub(crate) fn combos(&self) -> &[&'static vellum_engine::card::ComboDef] {
         &self.combos
+    }
+
+    /// Whether a combo the game's decklists can run wins from `d` in `s`, a priority of its
+    /// own player's, played on `s` itself ([`crate::combo::run`]): a simulated line then ends
+    /// as that player's win, the loop being one move whose result is the trial's end state.
+    #[inline]
+    pub(crate) fn runs_combo<L: Layout>(
+        &self,
+        t: &GameTable,
+        s: &mut State<L>,
+        d: &Decision<L>,
+        x: &mut Scratch<L>,
+    ) -> bool {
+        !self.combos.is_empty() && crate::combo::run(t, s, d, &self.combos, x)
     }
 
     pub(super) fn appraises_walkers(&self) -> bool {

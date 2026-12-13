@@ -630,16 +630,9 @@ impl<L: Layout> TurnSearch<'_, L> {
             if !self.room(limit, 4) {
                 return false;
             }
-            // A combo that wins from this priority ends the line as its player's win: the
-            // loop is one move, whose result is the trial's end state.
-            if !self.policy.combos().is_empty()
-                && crate::combo::run(
-                    self.table,
-                    &mut line.state,
-                    &d,
-                    self.policy.combos(),
-                    &mut self.scratch,
-                )
+            if self
+                .policy
+                .runs_combo(self.table, &mut line.state, &d, &mut self.scratch)
             {
                 break;
             }

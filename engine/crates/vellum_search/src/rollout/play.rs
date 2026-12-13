@@ -65,9 +65,16 @@ pub fn rollout_to<L: Layout>(
     turn: u16,
 ) -> Option<Outcome> {
     let mut inline = Inline { policy, t };
-    play_out(s, t, x, &mut inline, turn, u64::MAX, policy.combos(), |_, obs, d| {
-        policy.choose(t, obs, d)
-    })
+    play_out(
+        s,
+        t,
+        x,
+        &mut inline,
+        turn,
+        u64::MAX,
+        policy.combos(),
+        |_, obs, d| policy.choose(t, obs, d),
+    )
 }
 
 /// [`rollout_to`] with every decision, inline ones too, drawn by `soft`
@@ -104,7 +111,16 @@ pub(crate) fn soft_rollout_capped<L: Layout>(
     };
     let limit = x.counts.decision_work().saturating_add(steps);
     let combos = policy.combos();
-    play_out(s, t, x, &mut inline, turn, limit, combos, SoftInline::choose)
+    play_out(
+        s,
+        t,
+        x,
+        &mut inline,
+        turn,
+        limit,
+        combos,
+        SoftInline::choose,
+    )
 }
 
 /// [`soft_rollout_to`] to the end of the game.
@@ -159,10 +175,7 @@ fn play_within<L: Layout>(
             Step::Decide(_) if turn != u16::MAX && s.elapsed_turns() >= turn && !s.in_subgame() => {
                 return Some(RolloutEnd::Cutoff);
             }
-            Step::Decide(d)
-                if !inline.policy.combos().is_empty()
-                    && crate::combo::run(t, s, &d, inline.policy.combos(), x) =>
-            {
+            Step::Decide(d) if inline.policy.runs_combo(t, s, &d, x) => {
                 return Some(RolloutEnd::Outcome(Outcome::Win(d.decider)));
             }
             Step::Decide(d) => {
