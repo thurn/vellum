@@ -646,6 +646,32 @@ mod tests {
     }
 
     /// `select` names the live columns. The retired owner column stays in the schema.
+    /// The bundle and stack tables arrive in one migration appended after the container failure
+    /// table (101). Both the deployed schema and the schema the bundle work started from (98,
+    /// before the nightly rotation) upgrade to the last version with those tables.
+    #[test]
+    fn the_deployed_and_original_schemas_upgrade_to_the_bundle_tables() {
+        assert_eq!(MIGRATIONS[101].sql, include_str!("slices.sql"));
+        for from in [101, 98] {
+            let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+            migrate::apply(&mut conn, &MIGRATIONS[..from]).unwrap();
+            assert_eq!(migrate::version(&conn).unwrap() as usize, from);
+            let upgraded = migrate::apply(&mut conn, MIGRATIONS).unwrap();
+            assert_eq!(upgraded as usize, MIGRATIONS.len(), "from {from}");
+            for table in [
+                "dispatch_slices",
+                "dispatch_stacks",
+                "dispatch_stack_parts",
+                "dispatch_stack_costs",
+            ] {
+                let count: i64 = conn
+                    .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+                    .unwrap();
+                assert_eq!(count, 0, "{table} from {from}");
+            }
+        }
+    }
+
     #[test]
     fn the_ticket_column_list_matches_the_live_columns() {
         let conn = open_in_memory().unwrap();

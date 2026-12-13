@@ -12,6 +12,22 @@ crate::tables! {
     }
     RetiredName = "retired_names" { check_name: String, original: String, }
     RetiredIdentity = "retired_identity" { check_name: String, identity: String, }
+    /// A companion task claimed with its bundle's leading task (see `slices`).
+    DispatchSlice = "dispatch_slices" {
+        leader: String, member: String, position: i64, files: String,
+    }
+    /// A speculative successor stacked on its parent's landing commit by the same worker.
+    DispatchStack = "dispatch_stacks" {
+        parent: String, child: String, machine: String, session: String, tree: String,
+        original: String, started: String, ended: Option<String>, ready: i64, paused: i64,
+        published: Option<String>, discarded_cpu_s: f64, wait_saved_s: f64,
+    }
+    DispatchStackPart = "dispatch_stack_parts" { parent: String, member: String, landed: String, }
+    /// The CPU a successor spent and the wait it saved, kept after its stack ends.
+    DispatchStackCost = "dispatch_stack_costs" {
+        id: i64, parent: String, child: String, machine: String, session: String, tree: String,
+        started: String, ended: String, failed: i64, cpu_s: f64, wait_saved_s: f64,
+    }
     PlatformWaiver = "platform_waivers" {
         id: i64,
         platform: String,
@@ -24,17 +40,10 @@ crate::tables! {
     }
 
     WaiverConfirmation = "waiver_confirmations" {
-        id: i64,
-        prefix_sha: String,
-        machine: String,
-        evidence: String,
-        confirmed_at: String,
+        id: i64, prefix_sha: String, machine: String, evidence: String, confirmed_at: String,
     }
 
-    WaivedPromotion = "waived_promotions" {
-        prefix_sha: String,
-        confirmation: i64,
-    }
+    WaivedPromotion = "waived_promotions" { prefix_sha: String, confirmation: i64, }
 
     HarnessAdvisory = "harness_advisories" {
         prefix: String,
@@ -46,10 +55,7 @@ crate::tables! {
     }
 
     NightlyRotation = "nightly_rotation" {
-        prefix: String,
-        family: String,
-        platform: String,
-        keys_json: String,
+        prefix: String, family: String, platform: String, keys_json: String,
         promoted_at: Option<String>,
     }
 
@@ -795,11 +801,6 @@ crate::tables! {
 
     /// One check's stored runs on one UTC day in one stage (see `check_run_days`).
     CheckRunDay = "check_run_days" {
-        day: String,
-        check_name: String,
-        stage: String,
-        runs: i64,
-        failures: i64,
-        cpu_s: f64,
+        day: String, check_name: String, stage: String, runs: i64, failures: i64, cpu_s: f64,
     }
 }
