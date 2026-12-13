@@ -150,14 +150,14 @@ impl Server {
         if verb.blocks_update() && self.runs_in_process(&req.verb) {
             return self.run_in_process(verb, ctx, req, caller, progress, named);
         }
-        let handle = verb.blocks_update().then(|| {
-            self.handles.create_for(
-                &req.verb,
-                ctx.session.as_ref(),
-                ctx.tree.as_ref(),
-                Some(req),
-            )
-        });
+        let handle = if verb.blocks_update() {
+            match self.admit_handle(verb.as_ref(), ctx, req) {
+                Ok(h) => Some(h),
+                Err(refused) => return refused,
+            }
+        } else {
+            None
+        };
         if let (Some(handle), Some(named)) = (&handle, named) {
             named(handle);
         }

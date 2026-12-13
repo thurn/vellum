@@ -401,12 +401,10 @@ impl Server {
             .processes
             .as_ref()
             .expect("only a server with verb processes runs one");
-        let handle = self.handles.create_for(
-            &req.verb,
-            ctx.session.as_ref(),
-            ctx.tree.as_ref(),
-            Some(req),
-        );
+        let handle = match self.admit_handle(verb.as_ref(), ctx, req) {
+            Ok(h) => h,
+            Err(refused) => return refused,
+        };
         if let Some(named) = named {
             named(&handle);
         }

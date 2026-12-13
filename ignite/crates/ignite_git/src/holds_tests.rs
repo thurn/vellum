@@ -161,3 +161,69 @@ fn a_stacked_successor_preserves_local_edits_and_replays_only_the_child() {
     replay(path, "child", &parent, &repaired).unwrap();
     assert_eq!(repo.head(), done);
 }
+
+#[test]
+fn a_conflicting_or_empty_replay_leaves_the_worker_a_resumable_rebase() {
+    use crate::stack::{replay, resume, start};
+    for duplicate in [true, false] {
+        let repo = Repo::new(if duplicate {
+            "already-there"
+        } else {
+            "overlap"
+        });
+        let path = &repo.0;
+        git(path, &["config", "user.name", "t"]);
+        git(path, &["config", "user.email", "t@example.com"]);
+        git(path, &["config", "rebase.updateRefs", "true"]);
+        let base = repo.head();
+        let original = repo.commit("parent", "original", "parent");
+        start(path, "main", "child", &original).unwrap();
+        let child = repo.commit("src/a.rs", "edited", "child");
+        git(path, &["branch", "other"]);
+        repo.switch("new-parent", &base);
+        let published = repo.commit(
+            "src/a.rs",
+            if duplicate { "edited" } else { "conflicts" },
+            "repair",
+        );
+        resume(path, "new-parent", "child").unwrap();
+        let error = replay(path, "child", &original, &published)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("git rebase --abort"), "{error}");
+        assert!(error.contains("git rebase --continue"));
+        assert!(crate::rebase::in_progress(path).unwrap());
+        assert_eq!(git(path, &["rev-parse", "child"]), child.as_str());
+        assert_eq!(git(path, &["rev-parse", "other"]), child.as_str());
+        let before = fs::read(path.join("src/a.rs")).unwrap();
+        for error in [
+            resume(path, "child", "main"),
+            replay(path, "child", &original, &published),
+        ] {
+            assert!(error.unwrap_err().to_string().contains("existing rebase"));
+            assert!(crate::rebase::in_progress(path).unwrap());
+            assert_eq!(fs::read(path.join("src/a.rs")).unwrap(), before);
+        }
+        if duplicate {
+            git(path, &["rebase", "--skip"]);
+            assert_eq!(repo.head(), published);
+            replay(path, "child", &original, &published).unwrap();
+        } else {
+            git(path, &["rebase", "--abort"]);
+            assert_eq!(repo.head(), child);
+        }
+        assert_eq!(git(path, &["branch", "--show-current"]), "child");
+        assert_eq!(git(path, &["rev-parse", "other"]), child.as_str());
+        assert_eq!(fs::read_to_string(path.join("src/a.rs")).unwrap(), "edited");
+        assert_eq!(
+            git(
+                path,
+                &[
+                    "rev-parse",
+                    &format!("refs/ignite/stack-backups/child/{child}")
+                ]
+            ),
+            child.as_str()
+        );
+    }
+}

@@ -158,6 +158,10 @@ pub struct SyncVerb {
 }
 
 impl Verb for SyncVerb {
+    fn holds_the_tree(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "sync"
     }
