@@ -3,8 +3,8 @@
 # share. See docs/ignite.md, "Declaring a family" and "Builds".
 #
 # Commands run from the checkout's root. The `python-env` product is in python.toml.
-# Most `jsonl` families use tools/src/vellum_tools/ignite/client.py, which runs the programs
-# the `client` product built. The Windows cross-build and tests use client_windows.py.
+# Most `jsonl` families use tools/src/vellum_tools/ignite/client.py, which runs the binaries
+# built by the native and headless products. The Windows cross-build and tests use client_windows.py.
 # A `jsonl` family's `list` prints one JSON
 # object per check, with the inputs of its own, and its `run` appends one JSON line per check to
 # $IGNITE_RESULTS.
@@ -27,23 +27,50 @@
 # `IGNITE_CORES` when they start, and the file `IGNITE_CORES_FILE` names while they run
 # (`runner::threads` and `runner::granted` in client/crates/vellum_inspect/src/runner.rs).
 # A grant fixed when such a program started made it run on one or two threads after the cores
-# freed up: `client test` took 150 s instead of 11-13 s. So the `client` product, whose build ends with
-# `record`, and the families that run `client test` say `grows = true`, and the scheduler gives
+# freed up: `client test` took 150 s instead of 11-13 s. So the families that run `record` or
+# `client test` say `grows = true`, and the scheduler gives
 # them cores as they free up. Nextest also passes the growing grant to its replay tests.
 #
-# The recording families inherit the runtime and build dependency closures of `record`,
-# `client` and `gate` from the `client` product. A raw crate directory would also hash its
-# integration tests, benches and examples. The families declare the data and scripts they read,
-# and the interface listing names the card files each recording plays.
+# Replay and validation use the inspector, allocation gate and recorder. None needs
+# a renderer. Keep the shared libraries and Cargo settings aligned with the native build
+# so preparing either product also warms the other in the root build directory.
+[product.client-headless]
+compiles = true
+# Nextest uses the same Cargo configuration as the shared build from this directory.
+dir = "client"
+build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client headless"
+grows = true
+inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  # Every workspace library and binary built by `HEADLESS_BUILD`, without `tests/`, `benches/`,
+  # `examples/`, mobile hosts, dev-dependencies, or engine crates the client does not link.
+  "crate-lib:vellum_inspect",
+  "crate-lib:vellum_record",
+  "crate-lib:client_workspace_hack",
+  "data/client/*.json",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/system.py",
+]
+outputs = ["target", "client/target"]
 
-# The build that `client`, `gate` and `record` share, then the recordings pack. It compiles the
-# workspace's libraries in cargo's `test` profile with the three binaries Ignite runs, leaving
-# test binaries to `[product.client-tests]` so replay, validation and single-package test runs do
-# not compile every crate's tests. The pack goes to $VELLUM_CACHE/b3d, named for a hash of what a
-# recording reads, and is built only when missing. The binaries go to `client/target` and the
-# compiled units to `target`, the build directory that the engine's builds share
-# (`client/.cargo/config.toml`), so the engine libraries that the engine's builds compiled are
-# not compiled again here.
+# Autoplay also needs the native app. Neither product generates recordings. The
+# recorder locks the source hash when a replay or a corpus check requests a pack.
 [product.client]
 compiles = true
 # Nextest uses the same Cargo configuration as the shared build from this directory.
@@ -77,6 +104,7 @@ inputs = [
   "data/audio/loops.json",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/system.py",
 ]
 outputs = ["target", "client/target"]
@@ -110,6 +138,7 @@ inputs = [
   "data/audio/loops.json",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/system.py",
 ]
 outputs = ["target"]
@@ -177,6 +206,7 @@ inputs = [
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "engine/crates/vellum_protocol/**",
   "engine/crates/vellum_messages/**",
 ]
@@ -244,6 +274,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
 ]
 outputs = ["client/target/clippy"]
 
@@ -306,6 +337,7 @@ list_inputs = [
   "engine/crates/*/Cargo.toml",
   "engine/cards/*/Cargo.toml",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/workspace.py",
 ]
@@ -324,6 +356,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -384,6 +417,7 @@ list_inputs = [
   "engine/crates/*/Cargo.toml",
   "engine/cards/*/Cargo.toml",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/workspace.py",
 ]
@@ -417,6 +451,7 @@ always_when = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
 ]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-clippy list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-clippy run {checks}"
@@ -445,6 +480,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -637,7 +673,7 @@ inputs = [
 
 # Runs each Windows test suite with Wine. The Windows build product provides the target directory
 # so Cargo can reuse its Windows dependencies.
-# The native client product supplies the recordings pack used by vellum_client's tests.
+# The native recorder prepares the recordings pack used by vellum_client's tests.
 # Linux only and deferred, because cygnus is the only Linux fleet
 # machine. A Mac cannot run it yet: on macOS 26 with Gcenx's Wine Staging 11.23 (x86-64 through
 # Rosetta 2), `wine` and the installer ran, but `client-windows-package`'s installed host exited 1 in all
@@ -662,7 +698,7 @@ dispatch_paths = [
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
 ]
-needs = ["python-env", "client", "client-windows-build"]
+needs = ["python-env", "client-headless", "client-windows-build"]
 list_needs = ["python-env"]
 # Each suite lists the crates and data it actually reads. These paths would otherwise enter
 # every suite's key through the build products, even for the standalone networking tests.
@@ -689,6 +725,7 @@ digest_inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
 ]
 single_batch = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client_windows client-windows-test list"
@@ -731,6 +768,7 @@ inputs = [
   "tools/src/vellum_tools/client/type_literals.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -773,6 +811,7 @@ cpu_minutes = 0.35
 list_needs = ["python-env"]
 list_inputs = [
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/client/pack.py",
 ]
@@ -783,6 +822,7 @@ zero_extra_builds_always_when = [
   "data/client/**",
   "tools/src/vellum_tools/client/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/recording_references.py",
   "ignite/checks/client.toml",
@@ -791,7 +831,7 @@ kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 always = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-validation list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-validation run {checks}"
@@ -814,6 +854,7 @@ inputs = [
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/set_groups.py",
@@ -835,7 +876,7 @@ kind = "regression"
 adapter = "nextest"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["client", "client-tests"]
+needs = ["client-tests", "python-env", "client-headless"]
 list_needs = ["client-tests"]
 # The native tests also assert which windows the profiles name and replay at those sizes.
 always = true
@@ -859,7 +900,7 @@ listing_uses_compile_inputs = true
 # Test names do not depend on comments, so a change that edits only comments keeps the
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
-run = "cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+run = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client tests cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
 # Only what every test reads. A test's runtime reads of repository files go through
 # `vellum_test_files`, which records them, and the `check-inputs` source rule fails a test that
 # opens the checkout any other way; files a build embeds or a build script watches are observed
@@ -901,6 +942,7 @@ vellum_client = [
   "data/client/corpus.txt",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -924,6 +966,7 @@ vellum_inspect = [
   "data/client/corpus.txt",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -946,6 +989,7 @@ vellum_inspect_tests = [
   "data/client/corpus.txt",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -969,6 +1013,7 @@ vellum_pictures = [
   "data/client/corpus.txt",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -1019,7 +1064,7 @@ budget = { landing_seconds = 120, landing_billions = 1000 }
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 # A check whose allowance in `data/client/test-faults/` or whose profile changes runs in the
 # landing gate, outside the budget, because its record was earned on other limits or another
 # layout. `digest_gate_inputs` below says which checks a profile edit forces.
@@ -1101,6 +1146,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_profile_digests.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
@@ -1247,6 +1293,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/autoplay.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/client/__init__.py",
   "tools/src/vellum_tools/client/pack.py",
   "tools/src/vellum_tools/client/paths.py",
@@ -1315,6 +1362,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/autoplay.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
@@ -1359,7 +1407,7 @@ kind = "exploration"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 grows = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface-frame-limits list"
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-interface-frame-limits next"
@@ -1418,6 +1466,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -1464,7 +1513,7 @@ adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
 # The sweep needs both native binaries and starts from the corpus pack made by `client`.
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 # Listing needs the Python environment before either native binary is built.
 list_needs = ["python-env"]
 # List one check per card crate found in the checkout.
@@ -1500,6 +1549,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_corpus.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/client/__init__.py",
@@ -1530,7 +1580,7 @@ kind = "exploration"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-gate list"
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-gate next"
 # The listing comes from what a built program does, which comments cannot change, so a change
@@ -1565,6 +1615,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -1631,7 +1682,7 @@ dispatch_paths = [
   "tools/src/vellum_tools/client/vm.py",
   "tools/src/vellum_tools/vm_host.py",
 ]
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 resources = ["bench-vm"]
 # Listing reads board metadata from the host and probes the guest's tool versions.
 list_without_resources = true
@@ -1671,6 +1722,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -1787,6 +1839,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -1826,7 +1879,7 @@ adapter = "jsonl"
 # Sample each registered verifier's native build and, when free, its Callgrind guest.
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 # Both list and next offer the checkout's commit when its calibration's history lacks it.
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-frame-trend list"
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-frame-trend next"
@@ -1865,6 +1918,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -1904,7 +1958,7 @@ kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
-needs = ["python-env", "client"]
+needs = ["python-env", "client-headless"]
 digest_inputs = [
   "data/client/test-faults/*.json",
   "data/client/profiles/*.json",
@@ -1967,6 +2021,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_profile_digests.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/client_windows.py",

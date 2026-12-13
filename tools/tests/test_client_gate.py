@@ -200,3 +200,33 @@ def test_an_enhanced_frame_with_other_resolved_elements_fails() -> None:
 def test_no_particle_limit_fails() -> None:
     [line] = enhanced_failures(output([3]), particles=None)
     assert "no budget under enhanced.particles" in line
+
+
+def test_replay_prepares_the_current_pack_once_per_command(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from pathlib import Path
+    from vellum_tools.client import pack
+    from vellum_tools.ignite import client
+
+    calls: list[Path] = []
+
+    def record(binary: Path) -> Path:
+        calls.append(binary)
+        return Path(f"fixtures-and-cards-{len(calls)}.pack")
+
+    packs: list[str] = []
+
+    def run(_checks: list[str]) -> list[client.Result]:
+        packs.extend([client.pack_name(), client.pack_name()])
+        return []
+
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setitem(client.RUNS, "client-gate", run)
+    for _ in range(2):
+        assert client.main(["client-gate", "run", "client-gate:board"]) == 0
+    assert (
+        packs == ["fixtures-and-cards-1.pack"] * 2 + ["fixtures-and-cards-2.pack"] * 2
+    )
+    assert len(calls) == 2
+    assert capsys.readouterr().err.count("recording pack took") == 2

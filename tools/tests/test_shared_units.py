@@ -226,3 +226,44 @@ def test_the_unit_graph_reader_names_packages() -> None:
     )
     assert not is_shared("path+file:///a/client/crates/kit_base#0.1.0")
     assert is_shared("path+file:///a/engine/cards/cards_1993#0.1.0")
+
+
+def test_headless_inspection_reuses_shared_units_without_a_native_renderer() -> None:
+    from vellum_tools.ignite import client_build
+
+    full = unit_graph(client.SHARED_BUILD, CLIENT_DIR)
+    headless = unit_graph(client_build.HEADLESS_BUILD, CLIENT_DIR)
+    names = {package(unit["pkg_id"])[0] for unit in headless}
+    assert {"vellum_inspect", "vellum_record"} <= names
+    assert not {"vellum_host", "vellum_client", "wgpu", "naga", "metal"} & names
+    assert not differences(shared_units(full), shared_units(headless))
+    full_units = {
+        (unit["pkg_id"], unit["target"]["name"], settings(unit)) for unit in full
+    }
+    assert (
+        not {
+            (unit["pkg_id"], unit["target"]["name"], settings(unit))
+            for unit in headless
+        }
+        - full_units
+    )
+
+
+def test_selecting_one_logic_test_package_keeps_the_renderer_out() -> None:
+    # Nextest compiles the selected packages with their test dependencies. Check
+    # the ordinary package flags too, since these tests run without a host app.
+    for name in ("vellum_inspect_tests", "app_client_tests", "vellum_inspect"):
+        command = [
+            "cargo",
+            "build",
+            "--locked",
+            "--tests",
+            "--profile",
+            "test",
+            "-p",
+            name,
+        ]
+        graph = unit_graph(command, CLIENT_DIR)
+        packages = {package(unit["pkg_id"])[0] for unit in graph}
+        assert name in packages
+        assert not {"vellum_host", "vellum_client", "wgpu", "naga", "metal"} & packages

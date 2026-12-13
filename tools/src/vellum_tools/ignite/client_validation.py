@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..client import pack, paths
 from ..system import exe
+from .client_build import recordings
 from . import Listed, Result, recording_references
 from .rust import asked
 
@@ -46,7 +47,7 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
             elif name == "corpus":
                 found = recording_references.static_problems(
                     paths.DATA.parent.parent
-                ) or pack.check_corpus(paths.DATA, pack.record(exe(debug / "record")))
+                ) or pack.check_corpus(paths.DATA, recordings(debug))
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:

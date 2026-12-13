@@ -20,7 +20,7 @@ from vellum_tools import calibration, paths
 from vellum_tools.client import frame_profiles, gate, pack
 from vellum_tools.ignite import RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
-from vellum_tools.ignite import client_windows
+from vellum_tools.ignite import client_build, client_validation, client_windows
 
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
 
@@ -193,13 +193,17 @@ def test_the_validations_use_the_shared_build_and_source_checks_run_anywhere() -
     source_checks = {entry.check for entry in adapter.LISTS["client-source"]()}
     assert "client-source:data-names" in source_checks
     assert source_checks.isdisjoint({"client-source:b3d-data", "client-source:corpus"})
-    assert families["client-validation"]["needs"] == ["python-env", "client"]
+    assert families["client-validation"]["needs"] == ["python-env", "client-headless"]
     assert {entry.check for entry in adapter.LISTS["client-validation"]()} == {
         "client-validation:tuning",
         "client-validation:corpus",
     }
     assert "{packages}" in str(loaded["product"]["client-tests"]["build"])
-    assert families["client-test"]["needs"] == ["client", "client-tests"]
+    assert families["client-test"]["needs"] == [
+        "client-tests",
+        "python-env",
+        "client-headless",
+    ]
     assert families["client-test"]["list_needs"] == ["client-tests"]
     assert "{packages}" in str(families["client-test"]["list"])
     assert "{packages}" in str(families["client-test"]["run"])
@@ -420,6 +424,7 @@ def test_gate_runner_failures_report_incomplete_rows(
     monkeypatch.setattr(gate, "read_budgets", budgets)
     target = tmp_path / "results.jsonl"
     monkeypatch.setenv(RESULTS_ENV, str(target))
+    monkeypatch.setattr(pack, "record", lambda _: tmp_path / "recordings")
     checks = ["client-gate:pay-default", "client-gate:stress-verbs"]
     assert adapter.main(["client-gate", "run", *checks]) == 0
     rows = [json.loads(line) for line in target.read_text().splitlines()]
@@ -686,3 +691,84 @@ def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:
         assert ("data/client/conventions/**" in extra) == (
             package == "vellum_inspect_tests"
         )
+
+
+@pytest.mark.parametrize("verb", ["build", "headless"])
+def test_binary_build_and_tuning_leave_the_recorder_idle(
+    verb: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    commands: list[list[str]] = []
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        return subprocess.CompletedProcess[str](command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert adapter.main([verb]) == 0
+    assert (
+        client_validation.run(adapter.DEBUG, ["client-validation:tuning"])[0].outcome
+        == "pass"
+    )
+    build = adapter.SHARED_BUILD if verb == "build" else client_build.HEADLESS_BUILD
+    assert commands == [build, [str(adapter.exe(adapter.DEBUG / "client")), "data"]]
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "build took" in output.err and "recording pack" not in output.err
+
+
+@pytest.mark.parametrize("verb", ["list", "next"])
+def test_frame_trend_discovery_needs_no_recorder(
+    verb: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from vellum_tools.ignite import client_frame_trend
+
+    def unexpected(binary: Path) -> Path:
+        pytest.fail(f"Unexpected recorder call to {binary}")
+
+    row = {"check": "client-frame-trend:abc", "digest": "abc"}
+    monkeypatch.setattr(client_frame_trend, "next_checks", lambda: [row])
+    monkeypatch.setattr(pack, "record", unexpected)
+    assert adapter.main(["client-frame-trend", verb]) == 0
+    assert json.loads(capsys.readouterr().out) == row
+
+
+def test_a_pack_failure_stops_replay_before_check_results(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fail(binary: Path) -> Path:
+        raise subprocess.CalledProcessError(1, [str(binary)])
+
+    monkeypatch.setattr(pack, "record", fail)
+    assert adapter.main(["client-interface", "run", "client-interface:example"]) != 0
+    output = capsys.readouterr()
+    assert not output.out
+    assert "recording pack took" in output.err and "Cannot prepare" in output.err
+
+
+@pytest.mark.parametrize(
+    "packages",
+    [["--workspace"], ["-p", "kit_ui"], ["-p", "kit_ui", "-p", "vellum_inspect_tests"]],
+)
+def test_only_rust_packages_reading_the_pack_prepare_it(
+    packages: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    readers = {
+        name
+        for name, inputs in cast(
+            dict[str, list[str]], manifest()["family"]["client-test"]["package_inputs"]
+        ).items()
+        if "crate:vellum_record" in inputs
+    }
+    assert readers == client_build.PACK_READERS
+    command = ["cargo", "nextest", "run", *packages, "-E", "test(=some_test)"]
+    seen: list[list[str]] = []
+
+    def run(args: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        seen.append(args)
+        return subprocess.CompletedProcess[str](args, 0, "path.pack", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(pack.cache_prune, "prune_hourly", lambda: None)
+    assert adapter.main(["tests", *command]) == 0
+    recorder = [str(adapter.exe(adapter.DEBUG / "record"))]
+    assert seen == ([command] if packages == ["-p", "kit_ui"] else [recorder, command])

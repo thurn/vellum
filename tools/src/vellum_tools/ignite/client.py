@@ -15,6 +15,8 @@ from ..client import gate, pack, purity
 from ..client import paths as client_paths
 from ..system import WINDOWS, exe, write_atomic_text
 from . import Listed, Result, listed, report
+from .client_build import SHARED_BUILD as SHARED_BUILD
+from .client_build import build, nextest, recordings
 from .rust import CLIENT_CLIPPY as CLIPPY
 from .rust import asked, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
@@ -22,25 +24,6 @@ from .rust import clippy_run as run_clippy
 WORKSPACE: Path = client_paths.WORKSPACE
 # The `test` profile builds into target/debug, as `dev` does.
 DEBUG: Path = WORKSPACE / "target" / "debug"
-
-# Share test-profile libraries with client-tests. The client's package scope
-# also includes dev features on vellum_client and the vellum binary.
-SHARED_BUILD: list[str] = [
-    *["cargo", "build", "--locked", "-q", *workspace.CLIENT_SCOPE],
-    *["--profile", "test"],
-    *[
-        "--lib",
-        "--bin",
-        "client",
-        "--bin",
-        "gate",
-        "--bin",
-        "record",
-        "--bin",
-        "vellum",
-    ],
-    *["--features", "game_play/driver,vellum_host/drive,tools"],
-]
 
 # Keep Clippy out of the shared build directory (`CLIENT_CLIPPY` in `rust.py`).
 
@@ -85,20 +68,6 @@ def run_out(
     )
 
 
-def build(to_stderr: bool = False) -> int:
-    """Makes the `client` product: the shared build, then the recordings pack for the present
-    sources, which `record` builds only when it is missing and whose path it prints. With
-    `to_stderr`, what they print goes to stderr, so that a listing on stdout stays clean.
-    """
-    out = sys.stderr if to_stderr else None
-    built = subprocess.run(SHARED_BUILD, cwd=WORKSPACE, stdout=out, check=False)
-    if built.returncode != 0:
-        return built.returncode
-    return subprocess.run(
-        [str(exe(DEBUG / "record"))], cwd=WORKSPACE, stdout=out, check=False
-    ).returncode
-
-
 # What a recording reads.
 
 
@@ -116,16 +85,16 @@ RECORDING_FAMILIES: tuple[str, ...] = (
 def recording_inputs(repo: Path) -> list[str]:
     """Check that replay families inherit the recorder and inspector's library inputs."""
     manifest = tomllib.loads((repo / "ignite/checks/client.toml").read_text())
-    product_inputs = set(manifest["product"]["client"]["inputs"])
+    product_inputs = set(manifest["product"]["client-headless"]["inputs"])
     required = {f"crate-lib:{crate}" for crate in RECORDING_CRATES}
     found = [
-        f"ignite/checks/client.toml: product.client is missing {pattern}"
+        f"ignite/checks/client.toml: product.client-headless is missing {pattern}"
         for pattern in sorted(required - product_inputs)
     ]
     for name in RECORDING_FAMILIES:
-        if "client" not in manifest["family"][name].get("needs", []):
+        if "client-headless" not in manifest["family"][name].get("needs", []):
             found.append(
-                f"ignite/checks/client.toml: {name} must need the client product"
+                f"ignite/checks/client.toml: {name} must need the client-headless product"
             )
     return found
 
@@ -199,10 +168,7 @@ def recording_cards(
 
 def pack_path() -> Path:
     """The present recordings pack, whose path `record` prints last."""
-    done = run_out([str(exe(DEBUG / "record"))])
-    if done.returncode != 0:
-        raise SystemExit(done.stderr.strip() or f"record: exit {done.returncode}")
-    return Path(done.stdout.strip().splitlines()[-1])
+    return recordings(DEBUG)
 
 
 def pack_name() -> str:
@@ -601,6 +567,7 @@ def source_run(checks: list[str]) -> list[Result]:
 LIST_NEEDS_BUILD: frozenset[str] = frozenset(
     {
         INTERFACE_FAMILY,
+        NIGHTLY_INTERFACE,
         FRAME_LIMITS_FAMILY,
         "client-gate",
         "client-frame-counts",
@@ -725,7 +692,36 @@ RUNS: dict[str, Callable[[list[str]], list[Result]]] = {
 
 
 def main(args: list[str]) -> int:
+    recordings.cache_clear()
+    try:
+        return dispatch(args)
+    finally:
+        recordings.cache_clear()
+
+
+def dispatch(args: list[str]) -> int:
+    # A trend listing only reads the current revision and calibration.
+    # Corpus sweeps select their own packs.
+    lists_recordings = args[1:2] == ["list"] and args[0] in LIST_NEEDS_BUILD
+    if lists_recordings or (
+        args[1:2] == ["run"]
+        and args[0] in RECORDING_FAMILIES
+        and args[0] != "client-corpus"
+    ):
+        if lists_recordings and not exe(DEBUG / "record").is_file():
+            built = build(to_stderr=True, headless=True)
+            if built != 0:
+                return built
+        try:
+            pack_path()
+        except (OSError, subprocess.CalledProcessError, IndexError) as error:
+            print(f"Cannot prepare recordings: {error}", file=sys.stderr)
+            return 1
     match args:
+        case ["headless"]:
+            return build(headless=True)
+        case ["tests", "cargo", "nextest", "run", *rest]:
+            return nextest(DEBUG, ["cargo", "nextest", "run", *rest])
         case ["build"]:
             return build()
         case ["client-clippy", "build"]:
@@ -756,7 +752,7 @@ def main(args: list[str]) -> int:
             NIGHTLY_INTERFACE,
         ):
             if stage == "legacy" and family == INTERFACE_FAMILY:
-                return main([family, verb, *names])
+                return dispatch([family, verb, *names])
             if verb == "list":
                 from .interface_matrix import emit
 
@@ -768,10 +764,6 @@ def main(args: list[str]) -> int:
             report(results)
             return int(any(r.outcome == "fail" for r in results))
         case [family, "list"] if family in LISTS:
-            if family in LIST_NEEDS_BUILD and not exe(DEBUG / "record").is_file():
-                built = build(to_stderr=True)
-                if built != 0:
-                    return built
             listed(LISTS[family]())
             return 0
         case [family, "run", *checks] if family in RUNS:

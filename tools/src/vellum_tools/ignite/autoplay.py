@@ -113,6 +113,10 @@ def completion_checks(
 
 
 def completion_rows() -> list[dict[str, object]]:
+    # Listing the first decision of a recorded game opens the pack before it prints a row.
+    from .client_build import recordings
+
+    recordings(BINARY.parent)
     done = subprocess.run(
         [str(BINARY), "--completion-list"],
         cwd=paths.REPO / "client",
