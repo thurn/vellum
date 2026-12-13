@@ -334,3 +334,34 @@ fn a_chain_of_regression_fixes_stops_holding_back_master_lag_after_four_hours() 
     let lag = tickets::load(&conn, &lag_id).unwrap().unwrap();
     assert!(lag.body.contains("dddd444"), "{}", lag.body);
 }
+
+#[test]
+fn a_sighting_names_the_oldest_landing_master_does_not_hold() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    // An old landing that a verified tip already covers.
+    let old = landing(&mut conn, &clock);
+    clock.advance(600.0);
+    tips::seen(&conn, "aaaa111", clock.now()).unwrap();
+    clock.advance(600.0);
+    conn.execute(
+        "UPDATE tips SET state = 'verified', verified = ?1 WHERE commit_sha = 'aaaa111'",
+        [clock.now().to_string()],
+    )
+    .unwrap();
+    // A failed tip after it, then a newer landing that `master` lacks.
+    clock.advance(600.0);
+    record_failed_tip(&mut conn, &clock, "bbbb222", "rust:alpha");
+    clock.advance(600.0);
+    let new = landing(&mut conn, &clock);
+    assert_ne!(old, new);
+    clock.advance(MASTER_LAG_SECONDS + 60.0);
+
+    let filed = justiciar::master_lag(&mut conn, clock.now()).unwrap();
+    let ticket = tickets::load(&conn, &filed[0].ticket).unwrap().unwrap();
+    let sighting = justiciar::latest_sighting(&ticket).unwrap();
+    assert_eq!(sighting.lines().next(), Some(new.as_str()));
+    let body = ticket.body;
+    assert!(body.contains(&format!("ticket {new} landed")), "{body}");
+    assert!(!body.contains(&old), "{body}");
+}
