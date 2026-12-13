@@ -64,6 +64,7 @@ impl<L: Layout> State<L> {
                 | Memo::CostAttackedPlayer(_)
                 | Memo::CostAttackedPlaneswalker(_)
                 | Memo::PairedWith(_)
+                | Memo::PairedUnder(_)
                 | Memo::RingBearer(_)
                 | Memo::Protector(_)
                 | Memo::Manifested

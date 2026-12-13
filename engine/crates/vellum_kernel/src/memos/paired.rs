@@ -4,6 +4,7 @@
 use super::{Full, Kinds, Layout, Link, Memo, State};
 use crate::layout::{Queue, Table};
 use crate::object::{Derived, ObjectRef};
+use crate::ids::Seat;
 
 impl<L: Layout> State<L> {
     /// The creature the permanent in `slot` is paired with by soulbond, if it is paired. With
@@ -47,10 +48,24 @@ impl<L: Layout> State<L> {
         let here = rows.get(self.battlefield_position(slot)?)?;
         let there = rows.get(self.battlefield_position(other)?)?;
         let creature = vellum_card::Types::CREATURE;
+        let under = self.pair_seat(slot)?;
         (here.types.contains(creature)
             && there.types.contains(creature)
-            && here.controller == there.controller)
+            && here.controller == there.controller
+            && here.controller == under)
             .then_some(other)
+    }
+
+    /// The player who controlled both creatures when the creature in `slot` was paired.
+    fn pair_seat(&self, slot: L::Slot) -> Option<Seat> {
+        let seat = |memo| {
+            if let Memo::PairedUnder(seat) = memo {
+                Some(seat)
+            } else {
+                None
+            }
+        };
+        self.memos.find(Kinds::PUT_WITH, slot, seat)
     }
 
     /// The link of the [`Memo::PairedWith`] of the object in `slot`, current or not.
@@ -74,12 +89,16 @@ impl<L: Layout> State<L> {
     /// If the memo store has no room for the two memos.
     pub fn pair(&mut self, one: ObjectRef<L>, other: ObjectRef<L>) -> Result<(), Full> {
         let (a, b) = (one.slot, other.slot);
-        let done = self
-            .memos
-            .end(|e| !((e.slot == a || e.slot == b) && matches!(e.memo, Memo::PairedWith(_))));
+        let done = self.memos.end(|e| {
+            !((e.slot == a || e.slot == b)
+                && matches!(e.memo, Memo::PairedWith(_) | Memo::PairedUnder(_)))
+        });
         self.settle_ended(done);
+        let under = self.controller(a);
         self.remember(a, Memo::PairedWith(Link::to(other)))?;
-        self.remember(b, Memo::PairedWith(Link::to(one)))
+        self.remember(a, Memo::PairedUnder(under))?;
+        self.remember(b, Memo::PairedWith(Link::to(one)))?;
+        self.remember(b, Memo::PairedUnder(under))
     }
 
     /// Ends the pairing memo of each creature that is no longer paired (see CR 702.95e), so
@@ -105,7 +124,10 @@ impl<L: Layout> State<L> {
         }
         let done = self
             .memos
-            .end(|e| !(broken.contains(e.slot) && matches!(e.memo, Memo::PairedWith(_))));
+            .end(|e| {
+                !(broken.contains(e.slot)
+                    && matches!(e.memo, Memo::PairedWith(_) | Memo::PairedUnder(_)))
+            });
         self.settle_ended(done);
         true
     }

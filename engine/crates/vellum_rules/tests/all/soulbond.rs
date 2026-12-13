@@ -315,6 +315,37 @@ fn a_change_of_control_breaks_the_pair_and_its_return_does_not_mend_it() {
 }
 
 #[test]
+fn both_creatures_changing_control_together_unpair_them_for_good() {
+    let mut g = game();
+    let (bonder, bear) = paired_with_bear(&mut g);
+    let thief = g.give(g.them, THIEF.name, Zone::Battlefield);
+    let mine_thief = g.give(g.me, THIEF.name, Zone::Battlefield);
+    continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let (a, b) = (g.s.object_ref(bonder), g.s.object_ref(bear));
+    // One effect takes both creatures, as "gain control of all creatures target player controls".
+    with_game(&g.t, &mut g.s, &mut g.x, thief, |game, resolution| {
+        for object in [a, b] {
+            let stolen = game.state().permanent(object).unwrap();
+            continuous::gain_control(game, resolution, stolen, Duration::Indefinite).unwrap();
+        }
+    });
+    continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    assert_eq!(g.s.controller(bonder), g.them);
+    assert_eq!(g.s.controller(bear), g.them);
+    check_states(&mut g);
+    assert_eq!(g.s.paired_with(bonder), None, "another player gained control of both");
+    assert_eq!(pt(&mut g, bonder), (4, 4));
+    assert_eq!(pt(&mut g, bear), (2, 2));
+    // Control returns to the first player: the creatures stay unpaired.
+    for slot in [bonder, bear] {
+        gain_control(&mut g, mine_thief, slot);
+    }
+    check_states(&mut g);
+    assert_eq!(g.s.paired_with(bonder), None);
+    assert_eq!(pt(&mut g, bonder), (4, 4));
+}
+
+#[test]
 fn a_partner_that_stops_being_a_creature_is_unpaired_for_good() {
     let mut g = game();
     let (bonder, bear) = paired_with_bear(&mut g);

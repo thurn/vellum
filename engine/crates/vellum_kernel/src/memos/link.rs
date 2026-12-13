@@ -199,6 +199,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Cast
             | Memo::RingBearer(_)
             | Memo::Protector(_)
+            | Memo::PairedUnder(_)
             | Memo::Manifested
             | Memo::CastFrom(_)
             | Memo::Spliced(_)
