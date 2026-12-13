@@ -400,7 +400,7 @@ fn the_solver_prefers_any_land_to_an_exhaust_mana_ability() {
     lands(&mut g, 3, 0);
     let only_if = g.give(g.me, ONLY_IF.name, Zone::Battlefield);
     use_it(&mut g, only_if);
-    assert!(!g.s.ability_used_once(exhauster, 1));
+    assert!(!g.s.ability_used_once(exhauster, own(1)));
     assert_eq!(untapped_lands(&g), 2);
 }
 
