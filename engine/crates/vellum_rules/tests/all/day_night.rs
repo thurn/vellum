@@ -356,3 +356,61 @@ fn a_single_faced_copy_of_a_daybound_permanent_does_not_transform() {
     assert_eq!(g.s.object(wolf).face(), FaceIx::BACK);
     assert_eq!(g.s.object(clone).face(), FaceIx::FRONT);
 }
+
+/// The same three abilities are present on both faces. A normal entry
+/// gains 2 life, a transformation gains 10, and either gains 1 more.
+///
+/// [CR 603.2] says "Whenever a game event or game state matches a triggered
+/// ability's trigger event, that ability automatically triggers."
+///
+/// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
+#[test]
+fn entry_and_transformation_each_fire_only_the_matching_pair() {
+    static ENTERS: Trigger = Trigger::of(TriggerEvent::Enters, Subject::This);
+    static GAIN_TWO: vellum_card::Effect = gain_life(Players::You, 2);
+    static ABILITIES: [Ability; 3] = [
+        Ability::triggered(&ENTERS).effect(&GAIN_TWO),
+        Ability::triggered(&TRANSFORMS).effect(&GAIN_TEN),
+        Ability::triggered(&ENTERS_OR_TRANSFORMS).effect(&GAIN_ONE),
+    ];
+    const BOTH_FACES: Face = Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&ABILITIES);
+    static MIXED: CardDef = card_with_shape(
+        "Test Changing Creature",
+        Shape::Transforming,
+        &[
+            BOTH_FACES
+                .named("Test Changing Creature")
+                .cost(ManaCost::NONE)
+                .for_shape(Shape::Transforming, FaceIx::FRONT),
+            BOTH_FACES
+                .named("Test Changed Creature")
+                .for_shape(Shape::Transforming, FaceIx::BACK),
+        ],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &MIXED, &MOONMIST]);
+    let mut g = Game::with(
+        &TABLE,
+        &[(20, LAND.name), (2, MIXED.name), (2, MOONMIST.name)],
+        Profile::EXACT,
+    );
+    let who = g.me;
+    let mut expected = 20;
+    for (spell, face, gain) in [(&MIXED, FaceIx::FRONT, 3), (&MOONMIST, FaceIx::BACK, 11)] {
+        let target = g.s.battlefield().first().copied();
+        cast_and_resolve(&mut g, who, spell, target);
+        while g.current().kind == DecisionKind::TriggerOrder {
+            g.choose(Choice(0));
+        }
+        assert_eq!(g.s.object(g.s.battlefield()[0]).face(), face);
+        assert_eq!(g.s.stack().len(), 2);
+        // Stop at the empty stack before silent passes end the main phase.
+        while !g.s.stack().is_empty() {
+            g.pass_both();
+        }
+        expected += gain;
+        assert_eq!(life(&g), expected);
+    }
+}

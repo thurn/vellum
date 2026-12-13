@@ -6,6 +6,15 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Transforming a permanent could stop a game in a debug build.** The
+  engine looked up abilities that trigger on either entry or transformation
+  in the same list as ordinary entry triggers. It offered the transformation
+  to every ability in that list, violating the event check in `fires`. The
+  second lookup now matches only the abilities that name both events.
+  `day_night::entry_and_transformation_each_fire_only_the_matching_pair`
+  puts all three kinds of trigger on both faces and checks the life gained
+  on entry and on transformation.
+
 - **Three mistakes found reviewing the M7 activation and combat mechanics.**
 
   - Firebending mana kept mana it had not made. Zuko, Exiled Prince attacked and

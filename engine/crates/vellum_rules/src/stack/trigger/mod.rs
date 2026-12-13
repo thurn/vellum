@@ -8,7 +8,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityIx, CastingKind, FaceIx, Trigger, Words};
+use crate::card::{Ability, AbilityIx, CastingKind, FaceIx, Trigger, TriggerEvent, Words};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -256,14 +256,18 @@ fn match_also<L: Layout>(
     {
         match_kind(s, t, &cast_or_copy)?;
     }
-    // A transform is also matched against the "enters or transforms into" abilities, which
-    // are indexed under entries (see CR 701.27a).
+    // See CR 701.27a. "To transform a permanent, turn it over so that its other face
+    // is up." It stays on the battlefield. Of the abilities indexed under entries,
+    // only "enters or transforms into" also listens for a transform.
     if heard.hears(EventKind::Transformed)
         && k == EventKind::Transformed
         && let Some(transformed) = e.matched()
     {
         visit_kind(s, t, EventKind::Enters, |s, trigger, of, words| {
-            fire_through(s, t, trigger, of, &transformed, words)
+            if trigger.event == TriggerEvent::EntersOrTransformsInto {
+                fire_through(s, t, trigger, of, &transformed, words)?;
+            }
+            Ok(())
         })?;
     }
     Ok(())
