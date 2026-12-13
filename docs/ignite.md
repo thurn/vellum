@@ -6799,8 +6799,8 @@ behind:
   is verifying or every failure holding `master` back has a progressing repair
   owner. A fallback round, which checks an earlier landing to move `master`
   while the failed tip after it waits for its repairs, also parks it, if a
-  machine is advancing the round and every failure of the failed tip is owned
-  or repaired. The ticket wakes if a later fallback picks another landing. A
+  machine is advancing the round and every failure of the failed tip is owned or
+  repaired. The ticket wakes if a later fallback picks another landing. A
   fallback that begins while the ticket is parked wakes it too, so its worker
   sees the new failure. Until 2026-12-12 no fallback round could park recovery.
   During that day's freeze, workers were offered the ticket at 7:10, 7:35 and

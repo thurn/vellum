@@ -239,8 +239,7 @@ fn fallback_progress(
     {
         return Ok(None);
     }
-    Ok(candidate_has_active_round(conn, commit, now)?
-        .then(|| Progress::Fallback(commit.clone())))
+    Ok(candidate_has_active_round(conn, commit, now)?.then(|| Progress::Fallback(commit.clone())))
 }
 
 /// A tip's state, failure, observed failures, whether a platform wait names it, and when the
