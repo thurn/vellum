@@ -51,7 +51,8 @@ def choose(code: Node, build: Build) -> str:
 
 def moved(previous: object) -> object:
     """The reader of a `Moved` replacement: an as-enters choice here, and every other
-    `Moved` replacement (as it enters tapped) by the reader that was registered first."""
+    `Moved` replacement (as it enters tapped) by the reader that was registered first.
+    """
 
     def read(node: Node, build: Build) -> Ability:
         execute = node.fields.get("execute")

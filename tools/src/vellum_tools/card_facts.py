@@ -723,10 +723,7 @@ class Cards:
         setup, while Vellum makes no choice; the exporter skips XMage's color and type prompts.
         """
         text = self.oracle.get(card, "")
-        return any(
-            re.search(rf"enters, choose an? {re.escape(choice)}\b", text)
-            for choice in choices
-        )
+        return any(f"enters, choose a {choice}" in text for choice in choices)
 
     def scries(self, card: str) -> bool:
         """Whether `card` scries. Vellum chooses bottom cards one at a time, then the rest top
