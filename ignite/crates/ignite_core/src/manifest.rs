@@ -126,46 +126,8 @@ impl Platforms {
     }
 }
 
-/// One entry of an `inputs` list.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "String", into = "String")]
-pub enum InputPattern {
-    /// A file, a directory or a glob, relative to the checkout's root.
-    Path(String),
-    /// `crate:<package>`: the package with every workspace package it depends on.
-    Crate(String),
-    /// `crate-lib:<package>`: the package with every non-dev workspace package it depends on,
-    /// excluding `tests/`, `benches/` and `examples/`.
-    CrateLib(String),
-    /// `crate-closure`: the same as `crate:<package>`, computed per test from the package that
-    /// holds it.
-    CrateClosure,
-}
-
-impl From<String> for InputPattern {
-    fn from(text: String) -> Self {
-        if text == "crate-closure" {
-            InputPattern::CrateClosure
-        } else if let Some(package) = text.strip_prefix("crate:") {
-            InputPattern::Crate(package.to_owned())
-        } else if let Some(package) = text.strip_prefix("crate-lib:") {
-            InputPattern::CrateLib(package.to_owned())
-        } else {
-            InputPattern::Path(text)
-        }
-    }
-}
-
-impl From<InputPattern> for String {
-    fn from(pattern: InputPattern) -> String {
-        match pattern {
-            InputPattern::Path(path) => path,
-            InputPattern::Crate(package) => format!("crate:{package}"),
-            InputPattern::CrateLib(package) => format!("crate-lib:{package}"),
-            InputPattern::CrateClosure => "crate-closure".to_owned(),
-        }
-    }
-}
+mod input_pattern;
+pub use input_pattern::InputPattern;
 
 /// A `[family.<name>]` table.
 // Each flag is a separate key a manifest sets on its own; no two of them form a state.
@@ -212,6 +174,11 @@ pub struct Family {
     /// that this command has never printed before, such as scenarios from unplayed seeds.
     pub next: Option<String>,
     pub inputs: Vec<InputPattern>,
+    /// Names or globs covering everything that can change which checks are listed.
+    /// Ignite keys the listing on their paths and bytes. Checks still hash their own inputs.
+    /// Remove this key or set it to [] to use the full family and product inputs again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub list_inputs: Vec<String>,
     /// Repository paths or globs that require this family for ordinary ticket dispatch.
     /// When omitted, dispatch uses the path patterns from `inputs`, `package_inputs`, and
     /// `digest_inputs`. An empty list opts out of path-based dispatch for this family.
@@ -707,38 +674,7 @@ fn check_family(family: &Family) -> Result<(), (String, String)> {
             "requires adapter = \"nextest\"",
         );
     }
-    if family.inputs.is_empty() {
-        return fail("inputs", "must name what the checks read");
-    }
-    for (package, patterns) in &family.package_inputs {
-        let field = format!("package_inputs.{package}");
-        if patterns.is_empty() {
-            return fail(&field, "must name what the package's checks read");
-        }
-        // `crate-closure` already starts from the package that holds each check, so it belongs
-        // in `inputs`, where it covers every package.
-        if patterns.contains(&InputPattern::CrateClosure) {
-            return fail(&field, "crate-closure belongs in the family's inputs");
-        }
-    }
-    if family.digest_inputs.contains(&InputPattern::CrateClosure) {
-        return fail(
-            "digest_inputs",
-            "crate-closure belongs in the family's inputs",
-        );
-    }
-    if !family.check_inputs.is_empty() {
-        if family.adapter != Adapter::Jsonl {
-            return fail("check_inputs", "requires adapter = \"jsonl\"");
-        }
-        let not_paths = family
-            .check_inputs
-            .iter()
-            .any(|text| !matches!(InputPattern::from(text.clone()), InputPattern::Path(_)));
-        if not_paths {
-            return fail("check_inputs", "names paths, not crates");
-        }
-    }
+    input_pattern::check_inputs(family)?;
     if family.digest_changes_run_in_gate {
         if family.adapter != Adapter::Jsonl {
             return fail("digest_changes_run_in_gate", "requires adapter = \"jsonl\"");

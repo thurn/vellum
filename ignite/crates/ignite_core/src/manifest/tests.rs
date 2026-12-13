@@ -698,3 +698,32 @@ covered_by = "boundary"
         );
     }
 }
+
+#[test]
+fn listing_inputs_opt_in_only_with_repository_paths() {
+    let parse = |field: &str| {
+        let text = RUST.replace("[family.rust]", &format!("[family.rust]\n{field}"));
+        Manifest::from_files(&files(&[("checks/rust.toml", &text)]))
+    };
+    let old = parse("").unwrap();
+    let off = parse("list_inputs = []").unwrap();
+    assert_eq!(old, off);
+    assert!(
+        !serde_json::to_string(&old.families["rust"].family)
+            .unwrap()
+            .contains("list_inputs")
+    );
+    let new = parse(r#"list_inputs = ["rust/**/*.rs"]"#).unwrap();
+    assert_eq!(new.families["rust"].family.list_inputs, ["rust/**/*.rs"]);
+    for bad in [
+        "",
+        "../above",
+        "crate-closure",
+        "crate:x",
+        "/outside",
+        "C:/outside",
+    ] {
+        let error = parse(&format!(r#"list_inputs = ["{bad}"]"#)).unwrap_err();
+        assert!(error.to_string().contains("list_inputs"));
+    }
+}

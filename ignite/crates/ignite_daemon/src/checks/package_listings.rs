@@ -29,7 +29,7 @@ use ignite_core::inputs::{self, CrateGraph, Package};
 use ignite_core::manifest::{Adapter, Family, InputPattern};
 use ignite_core::protocol::hub::ListingKey;
 
-use super::listings::{Kept, Listing, Origin};
+use super::listings::{Declared, Kept, Listing, Origin};
 use super::observed;
 use super::{Checks, OpenTree};
 use crate::server::Context;
@@ -152,6 +152,16 @@ impl Checks {
             .as_ref()
             .map(|reads| observed::tracked_only(reads, &tree.tracked))
             .unwrap_or_default();
+        // A newest listing can also come from a different key or an older manifest.
+        // Never let this fallback bypass a changed declaration or an unreadable file.
+        let declared = if family.list_inputs.is_empty() {
+            None
+        } else {
+            if family.machine_relative || !family.digest_inputs.is_empty() {
+                return None;
+            }
+            Some(Declared::read(self, tree, family, &packages)?)
+        };
         let shared = Self::shared_paths(tree, family, &packages);
         let mut own: Vec<(String, Vec<String>)> = Vec::new();
         for package in &packages {
@@ -190,7 +200,11 @@ impl Checks {
                         .into_iter()
                         .filter_map(|p| ids.get(&p).map(|oid| (p, oid.clone())))
                         .collect();
-                    (package, self.listing_hash(family, &found))
+                    let mut hash = self.listing_hash(family, &found);
+                    if let Some(inputs) = &declared {
+                        hash = inputs.key(&hash, &package);
+                    }
+                    (package, hash)
                 })
                 .collect(),
         )

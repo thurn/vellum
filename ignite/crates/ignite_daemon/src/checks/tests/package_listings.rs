@@ -511,3 +511,39 @@ fn a_root_manifest_change_lists_every_package() {
         ])
     );
 }
+
+#[test]
+fn declared_listing_bytes_override_comment_elision_for_only_the_affected_packages() {
+    let manifest = PACKAGES.replace(
+        "[family.rs]",
+        "[family.rs]\nlist_inputs = [\"game/**/*.rs\", \"inventory.txt\"]",
+    );
+    let world = world(&manifest, &[], FakeHistory::default());
+    write_workspace(&world, CARDS_V1, 'b');
+    fs::write(world.dir.join("inventory.txt"), "v1").unwrap();
+    let checks = daemon(
+        &world,
+        ignite_store::local::open_in_memory().unwrap(),
+        workspace_trees(&world, &["inventory.txt"]),
+    );
+    *world.launcher.listing.lock().unwrap() = both_packages();
+    gate_listing(&world, &checks);
+    let listed = list_commands(&world).len();
+    write_workspace(&world, CARDS_COMMENTED, 'c');
+    *world.launcher.listing.lock().unwrap() = cards_only();
+    let names = gate_listing(&world, &checks);
+    assert!(names.iter().any(|name| name == "rs:cards::c"));
+    assert_eq!(&list_commands(&world)[listed][3..5], ["-p", "cards"]);
+    gate_listing(&world, &checks);
+    assert_eq!(list_commands(&world).len(), listed + 1);
+    fs::write(world.dir.join("inventory.txt"), "v2").unwrap();
+    *world.launcher.listing.lock().unwrap() = both_packages();
+    let names = gate_listing(&world, &checks);
+    assert!(!names.iter().any(|name| name == "rs:cards::c"));
+    let commands = list_commands(&world);
+    let last = commands.last().unwrap();
+    assert!(
+        last.contains(&"core".to_owned()) && last.contains(&"cards".to_owned()),
+        "{last:?}"
+    );
+}

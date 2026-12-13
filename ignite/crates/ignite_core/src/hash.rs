@@ -69,6 +69,47 @@ pub fn input_hash(parts: &HashParts<'_>) -> InputHash {
     }
     field(&mut hasher, parts.toolchain);
     field(&mut hasher, parts.platform.map_or("", Os::as_str));
+    finish(hasher)
+}
+
+/// The exact inventory of a listing, including names, uncommitted bytes and file boundaries.
+/// A missing file leaves the listing without a reusable key.
+pub fn listing_contents(
+    paths: &std::collections::BTreeSet<&str>,
+    mut read: impl FnMut(&str) -> Option<Vec<u8>>,
+) -> Option<InputHash> {
+    let mut hasher = Sha256::new();
+    field(&mut hasher, "ignite listing files 1");
+    count(&mut hasher, paths.len());
+    for path in paths {
+        let bytes = read(path)?;
+        field(&mut hasher, path);
+        count(&mut hasher, bytes.len());
+        hasher.update(bytes);
+    }
+    Some(finish(hasher))
+}
+
+/// Bind the inventory to the listing settings and scope. A package can inherit a shared
+/// inventory in addition to the files under its own directory.
+pub fn listing_key(
+    base: &InputHash,
+    settings: &str,
+    package: &str,
+    shared: Option<&InputHash>,
+    own: Option<&InputHash>,
+) -> InputHash {
+    let mut hasher = Sha256::new();
+    field(&mut hasher, "ignite declared listing 1");
+    field(&mut hasher, base.as_str());
+    field(&mut hasher, settings);
+    field(&mut hasher, package);
+    field(&mut hasher, shared.map_or("", InputHash::as_str));
+    field(&mut hasher, own.map_or("", InputHash::as_str));
+    finish(hasher)
+}
+
+fn finish(hasher: Sha256) -> InputHash {
     let hex = hasher
         .finalize()
         .iter()

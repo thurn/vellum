@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod declared;
+
 /// A local database in a file, which a restarted daemon opens again.
 fn local_file(world: &World) -> PathBuf {
     world.dir.join("local.sqlite")

@@ -9,6 +9,9 @@
 //! hub that cannot be reached is a miss. A listing made here is kept in all three, so a listing
 //! one machine made serves every other machine whose tree has the same listing hash.
 //!
+//! When the family declares `list_inputs`, those files replace the broad path inputs above.
+//! The commands, toolchain, platform and digest inputs still matter.
+//!
 //! A listing also records the hash of its sources: what its checks' own inputs name, and the
 //! directory holding each file among them, so a new file beside a check's file (a new test
 //! module, a new script) also counts. A kept listing whose sources differ in the tree at hand
@@ -21,6 +24,9 @@
 //! machine-relative listing is published for other tip verifiers at its commit, and the
 //! machine running those checks lists them afresh to observe its calibration, once per commit:
 //! a later round at the same commit uses the listing this daemon made there.
+
+mod declared;
+pub(super) use declared::Declared;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -109,6 +115,7 @@ impl Checks {
         }
         every.extend(family.package_inputs.values().flatten().cloned());
         every.extend(family.digest_inputs.iter().cloned());
+        every.extend(family.list_inputs.iter().cloned().map(InputPattern::Path));
         every
     }
 
@@ -232,7 +239,11 @@ impl Checks {
     ) -> HashMap<String, InputHash> {
         let mut resolved: Vec<(&str, &Family, Vec<String>)> = Vec::new();
         for &(name, family) in among {
-            let listing = self.listing_patterns(family);
+            let listing = if family.list_inputs.is_empty() {
+                self.listing_patterns(family)
+            } else {
+                family.digest_inputs.clone()
+            };
             let closure = self.closure_packages(family, &listing, &tree.graph);
             let patterns: Vec<InputPattern> = listing
                 .into_iter()
@@ -250,7 +261,11 @@ impl Checks {
         }
         let every: BTreeSet<&String> = resolved.iter().flat_map(|(_, _, p)| p).collect();
         let every: Vec<String> = every.into_iter().cloned().collect();
-        let Ok(ids) = inputs::object_ids(ctx.git.as_ref(), &tree.path, &every) else {
+        let ids = if every.is_empty() {
+            Vec::new()
+        } else if let Ok(ids) = inputs::object_ids(ctx.git.as_ref(), &tree.path, &every) {
+            ids
+        } else {
             return HashMap::new();
         };
         let ids: HashMap<String, _> = ids.into_iter().collect();
@@ -277,6 +292,11 @@ impl Checks {
                     )
                 } else {
                     self.listing_hash(family, &own)
+                };
+                let hash = if family.list_inputs.is_empty() {
+                    hash
+                } else {
+                    Declared::read(self, tree, family, &[])?.key(&hash, "")
                 };
                 Some((name.to_owned(), hash))
             })

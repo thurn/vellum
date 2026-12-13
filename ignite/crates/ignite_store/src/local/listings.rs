@@ -27,6 +27,8 @@ pub fn get(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>
 }
 
 /// The newest listing stored for `family` under any hash, if any.
+/// This can include a listing from before the family declared its listing inputs.
+/// Reuse requires comparing the package hashes or reading the exact key with [`get`].
 pub fn latest(conn: &Connection, family: &str) -> Result<Option<String>> {
     Ok(conn
         .query_row(
