@@ -90,7 +90,8 @@ def build_release() -> int:
         [
             "build",
             "--release",
-            *repo_paths.own_target_args(TARGET),
+            "--target-dir",
+            str(TARGET),
             "-p",
             "vellum_client",
             "--features",

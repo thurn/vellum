@@ -187,7 +187,7 @@ def observe_runtime(root: Path) -> dict[str, str]:
     channel = tomllib.loads((root / "rust-toolchain.toml").read_text())["toolchain"][
         "channel"
     ]
-    runner = bench.locked_version((root / "Cargo.lock").read_text(), "gungraun")
+    runner = bench.locked_version((root / "engine/Cargo.lock").read_text(), "gungraun")
     provision = ""
     if (
         vm_host.NATIVE

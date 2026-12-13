@@ -10,24 +10,18 @@ before it builds a subset of packages (`feature_differences` in
 ignite/crates/ignite_daemon/src/build/cargo.rs), and when they differ it builds the whole
 workspace instead: after a card edit, 35 crates' test binaries in 33-77 s.
 
-The repository is one workspace with two sides, the engine's packages under `engine/` and the
-client's under `client/`, and each side has a hack crate: `vellum_workspace_hack` for the
-engine's and `client_workspace_hack` for the client's. A hack crate depends on every external
-package whose features a build of that side (a package alone, the side's whole selection, the
-CLI build or the client's shared build) resolves differently from the whole workspace, with the
-union of the features the whole workspace and those builds give it. So every build of either
-side resolves each third-party package as the whole workspace does, and the engine's and the
-client's builds compile each package they share once, into the build directory they share.
-A hack crate lists only packages its side resolves anyway, so it adds no dependency to that
-side's builds. It lists them twice: as `[dependencies]` for the target side of the build and as
+`vellum_workspace_hack` depends on every external package whose features a package's own build
+resolves differently, with the union of the features the whole workspace and the packages give
+it. It lists them twice: as `[dependencies]` for the target side of the build and as
 `[build-dependencies]` for the host side, which build scripts and proc macros use and which
-Cargo resolves separately. Every package names its side's hack crate as a dev-dependency, never
-a normal one: the kernel, rules and card crates have no runtime dependencies. A plain build of a
-side still turns on what its tests do (tools/tests/test_cli_build.py), because the hack crate is
-a member that the build selects. The reference includes the iroh transport so its tests can run
-separately and share the other artifacts. When a package is used on both the host and the
-target, its features are made the same too, so Cargo can reuse a single artifact when both use
-the same compiler settings.
+Cargo resolves separately. Every workspace package names it as a dev-dependency, never a
+normal one: the kernel, rules and card crates have no runtime dependencies, and the the client
+workspace (client) depends on vellum_cli, whose normal dependencies it resolves with its
+own versions. A plain build of the whole workspace still turns on what its tests do
+(tools/tests/test_cli_build.py), because the hack crate is a workspace member. The reference
+includes the iroh transport so its tests can run separately and share the other artifacts.
+When a package is used on both sides, its features are shared too, so Cargo can reuse a
+single artifact when both sides use the same compiler settings.
 Cargo 1.98's `resolver.feature-unification = "workspace"` does the same, but needs nightly.
 
 macOS and Windows each have their own pair of tables because `cargo tree` resolves for the
@@ -43,6 +37,9 @@ features that only the client's build turns on (`vellum_protocol/testing`,
 dev-dependencies. The hack crate names no workspace package, because every package depends on
 it, and each build of one would then compile them.
 
+The two workspaces compile each engine package and each third-party package they share, so the
+hack crate of each also turns on every feature the other workspace's builds resolve for a
+third-party package that it resolves too (`write`'s `other`).
 tools/tests/test_workspace_hack.py fails when any package's features differ.
 """
 
@@ -59,12 +56,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import paths
-from . import workspace as workspace_
 
 HACK = "vellum_workspace_hack"
 MANIFEST: Path = paths.ENGINE / "crates" / HACK / "Cargo.toml"
 CLIENT_HACK = "client_workspace_hack"
-CLIENT_DIR: Path = paths.CLIENT
+CLIENT_DIR: Path = paths.REPO / "client"
 CLIENT_MANIFEST: Path = CLIENT_DIR / "crates" / CLIENT_HACK / "Cargo.toml"
 NATIVE_TARGETS = {"darwin": "macos", "win32": "windows", "linux": "linux"}
 PLATFORMS = ("macos", "windows", "linux")
@@ -172,11 +168,30 @@ def parse_feature_tree(tree: str) -> Features:
     return found
 
 
-def members(side: Path = paths.ENGINE) -> list[str]:
-    """The names of the workspace's packages under `side`, read from the root manifest's
-    member paths. The shared unit tests check these names against the package manifests.
-    """
-    return list(workspace_.side_packages(side))
+def members(workspace_dir: Path = paths.ENGINE) -> list[str]:
+    """The names of the packages of the workspace that Cargo uses in `workspace_dir`, read from
+    their manifests. Its root manifest is the nearest `Cargo.toml` with a `[workspace]` table
+    there or above: the client's is the checkout's, above `client/`. The reads are recorded in
+    data/pytest-reads.json so an edit to any manifest reruns the feature checks."""
+    root = next(
+        directory
+        for directory in (workspace_dir, *workspace_dir.parents)
+        if "workspace" in tomllib.loads(_read_or_empty(directory / "Cargo.toml"))
+    )
+    workspace = tomllib.loads((root / "Cargo.toml").read_text())["workspace"]
+    names: list[str] = []
+    for pattern in workspace["members"]:
+        for directory in sorted(root.glob(pattern)):
+            manifest_path = directory / "Cargo.toml"
+            if manifest_path.is_file():
+                names.append(
+                    tomllib.loads(manifest_path.read_text())["package"]["name"]
+                )
+    return sorted(names)
+
+
+def _read_or_empty(manifest: Path) -> str:
+    return manifest.read_text() if manifest.is_file() else ""
 
 
 # Each shared package's features in a build and in the whole workspace, by side.
@@ -197,43 +212,38 @@ def differences(
     workspace: Path = paths.ENGINE,
     target: str = "host-tuple",
 ) -> dict[str, Difference]:
-    """Compare the resolved features of the builds of one side of the workspace, `workspace`
-    (`paths.ENGINE` or `CLIENT_DIR`), with the whole workspace's: each of its packages alone,
-    the side's whole selection, and the side's own builds (the engine's test scope and libraries
-    without iroh, the client's shared build). The reference includes iroh without making it a
-    regular build root.
+    """Compare the resolved features of the workspace, the check's scope, and single-package
+    test builds. Include iroh in the reference without making it a regular build root.
     """
     whole: Features = feature_tree(
-        ["--workspace"], update_lock=update_lock, target=target
+        ["--workspace"], update_lock=update_lock, workspace=workspace, target=target
     )
 
     def differ(package: str) -> tuple[str, Difference]:
-        return package, compare(feature_tree(["-p", package], target=target), whole)
+        return package, compare(
+            feature_tree(["-p", package], workspace=workspace, target=target), whole
+        )
 
     threads = int(os.environ.get("IGNITE_CORES") or os.cpu_count() or 1)
     with ThreadPoolExecutor(max(1, threads)) as pool:
         found = dict(pool.map(differ, members(workspace)))
-    side = feature_tree(workspace_.side_scope(workspace), target=target)
-    found["side"] = compare(side, whole)
-    # The hack crate gives a package the same features on the host and the target. Only a
-    # package this side resolves is its hack crate's to list.
     found["workspace host vs. target"] = {
-        (kind, package): (host, target_feats)
-        for (kind, package), host in whole.items()
-        if kind == "host"
+        (side, package): (host, target_feats)
+        for (side, package), host in whole.items()
+        if side == "host"
         and (target_feats := whole.get(("target", package))) is not None
         and host != target_feats
-        and (("host", package) in side or ("target", package) in side)
     }
     if workspace == paths.ENGINE:
         found["workspace without iroh"] = compare(
-            feature_tree(workspace_.BUILD_SCOPE, target=target), whole
+            feature_tree(paths.BUILD_SCOPE, workspace=workspace, target=target), whole
         )
         found["workspace libraries without iroh"] = compare(
-            feature_tree(workspace_.BUILD_SCOPE, tests=False, target=target), whole
+            feature_tree(
+                paths.BUILD_SCOPE, tests=False, workspace=workspace, target=target
+            ),
+            whole,
         )
-    else:
-        found["shared build"] = compare(client_features(target), whole)
     return {package: diff for package, diff in found.items() if diff}
 
 
@@ -353,12 +363,17 @@ def write(
     manifest_path: Path = MANIFEST,
     header: str = HEADER,
     target: str = "host-tuple",
+    other: Features | None = None,
 ) -> dict[str, Difference]:
-    """Start with empty tables for `target_os` in the hack crate of one side, `workspace`, then
-    add the crates.io features its builds lack until they agree with the whole workspace's.
-    Features only grow in each round, so the rounds end. Starting with empty tables drops
-    packages and versions that no longer differ. Return any differences left."""
+    """Start with empty tables for `target_os`, then add differing crates.io features until they
+    agree. Features only grow in each round, so the rounds end. Starting with empty tables
+    drops packages and versions that no longer differ. Return any differences left.
+
+    `other` is the other workspace's resolved features (`feature_tree`). Each crates.io package
+    that this workspace resolves as well gets the union of both, because Cargo compiles a package
+    once for both workspaces only when the features are equal."""
     previous = manifest_path.read_text(encoding="utf-8")
+    lock = (CLIENT_DIR if workspace == CLIENT_DIR else paths.ENGINE) / "Cargo.lock"
     unions: dict[tuple[str, str], set[str]] = {}
     while True:
         manifest_path.write_text(
@@ -367,7 +382,7 @@ def write(
                 target_os,
                 unions,
                 header=header,
-                locked=locked_versions(paths.LOCK),
+                locked=locked_versions(lock),
             ),
             encoding="utf-8",
             newline="\n",
@@ -386,6 +401,29 @@ def write(
                 }
                 if key not in unions or not features <= unions[key]:
                     unions.setdefault(key, set()).update(features)
+                    grown = True
+        if other:
+            # The features this workspace's own whole-workspace build already gives each package
+            # it shares with the other side; only what is missing needs the hack crate.
+            own: dict[tuple[str, str], dict[str, set[str]]] = {}
+            tree = feature_tree(
+                ["--workspace"], update_lock=True, workspace=workspace, target=target
+            )
+            for (side, package), features in tree.items():
+                if (key := external(package)) is not None:
+                    own.setdefault(key, {}).setdefault(side, set()).update(
+                        f for f in features.split(",") if f
+                    )
+            # The hack crate gives a package the same features on the host and the target.
+            wanted_by_key: dict[tuple[str, str], set[str]] = {}
+            for (_, package), features in other.items():
+                if (key := external(package)) is not None and key in own:
+                    wanted_by_key.setdefault(key, set()).update(
+                        f for f in features.split(",") if f
+                    )
+            for key, wanted in wanted_by_key.items():
+                if any(not wanted <= have for have in own[key].values()):
+                    unions.setdefault(key, set()).update(wanted)
                     grown = True
         if not grown:
             return found
@@ -406,18 +444,19 @@ def run(args: argparse.Namespace) -> int:
     if target_os is None:
         print("run `just workspace-hack` on macOS, Windows or Linux", file=sys.stderr)
         return 1
-    # Each side's hack crate changes what the whole workspace resolves, which is the other side's
-    # reference, so write each side again until neither manifest changes.
+    # Each side's hack crate also turns on what the other side's builds resolve, and the other
+    # side's tree then changes, so write each side again until neither manifest changes.
     left: dict[str, Difference] = {}
     client_left: dict[str, Difference] = {}
     before: tuple[str, str] | None = None
     for _ in range(8):
-        left = write(target_os)
+        left = write(target_os, other=client_features())
         client_left = write(
             target_os,
             workspace=CLIENT_DIR,
             manifest_path=CLIENT_MANIFEST,
             header=CLIENT_HEADER,
+            other=feature_tree(["--workspace"], update_lock=True),
         )
         after = (MANIFEST.read_text(), CLIENT_MANIFEST.read_text())
         if after == before:
@@ -427,7 +466,7 @@ def run(args: argparse.Namespace) -> int:
         print(line)
     if left or client_left:
         print(
-            "a package that differs in a crates.io package lacks its side's hack crate among"
+            "a package that differs in a crates.io package lacks its workspace hack crate among"
             " its dev-dependencies; for a workspace package's own feature, name that package with"
             " the feature among the dev-dependencies of the package built alone",
             file=sys.stderr,
@@ -444,11 +483,13 @@ def client_features(target: str = "host-tuple") -> Features:
     selection: list[str] = []
     words = iter(client.SHARED_BUILD)
     for word in words:
-        if word in {"--features", "-F", "--exclude"}:
+        if word in {"--features", "-F"}:
             selection += [word, next(words)]
         elif word == "--workspace":
             selection.append(word)
-    return feature_tree(selection, tests=False, update_lock=True, target=target)
+    return feature_tree(
+        selection, tests=False, update_lock=True, workspace=CLIENT_DIR, target=target
+    )
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

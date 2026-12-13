@@ -23,7 +23,6 @@ from typing import TextIO
 
 from .. import system
 from .. import paths as repo_paths
-from .. import workspace
 from . import (
     app,
     bug,
@@ -60,11 +59,6 @@ USAGE = 2
 CORES_ENV = "IGNITE_CORES"
 
 
-# The client's packages of the one workspace: every member but the engine's, which a client
-# command compiles only as dependencies.
-CLIENT_SCOPE: list[str] = workspace.CLIENT_SCOPE
-
-
 def quick_build(arguments: list[str]) -> int:
     """Runs `cargo <arguments>` as `build` does, for a program an agent waits on after an edit."""
     return cargo.build(arguments)
@@ -79,13 +73,12 @@ def test_command(packages: list[str], filters: list[str], nextest: bool) -> list
     if nextest:
         return [
             *["nextest", "run", "--cargo-quiet", "--no-fail-fast", "--no-tests=pass"],
-            *["--status-level=fail", "--final-status-level=fail"],
-            *CLIENT_SCOPE,
+            *["--status-level=fail", "--final-status-level=fail", "--workspace"],
             *filterset(packages, filters),
         ]
     if packages:
         return cargo_tests.BUILD
-    return ["test", "-q", *CLIENT_SCOPE, *(["--", *filters] if filters else [])]
+    return ["test", "-q", "--workspace", *(["--", *filters] if filters else [])]
 
 
 def filterset(packages: list[str], filters: list[str]) -> list[str]:
@@ -143,7 +136,7 @@ def run_cargo_test(args: argparse.Namespace) -> int:
 # other features than the tests do, and they compiled them three times after an edit to
 # `vellum_scene`. With this build the tests that follow it compile nothing more.
 SHARED_BUILD: list[str] = [
-    *["build", "-q", *CLIENT_SCOPE, "--profile", "test"],
+    *["build", "-q", "--workspace", "--profile", "test"],
     *["--tests", "--bins", "--examples"],
 ]
 
@@ -161,7 +154,7 @@ def scoped_build(name: str) -> int:
         [
             "build",
             "-q",
-            *CLIENT_SCOPE,
+            "--workspace",
             "--profile",
             "test",
             "--features",
@@ -224,13 +217,11 @@ def run_record(args: argparse.Namespace) -> int:
 
 
 def linked(name: str) -> Path:
-    """The binary `name` as the linker wrote it, in `debug/deps` of the build directory that
-    the client's and the engine's builds share (`repo_paths.BUILD_DIR`). Cargo copies it to
-    `client/target/debug/<name>` as a new file on every build, even one that changed nothing,
-    and macOS checks each new executable before its first run. Reusing the linker's own file
+    """The binary `name` as the linker wrote it, in `target/debug/deps`. Cargo copies it to
+    `target/debug/<name>` as a new file on every build, even one that changed nothing, and
+    macOS checks each new executable before its first run. Reusing the linker's own file
     pays that check once per link. Its name uses `_` for each `-` in the crate name."""
     debug = paths.WORKSPACE / "target" / "debug"
-    units = repo_paths.BUILD_DIR / "debug"
     if system.WINDOWS:
         # Only macOS checks a new executable before its first run, so Windows gains nothing
         # from the linker's file. `target/debug/<name>.exe` is always the program, whereas a
@@ -238,13 +229,13 @@ def linked(name: str) -> Path:
         return system.exe(debug / name)
     stem = name.replace("-", "_")
     pattern = re.compile(rf"{re.escape(stem)}-[0-9a-f]{{16}}")
-    found = [p for p in (units / "deps").glob(f"{stem}-*") if pattern.fullmatch(p.name)]
+    found = [p for p in (debug / "deps").glob(f"{stem}-*") if pattern.fullmatch(p.name)]
     if not found:
         return system.exe(debug / name)
     # A test harness built for the same crate (`cargo test`) has the same file name pattern
     # and may be newer. Cargo records the program's build as `bin-<name>` in its
     # fingerprint directory and a harness's as `test-bin-<name>`.
-    fingerprints = units / ".fingerprint"
+    fingerprints = debug / ".fingerprint"
     program = [
         p
         for p in found
@@ -403,8 +394,8 @@ CLIPPY_TARGET: Path = paths.WORKSPACE / "target" / "clippy"
 
 def run_clippy(_args: argparse.Namespace) -> int:
     return cargo.run(
-        ["clippy", *CLIENT_SCOPE, "--all-targets", "--", "-D", "warnings"],
-        {**os.environ, **repo_paths.own_target_env(CLIPPY_TARGET)},
+        ["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"],
+        {**os.environ, "CARGO_TARGET_DIR": str(CLIPPY_TARGET)},
     )
 
 

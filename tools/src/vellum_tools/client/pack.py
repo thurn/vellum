@@ -169,7 +169,7 @@ CORPUS_INPUTS: list[str] = [
     "engine/crates/**",
     "client/crates/vellum_record/**",
     "data/client/corpus.txt",
-    "Cargo.lock",
+    "engine/Cargo.lock",
     "data/card-store.tsv",
     "data/set-groups.json",
     paths.FIXTURE_DEFINITIONS,

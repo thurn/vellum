@@ -468,17 +468,17 @@ setup_cargo_alias() {
 }
 
 fetch_cargo() {
-  [ -f "$REPO/Cargo.toml" ] || return 0
+  [ -f "$REPO/engine/Cargo.toml" ] || return 0
   local lock_hash stamp
-  if [ -f "$REPO/Cargo.lock" ]; then
-    lock_hash=$(sha256sum "$REPO/Cargo.lock" | awk '{ print $1 }')
+  if [ -f "$REPO/engine/Cargo.lock" ]; then
+    lock_hash=$(sha256sum "$REPO/engine/Cargo.lock" | awk '{ print $1 }')
   else
-    lock_hash=$(sha256sum "$REPO/Cargo.toml" | awk '{ print $1 }')
+    lock_hash=$(sha256sum "$REPO/engine/Cargo.toml" | awk '{ print $1 }')
   fi
   stamp="$STATE/.cargo-fetch-$lock_hash"
   [ -f "$stamp" ] && return 0
   log "cargo fetch"
-  PATH="$CARGO_HOME/bin:$PATH" cargo fetch --quiet --locked --manifest-path "$REPO/Cargo.toml" \
+  PATH="$CARGO_HOME/bin:$PATH" cargo fetch --quiet --locked --manifest-path "$REPO/engine/Cargo.toml" \
     || die "cargo fetch failed"
   touch "$stamp"
 }

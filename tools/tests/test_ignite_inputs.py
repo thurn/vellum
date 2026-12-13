@@ -244,6 +244,7 @@ def test_every_crate_input_names_a_workspace_package() -> None:
     directory uses `_`."""
     packages: set[str] = set()
     for manifest_path in (
+        REPO / "engine" / "Cargo.toml",
         REPO / "Cargo.toml",
         REPO / "ignite" / "Cargo.toml",
     ):

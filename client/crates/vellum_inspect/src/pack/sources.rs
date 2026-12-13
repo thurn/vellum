@@ -22,7 +22,7 @@ const DATA: [&str; 7] = [
     "data/card-store.tsv",
     "data/set-groups.json",
     "client/crates/vellum_record/src",
-    "Cargo.lock",
+    "client/Cargo.lock",
 ];
 
 /// The crates outside the client that `vellum_record` depends on, whose path dependencies the

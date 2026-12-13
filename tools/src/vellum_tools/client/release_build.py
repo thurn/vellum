@@ -142,7 +142,7 @@ class Build:
 
     def arguments(self, target_dir: Path) -> list[str]:
         arguments = [self.subcommand, "--release", "--locked"]
-        arguments += [*repo_paths.own_target_args(target_dir), "-p", self.package]
+        arguments += ["--target-dir", str(target_dir), "-p", self.package]
         arguments += ["--bin", self.binary] if self.binary else ["--lib"]
         if self.crate_type:
             arguments += ["--crate-type", self.crate_type]

@@ -241,14 +241,10 @@ oracle *cards:
 oracle-smoke *args:
     {{ vl }} oracle-smoke "$@"
 
-# The engine's tests under cargo-nextest (-p vellum_app, a name filter, other nextest flags); `ignite test` runs them as the gate does
+# The Rust workspace's tests under cargo-nextest (-p vellum_app, a name filter, other nextest flags); `ignite test` runs them as the gate does
 [group('test')]
 test-rust *args:
-    case " $* " in \
-      *" -p "*|*" --package"*|*" --workspace "*) scope="" ;; \
-      *) scope=$(uv run --quiet --project tools python -c 'from vellum_tools import paths, workspace; print(" ".join(workspace.side_scope(paths.ENGINE)))') ;; \
-    esac; \
-    cd engine && cargo nextest run $scope "$@"
+    cd engine && cargo nextest run "$@"
 
 # Write vellum_workspace_hack's manifest, so a build of any one Rust package gives its dependencies the whole workspace's features
 [group('test')]
@@ -279,7 +275,7 @@ exhaust *args:
 [group('test')]
 [no-cd]
 freeze-saves *args:
-    cargo run --quiet --release --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- freeze-saves {{ quote(justfile_directory() / "engine" / "crates" / "vellum_session" / "tests" / "saves") }} "$@"
+    cargo run --quiet --release --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- freeze-saves {{ quote(justfile_directory() / "engine" / "crates" / "vellum_session" / "tests" / "saves") }} "$@"
 
 # Freeze a whole data folder from this build: settings, decks, games, ledger and a table save (client/crates/vellum_client/tests/folders)
 [group('test')]
@@ -291,13 +287,13 @@ freeze-install *args:
 [group('agents')]
 [no-cd]
 play *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- play "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- play "$@"
 
 # An app game's transcript from the shared test-profile build; `--agent recorded` (or NAME) adds its searches from a search build at low priority (REPLAY.json, --turn N, --out FILE)
 [group('agents')]
 [no-cd]
 review *args:
-    @manifest={{ quote(justfile_directory() / "Cargo.toml") }}; \
+    @manifest={{ quote(justfile_directory() / "engine" / "Cargo.toml") }}; \
     case " $* " in \
       *" --agent greedy "*) search=false ;; \
       *" --agent "*) search=true ;; \
@@ -306,9 +302,8 @@ review *args:
     if $search; then \
       RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path "$manifest" -p vellum_cli_main -- review "$@"; \
     else \
-      target="${CARGO_TARGET_DIR:-${manifest%/*}/engine/target}"; \
-      build="${CARGO_TARGET_DIR:-${manifest%/*}/target}"; \
-      CARGO_BUILD_BUILD_DIR="$build" cargo build --locked --quiet --manifest-path "$manifest" --target-dir "$target" --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_cli; \
+      target="${CARGO_TARGET_DIR:-${manifest%/*}/target}"; \
+      cargo build --locked --quiet --manifest-path "$manifest" --target-dir "$target" --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_cli; \
       binary="$target/debug/vellum_cli"; \
       if [ -f "$binary.exe" ]; then binary="$binary.exe"; fi; \
       exec "$binary" review "$@"; \
@@ -318,68 +313,68 @@ review *args:
 [group('agents')]
 [no-cd]
 tournament *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- tournament "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- tournament "$@"
 
 # A paired match against the champion (--vs NAME, --work 3M, --bar stronger|plausible|audit, --cap N, --seed N, --out DIR)
 [group('agents')]
 [no-cd]
 ladder *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- ladder "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- ladder "$@"
 
 # Play a campaign plan's stages unattended and write one report (<plan.json> [--hours N] [--smoke] [--accept-commit])
 [group('agents')]
 [no-cd]
 campaign *args:
     commit=$(git -C {{ quote(justfile_directory()) }} rev-parse HEAD); \
-    RUSTFLAGS="{{ campaign_cpu }}" {{ campaign_awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- campaign --commit "$commit" "$@"
+    RUSTFLAGS="{{ campaign_cpu }}" {{ campaign_awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- campaign --commit "$commit" "$@"
 
 # Fit rollout values to accepted paired overrides from ladder match directories
 [group('agents')]
 [no-cd]
 fit *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- fit "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- fit "$@"
 
 # Score a small value model against the search's own estimate on ladder match directories
 [group('agents')]
 [no-cd]
 value-test *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- value-test "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- value-test "$@"
 
 # The ladder's start positions, cut from champion games at low priority: build [--games N] [--seed N] [--work 3M] [--out DIR], or sample [--count N] DIR
 [group('agents')]
 [no-cd]
 positions *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- positions "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- positions "$@"
 
 # A challenger's differing moves over the champion's last match, re-searched (<challenger> <match-dir> --vs NAME, --recheck N, --work 3M, --games N)
 [group('agents')]
 [no-cd]
 screen *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- screen "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- screen "$@"
 
 # The blunder suite against an agent, the champion by default, at low priority ([agent] --work 3M,30M, --seeds 5, --only NAME,..., --json FILE)
 [group('agents')]
 [no-cd]
 blunders *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- blunders "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- blunders "$@"
 
 # Compare paired rollouts and search branches at a blunder-suite position ([--family FAMILY] [--tree --work 3M --seed 0])
 [group('agents')]
 [no-cd]
 why *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- why "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- why "$@"
 
 # Report both blunder suites and their totals without a verdict (<challenger> --claims NAME,...|none [--vs NAME] [--out DIR] [--seeds 10] [--work 3M,30M])
 [group('agents')]
 [no-cd]
 gate *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- gate "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- gate "$@"
 
 # Discover candidate blunders for later LLM review; six hours by default (--hours 6, --out DIR, --seed N, --inspect CASE.json)
 [group('agents')]
 [no-cd]
 blunder-hunt *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- blunder-hunt "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "engine" / "Cargo.toml") }} -p vellum_cli_main -- blunder-hunt "$@"
 
 # Physical disk usage on macOS, counting APFS clones once (--details for individual paths)
 [group('checks')]

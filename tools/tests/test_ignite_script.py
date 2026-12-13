@@ -131,7 +131,7 @@ def reaches(path: str) -> str | None:
     if covered(path, digested) or (library and covered(path, sorted(built_from()))):
         return "digest"
     # A crate pattern also reads its workspace's manifest and lock file.
-    if path in ("Cargo.toml", "Cargo.lock"):
+    if path in ("engine/Cargo.toml", "engine/Cargo.lock"):
         return "digest"
     return None
 
@@ -184,8 +184,7 @@ def test_an_engine_crate_or_data_edit_relists_every_moment() -> None:
         "engine/crates/vellum_session/src/lib.rs",
         "engine/crates/vellum_scenario/src/lib.rs",
         "engine/crates/vellum_cli/src/lib.rs",
-        "Cargo.toml",
-        "engine/.cargo/config.toml",
+        "engine/Cargo.toml",
         "data/card-store.tsv",
         "data/words/en/cards.ftl",
         "docs/sample-decks/legacy-jeskai-control.txt",
@@ -431,11 +430,10 @@ def test_listing_one_card_keeps_the_plays_of_the_others(repo: Path) -> None:
 
 def test_runtime_data_is_the_paths_digest_inputs_name() -> None:
     """A kept listing is valid while the binary and the data files it reads are unchanged:
-    the digest inputs cover those data files, the crates and their Cargo configuration.
-    """
+    those files are the paths in `digest_inputs` that are not crates."""
     script = tomllib.loads(MANIFEST.read_text())["family"]["script"]
     named = [p.removesuffix("/**") for p in script["digest_inputs"] if ":" not in p]
-    assert sorted(named) == sorted((*adapter.RUNTIME_DATA, "engine/.cargo/config.toml"))
+    assert sorted(named) == sorted(adapter.RUNTIME_DATA)
 
 
 def test_android_uses_the_pinned_windows_tools(

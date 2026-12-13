@@ -83,10 +83,12 @@ def provision(root: Path, profile: calibration.Profile) -> None:
     if not installed["valgrind"]:
         install_valgrind(packages)
 
-    lock = (root / "Cargo.lock").read_text(encoding="utf-8")
+    lock = (root / "engine/Cargo.lock").read_text(encoding="utf-8")
     runner = bench.locked_version(lock, "gungraun-runner")
     if runner is None or runner != bench.locked_version(lock, "gungraun"):
-        raise calibration.SetupError("Cargo.lock needs matching Gungraun packages")
+        raise calibration.SetupError(
+            "engine/Cargo.lock needs matching Gungraun packages"
+        )
     channel = tomllib.loads((root / "rust-toolchain.toml").read_text(encoding="utf-8"))[
         "toolchain"
     ]["channel"]

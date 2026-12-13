@@ -60,9 +60,9 @@ SEATS = ("yours", "theirs")
 MESSAGE_LIMIT = 300
 # The file beside the debug `vellum_cli` where a listing keeps what each moment's play ended in.
 LISTING = "script-listing.json"
-# The data files in `digest_inputs` of ignite/checks/script.toml that the program may read
-# at run time. The listing also tracks the size and modification time of the binary that
-# Cargo builds from the other inputs, the crates and their build configuration.
+# The paths in `digest_inputs` of ignite/checks/script.toml that are not crates: the data files
+# the program may read at run time, which a kept listing is valid for only while unchanged. The
+# crates are in the binary, whose size and modification time the listing also keeps.
 RUNTIME_DATA = (
     "data/card-store.tsv",
     "data/catalogs.json",

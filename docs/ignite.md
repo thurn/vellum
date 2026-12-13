@@ -613,8 +613,9 @@ ticket. The expected ticket is about 26 minutes.
 
 ### A Vellum 3D change
 
-One change to Vellum 3D, the native client, took 72 minutes: counter names, a
-lock mark and a refusal animation, with new tests and a recording.
+One change to Vellum 3D, the native client in its own Cargo workspace, took 72
+minutes: counter names, a lock mark and a refusal animation, with new tests and
+a recording.
 
 | Minutes | Where it went                                                 |
 | ------- | ------------------------------------------------------------- |
@@ -1303,27 +1304,25 @@ Rules for trees:
   output are rewritten. The leased tree's own target directories are replaced,
   not merged, so that none of its older units looks current. A target directory
   belongs to the workspace whose root manifest is the nearest one above it with
-  a `[workspace]` table, which can be above the directory's parent: Vellum's one
-  workspace has its root manifest at the repository root, while
-  `engine/.cargo/config.toml` and `client/.cargo/config.toml` keep each side's
-  binaries in `engine/target` and `client/target` and their compiled units in
-  the shared build directory `target/` (Cargo's `build.build-dir`). Nextest
-  products list `target` first in `outputs` so Ignite can observe the dependency
-  files and build script outputs that Cargo writes there. A Cargo workspace that
-  declares path dependencies outside its own root is an exception: Cargo hashes
-  external path dependencies by their full filesystem path rather than relative
-  to the workspace root, so every external dependency and every workspace crate
-  that depends on it gets a different metadata hash in each worktree. Seeding
-  such a target directory into a fresh tree still saves compiling registry
-  crates, whose paths live under `CARGO_HOME`, but overwriting a tree that
-  already holds its own build of that workspace destroys its path-hashed units
-  and leaves the donor's unusable artifacts behind. Once a tree holds a target
-  directory for such a workspace, seeding skips replacing its existing target
-  directories and only copies target directories the tree is missing (updating
-  modification times only inside the copied directories' workspaces). Measured
-  with two trees 14 commits apart, the `cli`, test-binary and release fuzz-test
-  builds took 5.4, 6.3 and 0.2 CPU-s after the copy, against medians of 947,
-  1,070 and 1,390 CPU-s for a cold build.
+  a `[workspace]` table, which can be above the directory's parent: Vellum's
+  client workspace has its root manifest at the repository root, so that the
+  engine crates it depends on are under that root, while
+  `client/.cargo/config.toml` keeps its lock file and `client/target` in
+  `client/`. A Cargo workspace that declares path dependencies outside its own
+  root is an exception: Cargo hashes external path dependencies by their full
+  filesystem path rather than relative to the workspace root, so every external
+  dependency and every workspace crate that depends on it gets a different
+  metadata hash in each worktree. Seeding such a target directory into a fresh
+  tree still saves compiling registry crates, whose paths live under
+  `CARGO_HOME`, but overwriting a tree that already holds its own build of that
+  workspace destroys its path-hashed units and leaves the donor's unusable
+  artifacts behind. Once a tree holds a target directory for such a workspace,
+  seeding skips replacing its existing target directories and only copies target
+  directories the tree is missing (updating modification times only inside the
+  copied directories' workspaces). Measured with two trees 14 commits apart, the
+  `cli`, test-binary and release fuzz-test builds took 5.4, 6.3 and 0.2 CPU-s
+  after the copy, against medians of 947, 1,070 and 1,390 CPU-s for a cold
+  build.
 - The copy runs after `ignite start` has replied, on the thread that then
   prebuilds the tree. Under load a copy took up to 141 s, and the session could
   do nothing while `ignite start` waited for it. Every build in the tree waits
@@ -1961,7 +1960,7 @@ kind = "regression"
 adapter = "nextest"
 platforms = "any"
 needs = ["rust-tests"]
-inputs = ["crate-closure", ".config/nextest.toml"]
+inputs = ["crate-closure", "engine/.config/nextest.toml"]
 ```
 
 ```toml
@@ -5795,7 +5794,7 @@ software Vulkan driver for the client's pictures, a JDK and Maven for the
 oracles, Valgrind for the count gate), then the prebuilt XMage and Forge fetched
 from the R2 mirror of the hub's artifacts, or from the hub's public address when
 the mirror lacks them (see [Build artifacts](#build-artifacts)),
-`gungraun-runner` and a warm Cargo build. The steps run in that order, most
+`gungraun-runner` and a warm `engine/target`. The steps run in that order, most
 needed first, because the environment snapshots the filesystem only when setup
 ends within about five minutes, after its own apt step. The script runs as root
 within a budget of 200 seconds (`SETUP_BUDGET_SECONDS`). Each step states the
@@ -5829,38 +5828,29 @@ container.
 **The build pack.** A container's first build of the engine's tests took 2,096 s
 on its 4 cores, so the cloud `ignite start` of a compiling ticket starts from a
 build that a fleet machine on the same operating system made. That machine
-builds each green commit with the container's Cargo settings and packs the
-shared Cargo units and test binaries in `target`, the engine's binaries and
-private Clippy cache in `engine/target`, and the client's binaries in
-`client/target`. It leaves out `incremental/` and uploads the result as
-`cloud-target-<commit>.tar.zst`. Run `vl cloud-pack size` to see the compressed
-size in bytes of each pack the hub still holds.
-
-The pack also holds `cloud-pack.json`, which names the machine's checkout
-(`root`), its `CARGO_HOME`, its `rustc -V`, and the modification time of every
-file git lists and every directory of the checkout. The hub copies the pack to
-`[hub.mirror] url` in parts, listed by `<name>.parts`. The lease tries the pack
-of the leased commit and then of each first-parent ancestor, up to 30 commits
-back. If that search finds no usable pack, the lease reads
-`cloud-target-recent-v1.txt` from the mirror and checks its entries against up
-to 1,024 first-parent ancestors. It tries listed packs beyond the nearby window
-in first-parent order, so a burst of commits adds no mirror requests for
-unpublished packs. The list holds up to 16 commit IDs, and the lease reads each
-selected pack's own parts index before using it. It downloads the parts in
-parallel with `curl` and feeds each, in order and once complete, through
-`zstd -d | tar -x` into a directory beside the checkout, deleting it once fed,
-so no joined copy of the pack is written. The manifest is the pack's first
-member and gives each folder's unpacked size (`sizes`): when they and a 4 GB
-margin exceed the free space, as on a 32 GiB Codex Cloud disk, the largest
-target directories are left out of the extraction and keep the checkout's own
-build. Those whose workspace `[pool.cloud] repack_paths` names are left out
-last, the workspace of the last pattern listed first, and the pack is skipped
-when not even the first-listed workspace's target directory fits. Both
-`engine/crates/**` and `client/crates/**` belong to the root workspace. The
-daemon can therefore omit `client/target` and still keep the units in `target`
-that the client needs to link its binaries.
-
-The lease sets times so that Cargo sees what it saw on the machine that made the
+builds each green commit with the container's Cargo settings and packs
+`engine/target` and `client/target`, excluding `incremental/`, as the hub
+artifact `cloud-target-<commit>.tar.zst`. The pack also holds `cloud-pack.json`,
+which names the machine's checkout (`root`), its `CARGO_HOME`, its `rustc -V`,
+and the modification time of every file git lists and every directory of the
+checkout. The hub copies the pack to `[hub.mirror] url` in parts, listed by
+`<name>.parts`. The lease tries the pack of the leased commit and then of each
+first-parent ancestor, up to 30 commits back. If that search finds no usable
+pack, the lease reads `cloud-target-recent-v1.txt` from the mirror and checks
+its entries against up to 1,024 first-parent ancestors. It tries listed packs
+beyond the nearby window in first-parent order, so a burst of commits adds no
+mirror requests for unpublished packs. The list holds up to 16 commit IDs, and
+the lease reads each selected pack's own parts index before using it. It
+downloads the parts in parallel with `curl` and feeds each, in order and once
+complete, through `zstd -d | tar -x` into a directory beside the checkout,
+deleting it once fed, so no joined copy of the pack is written. The manifest is
+the pack's first member and gives each folder's unpacked size (`sizes`): when
+they and a 4 GB margin exceed the free space, as on a 32 GiB Codex Cloud disk,
+the largest target directories are left out of the extraction and keep the
+checkout's own build. Those whose workspace `[pool.cloud] repack_paths` names
+are left out last, the workspace of the last pattern listed first, and the pack
+is skipped when not even the first-listed workspace's target directory fits. It
+then sets times so that Cargo sees what it saw on the machine that made the
 pack. A file whose content at the leased commit is its content at the pack's
 commit takes the recorded time, and every other file is touched now. A directory
 takes the recorded time unless an entry directly in it was added or deleted
@@ -5869,21 +5859,21 @@ scripts' output, as a seed from another tree does: the pack's `root` becomes the
 checkout, and its `CARGO_HOME` becomes this machine's (`$HOME/.cargo` when
 unset). The manifest's `outside` list names folders that go under the home
 directory instead of into the checkout, such as the count gate's build, which
-Vellum keeps at `$HOME/targets/count-gate`. Each entry gives the folder in the
-pack, its path under the home directory, the path it was built at, which is
-rewritten to that path as well, its `stamps` (files whose whole content names
-the checkout that built it, rewritten to name this checkout), and optionally
-`families`, the check families that use the folder. When `families` is
-non-empty, the initial lease unpack and any repack leave the folder out of the
-extraction and record it beside the checkout in
-`.<checkout>.cloud-pack-outside.json`. The daemon restores it when one of those
-families has uncached checks to run and free disk covers its unpacked size plus
-a 4 GB margin. `[pool.cloud.outside_reclaim]` also names idle caches a compiled
-product can discard under measured disk pressure. Each entry names its check
-family, home-relative target and tool lock. The daemon uses the check family's
-lock and the tool's lock to protect active consumers. When it discards a cache,
-it records the same on-demand restore information, including for packs whose
-manifest omitted the family tags.
+Vellum keeps at `$HOME/targets/count-gate` (about 2.0 GB unpacked on `cygnus`,
+beside `engine/target`'s 21.3 GB). Each entry gives the folder in the pack, its
+path under the home directory, the path it was built at, which is rewritten to
+that path as well, its `stamps` (files whose whole content names the checkout
+that built it, rewritten to name this checkout), and optionally `families`, the
+check families that use the folder. When `families` is non-empty, the initial
+lease unpack and any repack leave the folder out of the extraction and record it
+beside the checkout in `.<checkout>.cloud-pack-outside.json`. The daemon
+restores it when one of those families has uncached checks to run and free disk
+covers its unpacked size plus a 4 GB margin. `[pool.cloud.outside_reclaim]` also
+names idle caches a compiled product can discard under measured disk pressure.
+Each entry names its check family, home-relative target and tool lock. The
+daemon uses the check family's lock and the tool's lock to protect active
+consumers. When it discards a cache, it records the same on-demand restore
+information, including for packs whose manifest omitted the family tags.
 
 After extraction, Ignite swaps the checkout's target directories by renaming
 them. The initial unpack runs before `ignite start` returns, about a minute,
@@ -6000,26 +5990,23 @@ client links, and on 2026-12-05 and 2026-12-06 the hub's artifact disk often
 refused a pack with `client/target`, so cygnus uploaded it without the client
 build. Either one makes a container compile most of the client on its 4 cores.
 
-Before the workspace merge, on cygnus at `2a210a840`, a checkout set up as a
-container's would be (another clone of the same commit, the pack's recorded
-modification times, the profile settings of `tools/cloud/setup.sh` in a
-`CARGO_HOME` configuration file rather than in environment variables, and no
-`incremental/` cache) rebuilt the `client` product in 17 s and `client-tests` in
-11 s from a pack of that commit. Only `vellum_client`'s build script reran,
-because it watches `.git/HEAD`. After a one-file change to `vellum_client`, the
-two took 23 s and 75 s. Clean builds of that commit measured `engine/target` at
-7.3 GB, `client/target` at 5.7 GB without `incremental/`, and the count gate's
-build at 2.5 GB, about 16 GB in all, which fits beside the 16 GB a container's
-system, checkout and oracles used. The comment above `tree_ceiling_gb` gives the
-arithmetic. When the hub refuses the larger pack, `cloud_pack.py` logs "retrying
-without client/target" and uploads a pack with the shared units and engine
-binaries. The container can still reuse the client's compiled dependencies.
-Before the merge, losing `client/target` meant a cold client build, about 47
-minutes on 2026-12-06. The vizier records the gate time and disk use of the
-first five cloud landings that run the client families. If their median gate is
-over 45 minutes, or one fails for lack of disk, it files the fix for the
-measured cause, and restoring the skips and `refuse_paths` is the stopgap beside
-it.
+On cygnus at `2a210a840`, a checkout set up as a container's would be (another
+clone of the same commit, the pack's recorded modification times, the profile
+settings of `tools/cloud/setup.sh` in a `CARGO_HOME` configuration file rather
+than in environment variables, and no `incremental/` cache) rebuilt the `client`
+product in 17 s and `client-tests` in 11 s from a pack of that commit. Only
+`vellum_client`'s build script reran, because it watches `.git/HEAD`. After a
+one-file change to `vellum_client`, the two took 23 s and 75 s. Clean builds of
+that commit measured `engine/target` at 7.3 GB, `client/target` at 5.7 GB
+without `incremental/`, and the count gate's build at 2.5 GB, about 16 GB in
+all, which fits beside the 16 GB a container's system, checkout and oracles
+used. The comment above `tree_ceiling_gb` gives the arithmetic. When the hub
+refuses the larger pack, `cloud_pack.py` logs "retrying without client/target"
+and a container then builds the client from cold, which took about 47 minutes on
+2026-12-06. The vizier records the gate time and disk use of the first five
+cloud landings that run the client families. If their median gate is over 45
+minutes, or one fails for lack of disk, it files the fix for the measured cause,
+and restoring the skips and `refuse_paths` is the stopgap beside it.
 
 `ignite manifest lint` requires each skip to name a Linux family and give a
 reason. `defer_platforms = ["linux"]` lets tip verification proceed without
@@ -6213,8 +6200,8 @@ available and compatible with the image's dynamic libraries
 (`ignite --version`). It ensures `zstd` is installed in `bin/` even when the
 oracle archive was already unpacked so that build-pack extraction always has
 `zstd` available, writes the container Cargo profile settings
-(`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml`, prefetches the
-dependencies locked in the root `Cargo.lock`, and links
+(`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml`, prefetches locked
+`engine/Cargo.toml` dependencies, and links
 `/workspace/scratch/ignite-cloud-cargo-home` to `$CARGO_HOME` so Cargo reuses
 the pack's registry fingerprints even when `/tmp` is read-only. The script is
 idempotent and reports failed steps by name.

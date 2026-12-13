@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .. import paths, windows_cross
+from .. import windows_cross
 from ..client import pack
 from ..client import paths as client_paths
 from . import Listed, Result, listed, report
@@ -98,7 +98,7 @@ _CLIENT_DATA_INPUTS: list[str] = [
 def test_checks() -> list[Listed]:
     client_data = _CARD_DATA_INPUTS + _CLIENT_DATA_INPUTS
     extra_inputs = {
-        "vellum_net": ["Cargo.lock"],
+        "vellum_net": ["engine/Cargo.lock"],
         "vellum_host": client_data
         + [
             "client/test_data.rs",
@@ -135,7 +135,8 @@ def test_command(workspace: Path, crate: str) -> list[str]:
         "--locked",
         "--target",
         windows_cross.TARGET,
-        *paths.own_target_args(windows_cross.debug_target_dir(workspace)),
+        "--target-dir",
+        str(windows_cross.debug_target_dir(workspace)),
         "-p",
         crate,
         "--no-fail-fast",

@@ -706,12 +706,10 @@ pub fn shared() {
 pub fn registry() {
     let manifest_dir = env_path("CARGO_MANIFEST_DIR");
     let cards_dir = manifest_dir.join("../../cards");
-    // A new set crate is a new workspace member, which Cargo writes into the lock file at the
-    // repository's root before it builds. Watching `engine/cards` instead would make Cargo look
-    // at every card file's time before every build, 50,000 of them in the scale rehearsal
-    // (`just scale`). A watched file that does not exist makes Cargo run the script, and compile
-    // `vellum_cards`, on every build.
-    println!("cargo:rerun-if-changed=../../../Cargo.lock");
+    // A new set crate is a new workspace member, which Cargo writes into the lock file before it
+    // builds. Watching `engine/cards` instead would make Cargo look at every card file's time
+    // before every build, 50,000 of them in the scale rehearsal (`just scale`).
+    println!("cargo:rerun-if-changed=../../Cargo.lock");
     let manifest = std::fs::read_to_string(manifest_dir.join("Cargo.toml")).expect("a manifest");
     for (name, _) in set_crates(&cards_dir) {
         assert!(

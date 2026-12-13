@@ -64,17 +64,7 @@
     "tools/src/vellum_tools/client/tiers.py": [
       "data/client/frame-rate.json"
     ],
-    "tools/src/vellum_tools/cloud_builds.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates",
-      "ignite.toml",
-      "ignite/checks"
-    ],
     "tools/src/vellum_tools/cloud_pack.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates",
       "ignite.toml",
       "ignite/checks"
     ],
@@ -154,10 +144,10 @@
       "data/site"
     ],
     "tools/src/vellum_tools/scale_workspace.py": [
-      "Cargo.lock",
-      "Cargo.toml",
       "data/card-store.tsv",
       "data/catalogs.json",
+      "engine/Cargo.lock",
+      "engine/Cargo.toml",
       "engine/cards",
       "engine/crates/vellum_card/src/characteristics.rs"
     ],
@@ -180,14 +170,12 @@
     "tools/src/vellum_tools/worker_deploy.py": [
       "tools/worker/intake"
     ],
-    "tools/src/vellum_tools/workspace.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates"
-    ],
     "tools/src/vellum_tools/workspace_hack.py": [
       "Cargo.toml",
+      "client/Cargo.lock",
       "client/crates",
+      "engine/Cargo.lock",
+      "engine/Cargo.toml",
       "engine/cards",
       "engine/crates"
     ],
@@ -213,7 +201,7 @@
       "data/card-store.tsv"
     ],
     "tools/tests/test_cli_build.py": [
-      "Cargo.toml",
+      "engine/Cargo.toml",
       "ignite/checks/rust.toml",
       "justfile"
     ],
@@ -299,6 +287,7 @@
       "ignite/checks"
     ],
     "tools/tests/test_ignite_inputs.py": [
+      "client/Cargo.lock",
       "engine",
       "ignite.toml",
       "ignite/checks",
@@ -345,8 +334,8 @@
       "tools/src/vellum_tools/client/release_images.json"
     ],
     "tools/tests/test_shared_units.py": [
-      "client",
-      "engine"
+      "client/Cargo.lock",
+      "engine/Cargo.lock"
     ],
     "tools/tests/test_windows_cross.py": [
       "ignite/checks/client.toml"

@@ -44,16 +44,6 @@ def test_no_command_quotes_an_argument() -> None:
     assert quoted == {}
 
 
-def test_nextest_reads_dep_info_from_the_shared_build_directory() -> None:
-    # Ignite observes each package's inputs under the first output of its first product.
-    # Only the shared build directory holds the dep-info and build scripts for these tests.
-    products = tables("product")
-    checks = families()
-    for name in ("rust", "iroh", "client-test"):
-        product = products[checks[name]["needs"][0]]
-        assert product["outputs"] == ["target", f"{product['dir']}/target"], name
-
-
 def test_nextest_runs_name_no_tests_and_print_libtest_json() -> None:
     nextest = {n: f for n, f in families().items() if f.get("adapter") == "nextest"}
     assert nextest, "no nextest family found"

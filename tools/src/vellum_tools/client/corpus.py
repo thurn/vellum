@@ -27,8 +27,8 @@ UPDATE = "just client corpus --update"
 SHARED = (
     "client",
     "engine/crates",
-    "Cargo.toml",
-    "Cargo.lock",
+    "engine/Cargo.toml",
+    "engine/Cargo.lock",
     "data/client",
     "data/card-store.tsv",
     "data/set-groups.json",

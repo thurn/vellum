@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from . import card, card_store, paths, workspace
+from . import card, card_store, paths
 
 Json = card_store.Json
 
@@ -501,13 +501,13 @@ def parse(result: subprocess.CompletedProcess[str]) -> Rendered | str:
 
 def test_build_binary() -> Path | str:
     """The `vellum_scenario` binary built by `cargo test <scope> --no-run` over the whole
-    workspace (`workspace.BUILD_SCOPE`), or the error cargo printed. That command unifies the
+    workspace (`paths.BUILD_SCOPE`), or the error cargo printed. That command unifies the
     features of every package and their dev-dependencies, as the workspace's tests build
     them. `render_command` builds `vellum_cards` alone with only `scenarios`, a different
     feature set, so building it that way compiled the card crate and its binary a second time
     (about 20 s under load). The same `cargo test` command finds the binary already built.
     """
-    scope = workspace.BUILD_SCOPE
+    scope = paths.BUILD_SCOPE
     run = subprocess.run(
         ["cargo", "test", "--locked", *scope, "--no-run", "--message-format=json"],
         cwd=paths.ENGINE,

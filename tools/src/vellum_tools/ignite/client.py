@@ -16,7 +16,7 @@ import tomllib
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from .. import card_files, card_store, paths, set_groups, workspace
+from .. import card_files, card_store, paths, set_groups
 from ..client import gate, pack, purity
 from ..client import paths as client_paths
 from ..system import WINDOWS, exe, write_atomic_text
@@ -34,12 +34,8 @@ DEBUG: Path = WORKSPACE / "target" / "debug"
 # the workspace's dev-only features aligns library units with `[product.client-tests]`; bare
 # `tools` activates `vellum_client/tools` on both `vellum_client` and `--bin vellum` under
 # `--workspace` (whereas `vellum_client/tools` is ignored when no other member depends on it).
-# The workspace's selection is the client's packages (`workspace.CLIENT_SCOPE`), as Ignite selects
-# `[product.client-tests]`'s: the engine's packages are compiled only as the client's
-# dependencies, into the build directory the engine's builds share.
 SHARED_BUILD: list[str] = [
-    *["cargo", "build", "--locked", "-q", *workspace.CLIENT_SCOPE],
-    *["--profile", "test"],
+    *["cargo", "build", "--locked", "-q", "--workspace", "--profile", "test"],
     *[
         "--lib",
         "--bin",
@@ -525,7 +521,7 @@ def packages() -> list[str]:
     )
     if done.returncode != 0:
         raise SystemExit(done.stderr.strip())
-    return [p.name for p in parse_packages(done.stdout, paths.REPO, "client")]
+    return [p.name for p in parse_packages(done.stdout, paths.REPO)]
 
 
 def package_dirs() -> dict[str, str]:
@@ -534,7 +530,7 @@ def package_dirs() -> dict[str, str]:
     )
     if done.returncode != 0:
         raise SystemExit(done.stderr.strip())
-    return {p.name: p.dir for p in parse_packages(done.stdout, paths.REPO, "client")}
+    return {p.name: p.dir for p in parse_packages(done.stdout, paths.REPO)}
 
 
 def format_results(
@@ -662,10 +658,11 @@ SOURCE_RULES: dict[str, Callable[[Path], list[str]]] = {
 SOURCE_INPUTS: dict[str, list[str]] = {
     **purity.SOURCE_INPUTS,
     "lockfile": [
-        "Cargo.lock",
+        "client/Cargo.lock",
         "Cargo.toml",
         "client/.cargo/config.toml",
         "client/crates/*/Cargo.toml",
+        "engine/Cargo.toml",
         "engine/crates/*/Cargo.toml",
         "engine/cards/*/Cargo.toml",
         ".cargo/config.toml",

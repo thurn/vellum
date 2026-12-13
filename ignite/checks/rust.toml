@@ -63,7 +63,7 @@ list = "cargo nextest list --locked {packages} --cargo-message-format json-rende
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
 run = "cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
-inputs = ["crate-closure", "Cargo.toml", ".config/nextest.toml"]
+inputs = ["crate-closure", "engine/Cargo.toml", "engine/.config/nextest.toml"]
 
 # What `vellum_cli`'s tests read at run time beyond the inputs above, hashed into that package's
 # tests alone. Its blunder code, which tests and the `blunders` command share, opens the blunder
@@ -86,7 +86,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust doctes
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust doctests run {checks}"
 # The package manifests decide which packages `list` looks at.
 inputs = [
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "engine/crates/vellum_link/src/wire/envelope.rs",
   "engine/crates/*/Cargo.toml",
   "engine/cards/*/Cargo.toml",
@@ -102,7 +102,6 @@ inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
 ]
 
 # The harness-less `allocations` binaries, which count the allocations of hot paths. They are
@@ -120,7 +119,7 @@ list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust allocations list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust allocations run {checks}"
 inputs = [
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/table-commands.json",
@@ -133,7 +132,6 @@ inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
 ]
 
 # Clippy over the whole workspace, one check per package. It is also the type check, so it
@@ -160,7 +158,6 @@ inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
 ]
 
 # rustfmt over each package's Rust files, the card files included, which no crate root reaches.
@@ -176,14 +173,13 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust rust-fo
 # The workspace manifest and each package's manifest decide which packages are listed.
 inputs = [
   "rustfmt.toml",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "engine/crates/*/Cargo.toml",
   "engine/cards/*/Cargo.toml",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
 ]
 
 # Each card file's rendered rules text against its Oracle text (tools/src/vellum_tools/card_text.py
@@ -200,7 +196,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-t
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-text run {checks}"
 inputs = [
   "crate:vellum_scenario",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/table-commands.json",
@@ -227,7 +223,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
   "tools/src/vellum_tools/store_cards.py",
@@ -241,20 +236,13 @@ inputs = [
 # workspace less vellum_link_iroh (`exclude`), matching the CLI and scenario products.
 # Building the transport is slow on a cold tree, so it has a separate test product.
 # Its shared dependencies resolve with the same features through vellum_workspace_hack.
-# The engine is part of the repository's one workspace, so Ignite selects the packages under
-# `dir` and leaves out the client's. Cargo writes the binaries to `engine/target` and every
-# compiled unit to `target`, the build directory the client's builds share
-# (`engine/.cargo/config.toml`), so each product that compiles there names it among its outputs,
-# and Ignite runs one such build at a time instead of letting Cargo's lock on the directory hold
-# the others' cores.
 [product.rust-tests]
 build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
 exclude = ["vellum_link_iroh"]
 dir = "engine"
 inputs = [
-  "engine/.cargo/config.toml",
   "crate-closure",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/table-commands.json",
@@ -265,7 +253,7 @@ inputs = [
   "data/set-groups.json",
   "engine/crates/vellum_link/src/wire/envelope.rs",
 ]
-outputs = ["target", "engine/target"]
+outputs = ["engine/target"]
 
 # Clippy's pass over the workspace in its own target directory, engine/target/clippy. Cargo holds
 # one lock on a target directory for the whole of a command, and clippy's check units are not the
@@ -277,13 +265,12 @@ outputs = ["target", "engine/target"]
 compiles = true
 build = "uv run --quiet --project tools python -m vellum_tools.ignite.rust clippy build"
 inputs = [
-  "engine/.cargo/config.toml",
   ".cargo/config.toml",
   "rust-toolchain.toml",
   "engine/crates/**",
   "engine/cards/**",
-  "Cargo.toml",
-  "Cargo.lock",
+  "engine/Cargo.toml",
+  "engine/Cargo.lock",
   "engine/clippy.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
@@ -309,24 +296,23 @@ outputs = ["engine/target/clippy"]
 # share the Rust test build's library artifacts while skipping unrelated workspace libraries
 # (`vellum_art`, `vellum_bench`, `vellum_exhaust`, `vellum_net`, `vellum_shell`, `vellum_test_files`).
 # Whether `vellum_card_build` is selected changes no unit only while the engine's `test` profile
-# leaves `lto` at its default (the root `Cargo.toml` and `CLI_SCOPE` in tools/src/vellum_tools/paths.py).
+# leaves `lto` unset (engine/Cargo.toml and `CLI_SCOPE` in tools/src/vellum_tools/paths.py).
 # tools/tests/test_cli_build.py fails if a dev-dependency turns on a feature that no normal
 # dependency does, which would split the two builds again. Inputs use `crate-lib:` so edits to
 # integration tests, benches, examples, or dev-dependencies do not invalidate the binaries.
 # The binaries land in engine/target/debug. The `test` profile builds the hot engine and scenario
-# crates at opt-level 1 (the root `Cargo.toml`): an unoptimized `vellum_scenario` took 48 s to dump
+# crates at opt-level 1 (engine/Cargo.toml): an unoptimized `vellum_scenario` took 48 s to dump
 # the scenarios, against 4.5 s.
 [product.engine-bins]
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_cli --bin vellum_scenario"
 dir = "engine"
 inputs = [
-  "engine/.cargo/config.toml",
   "crate-lib:vellum_cli_main",
   "crate-lib:vellum_cards", # Owns the dump binary and supplies the card and rules-library scenarios.
   "crate-lib:vellum_scenario",
   "crate-lib:vellum_protocol",
   "crate-lib:vellum_workspace_hack",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/deck-printings.csv",
@@ -336,4 +322,4 @@ inputs = [
   "data/set-groups.json",
   "engine/crates/vellum_link/src/wire/envelope.rs",
 ]
-outputs = ["target", "engine/target"]
+outputs = ["engine/target"]

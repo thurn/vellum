@@ -222,7 +222,7 @@ def build_windows_artifacts(commit: str) -> tuple[Path, Path]:
     target_dir = paths.WORKSPACE / "target" / "windows-package"
     base = ["cargo", "xwin"]
     flags = ["--locked", "--target", windows_cross.TARGET]
-    flags += repo_paths.own_target_args(target_dir)
+    flags += ["--target-dir", str(target_dir)]
     for setting in windows_cross.CHECK_PROFILE_CONFIG:
         flags += ["--config", setting]
     commands = [

@@ -142,7 +142,7 @@ def parse_time(output: str) -> tuple[float, float, int]:
 
 
 def cargo_env(root: Path) -> dict[str, str]:
-    env = {**os.environ, **paths.own_target_env(root / "target")}
+    env = {**os.environ, "CARGO_TARGET_DIR": str(root / "target")}
     env.pop("CARGO_BUILD_TARGET_DIR", None)
     return env
 

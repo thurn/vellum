@@ -1,15 +1,12 @@
-# Cargo reads this file when it runs inside `client/`, as every caller that builds the client
-# does. The workspace's root manifest and its one lock file are at the repository root (the root
-# `Cargo.toml` says why). Relative paths in this file are relative to `client/`.
-#
-# The client's binaries go to `client/target`, where the tools and checks look for them, and
-# Cargo's intermediate units to the build directory that the engine's builds share
-# (`engine/.cargo/config.toml` sets the same), so that a unit the engine's builds compiled is not
-# compiled again here. A caller that sets `CARGO_TARGET_DIR` for a build of its own sets
-# `CARGO_BUILD_BUILD_DIR` to the same directory, so that it keeps its own units and its own lock.
+# The client workspace's root manifest is the repository's `Cargo.toml`, one level up (it says
+# why). Cargo reads this file when it runs inside `client/`, as every caller that builds the
+# client does, and keeps the workspace's lock file and output here instead of at the repository
+# root. Relative paths in this file are relative to `client/`.
 [build]
 target-dir = "target"
-build-dir = "../target"
+
+[resolver]
+lockfile-path = "Cargo.lock"
 
 # Builds from this directory carry a fixed commit stamp unless the caller sets `VELLUM_COMMIT`
 # (the release build, the swap check's two builds and the package check do). Without it,

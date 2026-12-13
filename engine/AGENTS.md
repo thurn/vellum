@@ -2,12 +2,8 @@
 
 This adds to the root `AGENTS.md`, whose rules all apply here.
 
-The engine and the native client in `client/` are one Cargo workspace, with the
-manifest, the profiles and the lock file at the repository root. Run Cargo for
-the engine from `engine/`: `engine/.cargo/config.toml` puts its binaries in
-`engine/target` and its compiled units in the build directory `target/` at the
-root, which the client's builds share. The client's own build and checks are in
-`client/AGENTS.md`.
+The native client is a separate workspace in `client/` with its own build and
+checks; see `client/AGENTS.md`.
 
 In a build tree, the `cargo` on `PATH` runs through Ignite, which gives the
 command cores from the daemon and records it, so a build may wait a moment for
@@ -94,15 +90,14 @@ Each of these checks explains itself when it fails.
 
 ## Testing rules and cards
 
-- `just test-rust` runs the engine's tests: the workspace less the client's
-  packages (`workspace.BUILD_SCOPE` in `tools/src/vellum_tools/workspace.py`).
-- Every engine package lists `vellum_workspace_hack` among its dev-dependencies
-  (the client's list `client_workspace_hack`), so its tests can build alone with
-  the dependency features of its side's whole build. The script, scenario and
-  CLI builds select the workspace's libraries in the test profile so they share
-  those artifacts too. After changing a dependency or its features, run
-  `just workspace-hack`. The tests in `tools/tests/test_workspace_hack.py` and
-  `tools/tests/test_cli_build.py` compare the host and target features.
+- `just test-rust` runs the workspace's tests.
+- Every package lists `vellum_workspace_hack` among its dev-dependencies, so its
+  tests can build alone with the whole workspace's dependency features. The
+  script, scenario and CLI builds select the workspace's libraries in the test
+  profile so they share those artifacts too. After changing a dependency or its
+  features, run `just workspace-hack`. The tests in
+  `tools/tests/test_workspace_hack.py` and `tools/tests/test_cli_build.py`
+  compare the host and target features.
 - A test that names a real card lives in the crate's `tests/` directory and uses
   only its public API; a unit test under `src/` uses only
   `vellum_card_shared::props`. Each crate's integration tests are one binary,

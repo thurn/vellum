@@ -497,14 +497,15 @@ repository = "https://github.com/thurn/vellum"
 # one of these paths changed since the pack it holds (docs/ignite.md, "Cloud workers"). A change
 # to an engine crate rebuilds most of the engine's tests, which took more than 1,400 s on a
 # container's 4 cores; a change to a card file or elsewhere rebuilds little, and the download
-# costs about a minute. Every client family builds `vellum_client`, so a change to a client
-# crate can also make a container rebuild several products. Both patterns keep the shared
-# `target` directory, where Cargo puts the units these builds reuse. When space is short the
-# daemon can leave out the last pattern's `client/target` and still unpack `engine/target`
-# and the shared units.
+# costs about a minute. The pack holds `client/target` too (9.7 GB unpacked beside 9.1 GB of
+# `engine/target` in a container on 2026-12-11), and every client family builds `vellum_client`,
+# so a change under `client/crates/` since the held pack made a client landing rebuild the client
+# products on 4 cores, where cygnus's 20 cores took 23 s for `client` and 75 s for `client-tests`
+# after a one-file change. The workspaces these name are unpacked before any other folder, and
+# when the disk is short the last one listed is given up first.
 repack_paths = ["engine/crates/**", "client/crates/**"]
-# Only Clippy's private cache is safe to remove to make room for Rust tests. Those tests
-# and both sides' builds use the shared `target`, so reclaiming it would force a cold build.
+# Clippy has its own Cargo target inside the engine target. When trimming incremental caches
+# cannot make room for the tests, the daemon can rebuild Clippy on demand from a clean cache.
 reclaim.rust-tests = ["engine/target/clippy"]
 # Counts uses a separate native Cargo target under the cloud worker's private home. Once
 # idle it can be restored from the build pack or rebuilt when an uncached count next runs.
@@ -554,14 +555,19 @@ refuse_paths = []
 offers = ["arena", "oracle"]
 cores = 4
 # A container has about 70 GB of disk, of which the system, the checkout and the oracles used
-# about 16 GB on 2026-12-06. Before the workspace merge, clean builds at 2a210a840 took
-# 13 GB for the engine and client combined plus 2.5 GB for the count gate outside the tree.
-# Cargo now keeps shared units once in `target`, with final binaries in `engine/target` and
-# `client/target`. Cygnus rebuilds from cold once their combined size, including the count
-# gate, exceeds 1.5 times the last clean build (`GROWTH_LIMIT` in cloud_pack.py).
-# With the old sizes and 2 GB of incremental caches, 70 - 16 - 15.5 x 1.5 - 2 leaves about
-# 29 GB free. Before the daemon measures growth it allows half the ceiling for a cold build
-# and a quarter for a warm build. Two concurrent warm builds therefore need 20 GB free.
+# about 16 GB on 2026-12-06. Clean builds of one commit on cygnus at 2a210a840 measured
+# `engine/target` at 7.3 GB, `client/target` at 5.7 GB without `incremental/`, and the count
+# gate's build (outside the tree) at 2.5 GB. A pack may hold up to 1.5 times a clean build before
+# cygnus rebuilds it from cold (`GROWTH_LIMIT` in tools/src/vellum_tools/cloud_pack.py), so the
+# tree's outputs reach about 7.3 x 1.5 + 5.7 x 1.5 + 2 GB of incremental caches = 22 GB, which
+# leaves about 70 - 16 - 2.5 - 22 = 30 GB free. On 2026-12-11 the pack unpacked to 9.1 GB of
+# `engine/target` and 9.7 GB of `client/target`, and gates read 30 to 40 GB free before they
+# built. A container's daemon starts with no growth measurements, and a gate builds several
+# products at once, which leaves every build unmeasured, so each uses the fallback estimate:
+# half the ceiling, 20 GB, for a cold build, and a quarter, 10 GB, for a build whose outputs the
+# pack already filled. Two concurrent warm builds therefore need 20 GB free. The lowest free
+# space any cloud gate reached on 2026-12-10 and 2026-12-11 was 8 GB. The tree is cleaned only
+# past 40 GB of outputs, which the two targets do not reach.
 tree_ceiling_gb = 40
 launch_tier = "haiku"
 # The public address of the hub's cloud listener (`IGNITE_HUB_CLOUD_LISTEN`, 127.0.0.1:7347 on

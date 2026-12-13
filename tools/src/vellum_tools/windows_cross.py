@@ -23,7 +23,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-from . import paths, system, workspace
+from . import paths, system
 
 TARGET = "x86_64-pc-windows-msvc"
 SETUP_COMMAND = "just windows-setup"
@@ -340,16 +340,9 @@ def environment(base: dict[str, str] | None = None) -> dict[str, str]:
 # Cargo `--config` overrides for the debug Windows cross-build (`client-windows-build` and
 # `just smoke --target windows`): debuginfo and dependency optimization only waste CPU
 # (including C++ `ctt-*` and C `zstd-sys` build scripts). The card-store build-script crates
-# stay at opt-level 1 so the per-set `cards_*` scripts stay fast. `"*"` matches only packages
-# outside the workspace, so the engine's packages, which the root `Cargo.toml` builds at
-# opt-level 1 in `dev`, are named too.
+# stay at opt-level 1 so the per-set `cards_*` scripts stay fast.
 _CHECK_OPT0_PACKAGES: tuple[str, ...] = (
     '"*"',
-    *(
-        name
-        for name in workspace.side_packages(paths.ENGINE)
-        if name not in ("vellum_card_build", "vellum_card_store")
-    ),
     "app_client",
     "vellum_inspect",
     "ctt",
@@ -413,7 +406,7 @@ def build_command(
     if release:
         command.append("--release")
     if target_dir is not None:
-        command += paths.own_target_args(target_dir)
+        command += ["--target-dir", str(target_dir)]
     for setting in config:
         command += ["--config", setting]
     return [*command, "-p", "vellum_client", "--bin", "vellum", *features]

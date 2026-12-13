@@ -7,7 +7,7 @@ import tomllib
 
 import pytest
 
-from vellum_tools import paths, workspace, workspace_hack
+from vellum_tools import paths, workspace_hack
 
 
 def package_selection(command: list[str]) -> list[str]:
@@ -39,10 +39,10 @@ def cli_commands() -> dict[str, list[str]]:
         check=True,
     )
     review_build = next(
-        part[part.index("cargo build ") :]
+        part.strip()
         for line in review.stderr.splitlines()
         for part in line.split(";")
-        if "cargo build " in part
+        if part.strip().startswith("cargo build ")
     )
     return {
         "engine-bins": shlex.split(products["engine-bins"]["build"]),
@@ -55,17 +55,20 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
     product = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())[
         "product"
     ]["rust-tests"]
-    scope = workspace.side_scope(paths.ENGINE, exclude=tuple(product["exclude"]))
-    assert product["dir"] == "engine"
-    assert scope == workspace.BUILD_SCOPE
-    profile = tomllib.loads(paths.MANIFEST.read_text())["profile"]["test"]
+    scope = [
+        "--workspace",
+        *[flag for name in product["exclude"] for flag in ("--exclude", name)],
+    ]
+    assert scope == paths.BUILD_SCOPE
+    profile = tomllib.loads((paths.ENGINE / "Cargo.toml").read_text())["profile"][
+        "test"
+    ]
     # Optimized, as the client's shared build compiles them (tools/tests/test_shared_units.py).
     assert profile["opt-level"] == 1
     # Cargo passes a profile's `lto` to selected libraries but not to the same library built only
-    # for a build script, so any `lto` but the default (`false`, written out so that `test` does
-    # not inherit `dev`'s `"off"`) gives `vellum_card_build` and everything above a card crate's
-    # build script two hashes, one per kind of build (the root `Cargo.toml`).
-    assert profile.get("lto", False) is False
+    # for a build script, so any `lto` here gives `vellum_card_build` and everything above a card
+    # crate's build script two hashes, one per kind of build (engine/Cargo.toml).
+    assert "lto" not in profile
     assert profile["build-override"]["opt-level"] == 1
     assert profile["build-override"]["debug"] == 0
     packages = profile["package"]

@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from .. import android_sdk, paths
+from .. import android_sdk
 from ..client import paths as client_paths
 from . import RESULTS_ENV, Listed, Result, listed, report
 
@@ -66,8 +66,7 @@ def command(phone: Phone) -> list[str]:
     flags = ["--cap-lints=warn", *(f"-A{lint}" for lint in phone.allowed)]
     return [
         *["cargo", "clippy", "--locked", "-p", "vellum_client", "--lib"],
-        *["--target", target],
-        *paths.own_target_args(Path(TARGET_DIR)),
+        *["--target", target, "--target-dir", TARGET_DIR],
         *["--config", f"target.{target}.rustflags={json.dumps(flags)}"],
         *["--config", "profile.dev.debug=0"],
         "--message-format=json",

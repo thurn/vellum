@@ -1011,8 +1011,9 @@ def test_zstd_and_cargo_fetch_when_oracles_already_unpacked(fixture: Fixture) ->
         checksums.write(f"temurin-{arch} {sha(jdk)}\nmaven {sha(maven)}\n")
 
     executable(fixture.repo / "tools/src/vellum_tools/oracle_pack.py", "")
-    (fixture.repo / "Cargo.toml").write_text("[workspace]\n")
-    (fixture.repo / "Cargo.lock").write_text("# lock\n")
+    (fixture.repo / "engine").mkdir(parents=True)
+    (fixture.repo / "engine/Cargo.toml").write_text("[workspace]\n")
+    (fixture.repo / "engine/Cargo.lock").write_text("# lock\n")
     (fixture.state / "cache/oracles").mkdir(parents=True)
     (fixture.state / "cache/oracles/.oracles-fixture-key").write_text("")
 

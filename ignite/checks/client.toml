@@ -1,4 +1,4 @@
-# the client, the native client's side of the repository's one Cargo workspace, client: its formatting, clippy,
+# the client, the native client in its own Cargo workspace, client: its formatting, clippy,
 # source rules, tests, replays, interface tests and frame gates, with the build product they
 # share. See docs/ignite.md, "Declaring a family" and "Builds".
 #
@@ -40,10 +40,7 @@
 # workspace's libraries in cargo's `test` profile with the three binaries Ignite runs, leaving
 # test binaries to `[product.client-tests]` so replay, validation and single-package test runs do
 # not compile every crate's tests. The pack goes to $VELLUM_CACHE/b3d, named for a hash of what a
-# recording reads, and is built only when missing. The binaries go to `client/target` and the
-# compiled units to `target`, the build directory that the engine's builds share
-# (`client/.cargo/config.toml`), so the engine libraries that the engine's builds compiled are
-# not compiled again here.
+# recording reads, and is built only when missing.
 [product.client]
 compiles = true
 # Nextest uses the same Cargo configuration as the shared build from this directory.
@@ -80,7 +77,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/system.py",
 ]
-outputs = ["target", "client/target"]
+outputs = ["client/target"]
 
 # The test binaries of the client packages named, in the `test` profile. With no packages named,
 # as when the whole family is listed or a subset would change shared features, it builds the whole
@@ -109,7 +106,7 @@ inputs = [
   "data/audio/loops.json",
   "docs/sample-decks/**",
 ]
-outputs = ["target", "client/target"]
+outputs = ["client/target"]
 
 # Clippy's pass over the client workspace in its own target directory, `client/target/clippy`.
 # Cargo holds one lock on a target directory for the whole of a command, and clippy's check units
@@ -128,6 +125,7 @@ inputs = [
   "Cargo.toml",
   "engine/crates/**",
   "engine/cards/**",
+  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -233,7 +231,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
@@ -295,7 +292,8 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.client clien
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  "Cargo.lock",
+  "client/Cargo.lock",
+  "engine/Cargo.toml",
   "Cargo.toml",
   "client/crates/*/Cargo.toml",
   "data/client/*.json",
@@ -339,7 +337,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
@@ -417,7 +414,6 @@ inputs = [
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/cache_prune.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/client/__init__.py",
@@ -523,7 +519,7 @@ list_needs = ["python-env"]
 # Each suite lists the crates and data it actually reads. These paths would otherwise enter
 # every suite's key through the build products, even for the standalone networking tests.
 digest_inputs = [
-  "Cargo.lock",
+  "client/Cargo.lock",
   "client/crates/**",
   "engine/crates/**",
   "engine/cards/**",
@@ -556,7 +552,6 @@ inputs = [
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/cache_prune.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/system.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/client/__init__.py",
@@ -606,7 +601,6 @@ inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
@@ -648,7 +642,6 @@ inputs = [
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/set_groups.py",
   "tools/src/vellum_tools/system.py",
 ]
@@ -886,7 +879,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/audit.json",
   "data/client/autoplay-seeds.json",
   "data/client/badges.json",
@@ -955,7 +948,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
@@ -1021,7 +1013,7 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.autoplay cli
 # The binary's runtime crate closures and data come from the client product. Listing also
 # reads the pinned seeds, which that product's data/client/*.json pattern covers.
 inputs = [
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/autoplay.py",
@@ -1063,7 +1055,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/card.json",
   "data/client/fixtures.json",
   "data/card-store.tsv",
@@ -1122,7 +1114,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -1196,7 +1188,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/audit.json",
   "data/client/autoplay-seeds.json",
   "data/client/badges.json",
@@ -1265,7 +1257,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
@@ -1302,7 +1293,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -1336,7 +1327,6 @@ inputs = [
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/set_groups.py",
   "tools/src/vellum_tools/system.py",
 ]
@@ -1362,7 +1352,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -1407,7 +1397,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
@@ -1464,7 +1453,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -1506,7 +1495,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",
@@ -1580,7 +1568,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -1657,7 +1645,7 @@ inputs = [
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",
   "engine/cards/*/lib.rs",
-  "Cargo.toml",
+  "engine/Cargo.toml",
   "data/client/*.json",
   "data/client/conventions/**",
   "data/client/corpus.txt",
@@ -1700,7 +1688,6 @@ inputs = [
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
   "tools/src/vellum_tools/paths.py",
-  "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/rulings.py",
   "tools/src/vellum_tools/scryfall.py",

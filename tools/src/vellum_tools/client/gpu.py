@@ -172,7 +172,7 @@ def fragments_script(names: list[str]) -> str:
     return setup + bench.locked(f""". "$HOME/.cargo/env"
 set -e
 {source.take_in_script()}cd {source.SOURCE}/client
-export CARGO_TARGET_DIR="{VM_TARGET}" CARGO_BUILD_BUILD_DIR="{VM_TARGET}" VELLUM_CACHE="$HOME/{source.VM_CACHE}"
+export CARGO_TARGET_DIR="{VM_TARGET}" VELLUM_CACHE="$HOME/{source.VM_CACHE}"
 {vm.JOBS_SCRIPT}cargo build --locked -q -p vellum_pictures --example fragments
 {runs}""")
 

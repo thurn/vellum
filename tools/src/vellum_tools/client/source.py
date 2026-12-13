@@ -25,10 +25,9 @@ from . import paths, vm
 
 # What the builds read, relative to the checkout.
 SOURCES: tuple[str, ...] = (
-    # The workspace's engine and client sides, including bundled fonts, with the workspace's root
-    # manifest and lock file.
+    # The engine and client workspaces, including bundled fonts. The client workspace's root
+    # manifest is the checkout's `Cargo.toml`.
     "Cargo.toml",
-    "Cargo.lock",
     "engine",
     "client",
     # Includes the native fixture definitions, tuning data, design tokens and audio assets.

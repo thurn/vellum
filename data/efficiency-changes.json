@@ -2210,10 +2210,5 @@
     "label": "A verdict-mode landing of Ignite's own source, which a cloud container gates on the exact tip, judges again after a lost race only the release, express and build families instead of every family the landed commits touch; one such landing on 2026-12-12 rebuilt the client and replayed every card moment in each of 14 passes (about 7.7 CPU-hours of extra passes), and the 6 such landings of the week ran 26 extra passes (about 11 CPU-hours)",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
-  },
-  {
-    "label": "The engine and the client are one Cargo workspace that compiles into one shared build directory, so the client's build reuses the engine crates the engine's builds compiled instead of compiling them again (61 engine packages and 74 CPU-seconds after a vellum_card edit, now none)",
-    "metric": "ignite.cpu-per-work",
-    "expect": "down"
   }
 ]

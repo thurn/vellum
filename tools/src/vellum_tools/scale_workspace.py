@@ -17,9 +17,8 @@ reads where it reads it in the tree:
   and placed in its scratch set), the real records of the cards the clones' files name, and
   every token. `data/set-groups.json` gives each scratch crate its sets; `data/catalogs.json`
   and `vellum_card`'s `characteristics.rs` are copied from the tree.
-- `Cargo.toml` and `Cargo.lock`: the tree's workspace manifest, with the scratch crates as its
-  members, so the lints, edition and release profile are the tree's, and the tree's lock file,
-  which the registry's build script watches as it watches the tree's.
+- `engine/Cargo.toml`: the tree's workspace manifest, with the scratch crates as its members, so
+  the lints, edition and release profile are the tree's.
 
 A clone of card file `f` numbered `i` is `f` with its card renamed "<name> i" (each face
 "<face> i" for a card with several faces): every `names::` and `printed::` constant, and
@@ -341,8 +340,8 @@ publish = false
 
 def workspace_manifest(tree: str) -> str:
     """The tree's workspace manifest with the scratch crates as its members."""
-    members = f'members = ["engine/cards/*", "engine/crates/{REGISTRY}", "engine/crates/{WARM}"]'
-    return re.sub(r"^members = \[.*?\]$", members, tree, count=1, flags=re.M | re.S)
+    members = f'members = ["cards/*", "crates/{REGISTRY}", "crates/{WARM}"]'
+    return re.sub(r"^members = \[.*\]$", members, tree, count=1, flags=re.M)
 
 
 def store_lines(pool: list[Source], store: Path = card_store.STORE) -> list[bytes]:
@@ -449,8 +448,9 @@ def generate(root: Path, plan_: list[Crate], pool: list[Source]) -> list[str]:
     (warm / "Cargo.toml").write_text(warm_manifest())
     (warm / "src" / "lib.rs").write_text("")
     (root / "docs" / "sample-decks").mkdir(parents=True)
-    (root / "Cargo.toml").write_text(workspace_manifest(paths.MANIFEST.read_text()))
-    shutil.copy(paths.LOCK, root / "Cargo.lock")
+    tree = (paths.ENGINE / "Cargo.toml").read_text()
+    (root / "engine" / "Cargo.toml").write_text(workspace_manifest(tree))
+    shutil.copy(paths.ENGINE / "Cargo.lock", root / "engine" / "Cargo.lock")
     return names
 
 

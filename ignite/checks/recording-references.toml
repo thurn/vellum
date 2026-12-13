@@ -47,8 +47,8 @@ listing_ignores_comments = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.recording_references list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.recording_references run {checks}"
 inputs = [
-  "Cargo.toml",
-  "Cargo.lock",
+  "engine/Cargo.toml",
+  "engine/Cargo.lock",
   "engine/crates/vellum_card/**",
   "engine/crates/vellum_card_build/**",
   "engine/crates/vellum_card_names/**",

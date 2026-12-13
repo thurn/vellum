@@ -262,7 +262,7 @@ fetch_oracles() {
   [ "$status" -eq 0 ] && touch "$marker"
   return "$status"
 }
-# The count gate's runner must be the release `Cargo.lock` pins. Installed here, the
+# The count gate's runner must be the release `engine/Cargo.lock` pins. Installed here, the
 # snapshot keeps it; otherwise the count gate's probe (`bench.provision_script`) installs it in
 # every session that counts. `cargo install` takes about 72 s on a container's 4 cores, which
 # outlasted what was left of the budget on 2026-12-02, so the step first downloads the binary
@@ -273,7 +273,7 @@ fetch_oracles() {
 # `ignite artifact put gungraun-runner-$key.tar.gz` from a fleet machine.
 install_gungraun() {
   local version url key
-  version=$(sed -n '/^name = "gungraun"$/{n;s/^version = "\(.*\)"$/\1/p;}' "$REPO/Cargo.lock")
+  version=$(sed -n '/^name = "gungraun"$/{n;s/^version = "\(.*\)"$/\1/p;}' "$REPO/engine/Cargo.lock")
   [ -n "$version" ] || return 0
   gungraun-runner --version 2> /dev/null | grep -qF "$version" && return 0
   url=$(artifacts_url)
@@ -291,7 +291,7 @@ install_gungraun() {
   (cd "$REPO" && bounded 600 cargo install --quiet --locked gungraun-runner --version "$version")
 }
 # Cargo settings for this container only, in Cargo's own configuration, which takes precedence
-# over the profiles in the root `Cargo.toml`. `[profile.test]` there keeps full debug info
+# over the profiles in `engine/Cargo.toml`. `[profile.test]` there keeps full debug info
 # (`debug = 2`), and the landing gate's test builds use that profile. On a container's 4 cores,
 # with no warm target folder, writing that debug info made each build slower, and the target
 # folder filled the disk during a landing on 2026-12-02. Line tables still give file and line
@@ -333,7 +333,7 @@ fetch_fonts() {
   return 0
 }
 fetch_cargo() {
-  bounded 60 cargo fetch --quiet --locked --manifest-path "$REPO/Cargo.toml"
+  bounded 60 cargo fetch --quiet --locked --manifest-path "$REPO/engine/Cargo.toml"
 }
 
 step "cargo settings" 1 configure_cargo

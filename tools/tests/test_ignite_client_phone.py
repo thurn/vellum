@@ -23,13 +23,6 @@ def warning(file: str, line: int, text: str) -> str:
     return json.dumps({"reason": "compiler-message", "message": body})
 
 
-def test_phone_clippy_keeps_its_own_build_directory() -> None:
-    for phone in (IOS, ANDROID):
-        command = client_phone.command(phone)
-        target = command[command.index("--target-dir") + 1]
-        assert f'build.build-dir="{Path(target).as_posix()}"' in command
-
-
 def test_a_clean_build_passes() -> None:
     assert client_phone.results(IOS, FINISHED, 0, "") == Result(IOS.check, "pass")
 
