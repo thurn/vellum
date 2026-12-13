@@ -7,11 +7,10 @@ use crate::Result;
 use ignite_core::time::Timestamp;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_ROWS: usize = 512;
 const MAX_WINDOWS: usize = 32;
-const MAX_RUNS: usize = 8192;
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 pub struct Projection {
@@ -122,106 +121,82 @@ fn control(conn: &Connection, fix: &Fix, failed: Option<Timestamp>) -> Result<Op
     })
 }
 
-#[derive(Default)]
-struct Sample {
-    prior: Prior,
-    seconds: f64,
-    runs: u32,
-    catches: u32,
-}
+type Window = BTreeMap<String, Prior>;
 
-type Window = BTreeMap<String, Sample>;
-
-/// Only whole UTC days strictly before the first observed failure are
-/// eligible. Use the family share formula on the inventory known then.
-/// The daily series measures CPU but has no separate listing time, so use
-/// the same least expensive member estimate as the online selector.
-fn window(conn: &Connection, family: &str, at: Timestamp, truncated: &mut bool) -> Result<Window> {
+/// A check may have many stages and days. Aggregate its runs with the
+/// check_name/day index, then stream the entire family in value order.
+/// Retain only the prefixes needed to judge the observed defects. Dropping
+/// even one earlier check would make the remaining budget look larger.
+fn window(
+    conn: &Connection,
+    family: &str,
+    at: Timestamp,
+    needed: &BTreeSet<&str>,
+) -> Result<Window> {
     let from = format!("{family}:");
     let to = format!("{family};");
     let day = at.day();
     let since = at.plus_seconds(-30. * 86400.).day();
-    let mut runs = conn.prepare_cached(
-        "SELECT check_name,stage,runs,failures,cpu_s FROM check_run_days
-         WHERE check_name>=?1 AND check_name<?2 AND day>=?3 AND day<?4 LIMIT ?5",
-    )?;
-    let mut rows = runs.query(params![
-        from,
-        to,
-        since,
-        day,
-        i64::try_from(MAX_RUNS + 1).unwrap()
-    ])?;
-    let mut samples = Window::new();
-    let mut count = 0;
-    let mut total = 0.;
-    let mut failed = 0.;
-    while let Some(row) = rows.next()? {
-        count += 1;
-        if count > MAX_RUNS {
-            *truncated = true;
-            return Ok(Window::new());
-        }
-        let n: u32 = row.get(2)?;
-        if n == 0 {
-            continue;
-        }
-        let f: u32 = row.get(3)?;
-        let entry = samples.entry(row.get(0)?).or_default();
-        match row.get::<_, String>(1)?.as_str() {
-            "gate" => entry.prior.gate = true,
-            "tipbefore" => entry.prior.candidate = true,
-            _ => (),
-        }
-        entry.runs += n;
-        entry.seconds += row.get::<_, f64>(4)?;
-        total += f64::from(n);
-        failed += f64::from(f);
-    }
-    if samples.is_empty() {
-        return Ok(samples);
-    }
-    let mut catches = conn.prepare_cached(&format!(
-        "SELECT check_name FROM {} WHERE check_name>=?1 AND check_name<?2
-         AND at>=?3 AND at<?4 AND outcome='product' LIMIT ?5",
+    // This is score::shares::value with the same listing estimate as the
+    // live selector. Use only whole days strictly before the first failure.
+    // Missing CPU history makes the rank unknown even for a measured peer.
+    let mut runs = conn.prepare_cached(&format!(
+        "WITH sample AS MATERIALIZED (
+            SELECT check_name,max(stage='gate') AS gate,max(stage='tipbefore') AS candidate,
+                   sum(cpu_s)/sum(runs) AS seconds,sum(runs) AS n,sum(failures) AS failed
+            FROM check_run_days
+            WHERE check_name>=?1 AND check_name<?2 AND day>=?3 AND day<?4 AND runs>0
+            GROUP BY check_name
+         ), stats AS (
+            SELECT min(seconds)/count(*) AS overhead,
+                   1.0*sum(failed)/sum(n) AS rate FROM sample
+         ), catches AS (
+            SELECT check_name,count(*) AS products FROM {}
+            WHERE check_name>=?1 AND check_name<?2 AND at>=?3 AND at<?4 AND outcome='product'
+            GROUP BY check_name
+         )
+         SELECT s.check_name,s.gate,s.candidate,s.seconds+t.overhead,t.overhead>0
+         FROM sample s CROSS JOIN stats t LEFT JOIN catches c USING(check_name)
+         ORDER BY (coalesce(c.products,0)+20.0*t.rate)/(s.seconds+t.overhead) DESC,
+                  s.check_name",
         fix_outcomes::history(conn)?
     ))?;
-    let names = catches.query_map(
-        params![from, to, since, day, i64::try_from(MAX_RUNS + 1).unwrap()],
-        |r| r.get::<_, String>(0),
-    )?;
-    for (i, name) in names.enumerate() {
-        if i == MAX_RUNS {
-            *truncated = true;
-            return Ok(Window::new());
-        }
-        if let Some(s) = samples.get_mut(&name?) {
-            s.catches += 1;
-        }
-    }
-    let mut listing = f64::INFINITY;
-    for s in samples.values_mut() {
-        if !s.seconds.is_finite() || s.seconds <= 0. {
-            return Ok(samples);
-        }
-        s.seconds /= f64::from(s.runs);
-        listing = listing.min(s.seconds);
-    }
-    let overhead = listing / f64::from(u32::try_from(samples.len()).unwrap_or(u32::MAX));
-    let value = |s: &Sample| {
-        ignite_core::score::shares::value(s.catches, failed / total, s.seconds + overhead)
-    };
-    let mut ranked: Vec<_> = samples.iter_mut().collect();
-    ranked.sort_by(|(a, x), (b, y)| value(y).total_cmp(&value(x)).then(a.cmp(b)));
+    let mut rows = runs.query(params![from, to, since, day])?;
+    let mut samples = Window::new();
     let mut sum = 0.;
-    for (_, s) in ranked {
-        sum += s.seconds + overhead;
-        s.prior.through_seconds = Some(sum);
+    while let Some(row) = rows.next()? {
+        sum += row.get::<_, f64>(3)?;
+        let name = row
+            .get_ref(0)?
+            .as_str()
+            .map_err(|e| crate::StoreError::Invalid(e.to_string()))?;
+        if needed.contains(name) {
+            samples.insert(
+                name.to_owned(),
+                Prior {
+                    gate: row.get(1)?,
+                    candidate: row.get(2)?,
+                    through_seconds: (row.get::<_, bool>(4)? && sum.is_finite()).then_some(sum),
+                },
+            );
+            if samples.len() == needed.len() {
+                break;
+            }
+        }
     }
     Ok(samples)
 }
 
 pub fn project(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Projection> {
+    // A deferred read sees the same history for the defect list and all its
+    // windows. The hub can keep committing new results on its WAL writer.
+    let tx = rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Deferred)?;
+    let projection = snapshot(&tx, since, now)?;
+    tx.commit()?;
+    Ok(projection)
+}
+
+fn snapshot(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Projection> {
     let history = fix_outcomes::history(conn)?;
     let mut stmt = conn.prepare(&format!(
         "SELECT h.ticket,h.close_seq,h.check_name,h.source,h.first_bad,h.at,
@@ -300,7 +275,7 @@ pub fn project(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Pr
         return Ok(report);
     }
     let mut windows = BTreeMap::new();
-    for row in &mut report.rows {
+    for (index, row) in report.rows.iter().enumerate() {
         let Some(&at) = first.get(&row.episode) else {
             continue;
         };
@@ -312,10 +287,19 @@ pub fn project(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Pr
             report.truncated = true;
             continue;
         }
-        if let std::collections::btree_map::Entry::Vacant(e) = windows.entry(key.clone()) {
-            e.insert(window(conn, family, at, &mut report.truncated)?);
+        let (_, checks) = windows.entry(key).or_insert_with(|| (at, Vec::new()));
+        checks.push(index);
+    }
+    for ((family, _), (at, indices)) in windows {
+        let needed = indices
+            .iter()
+            .map(|&i| report.rows[i].check.as_str())
+            .collect();
+        let samples = window(conn, &family, at, &needed)?;
+        for index in indices {
+            let row = &mut report.rows[index];
+            row.prior = samples.get(&row.check).copied();
         }
-        row.prior = windows[&key].get(&row.check).map(|sample| sample.prior);
     }
     Ok(report)
 }
@@ -324,6 +308,28 @@ pub fn project(conn: &Connection, since: Timestamp, now: Timestamp) -> Result<Pr
 mod tests {
     use super::*;
     use crate::hub;
+
+    #[test]
+    fn replay_prices_the_entire_recording_matrix_but_keeps_only_the_requested_prefixes() {
+        let db = hub::open_in_memory().unwrap();
+        db.execute_batch("WITH RECURSIVE cases(n) AS (
+              VALUES(1) UNION ALL SELECT n+1 FROM cases WHERE n<10000)
+            INSERT INTO check_run_days
+              SELECT '2026-11-01',printf('matrix:%05d/you/375x647',n),'gate',2,0,2 FROM cases
+              UNION ALL
+              SELECT '2026-11-02',printf('matrix:%05d/you/375x647',n),'tipbefore',1,0,1 FROM cases;
+            INSERT INTO gate_fix_outcomes(close_seq,check_name,ticket,at,outcome,source)
+              VALUES(1,'matrix:09999/you/375x647','other','2026-11-01T01:00:00.000Z','product','gate');
+            PRAGMA query_only=ON;").unwrap();
+        let first = "matrix:09999/you/375x647";
+        let last = "matrix:10000/you/375x647";
+        let at = "2026-11-03T00:00:00.000Z".parse().unwrap();
+        let entries = window(&db, "matrix", at, &BTreeSet::from([first, last])).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert!(entries[last].gate && entries[last].candidate);
+        assert!((entries[first].through_seconds.unwrap() - 1.0001).abs() < 1e-9);
+        assert!((entries[last].through_seconds.unwrap() - 10001.).abs() < 1e-6);
+    }
 
     #[test]
     fn replay_reads_only_prior_days_and_never_reuses_a_failure_after_a_reopening() {

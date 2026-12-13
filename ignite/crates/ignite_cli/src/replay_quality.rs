@@ -109,7 +109,9 @@ fn selected(
     config: &Config,
     manifest: &Manifest,
 ) -> Result<(bool, bool), &'static str> {
-    row.failed.ok_or("no exact failure before repair")?;
+    row.failed.ok_or(
+        "no exact failure before repair (result history is normally pruned within a week)",
+    )?;
     let prior = row.prior.ok_or("no prior run before the first failure")?;
     let family = row
         .check
