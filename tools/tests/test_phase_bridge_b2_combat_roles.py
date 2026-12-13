@@ -66,7 +66,8 @@ def test_attacking_and_blocking_without_or_is_rejected(
 ) -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         eiganjo_target(
-            phase, "It deals 4 damage to target attacking creature and blocking creature."
+            phase,
+            "It deals 4 damage to target attacking creature and blocking creature.",
         )
     assert raised.value.node_kind == "properties:Attacking+Blocking"
 

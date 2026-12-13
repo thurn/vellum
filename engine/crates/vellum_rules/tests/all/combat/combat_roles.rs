@@ -146,7 +146,12 @@ impl Fight {
 
 #[test]
 fn combat_roles_a_blocker_that_changes_controller_is_no_longer_a_legal_target() {
-    let mut f = combat(OGRE.name, Some(SPIDER.name), KNIGHT.name, TurnStep::DeclareBlockers);
+    let mut f = combat(
+        OGRE.name,
+        Some(SPIDER.name),
+        KNIGHT.name,
+        TurnStep::DeclareBlockers,
+    );
     let blocker = f.blocker.unwrap();
     assert!(passes(&f.g, Filter::Blocking, blocker));
     f.activate(0, blocker);
@@ -154,7 +159,10 @@ fn combat_roles_a_blocker_that_changes_controller_is_no_longer_a_legal_target() 
     // combat, so the destroy ability's only target is illegal as it resolves.
     f.activate(1, blocker);
     f.resolve_all();
-    assert!(f.g.on_battlefield(blocker), "the destroy ability did nothing");
+    assert!(
+        f.g.on_battlefield(blocker),
+        "the destroy ability did nothing"
+    );
     assert_eq!(f.g.s.controller(blocker), f.g.attacker);
     assert!(!passes(&f.g, Filter::Blocking, blocker));
     assert!(passes(&f.g, Filter::Blocked, f.attacker));
@@ -162,7 +170,12 @@ fn combat_roles_a_blocker_that_changes_controller_is_no_longer_a_legal_target() 
 
 #[test]
 fn combat_roles_an_attacker_whose_blocker_died_stays_blocked() {
-    let mut f = combat(OGRE.name, Some(SPIDER.name), KNIGHT.name, TurnStep::DeclareBlockers);
+    let mut f = combat(
+        OGRE.name,
+        Some(SPIDER.name),
+        KNIGHT.name,
+        TurnStep::DeclareBlockers,
+    );
     let blocker = f.blocker.unwrap();
     f.activate(0, blocker);
     f.resolve_all();
@@ -175,7 +188,12 @@ fn combat_roles_an_attacker_whose_blocker_died_stays_blocked() {
 #[test]
 fn combat_roles_a_blocker_stays_blocking_through_both_damage_steps() {
     // The first-striking Knight attacks into a 1/4 Spider, which survives both steps.
-    let mut f = combat(KNIGHT.name, Some(SPIDER.name), OGRE.name, TurnStep::FirstStrikeDamage);
+    let mut f = combat(
+        KNIGHT.name,
+        Some(SPIDER.name),
+        OGRE.name,
+        TurnStep::FirstStrikeDamage,
+    );
     let blocker = f.blocker.unwrap();
     assert!(passes(&f.g, Filter::Blocking, blocker));
     assert!(passes(&f.g, Filter::Blocked, f.attacker));
@@ -188,7 +206,12 @@ fn combat_roles_a_blocker_stays_blocking_through_both_damage_steps() {
 
 #[test]
 fn combat_roles_no_creature_is_blocking_or_blocked_after_combat() {
-    let mut f = combat(KNIGHT.name, Some(SPIDER.name), OGRE.name, TurnStep::DeclareBlockers);
+    let mut f = combat(
+        KNIGHT.name,
+        Some(SPIDER.name),
+        OGRE.name,
+        TurnStep::DeclareBlockers,
+    );
     let blocker = f.blocker.unwrap();
     let turn = f.g.s.turn().number();
     stop_at_turn(&mut f.g, turn, TurnStep::PostcombatMain);
@@ -209,7 +232,12 @@ fn combat_roles_an_unblocked_attacker_is_neither_blocked_nor_blocking() {
 
 #[test]
 fn combat_roles_attacking_or_blocking_accepts_both_and_rejects_a_bystander() {
-    let f = combat(OGRE.name, Some(SPIDER.name), KNIGHT.name, TurnStep::DeclareBlockers);
+    let f = combat(
+        OGRE.name,
+        Some(SPIDER.name),
+        KNIGHT.name,
+        TurnStep::DeclareBlockers,
+    );
     assert!(passes(&f.g, ATTACKING_OR_BLOCKING, f.attacker));
     assert!(passes(&f.g, ATTACKING_OR_BLOCKING, f.blocker.unwrap()));
     assert!(!passes(&f.g, ATTACKING_OR_BLOCKING, f.bystander));

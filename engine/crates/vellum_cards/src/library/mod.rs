@@ -262,7 +262,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ),
     ("combat", props::VANILLA.card, combat::DECLARATIONS),
     ("combat_roles", names::SMITE, combat_roles::STILL_BLOCKED),
-    ("combat_roles", names::RIGHTEOUSNESS, combat_roles::BLOCKING_ONLY),
+    (
+        "combat_roles",
+        names::RIGHTEOUSNESS,
+        combat_roles::BLOCKING_ONLY,
+    ),
     ("combat", names::WHITE_KNIGHT, combat::FIRST_STRIKE),
     ("combat", names::FENCING_ACE, combat::DOUBLE_STRIKE),
     ("combat", names::GET_LOST, combat::REMOVED_BLOCKER),

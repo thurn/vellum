@@ -269,7 +269,8 @@ impl Ctx {
             }
             Filter::Tapped => noun.adjectives.push("tapped".to_owned()),
             Filter::Attacking | Filter::Unblocked | Filter::Blocking | Filter::Blocked => {
-                noun.adjectives.extend(combat::adjective(filter).map(str::to_owned));
+                noun.adjectives
+                    .extend(combat::adjective(filter).map(str::to_owned));
             }
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
