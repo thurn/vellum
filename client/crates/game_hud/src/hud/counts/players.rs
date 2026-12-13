@@ -120,8 +120,11 @@ fn badge(
     let active = view.turn.active == side;
     let focused = pager.focus == side;
     let damage: u64 = commander_damage(view, side);
-    let small = |words: String, color: [u8; 4]| {
+    // Both counts are plain numbers, so a hand of three cards and three commander damage would
+    // be two siblings of one role and name; each gets the name of what it counts.
+    let small = |words: String, color: [u8; 4], name: &'static str| {
         text(&words)
+            .name(name)
             .style(type_style::TIP)
             .color(color)
             .text_align(TextAlign::Center)
@@ -130,8 +133,14 @@ fn badge(
         .name("badge counts")
         .width(area.width)
         .justify_content(kit_ui::element::Justify::SpaceBetween)
-        .child(small(player.hand_count.to_string(), color::TEXT_DIM))
-        .children((damage > 0).then(|| small(damage.to_string(), color::STAT_DOWN)));
+        .child(small(
+            player.hand_count.to_string(),
+            color::TEXT_DIM,
+            "cards in hand",
+        ))
+        .children(
+            (damage > 0).then(|| small(damage.to_string(), color::STAT_DOWN, "commander damage")),
+        );
     // The room is along the sides only: with room above and below as well, the life total and
     // the counts were taller than the strip's 44 points, and the badge grew over the first row
     // of the focused opponent's permanents.
