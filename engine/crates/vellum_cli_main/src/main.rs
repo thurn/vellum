@@ -452,6 +452,7 @@ fn play_commander(f: &Flags) -> Result<(), String> {
 }
 
 fn tournament(f: &Flags) -> Result<(), String> {
+    game::name_games_on_panic();
     if let Some(seats) = f.seats {
         let agents = f.seat_agents(seats)?;
         let decks = (!f.decks.is_empty()).then_some(f.decks.as_slice());

@@ -309,6 +309,7 @@ pub fn play_watched(
     transcript: Option<&mut Transcript>,
     watch: &mut Watch<'_>,
 ) -> Result<Played, String> {
+    let _playing = Playing::new(seed);
     let mut agents = agents(t, names, seed, budget)?;
     if let Ok(s) = State::<Small>::deal(t, seed, Profile::SMART) {
         play_in(t, s, seed, &mut agents, check, transcript, watch)
@@ -398,4 +399,50 @@ where
         turns: s.turn().number(),
         decisions,
     })
+}
+
+/// The seeds of the games this process is playing. The search profile aborts on a panic, and a
+/// search may panic on a thread of its own, so the panic's message alone does not say which of
+/// a tournament's games broke. [`name_games_on_panic`] prints these seeds with it.
+static IN_PLAY: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+
+fn in_play() -> std::sync::MutexGuard<'static, Vec<u64>> {
+    IN_PLAY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// A game's seed in [`IN_PLAY`] while the game is played.
+struct Playing(u64);
+
+impl Playing {
+    fn new(seed: u64) -> Self {
+        in_play().push(seed);
+        Self(seed)
+    }
+}
+
+impl Drop for Playing {
+    fn drop(&mut self) {
+        let mut seeds = in_play();
+        if let Some(i) = seeds.iter().position(|&seed| seed == self.0) {
+            seeds.swap_remove(i);
+        }
+    }
+}
+
+/// Makes a panic also print the seeds of the games in play, so that the game that broke can be
+/// replayed alone with `vellum_cli play --seed`. Installs the hook once per process.
+pub fn name_games_on_panic() {
+    static HOOK: std::sync::Once = std::sync::Once::new();
+    HOOK.call_once(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            // `try_lock`: a panic while the list is held prints no seeds rather than deadlock.
+            if let Ok(seeds) = IN_PLAY.try_lock() {
+                eprintln!("vellum_cli: games in play at this panic, by seed: {seeds:?}");
+            }
+            previous(info);
+        }));
+    });
 }
