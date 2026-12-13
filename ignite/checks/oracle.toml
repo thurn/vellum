@@ -64,6 +64,8 @@
 # One check per scenario and engine: every card's scenarios and the random ones of the first
 # 100 seeds, as `vl oracle` plays them today.
 [family.oracle]
+# A seat or oracle variant of one case is still the same card behavior.
+behavior_path = true
 stage = "gate"
 cpu_minutes = 1.25
 gate_list_paths = ["engine/cards/*/*/*.rs"]
@@ -270,6 +272,8 @@ inputs = [
 # The full matrix runs once a day on the promoted commit. It shares all
 # verdict inputs with the smaller gate and candidate lists.
 [family.oracle-nightly]
+# A seat or oracle variant of one case is still the same card behavior.
+behavior_path = true
 stage = "nightly"
 cpu_minutes = 120.0
 family_shares_only = true

@@ -49,6 +49,8 @@
 # "Declaring a family").
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.rust]
+# Generated card checks may be the only test of a card's behavior.
+preserve_prefixes = ["vellum_cards::", "vellum_cards:"]
 stage = "gate"
 cpu_minutes = 0.9
 kind = "regression"

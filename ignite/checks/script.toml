@@ -36,6 +36,8 @@
 # every card file and the two data files `engine-bins` does not read, as their own inputs.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.script]
+# A seat or oracle variant of one case is still the same card behavior.
+behavior_path = true
 stage = "gate"
 cpu_minutes = 1.7
 # In a gate that forbids extra builds, play only edited cards when the listing
