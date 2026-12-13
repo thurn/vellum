@@ -18,8 +18,8 @@ use crate::common::{first_seed, games};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngAlgorithm, TestError, TestRng, TestRunner};
-use vellum_cards::CARDS;
 use vellum_cards::decks::{fuzz_deck, pool_deck, shared_deck};
+use vellum_cards::{CARDS, names};
 use vellum_engine::{
     Choice, Decision, DecisionKind, Format, GameTable, Profile, Replay, Scratch, Seat, State, Step,
     Stops, Zone, ZoneKey, apply, next,
@@ -148,11 +148,7 @@ impl Game {
             };
             let taken = format!("{} -> {taken}", describe(t, s, d));
             if setup.is_none() {
-                let turn = s.turn();
-                if d.kind != DecisionKind::Priority
-                    || d.player != turn.active()
-                    || !s.stack().is_empty()
-                {
+                if !starts_scenario(s, d) {
                     let _ = writeln!(opening, "// {taken}");
                     return;
                 }
@@ -185,6 +181,11 @@ impl Game {
         let _ = writeln!(text, "    .actions(&[\n{}\n    ])", lines.join("\n"));
         (text, Some(scenario))
     }
+}
+
+/// The first priority with an empty stack is where the printed setup begins.
+fn starts_scenario(s: &State, d: &Decision) -> bool {
+    d.kind == DecisionKind::Priority && d.player == s.turn().active() && s.stack().is_empty()
 }
 
 /// Whether the scenario runner answers `d` by itself, so that no action may: a question with
@@ -382,23 +383,38 @@ fn a_broken_invariant_shrinks_to_a_scenario() {
         }
         Ok(())
     }
-    let (game, why) = shrink(4, fuzz_deck, Format::CONSTRUCTED, graveyards_stay_empty)
+    // Every seven includes a cycling card or a fetch land. Either lets a player
+    // put a card in the graveyard on turn one. A growing card pool used to change
+    // the opening hands and make the shortest failing game take several turns.
+    let deck: Deck = |_| {
+        vec![
+            (4, names::STREET_WRAITH),
+            (4, names::VERDANT_CATACOMBS),
+            (4, names::SWAMP),
+        ]
+    };
+    let (game, why) = shrink(4, deck, Format::CONSTRUCTED, graveyards_stay_empty)
         .expect("a card reaches a graveyard");
     let (text, scenario) = game.scenario(graveyards_stay_empty, &why);
     println!("seed {}, choices {:?}\n{text}", game.seed, game.choices);
-    // A handful, not a game's hundreds: how few depends on the fuzz decks' opening hands.
     assert!(game.choices.len() <= 25, "{:?}\n{text}", game.choices);
     let scenario = scenario.expect("the game reached a priority decision");
     // The game's decisions from its first priority on, as the scenario must meet them.
+    assert!(!scenario.actions.is_empty(), "{text}");
     let mut decisions = Vec::new();
-    let _ = game.play(graveyards_stay_empty, |t, s, d, _| {
-        if !forced(d) {
+    let mut last_was_choice = false;
+    let failure = game.play(graveyards_stay_empty, |t, s, d, _| {
+        if (starts_scenario(s, d) || !decisions.is_empty()) && !forced(d) {
+            last_was_choice = d.len() > 1;
             decisions.push(seen(t, s, d));
         }
     });
-    let decisions = &decisions[decisions.len() - scenario.actions.len()..];
+    assert_eq!(failure, Err(why.clone()), "{text}");
+    assert!(last_was_choice, "the last action must be a choice:\n{text}");
+    // An unprintable choice must fail the comparison even if all later actions match.
+    assert_eq!(decisions.len(), scenario.actions.len(), "{text}");
     let mut live = Live::new(&CARDS, &scenario).unwrap();
-    for (&action, expected) in scenario.actions.iter().zip(decisions) {
+    for (&action, expected) in scenario.actions.iter().zip(&decisions) {
         let Ok(Step::Decide(d)) = live.position(action) else {
             panic!("no decision for {action:?}\n{text}");
         };
@@ -406,10 +422,24 @@ fn a_broken_invariant_shrinks_to_a_scenario() {
         live.act(action).unwrap_or_else(|f| panic!("{f}\n{text}"));
     }
     live.snapshot().unwrap();
-    assert!(
-        catch_unwind(|| graveyards_stay_empty(live.table(), live.state())).is_err(),
-        "the scenario stops short of the failure:\n{text}"
+    let player = [Seat::P0, Seat::P1]
+        .into_iter()
+        .find(|&p| {
+            !live
+                .state()
+                .zone(ZoneKey::Of(p, Zone::Graveyard))
+                .is_empty()
+        })
+        .expect("the scenario reached a graveyard");
+    let message = format!("a card is in P{}'s graveyard", player.get());
+    assert_eq!(
+        why,
+        format!("after {} choices: a panic: {message}", game.choices.len()),
+        "{text}"
     );
+    let panic = catch_unwind(|| graveyards_stay_empty(live.table(), live.state()))
+        .expect_err("the scenario must reproduce the same broken invariant");
+    assert_eq!(panic.downcast_ref::<String>(), Some(&message), "{text}");
 }
 
 /// A decision by names alone, which the scenario's own game shares: who decides what, when,
@@ -434,8 +464,10 @@ fn seen(t: &GameTable, s: &State, d: &Decision) -> String {
     });
     let turn = s.turn();
     format!(
-        "turn {} {:?}: {candidates:?}; hands {hands:?}",
+        "turn {} {:?}, P{} {:?}: {candidates:?}; hands {hands:?}",
         turn.number(),
-        turn.step()
+        turn.step(),
+        d.player.get(),
+        d.kind
     )
 }
