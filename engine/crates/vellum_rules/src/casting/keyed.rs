@@ -56,7 +56,5 @@ pub(super) fn offered<const GRAVEYARD: bool>(
     };
     zone_holds
         && !(alternative && keyword.alternative())
-        && keyword
-            .condition()
-            .is_none_or(meets_condition)
+        && keyword.condition().is_none_or(meets_condition)
 }
