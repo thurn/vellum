@@ -485,7 +485,11 @@ impl Panel {
             + picked.map_or(0.0, |_| height * pick_scale + gap)
             + gap
             + self.button_height;
-        let mut body = self.arrange(options, picks, actions, stacked);
+        // The width the thumbnails take side by side, for where they stand beside the choices.
+        let thumbnails = picked.map_or(0, |counts| counts.iter().map(|&n| usize::from(n)).sum());
+        #[expect(clippy::cast_precision_loss, reason = "a few thumbnails")]
+        let beside = (thumbnails > 0).then(|| thumbnails as f32 * (width * pick_scale + gap) - gap);
+        let mut body = self.arrange(options, picks, actions, (stacked, beside));
         body.layer_depth = LayerDepth::AboveCards;
         body
     }
@@ -495,27 +499,31 @@ impl Panel {
     /// The choices, the thumbnails of earlier picks and the actions, as a column `stacked`
     /// points high. On a short landscape window, such as a phone held sideways, the actions
     /// under the choices can push the panel's content past its space, and the heading then
-    /// spills over the opponent's life total above it. There the actions stand beside the
-    /// choices, as the window has width to spare, and the thumbnails under both.
+    /// spills over the opponent's life total above it. There the actions and the thumbnails
+    /// stand beside the choices, as the window has width to spare.
     fn arrange(
         self,
         options: Element,
         picks: Option<Element>,
         actions: impl IntoIterator<Item = Element>,
-        stacked: f32,
+        (stacked, beside): (f32, Option<f32>),
     ) -> Element {
         let gap = self.gap;
         let actions = row().gap(gap).children(actions);
         let body = column().gap(gap).align_items(Align::Center);
         if self.landscape && stacked > self.area.height {
+            // The thumbnails of earlier picks stand in the same row, only as wide as they are,
+            // and are left out while there are none: a row of them under the choices would
+            // push the heading up over the opponent's life total.
+            let picks = picks.zip(beside).map(|(picks, wide)| picks.width(wide));
             body.child(
                 row()
                     .gap(gap)
                     .align_items(Align::Center)
                     .child(options)
+                    .children(picks)
                     .child(actions),
             )
-            .children(picks)
         } else {
             body.child(options).children(picks).child(actions)
         }
