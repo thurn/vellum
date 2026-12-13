@@ -84,7 +84,7 @@ pub use effect::{
     DieResult, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect, LibraryOrder,
     LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players, PreventSide,
     Prevention, PutOnto, Recipients, Regeneration, Roll, SizedTokens, StackEffect, Stop, Taken,
-    TargetChange, TimeOfDay,
+    TargetChange, TimeOfDay, TurnPoint,
 };
 pub use filter::Filter;
 pub use ids::{Seat, TurnPhase, TurnStep, Zone, ZoneSet};
@@ -133,7 +133,7 @@ pub mod prelude {
         Prompt, Protection, Purpose, PutOnto, Recipients, Replacement, Rewrite, Room, RuleChange,
         SUSPEND_CAST, SUSPEND_UPKEEP, SizedTokens, SourceClass, SpellCost, StackEffect, Stop,
         Subtype, Subtypes, Supertypes, Taken, Tapped, TargetChange, TargetKind, TargetSpec, Term,
-        TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase, TurnStep, Types, When,
-        Zone, ZoneSet, card, card_with_shape, mana,
+        TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep,
+        Types, When, Zone, ZoneSet, card, card_with_shape, mana,
     };
 }

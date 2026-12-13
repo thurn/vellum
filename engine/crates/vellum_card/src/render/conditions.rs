@@ -80,6 +80,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
+            Condition::During { turn, point } => format!("it's {}", self.during(turn, point)),
             Condition::StartingPlayer(players) => {
                 format!(
                     "{} the starting player",
@@ -287,6 +288,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
+            Condition::During { turn, point } => format!("it isn't {}", self.during(turn, point)),
             Condition::StartingPlayer(players) => {
                 format!(
                     "{} the starting player",

@@ -63,6 +63,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
         | Condition::PermanentLeftBattlefield(_)
+        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }
@@ -110,6 +111,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
         | Condition::PermanentLeftBattlefield(_)
+        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }
@@ -140,6 +142,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
         | Condition::HasChosenName(_)
+        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_)
         | Condition::WonFlip
@@ -274,6 +277,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
         | Condition::PermanentLeftBattlefield(_)
+        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }
@@ -344,6 +348,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
         | Condition::PermanentLeftBattlefield(_)
+        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }
@@ -600,6 +605,7 @@ pub fn holds<L: Layout>(
         | Condition::LostLifeThisTurn(_)
         | Condition::CastSpellOfColor(..)
         | Condition::PermanentLeftBattlefield(_)
+        | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => {
             unreachable!("the card table refuses a static ability with this condition")

@@ -34,6 +34,9 @@ impl Ctx {
                 lead.push_str(&status);
                 return lead;
             }
+            if let Some(when) = self.during_event(ability, condition) {
+                return lead + &when;
+            }
             self.this_is_it = matches!(trigger.subject, Subject::This);
             let condition = self.condition(condition);
             self.this_is_it = false;

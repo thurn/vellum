@@ -1,0 +1,345 @@
+{
+  "Alaborn Veteran": {
+    "kind": "Activated",
+    "effect": {
+      "type": "Pump",
+      "power": {
+        "type": "Fixed",
+        "value": 2
+      },
+      "toughness": {
+        "type": "Fixed",
+        "value": 2
+      },
+      "target": {
+        "type": "Typed",
+        "type_filters": [
+          "Creature"
+        ],
+        "controller": null,
+        "properties": []
+      }
+    },
+    "cost": {
+      "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Target creature gets +2/+2 until end of turn. Activate only during your turn, before attackers are declared.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "activation_restrictions": [
+      {
+        "type": "DuringYourTurn"
+      },
+      {
+        "type": "BeforeAttackersDeclared"
+      }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  },
+  "Augur il-Vec": {
+    "kind": "Activated",
+    "effect": {
+      "type": "GainLife",
+      "amount": {
+        "type": "Fixed",
+        "value": 4
+      },
+      "player": "controller"
+    },
+    "cost": {
+      "type": "Sacrifice",
+      "target": {
+        "type": "SelfRef"
+      },
+      "count": 1
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Sacrifice this creature: You gain 4 life. Activate only during your upkeep.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "activation_restrictions": [
+      {
+        "type": "DuringYourUpkeep"
+      }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  },
+  "Save Point": {
+    "kind": "Activated",
+    "effect": {
+      "type": "RemoveFromCombat",
+      "target": {
+        "type": "Typed",
+        "type_filters": [
+          "Creature"
+        ],
+        "controller": null,
+        "properties": []
+      }
+    },
+    "cost": {
+      "type": "Sacrifice",
+      "target": {
+        "type": "SelfRef"
+      },
+      "count": 1
+    },
+    "sub_ability": {
+      "kind": "Activated",
+      "effect": {
+        "type": "UntapAll",
+        "target": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": []
+        }
+      },
+      "cost": null,
+      "sub_ability": {
+        "kind": "Activated",
+        "effect": {
+          "type": "AdditionalCombatPhase",
+          "target": {
+            "type": "Controller"
+          },
+          "with_main_phase": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+    },
+    "duration": null,
+    "description": "Sacrifice this enchantment: Remove each creature from combat and untap each creature that attacked this turn. There is an additional combat phase after this one. Activate only during combat before combat damage has been dealt.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "activation_restrictions": [
+      {
+        "type": "DuringCombat"
+      },
+      {
+        "type": "BeforeCombatDamage"
+      }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  },
+  "Dovin's Acuity": {
+    "mode": "SpellCast",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "Bounce",
+        "target": {
+          "type": "SelfRef"
+        },
+        "destination": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": true,
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "Typed",
+      "type_filters": [
+        "Instant"
+      ],
+      "controller": null,
+      "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+      "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast an instant spell during your main phase, you may return this enchantment to its owner's hand.",
+    "constraint": {
+      "type": "OnlyDuringYourMainPhase"
+    },
+    "condition": null,
+    "batched": false
+  },
+  "Heart Wolf": {
+    "kind": "Activated",
+    "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+        {
+          "mode": "Continuous",
+          "affected": {
+            "type": "ParentTarget"
+          },
+          "modifications": [
+            {
+              "type": "AddPower",
+              "value": 2
+            },
+            {
+              "type": "AddToughness",
+              "value": 0
+            },
+            {
+              "type": "AddKeyword",
+              "keyword": "FirstStrike"
+            }
+          ],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": "get +2/+0 and gains first strike"
+        }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+        "type": "Typed",
+        "type_filters": [
+          "Creature",
+          {
+            "Subtype": "Dwarf"
+          }
+        ],
+        "controller": null,
+        "properties": []
+      }
+    },
+    "cost": {
+      "type": "Tap"
+    },
+    "sub_ability": {
+      "kind": "Activated",
+      "effect": {
+        "type": "CreateDelayedTrigger",
+        "condition": {
+          "type": "WhenLeavesPlayFiltered",
+          "filter": {
+            "type": "ParentTarget"
+          }
+        },
+        "effect": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Sacrifice",
+            "target": {
+              "type": "SelfRef"
+            },
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "uses_tracked_set": true
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Target Dwarf creature gets +2/+0 and gains first strike until end of turn. When that creature leaves the battlefield this turn, sacrifice this creature. Activate only during combat.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "activation_restrictions": [
+      {
+        "type": "DuringCombat"
+      }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  },
+  "Shu Farmer": {
+    "kind": "Activated",
+    "effect": {
+      "type": "GainLife",
+      "amount": {
+        "type": "Fixed",
+        "value": 1
+      },
+      "player": "controller"
+    },
+    "cost": {
+      "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: You gain 1 life. Activate only during your turn, before attackers are declared.",
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "activation_restrictions": [
+      {
+        "type": "DuringYourTurn"
+      },
+      {
+        "type": "BeforeAttackersDeclared"
+      }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  }
+}

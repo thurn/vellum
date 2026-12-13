@@ -36,7 +36,17 @@ impl Ctx {
             // Suspend's special action says its timing in the keyword's own words.
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
+        let when = ability.condition().and_then(|&c| self.turn_point(c));
         match (ability.condition(), ability.limit()) {
+            // "Activate only during your upkeep and only once each turn."
+            (Some(_), limit) if let Some(when) = when => {
+                let once = if limit == Limit::OnceEachTurn {
+                    " and only once each turn"
+                } else {
+                    ""
+                };
+                let _ = write!(text, " Activate only {when}{once}.");
+            }
             (Some(&condition), Limit::OnceEachTurn) => {
                 let condition = self.condition(condition);
                 let _ = write!(

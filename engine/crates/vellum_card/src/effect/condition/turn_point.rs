@@ -1,0 +1,30 @@
+//! Where in a turn something may happen: the point of a [`Condition::During`].
+
+use crate::effect::{Condition, Players};
+use crate::{TurnPhase, TurnStep};
+
+/// A point in a turn ([CR 500.1]): "A turn consists of five phases, in this order: beginning,
+/// precombat main, combat, postcombat main, and ending. ... The beginning, combat, and ending
+/// phases are further broken down into steps, which proceed in order."
+///
+/// [CR 500.1]: https://yawgatog.com/resources/magic-rules/#R5001
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TurnPoint {
+    /// "During your upkeep", "during the declare attackers step": the current step is this one.
+    Step(TurnStep),
+    /// "During combat", "during your main phase": the current step is one of this phase's.
+    /// [`TurnPhase::Main`] is either main phase.
+    Phase(TurnPhase),
+    /// "Before attackers are declared", "before blockers are declared": the first such step of
+    /// the turn has not begun. With several combat phases, Alaborn Veteran's ability can be
+    /// activated only before the declare attackers step of the first one (its 2013-09-20
+    /// ruling).
+    BeforeStep(TurnStep),
+}
+
+/// "During your upkeep", "during combat", "during your turn, before attackers are declared":
+/// [`Condition::During`]. Augur il-Vec ("Activate only during your upkeep."), Alaborn Veteran
+/// and Defiant Stand use it.
+pub const fn during(turn: Option<Players>, point: TurnPoint) -> Condition {
+    Condition::During { turn, point }
+}

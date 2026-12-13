@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from .build import Ability, Build
-from .costs import cost
+from .costs import cost, restrictions
 from .effects import effect
 from .node import COLORS, Node, Unsupported, fixed, items, node_kind, tag
 from .registry import FOLDS, GATES, PRODUCED, REPLACEMENTS
@@ -133,7 +133,13 @@ def ability(
     node.expect("optional", False)
     node.expect("forward_result", False)
     sorcery_speed = node.take("sorcery_speed", False)
+    restricted = node.take("activation_restrictions")
     node.finish()
+    if restricted is not None and (kind != "Activated" or parent or trigger):
+        raise Unsupported(
+            "ability.activation_restrictions: expected an activated ability",
+            "ability.activation_restrictions",
+        )
     if kind == "Activated" and not parent and not trigger:
         payment = cost(activation, build)
         if body.fields.get("type") == "Mana":
@@ -152,12 +158,16 @@ def ability(
             mana = PRODUCED.reader(produced_kind)(produced, build, payment)
             produced.finish()
             body.finish()
+            if restricted is not None:
+                mana = restrictions(restricted, mana)
             return Ability(gated(condition, build, mana))
         builder = f"Ability::activated({payment})"
         if sorcery_speed is True:
             builder += ".as_a_sorcery()"
         elif sorcery_speed is not False:
             raise Unsupported("ability.sorcery_speed: expected a boolean")
+        if restricted is not None:
+            builder = restrictions(restricted, builder)
     elif (
         (kind == "Spell" or (kind == "Activated" and parent))
         and activation is None

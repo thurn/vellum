@@ -64,6 +64,7 @@ mod revealed;
 mod rules;
 mod statics;
 mod triggers;
+mod turn_points;
 pub(crate) mod words;
 mod zones;
 

@@ -184,7 +184,12 @@ impl Condition {
             | Condition::EchoDue
             | Condition::ItIs(_)
             | Condition::Paid(_)
-            | Condition::SpentMana(_) => {}
+            | Condition::SpentMana(_)
+            | Condition::During { turn: None, .. } => {}
+            Condition::During {
+                turn: Some(players),
+                ..
+            } => players.walk(visit),
             Condition::DrewInDrawStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)

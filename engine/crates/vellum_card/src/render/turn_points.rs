@@ -1,0 +1,112 @@
+//! The phrases of [`Condition::During`]: when in a turn an ability may be activated, as
+//! "Activate only during your upkeep." says it.
+
+use super::Ctx;
+use super::words::{step_name, step_noun};
+use crate::effect::{Condition, Players, TurnPoint};
+use crate::{Ability, TurnPhase, TurnStep};
+
+impl Ctx {
+    /// The phrase after "Activate only" of a condition that says only when in a turn, or none
+    /// for any other condition:
+    ///
+    /// | Condition | Phrase |
+    /// |---|---|
+    /// | `During { Some(You), Step(Upkeep) }` | "during your upkeep" |
+    /// | `During { Some(You), BeforeStep(DeclareAttackers) }` | "during your turn, before attackers are declared" |
+    /// | `During { None, BeforeStep(DeclareAttackers) }` | "before attackers are declared" |
+    /// | `During { None, Phase(Combat) }` | "during combat" |
+    /// | `During { None, Step(DeclareAttackers) }` | "during the declare attackers step" |
+    /// | `During { Some(EachOpponent), Step(Upkeep) }` | "during an opponent's upkeep" |
+    /// | `During { Some(You), Step(End) }` | "during your end step" |
+    /// | `During { Some(You), Phase(Main) }` | "during your main phase" |
+    /// | `All[During { None, Phase(Combat) }, During { None, BeforeStep(DeclareBlockers) }]` | "during combat before blockers are declared" |
+    pub(super) fn turn_point(&mut self, condition: Condition) -> Option<String> {
+        match condition {
+            Condition::During { turn, point } => Some(self.during(turn, point)),
+            Condition::All(
+                [
+                    Condition::During {
+                        turn: None,
+                        point: TurnPoint::Phase(TurnPhase::Combat),
+                    },
+                    Condition::During {
+                        turn: None,
+                        point: before @ TurnPoint::BeforeStep(_),
+                    },
+                ],
+            ) => Some(format!("during combat {}", self.during(None, *before))),
+            _ => None,
+        }
+    }
+
+    /// "Whenever you cast an instant spell during your main phase": when in the turn a
+    /// trigger event counts, said after the event (`Ability::triggers_while`).
+    pub(super) fn during_event(
+        &mut self,
+        ability: &Ability,
+        condition: Condition,
+    ) -> Option<String> {
+        if ability.condition_at_trigger_only() {
+            self.turn_point(condition).map(|when| format!(" {when}"))
+        } else {
+            None
+        }
+    }
+
+    /// "During your upkeep", "during combat", "before attackers are declared".
+    pub(super) fn during(&mut self, turn: Option<Players>, point: TurnPoint) -> String {
+        let whose = turn.map(|players| self.turn_owner(players));
+        match (whose, point) {
+            (Some(whose), TurnPoint::Step(step)) => format!("during {whose} {}", own_step(step)),
+            (None, TurnPoint::Step(step)) => format!("during the {}", step_noun(step)),
+            (None, TurnPoint::Phase(TurnPhase::Combat)) => "during combat".to_owned(),
+            (Some(whose), TurnPoint::Phase(TurnPhase::Combat)) => {
+                format!("during combat on {whose} turn")
+            }
+            (Some(whose), TurnPoint::Phase(phase)) => {
+                format!("during {whose} {} phase", phase_name(phase))
+            }
+            (None, TurnPoint::Phase(TurnPhase::Main)) => "during a main phase".to_owned(),
+            (None, TurnPoint::Phase(phase)) => format!("during the {} phase", phase_name(phase)),
+            (Some(whose), TurnPoint::BeforeStep(step)) => {
+                format!("during {whose} turn, {}", before(step))
+            }
+            (None, TurnPoint::BeforeStep(step)) => before(step),
+        }
+    }
+
+    /// "Your", "an opponent's": whose turn a [`Condition::During`] asks for.
+    fn turn_owner(&mut self, players: Players) -> String {
+        match players {
+            Players::EachOpponent => "an opponent's".to_owned(),
+            other => self.possessive(other),
+        }
+    }
+}
+
+/// A step after "during your": "upkeep", "end step", "declare attackers step".
+fn own_step(step: TurnStep) -> &'static str {
+    match step {
+        TurnStep::BeginningOfCombat => step_noun(step),
+        other => step_name(other),
+    }
+}
+
+/// "Before attackers are declared", "before blockers are declared", "before the end step".
+fn before(step: TurnStep) -> String {
+    match step {
+        TurnStep::DeclareAttackers => "before attackers are declared".to_owned(),
+        TurnStep::DeclareBlockers => "before blockers are declared".to_owned(),
+        other => format!("before the {}", step_noun(other)),
+    }
+}
+
+const fn phase_name(phase: TurnPhase) -> &'static str {
+    match phase {
+        TurnPhase::Beginning => "beginning",
+        TurnPhase::Main => "main",
+        TurnPhase::Combat => "combat",
+        TurnPhase::Ending => "ending",
+    }
+}

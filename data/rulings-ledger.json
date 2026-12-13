@@ -704,6 +704,23 @@
       ]
     }
   ],
+  "Augur il-Vec": [
+    {
+      "published_at": "2021-03-19",
+      "hash": "967d2b7ee5b1",
+      "covered": "Keywords::SHADOW"
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "30b30e17b2b1",
+      "covered": "Keywords::SHADOW"
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "1630280f649c",
+      "covered": "Keywords::SHADOW"
+    }
+  ],
   "Augur of Autumn": [
     {
       "published_at": "2021-09-24",

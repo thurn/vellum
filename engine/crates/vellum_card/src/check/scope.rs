@@ -473,8 +473,13 @@ impl Scope<'_> {
             | Condition::SpentMana(_)
             | Condition::ItIs(_)
             | Condition::AbilityNotUsedThisTurn
-            | Condition::EchoDue => Ok(()),
-            Condition::DrewInDrawStep(players)
+            | Condition::EchoDue
+            | Condition::During { turn: None, .. } => Ok(()),
+            Condition::During {
+                turn: Some(players),
+                ..
+            }
+            | Condition::DrewInDrawStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)

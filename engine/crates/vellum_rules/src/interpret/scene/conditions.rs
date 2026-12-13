@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Reads conditions under the rules the modules they cite declare.
 
-use vellum_card::{ColorWords, Condition, Filter, Objects, Players};
+use std::cmp::Ordering;
+
+use vellum_card::{ColorWords, Condition, Filter, Objects, Players, TurnPhase, TurnPoint};
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
@@ -123,6 +125,20 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
+            // See CR 500.1: where in the turn the game is, and of whose turn.
+            Condition::During { turn, point } => {
+                let now = self.s.turn();
+                turn.is_none_or(|players| self.players(players).contains(now.active()))
+                    && match point {
+                        TurnPoint::Step(step) => now.step() == step,
+                        TurnPoint::Phase(phase) => TurnPhase::of(now.step()) == phase,
+                        // The first such step of the turn has not begun: with several combat
+                        // phases, "before attackers are declared" ends at the first.
+                        TurnPoint::BeforeStep(step) => {
+                            self.s.compare_named_step(now.number(), step) == Ordering::Less
+                        }
+                    }
+            }
             // See CR 103.1: "The player chosen to take the first turn is the starting player."
             Condition::StartingPlayer(players) => self
                 .players(players)

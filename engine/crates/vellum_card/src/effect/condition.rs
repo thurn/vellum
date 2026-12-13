@@ -6,6 +6,10 @@ use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
+mod turn_point;
+
+pub use turn_point::{TurnPoint, during};
+
 /// Something true or false of the game: the "if" of an [`crate::Effect::If`], or the intervening
 /// "if" of a triggered ability ([CR 603.4]): "When the trigger event occurs, the ability checks
 /// whether the stated condition is true. The ability triggers only if it is; otherwise it does
@@ -65,6 +69,17 @@ pub enum Condition {
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     TurnOf(Players),
+    /// "During your upkeep", "during combat", "during your turn, before attackers are
+    /// declared": whose turn it is (`None`: anyone's), and where in it the game is
+    /// ([CR 500.1]): "A turn consists of five phases, in this order: beginning, precombat
+    /// main, combat, postcombat main, and ending." Augur il-Vec and Alaborn Veteran restrict
+    /// when an ability may be activated with it.
+    ///
+    /// [CR 500.1]: https://yawgatog.com/resources/magic-rules/#R5001
+    During {
+        turn: Option<Players>,
+        point: TurnPoint,
+    },
     /// "If you're the starting player", and with [`Condition::Not`], "if you're not the
     /// starting player": the player who took or takes the game's first turn is one of
     /// `players` ([CR 103.1]): "The player chosen to take the first turn is the starting
@@ -248,6 +263,10 @@ impl Condition {
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
             | Condition::ItIs(_) => false,
+            Condition::During { turn, .. } => match turn {
+                Some(players) => players.needs_a_resolution(),
+                None => false,
+            },
             Condition::MeldPair(partner) => partner.needs_a_resolution(),
             Condition::DrewInDrawStep(players)
             | Condition::TurnOf(players)
@@ -304,6 +323,10 @@ impl Condition {
             | Condition::EchoDue
             | Condition::ItIs(_)
             | Condition::MeldPair(_) => false,
+            Condition::During { turn, .. } => match turn {
+                Some(players) => players.names_paid(),
+                None => false,
+            },
             Condition::DrewInDrawStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -374,6 +397,7 @@ impl Condition {
                 | Condition::MeldPair(_)
                 | Condition::DrewInDrawStep(_)
                 | Condition::TurnOf(_)
+                | Condition::During { .. }
                 | Condition::StartingPlayer(_)
                 | Condition::Holds(..)
                 | Condition::RingTempted { .. }

@@ -617,6 +617,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::WonClash
         | Condition::DrewInDrawStep(_)
         | Condition::TurnOf(_)
+        | Condition::During { .. }
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
