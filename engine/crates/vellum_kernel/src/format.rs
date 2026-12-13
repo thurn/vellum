@@ -1,6 +1,6 @@
 //! Rules that define a game's format. The rules engine applies them.
 //!
-//! Implements: none. The format supplies the defaults used by the rules.
+//! Implements: CR 903.2, CR 806.2b.
 
 use vellum_card::TurnStep;
 
@@ -122,7 +122,18 @@ impl Format {
     /// Commander (see [CR 903.1]): "each deck is led by a legendary creature designated as that
     /// deck’s commander." A game seats two to six.
     ///
+    /// A Commander game of more than two players is a Free-for-All game (see [CR 903.2]): "A
+    /// Commander game may be a two-player game or a multiplayer game. The default multiplayer
+    /// setup is the Free-for-All variant with the attack multiple players option and without the
+    /// limited range of influence option." The options are the defaults of [CR 806.2b]: "Exactly
+    /// one of the attack left, attack right, and attack multiple players options must be used."
+    /// Attack multiple players is the only attack option the kernel has
+    /// ([`State::defending_players`](crate::state::State::defending_players)), and no range of
+    /// influence limits any rule.
+    ///
     /// [CR 903.1]: https://yawgatog.com/resources/magic-rules/#R9031
+    /// [CR 903.2]: https://yawgatog.com/resources/magic-rules/#R9032
+    /// [CR 806.2b]: https://yawgatog.com/resources/magic-rules/#R8062b
     pub const COMMANDER: Self = Self(2);
 
     /// Whether the players share a library and a graveyard. See [CR 400.1]: "Each player has

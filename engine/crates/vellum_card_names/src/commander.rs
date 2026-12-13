@@ -1,6 +1,6 @@
 //! Commander deck validation.
 //!
-//! Implements: CR 903.3, CR 903.5a, CR 903.5b, CR 903.5c, CR 903.5d.
+//! Implements: CR 903.3, CR 903.3a, CR 903.5a, CR 903.5b, CR 903.5c, CR 903.5d.
 
 use std::collections::HashSet;
 
@@ -83,10 +83,24 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
 /// CR 903.3: "Each deck has a legendary card designated as its commander. That card must be
 /// either (a) a creature card, (b) a Vehicle card, or (c) a Spacecraft card with one or more
 /// power/toughness boxes."
+///
+/// CR 903.3a: "Some cards have an ability that states the card can be your commander. This
+/// ability modifies the rules for deck construction, and it functions before the game begins."
+/// Such a card is accepted whatever its types, so the sentence is read from the Oracle text
+/// in the card store.
 fn check_commander(card: &Record, errors: &mut Vec<String>) {
     let Some(face) = card.faces.first() else {
         return;
     };
+    let can_be_commander = card.faces.iter().any(|face| {
+        face.oracle_text.as_deref().is_some_and(|text| {
+            text.lines()
+                .any(|line| line == format!("{} can be your commander.", face.name))
+        })
+    });
+    if can_be_commander {
+        return;
+    }
     let types = types(&face.type_line);
     let has = |word: &str| types.contains(&word);
     let legal_type = has("Creature")

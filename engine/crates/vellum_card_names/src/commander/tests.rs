@@ -68,6 +68,17 @@ fn a_commander_that_is_not_legendary_breaks_903_3() {
     assert_eq!(rules(deck_of(names::SAVANNAH_LIONS, &[])), ["903.3"]);
 }
 
+#[test]
+fn a_card_that_says_it_can_be_your_commander_leads_a_deck() {
+    // CR 903.3a. Teferi is a blue planeswalker, so the rest of the deck is Islands.
+    let list = [(99, names::ISLAND)];
+    let deck = Deck {
+        commander: names::TEFERI_TEMPORAL_ARCHMAGE,
+        list: &list,
+    };
+    assert_eq!(validate_commander(&deck), Ok(()));
+}
+
 /// Every Commander test-bed deck is legal. The decks arrive with their own tickets, so a key
 /// that names none yet is skipped.
 #[test]
