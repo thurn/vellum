@@ -487,6 +487,7 @@ pub struct TipVerifier {
     fleet_version: Option<u64>,
     /// Where master was at the start of the most recent round.
     attempt: Option<u64>,
+    displaced_catches: BTreeSet<CheckName>,
     master_at_start: Option<Commit>,
     /// Failures already reported, so a cached failure that stands for later tips is reported
     /// once.
@@ -565,6 +566,7 @@ impl TipVerifier {
             retry_for_stall: None,
             fleet_version: None,
             attempt: None,
+            displaced_catches: BTreeSet::new(),
             master_at_start: None,
             reported: HashSet::new(),
             deferred: HashSet::new(),

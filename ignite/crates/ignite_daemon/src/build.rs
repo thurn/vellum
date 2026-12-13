@@ -671,6 +671,23 @@ impl Builds for BuildManager {
         self.ensure_retrying(tree, product, packages, who.retry_failure, who.reserve)
     }
 
+    fn current(&self, tree: &TreeId, product: &str, packages: &[String]) -> bool {
+        // The whole product covers a subset only when its inputs still match.
+        if self
+            .plan(tree, product, &[])
+            .is_ok_and(|whole| self.is_current(&whole))
+        {
+            return true;
+        }
+        !packages.is_empty()
+            && self.plan(tree, product, packages).is_ok_and(|plan| {
+                self.is_current(&plan)
+                    && self
+                        .differing_features(&plan)
+                        .is_ok_and(|diff| diff.is_empty())
+            })
+    }
+
     /// The tree has built the product when the manager holds it there, for any packages and
     /// inputs (a build this daemon ran, or one a previous daemon recorded in `builds`), or when
     /// every directory the product writes is in the tree and not empty: those directories survive

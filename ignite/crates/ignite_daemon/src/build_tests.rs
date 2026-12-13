@@ -335,8 +335,12 @@ fn an_unchanged_tree_starts_no_build() {
 fn a_changed_input_starts_one_build() {
     let f = fixture("changed", false);
     f.manager.ensure(&tree(), "tests", &names(&["b"]));
+    assert!(f.manager.current(&tree(), "tests", &names(&["b"])));
+    assert!(!f.manager.current(&tree(), "tests", &[]));
     // `b` depends on `a`, so an edit to `a` changes the inputs of `b`'s tests.
     f.git.set_object("a", oid('2'));
+    assert!(f.manager.has_built(&tree(), "tests"));
+    assert!(!f.manager.current(&tree(), "tests", &names(&["b"])));
     let again = f.manager.ensure(&tree(), "tests", &names(&["b"]));
     assert!(matches!(again, BuildResult::Built { .. }), "{again:?}");
     assert_eq!(

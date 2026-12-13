@@ -151,6 +151,7 @@ fn verdicts_are_kept_by_key_and_scripted_replays_come_first_queued_first() {
         passed_at: Timestamp::EPOCH,
         families: Vec::new(),
         left_to_tip: 0,
+        displaced_catches: Vec::new(),
         always_not_run: Vec::new(),
         verified_builds: Vec::new(),
     };

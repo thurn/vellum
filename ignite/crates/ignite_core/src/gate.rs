@@ -59,6 +59,10 @@ use crate::budget::Budget;
 use crate::ids::{CheckName, TicketId};
 use crate::score::{AreaRecord, Cost, per_cost, probability_over_areas};
 
+#[path = "gate_price.rs"]
+mod price;
+pub use price::{Allowance, Pricing, priced};
+
 /// What the hub knows of one check the change affects.
 // Each flag is a separate fact about the check or the change; no two of them form a state.
 #[allow(clippy::struct_excessive_bools)]
@@ -182,6 +186,8 @@ pub struct Left {
 /// Where each affected check is answered.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GatePlan {
+    /// Product and CPU decisions when the landing gate limits marginal builds.
+    pub pricing: Option<Pricing>,
     /// Checks to run, in order: the always set, then the checks that must run, then the scored
     /// checks in the order they were chosen.
     pub run: Vec<Planned>,

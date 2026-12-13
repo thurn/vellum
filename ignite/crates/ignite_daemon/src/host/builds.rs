@@ -63,6 +63,10 @@ impl Host {
     /// ([`Builds::selected`](ignite_core::traits::Builds::selected)).
     pub(super) fn selected(&self, call: &Selected) -> SelectedReply {
         SelectedReply {
+            current: call.verify_inputs
+                && self
+                    .builds
+                    .current(&call.tree, &call.product, &call.packages),
             packages: self
                 .builds
                 .selected(&call.tree, &call.product, &call.packages),

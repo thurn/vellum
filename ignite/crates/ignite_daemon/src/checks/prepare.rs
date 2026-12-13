@@ -181,7 +181,7 @@ impl Checks {
     /// fault in the first round leaves the other families unlisted, but the gate still waits
     /// for the builds already started; their products are current for the next attempt.
     #[allow(clippy::too_many_arguments)]
-    fn prepare_families(
+    pub(super) fn prepare_families(
         &self,
         ctx: &Context,
         tree: &OpenTree,
@@ -275,7 +275,10 @@ impl Checks {
         let mut products: Vec<String> = Vec::new();
         // A family listed for its changed packages alone builds only theirs when it is listed,
         // so its whole product is not built here.
-        for w in building.iter().filter(|w| w.reuse.is_none()) {
+        for w in building
+            .iter()
+            .filter(|w| w.reuse.is_none() && w.scope.is_none())
+        {
             for product in w.family.list_needs.as_ref().unwrap_or(&w.family.needs) {
                 if !products.contains(product) {
                     products.push(product.clone());

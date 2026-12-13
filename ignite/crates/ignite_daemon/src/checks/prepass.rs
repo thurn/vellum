@@ -35,6 +35,7 @@ pub(super) enum PreparedGate {
 /// Inputs shared between the fast pre-pass and the rest of the gate.
 pub(super) struct PrepassContext<'a> {
     pub changes: &'a GateChanges<'a>,
+    pub prices: Option<&'a super::gate::pricing::Prices>,
     pub catches: &'a plan::GateCatches,
     pub unbuilt: &'a BTreeSet<String>,
     pub excused: &'a Excused,
@@ -106,7 +107,7 @@ impl Checks {
             self.is_fast_prepass(family, shared.changes.paths, shared.unbuilt)
         });
         // A check must list and run the remaining families even if a fast check fails.
-        if options.verb == "check" || fast.is_empty() || rest.is_empty() {
+        if options.verb == "check" && shared.prices.is_none() || fast.is_empty() || rest.is_empty() {
             return match self.list_group(ctx, tree, among, options, cold, shared, run) {
                 Ok((prepared, hits)) => PreparedGate::Ready {
                     prepared,
@@ -149,7 +150,20 @@ impl Checks {
         run: &mut CheckRun,
     ) -> Result<ListedGroup, Box<GateRun>> {
         let listing = Stopwatch::start(ctx);
-        let mut prepared = self.prepare_gate(ctx, tree, families, options, run, cold);
+        let mut prepared = if let Some(prices) = shared.prices {
+            self.prepare_families(
+                ctx,
+                tree,
+                families,
+                options,
+                run,
+                Some(cold),
+                &prices.scopes,
+                None,
+            )
+        } else {
+            self.prepare_gate(ctx, tree, families, options, run, cold)
+        };
         let required = required_families(shared.catches, options);
         self.leave_unmeasured(&mut prepared, shared.changes.paths, &required, run);
         for family in &mut prepared {
@@ -202,6 +216,9 @@ impl Checks {
             options.ticket.as_ref(),
         );
         let fails_at_base = landing_view(&mut fast_view, shared.excused);
+        if let Some(prices)=shared.prices {
+            prices.plan(&mut fast_view, &fast_prepared, &fast_hits, &BTreeSet::new());
+        }
         let mut fast_plan = fast_view.plan(&ctx.config.gate);
         fast_plan.known_failing.extend(fails_at_base);
         let mut fast_families =

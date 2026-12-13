@@ -288,6 +288,7 @@ crate::tables! {
         commit_sha: String,
         accepted_at: Option<String>,
         urgent: Option<String>,
+        displaced_catches: Option<String>,
     }
 
     Tip = "tips" {

@@ -260,6 +260,7 @@ pub trait LandGate: Send + Sync {
             } else {
                 Vec::new()
             },
+            displaced_catches: gated.displaced_catches.clone(),
         })
     }
     /// When the landing's handle began. A daemon restart that cuts a landing off runs it again

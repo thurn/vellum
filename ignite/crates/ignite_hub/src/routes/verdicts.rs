@@ -119,6 +119,7 @@ mod tests {
             left_to_tip: 2,
             always_not_run: Vec::new(),
             verified_builds: vec!["unit".to_owned()],
+            displaced_catches: Vec::new(),
         };
         let mut legacy = json!(&verdict);
         legacy.as_object_mut().unwrap().remove("verified_builds");

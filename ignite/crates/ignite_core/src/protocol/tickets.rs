@@ -134,6 +134,9 @@ pub struct LandedWork {
     /// A verdict used for replay can come from the gate before the replay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repair_passes: Vec<super::hub::ResultKey>,
+    /// Recent product witnesses left to the next candidate by this landing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub displaced_catches: Vec<crate::ids::CheckName>,
     /// What the landing's emergency check heard just before the push. `None` from a landing
     /// made before landings recorded it.
     #[serde(default, skip_serializing_if = "Option::is_none")]

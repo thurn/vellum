@@ -678,3 +678,60 @@ fn cold_builds_and_culprit_probes_spend_the_same_fleet_allowance() {
     assert!(apply(&mut conn, &probe, now).unwrap().shortfall.is_some());
     assert!((status(&conn).unwrap().unwrap().reserved_cpu_s - 60.0).abs() < f64::EPSILON);
 }
+
+#[test]
+fn a_merged_pin_keeps_every_receipts_witnesses_and_rejects_stale_attempts() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let now = Timestamp::EPOCH;
+    let first = sha("bbbb");
+    let last = sha("cccc");
+    let one = CheckName::new("client:one").unwrap();
+    let two = CheckName::new("client:two").unwrap();
+    let three = CheckName::new("client:three").unwrap();
+    for (commit, check) in [(&first, &one), (&last, &two)] {
+        accept(&conn, commit, now, false).unwrap();
+        accept_catches(&conn, commit, std::slice::from_ref(check)).unwrap();
+    }
+    assert_eq!(
+        poll(&mut conn, Os::Linux, &["bbbb", "cccc"], 0.0),
+        Some(last.clone())
+    );
+    let start = Command::Begin {
+        commit: last.clone(),
+        platform: Os::Linux,
+    };
+    let initial = apply(&mut conn, &start, now).unwrap();
+    assert_eq!(
+        initial.displaced_catches,
+        Some([one.clone(), two.clone()].into())
+    );
+    accept(&conn, &first, now, false).unwrap();
+    accept_catches(&conn, &first, std::slice::from_ref(&three)).unwrap();
+    let finish = Command::Attempt {
+        serial: initial.serial.unwrap(),
+        request: Box::new(Command::Finished {
+            commit: last.clone(),
+            platform: Os::Linux,
+            broken_build: false,
+        }),
+    };
+    assert!(apply(&mut conn, &finish, now).is_err());
+    let retry = apply(&mut conn, &start, now).unwrap();
+    assert_eq!(
+        retry.displaced_catches,
+        Some([one, two, three.clone()].into())
+    );
+    accept_catches(&conn, &first, &[three]).unwrap();
+    let finish = Command::Attempt {
+        serial: retry.serial.unwrap(),
+        request: Box::new(Command::Finished {
+            commit: last,
+            platform: Os::Linux,
+            broken_build: false,
+        }),
+    };
+    apply(&mut conn, &finish, now).unwrap();
+    let previous: Reply = serde_json::from_str(r#"{"admitted":1}"#).unwrap();
+    assert!(previous.displaced_catches.is_none());
+}

@@ -744,3 +744,6 @@ fn a_held_check_is_left_to_the_next_stage_unless_something_forces_it() {
     assert_eq!(left_names(&plan.held), ["bench:likely", "bench:recent"]);
     assert!(plan.tip.is_empty() && plan.past_budget.is_empty());
 }
+
+#[path = "gate_price_tests.rs"]
+mod price;

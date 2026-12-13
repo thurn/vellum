@@ -530,6 +530,12 @@ pub(crate) fn landed(
             .any(|l| l == "regression" || l == ignite_core::protocol::tickets::JUSTICIAR_LABEL);
         ignite_store::hub::candidate_round::accept(&tx, commit, now, repair)
             .map_err(|e| store_failure(&e))?;
+        ignite_store::hub::candidate_round::accept_catches(
+            &tx,
+            commit,
+            &landed.work.displaced_catches,
+        )
+        .map_err(|e| store_failure(&e))?;
         if repair {
             ignite_store::hub::tips::allow_newer_candidate(&tx, commit.as_str())
                 .map_err(|e| store_failure(&e))?;

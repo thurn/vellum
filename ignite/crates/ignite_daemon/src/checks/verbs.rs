@@ -155,16 +155,37 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     };
     let baselines =
         super::digest_gate::DigestBaselines::capture(checks, ctx, tree, &among, changes.paths);
-    let mut prepared = checks.prepare_among(ctx, tree, &among, options, &mut run);
+    let priced =
+        super::gate::pricing::Prices::new(checks, ctx, tree, &among, &changes, &catches, options);
+    let ctx = priced.as_ref().map_or(ctx, |terms| &terms.ctx);
+    let mut prepared = if let Some(prices) = &priced {
+        checks.prepare_families(
+            ctx,
+            tree,
+            &among,
+            options,
+            &mut run,
+            Some(&|name, family| prices.defer_listing(name, family)),
+            &prices.scopes,
+            None,
+        )
+    } else {
+        checks.prepare_among(ctx, tree, &among, options, &mut run)
+    };
     for family in &mut prepared {
         family.keep(|_| true, &mut run);
     }
     let forced = baselines.forced(checks, &prepared, options.ticket.as_ref(), changes.paths);
     changes.digest_changed_checks = forced.into_keys().collect();
     let hits = checks.lookup(&prepared, options);
-    let view = gate_view_of(checks, ctx, tree, &prepared, &hits, &changes, catches, None);
-    let gate_plan = view.plan(&ctx.config.gate);
+    let mut view = gate_view_of(checks, ctx, tree, &prepared, &hits, &changes, catches, None);
+    if let Some(prices) = &priced {
+        prices.plan(&mut view, &prepared, &hits, &BTreeSet::new());
+    }
+    let mut gate_plan = view.plan(&ctx.config.gate);
+    if let Some(prices)=&priced { prices.describe(&mut gate_plan,&run); }
     let mut lines = plan::plan_lines(&view, &gate_plan, &ctx.config.gate);
+    lines.extend(super::gate::pricing::lines(&gate_plan));
     lines.extend(failure_lines(&run));
     lines.extend(scope_line(&run));
     Reply {

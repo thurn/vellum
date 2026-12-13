@@ -124,15 +124,16 @@ pub trait Builds: Send + Sync {
         self.ensure(tree, product, packages)
     }
 
-    /// The packages a build of `product` for `packages` selects: `packages` themselves, or none,
-    /// standing for the whole workspace, when building them alone would enable other features
-    /// on shared dependencies than the whole workspace's build does, and [`Builds::ensure`]
-    /// builds the whole workspace instead. A command that compiles what it needs before it
-    /// runs, such as a cargo-nextest run, selects the same packages, so that it compiles nothing
-    /// the build did not. An implementation that cannot tell selects `packages`.
+    /// Select the packages the build will compile. A subset that changes shared features
+    /// expands to the whole workspace. Listings and test commands use the same selection.
     fn selected(&self, tree: &TreeId, product: &str, packages: &[String]) -> Vec<String> {
         let _ = (tree, product);
         packages.to_vec()
+    }
+
+    /// Whether the exact build request is current at these inputs. A warm tree is insufficient.
+    fn current(&self, _tree: &TreeId, _product: &str, _packages: &[String]) -> bool {
+        false
     }
 
     /// Whether `tree` has built `product` before, so that making it current is an incremental

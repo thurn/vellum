@@ -47,6 +47,9 @@ pub struct Verdict {
     /// A verdict from an older writer carries no evidence for advancing green.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub verified_builds: Vec<String>,
+    /// The next candidate must still run these witnesses after a verdict replay.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub displaced_catches: Vec<CheckName>,
 }
 
 /// `POST /reverted`: a tip round reverted one landing because a build check failed with it and
@@ -115,6 +118,7 @@ mod tests {
             passed_at: Timestamp::EPOCH,
             families: vec!["rust".to_owned()],
             left_to_tip: 12,
+            displaced_catches: Vec::new(),
             always_not_run: vec!["windows-only".to_owned()],
             verified_builds: vec!["rust".to_owned()],
         };

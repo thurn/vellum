@@ -1,11 +1,5 @@
 //! Landing by verdict: `[land] mode = "verdict"` (see "Landing by verdict" in `docs/ignite.md`).
 //!
-//! On 2026-11-19 the median landing through the gate took 7.8 minutes and the slowest 91
-//! minutes over 7 passes. Each pass rebased the ticket tree onto the tip, gated the rebased
-//! commit, and went back to the rebase when another landing had moved the tip meanwhile, which
-//! rebuilt and ran every family whose inputs the newly landed commits touched. None of the 23
-//! extra passes that day's lost races caused found a failure.
-//!
 //! A verdict (see [`crate::verdicts`]) records that the gate passed for one exact tree of files
 //! on one base commit. A landing in this mode:
 //!
@@ -98,6 +92,7 @@ pub(super) enum Judged {
         age_s: f64,
         families: Vec<String>,
         verified_builds: Vec<String>,
+        displaced_catches: Vec<CheckName>,
     },
     /// The gate ran in the ticket tree; the `verdict` line says whether it was stored.
     Ran { gated: Box<GateRun>, stored: String },
@@ -318,6 +313,7 @@ impl Landing {
                     } else {
                         Vec::new()
                     },
+                    displaced_catches: verdict.displaced_catches,
                 };
             }
             // A conflict already on staging makes this gate's result unusable. Keep a
@@ -567,6 +563,12 @@ impl Landing {
                 // with newer commits for a check that was not run on the replay
                 // (`[revert] replayed`).
                 gated_base: (at.onto != onto).then(|| at.onto.clone()),
+                displaced_catches: match &judged {
+                    Judged::Ran { gated, .. } => gated.displaced_catches.clone(),
+                    Judged::Reused {
+                        displaced_catches, ..
+                    } => displaced_catches.clone(),
+                },
                 repair_passes: match &judged {
                     Judged::Ran { gated, .. } => off.repair_passes(&gated.run),
                     Judged::Reused { .. } => Vec::new(),

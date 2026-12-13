@@ -221,6 +221,7 @@ impl Builds for RemoteBuilds {
     /// selected, as for any [`Builds`] that cannot tell.
     fn selected(&self, tree: &TreeId, product: &str, packages: &[String]) -> Vec<String> {
         let call = Selected {
+            verify_inputs: false,
             handle: self.remote.link.handle().clone(),
             tree: tree.clone(),
             product: product.to_owned(),
@@ -230,6 +231,20 @@ impl Builds for RemoteBuilds {
             Ok(reply) => reply.packages,
             Err(_) => packages.to_vec(),
         }
+    }
+
+    fn current(&self, tree: &TreeId, product: &str, packages: &[String]) -> bool {
+        let call = Selected {
+            verify_inputs: true,
+            handle: self.remote.link.handle().clone(),
+            tree: tree.clone(),
+            product: product.to_owned(),
+            packages: packages.to_vec(),
+        };
+        self.remote
+            .link
+            .selected(&call)
+            .is_ok_and(|reply| reply.current)
     }
 
     fn has_built(&self, tree: &TreeId, product: &str) -> bool {

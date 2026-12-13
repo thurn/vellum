@@ -62,6 +62,7 @@ pub(super) fn store_verdict(world: &World, base: &Commit) {
         passed_at: world.clock.now(),
         families: vec!["unit".to_owned()],
         left_to_tip: 0,
+        displaced_catches: Vec::new(),
         always_not_run: Vec::new(),
         verified_builds: Vec::new(),
     };
@@ -75,7 +76,6 @@ fn tip_moves(world: &World, n: usize) {
         queue.push_back(vec![("c.txt", "other")]);
     }
 }
-
 #[test]
 fn with_a_verdict_a_landing_whose_tip_moves_five_times_runs_no_gate_and_lands() {
     let world = in_verdict_mode(world());
@@ -134,7 +134,6 @@ fn with_a_verdict_a_landing_whose_tip_moves_five_times_runs_no_gate_and_lands() 
     assert_eq!(world.trees.released.lock().unwrap().len(), 1);
     assert_eq!(world.hub.holder("staging"), None);
 }
-
 #[test]
 fn without_a_verdict_the_gate_runs_once_in_the_ticket_tree_and_its_verdict_is_stored() {
     let world = in_verdict_mode(world());

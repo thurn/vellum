@@ -549,6 +549,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("ticket_operations.sql"),
         code: None,
     },
+    Migration {
+        version: 95,
+        sql: "ALTER TABLE candidate_receipts ADD COLUMN displaced_catches TEXT;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

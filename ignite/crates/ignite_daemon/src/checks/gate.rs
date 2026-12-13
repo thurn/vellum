@@ -1,15 +1,8 @@
 //! The landing gate: which checks a change can affect, listed and run from the cache where
 //! they can be (see "Landing" in `docs/ignite.md`).
 //!
-//! The gate spends the first budget, `[gate] seconds` of running checks (see "Where regression
-//! checks run"). The budget belongs to the change: a gate after one that passed for the same
-//! change charges it again for the checks that gate chose, so `ignite land` after
-//! `ignite check` runs no second slice of checks, and its seconds convert at the rate the
-//! gates of the last hour achieved (see [`super::spent`]). It builds no product its tree has never built for a check chosen by score: a
-//! family whose listing needs such a product, and that has no kept listing, is not listed at
-//! all unless it is in the always set or holds a check required for a regression fix or recent
-//! product catch, or whose inputs the change deletes. Otherwise its checks are left to tip
-//! verification. The output lists building and running checks on separate lines.
+//! Legacy gates score checks within the running budget. Opted-in gates also
+//! account for builds, listing and retries, and retain displaced witnesses.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead as _, Read as _};
@@ -23,7 +16,7 @@ use ignite_core::manifest::{Family, Kind};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::CachedResult;
 
-use notes::{carried_line, deferred_line, known_line, over_budget_line, unmeasured_line};
+use notes::{budget_line, carried_line, deferred_line, known_line, over_budget_line, unmeasured_line};
 
 use super::landing_view::landing_view;
 use super::plan;
@@ -35,6 +28,7 @@ use crate::server::Context;
 
 mod carried;
 mod notes;
+pub(super) mod pricing;
 
 /// A check the gate chose, with its cached result when the plan takes it from the cache.
 type Item = (Keyed, Option<CachedResult>);
@@ -43,6 +37,9 @@ type Item = (Keyed, Option<CachedResult>);
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GateRun {
     pub run: CheckRun,
+    /// One witness per recent product fix that could not run before landing.
+    pub displaced_catches: Vec<CheckName>,
+    pub price_lines: Vec<(String, String)>,
     /// Checks past the budget, needing a product the tree has never built, or below the
     /// threshold, which tip verification runs.
     pub left: usize,
@@ -225,7 +222,7 @@ impl Checks {
         let (among, left_out) = self.scope_with_deletions(ctx, tree, &regression, &mut changes);
         run.out_of_scope = left_out;
         let scoped: Vec<String> = among.iter().map(|(name, _)| (*name).to_owned()).collect();
-        let (among, carried) = match carried {
+        let (among, carried) = match carried.filter(|_| !ctx.config.gate.zero_extra_builds) {
             Some(carried) => self.carry(ctx, tree, among, carried),
             None => (among, Vec::new()),
         };
@@ -242,8 +239,13 @@ impl Checks {
         }
         // A family listed even if that builds a product the tree has never built: one in the
         // always set for this change, or one holding a required regression or deleted-input check.
+        let priced = pricing::Prices::new(self, ctx, tree, &among, &changes, &catches, options);
+        let ctx = priced.as_ref().map_or(ctx, |terms| &terms.ctx);
         let unbuilt = unbuilt(ctx, tree, among.iter().map(|(_, family)| *family));
         let cold = |name: &str, family: &Family| {
+            if let Some(prices) = &priced {
+                return prices.defer_listing(name, family);
+            }
             let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
             let required = family.always_for(changes.paths)
                 || !family.digest_gate_patterns(changes.paths).is_empty()
@@ -255,6 +257,7 @@ impl Checks {
             super::digest_gate::DigestBaselines::capture(self, ctx, tree, &among, changes.paths);
         let shared = super::prepass::PrepassContext {
             changes: &changes,
+            prices: priced.as_ref(),
             catches: &catches,
             unbuilt: &unbuilt,
             excused,
@@ -280,20 +283,39 @@ impl Checks {
             self, ctx, tree, &prepared, &hits, &changes, catches, landing,
         );
         let fails_at_base = landing_view(&mut view, excused);
+        if let Some(prices) = &priced {
+            prices.plan(&mut view, &prepared, &hits, &fast_done);
+        }
         let mut gate_plan = self.remember_choice(ctx, changes.paths, view.plan(&ctx.config.gate));
         gate_plan.known_failing.extend(fails_at_base);
-        // The products never built before the gate started, so the `build` line can name a
-        // cold build even when listing a family made the product.
-        let budget = gate_budget(&view.budget(&ctx.config.gate), &gate_plan, unbuilt.clone());
         let families = Self::order_planned(prepared, hits, &view, &gate_plan, &fast_done);
         run.stage(ctx, "planning", planning);
         let running = Stopwatch::start(ctx);
-        self.run_families(ctx, tree, families, options, &mut run);
+        if let Some(prices) = &priced {
+            prices.execute(
+                self,
+                tree,
+                families,
+                options,
+                &mut run,
+                &mut gate_plan,
+                &view,
+            );
+        } else {
+            self.run_families(ctx, tree, families, options, &mut run);
+        }
+        let budget = gate_budget(&view.budget(&ctx.config.gate), &gate_plan, unbuilt);
         run.stage(ctx, "running", running);
         self.remember_digest_passes(ctx, options, changes.paths, &forced_digests, &run);
         self.remember_rate(ctx, &gate_plan, &run, pre_running_s + running.seconds(ctx));
         GateRun {
             run,
+            displaced_catches: gate_plan
+                .pricing
+                .as_ref()
+                .map(|p| p.displaced_catches.clone())
+                .unwrap_or_default(),
+            price_lines: pricing::lines(&gate_plan),
             left: gate_plan.left().count(),
             left_by_family: left_by_family(&gate_plan),
             budget: Some(budget),
@@ -370,7 +392,7 @@ impl Checks {
             .run
             .iter()
             .chain(&gate_plan.cached)
-            .filter(|planned| planned.why == Why::Scored)
+            .filter(|planned| gate_plan.pricing.is_some() || planned.why == Why::Scored)
             .map(|planned| planned.check.clone())
             .collect();
         let conn = self.cache.conn();
@@ -618,6 +640,7 @@ pub(crate) fn gate_lines(gated: &GateRun) -> Vec<(String, String)> {
     if let Some(budget) = &gated.budget {
         lines.push(budget_line(budget));
     }
+    lines.extend(gated.price_lines.clone());
     lines.extend(over_budget_line(gated));
     lines.push(build_line(run, gated.budget.as_ref()));
     lines.extend(listed_line(run));
@@ -653,32 +676,6 @@ fn part_text((count, billions): (usize, f64)) -> String {
         "{} {word} ({} billion)",
         plan::thousands(count),
         billions_text(billions)
-    )
-}
-
-/// The `budget` line: the budget, the rate it converted at, and what was spent within it,
-/// including what an earlier gate of the change spent on checks now cached.
-fn budget_line(budget: &GateBudget) -> (String, String) {
-    let paid = if budget.paid > 0.0 {
-        format!(
-            ", {} billion spent by an earlier gate of this change",
-            billions_text(budget.paid)
-        )
-    } else {
-        String::new()
-    };
-    (
-        "budget".to_owned(),
-        format!(
-            "{:.0} s at {:.1} billion/s = {} billion: {} within it, {} outside it, {} \
-             cached{paid}",
-            budget.seconds,
-            budget.rate,
-            billions_text(budget.billions()),
-            part_text(budget.scored),
-            part_text(budget.forced),
-            part_text(budget.cached),
-        ),
     )
 }
 

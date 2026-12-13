@@ -777,3 +777,18 @@ fn a_landing_leaves_out_its_own_check_that_fails_at_its_base_unless_it_edits_it(
 
 #[path = "operation_tests.rs"]
 mod operation;
+
+#[test]
+fn displacement_includes_an_unlisted_catch_without_building_a_stale_product() {
+    let mut world = recent_catch_world();
+    world.ctx.config.gate.zero_extra_builds = true;
+    let tree = TreeId::new("tree-01").unwrap();
+    let gated = world.checks.gate(&world.ctx, &tree, &options(false));
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(gated.displaced_catches, [name("unit:recent")]);
+    assert!(world.builds.requests().is_empty());
+    assert!(world.launcher.commands("lister").is_empty());
+    let text = verbs::render(&verbs::gate_lines(&gated));
+    assert!(text.contains("unit:recent"), "{text}");
+    assert!(text.contains("products deps"), "{text}");
+}

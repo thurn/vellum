@@ -601,6 +601,7 @@ impl Landing {
                 note: note.clone(),
                 gated_base: None,
                 repair_passes: off.repair_passes(&gated.run),
+                displaced_catches: gated.displaced_catches.clone(),
                 emergency_heard: Some(heard),
             };
             let settled = off.settle(&ticket)?;

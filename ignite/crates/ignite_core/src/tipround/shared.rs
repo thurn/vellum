@@ -183,6 +183,9 @@ pub struct Reply {
     pub watermark: Option<Commit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub serial: Option<u64>,
+    /// Witnesses still required from this prefix. An older hub sends no evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub displaced_catches: Option<std::collections::BTreeSet<CheckName>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery: Option<Recovery>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]

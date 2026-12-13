@@ -29,6 +29,9 @@ mod attempt;
 mod builds;
 #[path = "candidate_defer.rs"]
 mod defer;
+#[path = "candidate_witnesses.rs"]
+mod witnesses;
+pub use witnesses::accept_catches;
 
 const KEY: &str = "shared_candidate";
 const POLICY: &str = "candidate_policy";
@@ -37,6 +40,8 @@ const POLICY: &str = "candidate_policy";
 #[serde(default)]
 struct State {
     status: Status,
+    /// Includes every commit since master, even a blocked prefix that a retry extends.
+    pin_history: Vec<Commit>,
     through: Option<Commit>,
     attempts: BTreeMap<Os, u64>,
     last_record: Option<i64>,
@@ -289,6 +294,12 @@ impl State {
                 if self.through.as_ref() != Some(&commit) {
                     self.retry_platform = None;
                 }
+                self.pin_history = history
+                    .iter()
+                    .take_while(|sha| *sha != &commit)
+                    .cloned()
+                    .chain(std::iter::once(commit.clone()))
+                    .collect();
                 self.through = Some(commit.clone());
                 if urgent == Some(EarlyCut::GreenRestored) {
                     self.broken = None;
@@ -622,6 +633,7 @@ fn dispatch(
         }
         Command::Begin { commit, platform } => {
             reply.serial = Some(state.begin(tx, commit, *platform)?);
+            reply.displaced_catches = Some(witnesses::required(tx, &state.pin_history)?);
             state.started.insert(*platform, now);
         }
         Command::Advanced {

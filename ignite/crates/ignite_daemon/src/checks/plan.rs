@@ -113,6 +113,7 @@ fn product_catches(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Vec<Produ
 
 /// Everything the gate is chosen from, for one tree.
 pub(crate) struct GateView {
+    pub allowance: Option<gate::Allowance>,
     pub areas: Vec<String>,
     pub checks: Vec<GateCheck>,
     /// The hub's record of each check, where it has one.
@@ -122,7 +123,7 @@ pub(crate) struct GateView {
     /// The ticket being landed, whose own regression's check must run in this gate.
     pub landing: Option<TicketId>,
     pub recent_product_catches: Vec<BTreeSet<CheckName>>,
-    deleted_inputs: BTreeSet<CheckName>,
+    pub(super) deleted_inputs: BTreeSet<CheckName>,
     /// Build products the tree has never built.
     pub unbuilt: BTreeSet<String>,
     /// Billions of instructions per second of wall time that the gate's check commands
@@ -196,6 +197,7 @@ impl GateView {
         landing: Option<&TicketId>,
     ) -> GateView {
         let mut view = GateView {
+            allowance: None,
             areas: catches.areas,
             checks: Vec::new(),
             stats: BTreeMap::new(),
@@ -274,19 +276,20 @@ impl GateView {
     }
 
     pub(crate) fn plan(&self, gate: &Gate) -> GatePlan {
-        gate::plan(
-            &GateInput {
-                areas: &self.areas,
-                checks: &self.checks,
-                unbuilt: &self.unbuilt,
-                landing: self.landing.as_ref(),
-                deleted_inputs: &self.deleted_inputs,
-                recent_product_catches: &self.recent_product_catches,
-                paid: &self.paid,
-                billions_per_cpu_second: score::BILLIONS_PER_CPU_SECOND,
-            },
-            &self.budget(gate),
-        )
+        let input = GateInput {
+            areas: &self.areas,
+            checks: &self.checks,
+            unbuilt: &self.unbuilt,
+            landing: self.landing.as_ref(),
+            deleted_inputs: &self.deleted_inputs,
+            recent_product_catches: &self.recent_product_catches,
+            paid: &self.paid,
+            billions_per_cpu_second: score::BILLIONS_PER_CPU_SECOND,
+        };
+        match &self.allowance {
+            Some(terms) => gate::priced(&input, &self.budget(gate), terms),
+            None => gate::plan(&input, &self.budget(gate)),
+        }
     }
 
     /// Why a scored check is worth its cost: its worst record over the change's areas.

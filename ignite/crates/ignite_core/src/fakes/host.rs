@@ -421,6 +421,7 @@ impl HostClient for FakeHost {
         let state = self.attempt(call)?;
         let key = (call.tree.clone(), call.product.clone());
         Ok(SelectedReply {
+            current: false,
             packages: state
                 .selections
                 .get(&key)

@@ -30,6 +30,7 @@ pub(super) struct Scope<'a> {
     pub local: Option<Os>,
     pub catching_up: Option<(Os, &'a DeferredPlatform)>,
     only: Option<Os>,
+    witnesses: BTreeSet<CheckName>,
 }
 
 impl<'a> Scope<'a> {
@@ -72,6 +73,7 @@ impl<'a> Scope<'a> {
             local,
             catching_up,
             only,
+            witnesses: verifier.displaced_catches.clone(),
         })
     }
 
@@ -195,6 +197,7 @@ impl<'a> Scope<'a> {
                 if let Some(os) = check.key.platform
                     && self.only.is_none()
                     && !passed
+                    && !self.witnesses.contains(&check.check)
                     && (defers_family(os, &check.family) || self.fleet_deferred.contains(&os))
                 {
                     deferred.entry(os).or_default().push(check.check.clone());

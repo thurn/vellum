@@ -13,11 +13,21 @@ use std::collections::{HashMap, HashSet};
 impl TipVerifier {
     pub(super) fn begin_attempt(&mut self, ctx: &Context, tip: &Commit) -> Result<()> {
         self.attempt = None;
+        self.displaced_catches.clear();
         if let Some(platform) = self.canonical_platform(ctx) {
             let reply = ctx.hub.candidate_round(&Command::Begin {
                 commit: tip.clone(),
                 platform,
             })?;
+            match reply.displaced_catches {
+                Some(checks) => self.displaced_catches = checks,
+                None if ctx.config.gate.zero_extra_builds => {
+                    return Err(Error::Conflict(
+                        "the hub could not confirm displaced gate checks".to_owned(),
+                    ));
+                }
+                None => {}
+            }
             self.attempt = Some(
                 reply
                     .serial
@@ -211,6 +221,9 @@ impl TipVerifier {
         let platform = self
             .canonical_platform(ctx)
             .ok_or_else(|| Error::Conflict("no canonical platform".into()))?;
+        // A scarce reservation must cover displaced witnesses before ordinary work.
+        plan.queued
+            .sort_by_key(|c| !self.displaced_catches.contains(&c.check));
         let asked: Vec<_> = plan.recheck.iter().chain(&plan.queued).copied().collect();
         let mut report = RoundBudget {
             seconds: budget.seconds,

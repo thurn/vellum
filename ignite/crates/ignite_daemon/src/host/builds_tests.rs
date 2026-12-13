@@ -120,3 +120,40 @@ fn a_finished_verb_releases_its_build_reservation_without_starting_a_command() {
     disk.0.store(true, Ordering::Relaxed);
     assert!(matches!(result(&second), BuildReply::Built { .. }));
 }
+
+#[test]
+fn selected_asks_the_build_manager() {
+    let db = database();
+    let runs = runs_folder("selected");
+    let handle = running(&db, "L-6");
+    let daemon = daemon(&db, &runs, None);
+    let tree = TreeId::new("landing-1").unwrap();
+    let ask = |product: &str| Selected {
+        verify_inputs: true,
+        handle: handle.clone(),
+        tree: tree.clone(),
+        product: product.to_owned(),
+        packages: vec!["engine".to_owned()],
+    };
+    let initial = send(&daemon.registry, &ask("rust-tests")).unwrap();
+    assert!(!initial.current);
+    daemon
+        .builds
+        .script(&tree, "rust-tests", BuildResult::Current);
+    assert!(send(&daemon.registry, &ask("rust-tests")).unwrap().current);
+    let old: ignite_core::protocol::host::SelectedReply =
+        serde_json::from_str(r#"{"packages":[]}"#).unwrap();
+    assert!(!old.current);
+    daemon.builds.script_selected(&tree, "rust-tests", &[]);
+    assert!(
+        send(&daemon.registry, &ask("rust-tests"))
+            .unwrap()
+            .packages
+            .is_empty()
+    );
+    assert_eq!(
+        send(&daemon.registry, &ask("other")).unwrap().packages,
+        ["engine"]
+    );
+    let _ = fs::remove_dir_all(&runs);
+}

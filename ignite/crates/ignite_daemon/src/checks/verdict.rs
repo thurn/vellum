@@ -85,6 +85,7 @@ pub(crate) fn store_keyed(
             Vec::new()
         },
         left_to_tip: u32::try_from(gated.left).unwrap_or(u32::MAX),
+        displaced_catches: gated.displaced_catches.clone(),
         always_not_run: always_not_run(ctx, checks, tree, gated),
     };
     verdicts::remember(ctx, &checks.cache.conn(), &verdict)

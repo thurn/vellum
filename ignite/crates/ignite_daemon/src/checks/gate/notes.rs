@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use ignite_core::family_budget::{self, Overrun, Place, Spent};
 
-use super::GateRun;
+use super::{GateRun, GateBudget, billions_text, part_text};
 use crate::checks::Checks;
 
 impl Checks {
@@ -101,3 +101,30 @@ pub(super) fn carried_line(gated: &GateRun) -> Option<(String, String)> {
         )
     })
 }
+
+/// The `budget` line: the budget, the rate it converted at, and what was spent within it,
+/// including what an earlier gate of the change spent on checks now cached.
+pub(super) fn budget_line(budget: &GateBudget) -> (String, String) {
+    let paid = if budget.paid > 0.0 {
+        format!(
+            ", {} billion spent by an earlier gate of this change",
+            billions_text(budget.paid)
+        )
+    } else {
+        String::new()
+    };
+    (
+        "budget".to_owned(),
+        format!(
+            "{:.0} s at {:.1} billion/s = {} billion: {} within it, {} outside it, {} \
+             cached{paid}",
+            budget.seconds,
+            budget.rate,
+            billions_text(budget.billions()),
+            part_text(budget.scored),
+            part_text(budget.forced),
+            part_text(budget.cached),
+        ),
+    )
+}
+

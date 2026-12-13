@@ -301,3 +301,53 @@ fn a_family_past_its_budget_is_named_and_the_landing_passes() {
         "{text}"
     );
 }
+
+#[test]
+fn a_current_product_admits_checks_without_asking_the_builder_to_run() {
+    let manifest = [DEPS.to_owned(), family("unit", r#""deps""#, false)].join("\n");
+    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.threshold = 0.0;
+    world
+        .builds
+        .script(&tree(), "deps", ignite_core::traits::BuildResult::Current);
+    list(&world, &["unit:a".to_owned()]);
+    let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(gated.run.ran, 1);
+    assert!(world.builds.requests().is_empty());
+    let text = verbs::render(&verbs::gate_lines(&gated));
+    assert!(text.contains("4.0 CPU s used"), "{text}");
+}
+
+#[test]
+fn a_listing_and_a_forced_build_exhaust_the_budget_before_optional_checks_start() {
+    let manifest = [
+        DEPS.to_owned(),
+        family("unit", r#""deps""#, true),
+        family("extra", "", false),
+    ]
+    .join("\n");
+    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.total_cpu_minutes = 1;
+    world.ctx.config.gate.threshold = 0.0;
+    world.builds.script(
+        &tree(),
+        "deps",
+        ignite_core::traits::BuildResult::Built {
+            units: Vec::new(),
+            usage: Usage {
+                cpu_s: 61.0,
+                ..Usage::default()
+            },
+        },
+    );
+    list(&world, &["unit:a".to_owned(), "extra:b".to_owned()]);
+    let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(gated.run.ran, 1);
+    let text = verbs::render(&verbs::gate_lines(&gated));
+    assert!(text.contains("exceeded its CPU budget"), "{text}");
+    assert!(text.contains("extra:b"), "{text}");
+}

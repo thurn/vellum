@@ -638,3 +638,26 @@ fn deleting_a_checks_own_input_forces_it_even_on_a_cold_build() {
     assert!(gated.run.cold_families.is_empty());
     assert!(world.builds.requests().len() > builds_before);
 }
+
+#[test]
+fn an_engine_change_only_builds_the_edited_packages_tests() {
+    let mut world = repository();
+    world.ctx.config.gate.zero_extra_builds = true;
+    let tree = TreeId::new("tree-01").unwrap();
+    let daemon = daemon(
+        &world,
+        memory(),
+        tree_with(&world, &["rust/crates/core/src/lib.rs"]),
+    );
+    let gated = daemon.gate(&world.ctx, &tree, &landing());
+    assert!(gated.run.passed(), "{gated:?}");
+    let requests = world.builds.requests();
+    assert!(!requests.is_empty(), "{gated:?}");
+    assert!(
+        requests
+            .iter()
+            .all(|(_, p, packages)| p == "rust-tests" && packages == &["core"]),
+        "{requests:?}"
+    );
+    assert_eq!(gated.run.cold_families, ["client-interface"]);
+}

@@ -396,6 +396,9 @@ pub struct Selected {
     pub handle: Handle,
     pub tree: TreeId,
     pub product: String,
+    /// Request an exact product input comparison in addition to package selection.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub verify_inputs: bool,
     /// The packages the caller wants.
     pub packages: Vec<String>,
 }
@@ -403,6 +406,9 @@ pub struct Selected {
 /// The answer to `host-selected`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SelectedReply {
+    /// A host that predates the comparison cannot confirm an exact match.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub current: bool,
     /// The packages selected: `packages` themselves, or none when the build is of the whole
     /// workspace.
     pub packages: Vec<String>,
