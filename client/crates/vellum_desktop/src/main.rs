@@ -20,7 +20,8 @@
 //! that commit in the update folder after its `n`th frame, as if the library had asked.
 //! `--swap-chain a,b,c` swaps to each commit in turn, asking for the next only when the previous
 //! swap has finished its trial, and `--measure-memory` prints the process's resident bytes after
-//! the first and the last of them.
+//! the first and the last of them. `--after-music` holds the swap until the first library's
+//! music plays, and runs on until the next library's music plays.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(feature = "test-hooks")]
@@ -112,6 +113,9 @@ struct Options {
     /// The handoff to start the first client with, as if a previous version had handed it over.
     #[cfg(feature = "test-hooks")]
     start_handoff: Option<String>,
+    /// Swap once the music plays, and run until the next version's music plays.
+    #[cfg(feature = "test-hooks")]
+    after_music: bool,
     /// The release channel to write into `current.json`.
     channel: Option<String>,
 }
@@ -181,6 +185,7 @@ fn test_flag(
             options.swap_chain = value()?.split(',').map(str::to_owned).collect();
         }
         "--measure-memory" => options.measure_memory = true,
+        "--after-music" => options.after_music = true,
         "--start-handoff" => options.start_handoff = Some(value()?),
         "--after-frames" => {
             let text = value()?;
@@ -274,6 +279,8 @@ fn run() -> Result<(), String> {
                 swap_chain: options.swap_chain,
                 #[cfg(feature = "test-hooks")]
                 measure_memory: options.measure_memory,
+                #[cfg(feature = "test-hooks")]
+                after_music: options.after_music,
             },
         )
     } else {

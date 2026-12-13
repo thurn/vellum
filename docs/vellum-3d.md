@@ -329,17 +329,20 @@ the disconnected lobby under the same conditions.
 Between frames, the host captures the handoff and writes `pending`. Once that
 write succeeds, it closes the old client, advances the wake generation, loads
 the replacement from its own path and attaches it to the same window. The last
-frame stays on screen until the replacement draws. The trial's ten seconds start
-at the first frame call that put a frame on screen, which the host learns by
-comparing `vellum_client_frames_shown` before and after each frame call, and it
-times the frame by reading its clock after the call. Calls that drew nothing or
-whose present was skipped neither start nor end the trial, but a failed status
-after any call ends it. With a library older than interface 2.5, which lacks
-that function, every frame call counts as drawn. After ten seconds of drawing
-without failure, it makes the trial version `current`, records the old version
-as `previous` if eligible, and clears `pending`. The host keeps every library it
-has used mapped until the process exits. `RELOAD` after GPU loss restarts the
-running library so the game can resume from its saved replay.
+frame stays on screen until the replacement draws. The old client's music plays
+on after the close: the handoff names a function of the old library that the
+replacement calls just before its own music starts, which stops the old music,
+and with no call the old music fades out after ten seconds. The trial's ten
+seconds start at the first frame call that put a frame on screen, which the host
+learns by comparing `vellum_client_frames_shown` before and after each frame
+call, and it times the frame by reading its clock after the call. Calls that
+drew nothing or whose present was skipped neither start nor end the trial, but a
+failed status after any call ends it. With a library older than interface 2.5,
+which lacks that function, every frame call counts as drawn. After ten seconds
+of drawing without failure, it makes the trial version `current`, records the
+old version as `previous` if eligible, and clears `pending`. The host keeps
+every library it has used mapped until the process exits. `RELOAD` after GPU
+loss restarts the running library so the game can resume from its saved replay.
 
 The handoff is a UTF-8 JSON object from `vellum_client_handoff`. The host passes
 the bytes unchanged to the new library in `VellumConfig`. It carries screen and

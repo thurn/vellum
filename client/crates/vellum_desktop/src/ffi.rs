@@ -4,8 +4,9 @@
 //! and number of arguments with [`Api`]'s table, and each struct's size with the header's fields.
 //!
 //! [`Api::load`] opens a library, checks its interface version, resolves every function by
-//! name, and checks that the library reports the commit its verified manifest names. The library is never unloaded: closing a client stops its threads, and the mapping
-//! stays until the process ends.
+//! name, and checks that the library reports the commit its verified manifest names. The library is never unloaded: closing a client stops its threads (all but
+//! the audio thread after a handoff, which plays on until the next version's music starts), and
+//! the mapping stays until the process ends.
 #![expect(
     unsafe_code,
     reason = "the C interface: loading a library and calling its functions"

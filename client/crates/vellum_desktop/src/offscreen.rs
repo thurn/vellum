@@ -40,6 +40,10 @@ pub struct Plan {
     /// Print resident bytes after the first and the last swap of `swap_chain`.
     #[cfg(feature = "test-hooks")]
     pub measure_memory: bool,
+    /// Swap only once the first client's music plays, and run on until the next client's music
+    /// plays, so that the check can measure the silence between them.
+    #[cfg(feature = "test-hooks")]
+    pub after_music: bool,
 }
 
 /// Either an offscreen target or, on macOS under `test-hooks`, a standalone `CAMetalLayer`.
@@ -141,6 +145,10 @@ pub fn run(
     // a version that never draws is ended by the caller's timeout.
     let mut waiting = true;
     #[cfg(feature = "test-hooks")]
+    let after_music = run.after_music;
+    #[cfg(not(feature = "test-hooks"))]
+    let after_music = false;
+    #[cfg(feature = "test-hooks")]
     let mut chain =
         crate::chain::Chain::new(std::mem::take(&mut run.swap_chain), run.measure_memory);
     while waiting || Instant::now() < end {
@@ -150,7 +158,7 @@ pub fn run(
         let drawn_at = drawn.then(|| clock.now());
         swapper.after_frame(&mut libraries, &mut client, drawn_at)?;
         let mut asked = None;
-        if frames == run.after_frames {
+        if frames >= run.after_frames && music_ready(after_music, &mut client) {
             asked = run.swap_to.take().map(Kind::Swap);
         }
         #[cfg(feature = "test-hooks")]
@@ -178,7 +186,9 @@ pub fn run(
         if client.failed() {
             return Err("the library failed; its error log says why".into());
         }
-        waiting = run.swap_to.is_some() || swapper.awaiting_first_frame();
+        waiting = run.swap_to.is_some()
+            || swapper.awaiting_first_frame()
+            || !music_ready(after_music, &mut client);
         #[cfg(feature = "test-hooks")]
         let chaining = chain.busy();
         #[cfg(not(feature = "test-hooks"))]
@@ -199,6 +209,16 @@ pub fn run(
     Ok(())
 }
 
+/// Whether the client's music plays, when `after_music` (`--after-music`) asks to wait for it:
+/// its handoff then says where the music is.
+fn music_ready(after_music: bool, client: &mut Client) -> bool {
+    !after_music
+        || client.handoff().is_some_and(|bytes| {
+            serde_json::from_slice::<serde_json::Value>(&bytes)
+                .is_ok_and(|handoff| handoff.get("music").is_some())
+        })
+}
+
 /// Waits until `until` or until the library's wake call arrives, whichever is first.
 fn sleep_until(woken: &(Mutex<bool>, Condvar), until: Instant) -> Result<(), String> {
     let (flag, signal) = woken;
@@ -214,9 +234,28 @@ fn sleep_until(woken: &(Mutex<bool>, Condvar), until: Instant) -> Result<(), Str
     Ok(())
 }
 
-/// Prints the build info and handoff of the library that ends the run, for the swap check.
+/// Prints the build info and handoff of the library that ends the run, for the swap check, and
+/// how many threads each closed library still runs, waiting up to two seconds for them to end.
+/// A closed library's audio thread plays on until the next library's music starts.
 #[cfg(feature = "test-hooks")]
+#[expect(unsafe_code, reason = "calls the closed libraries' thread counters")]
 fn print_final_state(client: &mut Client) {
+    let counters = crate::client::CLOSED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    for count in counters {
+        let until = Instant::now() + Duration::from_secs(2);
+        // SAFETY: `vellum_threads_running` takes no client and may be called after close, and
+        // the library is never unloaded.
+        let mut running = unsafe { count() };
+        while running > 0 && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(10));
+            // SAFETY: as above.
+            running = unsafe { count() };
+        }
+        println!("test-hook: closed-threads-later {running}");
+    }
     if let Some(info) = client.build_info() {
         println!("test-hook: build-info {info}");
     }

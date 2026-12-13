@@ -477,7 +477,9 @@ VELLUM_API uint32_t vellum_client_handoff(VellumClient *app, char *buffer, uint3
  * work first: it saves match time, writes the waiting analytics batch to the
  * telemetry spool and removes the marker that records an unclean exit, so a host
  * needs no other call when it quits. A failed client is not freed. app is not
- * used again. */
+ * used again. After vellum_client_handoff, the music it handed over plays on, on
+ * one thread of this library, until the next version's music starts or for at
+ * most ten seconds. */
 VELLUM_API void vellum_client_close(VellumClient *app);
 
 /* The system accessibility preference. May be sent before the first surface. */

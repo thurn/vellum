@@ -283,8 +283,8 @@ impl Feed for AppFeed {
         if let Some(swap) = &self.swap {
             swap.handoff(handoff);
         }
-        if let Some(position) = self.audio.as_ref().and_then(Audio::position) {
-            crate::audio::handoff::write(position, handoff);
+        if let Some((position, release)) = self.audio.as_mut().and_then(Audio::hand_over) {
+            crate::audio::handoff::write(position, Some(release), handoff);
         }
     }
 

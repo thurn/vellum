@@ -4,9 +4,11 @@
 //! starting the menu music again.
 //!
 //! It is written as
-//! `"music": {"track": "menu", "variant": 1, "position_ms": 81250, "written_unix_ms": ...}`.
-//! The old version keeps playing until the host closes it, and the new one starts playing only
-//! once its library has loaded and it has decoded the track, so `written_unix_ms` (the wall
+//! `"music": {"track": "menu", "variant": 1, "position_ms": 81250, "written_unix_ms": ...,
+//! "release": {...}}`. The old version's music plays on after the host closes it, until the new
+//! one starts its own and stops the old one through `release` (`super::linger`). The new one
+//! starts playing only once its library has loaded and it has decoded the track, so
+//! `written_unix_ms` (the wall
 //! clock when the position was taken) lets the new version add the time the swap took and play
 //! on from where the music would be had it never stopped. A reader ignores fields it does not
 //! know, takes nothing when a field is missing or names a track it does not have, and treats a
@@ -17,7 +19,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use app_screens::screens::Music;
 use serde_json::{Map, Value, json};
 
-use super::{Position, Resume};
+use super::{Position, Release, Resume};
 
 /// The key the music is handed over under.
 const KEY: &str = "music";
@@ -30,21 +32,22 @@ const NAMES: [(Music, &str); 4] = [
     (Music::Loss, "loss"),
 ];
 
-/// Adds where the music is now to `handoff`.
-pub fn write(position: Position, handoff: &mut Map<String, Value>) {
+/// Adds where the music is now to `handoff`, and how the next version stops this one's music.
+pub fn write(position: Position, release: Option<Release>, handoff: &mut Map<String, Value>) {
     let Some((_, track)) = NAMES.iter().find(|(music, _)| *music == position.music) else {
         return;
     };
     let position_ms = u64::try_from(position.at.as_millis()).unwrap_or(u64::MAX);
-    handoff.insert(
-        KEY.to_owned(),
-        json!({
-            "track": track,
-            "variant": position.variant,
-            "position_ms": position_ms,
-            "written_unix_ms": unix_ms(),
-        }),
-    );
+    let mut music = json!({
+        "track": track,
+        "variant": position.variant,
+        "position_ms": position_ms,
+        "written_unix_ms": unix_ms(),
+    });
+    if let Some(release) = release {
+        music["release"] = release.to_json();
+    }
+    handoff.insert(KEY.to_owned(), music);
 }
 
 /// Where the music was in a handoff, if it says, and when it was there.
@@ -74,12 +77,13 @@ pub fn read(handoff: &Value) -> Option<Resume> {
     Some(Resume {
         position,
         taken: now.checked_sub(since).unwrap_or(now),
+        release: Release::read(music),
     })
 }
 
 /// The wall clock in milliseconds since 1970, which both versions of the library share since
 /// they run in one process.
-fn unix_ms() -> u64 {
+pub(super) fn unix_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| {
@@ -99,7 +103,7 @@ mod tests {
             at: Duration::from_millis(81_250),
         };
         let mut handoff = Map::new();
-        write(position, &mut handoff);
+        write(position, None, &mut handoff);
         let resume = read(&Value::Object(handoff)).unwrap();
         assert_eq!(resume.position, position);
         assert!(resume.taken.elapsed() < Duration::from_secs(1));

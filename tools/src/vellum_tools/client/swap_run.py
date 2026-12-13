@@ -96,6 +96,9 @@ class RunResult:
     settings_before: bytes | None
     closed_threads: list[int]
     swap_ms: int | None
+    # Each closed library's threads at the end of the run. Its audio thread plays on after the
+    # close until the next library's music starts.
+    closed_threads_later: tuple[int, ...] = ()
     # Every request-to-first-frame time, in order, one for each swap the run made.
     swap_mss: tuple[int, ...] = ()
     # The `test-hook: resident` lines: (resident bytes, swaps completed, commit running).
@@ -154,6 +157,7 @@ def run_host(
     handoff_before: dict[str, Any] | None = None
     settings_before: bytes | None = None
     closed_threads: list[int] = []
+    closed_threads_later: list[int] = []
     swap_ms: int | None = None
     swap_mss: list[int] = []
     residents: list[tuple[int, int, str]] = []
@@ -167,6 +171,10 @@ def run_host(
         elif line.startswith("test-hook: settings-before "):
             hexed = line.removeprefix("test-hook: settings-before ")
             settings_before = None if hexed == "none" else bytes.fromhex(hexed)
+        elif line.startswith("test-hook: closed-threads-later "):
+            closed_threads_later.append(
+                int(line.removeprefix("test-hook: closed-threads-later "))
+            )
         elif line.startswith("test-hook: closed-threads "):
             closed_threads.append(int(line.removeprefix("test-hook: closed-threads ")))
         elif line.startswith("test-hook: resident "):
@@ -184,6 +192,7 @@ def run_host(
         settings_before=settings_before,
         closed_threads=closed_threads,
         swap_ms=swap_ms,
+        closed_threads_later=tuple(closed_threads_later),
         swap_mss=tuple(swap_mss),
         residents=tuple(residents),
     )

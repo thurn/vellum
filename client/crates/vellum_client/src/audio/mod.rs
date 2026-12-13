@@ -12,6 +12,7 @@
 pub mod device;
 pub mod files;
 pub mod handoff;
+mod linger;
 mod resume;
 pub mod voices;
 
@@ -29,7 +30,8 @@ use vellum_host::{Handle, spawn_named};
 
 use device::{DefaultSink, Mixer, Sink};
 use files::{Clip, Manifest};
-use resume::{Early, resume_offset};
+pub use linger::Release;
+use resume::{Early, report, resume_offset};
 use voices::{Ask, Done};
 
 /// How far each copy of a sound strays from the file, so that repeats are not identical: up to
@@ -61,6 +63,9 @@ pub struct Audio {
     thread: Option<Handle<usize>>,
     /// Where the track playing is, which the audio thread updates as it plays.
     position: Arc<Mutex<Option<Position>>>,
+    /// The token of the music last handed over (`hand_over`): when set, dropping this leaves
+    /// the music playing until the next version of the library releases it.
+    handed: Option<u64>,
 }
 
 /// Where in which track the music is: the music, the variant of its rotation, and how far
@@ -80,6 +85,8 @@ pub struct Position {
 pub struct Resume {
     pub position: Position,
     pub taken: Instant,
+    /// How to stop the previous version's music, which plays on until this one's starts.
+    pub release: Option<Release>,
 }
 
 enum Message {
@@ -87,6 +94,9 @@ enum Message {
     Music(Option<Music>),
     /// Play this variant of this music from this point, the next time it starts.
     Resume(Resume),
+    /// The client has closed after handing its music over with this token: play on until
+    /// released.
+    Linger(u64),
     Levels(Levels),
     /// The worker has decoded the effects.
     Effects(Result<Vec<Vec<Clip>>, String>),
@@ -180,6 +190,7 @@ impl Audio {
             sender,
             thread: Some(thread),
             position,
+            handed: None,
         }
     }
 
@@ -241,12 +252,6 @@ impl Audio {
     }
 }
 
-impl Drop for Audio {
-    fn drop(&mut self) {
-        self.join();
-    }
-}
-
 /// The track playing.
 struct Playing {
     player: Player,
@@ -301,6 +306,11 @@ struct Thread {
     resume: Option<Resume>,
     /// The variant `resume` names, decoding or decoded ahead of the first request for music.
     early: Option<Early>,
+    /// How to stop the previous version's music, called before this one's first track.
+    release: Option<Release>,
+    /// The token this closed client's music was handed over with, and when it fades out
+    /// unless released first.
+    lingering: Option<(u64, Instant)>,
     /// Where the track playing is, for `Audio::position`.
     position: Arc<Mutex<Option<Position>>>,
     random: u64,
@@ -352,13 +362,18 @@ fn run(
         fading: Vec::new(),
         resume: None,
         early: None,
+        release: None,
+        lingering: None,
         position,
         random: seed(),
         dropped: 0,
         decoders,
     };
     loop {
-        let message = match receiver.recv_timeout(POLL) {
+        if thread.linger_over() {
+            break;
+        }
+        let message = match receiver.recv_timeout(thread.wait()) {
             Ok(message) => message,
             Err(RecvTimeoutError::Timeout) => {
                 thread.poll();
@@ -370,6 +385,7 @@ fn run(
             Message::Play(sound) => thread.play(sound),
             Message::Music(music) => thread.music(music),
             Message::Resume(resume) => thread.resume_from(resume),
+            Message::Linger(token) => thread.linger(token),
             Message::Levels(levels) => {
                 thread.levels = levels;
                 thread.poll();
@@ -404,6 +420,8 @@ fn run(
             Message::Stop => break,
         }
     }
+    thread.report_stop();
+    thread.release_previous();
     // A worker sends to this thread's queue, which nobody reads from now on, and ends once it
     // has decoded what it was given.
     for decoder in thread.decoders.drain(..) {
@@ -554,7 +572,10 @@ impl Thread {
             return;
         }
         match music {
-            None => self.fade_out(),
+            None => {
+                self.release_previous();
+                self.fade_out();
+            }
             Some(music) => self.decode_wanted(music),
         }
     }
@@ -636,8 +657,9 @@ impl Thread {
             .map(|resume| {
                 resume_offset(resume.position.at + resume.taken.elapsed(), clip.seconds())
             });
-        if resumed.is_some() {
+        if let Some(at) = resumed {
             self.early = None;
+            report("resumed", music, variant, at, clip.seconds());
         }
         self.play_track(clip, music, variant, resumed);
         if rotates {
@@ -648,6 +670,10 @@ impl Thread {
     }
 
     fn play_track(&mut self, clip: Clip, music: Music, variant: usize, resumed: Option<Duration>) {
+        if self.mixer.is_none() {
+            return;
+        }
+        self.release_previous();
         let Some(mixer) = &self.mixer else {
             return;
         };

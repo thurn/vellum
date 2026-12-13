@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::num::NonZero;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -583,33 +584,81 @@ fn one_device() -> ScriptedSink {
     }
 }
 
+/// An output whose mixer says when it is closed, which happens when its audio thread ends.
+struct WatchedSink(Arc<AtomicBool>);
+
+struct WatchedMixer(Arc<AtomicBool>, RefCell<Vec<Box<dyn Source + Send>>>);
+
+impl Sink for WatchedSink {
+    fn open(&mut self) -> Result<Box<dyn Mixer>, String> {
+        Ok(Box::new(WatchedMixer(
+            Arc::clone(&self.0),
+            RefCell::default(),
+        )))
+    }
+}
+
+impl Mixer for WatchedMixer {
+    fn format(&self) -> (ChannelCount, SampleRate) {
+        FORMAT
+    }
+
+    fn add(&self, source: Box<dyn Source + Send>) {
+        self.1.borrow_mut().push(source);
+    }
+
+    fn lost(&self) -> bool {
+        false
+    }
+}
+
+impl Drop for WatchedMixer {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+}
+
 /// When the app updates itself, the old version of the library hands over where its music is
-/// and is closed, and the new one starts after its library loads. The new version plays the
-/// same track from where it would have got to had it never stopped: the old position plus the
-/// time the swap took, here a pause of 600 milliseconds. Through the menu music, and through a
-/// game's music, which stays the game's rather than becoming the menu's.
+/// and is closed, and the new one starts after its library loads. The old version's music plays
+/// on through the swap, here a pause of 600 milliseconds, and stops when the new version plays
+/// the same track from where it would have got to had it never stopped: the old position plus
+/// the time the swap took. Through the menu music, and through a game's music, which stays the
+/// game's rather than becoming the menu's.
 #[test]
 fn an_update_plays_the_music_on_from_where_it_would_have_got_to() {
     use vellum_client::audio::handoff;
 
     const SWAP: Duration = Duration::from_millis(600);
     for music in [Music::Menu, Music::Game] {
-        let old = Audio::start_with_opener(one_device(), Some(Vec::new()));
+        let closed = Arc::new(AtomicBool::new(false));
+        let mut old = Audio::start_with_opener(WatchedSink(Arc::clone(&closed)), Some(Vec::new()));
         old.music(Some(music));
         first_position(&old);
         std::thread::sleep(Duration::from_millis(200));
-        let stopped = old.position().unwrap();
+        let (stopped, release) = old.hand_over().unwrap();
         let mut written = serde_json::Map::new();
-        handoff::write(stopped, &mut written);
+        handoff::write(stopped, Some(release), &mut written);
         let handed = Instant::now();
-        let _ = old.stop();
+        drop(old);
         std::thread::sleep(SWAP);
+        assert!(
+            !closed.load(Ordering::SeqCst),
+            "{music:?} stopped at the close"
+        );
 
         let new = Audio::start_with_opener(one_device(), Some(Vec::new()));
         new.resume(handoff::read(&serde_json::Value::Object(written)).unwrap());
         new.music(Some(music));
         let resumed = first_position(&new);
         let expected = stopped.at + handed.elapsed();
+        let until = Instant::now() + Duration::from_secs(1);
+        while !closed.load(Ordering::SeqCst) {
+            assert!(
+                Instant::now() < until,
+                "{music:?} played on after the new one started"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
         let _ = new.stop();
 
         assert_eq!((resumed.music, resumed.variant), (music, stopped.variant));

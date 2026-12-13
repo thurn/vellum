@@ -198,6 +198,12 @@ impl Client {
         unsafe { (self.api.vellum_threads_running)() }
     }
 
+    /// The library's `vellum_threads_running`, which may be called after `close`.
+    #[cfg(feature = "test-hooks")]
+    pub fn threads_counter(&self) -> unsafe extern "C" fn() -> u32 {
+        self.api.vellum_threads_running
+    }
+
     /// Gives the client a window to draw in: `kind` is `VELLUM_WINDOW_APPKIT_VIEW` with a
     /// `CAMetalLayer`, or `VELLUM_WINDOW_WIN32` with an `HWND` and its `HINSTANCE`. `safe_area`
     /// is how far in from each edge, in points, the client keeps its text and controls, such as
@@ -437,6 +443,12 @@ pub struct LoadedLibrary {
 
 /// The swap's calls on real libraries, for one window or offscreen target, which `attach`
 /// gives a new client.
+/// The thread counters of the libraries whose clients have closed, so that the offscreen run can
+/// say at its end whether their threads have ended (`test-hooks` builds only).
+#[cfg(feature = "test-hooks")]
+pub static CLOSED: std::sync::Mutex<Vec<unsafe extern "C" fn() -> u32>> =
+    std::sync::Mutex::new(Vec::new());
+
 pub struct Libraries<'a, A> {
     pub validator: &'a Validator,
     pub data_dir: &'a Path,
@@ -459,6 +471,11 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
         client.close();
         #[cfg(feature = "test-hooks")]
         println!("test-hook: closed-threads {}", client.threads_running());
+        #[cfg(feature = "test-hooks")]
+        CLOSED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(client.threads_counter());
     }
 
     fn advance(&mut self) -> u64 {

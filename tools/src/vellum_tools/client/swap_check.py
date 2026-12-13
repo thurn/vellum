@@ -9,6 +9,9 @@ home folder so the real `update/` folder is never touched, and runs the swap cas
    library's build info, that its Start form (deck, AI effort, fair deal, seed) equals the
    distinguishable values the first library held just before the swap, that `settings.json` is
    byte for byte what it was at that moment, and zero threads remaining in the first library after `vellum_client_close`.
+1b. Swap from the first library to the second once the first one's menu music plays
+   (`swap_music`): the second plays the same track on from where it would have got to, and the
+   silence between them is measured. Not under Wine, which has no audio device.
 2. Swap to the `null_start` stub library: verify the host falls back to the first library and
    marks the failing commit `bad` in `current.json`.
 3. Swap to the `abort_frame` stub library: verify the crash leaves `pending` set and the next
@@ -33,7 +36,7 @@ from typing import Any
 
 from .. import audio, paths as repo_paths, system
 from ..publish import minisign
-from . import paths, phone_build
+from . import paths, phone_build, swap_music
 from .swap_run import (  # noqa: F401
     NATIVE,
     PROCESS_TIMEOUT_S,
@@ -390,8 +393,11 @@ def check_happy_swap(
         raise SwapCheckError(
             f"{label} swap: host printed no state from just before the swap:\n{result.output}"
         )
-    # The first library must hold the given values, or the comparison below proves nothing.
-    if result.handoff_before.get("start") != START_FORM:
+    # The first library must hold the given values, or the comparison below proves nothing. The
+    # form has more fields than the check sets (such as the Commander ones), which keep their
+    # defaults and are compared below with the rest.
+    held = result.handoff_before.get("start") or {}
+    if {key: held.get(key) for key in START_FORM} != START_FORM:
         raise SwapCheckError(
             f"{label} swap: the first library's Start form is not the one given: "
             f"expected {START_FORM!r}, got {result.handoff_before!r}"
@@ -407,9 +413,12 @@ def check_happy_swap(
             f"{result.handoff.get('start')!r} differs from the first library's "
             f"{result.handoff_before.get('start')!r}"
         )
-    if not result.closed_threads or result.closed_threads[0] != 0:
+    # A first library that was playing music when it handed over leaves its audio thread
+    # playing on until the second library's music starts (`audio::linger`).
+    lingering = 1 if "music" in result.handoff_before else 0
+    if not result.closed_threads or result.closed_threads[0] != lingering:
         raise SwapCheckError(
-            f"{label} swap: expected first library closed-threads == 0, "
+            f"{label} swap: expected first library closed-threads == {lingering}, "
             f"got {result.closed_threads!r}:\n{result.output}"
         )
     # The bytes were read after startup calibration, which may rewrite the file (it saves the
@@ -676,13 +685,13 @@ def run_cases(
     """
     with tempfile.TemporaryDirectory(prefix="vellum-swap-check-") as scratch_str:
         scratch = Path(scratch_str)
-        secret_key = minisign.generate()
+        secret_key: minisign.SecretKey = minisign.generate()
         public_key_path = scratch / "public.key"
         public_key_path.write_text(secret_key.public().file_text(), encoding="utf-8")
-        lib_first = build_library(
+        lib_first: Path = build_library(
             COMMIT_FIRST, scratch / f"first-{target.library_filename}"
         )
-        lib_second = build_library(
+        lib_second: Path = build_library(
             COMMIT_SECOND, scratch / f"second-{target.library_filename}"
         )
         host_mb = host.executable.stat().st_size / 1e6
@@ -707,6 +716,34 @@ def run_cases(
                 scratch / "case-layer",
                 layer=True,
                 secret_key=secret_key,
+                public_key_path=public_key_path,
+                target=target,
+            )
+        music: swap_music.MusicSwap | None = None
+        # Under Wine there is no audio device to play the music to.
+        if target.wine is None:
+
+            def install_both(data_dir: Path) -> None:
+                for sha, serial, library in (
+                    (COMMIT_FIRST, 1, lib_first),
+                    (COMMIT_SECOND, 2, lib_second),
+                ):
+                    install_version(
+                        data_dir,
+                        sha,
+                        serial,
+                        library,
+                        with_assets=True,
+                        secret_key=secret_key,
+                        target=target,
+                    )
+                write_current(data_dir, COMMIT_FIRST, serial=1)
+
+            music = swap_music.check_music_swap(
+                host.executable,
+                install_both,
+                scratch / "case-music",
+                second=COMMIT_SECOND,
                 public_key_path=public_key_path,
                 target=target,
             )
@@ -741,6 +778,8 @@ def run_cases(
         timings = [f"offscreen swap {offscreen_ms} ms"]
         if layer_ms is not None:
             timings.append(f"layer swap {layer_ms} ms")
+        if music is not None:
+            timings.append(f"music silent {music.silence_ms} ms")
         print(
             f"{name}: host {host_mb:.1f} MB, library {lib_mb:.1f} MB; "
             + ", ".join(timings),

@@ -7,7 +7,7 @@ use std::time::Duration;
 use app_screens::screens::Music;
 
 use super::files::{self, Clip};
-use super::{Position, Resume, Thread, Use};
+use super::{Position, Resume, Thread, Use, handoff};
 
 /// The decoding of the track to resume, started when the handoff arrives.
 pub(super) enum Early {
@@ -22,6 +22,7 @@ impl Thread {
     /// Only before any music is asked for, so that the variant is never decoded twice.
     pub(super) fn resume_from(&mut self, resume: Resume) {
         self.resume = Some(resume);
+        self.release = resume.release;
         let Position { music, variant, .. } = resume.position;
         if self.wanted.is_none() && variant < self.manifest.track(music).variants {
             self.early = Some(Early::Decoding);
@@ -91,4 +92,30 @@ pub(super) fn resume_offset(at: Duration, seconds: f64) -> Duration {
         return Duration::ZERO;
     }
     Duration::from_secs_f64(at.as_secs_f64() % seconds)
+}
+
+impl Thread {
+    /// Says where the music was when this version of the library stopped it, as `report` says
+    /// where the next version resumed it.
+    pub(super) fn report_stop(&self) {
+        if let Some(playing) = &self.playing {
+            let seconds = playing.clip.seconds();
+            let at = resume_offset(playing.offset + playing.started.elapsed(), seconds);
+            report("stopped", playing.music, playing.variant, at, seconds);
+        }
+    }
+}
+
+/// Logs that `music`'s `variant`, a clip of `seconds`, `happened` (stopped or resumed) `at`
+/// this far into it, with the wall clock, which both versions of the library share. The swap
+/// check (`native-swap`) reads the two lines to measure how long the music is silent while the
+/// app updates itself, and how far the new version's music is from where the old one's would
+/// have got to.
+pub(super) fn report(happened: &str, music: Music, variant: usize, at: Duration, seconds: f64) {
+    eprintln!(
+        "vellum: music {happened}: {music:?} variant {variant} at {} ms of {:.0} ms, unix {} ms",
+        at.as_millis(),
+        seconds * 1000.0,
+        handoff::unix_ms()
+    );
 }
