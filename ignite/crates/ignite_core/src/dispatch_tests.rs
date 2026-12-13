@@ -793,4 +793,8 @@ fn a_slice_label_is_a_boundary_only_for_adjacent_ordinary_siblings() {
     assert!(!first.adjacent_in_slice(&other));
     other.files = vec!["crate/a.sql".into()];
     assert!(!first.adjacent_in_slice(&other));
+    other.files.clone_from(&first.files);
+    other.baseline_verification = true;
+    assert!(other.slice().is_none());
+    assert!(!first.adjacent_in_slice(&other));
 }

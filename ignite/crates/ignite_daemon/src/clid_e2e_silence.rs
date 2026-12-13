@@ -12,6 +12,11 @@ fn claim_with_unfinished_work(rig: &Rig, session: &SessionId) {
     use crate::server::Verb;
 
     let world = World::new();
+    // A CLI worker's claim by reservation protects the leased tree's row before it claims.
+    let _ = world
+        .trees
+        .rows
+        .set(std::sync::Arc::downgrade(&world.claims));
     let ticket = ticket(TICKET, "Worker recovery", "");
     let ticket_id = ticket.id.clone();
     world.desk.add(ticket);

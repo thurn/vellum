@@ -4,8 +4,9 @@ use super::super::adaptive;
 use super::super::tests::{
     at, claim, claim_reserved, file, free, landed, open, post, register, release,
 };
+use ignite_core::fleet::MachineState;
 use ignite_core::ids::TicketId;
-use ignite_store::hub::{slices, tickets};
+use ignite_store::hub::{fleet, fleet_settings, slices, tickets};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -102,14 +103,21 @@ fn a_bundle_keeps_one_reservation_and_each_commit_owner_through_rollback_and_ret
 }
 
 #[test]
-fn legacy_claimants_disabled_policy_and_unavailable_siblings_are_single() {
-    for scenario in 0..3 {
+fn legacy_claimants_disabled_policy_checks_only_and_unavailable_siblings_are_single() {
+    for scenario in 0..4 {
         let (mut db, ids, mut request) = planned(3);
         match scenario {
             0 => {
                 request.as_object_mut().unwrap().remove("accept_bundle");
             }
             1 => adaptive::publish(&db, false).unwrap(),
+            2 => {
+                let name = fleet::name_of(&db, "m-1").unwrap().unwrap();
+                let mut settings = fleet_settings::settings(&db).unwrap();
+                let version = settings.version;
+                settings.machines.entry(name).or_default().state = MachineState::ChecksOnly;
+                fleet_settings::put(&mut db, version, settings, "operator", at(1.5)).unwrap();
+            }
             _ => assert_eq!(
                 post(&mut db, "/claims", &claim(ids[1].as_str(), "other"), at(1.)).0,
                 200

@@ -331,6 +331,9 @@ pub struct FakeTrees {
     pub renamed: Mutex<Vec<(TreeId, TicketId)>>,
     /// Commits each tree holds that the integration branch lacks.
     pub unlanded: Mutex<BTreeMap<TreeId, Vec<String>>>,
+    /// When set, each lease also writes the leased tree's row to these claims' database, as the
+    /// real tree store does, so that a CLI worker's claim by reservation can protect it.
+    pub rows: std::sync::OnceLock<std::sync::Weak<Claims>>,
 }
 
 pub fn tree_path(tree: &TreeId) -> PathBuf {
@@ -363,7 +366,7 @@ impl TreeDesk for FakeTrees {
     fn lease(
         &self,
         ticket: &TicketId,
-        _session: &SessionId,
+        session: &SessionId,
         tip: &Commit,
         build: super::BuildChoice,
         _start: &ignite_core::protocol::client::Request,
@@ -372,6 +375,22 @@ impl TreeDesk for FakeTrees {
         let Some(tree) = lock(&self.free).pop() else {
             return Ok(Lease::Waiting(Handle::new("T-1").unwrap()));
         };
+        if let Some(claims) = self.rows.get().and_then(std::sync::Weak::upgrade) {
+            lock(&claims.db)
+                .execute(
+                    "INSERT OR REPLACE INTO trees(id,path,kind,state,ticket,session,branch,leased_at)
+                     VALUES(?1,?2,'ticket','leased',?3,?4,?5,?6)",
+                    rusqlite::params![
+                        tree.as_str(),
+                        tree_path(&tree).to_string_lossy(),
+                        ticket.as_str(),
+                        session.as_str(),
+                        format!("ignite/{ticket}"),
+                        tip.as_str(),
+                    ],
+                )
+                .map_err(|e| Error::Io(e.to_string()))?;
+        }
         let resumed = lock(&self.saved).get(ticket).cloned().map(|files| {
             lock(&self.files).insert(tree.clone(), files.clone());
             Resumed {

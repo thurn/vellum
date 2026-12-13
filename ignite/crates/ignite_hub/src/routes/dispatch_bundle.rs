@@ -25,6 +25,12 @@ pub(in crate::routes::dispatch) fn propose(
     if claim.code.is_none() || !claim.session.is_cli() || !adaptive::enabled(conn)? {
         return Ok(None);
     }
+    // Companions are ordinary work. A checks-only machine keeps its single slot for a ticket
+    // that holds `master` back or verifies a staging failure, and a fleet pause that admits
+    // only such tickets admits no companion either.
+    if super::chain_machine(conn, &claim.machine, now)?.is_none() {
+        return Ok(None);
+    }
     let tx = conn.unchecked_transaction()?;
     let Some(ticket) = tickets::load(&tx, claim.ticket.as_str())? else {
         return Ok(None);

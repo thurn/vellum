@@ -202,7 +202,9 @@ pub fn slice_path(path: &str) -> bool {
 
 impl ReadyTicket {
     /// A single nonempty slice is the planner's opt-in. A migration or
-    /// shared interface always needs its own gate.
+    /// shared interface always needs its own gate. A baseline verification
+    /// answers one cloud landing in the checks-only slot, so it never joins a
+    /// bundle of ordinary work.
     pub fn slice(&self) -> Option<&str> {
         let mut names = self.labels.iter().filter_map(|s| s.strip_prefix("slice:"));
         let name = names.next()?;
@@ -210,6 +212,7 @@ impl ReadyTicket {
             && names.next().is_none()
             && self.kind == TicketKind::Ordinary
             && !self.holds_tip
+            && !self.baseline_verification
             && self.saved_work == SavedWork::None
             && self.saved_files.is_empty()
             && self.pins.machine.is_none()
