@@ -24,10 +24,11 @@ use ignite_core::protocol::cli::TranscriptSession;
 use ignite_core::protocol::cloud::{
     CloudDigest, CloudGateFailure, CloudUsage, TranscriptStored, UsageStored,
 };
-use ignite_core::protocol::hub::BaselineFailure;
+use ignite_core::protocol::hub::{BaselineFailure, BaselineResolution};
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::cloud_tokens::{self, Grant};
+use ignite_store::hub::container_failures::{self, ContainerFailure};
 use ignite_store::hub::{batch, transcripts};
 
 use super::{
@@ -85,7 +86,24 @@ pub(super) fn baseline_failure(
         Err(error) => return failure(500, &error.to_string()),
     }
     match super::checks::baseline::resolve(conn, target, &report, now) {
-        Ok(answer) => Response::json(200, &json!(answer)),
+        Ok(answer) => {
+            // A fleet result at the same commit and inputs passed the check the container
+            // failed, so the failure is the container's. A failure to note it loses one row
+            // of `ignite ledger --cloud`, never the session's answer.
+            if answer == BaselineResolution::Passed {
+                let failure = ContainerFailure {
+                    check: report.key.check.to_string(),
+                    commit: report.baseline.to_string(),
+                };
+                let ticket = grant.ticket.as_str();
+                if let Err(error) =
+                    container_failures::record(conn, ticket, grant.session.as_str(), &failure, now)
+                {
+                    eprintln!("ignite could not record a container failure on {ticket}: {error}");
+                }
+            }
+            Response::json(200, &json!(answer))
+        }
         Err(error) if error.is_busy() => Response::busy(&error),
         Err(ignite_store::StoreError::Rejected(reason)) => failure(409, &reason),
         Err(error) => failure(500, &error.to_string()),

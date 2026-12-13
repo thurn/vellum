@@ -174,7 +174,9 @@ fn a_cloud_check_records_disk_admission_and_progress_separately_from_shared_buil
     assert_eq!(
         records[2].disk,
         Some(DiskObservation::Progress {
-            min_free_bytes: Some(3 * GB)
+            min_free_bytes: Some(3 * GB),
+            total_bytes: None,
+            packs: None,
         })
     );
 
@@ -188,7 +190,9 @@ fn a_cloud_check_records_disk_admission_and_progress_separately_from_shared_buil
     assert_eq!(
         records[3].disk,
         Some(DiskObservation::Progress {
-            min_free_bytes: None
+            min_free_bytes: None,
+            total_bytes: None,
+            packs: None,
         })
     );
 }

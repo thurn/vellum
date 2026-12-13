@@ -7771,6 +7771,16 @@ and worker-hours count the spend windows that started in the period, as far as
 machines have posted them; `just efficiency` has fuller figures. A part whose
 queries fail prints `unavailable:` and the error, and the others still print.
 
+`ignite ledger --cloud [--hours <n>]` prints one part instead, **cloud**: each
+landing a cloud session made in the period (`GET /ledger?part=cloud`), with the
+time it landed in Pacific time, the gate's wall time, the minutes its builds,
+its check commands and their waits for cores took (summed over commands that run
+side by side), the most disk and memory the container used, the build packs it
+unpacked from the mirror, and the checks that failed in the container but passed
+on a fleet machine at the same commit. It ends with the median gate. A cloud
+session sends the gate's time, peaks and packs on the `disk-sample` record of
+its `land` verb, so a landing from before it sent them prints `not recorded`.
+
 ## Improvement tickets
 
 Improvement tickets are how the workflow gets better without a separate role. A

@@ -142,6 +142,11 @@ pub(crate) fn report(
             outside,
             shortfall,
         }) => {
+            crate::steps::waited::observe_pack(ignite_core::protocol::hub::PackTaken {
+                commit: commit.to_string(),
+                behind: u64::try_from(*behind).unwrap_or(u64::MAX),
+                bytes: *bytes,
+            });
             eprintln!(
                 "ignite: {tree} {took} the cloud build pack of {commit} ({behind} commits \
                  behind, {:.0} MB): replaced {}, and {touched} files differ from the pack's, in \

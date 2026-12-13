@@ -196,6 +196,27 @@ pub(crate) fn civil_from_days(days: i64) -> (i64, i64, i64) {
     (year, month, day)
 }
 
+/// The offset of US Pacific time from UTC at `time`, in minutes: -420 during daylight time,
+/// from 2 AM on the second Sunday of March to 2 AM on the first Sunday of November, and -480
+/// otherwise. Reports give times in Pacific time whatever machine prints them.
+pub fn pacific_offset_minutes(time: Timestamp) -> i32 {
+    let day = time.millis().div_euclid(86_400_000);
+    let (year, _, _) = civil_from_days(day);
+    // The first Sunday on or after a date; the epoch was a Thursday.
+    let sunday_from = |month, from| {
+        let days = days_from_civil(year, month, from);
+        days + (3 - days).rem_euclid(7)
+    };
+    let hour = 3_600_000;
+    let starts = (sunday_from(3, 8) * 24 + 10) * hour; // 2 AM PST is 10:00 UTC.
+    let ends = (sunday_from(11, 1) * 24 + 9) * hour; // 2 AM PDT is 09:00 UTC.
+    if (starts..ends).contains(&time.millis()) {
+        -420
+    } else {
+        -480
+    }
+}
+
 /// The real clock, read from the operating system.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SystemClock;
@@ -265,5 +286,16 @@ mod tests {
         assert!((later.seconds_since(start) - 45.0).abs() < 1e-9);
         assert_eq!(later.day(), "2026-11-18");
         assert_eq!(Timestamp::from_millis(-1).day(), "1969-12-31");
+    }
+
+    /// 2026's daylight time ran from 2 AM PST on March 8 to 2 AM PDT on November 1.
+    #[test]
+    fn pacific_time_changes_on_the_us_dates() {
+        let offset = |text| super::pacific_offset_minutes(Timestamp::parse(text).unwrap());
+        assert_eq!(offset("2026-03-08T09:59:59Z"), -480);
+        assert_eq!(offset("2026-03-08T10:00:00Z"), -420);
+        assert_eq!(offset("2026-11-01T08:59:59Z"), -420);
+        assert_eq!(offset("2026-11-01T09:00:00Z"), -480);
+        assert_eq!(offset("2026-12-13T18:00:00Z"), -480);
     }
 }

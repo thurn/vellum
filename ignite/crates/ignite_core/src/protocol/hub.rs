@@ -495,7 +495,7 @@ pub mod retired;
 
 #[path = "hub_record.rs"]
 mod record;
-pub use record::{DiskAdmission, DiskObservation, Record};
+pub use record::{DiskAdmission, DiskObservation, PackTaken, Record};
 
 /// One compiler process's cost.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

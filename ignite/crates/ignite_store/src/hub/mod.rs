@@ -12,6 +12,7 @@ pub mod check_state;
 pub mod checks;
 pub mod cloud_launches;
 pub mod cloud_tokens;
+pub mod container_failures;
 pub mod replay;
 pub use crate::compaction;
 pub mod audits;
@@ -580,6 +581,10 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 100,
         sql: include_str!("weekly.sql"),
         code: Some(retirements::backfill_names),
+    },    Migration {
+        version: 101,
+        sql: include_str!("container_failures.sql"),
+        code: None,
     },
 ];
 

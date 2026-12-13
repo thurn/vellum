@@ -2,6 +2,7 @@
 //! hub's `GET /ledger` (`ignite_hub::routes::ledger`), so any machine can read them. Each part's
 //! name and heading is a line of its own, with the part's lines under it; `--json` prints the
 //! hub's reply instead. It talks to the hub directly, so it works while the daemon is down.
+//! `--cloud` asks for the one part that lists cloud landings (`GET /ledger?part=cloud`).
 
 use std::fmt::Write as _;
 
@@ -13,19 +14,21 @@ use crate::client::session_from_env;
 use crate::ticket::Hub;
 use crate::ticket::http::{Failure, Result};
 
-pub fn run(hours: f64) -> Reply {
+pub fn run(hours: f64, cloud: bool) -> Reply {
     let env = |name: &str| std::env::var(name).ok();
     let actor = session_from_env(env).map_or_else(|| "ignite".to_owned(), |s| s.to_string());
     let cwd = std::env::current_dir().unwrap_or_default();
     Hub::load(&cwd, actor, env)
-        .and_then(|hub| execute(&hub, hours))
+        .and_then(|hub| execute(&hub, hours, cloud))
         .unwrap_or_else(Failure::into_reply)
 }
 
-fn execute(hub: &Hub, hours: f64) -> Result<Reply> {
-    let value = hub
-        .get(&["ledger"], &[("hours", hours.to_string())])?
-        .json()?;
+pub(crate) fn execute(hub: &Hub, hours: f64, cloud: bool) -> Result<Reply> {
+    let mut query = vec![("hours", hours.to_string())];
+    if cloud {
+        query.push(("part", "cloud".to_owned()));
+    }
+    let value = hub.get(&["ledger"], &query)?.json()?;
     Ok(Reply {
         exit: Exit::Success,
         text: text(&value),

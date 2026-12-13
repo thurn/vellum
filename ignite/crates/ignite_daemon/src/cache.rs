@@ -537,6 +537,7 @@ mod tests {
                 disk_minimum: None,
                 disk_admissions: Vec::new(),
                 disk_refusals: Vec::new(),
+                container: crate::steps::waited::ContainerUse::default(),
             },
             "version",
         );

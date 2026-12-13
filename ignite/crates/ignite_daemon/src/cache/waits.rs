@@ -59,11 +59,22 @@ impl ResultCache {
                 ..record.clone()
             });
         }
+        // The verb's wall time and, in a cloud session, its container's peak memory, so the
+        // hub can tell which commands of the session's records belong to the verb.
         if let Some(min_free_bytes) = waited.disk_minimum {
+            let container = &waited.container;
             self.record(&Record {
                 verb: "disk-sample".to_owned(),
                 family: Some(waited.verb.clone()),
-                disk: Some(DiskObservation::Progress { min_free_bytes }),
+                wall_s: waited.at.seconds_since(waited.started).max(0.0),
+                peak_mb: container
+                    .peak_memory_bytes
+                    .map_or(0, |bytes| bytes.div_ceil(1024 * 1024)),
+                disk: Some(DiskObservation::Progress {
+                    min_free_bytes,
+                    total_bytes: container.disk_total_bytes,
+                    packs: container.measured.then(|| container.packs.clone()),
+                }),
                 ..record
             });
         }

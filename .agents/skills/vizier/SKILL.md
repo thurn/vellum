@@ -40,7 +40,8 @@ checkout or a build tree):
   on any open round.
 - `ignite ticket list --label proposal` for the open proposal.
 - `ignite ledger`, `ignite ledger --hours 168`, `ignite status` and
-  `ignite fleet` when the request needs the accounts or the fleet.
+  `ignite fleet` when the request needs the accounts or the fleet, and
+  `ignite ledger --cloud` for cloud landings' gate times, peaks and packs.
 
 The dashboard's Vizier page (`/vizier`) shows the same state with every round's
 actions, and `ignite ticket show <round>` shows one round's close note.

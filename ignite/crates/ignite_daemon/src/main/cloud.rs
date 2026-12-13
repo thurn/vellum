@@ -143,8 +143,7 @@ impl Daemon {
         let local = Arc::new(Mutex::new(base.open()?));
         let steps = crate::steps::global();
         let checkout = base.options.repo.clone();
-        steps
-            .measure_disk(move || crate::trees::volume_space(&checkout).map(|disk| disk.available));
+        measure(&steps, checkout);
         let host = HostParts {
             headless_dispatch: None,
             starter: Arc::new(SupervisedStarter::new(launcher, Some(scheduler))),
@@ -368,6 +367,30 @@ fn apply_cloud_tree_ceiling(conn: &rusqlite::Connection, ceiling: u32) -> Result
     notice.trees.tree_ceiling_gb = ceiling;
     crate::fleet_notice::write(conn, &notice)
         .map_err(|error| Error::Io(format!("the cloud tree ceiling: {error}")))
+}
+
+/// Samples the checkout's volume and the container's memory at each step of a `check` or
+/// `land` verb, so the records of a cloud gate show the most disk and memory it used.
+fn measure(steps: &crate::steps::Steps, checkout: std::path::PathBuf) {
+    let volume = checkout.clone();
+    steps.measure_disk(move || crate::trees::volume_space(&checkout).map(|disk| disk.available));
+    crate::steps::waited::measure_container(Box::new(move || {
+        crate::steps::waited::ContainerReading {
+            used_memory_bytes: used_memory_bytes(),
+            disk_total_bytes: crate::trees::volume_space(&volume).map(|disk| disk.total),
+        }
+    }));
+}
+
+/// The container's memory in use. Cloud sessions run on Linux only.
+#[cfg(target_os = "linux")]
+fn used_memory_bytes() -> Option<u64> {
+    ignite_os::system::used_memory_bytes().ok()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn used_memory_bytes() -> Option<u64> {
+    None
 }
 
 /// `[pool.cloud] repack_paths`: the paths whose change makes a newer build pack worth taking,

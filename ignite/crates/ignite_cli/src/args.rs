@@ -300,6 +300,11 @@ pub enum Command {
         /// How many hours back to count.
         #[arg(long, default_value_t = 24.0)]
         hours: f64,
+        /// Instead, list each landing a cloud session made: its gate's time split into
+        /// building, testing and queueing for cores, its peak disk and memory, the build packs
+        /// it took and the checks that failed only in the container, then the median gate.
+        #[arg(long)]
+        cloud: bool,
     },
     /// Cut a candidate at the next poll, or retry a completed blocked pin.
     Candidate {

@@ -300,6 +300,8 @@ mod tests {
             build_for: None,
             disk: Some(ignite_core::protocol::hub::DiskObservation::Progress {
                 min_free_bytes: Some(17_000_000_000),
+                total_bytes: None,
+                packs: None,
             }),
             compile_units: vec![CompileUnit {
                 crate_name: "crate_b".into(),

@@ -71,6 +71,24 @@ pub fn total_memory_bytes() -> io::Result<u64> {
         .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))
 }
 
+/// The memory in use, in bytes: the container's cgroup's `memory.current` when it can be read,
+/// which counts only this container's processes, or else `MemTotal - MemAvailable` from
+/// `/proc/meminfo`, the whole machine's.
+pub fn used_memory_bytes() -> io::Result<u64> {
+    if let Some(bytes) = std::fs::read_to_string("/sys/fs/cgroup/memory.current")
+        .ok()
+        .and_then(|text| text.trim().parse().ok())
+    {
+        return Ok(bytes);
+    }
+    let meminfo = std::fs::read_to_string("/proc/meminfo")?;
+    let kib = |name| crate::procfs::meminfo_kib(&meminfo, name);
+    kib("MemTotal")
+        .zip(kib("MemAvailable"))
+        .map(|(total, available)| total.saturating_sub(available) * 1024)
+        .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))
+}
+
 fn parse_btime(stat: &str) -> Option<i64> {
     let seconds: i64 = stat
         .lines()

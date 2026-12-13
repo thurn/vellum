@@ -24,7 +24,7 @@ use macos as native;
 use windows as native;
 
 #[cfg(target_os = "linux")]
-pub use linux::total_memory_bytes;
+pub use linux::{total_memory_bytes, used_memory_bytes};
 #[cfg(target_os = "macos")]
 pub use macos::{ApfsVolume, NativeVolumeSystem, VolumeSystem, mount_points, private_file_bytes};
 #[cfg(any(target_os = "linux", target_os = "macos"))]

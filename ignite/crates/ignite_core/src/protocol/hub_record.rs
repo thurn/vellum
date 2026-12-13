@@ -59,10 +59,28 @@ pub enum DiskObservation {
         reclaimed_bytes: u64,
         reason: String,
     },
-    /// A null minimum means none of the probes produced a reading.
+    /// What a `check` or `land` verb did to its machine's volume, sent as the verb ends. A null
+    /// minimum means none of the probes produced a reading. A cloud session also sends the size
+    /// of its volume, so the lowest free space gives the most the verb used, and the build packs
+    /// it took from the mirror (an empty list when it took none). Both are absent from fleet
+    /// machines' records and from cloud records made before they were sent.
     Progress {
         min_free_bytes: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        total_bytes: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        packs: Option<Vec<PackTaken>>,
     },
+}
+
+/// A build pack a cloud tree downloaded from the mirror and unpacked during a verb.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackTaken {
+    /// The commit the pack was built at.
+    pub commit: String,
+    /// How many first-parent commits the pack's commit is behind the tree's.
+    pub behind: u64,
+    pub bytes: u64,
 }
 
 /// The inputs when a build starts waiting for disk space or is refused.

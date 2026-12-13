@@ -588,6 +588,15 @@ crate::tables! {
         end_s: f64,
     }
 
+    /// A check that failed in a cloud container and passed on the fleet at the same commit.
+    ContainerFailure = "container_failures" {
+        ticket: String,
+        check_name: String,
+        commit_sha: String,
+        session: String,
+        at: String,
+    }
+
     /// A check a landing found failing at a tip, which tip verification had missed.
     TipMiss = "tip_misses" {
         check_name: String,

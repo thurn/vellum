@@ -331,3 +331,65 @@ fn a_hub_command_is_refused_with_how_to_hand_the_ticket_on() {
         assert!(super::hub_command_refusal(args).is_none(), "{args:?}");
     }
 }
+
+/// `ignite ledger --cloud` on a fleet machine prints a cloud landing that the hub's records
+/// describe, with the peaks and pack its session sent as the gate ended.
+#[test]
+fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
+    use ignite_core::protocol::Class;
+    use ignite_core::protocol::hub::{DiskObservation, PackTaken, Record};
+
+    const GB: u64 = 1 << 30;
+    let hubs = Hubs::start("ledger");
+    let id = hubs.create("Landed", None);
+    let mut conn = hub::open(&hubs.dir.join("hub.sqlite")).unwrap();
+    let now = SystemClock.now();
+    conn.execute(
+        "UPDATE tickets SET landed_at = ?2 WHERE id = ?1",
+        [id.as_str(), &now.plus_seconds(-60.0).to_string()],
+    )
+    .unwrap();
+    let gate_end = Record {
+        machine: "cloud-cse_1".parse().unwrap(),
+        ticket: Some(id.parse().unwrap()),
+        session: None,
+        tree: None,
+        verb: "disk-sample".to_owned(),
+        class: Class::Land,
+        family: Some("land".to_owned()),
+        queued_s: 0.0,
+        wall_s: 2400.0,
+        cpu_s: 0.0,
+        instructions: None,
+        peak_mb: 6 * 1024,
+        outcome: None,
+        commit: None,
+        ignite: "d97ed0e".to_owned(),
+        at: now.plus_seconds(-120.0),
+        bytes_freed: None,
+        operation_id: None,
+        build_reason: None,
+        build_for: None,
+        disk: Some(DiskObservation::Progress {
+            min_free_bytes: Some(40 * GB),
+            total_bytes: Some(100 * GB),
+            packs: Some(Vec::<PackTaken>::new()),
+        }),
+        compile_units: Vec::new(),
+    };
+    hub::records::insert(&mut conn, &[gate_end]).unwrap();
+
+    let reply = crate::ledger::execute(&hubs.fleet, 24.0, true).unwrap();
+    assert_eq!(reply.exit, Exit::Success);
+    let text = reply.text;
+    assert!(text.starts_with("cloud: cloud landings, last 24 h"), "{text}");
+    assert!(text.contains(&format!("{id:8} landed ")), "{text}");
+    assert!(
+        text.contains("gate 40.0 min  building 0.0 min, testing 0.0 min, queued for cores 0.0 min  peak disk 60.0 GB, memory 6.0 GB  fresh pack none"),
+        "{text}"
+    );
+    assert!(
+        text.ends_with("1 cloud landings, median gate 40.0 min over the 1 with gate time recorded\n"),
+        "{text}"
+    );
+}

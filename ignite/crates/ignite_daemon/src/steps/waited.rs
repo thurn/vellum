@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 use ignite_core::ids::Handle;
-use ignite_core::protocol::hub::{DiskAdmission, DiskObservation};
+use ignite_core::protocol::hub::{DiskAdmission, DiskObservation, PackTaken};
 use ignite_core::time::Timestamp;
 
 use super::{Activity, Kind, State, Stop, Wait, Work, current, lock};
@@ -28,8 +28,50 @@ pub(super) struct Tally {
     since: Option<Timestamp>,
     by: BTreeMap<&'static str, f64>,
     min_free_bytes: Option<u64>,
+    container: ContainerUse,
     disk_admissions: Vec<DiskAdmission>,
     disk_refusals: Vec<DiskObservation>,
+}
+
+/// What a cloud session's container used during a verb, beside the lowest free disk space:
+/// the most memory in use and the volume's size at any sample, and the build packs unpacked.
+/// It stays empty on a fleet machine, which sets no [`ContainerProbe`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ContainerUse {
+    /// Whether a probe ran, so an empty `packs` means that none were taken.
+    pub measured: bool,
+    pub peak_memory_bytes: Option<u64>,
+    pub disk_total_bytes: Option<u64>,
+    pub packs: Vec<PackTaken>,
+}
+
+/// One reading of a cloud container: the memory in use and the size of the checkout's volume.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ContainerReading {
+    pub used_memory_bytes: Option<u64>,
+    pub disk_total_bytes: Option<u64>,
+}
+
+pub type ContainerProbe = dyn Fn() -> ContainerReading + Send + Sync;
+
+static CONTAINER: OnceLock<Box<ContainerProbe>> = OnceLock::new();
+
+/// Reads the container at each disk sample of a `check` or `land` verb. A cloud session's
+/// daemon sets it once, at start, so a review of cloud landings sees their peak memory and disk.
+pub fn measure_container(probe: Box<ContainerProbe>) {
+    let _ = CONTAINER.set(probe);
+}
+
+impl ContainerUse {
+    fn observe(&mut self, reading: ContainerReading) {
+        self.measured = true;
+        let most = |old: Option<u64>, new: Option<u64>| match (old, new) {
+            (Some(old), Some(new)) => Some(old.max(new)),
+            (old, new) => old.or(new),
+        };
+        self.peak_memory_bytes = most(self.peak_memory_bytes, reading.used_memory_bytes);
+        self.disk_total_bytes = most(self.disk_total_bytes, reading.disk_total_bytes);
+    }
 }
 
 impl Tally {
@@ -103,6 +145,7 @@ pub struct FinishedVerb {
     pub disk_minimum: Option<Option<u64>>,
     pub disk_admissions: Vec<DiskAdmission>,
     pub disk_refusals: Vec<DiskObservation>,
+    pub container: ContainerUse,
 }
 
 type Sink = Box<dyn Fn(FinishedVerb) + Send + Sync>;
@@ -146,6 +189,7 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
             .map(|_| state.waited.min_free_bytes),
         disk_admissions: std::mem::take(&mut state.waited.disk_admissions),
         disk_refusals: std::mem::take(&mut state.waited.disk_refusals),
+        container: std::mem::take(&mut state.waited.container),
     }
 }
 
@@ -181,6 +225,13 @@ pub(super) type DiskProbe = dyn Fn() -> Option<u64> + Send + Sync;
 pub(crate) fn observe_free_bytes(free: Option<u64>) {
     if let Some(activity) = current().filter(|activity| activity.disk_probe.is_some()) {
         lock(&activity.state).waited.observe_free_bytes(free);
+    }
+}
+
+/// Notes that the calling thread's verb unpacked a build pack from the mirror.
+pub(crate) fn observe_pack(pack: PackTaken) {
+    if let Some(activity) = current().filter(|activity| activity.disk_probe.is_some()) {
+        lock(&activity.state).waited.container.packs.push(pack);
     }
 }
 
@@ -227,6 +278,9 @@ impl Activity {
     pub(super) fn sample_disk(&self, state: &mut State) {
         if let Some(probe) = &self.disk_probe {
             state.waited.observe_free_bytes(probe());
+            if let Some(container) = CONTAINER.get() {
+                state.waited.container.observe(container());
+            }
         }
     }
 
@@ -393,6 +447,67 @@ mod tests {
             assert_eq!(cause(what, false), expected, "{what}");
         }
         assert_eq!(cause("anything", true), "cores");
+    }
+
+    /// A cloud landing's `disk-sample` record carries what a review of cloud gates reads: the
+    /// verb's wall time, the most memory and disk the container used, and the packs it took.
+    #[test]
+    fn a_cloud_verb_records_its_container_peaks_and_packs() {
+        use ignite_core::fakes::FakeHub;
+        use ignite_core::ids::MachineId;
+        use ignite_core::protocol::hub::{DiskObservation, PackTaken};
+        use std::sync::atomic::{AtomicU64, Ordering};
+
+        const GB: u64 = 1 << 30;
+        static MEMORY: AtomicU64 = AtomicU64::new(GB);
+        super::measure_container(Box::new(|| super::ContainerReading {
+            used_memory_bytes: Some(MEMORY.load(Ordering::Relaxed)),
+            disk_total_bytes: Some(100 * GB),
+        }));
+        let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
+        let steps = Steps::new(clock.clone());
+        let free = Arc::new(AtomicU64::new(60 * GB));
+        let probe = free.clone();
+        steps.measure_disk(move || Some(probe.load(Ordering::Relaxed)));
+        let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+        let entered = land.enter();
+        land.set_step("building");
+        MEMORY.store(9 * GB, Ordering::Relaxed);
+        free.store(20 * GB, Ordering::Relaxed);
+        let pack = PackTaken {
+            commit: "8c1f2ab".to_owned(),
+            behind: 3,
+            bytes: 4 * GB,
+        };
+        super::observe_pack(pack.clone());
+        clock.advance(600.0);
+        land.set_step("testing");
+        MEMORY.store(2 * GB, Ordering::Relaxed);
+        free.store(50 * GB, Ordering::Relaxed);
+        clock.advance(300.0);
+        drop(entered);
+
+        let hub = Arc::new(FakeHub::default());
+        let cache = crate::cache::ResultCache::new(
+            ignite_store::local::open_in_memory().unwrap(),
+            hub.clone(),
+            MachineId::new("cloud-machine").unwrap(),
+            clock,
+        );
+        cache.record_waits_and_disk(&land.disk_test_snapshot(), "version");
+        let records = hub.stored_records();
+        let sample = records.iter().find(|r| r.verb == "disk-sample").unwrap();
+        assert_eq!(sample.family.as_deref(), Some("land"));
+        assert!((sample.wall_s - 900.0).abs() < 1e-9);
+        assert_eq!(sample.peak_mb, 9 * 1024);
+        assert_eq!(
+            sample.disk,
+            Some(DiskObservation::Progress {
+                min_free_bytes: Some(20 * GB),
+                total_bytes: Some(100 * GB),
+                packs: Some(vec![pack]),
+            })
+        );
     }
 
     #[test]

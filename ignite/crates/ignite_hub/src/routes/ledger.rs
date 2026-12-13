@@ -23,7 +23,11 @@
 //!
 //! The ledger reads ticket and promotion evidence without a write lock or a scan
 //! of the large per-command, per-check or transcript tables.
+//!
+//! `GET /ledger?hours=<n>&part=cloud` answers with one part instead, `cloud`: each landing a
+//! cloud session made, with its gate's time, disk, memory and build pack (see [`cloud`]).
 
+mod cloud;
 mod progress;
 
 use std::collections::HashMap;
@@ -90,10 +94,15 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         return None;
     }
     let response = if request.method == "GET" {
+        let answer = match request.param("part") {
+            None => ledger,
+            Some("cloud") => cloud_ledger,
+            Some(_) => return Some(failure(400, "the only part to ask for alone is cloud")),
+        };
         match request.param("hours").map(str::parse::<f64>) {
-            None => Response::json(200, &ledger(conn, DEFAULT_HOURS, now)),
+            None => Response::json(200, &answer(conn, DEFAULT_HOURS, now)),
             Some(Ok(hours)) if hours.is_finite() && hours > 0.0 => {
-                Response::json(200, &ledger(conn, hours, now))
+                Response::json(200, &answer(conn, hours, now))
             }
             Some(_) => failure(400, "hours must be a positive number"),
         }
@@ -148,6 +157,17 @@ pub fn ledger(conn: &Connection, hours: f64, now: Timestamp) -> Value {
             both().and_then(|(t, s)| progress::report(conn, &period, t, s)),
         ),
     ];
+    json!({ "hours": hours, "parts": parts })
+}
+
+/// The `cloud` part alone, for the last `hours` hours before `now`.
+pub fn cloud_ledger(conn: &Connection, hours: f64, now: Timestamp) -> Value {
+    let period = Period {
+        now: now.to_string(),
+        since: format!("-{hours} hours"),
+    };
+    let title = format!("cloud landings, last {hours} h, times in Pacific");
+    let parts = [part("cloud", &title, cloud::report(conn, &period))];
     json!({ "hours": hours, "parts": parts })
 }
 
