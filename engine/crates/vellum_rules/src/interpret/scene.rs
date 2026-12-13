@@ -591,7 +591,7 @@ impl<L: Layout> Scene<'_, L> {
             // chose as it entered (see CR 614.12a: "that choice is made before the permanent
             // enters the battlefield"). A chosen player who has left the game is nobody.
             Players::Chosen => match self.registers.chosen.and_then(ChosenValue::player) {
-                Some(seat) if self.s.seated().contains(seat) => PlayerSet::only(seat),
+                Some(seat) if self.s.players().contains(seat) => PlayerSet::only(seat),
                 Some(_) => PlayerSet::NOBODY,
                 None => self
                     .source()
