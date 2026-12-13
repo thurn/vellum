@@ -50,6 +50,10 @@ crate::tables! {
         estimate_minutes: Option<i64>,
         unfiled_minutes: Option<i64>,
         allocation: Option<i64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        acceptance_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        frozen_weight: Option<i64>,
     }
 
     FleetChange = "fleet_changes" {
@@ -302,6 +306,10 @@ crate::tables! {
         /// JSON text in SQLite, decoded for the exported record.
         #[serde(skip_serializing_if = "Option::is_none")]
         disk: Option<ignite_core::protocol::hub::DiskObservation>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        operation_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        build_reason: Option<String>,
     }
 
     CompileUnit = "compile_units" {

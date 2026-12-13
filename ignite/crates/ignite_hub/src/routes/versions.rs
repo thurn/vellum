@@ -171,6 +171,31 @@ mod tests {
         assert_eq!(get(&mut conn, "POST").status, 405);
     }
 
+    #[test]
+    fn the_fleet_json_carries_the_last_heartbeat_version_and_accepts_older_hubs() {
+        use ignite_core::fleet::FleetView;
+
+        let mut conn = hub::open_in_memory().unwrap();
+        register(&mut conn, "m-1", "host", 10.0);
+        let request = Request {
+            method: "GET".into(),
+            path: "/fleet".into(),
+            query: Vec::new(),
+            writer: None,
+            body: Vec::new(),
+            headers: Vec::new(),
+        };
+        let reply = crate::routes::fleet::handle(&mut conn, &request, Timestamp::EPOCH).unwrap();
+        assert_eq!(reply.status, 200);
+        let view: FleetView = serde_json::from_slice(&reply.body).unwrap();
+        let mut wire = json!(view);
+        let machine = wire["machines"][0].as_object_mut().unwrap();
+        assert_eq!(machine.remove("version"), Some(json!("bbbbbbb")));
+        let legacy: FleetView = serde_json::from_value(wire.clone()).unwrap();
+        assert!(legacy.machines[0].version.is_empty());
+        assert_eq!(json!(legacy), wire);
+    }
+
     /// A machine reinstalled under its name registers with a new ID; only the new record is
     /// listed, so a deploy wait does not name the old one as silent.
     #[test]

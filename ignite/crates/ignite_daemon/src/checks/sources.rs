@@ -240,7 +240,7 @@ impl CheckHistory for HubHistory {
 
     fn fix_outcomes(&self, check: &str) -> Result<Vec<CheckFix>> {
         self.get(&format!(
-            "{}/checks/fix-outcomes?check={}",
+            "{}/checks/fix-outcomes?include_gate=1&check={}",
             self.base,
             encoded(check)
         ))

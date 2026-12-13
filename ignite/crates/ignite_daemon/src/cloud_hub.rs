@@ -654,7 +654,9 @@ impl crate::checks::sources::CheckHistory for CloudHistory {
 
     fn fix_outcomes(&self, check: &str) -> Result<Vec<CheckFix>> {
         let check = crate::checks::sources::encoded(check);
-        self.0.get(&format!("/checks/fix-outcomes?check={check}"))
+        self.0.get(&format!(
+            "/checks/fix-outcomes?include_gate=1&check={check}"
+        ))
     }
 
     fn product_fixes(&self) -> Result<Vec<CheckFix>> {

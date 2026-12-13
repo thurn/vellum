@@ -142,7 +142,9 @@ pub fn apply(conn: &mut Connection, migrations: &[Migration]) -> Result<u32> {
         return Ok(current);
     }
     for migration in &migrations[current as usize..] {
-        let transaction = conn.transaction()?;
+        // Reserve the write lock before copying any rows during a table rebuild.
+        let transaction =
+            conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         transaction.execute_batch(migration.sql)?;
         if let Some(code) = migration.code {
             code(&transaction)?;

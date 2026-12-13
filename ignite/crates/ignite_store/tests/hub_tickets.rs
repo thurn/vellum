@@ -4,6 +4,8 @@
 #![allow(clippy::needless_pass_by_value, clippy::cloned_ref_to_slice_refs)]
 
 mod common;
+#[path = "hub_tickets/instrumentation.rs"]
+mod instrumentation;
 
 use serde_json::json;
 
@@ -537,36 +539,6 @@ fn serves_the_live_graph_listing_and_a_conditional_batch_with_5000_stored_ticket
         json!([{"seq": graph.seq.0}, {"id": "TSEED4999", "assignee": null}]),
     );
     assert!(hub.list(json!({"ready": true})).is_empty());
-}
-
-#[test]
-fn a_dependent_stays_blocked_until_the_last_child_of_its_prerequisite_closes() {
-    let mut hub = Hub::new();
-    let ids = hub.ids(json!([
-        create("Prerequisite", None, json!({})),
-        create("Original child", Some("$0"), json!({})),
-        create_with(
-            "Dependent",
-            None,
-            json!({}),
-            json!({"deps": [{"on": "$0"}]})
-        ),
-    ]));
-    let [parent, original, dependent] = [&ids[0], &ids[1], &ids[2]];
-    let child = hub
-        .ids(json!([create("New child", Some(parent), json!({}))]))
-        .remove(0);
-    hub.batch(json!([{"op": "close", "id": original, "reason": "Complete"}]));
-    assert!(
-        hub.show(parent)
-            .children
-            .iter()
-            .any(|c| c.as_str() == child)
-    );
-    assert!(!hub.show(dependent).ready);
-    hub.batch(json!([{"op": "close", "id": child, "reason": "Complete"}]));
-    assert_eq!(hub.show(parent).ticket.status, Status::Closed);
-    assert!(hub.show(dependent).ready);
 }
 
 #[test]

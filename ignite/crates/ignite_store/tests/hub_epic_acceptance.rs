@@ -7,7 +7,7 @@ mod common;
 
 use serde_json::json;
 
-use common::{Hub, create};
+use common::{Hub, create, create_with};
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::tickets::{OperationResult, Status, TicketType};
 
@@ -197,4 +197,71 @@ fn justiciar_and_incident_tickets_need_the_fleet_unless_they_name_a_capability()
     assert_eq!(labels(&ids[1]), ["incident", "needs:fleet"]);
     assert_eq!(labels(&ids[2]), ["incident", "needs:arena"]);
     assert_eq!(labels(&ids[3]), ["x"]);
+}
+
+#[test]
+fn older_ticket_updates_leave_the_acceptance_id_and_frozen_estimate_intact() {
+    use ignite_core::protocol::tickets::Ticket;
+
+    let mut hub = Hub::new();
+    let ids = hub.ids(json!([
+        create("Epic", None, json!({"type": "epic"})),
+        create(
+            "First",
+            Some("$0"),
+            json!({"acceptance_id": "change-a", "frozen_weight": 15})
+        ),
+        create("Second", Some("$0"), json!({})),
+    ]));
+    let legacy = hub.show(&ids[0]).ticket;
+    let mut wire = json!(legacy);
+    assert!(wire.get("acceptance_id").is_none());
+    assert!(wire.get("frozen_weight").is_none());
+    wire["future_field"] = json!("ignored");
+    assert_eq!(serde_json::from_value::<Ticket>(wire).unwrap(), legacy);
+
+    hub.batch(json!([
+        {"op": "update", "id": ids[2], "set": {"acceptance_id": "change-a", "frozen_weight": 0}},
+        {"op": "update", "id": ids[1], "set": {"estimate_minutes": 25}},
+        {"op": "update", "id": ids[2], "set": {"title": "Revised"}},
+    ]));
+    for (id, weight) in [(&ids[1], 15), (&ids[2], 0)] {
+        let ticket = hub.show(id).ticket;
+        assert_eq!(ticket.acceptance_id.as_deref(), Some("change-a"));
+        assert_eq!(ticket.frozen_weight, Some(weight));
+        assert_eq!(
+            serde_json::from_value::<Ticket>(json!(ticket)).unwrap(),
+            ticket
+        );
+    }
+}
+
+#[test]
+fn a_dependent_stays_blocked_until_the_last_child_of_its_prerequisite_closes() {
+    let mut hub = Hub::new();
+    let ids = hub.ids(json!([
+        create("Prerequisite", None, json!({})),
+        create("Original child", Some("$0"), json!({})),
+        create_with(
+            "Dependent",
+            None,
+            json!({}),
+            json!({"deps": [{"on": "$0"}]})
+        ),
+    ]));
+    let [parent, original, dependent] = [&ids[0], &ids[1], &ids[2]];
+    let child = hub
+        .ids(json!([create("New child", Some(parent), json!({}))]))
+        .remove(0);
+    hub.batch(json!([{"op": "close", "id": original, "reason": "Complete"}]));
+    assert!(
+        hub.show(parent)
+            .children
+            .iter()
+            .any(|c| c.as_str() == child)
+    );
+    assert!(!hub.show(dependent).ready);
+    hub.batch(json!([{"op": "close", "id": child, "reason": "Complete"}]));
+    assert_eq!(hub.show(parent).ticket.status, Status::Closed);
+    assert!(hub.show(dependent).ready);
 }

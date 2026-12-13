@@ -33,6 +33,8 @@ use ignite_store::local::{listings, outbox as queue, passes, results, rows};
 
 use crate::outbox;
 
+mod waits;
+
 /// The hash a listing that must not be kept is stored under on this machine. A listing hash is
 /// hex, so it never equals this word.
 const UNKEPT: &str = "unkept";
@@ -240,68 +242,6 @@ impl ResultCache {
             self.record_verb(&waited, &ignite);
             self.record_waits_and_disk(&waited, &ignite);
         })
-    }
-
-    pub(crate) fn record_waits_and_disk(
-        &self,
-        waited: &crate::steps::waited::FinishedVerb,
-        ignite: &str,
-    ) {
-        use ignite_core::protocol::hub::DiskObservation;
-
-        let record = Record {
-            machine: self.machine.clone(),
-            ticket: waited.work.ticket.clone(),
-            session: waited.work.session.clone(),
-            tree: waited.work.tree.clone(),
-            verb: "wait".to_owned(),
-            class: waited
-                .work
-                .class
-                .unwrap_or(ignite_core::protocol::Class::Agent),
-            family: None,
-            queued_s: 0.0,
-            wall_s: 0.0,
-            cpu_s: 0.0,
-            instructions: None,
-            peak_mb: 0,
-            outcome: None,
-            commit: None,
-            ignite: ignite.to_owned(),
-            at: waited.at,
-            bytes_freed: None,
-            disk: None,
-            compile_units: Vec::new(),
-        };
-        for (cause, seconds) in &waited.by {
-            let disk = (*cause == "disk-space" && !waited.disk_admissions.is_empty()).then(|| {
-                DiskObservation::Wait {
-                    admissions: waited.disk_admissions.clone(),
-                }
-            });
-            self.record(&Record {
-                family: Some(format!("{}:{cause}", waited.verb)),
-                wall_s: *seconds,
-                disk,
-                ..record.clone()
-            });
-        }
-        for refusal in &waited.disk_refusals {
-            self.record(&Record {
-                verb: "disk-refusal".to_owned(),
-                family: Some(waited.verb.clone()),
-                disk: Some(refusal.clone()),
-                ..record.clone()
-            });
-        }
-        if let Some(min_free_bytes) = waited.disk_minimum {
-            self.record(&Record {
-                verb: "disk-sample".to_owned(),
-                family: Some(waited.verb.clone()),
-                disk: Some(DiskObservation::Progress { min_free_bytes }),
-                ..record
-            });
-        }
     }
 
     fn record_verb(&self, waited: &crate::steps::waited::FinishedVerb, ignite: &str) {

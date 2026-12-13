@@ -235,12 +235,13 @@ impl FixOutcome {
     }
 }
 
-/// The kind of ticket that recorded a check's fix.
+/// Where the failure was observed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum FixSource {
     Regression,
     Flaky,
+    Gate,
 }
 
 impl FixSource {
@@ -248,6 +249,7 @@ impl FixSource {
         match self {
             Self::Regression => "regression",
             Self::Flaky => "flaky",
+            Self::Gate => "gate",
         }
     }
 }

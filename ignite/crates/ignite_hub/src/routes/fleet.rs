@@ -54,6 +54,7 @@ pub(crate) fn view_in_snapshot(
         .map(|machine| {
             let id = machine.id.parse().map_err(invalid)?;
             Ok(FleetMachine {
+                version: machine.version.clone(),
                 capacity: reports.remove(&id),
                 id,
                 name: machine.name.clone(),

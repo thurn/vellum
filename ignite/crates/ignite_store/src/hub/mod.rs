@@ -510,6 +510,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE machine_snapshots ADD COLUMN state_free_bytes INTEGER;",
         code: None,
     },
+    Migration {
+        version: 88,
+        sql: include_str!("instrumentation.sql"),
+        code: Some(fix_outcomes::allow_gate),
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

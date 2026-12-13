@@ -38,6 +38,37 @@ fn history(conn: &mut Connection, query: (&str, &str), now: Timestamp) -> Vec<Ch
 }
 
 #[test]
+fn gate_history_is_sent_only_to_clients_that_request_it() {
+    let mut conn = open();
+    conn.execute(
+        "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+         VALUES (1, 'unit:a', 'T1', ?1, 'product', 'regression'),
+                (1, 'unit:a', 'T1', ?1, 'product', 'gate')",
+        [at(1.0).to_string()],
+    )
+    .unwrap();
+    for query in [("check", "unit:a"), ("outcome", "product")] {
+        let old = history(&mut conn, query, at(2.0));
+        assert_eq!(old.len(), 1);
+        assert_eq!(old[0].source, FixSource::Regression);
+    }
+    let reply = crate::routes::checks::fixes(
+        &conn,
+        &[
+            ("check".into(), "unit:a".into()),
+            ("include_gate".into(), "1".into()),
+        ],
+        at(2.0),
+    )
+    .unwrap_or_else(|response| panic!("fixes failed with status {}", response.status));
+    let fixes: Vec<CheckFix> = serde_json::from_slice(&reply.body).unwrap();
+    assert_eq!(fixes.len(), 2);
+    assert_eq!(fixes[0].source, FixSource::Gate);
+    assert_eq!(json!(fixes[0])["source"], "gate");
+    assert_eq!(fixes[1].source, FixSource::Regression);
+}
+
+#[test]
 fn closing_regressions_records_every_check_and_each_close_once() {
     let mut conn = open();
     register(&mut conn);

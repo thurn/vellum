@@ -35,7 +35,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::TipCandidateUpdate;
 use ignite_store::StoreError;
 use ignite_store::hub::{
-    checks, fix_outcomes, provider_usage, records, results, ticket_spend, tip_coverage, tips,
+    checks, provider_usage, records, results, ticket_spend, tip_coverage, tips,
 };
 
 use super::{Request, Response};
@@ -44,6 +44,8 @@ use crate::upkeep::filing::Author;
 use crate::upkeep::{explore, justiciar, machines, regressions, reverted, silent, stuck};
 
 pub(super) mod baseline;
+mod fixes;
+pub(crate) use fixes::fixes;
 mod selection_pages;
 
 /// Instructions are stored one by one; checks are costed in billions of them.
@@ -501,32 +503,6 @@ fn record_cost(
             ),
         }),
     )
-}
-
-/// The recent outcomes of one check by name, or of all checks for scoring
-/// (`GET /checks/fix-outcomes`, which the cloud listener's route of that path also answers).
-pub(crate) fn fixes(
-    conn: &Connection,
-    query: &[(String, String)],
-    now: Timestamp,
-) -> Result<Response, Response> {
-    let check = query
-        .iter()
-        .find(|(key, _)| key == "check")
-        .map(|(_, value)| value.parse())
-        .transpose()
-        .map_err(|error| failure(400, &format!("{error}")))?;
-    let products = query
-        .iter()
-        .any(|(key, value)| key == "outcome" && value == "product");
-    let fixes = if products && check.is_none() {
-        fix_outcomes::products(conn)
-    } else {
-        let since = now.plus_seconds(-fix_outcomes::HISTORY_DAYS * 86_400.0);
-        fix_outcomes::between(conn, since, now, check.as_ref())
-    }
-    .map_err(|error| store_failure(&error))?;
-    Ok(Response::json(200, &json!(fixes)))
 }
 
 fn regression_repairs(conn: &Connection, ask: &TipCheckFailures) -> Result<Response, Response> {

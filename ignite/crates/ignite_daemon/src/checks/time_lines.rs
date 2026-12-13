@@ -98,6 +98,8 @@ impl Checks {
             ignite: self.settings.ignite.clone(),
             at: ctx.clock.now(),
             bytes_freed: None,
+            operation_id: None,
+            build_reason: None,
             disk: None,
             compile_units,
         };

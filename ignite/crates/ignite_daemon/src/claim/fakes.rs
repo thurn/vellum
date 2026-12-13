@@ -61,6 +61,8 @@ pub fn ticket(id_text: &str, title: &str, body: &str) -> Ticket {
         max_workers: None,
         estimate_minutes: None,
         unfiled_minutes: None,
+        acceptance_id: None,
+        frozen_weight: None,
         cores: None,
         machine: None,
         session: None,

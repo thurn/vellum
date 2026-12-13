@@ -11,6 +11,13 @@ use ignite_core::time::Timestamp;
 use crate::hub::{findings, rows, tips};
 use crate::{Result, StoreError};
 
+/// SQLite requires a new table to widen a CHECK. The copy keeps every column, key and
+/// index, so older writers can keep using both of the sources they know.
+pub(super) fn allow_gate(tx: &rusqlite::Transaction<'_>) -> Result<()> {
+    tx.execute_batch(include_str!("gate_outcomes.sql"))?;
+    Ok(())
+}
+
 /// The classification and tip of a landing closing a ticket in the current transaction.
 /// A later close after reopening the ticket must ignore this attempt's landing.
 pub struct LandingFix {
@@ -172,6 +179,7 @@ fn decode(row: &rows::CheckFixOutcome) -> Result<CheckFix> {
     let source = match row.source.as_str() {
         "regression" => FixSource::Regression,
         "flaky" => FixSource::Flaky,
+        "gate" => FixSource::Gate,
         other => return Err(StoreError::Invalid(format!("unknown fix source {other:?}"))),
     };
     Ok(CheckFix {

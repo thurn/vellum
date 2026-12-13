@@ -331,6 +331,8 @@ impl Idle {
             ignite: self.settings.ignite.clone(),
             at: count.at,
             bytes_freed: None,
+            operation_id: None,
+            build_reason: None,
             disk: None,
             compile_units: units,
         }

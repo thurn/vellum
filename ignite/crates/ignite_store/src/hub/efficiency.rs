@@ -23,7 +23,8 @@ pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRec
     let mut statement = conn.prepare(
         "SELECT r.id, r.machine, r.ticket, r.session, r.tree, r.verb, r.class, r.family,
                 r.queued_s, r.wall_s, r.cpu_s, r.instructions, r.peak_mb, r.outcome,
-                r.commit_sha, r.ignite, r.at, m.name, m.cores, r.bytes_freed, r.disk
+                r.commit_sha, r.ignite, r.at, m.name, m.cores, r.bytes_freed, r.disk,
+                r.operation_id, r.build_reason
          FROM records r LEFT JOIN machines m ON m.id = r.machine
          WHERE r.id > ?1 ORDER BY r.id LIMIT ?2",
     )?;
@@ -60,6 +61,8 @@ pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRec
                 at: row.get(16)?,
                 bytes_freed: row.get(19)?,
                 disk,
+                operation_id: row.get(21)?,
+                build_reason: row.get(22)?,
             },
             machine_name: row.get(17)?,
             machine_cores: row.get(18)?,

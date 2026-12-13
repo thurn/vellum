@@ -40,6 +40,28 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
         .map(serde_json::to_string)
         .transpose()
         .map_err(|e| StoreError::Invalid(e.to_string()))?;
+    let values = params![
+        record.machine.as_str(),
+        at,
+        record.verb,
+        class,
+        record.ticket.as_ref().map(ToString::to_string),
+        record.session.as_ref().map(ToString::to_string),
+        record.tree.as_ref().map(ToString::to_string),
+        record.family,
+        record.queued_s,
+        record.wall_s,
+        record.cpu_s,
+        record.instructions,
+        record.peak_mb as i64,
+        outcome,
+        record.commit.as_ref().map(ToString::to_string),
+        record.ignite,
+        bytes_freed,
+        disk,
+        record.operation_id,
+        record.build_reason,
+    ];
     let existing: Option<i64> = tx
         .query_row(
             "SELECT id FROM records
@@ -47,27 +69,9 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
                AND ticket IS ?5 AND session IS ?6 AND tree IS ?7 AND family IS ?8
                AND queued_s = ?9 AND wall_s = ?10 AND cpu_s = ?11 AND instructions IS ?12
                AND peak_mb = ?13 AND outcome IS ?14 AND commit_sha IS ?15 AND ignite = ?16
-               AND bytes_freed IS ?17 AND disk IS ?18",
-            params![
-                record.machine.as_str(),
-                at,
-                record.verb,
-                class,
-                record.ticket.as_ref().map(ToString::to_string),
-                record.session.as_ref().map(ToString::to_string),
-                record.tree.as_ref().map(ToString::to_string),
-                record.family,
-                record.queued_s,
-                record.wall_s,
-                record.cpu_s,
-                record.instructions,
-                record.peak_mb as i64,
-                outcome,
-                record.commit.as_ref().map(ToString::to_string),
-                record.ignite,
-                bytes_freed,
-                disk,
-            ],
+               AND bytes_freed IS ?17 AND disk IS ?18
+               AND operation_id IS ?19 AND build_reason IS ?20",
+            values,
             |row| row.get(0),
         )
         .optional()?;
@@ -75,30 +79,12 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
         return Ok(RecordId(id as u64));
     }
     tx.execute(
-        "INSERT INTO records (machine, ticket, session, tree, verb, class, family, queued_s,
-                              wall_s, cpu_s, instructions, peak_mb, outcome, commit_sha,
-                              ignite, at, bytes_freed, disk)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
-        params![
-            record.machine.as_str(),
-            record.ticket.as_ref().map(ToString::to_string),
-            record.session.as_ref().map(ToString::to_string),
-            record.tree.as_ref().map(ToString::to_string),
-            record.verb,
-            class,
-            record.family,
-            record.queued_s,
-            record.wall_s,
-            record.cpu_s,
-            record.instructions,
-            record.peak_mb as i64,
-            outcome,
-            record.commit.as_ref().map(ToString::to_string),
-            record.ignite,
-            at,
-            bytes_freed,
-            disk,
-        ],
+        "INSERT INTO records (machine, at, verb, class, ticket, session, tree, family, queued_s,
+                              wall_s, cpu_s, instructions, peak_mb, outcome, commit_sha, ignite,
+                              bytes_freed, disk, operation_id, build_reason)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+                 ?17, ?18, ?19, ?20)",
+        values,
     )?;
     let id = tx.last_insert_rowid();
     for unit in &record.compile_units {
@@ -134,7 +120,8 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
 pub fn of_ticket(conn: &Connection, ticket: &str) -> Result<Vec<Record>> {
     let mut statement = conn.prepare(
         "SELECT id, machine, ticket, session, tree, verb, class, family, queued_s, wall_s, cpu_s,
-                instructions, peak_mb, outcome, commit_sha, ignite, at, bytes_freed, disk
+                instructions, peak_mb, outcome, commit_sha, ignite, at, bytes_freed, disk,
+                operation_id, build_reason
          FROM records WHERE ticket = ?1 ORDER BY id",
     )?;
     let rows = statement
@@ -185,6 +172,8 @@ struct RawRecord {
     at: String,
     bytes_freed: Option<i64>,
     disk: Option<String>,
+    operation_id: Option<String>,
+    build_reason: Option<String>,
 }
 
 impl RawRecord {
@@ -208,6 +197,8 @@ impl RawRecord {
             at: row.get(16)?,
             bytes_freed: row.get(17)?,
             disk: row.get(18)?,
+            operation_id: row.get(19)?,
+            build_reason: row.get(20)?,
         })
     }
 
@@ -230,6 +221,8 @@ impl RawRecord {
             ignite: self.ignite,
             at: Timestamp::parse(&self.at).map_err(|e| StoreError::Invalid(e.to_string()))?,
             bytes_freed: self.bytes_freed.and_then(|bytes| u64::try_from(bytes).ok()),
+            operation_id: self.operation_id,
+            build_reason: self.build_reason,
             disk: self
                 .disk
                 .as_deref()
@@ -289,6 +282,8 @@ mod tests {
             ignite: "d97ed0e".into(),
             at: "2026-11-17T14:12:00.000Z".parse().unwrap(),
             bytes_freed: Some(42_000_000_000),
+            operation_id: None,
+            build_reason: None,
             disk: Some(ignite_core::protocol::hub::DiskObservation::Progress {
                 min_free_bytes: Some(17_000_000_000),
             }),

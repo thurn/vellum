@@ -63,6 +63,8 @@ impl Trees {
             ignite: source.ignite.clone(),
             at,
             bytes_freed,
+            operation_id: None,
+            build_reason: None,
             disk: None,
             compile_units: Vec::new(),
         };
