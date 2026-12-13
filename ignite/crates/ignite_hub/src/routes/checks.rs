@@ -25,11 +25,11 @@ use ignite_core::fleet::ProviderSample;
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
-    AuditReport, ClosedRegressions, ExplorationFind, FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport,
-    LandingsReply, LandingsRequest, LookupReply, LookupRequest, MetricsImport, NewResult,
-    OpenRegression, OpenRegressions, RecordBatch, RegressionMove, RegressionMoved,
-    RegressionRetire, RegressionRetired, ReportFiled, RevertFiled, Reverted, StoreRequest,
-    TipCheckFailures, TipClaim, TipVerified, TipWaiting, TipWaitingFiled,
+    AuditReport, ClosedRegressions, ExplorationFind, FlakyReport, IncompleteReport,
+    JusticiarCleared, JusticiarReport, LandingsReply, LandingsRequest, LookupReply, LookupRequest,
+    MetricsImport, NewResult, OpenRegression, OpenRegressions, RecordBatch, RegressionMove,
+    RegressionMoved, RegressionRetire, RegressionRetired, ReportFiled, RevertFiled, Reverted,
+    StoreRequest, TipCheckFailures, TipClaim, TipVerified, TipWaiting, TipWaitingFiled,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::TipCandidateUpdate;

@@ -22,9 +22,9 @@ use ignite_core::config::HubConfig;
 use ignite_core::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use ignite_core::protocol::cli::{TranscriptAppend, TranscriptPage};
 use ignite_core::protocol::hub::{
-    AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind, FlakyReport,
-    IncompleteReport, JusticiarCleared, JusticiarReport, Landed, LandedCommit, LandedReply,
-    LandingAttribution, LandingRegression, LandingsReply, LandingsRequest, ListingKey,
+    AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind,
+    FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport, Landed, LandedCommit,
+    LandedReply, LandingAttribution, LandingRegression, LandingsReply, LandingsRequest, ListingKey,
     ListingLookup, ListingReply, LookupReply, LookupRequest, MAX_BODY_BYTES, MachineFree,
     MetricsImport, NewResult, OpenRegression, OpenRegressions, Pause, Record, RecordBatch,
     RegressionAttribution, RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey,
