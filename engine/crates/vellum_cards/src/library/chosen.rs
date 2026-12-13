@@ -6,7 +6,7 @@
 //! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 
 use vellum_engine::Zone;
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
 use crate::names;
