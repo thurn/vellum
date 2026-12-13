@@ -39,10 +39,10 @@ pub const ANOTHER: u8 = u8::MAX;
 /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
 pub const BASIC_LAND_TYPES: [&str; 5] = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
 
-/// The card types a choice of one offers, in the order of [CR 205.2a]: "The card types are
-/// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
-/// phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game can
-/// contain are offered, as Fertile Imagination's reminder lists them.
+/// The card types a choice of one offers, in the rules' order (see [CR 205.2a]): "The card
+/// types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred,
+/// land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game
+/// can contain are offered, as Fertile Imagination's reminder lists them.
 ///
 /// [CR 205.2a]: https://yawgatog.com/resources/magic-rules/#R2052a
 pub const CARD_TYPES: [(Types, &str); 9] = [
