@@ -90,6 +90,9 @@ pub struct Config {
     pub repository: Repository,
     pub hub: HubConfig,
     pub gate: Gate,
+    /// The persistent audit and cloud exploration policy. The default schedules neither.
+    #[serde(default, skip_serializing_if = "crate::explore::Audits::is_default")]
+    pub audits: crate::explore::Audits,
     #[serde(default)]
     pub improvement: Improvement,
     #[serde(default)]
@@ -639,6 +642,7 @@ impl Config {
     }
 
     fn validate_rules(&self) -> Result<(), (String, String)> {
+        self.audits.validate()?;
         if !self.rules.freeze_after_hours.is_finite()
             || !positive(self.rules.freeze_after_hours)
             || self.rules.freeze_after_hours > MAX_FREEZE_AFTER_HOURS

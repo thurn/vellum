@@ -48,6 +48,7 @@ impl IdleJob {
         match self {
             IdleJob::Explore { family } => format!("explore {family}"),
             IdleJob::Audit => "audit".to_owned(),
+            IdleJob::Scheduled(job) => format!("scheduled {}", job.family),
             IdleJob::Rebuild { name } => format!("rebuild {name}"),
         }
     }

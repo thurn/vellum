@@ -102,12 +102,16 @@ fn the_planner_records_each_cause_of_a_build() {
         ("land", vec!["dependent".into()], "downstream-check"),
         ("replay", vec![], "recheck"),
         ("tip", vec![], "tip-candidate"),
+        ("audit", vec![], "audit"),
     ] {
         let mut run = ticket_options(verb);
         if verb == "tip" {
             run.class = Class::Tip;
             run.ticket = None;
             run.session = None;
+        }
+        if verb == "audit" {
+            run = crate::idle::audit_options();
         }
         let who = execute::build_for(&run, Some("unit"));
         world.builds.script(
@@ -133,7 +137,7 @@ fn the_planner_records_each_cause_of_a_build() {
         let last = records.last().unwrap();
         assert_eq!(last.verb, "build");
         assert_eq!(last.build_reason.as_deref(), Some(reason));
-        if verb != "tip" {
+        if !matches!(verb, "audit" | "tip") {
             assert!(last.operation_id.is_some());
             assert_eq!(last.operation_id, records[0].operation_id);
         }

@@ -41,7 +41,7 @@ pub fn read(
     let mut query = conn.prepare_cached(
         "WITH selected AS (
              SELECT CASE WHEN build_reason IN ('edited-package','workspace-typecheck',
-                            'downstream-check','recheck','tip-candidate') THEN build_reason
+                            'downstream-check','recheck','tip-candidate','audit') THEN build_reason
                          ELSE 'unattributed' END AS reason,
                     cpu_s, at, id, NULLIF(TRIM(operation_id), '') AS operation
                FROM records

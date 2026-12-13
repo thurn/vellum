@@ -85,6 +85,7 @@ cloud_routes! {
     Ticket => ("GET", "/tickets/{id}", Some(TokenScope::Work)),
     // A `CloudComment` on any ticket, answered as the private `POST /batch` answers.
     Comment => ("POST", "/comments", Some(TokenScope::Work)),
+    AuditWork => ("POST", "/audit-work", Some(TokenScope::Work)),
     // Files tickets: the private `POST /batch` body with `create` operations, and `update`
     // operations of the token's own ticket's notes, estimates and non-policy labels, answered
     // as that route answers.

@@ -94,7 +94,7 @@ impl GateCatches {
 }
 
 fn product_catches(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Vec<ProductCatch> {
-    checks.history.product_fixes().map_or_else(
+    let mut catches = checks.history.product_fixes().map_or_else(
         |error| {
             eprintln!("ignite: no product catch history from the hub: {error}");
             Vec::new()
@@ -108,7 +108,28 @@ fn product_catches(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Vec<Produ
                 ctx.clock.now(),
             )
         },
-    )
+    );
+    if ctx.config.audits.enabled()
+        && let Ok(reply) = ctx
+            .hub
+            .audit_work(&ignite_core::explore::AuditRequest::Credits)
+    {
+        for (check, ticket, at) in reply.credits {
+            if !ctx.config.rules.fixes_catch_no_defect(check.as_str())
+                && !catches
+                    .iter()
+                    .any(|c| c.check == check && c.ticket == ticket)
+            {
+                catches.push(ProductCatch {
+                    check,
+                    ticket,
+                    at,
+                    areas: vec![String::new()],
+                });
+            }
+        }
+    }
+    catches
 }
 
 /// Everything the gate is chosen from, for one tree.

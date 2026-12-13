@@ -215,6 +215,7 @@ pub(super) fn record_close(
         ],
     )?;
     if outcome == FixOutcome::Product {
+        findings::confirm(conn, ticket, now, commit)?;
         let mut families = conn.prepare(
             "SELECT DISTINCT substr(json_each.value, 10) FROM tickets, json_each(tickets.labels)
              WHERE tickets.id = ?1 AND json_each.value GLOB 'found-by:?*'",

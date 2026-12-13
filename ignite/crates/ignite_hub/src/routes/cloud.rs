@@ -177,6 +177,13 @@ pub fn handle(
         return exchange(conn, call.body, now);
     };
     match call.route.kind {
+        CloudRouteKind::AuditWork => super::audit_work::handle(
+            conn,
+            &cloud_writer(grant),
+            Some(&grant.ticket),
+            call.body,
+            now,
+        ),
         CloudRouteKind::Comment => cloud_work::comment(conn, grant, call.body, now),
         CloudRouteKind::CreateTicket => cloud_work::create(conn, grant, call.body, now),
         CloudRouteKind::Tell => cloud_work::tell(conn, grant, call.body, now),

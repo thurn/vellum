@@ -24,7 +24,9 @@ use crate::claim::Claims;
 use crate::crash;
 use crate::dispatchd::HeadlessDispatch;
 use crate::hubclient::HubClient;
-use crate::idle::{Idle, ServerJobs};
+use crate::idle::Idle;
+#[path = "idle_loop.rs"]
+mod idle_loop;
 use crate::land::Landing;
 use crate::land::env::MachineTrees;
 use crate::loop_health::{LoopHealth, LoopTicker};
@@ -264,86 +266,6 @@ impl Parts {
                 ticker.round(|| {
                     claims.tick(&ctx);
                     Ok(())
-                });
-            }
-        });
-    }
-
-    /// While Ignite holds no cores, outside work leaves at least half the machine free and
-    /// nothing pauses the pool, keeps one free tree built at the tip and runs one idle job.
-    fn spawn_idle(&self, server: Arc<Server>) {
-        let jobs = ServerJobs {
-            server,
-            repo: self.ctx.repo.clone(),
-        };
-        let (ctx, idle, trees, scheduler, headless_dispatch) = (
-            self.ctx.clone(),
-            self.idle.clone(),
-            self.trees.clone(),
-            self.scheduler.clone(),
-            self.headless_dispatch.clone(),
-        );
-        self.start_loop("ignite-idle", IDLE_STALLS_AFTER, move |ticker| {
-            let mut prebuild: Option<thread::JoinHandle<Result<()>>> = None;
-            loop {
-                thread::sleep(IDLE_EVERY);
-                ticker.round(|| {
-                    // A job a round started runs in a verb process (`idle-job`) and is not
-                    // waited for; until it finishes, the round does no other idle work. A
-                    // restarted daemon finds the job's handle and settles it the same way.
-                    match idle.settle(&jobs) {
-                        Ok(true) => return Ok(()),
-                        Ok(false) => {}
-                        Err(error) => {
-                            eprintln!("ignite: idle work: {error}");
-                            return Err(format!("idle work: {error}"));
-                        }
-                    }
-                    if let Err(error) = idle.retry_recoveries(&ctx) {
-                        eprintln!("ignite: idle recovery notices were not saved: {error}");
-                    }
-                    let pool = headless_dispatch.pool();
-                    if jobs.paused(pool) {
-                        return Ok(());
-                    }
-                    if prebuild.as_ref().is_some_and(|build| !build.is_finished()) {
-                        return Ok(());
-                    }
-                    let status = scheduler.status();
-                    if status.granted > 0
-                        || status.outside * 2 >= status.cores
-                        || !trees.build_disk_has_room()
-                    {
-                        return Ok(());
-                    }
-                    let preparation = if let Some(build) = prebuild.take() {
-                        match build.join() {
-                            Ok(result) => result,
-                            // The daemon restarts and resets any tree left in Prebuilding.
-                            Err(panic) => std::panic::resume_unwind(panic),
-                        }
-                    } else {
-                        crate::steps::step("choosing a free tree to prebuild");
-                        ctx.git
-                            .tip(&ctx.config.repository.staging)
-                            .map_or(Ok(()), |tip| {
-                                prebuild = trees.start_idle_prebuild(&tip)?;
-                                Ok(())
-                            })
-                    };
-                    if prebuild.is_some() {
-                        return Ok(());
-                    }
-                    let mut failure = preparation.err().map(|error| {
-                        eprintln!("ignite: no tree kept built: {error}");
-                        format!("no tree kept built: {error}")
-                    });
-                    crate::steps::step("choosing idle work");
-                    if let Err(error) = idle.drive(&ctx, &jobs, pool) {
-                        eprintln!("ignite: idle work: {error}");
-                        failure = Some(format!("idle work: {error}"));
-                    }
-                    failure.map_or(Ok(()), Err)
                 });
             }
         });
@@ -628,6 +550,7 @@ pub fn serve_hub_at(
         repo: repo.to_owned(),
         repository: config.repository.clone(),
         published: None,
+        audit_ready: None,
     };
     let family_conn = ignite_store::hub::open(&database).map_err(store)?;
     if let Err(error) = check_families.refresh(&family_conn) {

@@ -8,10 +8,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod command;
-pub use command::{CommandSpec, Reserve};
+pub use command::{BuildFor, CommandSpec, Reserve};
 
-use crate::ids::{CheckName, Commit, Oid, RecordId, Seq, SessionId, TicketId, TreeId};
-use crate::protocol::Class;
+use crate::ids::{CheckName, Commit, Oid, RecordId, Seq, TicketId, TreeId};
 use crate::protocol::Usage;
 use crate::protocol::cli::{TranscriptAppend, TranscriptPage};
 use crate::protocol::hub::{
@@ -160,23 +159,6 @@ pub trait Builds: Send + Sync {
     fn copy_held(&self, from: &TreeId, to: &TreeId, dirs: &[String]) {
         let _ = (from, to, dirs);
     }
-}
-
-/// The command a build is made for: its class, ticket and session.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct BuildFor {
-    pub class: Class,
-    pub ticket: Option<TicketId>,
-    pub session: Option<SessionId>,
-    /// Build again even when the last build of the same inputs failed and that failure is
-    /// remembered, as `ignite check --rerun` and `ignite test --rerun` ask.
-    pub retry_failure: bool,
-    /// The reserve the build's command may draw on, as the command it is made for may.
-    pub reserve: Option<Reserve>,
-    /// The check family whose checks or listing need the build, when one family asked for it.
-    /// A tip round charges the build's time to that family. The daemon never sends it to a
-    /// verb process: a build that a verb process asks for has none.
-    pub family: Option<String>,
 }
 
 /// How a rebase ended.
@@ -558,6 +540,13 @@ pub trait Hub: Send + Sync {
         _failures: &TipCheckFailures,
     ) -> Result<Vec<crate::protocol::hub::RegressionRepair>> {
         Ok(Vec::new())
+    }
+    /// Exchange opt-in audit work with a supporting hub.
+    fn audit_work(
+        &self,
+        _request: &crate::explore::AuditRequest,
+    ) -> Result<crate::explore::AuditReply> {
+        Err(not_supported("schedule audits"))
     }
     /// Reports a cache audit whose rerun disagreed with the cached result (`POST /audits`).
     fn audit(&self, report: &AuditReport) -> Result<ReportFiled>;

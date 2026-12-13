@@ -85,3 +85,44 @@ fn an_interrupted_verb_can_only_restore_its_own_borrowed_checkout() {
     assert_eq!(refs::branch(&lease.path).unwrap(), Some(lease.branch));
     assert_eq!(refs::head(&lease.path).unwrap(), lease.at);
 }
+
+#[test]
+fn nightly_borrows_only_its_clean_checkout_and_verifies_the_pin_on_both_sides() {
+    let (f, lease, land) = container();
+    let older = refs::first_parents(&lease.path, &f.tip(), 2).unwrap()[1].clone();
+    let ticket = TicketId::new("T.1").unwrap();
+    let other = TicketId::new("T.2").unwrap();
+    assert!(
+        land.on_master(&lease.tree, &other, &older, |_| Ok(()))
+            .is_err()
+    );
+    for pin in [&older, &lease.at] {
+        let actual = land
+            .on_master(&lease.tree, &ticket, pin, |path| {
+                Ok(refs::head(path).unwrap())
+            })
+            .unwrap();
+        assert_eq!(actual, *pin);
+        assert_eq!(refs::head(&lease.path).unwrap(), lease.at);
+        assert_eq!(
+            refs::branch(&lease.path).unwrap(),
+            Some(lease.branch.clone())
+        );
+    }
+    fs::write(lease.path.join("a.txt"), "unsaved").unwrap();
+    for pin in [&older, &lease.at] {
+        assert!(
+            land.on_master(&lease.tree, &ticket, pin, |_| Ok(()))
+                .is_err()
+        );
+        assert_eq!(
+            fs::read_to_string(lease.path.join("a.txt")).unwrap(),
+            "unsaved"
+        );
+        assert_eq!(refs::head(&lease.path).unwrap(), lease.at);
+    }
+    assert_eq!(
+        land.ticket_tree(&lease.tree).unwrap().unwrap().ticket,
+        ticket
+    );
+}

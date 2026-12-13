@@ -1,7 +1,7 @@
 //! Scheduled platform checks use spare landing trees on a fixed master.
 //! A failed claim or an interrupted worker leaves the hub's assignment due.
-use super::{Arc, Checks, Context, Duration, Error, Parts, Result, Server, ServerJobs, thread};
-use crate::idle::{IdleHost, LiveHost};
+use super::{Arc, Checks, Context, Duration, Error, Parts, Result, Server, thread};
+use crate::idle::{IdleHost, LiveHost, ServerJobs};
 use ignite_core::tipround::native::Request;
 
 impl Parts {

@@ -290,6 +290,7 @@ pub fn verified_prefix(
             .last()
             .is_some_and(|entry| entry.commit == verdict.commit)
     {
+        super::audits::snapshot(&tx, &verdict.commit)?;
         let mut insert = tx.prepare(
             "INSERT OR IGNORE INTO promoted_commits (commit_sha, prefix_sha, promoted_at, product)
              VALUES (?1, ?2, ?3, ?4)",

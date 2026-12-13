@@ -333,6 +333,12 @@ pub enum Command {
         /// Run a sample now instead of in idle time.
         #[arg(long)]
         now: bool,
+        /// Show confirmed sample results, backlog, and cloud usage.
+        #[arg(long, conflicts_with_all = ["now", "nightly"])]
+        status: bool,
+        /// Run only the nightly allowance assigned to this cloud ticket.
+        #[arg(long, conflicts_with = "now")]
+        nightly: Option<String>,
     },
     /// Check the check manifests against the checkout.
     Manifest {

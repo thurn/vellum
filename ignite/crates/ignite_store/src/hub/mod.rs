@@ -13,6 +13,7 @@ pub mod checks;
 pub mod cloud_launches;
 pub mod cloud_tokens;
 pub use crate::compaction;
+pub mod audits;
 pub mod candidate_round;
 pub mod cycles;
 pub mod edges;
@@ -557,6 +558,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 96,
         sql: include_str!("native_coverage.sql"),
+        code: None,
+    },
+    Migration {
+        version: 97,
+        sql: include_str!("audits.sql"),
         code: None,
     },
 ];

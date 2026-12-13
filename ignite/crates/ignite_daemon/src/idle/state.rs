@@ -33,6 +33,8 @@ pub(super) struct State {
     pub spent: BTreeMap<String, BTreeMap<String, f64>>,
     /// The cache hits sampled for audits, by the day they were used.
     pub hits: BTreeMap<String, DayHits>,
+    /// Completions awaiting an idempotent acknowledgement from the hub.
+    pub pending_audit: Option<ignite_core::explore::Completion>,
     /// Reports the hub has not taken yet, oldest first.
     pub unsent: Vec<Report>,
     /// A rebuild edit that is applied and not yet undone.

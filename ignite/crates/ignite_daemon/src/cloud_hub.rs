@@ -535,6 +535,13 @@ impl Hub for CloudHub {
         self.post("/baseline-failure", evidence).map(Some)
     }
 
+    fn audit_work(
+        &self,
+        request: &ignite_core::explore::AuditRequest,
+    ) -> Result<ignite_core::explore::AuditReply> {
+        self.post("/audit-work", request)
+    }
+
     fn audit(&self, _report: &AuditReport) -> Result<ReportFiled> {
         Err(local_only("audit the result cache"))
     }

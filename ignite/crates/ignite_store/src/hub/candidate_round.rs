@@ -646,7 +646,9 @@ fn dispatch(
         }
         Command::Begin { commit, platform } => {
             reply.serial = Some(state.begin(tx, commit, *platform)?);
-            reply.displaced_catches = Some(witnesses::required(tx, &state.pin_history)?);
+            let mut required = witnesses::required(tx, &state.pin_history)?;
+            required.extend(super::audits::graduates(tx, &state.pin_history)?);
+            reply.displaced_catches = Some(required);
             state.started.insert(*platform, now);
         }
         Command::Advanced {

@@ -195,6 +195,7 @@ zero_extra_builds_only = true
         repo: repo.clone(),
         repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
         published: None,
+        audit_ready: None,
     };
     let hub = ignite_store::hub::open_in_memory().unwrap();
     for enabled in [false, true, false] {

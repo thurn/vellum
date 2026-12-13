@@ -281,18 +281,39 @@ fn dispatch_config(repo: &Path, commit: &Commit) -> Result<Config, String> {
 /// A landing or a tip round can run across a committed switch. A cached
 /// startup context must not publish green or push under an obsolete policy.
 pub fn candidate_policy_changed(ctx: &crate::server::Context) -> bool {
-    cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false).is_some_and(|config| {
+    cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false).is_some_and(|mut config| {
+        effective_gate(ctx, &mut config);
         config.effective_candidate() != ctx.config.effective_candidate()
+            || config.audits != ctx.config.audits
             || config.gate != ctx.config.gate
             || config.rules.protected != ctx.config.rules.protected
     })
 }
 
+/// Derive the gate before computing a verdict key. The committed ceiling stays intact
+/// and is reinstated on repayment or removal of the audit policy.
+fn effective_gate(ctx: &crate::server::Context, config: &mut Config) {
+    if config.gate.zero_extra_builds
+        && config.audits.enabled()
+        && !ctx
+            .hub
+            .audit_work(&ignite_core::explore::AuditRequest::Health)
+            .is_ok_and(|health| health.healthy && health.enabled && !health.overdue)
+    {
+        config.restore_legacy_gate();
+        let warning = "Audit service is overdue or unverified. The gate requires full coverage until a fresh balance confirms repayment.";
+        eprintln!("ignite: {warning}");
+        crate::steps::step(warning);
+    }
+}
+
 /// A configuration-only landing may change verifier assignments or restore the
 /// continuous policy while the daemon and its startup context stay alive.
 pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
-    if let Some(config) = cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false) {
+    if let Some(mut config) = cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false) {
+        effective_gate(ctx, &mut config);
         ctx.config.gate = config.gate;
+        ctx.config.audits = config.audits;
         ctx.config.candidate = config.candidate;
         ctx.config.rules = config.rules;
         ctx.config.machine = config.machine;
@@ -307,20 +328,32 @@ pub struct DispatchManifest {
     pub repo: PathBuf,
     pub repository: Repository,
     pub published: Option<Commit>,
+    pub audit_ready: Option<bool>,
 }
 
 impl DispatchManifest {
     pub fn refresh(&mut self, conn: &rusqlite::Connection) -> Result<(), String> {
         let config = &self.repository;
         let commit = dispatch_commit(&self.repo, config)?;
-        if self.published.as_ref() == Some(&commit) {
+        let now = ignite_core::traits::Clock::now(&ignite_core::time::SystemClock);
+        let ready =
+            || ignite_store::hub::audits::health(conn, now).is_ok_and(|(healthy, _)| healthy);
+        if self.published.as_ref() == Some(&commit)
+            && self.audit_ready.is_none_or(|prior| prior == ready())
+        {
             return Ok(());
         }
         let files = ignite_git::committed::text_files(&self.repo, &commit, &config.checks, "toml")
             .map_err(|error| error.to_string())?;
         let (mut manifest, _) =
             Manifest::from_files_with_unknown(&files).map_err(|error| error.to_string())?;
-        let landed = dispatch_config(&self.repo, &commit)?;
+        let mut landed = dispatch_config(&self.repo, &commit)?;
+        ignite_store::hub::audits::publish(conn, &landed.audits)
+            .map_err(|error| error.to_string())?;
+        let audit_ready = landed.audits.enabled().then(ready);
+        if audit_ready == Some(false) {
+            landed.restore_legacy_gate();
+        }
         manifest.apply_gate_policy(landed.gate.zero_extra_builds);
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
@@ -341,6 +374,7 @@ impl DispatchManifest {
         )
         .map_err(|error| error.to_string())?;
         self.published = Some(commit);
+        self.audit_ready = audit_ready;
         Ok(())
     }
 }

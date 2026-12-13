@@ -339,6 +339,64 @@ impl CloudLandTrees {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// A nightly worker owns one checkout and has no landing trees. It borrows only
+    /// the clean checkout of its own ticket, even when the branch already holds the pin.
+    pub(crate) fn nightly_tree(&self, tree: &TreeId, ticket: &TicketId) -> Result<TicketTree> {
+        let held = self
+            .ticket_tree(tree)?
+            .filter(|lease| lease.ticket == *ticket && lease.branch.is_some())
+            .ok_or_else(|| {
+                Error::Invalid("the nightly ticket does not hold this checkout".into())
+            })?;
+        if self.branch(&held.path)? != held.branch || !self.uncommitted(&held.path)?.is_empty() {
+            return Err(Error::Invalid(
+                "nightly work requires a clean ticket branch".into(),
+            ));
+        }
+        Ok(held)
+    }
+
+    pub(crate) fn on_master<T>(
+        &self,
+        tree: &TreeId,
+        ticket: &TicketId,
+        at: &Commit,
+        run: impl FnOnce(&Path) -> Result<T>,
+    ) -> Result<T> {
+        let held = self.nightly_tree(tree, ticket)?;
+        let mut lent = self.lent();
+        if lent.is_some() {
+            return Err(Error::Invalid("the checkout is in use".into()));
+        }
+        let moved = self.head(&held.path)? != *at;
+        if moved {
+            ignite_git::worktree::checkout_detached(&held.path, at)?;
+        }
+        let check = || {
+            if self.head(&held.path)? != *at || !self.uncommitted(&held.path)?.is_empty() {
+                return Err(Error::Invalid(
+                    "the audit checkout changed during execution".into(),
+                ));
+            }
+            Ok(())
+        };
+        let result = check().and_then(|()| run(&held.path));
+        check()?;
+        if moved {
+            *lent = Some(Lent {
+                tree: tree.clone(),
+                path: held.path,
+                branch: held
+                    .branch
+                    .ok_or_else(|| Error::Invalid("missing nightly branch".into()))?,
+                owner: None,
+            });
+            drop(lent);
+            self.restore(None, Some(tree))?;
+        }
+        result
+    }
+
     /// Detaches the clean, leased checkout at `at` and returns it as a landing tree; `None` when
     /// the checkout has edits, no lease or no branch, since lending it would lose them, and when
     /// it already holds `at` on its branch. A landing's gate asks for a landing tree at the

@@ -154,8 +154,12 @@ impl Idle {
         let Some(job) = self.next_job(ctx) else {
             return Ok(());
         };
+        self.launch_job(runner, &job)
+    }
+
+    pub(super) fn launch_job(&self, runner: &dyn JobRunner, job: &IdleJob) -> Result<()> {
         steps::step(format!("idle work {job:?}"));
-        let started = runner.start(&job, &mut |handle| {
+        let started = runner.start(job, &mut |handle| {
             let _ = std::fs::create_dir_all(self.handle_file().parent().unwrap_or(".".as_ref()));
             if let Err(error) = std::fs::write(self.handle_file(), handle.as_str()) {
                 eprintln!("ignite: cannot record the idle job {handle}: {error}");

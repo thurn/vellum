@@ -171,6 +171,10 @@ impl Ledger {
         // The picked waiters that need a usable core.
         let mut sharing = 0;
         for waiter in self.served_order(class, now) {
+            if self.draining && waiter.request.class == Class::Idle {
+                blocked.push((waiter.id, Blocker::IdlePolicy));
+                continue;
+            }
             let resource = waiter.request.resources.iter().find_map(|name| {
                 let held = self.resource_held(name);
                 let ahead = resources.get(name.as_str()).unwrap_or(&0)

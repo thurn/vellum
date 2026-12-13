@@ -291,6 +291,65 @@ crate::tables! {
         product: Option<i64>,
     }
 
+    AuditBalance = "audit_balances" {
+        machine: String,
+        state: String,
+        last_seen: String,
+        overdue: i64,
+    }
+
+    AuditInventory = "audit_inventories" {
+        commit_sha: String,
+        selection: Option<String>,
+    }
+
+    AuditSample = "audit_samples" {
+        id: i64,
+        commit_sha: String,
+        family: String,
+        platform: String,
+        result_key: String,
+        population: i64,
+        draw: i64,
+        completed: i64,
+    }
+
+    AuditRun = "audit_runs" {
+        id: i64,
+        machine: String,
+        assigned_at: String,
+        commit_sha: String,
+        lane: i64,
+        family: String,
+        sample: Option<i64>,
+        ticket: Option<String>,
+        finished_at: Option<String>,
+        cpu_s: Option<f64>,
+        outcome: Option<String>,
+        matrix_job: Option<String>,
+    }
+
+    AuditNight = "audit_nights" {
+        night: String,
+        family: String,
+        commit_sha: String,
+        expires: String,
+        ticket: Option<String>,
+        limit_s: f64,
+        spent_s: f64,
+        matrix: i64,
+    }
+
+    AuditDiscovery = "audit_discoveries" {
+        ticket: String,
+        family: String,
+        check_name: String,
+        found_at: String,
+        reproducer: Option<String>,
+        confirmed_at: Option<String>,
+        fixing_commit: Option<String>,
+    }
+
     CandidateReceipt = "candidate_receipts" {
         commit_sha: String,
         accepted_at: Option<String>,

@@ -532,6 +532,11 @@ impl Ledger {
     /// Marks the newest `idle` grants as stopping until they, with those already stopping,
     /// would free `needed` cores. Returns the IDs newly marked.
     fn stop_idle(&mut self, needed: u32) -> Vec<u64> {
+        let repair = self.waiting.iter().any(|w| {
+            w.request.urgency.is_some()
+                || w.request.priority_ticket.is_some()
+                || w.request.reserve == Some(Reserve::TipBuild)
+        });
         let mut freeing: u32 = self
             .held
             .values()
@@ -543,7 +548,10 @@ impl Ledger {
             if freeing >= needed {
                 break;
             }
-            if held.class == Class::Idle && !held.stopping {
+            if held.class == Class::Idle
+                && !held.stopping
+                && (repair || held.reserve != Some(Reserve::Audit))
+            {
                 held.stopping = true;
                 freeing += held.cores;
                 stopped.push(id);

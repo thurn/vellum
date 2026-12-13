@@ -521,6 +521,13 @@ impl Hub for HubClient {
         Ok(reply.checks)
     }
 
+    fn audit_work(
+        &self,
+        request: &ignite_core::explore::AuditRequest,
+    ) -> Result<ignite_core::explore::AuditReply> {
+        self.post("/audit-work", request)
+    }
+
     fn audit(&self, report: &AuditReport) -> Result<ReportFiled> {
         self.post("/audits", report)
     }
@@ -725,25 +732,8 @@ impl Hub for HubClient {
         self.post("/batch", request)
     }
 
-    /// `GET /export`, whose body is JSON Lines: one whole ticket per line.
     fn export(&self, after: Option<&TicketId>, ids: &[TicketId]) -> Result<Vec<WholeTicket>> {
-        let mut query: Vec<(&str, String)> = ids.iter().map(|id| ("id", id.to_string())).collect();
-        if let Some(after) = after {
-            query.push(("after", after.to_string()));
-        }
-        let url = format!("{}/export", self.base);
-        let answer = self.with_retries("/export", Some(MAX_EXPORT_BYTES), || {
-            let mut request = self.authorized(self.agent.get(&url));
-            for (key, value) in &query {
-                request = request.query(*key, value);
-            }
-            request.call()
-        })?;
-        let body = self.ok("/export", answer)?.body;
-        body.split(|byte| *byte == b'\n')
-            .filter(|line| !line.is_empty())
-            .map(|line| decode("/export", line))
-            .collect()
+        self.export_tickets(after, ids)
     }
 
     fn import(&self, request: &ImportRequest) -> Result<ImportReply> {
@@ -754,3 +744,6 @@ impl Hub for HubClient {
 #[cfg(test)]
 #[path = "hubclient_tests.rs"]
 pub(crate) mod tests;
+
+#[path = "hubclient_export.rs"]
+mod export;

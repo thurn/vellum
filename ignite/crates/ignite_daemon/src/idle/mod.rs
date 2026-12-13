@@ -28,6 +28,8 @@ mod audit;
 mod backoff;
 mod explore;
 mod launch;
+mod scheduled;
+pub(crate) use scheduled::audit_options;
 mod rebuild;
 mod remote;
 mod scoped;
@@ -63,6 +65,7 @@ pub(crate) const LANDING_HOLDER: &str = "idle work";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum IdleJob {
     Explore { family: String },
+    Scheduled(Box<ignite_core::explore::Assignment>),
     Audit,
     Rebuild { name: String },
 }
@@ -72,6 +75,10 @@ impl IdleJob {
     pub fn to_args(&self) -> Vec<String> {
         match self {
             IdleJob::Explore { family } => vec!["explore".to_owned(), family.clone()],
+            IdleJob::Scheduled(job) => vec![
+                "scheduled".to_owned(),
+                serde_json::to_string(job).expect("assignment serializes"),
+            ],
             IdleJob::Audit => vec!["audit".to_owned()],
             IdleJob::Rebuild { name } => vec!["rebuild".to_owned(), name.clone()],
         }
@@ -84,6 +91,7 @@ impl IdleJob {
             ["explore", family] => Some(IdleJob::Explore {
                 family: (*family).to_owned(),
             }),
+            ["scheduled", text] => serde_json::from_str(text).ok().map(IdleJob::Scheduled),
             ["audit"] => Some(IdleJob::Audit),
             ["rebuild", name] => Some(IdleJob::Rebuild {
                 name: (*name).to_owned(),
@@ -116,12 +124,89 @@ pub trait Rerun: Send + Sync {
     /// The check's outcome, its saved output or failure message if it said anything, and the
     /// hub's ID for the record of the run that gave the outcome, when the hub took it.
     fn rerun(&self, ctx: &Context, tree: &TreeId, check: &CheckName) -> Reran;
+
+    fn omitted(
+        &self,
+        _ctx: &Context,
+        _tree: &TreeId,
+        _key: &ignite_core::protocol::hub::ResultKey,
+    ) -> Option<(Outcome, String)> {
+        None
+    }
+
+    fn matrix(
+        &self,
+        _ctx: &Context,
+        _tree: &TreeId,
+        _job: &ignite_core::tipround::native::Coverage,
+    ) -> Result<ignite_core::tipround::native::Request> {
+        Err(Error::Invalid("no matrix runner".into()))
+    }
+
+    fn prepare_audit(
+        &self,
+        _ctx: &Context,
+        _tree: &TreeId,
+        _family: &str,
+        _products: &[String],
+    ) -> Result<()> {
+        Err(Error::Invalid("no audit build service".to_owned()))
+    }
 }
 
 /// What [`Rerun::rerun`] returns.
 pub type Reran = (Outcome, Option<String>, Option<RecordId>);
 
 impl Rerun for Checks {
+    fn matrix(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        job: &ignite_core::tipround::native::Coverage,
+    ) -> Result<ignite_core::tipround::native::Request> {
+        self.native_report(ctx, tree, job, false)
+    }
+
+    fn omitted(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        key: &ignite_core::protocol::hub::ResultKey,
+    ) -> Option<(Outcome, String)> {
+        let run = self.run(
+            ctx,
+            tree,
+            std::slice::from_ref(&key.check),
+            &audit_options(),
+        );
+        if run.ran == 0 || run.from_cache > 0 {
+            return None;
+        }
+        if run.failed_keys.contains(key) {
+            let message = run
+                .failures
+                .iter()
+                .find(|f| f.check == key.check)
+                .and_then(|f| f.message.clone().or_else(|| f.output.clone()))
+                .unwrap_or_default();
+            Some((Outcome::Fail, message))
+        } else {
+            run.passed_keys
+                .contains(key)
+                .then_some((Outcome::Pass, String::new()))
+        }
+    }
+
+    fn prepare_audit(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        family: &str,
+        products: &[String],
+    ) -> Result<()> {
+        self.audit_builds(ctx, tree, family, products)
+    }
+
     fn rerun(&self, ctx: &Context, tree: &TreeId, check: &CheckName) -> Reran {
         let options = RunOptions {
             verb: "audit".to_owned(),
@@ -218,6 +303,7 @@ pub struct Idle {
     clock: Arc<dyn Clock>,
     host: Box<dyn IdleHost>,
     rerun: Arc<dyn Rerun>,
+    cloud: std::sync::OnceLock<Arc<crate::cloud_trees::CloudLandTrees>>,
     state: Mutex<State>,
     /// Each family's share of exploration time, as the hub gives them; equal shares until then.
     shares: Mutex<Vec<(String, f64)>>,
@@ -249,9 +335,14 @@ impl Idle {
             clock,
             host,
             rerun,
+            cloud: std::sync::OnceLock::new(),
             state: Mutex::new(state),
             shares: Mutex::new(Vec::new()),
         })
+    }
+
+    pub(crate) fn cloud_checkout(&self, trees: Arc<crate::cloud_trees::CloudLandTrees>) {
+        let _ = self.cloud.set(trees);
     }
 
     /// Sets each exploration family's share of idle time.
@@ -327,6 +418,7 @@ impl Idle {
         self.send_reports(ctx);
         let ran = match job {
             IdleJob::Explore { family } => self.explore(ctx, family),
+            IdleJob::Scheduled(job) => return self.run_assignment(ctx, job).map(|_| ()),
             IdleJob::Audit => self.audit(ctx, false).map(|_| true),
             IdleJob::Rebuild { name } => self.rebuild(ctx, name).map(|count| count.is_some()),
         };
@@ -523,6 +615,42 @@ impl Verb for AuditVerb {
     }
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
+        if req.args.first().is_some_and(|arg| arg == "--status") {
+            return match ctx
+                .hub
+                .audit_work(&ignite_core::explore::AuditRequest::Status)
+            {
+                Ok(r) => Reply::text(
+                    Exit::Success,
+                    format!(
+                        "Persistent audits {}. Debt {:.1} CPU seconds. {}\n{} failures in {} executed samples. Represented population {}. Weighted failure rate {}.\nLatest night used {:.1} CPU seconds with {:.1} unspent, including {:.1} matrix seconds with {:.1} unspent.",
+                        if r.enabled { "enabled" } else { "disabled" },
+                        r.debt_cpu_s,
+                        if r.overdue {
+                            "Gate relaxation suspended for debt older than 24 hours."
+                        } else {
+                            "No overdue debt."
+                        },
+                        r.sampled_failures,
+                        r.samples,
+                        r.sampled_population,
+                        r.weighted_failure_rate
+                            .map_or_else(|| "unknown".into(), |v| format!("{:.2}%", 100. * v)),
+                        r.nightly_cpu_s,
+                        r.nightly_shortfall_s,
+                        r.matrix_cpu_s,
+                        r.matrix_shortfall_s
+                    ),
+                ),
+                Err(e) => error_reply(&e),
+            };
+        }
+        if req.args.first().is_some_and(|arg| arg == "--nightly") {
+            return match self.idle.nightly(ctx, req) {
+                Ok(text) => Reply::text(Exit::Success, text),
+                Err(error) => error_reply(&error),
+            };
+        }
         if !req.args.iter().any(|a| a == "--now") {
             return Reply::text(Exit::Usage, "usage: ignite audit --now");
         }

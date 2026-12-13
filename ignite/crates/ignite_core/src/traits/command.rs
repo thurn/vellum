@@ -1,5 +1,5 @@
 //! A supervised command and the CPU reserve it may draw on.
-use crate::ids::{TicketId, TreeId};
+use crate::ids::{SessionId, TicketId, TreeId};
 use crate::protocol::Class;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -43,4 +43,30 @@ pub enum Reserve {
     /// of `tip_build_cores` no build check holds, and the rest of what they ask for in their
     /// own class.
     TipRound,
+    /// One CPU loan to a scheduled audit. The time balance limits its frequency.
+    /// A repair may stop it without taking cores from the tip reserve.
+    Audit,
+}
+
+impl Reserve {
+    pub fn is_tip(self) -> bool {
+        matches!(self, Self::TipBuild | Self::TipRound)
+    }
+}
+
+/// The command a build is made for: its class, ticket and session.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BuildFor {
+    pub class: Class,
+    pub ticket: Option<TicketId>,
+    pub session: Option<SessionId>,
+    /// Build again even when the last build of the same inputs failed and that failure is
+    /// remembered, as `ignite check --rerun` and `ignite test --rerun` ask.
+    pub retry_failure: bool,
+    /// The reserve the build's command may draw on, as the command it is made for may.
+    pub reserve: Option<Reserve>,
+    /// The check family whose checks or listing need the build, when one family asked for it.
+    /// A tip round charges the build's time to that family. The daemon never sends it to a
+    /// verb process: a build that a verb process asks for has none.
+    pub family: Option<String>,
 }

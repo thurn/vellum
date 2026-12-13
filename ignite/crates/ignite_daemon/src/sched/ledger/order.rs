@@ -70,6 +70,12 @@ impl Ledger {
         if priority(a) != priority(b) {
             return priority(b).cmp(&priority(a));
         }
+        // Only the audit budget can make one of these requests. A repair or priority
+        // request still starts first. Ordinary work cannot starve the reserved second.
+        let audit = |w: &Waiter| w.request.reserve == Some(Reserve::Audit);
+        if audit(a) != audit(b) {
+            return audit(b).cmp(&audit(a));
+        }
         match (aged(a), aged(b)) {
             (true, false) => Ordering::Less,
             (false, true) => Ordering::Greater,
@@ -148,7 +154,9 @@ impl Ledger {
 /// agents do, make the shrinking grants of every class give cores back, and give none back
 /// themselves, as a tip build does.
 pub(super) fn rank(request: &GrantRequest) -> Class {
-    if request.reserve == Some(Reserve::TipBuild) || request.urgency.is_some() {
+    if matches!(request.reserve, Some(Reserve::TipBuild | Reserve::Audit))
+        || request.urgency.is_some()
+    {
         Class::Land
     } else {
         request.class
@@ -158,7 +166,9 @@ pub(super) fn rank(request: &GrantRequest) -> Class {
 impl Held {
     /// The class this grant is scheduled in ([`rank`]).
     pub(super) fn rank(&self) -> Class {
-        if self.reserve == Some(Reserve::TipBuild) || self.urgency.is_some() {
+        if matches!(self.reserve, Some(Reserve::TipBuild | Reserve::Audit))
+            || self.urgency.is_some()
+        {
             Class::Land
         } else {
             self.class

@@ -48,7 +48,9 @@ pub fn find(
             body: Some(body),
             acceptance: Some(
                 "Review the finding in the description and each report in the comments. \
-                 Record which findings reproduce, what was fixed, and any follow-up needed."
+                 Record which findings reproduce, what was fixed, and any follow-up needed. \
+                 When a product defect is confirmed, add its smallest regression case and put \
+                 that case's full check name in ticket metadata under minimized_reproducer."
                     .to_owned(),
             ),
             ticket_type: Some(TicketType::Bug),
@@ -60,8 +62,61 @@ pub fn find(
         released: false,
         person: false,
     };
-    filing::file(conn, author, &filing, now)
+    let filed = filing::file(conn, author, &filing, now)?;
+    if ignite_store::hub::audits::policy(conn)?.enabled() {
+        ignite_store::hub::findings::discovered(conn, &filed.ticket, &find.check, now)?;
+    }
+    Ok(filed)
 }
 
 #[cfg(test)]
 mod tests;
+
+/// Only the normal worker pool may launch a nightly job. A disabled or full cloud pool
+/// leaves the CPU unspent and visible as a shortfall in the nightly report.
+pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Result<Vec<String>> {
+    use super::schedules::SCHEDULE;
+    use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
+    use ignite_store::hub::audits::nightly;
+    use ignite_store::hub::batch::{self, BatchOutcome};
+
+    let mut filed = Vec::new();
+    for offer in nightly::offers(conn, now, offset)? {
+        let family = &offer.family;
+        let kind = if offer.matrix {
+            "matrix"
+        } else {
+            "exploration"
+        };
+        let fields = TicketFields {
+            title: Some(format!("Run the nightly {family} {kind} for {}",offer.night)),
+            body: Some(format!(
+                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in the claimed cloud tree.  It checks out verified commit {} and accounts for up to {:.0} CPU seconds.  The command reports failures and the remaining allowance. Keep the tree clean, make no code changes and close the ticket with the actual result, including any shortfall.",
+                offer.commit,offer.cpu_s)),
+            acceptance: Some("Record executed CPU time and any shortfall. An expired or disabled allocation runs no work.".into()),
+            metadata: Some([("nightly_audit".to_owned(),serde_json::json!({"commit":offer.commit,"family":family,"night":offer.night}))].into()),
+            labels: Some(vec!["machine:cloud".into(),"tier:light".into(),"audit".into()]),
+            ticket_type: Some(TicketType::Task),
+            status: Some(Status::Open),
+            priority: Some(4),
+            ..TicketFields::default()
+        };
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Create {
+                fields,
+                parent: None,
+                deps: Vec::new(),
+                request_key: Some(format!("nightly-{}-{family}", offer.night)),
+            }],
+        };
+        if let BatchOutcome::Applied(reply) =
+            batch::apply(conn, &request, SCHEDULE.actor, SCHEDULE.machine, now)?
+        {
+            let id = &reply.results[0].id;
+            nightly::mark(conn, &offer, id)?;
+            filed.push(id.to_string());
+        }
+    }
+    Ok(filed)
+}

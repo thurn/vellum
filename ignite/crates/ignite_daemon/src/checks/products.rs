@@ -36,6 +36,28 @@ pub(super) fn build_for(options: &RunOptions, family: Option<&str>) -> BuildRequ
 }
 
 impl Checks {
+    /// Run the same product path for a scheduled exploration as for a named check.
+    /// A cache hit emits no build record.
+    pub(crate) fn audit_builds(
+        &self,
+        ctx: &Context,
+        tree: &ignite_core::ids::TreeId,
+        family: &str,
+        products: &[String],
+    ) -> ignite_core::traits::Result<()> {
+        let (checks, tree) = self.open(ctx, tree)?;
+        let options = crate::idle::audit_options();
+        let who = build_for(&options, Some(family));
+        checks
+            .build_products(ctx, &tree, products, &[], &who, &mut CheckRun::default())
+            .map_err(|(name, output)| {
+                ignite_core::traits::Error::Io(format!(
+                    "audit build {name} failed. See {}",
+                    output.display()
+                ))
+            })
+    }
+
     /// Where cargo-nextest runs: the directory of the first product the family needs.
     pub(super) fn nextest_dir(&self, tree: &OpenTree, family: &Family) -> PathBuf {
         family
@@ -89,6 +111,9 @@ impl Checks {
         packages: &[String],
         request: &BuildRequest,
     ) -> &'static str {
+        if request.who.reserve == Some(ignite_core::traits::Reserve::Audit) {
+            return "audit";
+        }
         if request.who.class == Class::Tip {
             return "tip-candidate";
         }

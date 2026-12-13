@@ -122,3 +122,48 @@ fn approving_an_exploration_ticket_keeps_its_findings_fixed() {
     assert_eq!(ticket(&conn, &later.ticket).status, Status::PendingApproval);
     assert!(tickets::comments(&conn, &first.ticket).unwrap().is_empty());
 }
+
+#[test]
+fn nightly_dispatch_creates_one_bound_ticket_per_active_family_only_when_funded() {
+    use ignite_core::explore::Audits;
+    use ignite_core::fleet::{CloudPolicy, FleetSettings};
+    use ignite_core::time::Timestamp;
+    let mut db = hub::open_in_memory().unwrap();
+    let now = Timestamp::parse("2026-12-13T05:00:00.000Z").unwrap();
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params!["a".repeat(40), now.to_string()],
+    )
+    .unwrap();
+    let config = Audits {
+        persistent_percent: 2.,
+        differential_families: vec!["random".into()],
+        ui_families: vec!["seeds".into()],
+        ..Audits::default()
+    };
+    hub::audits::publish(&db, &config).unwrap();
+    assert!(super::schedule(&mut db, now, -480).unwrap().is_empty());
+    let fleet = FleetSettings {
+        cloud: Some(CloudPolicy {
+            enabled: true,
+            max_sessions: 2,
+            codex_sessions: 0,
+        }),
+        ..FleetSettings::default()
+    };
+    db.execute(
+        "INSERT OR REPLACE INTO meta(key,value) VALUES ('fleet',?1)",
+        [serde_json::to_string(&fleet).unwrap()],
+    )
+    .unwrap();
+    let ids = super::schedule(&mut db, now, -480).unwrap();
+    assert_eq!(ids.len(), 2);
+    assert!(super::schedule(&mut db, now, -480).unwrap().is_empty());
+    for id in ids {
+        let row = ticket(&db, &id);
+        assert!(row.labels.contains(&"machine:cloud".to_owned()));
+        assert!(row.body.contains("ignite audit --nightly"));
+        assert!(row.parent.is_none());
+        assert_eq!(row.status, Status::Open);
+    }
+}

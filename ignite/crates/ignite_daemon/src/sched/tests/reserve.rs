@@ -538,3 +538,33 @@ fn a_resource_goes_to_a_waiting_tip_round_check_before_a_higher_class() {
     ledger.release(later_landing);
     assert_eq!(ids(ledger.step(at(6.0))), [agent]);
 }
+
+#[test]
+fn audit_work_gets_one_shared_core_under_load_then_yields_it_to_a_repair() {
+    let mut ledger = Ledger::new(with_reserve());
+    ledger.enqueue(ask(Class::Agent, 16), T0);
+    ledger.enqueue(ask(Class::Agent, 7), T0);
+    let occupied: u32 = ledger.step(T0).granted.iter().map(|g| g.cores).sum();
+    assert_eq!(occupied, 23);
+    let audit = ledger.enqueue(
+        GrantRequest {
+            reserve: Some(Reserve::Audit),
+            ..ask(Class::Idle, 12)
+        },
+        T0,
+    );
+    ledger.enqueue(ask(Class::Agent, 8), T0);
+    let busy = ledger.step(at(1.0));
+    let grant = busy.granted.iter().find(|g| g.id == audit).unwrap();
+    assert_eq!(grant.cores, 1);
+    assert_eq!(ledger.status().tip_build_used, 0);
+    assert!(!busy.stop.contains(&audit));
+    ledger.enqueue(
+        GrantRequest {
+            urgency: Some(crate::sched::Urgency::Emergency),
+            ..ask(Class::Land, 1)
+        },
+        at(2.0),
+    );
+    assert!(ledger.step(at(2.0)).stop.contains(&audit));
+}

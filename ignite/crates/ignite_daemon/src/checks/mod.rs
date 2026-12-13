@@ -64,6 +64,7 @@ mod prepare;
 mod prepass;
 mod products;
 mod regression;
+mod results;
 pub(crate) mod run_reads;
 mod scope;
 pub mod sources;
@@ -275,53 +276,6 @@ pub struct CheckRun {
     pub slow_steps: Vec<(String, f64)>,
     /// What each family's check commands spent (see `ignite_core::family_budget`).
     pub spent: BTreeMap<String, ignite_core::family_budget::Spent>,
-}
-
-impl CheckRun {
-    /// Every check passed (or was flaky), and every family and build could be used.
-    pub fn passed(&self) -> bool {
-        self.build_failures.is_empty()
-            && self.incomplete_families.is_empty()
-            && self.skipped == 0
-            && self.unlisted.is_empty()
-            && self
-                .outcomes
-                .iter()
-                .all(|(_, o)| matches!(o, Outcome::Pass | Outcome::Flaky))
-    }
-
-    fn count(&self, outcome: Outcome) -> usize {
-        self.outcomes.iter().filter(|(_, o)| *o == outcome).count()
-    }
-
-    fn finish(&mut self, check: &CheckName, outcome: Outcome, failure: Option<Failure>) {
-        self.outcomes.push((check.clone(), outcome));
-        self.failures.extend(failure);
-    }
-
-    fn note_key(&mut self, key: &ResultKey, outcome: Outcome, class: Class) {
-        match outcome {
-            Outcome::Pass if class == Class::Land => {
-                self.passed_keys.push(key.clone());
-            }
-            Outcome::Fail => self.failed_keys.push(key.clone()),
-            _ => {}
-        }
-    }
-
-    fn finish_keyed(
-        &mut self,
-        keyed: &Keyed,
-        family: &Family,
-        outcome: Outcome,
-        failure: Option<Failure>,
-    ) {
-        if family.builds || family.machine_relative {
-            self.input_hashes
-                .insert(keyed.key.check.clone(), keyed.key.hash.clone());
-        }
-        self.finish(&keyed.key.check, outcome, failure);
-    }
 }
 
 /// A check's verdict: the check, its outcome, what to report, the output a failure keeps and

@@ -119,6 +119,21 @@ impl Hub for SpyHub {
         self.gate("tip_unclaimed")?;
         self.inner.tip_unclaimed(ask)
     }
+    fn audit_work(
+        &self,
+        request: &ignite_core::explore::AuditRequest,
+    ) -> Result<ignite_core::explore::AuditReply> {
+        self.gate("audit_work")?;
+        let store = self.candidate_store.as_ref().expect("test audit store");
+        ignite_store::hub::audits::work(
+            &mut store.lock().unwrap(),
+            "host",
+            request,
+            ignite_core::time::Timestamp::EPOCH,
+        )
+        .map_err(|e| Error::Conflict(e.to_string()))
+    }
+
     fn candidate_round(
         &self,
         command: &ignite_core::tipround::shared::Command,

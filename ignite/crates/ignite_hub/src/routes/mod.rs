@@ -4,6 +4,7 @@
 pub mod actions;
 pub mod artifacts;
 pub mod attachments;
+mod audit_work;
 mod check_page;
 pub mod check_state;
 pub mod checks;

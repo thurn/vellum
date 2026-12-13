@@ -188,7 +188,7 @@ impl Idle {
     }
 
     /// Asks the family's `next` command for checks, keeping those not played before.
-    fn ask_next(
+    pub(super) fn ask_next(
         &self,
         ctx: &Context,
         name: &str,
@@ -222,7 +222,7 @@ impl Idle {
             .collect())
     }
 
-    fn command(
+    pub(super) fn command(
         &self,
         args: Vec<String>,
         cwd: &Path,
@@ -275,7 +275,7 @@ pub(super) fn tail(path: &Path) -> String {
 }
 
 /// What a report says about a failed check: where it failed, its message and the run's output.
-fn failure_text(reported: &Reported, output: &str) -> String {
+pub(super) fn failure_text(reported: &Reported, output: &str) -> String {
     let mut text = String::new();
     for line in [&reported.at, &reported.message].into_iter().flatten() {
         text.push_str(line);

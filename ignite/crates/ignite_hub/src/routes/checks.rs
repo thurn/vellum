@@ -90,6 +90,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         | "/metrics/import"
         | "/incomplete"
         | "/audits"
+        | "/audit-work"
         | "/finds"
         | "/justiciar"
         | "/justiciar/cleared"
@@ -133,18 +134,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/checks/stats" => super::check_page::stats(conn, &request.query),
         "/checks/fix-outcomes" => fixes(conn, &request.query, now),
         "/regressions/open" => super::check_page::open_regressions(conn),
-        "/regressions/closed" => {
-            let checks = tips::closed_regressions(conn)
-                .map_err(|e| store_failure(&e))?
-                .into_iter()
-                .map(|check| {
-                    check
-                        .parse()
-                        .map_err(|e| failure(500, &format!("check name {check:?}: {e}")))
-                })
-                .collect::<Result<Vec<CheckName>, Response>>()?;
-            Ok(Response::json(200, &json!(ClosedRegressions { checks })))
-        }
+        "/regressions/closed" => closed_regressions(conn),
         "/tips/candidate" => {
             let candidate = tips::candidate(conn).map_err(|e| store_failure(&e))?;
             Ok(Response::json(200, &json!(candidate)))
@@ -196,6 +186,16 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         // `/regressions/open` and `/regressions/closed` are answered above; `handle` admits only the other known paths.
         path if path.starts_with("/regressions") => regression(conn, request, now),
         "/reverted" => reverted(conn, request, &body(request)?, now),
+        "/audit-work" => {
+            let writer = request.writer.as_ref().expect("checked in handle");
+            Ok(super::audit_work::handle(
+                conn,
+                writer,
+                None,
+                &request.body,
+                now,
+            ))
+        }
         "/records" => {
             let batch: RecordBatch = body(request)?;
             let ids = records::insert(conn, &batch.records).map_err(|e| store_failure(&e))?;
@@ -708,3 +708,16 @@ fn provider_sample(request: &MetricsImport, row: &serde_json::Value) -> Option<P
 #[cfg(test)]
 #[path = "checks_tests.rs"]
 mod checks_tests;
+
+fn closed_regressions(conn: &Connection) -> Result<Response, Response> {
+    let checks = tips::closed_regressions(conn)
+        .map_err(|e| store_failure(&e))?
+        .into_iter()
+        .map(|check| {
+            check
+                .parse()
+                .map_err(|e| failure(500, &format!("check name {check:?}: {e}")))
+        })
+        .collect::<Result<Vec<CheckName>, Response>>()?;
+    Ok(Response::json(200, &json!(ClosedRegressions { checks })))
+}

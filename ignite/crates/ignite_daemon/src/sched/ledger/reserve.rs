@@ -47,11 +47,11 @@ impl Ledger {
     /// share the resource in their usual order. A running grant is never stopped for this: the
     /// tip request waits at most for the current holders to finish.
     pub(super) fn kept_for_tip(&self, name: &str, waiter: &Waiter, picked: &[u64]) -> u32 {
-        if waiter.request.reserve.is_some() {
+        if waiter.request.reserve.is_some_and(Reserve::is_tip) {
             return 0;
         }
         let kept = self.waiting.iter().filter(|w| {
-            w.request.reserve.is_some()
+            w.request.reserve.is_some_and(Reserve::is_tip)
                 && !picked.contains(&w.id)
                 && w.request.resources.iter().any(|r| r == name)
         });
@@ -101,7 +101,11 @@ impl Ledger {
     pub fn adopt_reserved(&mut self, id: u64, reserve: Reserve) {
         let free = self.tip_reserve_free();
         if let Some(held) = self.held.get_mut(&id) {
-            held.reserved = held.cores.min(free);
+            held.reserved = if reserve.is_tip() {
+                held.cores.min(free)
+            } else {
+                0
+            };
             held.reserve = Some(reserve);
         }
     }
@@ -178,8 +182,14 @@ impl Ledger {
     /// Treat both idle reserves as one source of loans. A waiting request on the tip reserve
     /// counts even if its memory or resources keep it from starting this step.
     fn agent_reserve(&self) -> u32 {
-        let tip_active = self.held.values().any(|h| h.reserve.is_some())
-            || self.waiting.iter().any(|w| w.request.reserve.is_some());
+        let tip_active = self
+            .held
+            .values()
+            .any(|h| h.reserve.is_some_and(Reserve::is_tip))
+            || self
+                .waiting
+                .iter()
+                .any(|w| w.request.reserve.is_some_and(Reserve::is_tip));
         let tip = if tip_active {
             0
         } else {

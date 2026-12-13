@@ -22,7 +22,9 @@ impl Limits {
     /// The most cores `request` may hold: every shared core for an urgent command
     /// ([`Urgency`]), which is meant to finish first, and [`Limits::max_per_command`] otherwise.
     pub fn max_for(&self, request: &GrantRequest) -> u32 {
-        if request.urgency.is_some() {
+        if request.reserve == Some(ignite_core::traits::Reserve::Audit) {
+            1
+        } else if request.urgency.is_some() {
             self.cores.max(1)
         } else {
             self.max_per_command()

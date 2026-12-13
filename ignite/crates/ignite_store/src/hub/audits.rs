@@ -1,0 +1,374 @@
+//! Audit work is bound to a promoted commit and assigned once per machine.
+//! A lease is not coverage. Only an executed report can settle a result.
+
+use std::collections::BTreeMap;
+
+use ignite_core::config::Os;
+use ignite_core::explore::{
+    Assignment, AuditReply, AuditRequest, Audits, Budget, Completion, Lane,
+};
+use ignite_core::ids::Commit;
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::ResultKey;
+use ignite_core::time::Timestamp;
+use ignite_core::tipround::TipSelection;
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use sha2::{Digest, Sha256};
+
+use super::{meta, results};
+use crate::{Result, StoreError};
+
+pub mod nightly;
+mod progress;
+pub(super) use progress::graduates;
+#[cfg(test)]
+mod tests;
+
+const POLICY: &str = "audit_policy";
+
+fn invalid(error: &(impl ToString + ?Sized)) -> StoreError {
+    StoreError::Invalid(error.to_string())
+}
+
+pub fn policy(conn: &Connection) -> Result<Audits> {
+    Ok(meta::get(conn, POLICY)?.unwrap_or_default())
+}
+
+/// A rollback starts no new work. Do not accrue a later debt for the disabled period.
+pub fn publish(conn: &Connection, config: &Audits) -> Result<()> {
+    if !config.enabled() && policy(conn)?.enabled() {
+        conn.execute("DELETE FROM audit_balances", [])?;
+        conn.execute("UPDATE audit_runs SET finished_at=assigned_at WHERE ticket IS NULL AND finished_at IS NULL",[])?;
+    }
+    meta::put(conn, POLICY, config)
+}
+
+/// Capture the exact portable and native omissions before the next candidate replaces
+/// the shared selection. Leave the expensive sampling for the audit worker's first poll.
+pub(super) fn snapshot(conn: &Connection, commit: &Commit) -> Result<()> {
+    if policy(conn)?.enabled() {
+        conn.execute(
+            "DELETE FROM audit_inventories WHERE commit_sha<>?1",
+            [commit.as_str()],
+        )?;
+        conn.execute(
+            "INSERT OR IGNORE INTO audit_inventories (commit_sha, selection)
+             SELECT ?1, value FROM meta WHERE key = 'tip_selection' AND value ->> '$.commit' = ?1",
+            [commit.as_str()],
+        )?;
+    }
+    Ok(())
+}
+
+/// Draw independently within each family and platform. The stored population and draw
+/// let readers weight a small stratum correctly. A pass already in the result cache,
+/// including a run at the landing gate, is not an untested input.
+fn sample(conn: &Connection, master: &Commit) -> Result<()> {
+    let row: Option<String> = conn.query_row(
+        "SELECT selection FROM audit_inventories WHERE commit_sha = ?1 AND selection IS NOT NULL",
+        [master.as_str()], |r| r.get(0)
+    ).optional()?;
+    let Some(text) = row else {
+        return Ok(());
+    };
+    let split: TipSelection = serde_json::from_str(&text).map_err(|e| invalid(&e))?;
+    let keys: Vec<_> = split
+        .portable
+        .after
+        .into_iter()
+        .chain(split.native.into_values().flatten())
+        .collect();
+    let stored = results::stored(conn, &keys)?;
+    let seed: Vec<u8> = conn.query_row("SELECT randomblob(16)", [], |r| r.get(0))?;
+    let mut strata = BTreeMap::<_, Vec<_>>::new();
+    for (key, covered) in keys.into_iter().zip(stored) {
+        if !covered {
+            let encoded = serde_json::to_string(&key).map_err(|e| invalid(&e))?;
+            let draw = Sha256::new()
+                .chain_update(&seed)
+                .chain_update(encoded.as_bytes())
+                .finalize();
+            strata
+                .entry((key.check.family().to_owned(), key.platform))
+                .or_default()
+                .push((draw, encoded));
+        }
+    }
+    let mut insert = conn.prepare(
+        "INSERT OR IGNORE INTO audit_samples
+        (commit_sha,family,platform,result_key,population,draw) VALUES (?1,?2,?3,?4,?5,?6)",
+    )?;
+    for ((family, platform), mut keys) in strata {
+        let count = i64::try_from(keys.len()).map_err(|e| invalid(&e))?;
+        keys.sort_unstable();
+        for (index, (_, key)) in keys.into_iter().take(32).enumerate() {
+            insert.execute(params![
+                master.as_str(),
+                family,
+                platform.map_or("", Os::as_str),
+                key,
+                count,
+                i64::try_from(index).map_err(|e| invalid(&e))?
+            ])?;
+        }
+    }
+    conn.execute(
+        "UPDATE audit_inventories SET selection=NULL WHERE commit_sha=?1",
+        [master.as_str()],
+    )?;
+    Ok(())
+}
+
+fn load(conn: &Connection, machine: &str) -> Result<Budget> {
+    let saved: Option<String> = conn
+        .query_row(
+            "SELECT state FROM audit_balances WHERE machine=?1",
+            [machine],
+            |r| r.get(0),
+        )
+        .optional()?;
+    saved
+        .map(|s| serde_json::from_str(&s).map_err(|e| invalid(&e)))
+        .transpose()
+        .map(Option::unwrap_or_default)
+}
+
+fn save(conn: &Connection, machine: &str, budget: &Budget, now: Timestamp) -> Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO audit_balances(machine,state,last_seen,overdue)
+        VALUES (?1,?2,?3,?4)",
+        params![
+            machine,
+            serde_json::to_string(budget).map_err(|e| invalid(&e))?,
+            now.to_string(),
+            budget.overdue(now)
+        ],
+    )?;
+    Ok(())
+}
+
+fn next_sample(
+    conn: &Connection,
+    master: &Commit,
+    os: Os,
+    now: Timestamp,
+) -> Result<Option<(i64, ResultKey)>> {
+    let row: Option<(i64, String)> = conn
+        .query_row(
+            "SELECT s.id, s.result_key FROM audit_samples s
+         WHERE s.commit_sha=?1 AND s.completed=0 AND s.platform IN ('',?2)
+           AND NOT EXISTS (SELECT 1 FROM audit_runs r WHERE r.sample=s.id
+                AND r.finished_at IS NULL AND r.assigned_at>?3)
+         ORDER BY draw, random() LIMIT 1",
+            params![
+                master.as_str(),
+                os.as_str(),
+                now.plus_seconds(-3600.).to_string()
+            ],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    row.map(|(id, s)| Ok((id, serde_json::from_str(&s).map_err(|e| invalid(&e))?)))
+        .transpose()
+}
+
+fn next_family(
+    conn: &Connection,
+    names: &[String],
+    available: &[String],
+    now: Timestamp,
+) -> Result<Option<String>> {
+    let mut best: Option<(f64, i64, &String)> = None;
+    for name in names.iter().filter(|f| available.contains(f)) {
+        let (cpu, attempts): (f64, i64) = conn.query_row(
+            "SELECT total(cpu_s), count(*) FROM audit_runs WHERE family=?1 AND assigned_at>?2 AND ticket IS NULL",
+            params![name, now.plus_seconds(-86_400.).to_string()], |r| Ok((r.get(0)?,r.get(1)?)))?;
+        let score = (cpu, attempts, name);
+        if best.is_none_or(|old| score < old) {
+            best = Some(score);
+        }
+    }
+    Ok(best.map(|(_, _, name)| name.clone()))
+}
+
+struct Worker<'a> {
+    machine: &'a str,
+    master: &'a Commit,
+    os: Os,
+    available: &'a [String],
+}
+
+fn choose(
+    conn: &Connection,
+    worker: &Worker<'_>,
+    config: &Audits,
+    budget: &Budget,
+    now: Timestamp,
+) -> Result<Option<Assignment>> {
+    if conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM audit_runs WHERE machine=?1
+        AND finished_at IS NULL AND assigned_at>?2)",
+        params![worker.machine, now.plus_seconds(-3600.).to_string()],
+        |r| r.get(0),
+    )? {
+        return Ok(None);
+    }
+    for lane in budget.order() {
+        let (family, sample_id, omitted) = if lane == Lane::Omitted {
+            sample(conn, worker.master)?;
+            let Some((id, key)) = next_sample(conn, worker.master, worker.os, now)? else {
+                continue;
+            };
+            (key.check.family().to_owned(), Some(id), Some(key))
+        } else {
+            let names = if lane == Lane::Ui {
+                &config.ui_families
+            } else {
+                &config.differential_families
+            };
+            let Some(name) = next_family(conn, names, worker.available, now)? else {
+                continue;
+            };
+            (name, None, None)
+        };
+        conn.execute(
+            "INSERT INTO audit_runs(machine,assigned_at,commit_sha,lane,family,sample)
+            VALUES (?1,?2,?3,?4,?5,?6)",
+            params![
+                worker.machine,
+                now.to_string(),
+                worker.master.as_str(),
+                lane as u8,
+                family,
+                sample_id
+            ],
+        )?;
+        return Ok(Some(Assignment {
+            id: conn.last_insert_rowid(),
+            commit: worker.master.clone(),
+            lane,
+            family,
+            omitted,
+            ticket: None,
+            max_cpu_s: None,
+            expires: None,
+            matrix: None,
+        }));
+    }
+    Ok(None)
+}
+
+fn finish(conn: &Connection, machine: &str, done: &Completion, now: Timestamp) -> Result<()> {
+    if !done.cpu_s.is_finite() || done.cpu_s < 0. {
+        return Err(invalid("invalid audit CPU time"));
+    }
+    let outcome = match done.outcome {
+        Some(Outcome::Pass) if done.cpu_s > 0. => Some("pass"),
+        Some(Outcome::Fail) if done.cpu_s > 0. => Some("fail"),
+        _ => None,
+    };
+    let row = conn
+        .query_row(
+            "UPDATE audit_runs SET finished_at=?1,cpu_s=?2,outcome=?3
+         WHERE id=?4 AND machine=?5 AND finished_at IS NULL RETURNING lane,sample,ticket",
+            params![now.to_string(), done.cpu_s, outcome, done.id, machine],
+            |r| {
+                Ok((
+                    usize::from(r.get::<_, u8>(0)?),
+                    r.get::<_, Option<i64>>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                ))
+            },
+        )
+        .optional()?;
+    let Some((lane, sample, ticket)) = row else {
+        return Ok(());
+    };
+    if let Some(ticket) = ticket {
+        nightly::settle_matrix(conn, done, now)?;
+        conn.execute(
+            "UPDATE audit_nights SET spent_s=spent_s+?1 WHERE ticket=?2",
+            params![done.cpu_s, ticket],
+        )?;
+    } else if outcome.is_some() {
+        if let Some(id) = sample {
+            conn.execute("UPDATE audit_samples SET completed=1 WHERE id=?1", [id])?;
+        }
+        let mut budget = load(conn, machine)?;
+        budget.charge(Lane::ALL[lane], done.cpu_s, now);
+        save(conn, machine, &budget, now)?;
+    }
+    Ok(())
+}
+
+pub fn work(
+    conn: &mut Connection,
+    machine: &str,
+    request: &AuditRequest,
+    now: Timestamp,
+) -> Result<AuditReply> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let config = policy(&tx)?;
+    let mut reply = AuditReply::default();
+    if let AuditRequest::Finish(done) = request {
+        finish(&tx, machine, done, now)?;
+    }
+    reply.enabled = config.enabled();
+    if matches!(request, AuditRequest::Status) {
+        progress::read(&tx, &mut reply)?;
+    }
+    if config.enabled() {
+        match request {
+            AuditRequest::Poll {
+                master,
+                os,
+                cores,
+                available,
+            } => {
+                let verified:bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM (SELECT prefix_sha FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1) WHERE prefix_sha=?1)",[master.as_str()],|r|r.get(0))?;
+                if !verified {
+                    return Ok(reply);
+                }
+                let mut budget = load(&tx, machine)?;
+                budget.accrue(&config, now, *cores);
+                save(&tx, machine, &budget, now)?;
+                let worker = Worker {
+                    machine,
+                    master,
+                    os: *os,
+                    available,
+                };
+                reply.assigned = choose(&tx, &worker, &config, &budget, now)?;
+                reply.debt_cpu_s = budget.due.iter().map(|v| v.max(0.)).sum();
+            }
+            AuditRequest::Nightly { ticket } => {
+                reply.assigned = nightly::claim(&tx, machine, ticket, now)?;
+            }
+            AuditRequest::Credits => progress::credits(&tx, &mut reply)?,
+            AuditRequest::Health | AuditRequest::Status | AuditRequest::Finish(_) => {}
+        }
+        (reply.healthy, reply.overdue) = health(&tx, now)?;
+        (reply.nightly_cpu_s, reply.nightly_shortfall_s) = nightly::status(&tx)?;
+        (reply.matrix_cpu_s, reply.matrix_shortfall_s) = nightly::matrix_status(&tx)?;
+    }
+    tx.commit()?;
+    Ok(reply)
+}
+
+/// Recompute the age even if the worker is stuck waiting for a preempted
+/// command. A fresh activation has no proof until a persistent worker polls.
+pub fn health(conn: &Connection, now: Timestamp) -> Result<(bool, bool)> {
+    let mut active = false;
+    let mut query = conn.prepare("SELECT state FROM audit_balances")?;
+    for row in query.query_map([], |r| r.get::<_, String>(0))? {
+        let budget: Budget = serde_json::from_str(&row?).map_err(|e| invalid(&e))?;
+        if budget.overdue(now) {
+            return Ok((false, true));
+        }
+        active |= budget
+            .sampled_at
+            .is_some_and(|at| (0.0..=3600.).contains(&now.seconds_since(at)));
+    }
+    Ok((active, false))
+}

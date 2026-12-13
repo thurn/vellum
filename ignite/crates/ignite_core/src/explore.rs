@@ -8,6 +8,11 @@
 //! A share under 5% is raised to 5% and the others are scaled down to make room, which keeps a
 //! family measured after a quiet month.
 
+mod audits;
+mod work;
+pub use audits::{Audits, Budget, Lane, Yield, nightly_shares};
+pub use work::{Assignment, AuditReply, AuditRequest, Completion};
+
 /// The smallest share a family keeps.
 pub const MIN_SHARE: f64 = 0.05;
 
@@ -30,10 +35,21 @@ impl FamilyYield {
 
 /// Each family's share of idle time, summing to 1, in the order given.
 pub fn shares(families: &[FamilyYield]) -> Vec<(String, f64)> {
-    if families.is_empty() {
+    let rates: Vec<f64> = families.iter().map(FamilyYield::rate).collect();
+    families
+        .iter()
+        .map(|f| f.family.clone())
+        .zip(divide(rates, MIN_SHARE))
+        .collect()
+}
+
+fn divide(mut rates: Vec<f64>, floor: f64) -> Vec<f64> {
+    if rates.is_empty() {
         return Vec::new();
     }
-    let rates: Vec<f64> = families.iter().map(FamilyYield::rate).collect();
+    if rates.iter().all(|r| *r == 0.) {
+        rates.fill(1.);
+    }
     let total: f64 = rates.iter().sum();
     let mut shares: Vec<f64> = rates
         .iter()
@@ -52,7 +68,7 @@ pub fn shares(families: &[FamilyYield]) -> Vec<(String, f64)> {
     }
     // Raise each share under the floor to it and scale the others down. Raising can push
     // another share under the floor, so repeat until none changes.
-    let floor = MIN_SHARE.min(1.0 / families.len() as f64);
+    let floor = floor.min(1.0 / rates.len() as f64);
     let mut raised = vec![false; shares.len()];
     loop {
         let fixed = raised.iter().filter(|&&r| r).count() as f64 * floor;
@@ -89,11 +105,7 @@ pub fn shares(families: &[FamilyYield]) -> Vec<(String, f64)> {
             }
         }
     }
-    families
-        .iter()
-        .map(|f| f.family.clone())
-        .zip(shares)
-        .collect()
+    shares
 }
 
 #[cfg(test)]

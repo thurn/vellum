@@ -155,6 +155,55 @@ pub fn rebuild_at(conn: &Connection, name: &str, commit: &str) -> Result<Option<
         .optional()?)
 }
 
+/// A report alone is neither a product defect nor a runnable regression.
+pub fn discovered(
+    conn: &Connection,
+    ticket: &str,
+    check: &ignite_core::ids::CheckName,
+    now: Timestamp,
+) -> Result<()> {
+    conn.execute(
+        "INSERT OR IGNORE INTO audit_discoveries(ticket, family, check_name, found_at) VALUES (?1,?2,?3,?4)",
+        params![ticket,check.family(),check.as_str(),now.to_string()])?;
+    Ok(())
+}
+
+/// A product landing confirms the finding. Only a named minimized case can be carried
+/// into a candidate. The original exploration command may have used random input.
+pub(super) fn confirm(
+    conn: &Connection,
+    ticket: &str,
+    now: Timestamp,
+    commit: Option<&str>,
+) -> Result<()> {
+    let name: Option<String> = conn
+        .query_row(
+            "SELECT metadata ->> '$.minimized_reproducer' FROM tickets WHERE id=?1
+            AND json_type(metadata, '$.minimized_reproducer')='text'",
+            [ticket],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let check = name
+        .and_then(|s| ignite_core::ids::CheckName::new(s).ok())
+        .filter(|check| {
+            check
+                .as_str()
+                .split_once(':')
+                .is_some_and(|(_, case)| !case.is_empty())
+        });
+    conn.execute(
+        "UPDATE audit_discoveries SET confirmed_at=coalesce(confirmed_at,?2),
+        reproducer=coalesce(reproducer,?3), fixing_commit=coalesce(fixing_commit,?4) WHERE ticket=?1",
+        params![
+            ticket,
+            now.to_string(),
+            check.as_ref().map(ignite_core::ids::CheckName::as_str),commit
+        ],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

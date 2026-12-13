@@ -296,7 +296,7 @@ fn a_config_commit_enables_and_rolls_back_the_gate_without_a_restart() {
         let config = if enabled {
             CONFIG.replace(
                 "[gate]",
-                "[gate]\nzero_extra_builds = true\ntotal_cpu_minutes = 9",
+                "[rules]\nrollback_protected = [\"legacy\"]\n[audits]\npersistent_percent = 2.0\nnightly_cloud_cpu_hours = 60.0\ndifferential_families=[\"random\"]\nui_families=[\"seeds\"]\n[gate]\nzero_extra_builds = true\ntotal_cpu_minutes = 9",
             )
         } else {
             CONFIG.to_owned()
@@ -305,7 +305,54 @@ fn a_config_commit_enables_and_rolls_back_the_gate_without_a_restart() {
         assert!(crate::manifests::candidate_policy_changed(&ctx));
         crate::manifests::refresh_tip_policy(&mut ctx);
         assert!(!crate::manifests::candidate_policy_changed(&ctx));
-        assert_eq!(ctx.config.gate.zero_extra_builds, enabled);
+        assert_eq!(ctx.config.audits.enabled(), enabled);
+        assert_eq!(
+            ctx.config.audits.families().count(),
+            if enabled { 2 } else { 0 }
+        );
+        assert_eq!(
+            ctx.config
+                .rules
+                .protected
+                .iter()
+                .any(|name| name == "legacy"),
+            enabled
+        );
+        // An old hub or an unreachable audit service cannot relax the gate.
+        assert!(!ctx.config.gate.zero_extra_builds);
+        if enabled {
+            let db = ignite_store::hub::open_in_memory().unwrap();
+            ignite_store::hub::audits::publish(&db, &ctx.config.audits).unwrap();
+            db.execute(
+                "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES(?1,?1,?2)",
+                rusqlite::params![tip.as_str(), Timestamp::EPOCH.to_string()],
+            )
+            .unwrap();
+            let db = Arc::new(Mutex::new(db));
+            ctx.hub = Arc::new(SpyHub::new(world.hub.clone()).with_candidates(db));
+            crate::manifests::refresh_tip_policy(&mut ctx);
+            assert!(!ctx.config.gate.zero_extra_builds);
+            let conservative = ignite_core::verdict_settings(&ctx.config);
+            ctx.hub
+                .audit_work(&ignite_core::explore::AuditRequest::Poll {
+                    master: tip,
+                    os: Os::Linux,
+                    cores: 8,
+                    available: vec![],
+                })
+                .unwrap();
+            assert!(crate::manifests::candidate_policy_changed(&ctx));
+            crate::manifests::refresh_tip_policy(&mut ctx);
+            assert!(ctx.config.gate.zero_extra_builds);
+            assert!(
+                !ctx.config
+                    .rules
+                    .protected
+                    .iter()
+                    .any(|name| name == "legacy")
+            );
+            assert_ne!(ignite_core::verdict_settings(&ctx.config), conservative);
+        }
         assert_eq!(
             ctx.config.gate.total_cpu_minutes,
             if enabled { 9 } else { 12 }

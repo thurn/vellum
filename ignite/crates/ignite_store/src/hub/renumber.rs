@@ -44,6 +44,9 @@ pub const ID_COLUMNS: &[(&str, &str)] = &[
     ("regressions", "culprit_ticket"),
     ("records", "ticket"),
     ("findings", "ticket"),
+    ("audit_discoveries", "ticket"),
+    ("audit_nights", "ticket"),
+    ("audit_runs", "ticket"),
     ("feed", "ticket"),
     ("check_state_changes", "ticket"),
     ("rejected_commands", "ticket"),
@@ -118,7 +121,11 @@ pub fn apply(conn: &Connection, renames: &[(String, String)]) -> Result<()> {
             [old, new],
         )?;
     }
-    for (table, column) in ID_COLUMNS {
+    for &(table, column) in ID_COLUMNS {
+        // Early migrations also move tickets. Later tables do not exist yet.
+        if !conn.table_exists(None, table)? {
+            continue;
+        }
         conn.execute(
             &format!(
                 "UPDATE {table} SET {column} = \
@@ -173,16 +180,9 @@ pub fn violations(conn: &Connection) -> Result<Vec<(String, Option<String>)>> {
 /// becomes the ID its alias resolves to. A row whose rewrite would collide with one already
 /// under the current ID, such as an image attached again after the move, keeps the old ID.
 pub fn follow_aliases(transaction: &Transaction<'_>) -> Result<()> {
-    for (table, column) in ID_COLUMNS {
-        // On a fresh database this migration runs before later migrations create their
-        // tables, such as `gate_fix_outcomes`. Those tables have no rows to rewrite.
-        if *table == "aliases"
-            || !transaction.query_row(
-                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?1)",
-                [table],
-                |r| r.get::<_, bool>(0),
-            )?
-        {
+    for &(table, column) in ID_COLUMNS {
+        // Only tables present at this migration can hold old aliases.
+        if table == "aliases" || !transaction.table_exists(None, table)? {
             continue;
         }
         transaction.execute(

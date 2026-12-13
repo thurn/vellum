@@ -334,6 +334,11 @@ impl Upkeep {
         report: &mut UpkeepReport,
     ) {
         steps.keep(
+            "explore::schedule",
+            explore::schedule(conn, now, (self.local_offset)())
+                .map(|jobs| report.tickets_filed.extend(jobs)),
+        );
+        steps.keep(
             "schedules::file_due",
             schedules::file_due(conn, now).map(|copies| report.tickets_filed.extend(copies)),
         );
@@ -782,19 +787,5 @@ fn parse_time(text: &str) -> Result<Timestamp> {
         .map_err(|error| StoreError::Invalid(format!("stored time {text:?}: {error}")))
 }
 
-/// Bytes as lowercase hexadecimal.
-fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    bytes
-        .iter()
-        .fold(String::with_capacity(bytes.len() * 2), |mut out, byte| {
-            let _ = write!(out, "{byte:02x}");
-            out
-        })
-}
-
-/// The last `lines` lines of `text`.
-fn tail(text: &str, lines: usize) -> String {
-    let all: Vec<&str> = text.lines().collect();
-    all[all.len().saturating_sub(lines)..].join("\n")
-}
+mod strings;
+use strings::{hex, tail};
