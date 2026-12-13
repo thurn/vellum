@@ -4011,6 +4011,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Inspired upkeep trigger",
+      "rule": "An inspired trigger goes on the stack at the start of the upkeep, after the untap step, with the usual trigger presentation; the revealed card is shown with the existing reveal motion before it goes to the hand."
+    },
+    {
+      "kind": "not-seen",
       "name": "Jumping between groups",
       "rule": "Tab and Shift+Tab (or the controller shoulder buttons) cycle focus between groups on the table and at the screen edge, and keys 1 through 5 jump directly to the player's hand, the player's battlefield, the stack, the opponent's battlefield, and the players.",
       "arena": {
@@ -4062,6 +4067,11 @@
       "kind": "not-seen",
       "name": "Loss to poison",
       "rule": "A player with ten or more poison counters loses the game: the result screen's reason reads \"Ten poison counters\" and the log says the player lost the game with ten poison counters, built like the library loss."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Magecraft trigger from a copy",
+      "rule": "A magecraft trigger from a copied spell goes on the stack above the copy with the usual trigger presentation."
     },
     {
       "kind": "not-seen",

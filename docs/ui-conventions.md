@@ -2013,6 +2013,10 @@ recordings do not show them.
   defaults. Arena has a few keyboard shortcuts and no controller support.
 - **Inspecting a face-down manual card.** The table shows a card back. Pointing
   at the card opens a face preview only if the viewer knows the card's identity.
+- **Inspired upkeep trigger.** An inspired trigger goes on the stack at the
+  start of the upkeep, after the untap step, with the usual trigger
+  presentation; the revealed card is shown with the existing reveal motion
+  before it goes to the hand.
 - **Jumping between groups.** Tab and Shift+Tab (or the controller shoulder
   buttons) cycle focus between groups on the table and at the screen edge, and
   keys 1 through 5 jump directly to the player's hand, the player's battlefield,
@@ -2039,6 +2043,8 @@ recordings do not show them.
 - **Loss to poison.** A player with ten or more poison counters loses the game:
   the result screen's reason reads "Ten poison counters" and the log says the
   player lost the game with ten poison counters, built like the library loss.
+- **Magecraft trigger from a copy.** A magecraft trigger from a copied spell
+  goes on the stack above the copy with the usual trigger presentation.
 - **Mana from a card in hand.** A card in hand that can be exiled for mana, such
   as Simian Spirit Guide, is a payment source marked as Auto Pay marks any
   source. As its mana pays, the card flies to exile as a card exiled from hand
