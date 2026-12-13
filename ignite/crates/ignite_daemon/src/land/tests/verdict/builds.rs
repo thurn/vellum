@@ -111,3 +111,113 @@ fn without_the_setting_a_replay_compiles_nothing() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(world.gate.checks_runs.lock().unwrap().is_empty());
 }
+
+fn enable_green(world: &mut World) {
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.candidate.revert_first = true;
+    world.ctx.config.repository.green = Some("green".into());
+    world
+        .hub
+        .hub
+        .insert_ticket(super::ticket_titled("t.1", "A change"));
+}
+
+#[test]
+fn only_exact_successful_builds_advance_green_in_candidate_mode() {
+    for (moved, enabled, recheck, broken, publish) in [
+        (true, true, true, false, true),
+        (false, true, true, false, false),
+        (true, false, true, false, false),
+        (true, true, false, false, false),
+        (true, true, true, true, false),
+    ] {
+        let mut world = gated_ticket();
+        enable_green(&mut world);
+        world.ctx.config.candidate.enabled = enabled;
+        world.ctx.config.land.recheck_builds = recheck;
+        store_verdict(&world, &base_of(&world));
+        if moved {
+            world.git.land_other(&[("b.txt", OLD_CALL)]);
+        }
+        if broken {
+            does_not_compile_with(&world, vec![("b.txt", OLD_CALL)]);
+        }
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        let tip = world.git.tip_now();
+        let published = world.git.repo.lock().unwrap().branch_pushes.clone();
+        let expected = if publish {
+            vec![("green".to_owned(), tip)]
+        } else {
+            vec![]
+        };
+        assert_eq!(published, expected, "{}", reply.text);
+    }
+}
+
+#[test]
+fn a_real_gate_on_the_exact_push_moves_green_in_either_landing_mode() {
+    for verdict in [false, true] {
+        let mut world = if verdict {
+            in_verdict_mode(world())
+        } else {
+            world()
+        };
+        enable_green(&mut world);
+        world.ctx.config.land.recheck_builds = false;
+        world.gate.builds.lock().unwrap().push("unit");
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", NEW_SIGNATURE)]);
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        let tip = world.git.tip_now();
+        assert_eq!(
+            world.git.repo.lock().unwrap().branch_pushes,
+            [("green".to_owned(), tip)]
+        );
+    }
+}
+
+#[test]
+fn a_reverted_ticket_cannot_reuse_its_verdict_or_skip_a_missing_check() {
+    for verdict in [false, true] {
+        let mut world = if verdict {
+            in_verdict_mode(world())
+        } else {
+            world()
+        };
+        enable_green(&mut world);
+        let mut detail = super::ticket_titled("t.1", "Fix the thing");
+        detail.ticket.metadata.insert(
+            "reverted".into(),
+            serde_json::json!({"revert":"ffff000","checks":["missing:repair"]}),
+        );
+        world.hub.hub.insert_ticket(detail);
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", NEW_SIGNATURE)]);
+        store_verdict(&world, &base_of(&world));
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+        assert!(reply.text.contains("missing:repair"));
+        assert!(world.git.pushes().is_empty());
+    }
+}
+
+#[test]
+fn publishing_green_rechecks_the_lease_and_staging_after_the_push() {
+    use crate::land::{Landing, lease};
+    use std::sync::atomic::Ordering;
+
+    for lost in [true, false] {
+        let mut world = gated_ticket();
+        enable_green(&mut world);
+        let tip = world.git.tip_now();
+        world.hub.steal_after_acquire.store(lost, Ordering::SeqCst);
+        let held = lease::try_acquire(&world.ctx, "landing", serde_json::Value::Null)
+            .unwrap()
+            .unwrap();
+        if !lost {
+            world.git.land_other(&[("other", "already pushed")]);
+        }
+        Landing::publish_green(&world.ctx, &tip, Some(&held), true);
+        assert!(world.git.repo.lock().unwrap().branch_pushes.is_empty());
+    }
+}

@@ -553,7 +553,12 @@ impl TipVerifier {
                     })
             };
             // Before anything can find the failure recovered: see `defer`.
-            if recorded.is_ok() {
+            let immediate = ctx.config.revert_first();
+            if immediate {
+                if recorded.is_ok() && self.defer_candidate(ctx, last, tip, &failed, &verdicts)? {
+                    return Ok(TipOutcome::Recovered);
+                }
+            } else if recorded.is_ok() {
                 self.hand_off_unproven(ctx, last, tip, scope, &failed, &mut regressions, &verdicts);
             }
             // Checks whose cache is disabled must run again to establish a new verdict.
@@ -590,7 +595,8 @@ impl TipVerifier {
             // base explains how a check missed a failure, but does not establish its value.
             let protected = |check: &TipCheck| ctx.config.rules.is_protected(check.check.as_str());
             let revert = &ctx.config.revert;
-            let proven = if (revert.replayed || revert.stall_minutes.is_some())
+            let proven = if !immediate
+                && (revert.replayed || revert.stall_minutes.is_some())
                 && failed
                     .iter()
                     .any(|check| !check.is_build() && can_revert(check) && !protected(check))
@@ -604,9 +610,7 @@ impl TipVerifier {
                     && can_revert(check)
                     && (protected(check) || proven.contains(&check.check))
             };
-            let stall_at = failed
-                .iter()
-                .any(|check| can_revert_non_build(check))
+            let stall_at = (!immediate && failed.iter().any(|check| can_revert_non_build(check)))
                 .then(|| self.stall_revert_at(ctx, last, tip))
                 .flatten();
             let now = ctx.clock.now();
@@ -617,21 +621,27 @@ impl TipVerifier {
                 last,
                 tip,
                 failed.iter().copied().filter(|check| {
-                    can_revert_non_build(check) && !regressions.contains(&check.check)
+                    !immediate && can_revert_non_build(check) && !regressions.contains(&check.check)
                 }),
             );
 
-            // A revert must not break a build that passed at the tip; one that already fails
-            // here is blamed on its own landing.
-            self.round_builds
-                .retain(|build| !failed.iter().any(|check| check.check == build.check));
+            // A candidate revert must pass every affected build. Older
+            // rounds blame an already failing build on its own landing.
+            if !immediate {
+                self.round_builds
+                    .retain(|build| !failed.iter().any(|check| check.check == build.check));
+            }
             let entries: Vec<super::culprit::BlameEntry<'_>> = failed
                 .iter()
                 .map(|check| super::culprit::BlameEntry {
                     check,
                     prior: prior_for(check),
                     output: verdicts.get(&check.key).and_then(|v| v.output.as_deref()),
-                    allow_revert: if check.is_build() {
+                    allow_revert: if immediate {
+                        recorded.is_ok()
+                            && !unlisted.iter().any(|missing| missing.reportable)
+                            && can_revert(check)
+                    } else if check.is_build() {
                         can_revert(check)
                             && ctx.config.revert.broken_build
                             && ctx.config.repository.green.is_some()

@@ -52,7 +52,7 @@ use std::path::Path;
 use serde_json::json;
 
 use ignite_core::config::LandMode;
-use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::hub::{Landed, VerdictKey, verdict_settings};
@@ -71,7 +71,7 @@ use super::timeline::Timeline;
 use super::{Landing, Rebased, Stop, line, short, stop};
 use crate::checks::verbs::{built_lines, gate_lines, render};
 use crate::checks::{Excused, GateRun, RunOptions};
-use crate::claim::off_checks::Held;
+
 use crate::server::{Context, error_reply};
 use crate::steps;
 use crate::update::scope::{Source, checks_dir, ignite_change};
@@ -81,9 +81,6 @@ mod recheck;
 /// The passes after which a landing by verdict gives up. Most passes reuse the gate, so a
 /// verdict landing can retry more often than a strict landing before giving up.
 const MAX_PASSES: u32 = 20;
-
-/// The ticket's metadata key that a tip round sets when it reverts the ticket's landing.
-const REVERTED: &str = "reverted";
 
 /// Where the change stands before the landing touches anything: the tip, the tree's `HEAD`,
 /// their merge base and the files the change touches since it.
@@ -95,7 +92,7 @@ struct Start {
 }
 
 /// How the gate was settled before the push, for the reply.
-enum Judged {
+pub(super) enum Judged {
     /// A stored verdict: how long ago it passed, in seconds, and the families its gate judged.
     Reused { age_s: f64, families: Vec<String> },
     /// The gate ran in the ticket tree; the `verdict` line says whether it was stored.
@@ -191,43 +188,6 @@ impl Landing {
         self.land_by_verdict(ctx, req, args, &held, start)
     }
 
-    /// The families declared `builds = true` that the verdict's gate judged, with `[land]
-    /// recheck_builds`; none without it. A verdict once let a change that added an argument to
-    /// a kernel function land over a commit that added a call with the old arguments in
-    /// another crate: the gate had compiled only the change on its own base, and the replay
-    /// onto the tip compiled nothing, so the tip stopped compiling until a tip round reverted
-    /// the landing.
-    fn replay_builds(&self, ctx: &Context, judged: &Judged) -> Vec<String> {
-        if !ctx.config.land.recheck_builds {
-            return Vec::new();
-        }
-        let builds = self.gate.build_families();
-        let judged = match judged {
-            Judged::Reused { families, .. } => families,
-            Judged::Ran { gated, .. } => &gated.scoped,
-        };
-        judged
-            .iter()
-            .filter(|family| builds.contains_key(*family))
-            .cloned()
-            .collect()
-    }
-
-    /// The checks the hub has switched off that `ticket`'s regression holds, plus any explicit
-    /// check retirements requested on `args` (see [`crate::claim::off_checks`]): none when a
-    /// record on disk says the landing has already pushed, or may have.
-    pub(super) fn off_checks(&self, ctx: &Context, ticket: &TicketId, args: &LandArgs) -> Held {
-        if matches!(self.records.get(ticket), Ok(Some(_))) {
-            return Held::default();
-        }
-        if args.allow_off && args.retire.is_empty() {
-            return Held::default();
-        }
-        let (off, all_open) = crate::claim::off_checks::ticket_regressions(ctx, ticket);
-        let checks = if args.allow_off { Vec::new() } else { off };
-        Held::new(checks, all_open, args.retire.clone())
-    }
-
     /// The landing by verdict that the module's header describes. `Err` is any reply but a
     /// landing.
     #[allow(clippy::too_many_lines)]
@@ -297,10 +257,7 @@ impl Landing {
             landed_since: 0,
         };
         let formatted = self.format_changes(ctx, held, &mut at, &mut changed)?;
-        let reverted = ctx
-            .hub
-            .ticket(&ticket)
-            .is_ok_and(|detail| detail.ticket.metadata.contains_key(REVERTED));
+        let (reverted, repairs) = super::recovery::repairs(ctx, &ticket)?;
         let committed = ctx.git.committed_at(&held.path, &at.onto).map_err(io)?;
         let age_h = ctx.clock.now().seconds_since(committed) / 3600.0;
         if reverted || age_h > ctx.config.land.max_base_age_hours {
@@ -440,6 +397,7 @@ impl Landing {
                     None => failed,
                 }));
             }
+            self.require_repairs(ctx, &tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
             let stored = match self.gate.remember(ctx, &tree, key, at.head.clone(), &gated) {
@@ -508,8 +466,23 @@ impl Landing {
                     .map_err(io)?
                     .iter()
                     .any(|path| ticket_paths.contains(path.as_str()));
+            let mut named = if overlaps {
+                replay_checks.clone()
+            } else {
+                Vec::new()
+            };
+            let mut green = at.head == replayed
+                && matches!(&judged, Judged::Ran { gated, .. } if self.builds_passed(ctx, gated));
+            if at.head != replayed {
+                for check in &repairs {
+                    if !named.contains(check) {
+                        named.push(check.clone());
+                    }
+                }
+            }
             let recheck = recheck::Recheck {
-                checks: if overlaps { replay_checks } else { &[] },
+                repairs: &repairs,
+                checks: &named,
                 // The gate never compiled the change together with the commits landed since
                 // its base, so a build family it judged runs again on the replay.
                 families: if at.onto == onto { &[] } else { &replay_builds },
@@ -521,7 +494,10 @@ impl Landing {
                     landed_since,
                 };
                 match self.check_replay(ctx, &holder, &candidate, &recheck, &options, &switch_on)? {
-                    recheck::Checked::Ready(lines) => replay_lines = lines,
+                    recheck::Checked::Ready(lines, builds_green) => {
+                        green |= builds_green;
+                        replay_lines = lines;
+                    }
                     recheck::Checked::Moved(now) => {
                         last_cause =
                             format!("the tip moved from {} to {}", short(&tip), short(&now));
@@ -618,6 +594,7 @@ impl Landing {
                 // landing or the daemon's sender to settle.
                 Err(error) => return Err(io(error)),
             }
+            Self::publish_green(ctx, &replayed, Some(&lease), green);
             drop(lease);
             let settled = self.settle_parked(ctx, req, held, &record, &at.head);
             let mut lines = judged_lines(&judged, &at.onto);

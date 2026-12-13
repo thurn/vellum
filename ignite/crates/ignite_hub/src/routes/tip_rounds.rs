@@ -466,6 +466,7 @@ mod shared_tests {
                 ..Candidate::default()
             },
             auto_freeze: false,
+            protected: None,
         };
         hub::candidate_round::publish(&conn, &policy).unwrap();
         let staging = Commit::new("bbbb").unwrap();

@@ -1,0 +1,191 @@
+//! Reopened tickets must pass the checks which caused their revert. A
+//! successful push can publish green only with builds of that exact SHA.
+
+use super::args::LandArgs;
+use super::by_verdict::Judged;
+use super::env::{CheckVerdict, GateTree};
+use super::lease::HeldLease;
+use super::{Landing, Stop, line, stop};
+use crate::checks::{GateRun, RunOptions};
+use crate::claim::off_checks::Held;
+use crate::server::{Context, error_reply};
+use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::protocol::{Outcome, client::Exit, tickets::REVERTED_KEY};
+
+pub(super) fn checked_repairs(ctx: &Context, ticket: &TicketId) -> Result<Vec<CheckName>, Stop> {
+    if ctx.config.revert_first() {
+        Ok(repairs(ctx, ticket)?.1)
+    } else {
+        Ok(Vec::new())
+    }
+}
+
+pub(super) fn repairs(ctx: &Context, ticket: &TicketId) -> Result<(bool, Vec<CheckName>), Stop> {
+    let detail = match ctx.hub.ticket(ticket) {
+        Ok(d) => d,
+        Err(e) if ctx.config.revert_first() => return Err(Box::new(error_reply(&e))),
+        Err(_) => return Ok((false, Vec::new())),
+    };
+    let Some(reverted) = detail.ticket.metadata.get(REVERTED_KEY) else {
+        return Ok((false, Vec::new()));
+    };
+    if !ctx.config.revert_first() {
+        return Ok((true, Vec::new()));
+    }
+    let checks = reverted
+        .get("checks")
+        .and_then(|v| serde_json::from_value::<Vec<CheckName>>(v.clone()).ok())
+        .filter(|names| !names.is_empty())
+        .ok_or_else(|| {
+            stop(
+                Exit::Conflict,
+                &[line(
+                    "refused",
+                    format!("the reverted ticket {ticket} has no valid list of failing checks"),
+                )],
+            )
+        })?;
+    Ok((true, checks))
+}
+
+pub(super) fn require_passes(names: &[CheckName], results: &[CheckVerdict]) -> Result<(), Stop> {
+    for name in names {
+        if !results
+            .iter()
+            .any(|r| r.check == *name && r.outcome == Outcome::Pass && !r.build_failed)
+        {
+            return Err(stop(
+                Exit::CheckFailed,
+                &[line(
+                    "failed",
+                    format!(
+                        "{name} caused the revert and must pass before this ticket can land again"
+                    ),
+                )],
+            ));
+        }
+    }
+    Ok(())
+}
+
+impl Landing {
+    /// The families declared `builds = true` that the verdict's gate judged, with `[land]
+    /// recheck_builds`; none without it. A verdict once let a change that added an argument to
+    /// a kernel function land over a commit that added a call with the old arguments in
+    /// another crate: the gate had compiled only the change on its own base, and the replay
+    /// onto the tip compiled nothing, so the tip stopped compiling until a tip round reverted
+    /// the landing.
+    pub(super) fn replay_builds(&self, ctx: &Context, judged: &Judged) -> Vec<String> {
+        if !ctx.config.land.recheck_builds {
+            return Vec::new();
+        }
+        let builds = self.gate.build_families();
+        let judged = match judged {
+            Judged::Reused { families, .. } => families,
+            Judged::Ran { gated, .. } => &gated.scoped,
+        };
+        judged
+            .iter()
+            .filter(|family| builds.contains_key(*family))
+            .cloned()
+            .collect()
+    }
+
+    /// The checks the hub has switched off that `ticket`'s regression holds, plus any explicit
+    /// check retirements requested on `args` (see [`crate::claim::off_checks`]): none when a
+    /// record on disk says the landing has already pushed, or may have.
+    pub(super) fn off_checks(&self, ctx: &Context, ticket: &TicketId, args: &LandArgs) -> Held {
+        if matches!(self.records.get(ticket), Ok(Some(_))) {
+            return Held::default();
+        }
+        if args.allow_off && args.retire.is_empty() {
+            return Held::default();
+        }
+        let (off, all_open) = crate::claim::off_checks::ticket_regressions(ctx, ticket);
+        let checks = if args.allow_off { Vec::new() } else { off };
+        Held::new(checks, all_open, args.retire.clone())
+    }
+
+    pub(super) fn require_repairs(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        options: &RunOptions,
+        checks: &[CheckName],
+        gated: &GateRun,
+    ) -> Result<(), Stop> {
+        let missing: Vec<_> = checks
+            .iter()
+            .filter(|name| {
+                !gated
+                    .run
+                    .outcomes
+                    .iter()
+                    .any(|(n, o)| n == *name && *o == Outcome::Pass)
+            })
+            .cloned()
+            .collect();
+        if missing.is_empty() {
+            return Ok(());
+        }
+        let fresh = RunOptions {
+            rerun: true,
+            ..options.clone()
+        };
+        let results = self.gate.run_checks(ctx, tree, &missing, &fresh);
+        require_passes(&missing, &results)
+    }
+
+    pub(super) fn builds_passed(&self, ctx: &Context, gate: &GateRun) -> bool {
+        if !ctx.config.revert_first() || !gate.run.passed() {
+            return false;
+        }
+        let builds = self.gate.build_families();
+        let mut seen = false;
+        for family in gate.scoped.iter().filter(|name| builds.contains_key(*name)) {
+            let mut results = gate
+                .run
+                .outcomes
+                .iter()
+                .filter(|(name, _)| name.family() == family)
+                .peekable();
+            if results.peek().is_none()
+                || !results.all(|(_, o)| *o == Outcome::Pass)
+                || gate
+                    .known_failing
+                    .iter()
+                    .any(|(name, _)| name.family() == family)
+                || gate
+                    .left_by_family
+                    .get(family)
+                    .is_some_and(|left| *left > 0)
+                || gate.run.cold_families.contains(family)
+                || gate.run.unlisted.contains(family)
+                || gate.run.unmeasured.contains(family)
+            {
+                return false;
+            }
+            seen = true;
+        }
+        seen
+    }
+
+    pub(super) fn publish_green(
+        ctx: &Context,
+        head: &Commit,
+        lease: Option<&HeldLease>,
+        built: bool,
+    ) {
+        if ctx.config.revert_first()
+            && built
+            && ctx.config.repository.green.is_some()
+            && lease.is_some_and(HeldLease::confirmed)
+            && ctx
+                .git
+                .tip(&ctx.config.repository.staging)
+                .is_ok_and(|at| &at == head)
+        {
+            crate::tip::green::move_green(ctx, head);
+        }
+    }
+}

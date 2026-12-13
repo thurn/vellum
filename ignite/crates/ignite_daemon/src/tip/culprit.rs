@@ -443,7 +443,19 @@ impl TipVerifier {
             return Ok(true);
         }
         let report = self.unsearched_report(tip, plan, note);
-        match ctx.hub.regression(&with_culprit(report, culprit)) {
+        let report = if ctx.config.revert_first() && matches!(culprit, Ok(None)) {
+            RegressionReport {
+                search: Some(CulpritSearch::NotRun {
+                    why: "The candidate search could not confirm one failing landing and a \
+                          passing predecessor. Fix this regression forward."
+                        .into(),
+                }),
+                ..report
+            }
+        } else {
+            with_culprit(report, culprit)
+        };
+        match ctx.hub.regression(&report) {
             Ok(_) => {
                 self.reported.insert(check.key.clone());
                 open.insert(check.check.clone());
@@ -636,6 +648,10 @@ impl TipVerifier {
             if save_after_each {
                 self.save(ctx);
             }
+        }
+        if ctx.config.revert_first() && !self.unsent_reverts.is_empty() {
+            self.send_reverts(ctx);
+            self.save(ctx);
         }
         Ok(BlameSummary {
             bounded: bounded && !culprits.is_empty(),

@@ -21,6 +21,7 @@ fn setup(conn: &Connection) {
                 ..Candidate::default()
             },
             auto_freeze: false,
+            protected: None,
         },
     )
     .unwrap();
@@ -289,4 +290,137 @@ fn an_out_of_date_poll_cannot_rewind_staging_or_reopen_promoted_work() {
     );
     assert_eq!(poll(&mut conn, Os::Linux, &["aaab", "bbbb"], 101.0), None);
     assert!(status(&conn).unwrap().unwrap().pinned.is_none());
+}
+
+#[test]
+fn legacy_policy_cannot_switch_checks_and_candidate_recovery_uses_recent_ticketed_history() {
+    use crate::hub::check_state;
+    use ignite_core::protocol::hub::CheckState;
+    use ignite_core::tipround::shared::Disposition;
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    accept(&conn, &sha("bbbb"), Timestamp::EPOCH, false).unwrap();
+    assert_eq!(
+        poll(&mut conn, Os::Linux, &["bbbb"], 61.0),
+        Some(sha("bbbb"))
+    );
+    let mut active = policy(&conn).unwrap().unwrap();
+    active.candidate.revert_first = true;
+    let legacy: Policy = serde_json::from_str(&serde_json::to_string(&active).unwrap()).unwrap();
+    assert!(legacy.protected.is_none());
+    let reply: Reply = serde_json::from_str(r#"{"admitted":1}"#).unwrap();
+    assert_eq!(reply.disposition, None);
+    publish(&conn, &legacy).unwrap();
+    let action = |check: &str| Command::Defer {
+        commit: sha("bbbb"),
+        platform: Os::Linux,
+        check: CheckName::new(check).unwrap(),
+    };
+    assert!(apply(&mut conn, &action("unit:a"), Timestamp::EPOCH).is_err());
+    active.protected = Some(["unit:protected".to_string(), "build".to_string()].into());
+    publish(&conn, &active).unwrap();
+    conn.execute_batch(
+        "INSERT INTO tickets(id,title,created_at,created_by,updated_at,version)
+          VALUES ('tk.2','Repair','now','agent','now',1);
+        INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,source,outcome) VALUES
+         (1,'unit:a','tk.0','1970-01-01T00:00:00.000Z','gate','test-only'),
+         (2,'unit:a','tk.0','1969-11-30T00:00:00.000Z','regression','product'),
+         (3,'unit:b','tk.0','1970-01-01T00:00:00.000Z','regression','harness'),
+         (4,'unit:b','tk.0','1970-01-01T00:00:00.000Z','gate','product'),
+         (5,'unit:c','tk.0','1970-01-01T00:00:00.000Z','regression','none'),
+         (6,'unit:d','tk.0','1969-11-30T00:00:00.000Z','regression','test-only');
+        INSERT INTO flaky(check_name,hash,commit_sha,machine,at) VALUES
+         ('unit:flake','h','bbbb','m','1970-01-01T00:00:00.000Z'),
+         ('unit:protected','h','bbbb','m','1970-01-01T00:00:00.000Z'),
+         ('build:all','h','bbbb','m','1970-01-01T00:00:00.000Z');",
+    )
+    .unwrap();
+    let decide = |conn: &mut Connection, name: &str| {
+        apply(conn, &action(name), Timestamp::EPOCH)
+            .unwrap()
+            .disposition
+            .unwrap()
+    };
+    assert_eq!(decide(&mut conn, "unit:a"), Disposition::NeedsTicket);
+    for (check, off) in [
+        ("unit:a", true),
+        ("unit:b", false),
+        ("unit:c", true),
+        ("unit:d", false),
+        ("unit:new", false),
+        ("unit:flake", true),
+        ("unit:protected", false),
+        ("build:all", false),
+    ] {
+        conn.execute(
+            "INSERT INTO checks(name,family,kind,state,check_group)
+             VALUES (?1,'unit','regression','on','g')",
+            [check],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO regressions(check_name,ticket,first_bad,last_good,state)
+              VALUES(?1,'tk.2','bbbb','aaaa','open')",
+            [check],
+        )
+        .unwrap();
+        for _ in 0..2 {
+            assert_eq!(
+                decide(&mut conn, check),
+                if off {
+                    Disposition::Off
+                } else {
+                    Disposition::Keep
+                }
+            );
+            assert_eq!(
+                check_state::state(&conn, check).unwrap(),
+                Some(if off { CheckState::Off } else { CheckState::On })
+            );
+        }
+    }
+    let changes: i64 = conn
+        .query_row("SELECT count(*) FROM check_state_changes", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(changes, 3);
+    finish(&mut conn, Os::Linux, false);
+    assert!(apply(&mut conn, &action("unit:a"), Timestamp::EPOCH).is_err());
+    active.candidate.enabled = false;
+    publish(&conn, &active).unwrap();
+    assert!(apply(&mut conn, &action("unit:a"), Timestamp::EPOCH).is_err());
+}
+
+#[test]
+fn old_pin_requests_still_work_and_legacy_replies_cannot_confirm_recovery() {
+    #[derive(serde::Deserialize)]
+    struct OldReply {
+        admitted: usize,
+    }
+
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    accept(&conn, &sha("bbbb"), Timestamp::EPOCH, false).unwrap();
+    assert_eq!(
+        poll(&mut conn, Os::Linux, &["bbbb"], 61.0),
+        Some(sha("bbbb"))
+    );
+    let request =
+        serde_json::from_str(r#"{"reserve":{"commit":"bbbb","platform":"linux","checks":[]}}"#)
+            .unwrap();
+    let old = apply(&mut conn, &request, Timestamp::EPOCH).unwrap();
+    let wire = serde_json::to_value(old).unwrap();
+    assert!(wire.get("revert_first").is_none() && wire.get("disposition").is_none());
+    assert_eq!(
+        serde_json::from_value::<Reply>(wire).unwrap().revert_first,
+        None
+    );
+
+    let mut active = policy(&conn).unwrap().unwrap();
+    active.candidate.revert_first = true;
+    active.protected = Some(std::collections::BTreeSet::new());
+    publish(&conn, &active).unwrap();
+    let new = apply(&mut conn, &request, Timestamp::EPOCH).unwrap();
+    assert_eq!(new.revert_first, Some(true));
+    let legacy: OldReply = serde_json::from_value(serde_json::to_value(new).unwrap()).unwrap();
+    assert_eq!(legacy.admitted, 0);
 }

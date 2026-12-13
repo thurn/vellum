@@ -63,14 +63,18 @@ pub(crate) struct HeldLease {
 }
 
 /// Renews the lease once.
-fn renew_once(hub: &dyn Hub, name: &str, holder: &str, lost: &AtomicBool) -> bool {
+fn renew(hub: &dyn Hub, name: &str, holder: &str) -> Result<LeaseReply> {
     let op = LeaseOp::Renew {
         holder: holder.to_owned(),
         ttl_s: LEASE_TTL_S,
         payload: None,
         if_revision: None,
     };
-    note_renewal(hub.lease(name, op), name, lost)
+    hub.lease(name, op)
+}
+
+fn renew_once(hub: &dyn Hub, name: &str, holder: &str, lost: &AtomicBool) -> bool {
+    note_renewal(renew(hub, name, holder), name, lost)
 }
 
 /// Reads the hub's answer to a renewal. Returns false, and records the loss, when the hub says
@@ -128,6 +132,14 @@ impl HeldLease {
             stop,
             renewer: Some(renewer),
         }
+    }
+
+    /// An automatic revert or a green update requires a positive answer
+    /// from the hub immediately before the push.
+    pub(crate) fn confirmed(&self) -> bool {
+        let reply = renew(self.hub.as_ref(), &self.name, &self.holder);
+        let answered = reply.is_ok();
+        note_renewal(reply, &self.name, &self.lost) && answered && !self.lost.load(Ordering::SeqCst)
     }
 
     /// Whether the lease is still this landing's: asks the hub to renew it now, which also

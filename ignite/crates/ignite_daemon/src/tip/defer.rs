@@ -109,3 +109,81 @@ impl TipVerifier {
         }
     }
 }
+
+impl TipVerifier {
+    /// Ask the hub to check the last 30 days and switch off eligible checks
+    /// while this platform owns the pin. A failure keeps its ticket even
+    /// when the next listing omits the check and the same SHA can promote.
+    pub(super) fn defer_candidate(
+        &mut self,
+        ctx: &Context,
+        last: &Commit,
+        tip: &Commit,
+        failed: &[&TipCheck],
+        verdicts: &HashMap<ResultKey, TipRun>,
+    ) -> ignite_core::traits::Result<bool> {
+        use ignite_core::tipround::shared::{Command, Disposition};
+        use ignite_core::traits::Error;
+        let mut relist = false;
+        let platform = self
+            .canonical_platform(ctx)
+            .ok_or_else(|| Error::Conflict("candidate verifier changed".into()))?;
+        for check in failed.iter().copied().filter(|c| {
+            c.runnable && !c.is_build() && !ctx.config.rules.is_protected(c.check.as_str())
+        }) {
+            let command = Command::Defer {
+                commit: tip.clone(),
+                platform,
+                check: check.check.clone(),
+            };
+            let disposition = || {
+                ctx.hub
+                    .candidate_round(&command)?
+                    .disposition
+                    .ok_or_else(|| Error::Conflict("hub did not confirm candidate policy".into()))
+            };
+            match disposition()? {
+                Disposition::Keep => continue,
+                Disposition::Off => {}
+                Disposition::NeedsTicket => {
+                    let output = verdicts
+                        .get(&check.key)
+                        .and_then(|r| r.output.as_deref())
+                        .map(|o| tail(o, &self.own_outputs))
+                        .unwrap_or_default();
+                    let why = "This check was flaky or had only non-product repairs in the last 30 days. \
+                               Its ticket keeps the failure visible while the check is off.";
+                    let report = RegressionReport {
+                        check: check.check.clone(),
+                        first_bad: tip.clone(),
+                        last_good: last.clone(),
+                        caused_by: None,
+                        output,
+                        suspects: Vec::new(),
+                        platform: check.key.platform,
+                        search: Some(CulpritSearch::NotRun { why: why.into() }),
+                        found_by: FoundBy::TipVerification,
+                        detected_at: Some(tip.clone()),
+                    };
+                    ctx.hub.handoff_regression(&LandingRegression {
+                        report,
+                        inputs: check.inputs.to_vec(),
+                        input_hash: None,
+                    })?;
+                    match disposition()? {
+                        Disposition::Keep => continue,
+                        Disposition::Off => {}
+                        Disposition::NeedsTicket => {
+                            return Err(Error::Conflict(format!(
+                                "no live repair ticket for {}",
+                                check.check
+                            )));
+                        }
+                    }
+                }
+            }
+            relist = true;
+        }
+        Ok(relist)
+    }
+}

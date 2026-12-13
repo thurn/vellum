@@ -80,7 +80,7 @@ pub(super) fn advance_if_ready(
 /// tip, as when another machine's round moved it there or past it first; otherwise it is
 /// logged and `green` stays where it is until a later round moves it. Nothing here holds
 /// `master` or ends the round.
-fn move_green(ctx: &Context, tip: &Commit) {
+pub(crate) fn move_green(ctx: &Context, tip: &Commit) {
     let Some(green) = &ctx.config.repository.green else {
         return;
     };

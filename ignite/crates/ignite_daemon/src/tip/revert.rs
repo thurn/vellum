@@ -165,7 +165,13 @@ impl TipVerifier {
                     "ignite: could not revert the culprit of {}: {why}",
                     check.check
                 );
-                Handled::Report
+                if ctx.config.revert_first() {
+                    Handled::PreflightBlocked(format!(
+                        "The automatic revert stopped because {why}. Fix this regression forward."
+                    ))
+                } else {
+                    Handled::Report
+                }
             }
         }
     }
@@ -196,15 +202,7 @@ impl TipVerifier {
             if !self.passes_at(ctx, &revert, check) {
                 return Err(format!("the check does not pass at the revert {revert}"));
             }
-            for report in self
-                .unsent_reverts
-                .iter_mut()
-                .filter(|r| r.revert == revert)
-            {
-                if !report.checks.contains(&check.check) {
-                    report.checks.push(check.check.clone());
-                }
-            }
+            self.record_additional_failure(ctx, &revert, check, output);
             return Ok(Handled::Reverted);
         }
         let checks = checks_dir(&ctx.config);
@@ -220,7 +218,9 @@ impl TipVerifier {
                 "this round already reverted {MAX_REVERTS} landings"
             ));
         }
-        if landing.ticket.is_none()
+        if ctx.config.revert_first() {
+            self.confirm_culprit(ctx, tip, culprit, landing)?;
+        } else if landing.ticket.is_none()
             && subjects(ctx, landing)?
                 .iter()
                 .all(|s| s.starts_with(REVERT_PREFIX))
@@ -229,7 +229,9 @@ impl TipVerifier {
         }
         // One failed run may be a fault of that run, and a revert reopens a ticket, so the
         // check runs at the tip once more, ignoring cached results.
-        if self.outcome_at(ctx, tip, check, true) != Some(Outcome::Fail) {
+        if (!ctx.config.revert_first() || culprit.first_bad != *tip)
+            && self.outcome_at(ctx, tip, check, true) != Some(Outcome::Fail)
+        {
             return Err(format!("the check did not fail again at {tip}"));
         }
         let (revert, undone) = match self.push_revert(ctx, tip, check, landing)? {
@@ -280,14 +282,99 @@ impl TipVerifier {
                 machine: machine.clone(),
             });
         }
-        self.send_reverts(ctx);
+        // Save the push immediately. A shared search can name the same
+        // landing for several checks, so send one report after gathering all.
+        if !ctx.config.revert_first() {
+            self.send_reverts(ctx);
+        }
         self.save(ctx);
         crate::steps::allow_stop();
         Ok(Handled::Reverted)
     }
 
-    /// Whether `check` passes at `at`. A cached pass counts.
+    fn record_additional_failure(
+        &mut self,
+        ctx: &Context,
+        revert: &Commit,
+        check: &TipCheck,
+        output: Option<&str>,
+    ) {
+        for report in self
+            .unsent_reverts
+            .iter_mut()
+            .filter(|r| &r.revert == revert)
+        {
+            if !report.checks.contains(&check.check) {
+                report.checks.push(check.check.clone());
+                if ctx.config.revert_first()
+                    && let Some(text) = output
+                {
+                    report.output.push_str("\n\n");
+                    report.output.push_str(&tail(text, &self.own_outputs));
+                }
+            }
+        }
+    }
+
+    /// A search can skip unrelated landings, and a single candidate normally
+    /// needs no probe at all. Require the exact adjacent boundary, including
+    /// every commit in a multi-commit landing, before undoing it.
+    fn confirm_culprit(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        culprit: &Culprit,
+        landing: &TipLanding,
+    ) -> Result<(), String> {
+        self.check_pin(ctx, tip).map_err(|e| e.to_string())?;
+        if let Some(release) = &ctx.config.repository.release
+            && landing
+                .commits
+                .contains(&ctx.git.tip(release).map_err(|e| e.to_string())?)
+        {
+            return Err("the landing contains the current Ignite release".into());
+        }
+        // The shared search probes both sides uncached, even for one suspect.
+        if !matches!(culprit.search, CulpritSearch::Bisected { .. })
+            || culprit.unconfirmed.is_some()
+        {
+            return Err("the shared search did not confirm this boundary".into());
+        }
+        if subjects(ctx, landing)?
+            .iter()
+            .any(|s| s.starts_with(REVERT_PREFIX))
+        {
+            return Err("the landing includes an earlier revert".into());
+        }
+        let first_bad = &culprit.first_bad;
+        let preceding = &culprit.last_good;
+        if landing.last() != Some(first_bad)
+            || !ctx
+                .git
+                .is_ancestor(preceding, first_bad)
+                .map_err(|e| e.to_string())?
+            || !ctx
+                .git
+                .is_ancestor(first_bad, tip)
+                .map_err(|e| e.to_string())?
+            || self
+                .work
+                .candidate_history(ctx, preceding, first_bad)
+                .map_err(|e| e.to_string())?
+                != landing.commits
+        {
+            return Err(
+                "the passing predecessor does not immediately precede the suspect landing".into(),
+            );
+        }
+        Ok(())
+    }
+
+    /// Immediate recovery needs a fresh pass. Other rounds can reuse a cached result.
     pub(super) fn passes_at(&self, ctx: &Context, at: &Commit, check: &TipCheck) -> bool {
+        if ctx.config.revert_first() {
+            return self.outcome_at(ctx, at, check, true) == Some(Outcome::Pass);
+        }
         matches!(
             self.outcome_at(ctx, at, check, false),
             Some(Outcome::Pass | Outcome::Flaky)
@@ -327,7 +414,7 @@ impl TipVerifier {
         let staging = &ctx.config.repository.staging;
         let holder = format!("{}:revert", ctx.machine);
         let mut undone = vec![landing.clone()];
-        let mut widened = false;
+        let mut widened = ctx.config.revert_first();
         let mut attempts = 0;
         while attempts < MAX_ATTEMPTS {
             attempts += 1;
@@ -339,8 +426,14 @@ impl TipVerifier {
                 // reverted a check that reads most of the tree, such as a test over every
                 // card: some landing touched what it reads in each of the minutes the revert
                 // took to build, and `master` stayed held while the culprit was known.
-                if touches(&changed, &check.inputs)
-                    && self.outcome_at(ctx, &base, check, false) != Some(Outcome::Fail)
+                if ctx.config.revert_first()
+                    && !ctx.git.is_ancestor(tip, &base).map_err(|e| e.to_string())?
+                {
+                    return Err("the staging tip no longer contains the candidate".into());
+                }
+                if (ctx.config.revert_first() || touches(&changed, &check.inputs))
+                    && self.outcome_at(ctx, &base, check, ctx.config.revert_first())
+                        != Some(Outcome::Fail)
                 {
                     eprintln!(
                         "ignite: {staging} moved to {base}, which changes what {} reads, and \
@@ -405,13 +498,19 @@ impl TipVerifier {
             if ctx.git.tip(staging).map_err(|e| e.to_string())? != base {
                 continue;
             }
-            if !check.is_build() {
+            if ctx.config.revert_first() || !check.is_build() {
                 let master = ctx
                     .git
                     .tip(&ctx.config.repository.master)
                     .map_err(|e| e.to_string())?;
                 if self.master_at_start.as_ref() != Some(&master) {
                     return Err(format!("master advanced to {master} during the round"));
+                }
+            }
+            if ctx.config.revert_first() {
+                self.check_pin(ctx, tip).map_err(|e| e.to_string())?;
+                if ctx.git.tip(staging).map_err(|e| e.to_string())? != base || !held.confirmed() {
+                    continue;
                 }
             }
             // Keep the round alive until a pushed revert has been reported or saved for

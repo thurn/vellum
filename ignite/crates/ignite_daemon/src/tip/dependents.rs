@@ -68,7 +68,7 @@ fn depends_on(later: &LineChanges, introduced: &BTreeSet<String>, added: &HashSe
 
 impl TipVerifier {
     /// Checks the revert's affected builds and configured checks. The original `failing`
-    /// check already passed there. A cached result counts.
+    /// check already passed there. Immediate recovery reruns the checks.
     pub(super) fn revert_preflight(
         &self,
         ctx: &Context,
@@ -97,7 +97,10 @@ impl TipVerifier {
                 .peekable();
             // Without the input list, the round cannot rule out overlap. Probe the name
             // directly so a missing listing cannot silently drop a configured check.
-            if listed.peek().is_none() || listed.any(|check| touches(paths, &check.inputs)) {
+            if ctx.config.revert_first()
+                || listed.peek().is_none()
+                || listed.any(|check| touches(paths, &check.inputs))
+            {
                 names.push(name.clone());
             }
         }
@@ -113,15 +116,16 @@ impl TipVerifier {
         if names.is_empty() {
             return Ok(());
         }
-        let runs = self.probe(ctx, revert, names, false);
+        let runs = self.probe(ctx, revert, names, ctx.config.revert_first());
         let outcome = |name: &CheckName| runs.iter().find(|r| r.check == *name).map(|r| r.outcome);
         let mut fails = Vec::new();
         let mut unknown = Vec::new();
         for name in names {
             match outcome(name) {
-                Some(Outcome::Pass | Outcome::Flaky) => {}
+                Some(Outcome::Pass) => {}
+                Some(Outcome::Flaky) if !ctx.config.revert_first() => {}
                 Some(Outcome::Fail) => fails.push(name.clone()),
-                Some(Outcome::Incomplete) | None => unknown.push(name.clone()),
+                Some(Outcome::Incomplete | Outcome::Flaky) | None => unknown.push(name.clone()),
             }
         }
         if !unknown.is_empty() {

@@ -312,11 +312,18 @@ impl DispatchManifest {
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
         let landed = dispatch_config(&self.repo, &commit)?;
-        ignite_store::hub::candidate_round::publish(
-            conn,
-            &ignite_core::tipround::shared::Policy::from_config(&landed),
-        )
-        .map_err(|error| error.to_string())?;
+        let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
+        if let Some(protected) = &mut policy.protected {
+            protected.extend(
+                manifest
+                    .families
+                    .iter()
+                    .filter(|(_, d)| d.family.builds)
+                    .map(|(name, _)| name.clone()),
+            );
+        }
+        ignite_store::hub::candidate_round::publish(conn, &policy)
+            .map_err(|error| error.to_string())?;
         self.published = Some(commit);
         Ok(())
     }

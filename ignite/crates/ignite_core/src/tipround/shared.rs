@@ -13,6 +13,11 @@ use crate::time::Timestamp;
 /// Treat an explicit map as the verifier roster. Otherwise use the first declared
 /// machine per OS. Portable checks prefer Linux where its machine supports them.
 impl Config {
+    /// A rollback of candidate selection also restores the legacy recovery rules.
+    pub fn revert_first(&self) -> bool {
+        self.effective_candidate().is_some_and(|p| p.revert_first)
+    }
+
     pub fn candidate_hosts(&self) -> BTreeMap<Os, String> {
         let Some(policy) = self.effective_candidate() else {
             return BTreeMap::new();
@@ -46,6 +51,10 @@ impl Config {
 pub struct Policy {
     pub candidate: Candidate,
     pub auto_freeze: bool,
+    /// Absent on older writers. The hub must know the reviewed exemptions
+    /// before accepting any request to switch off a check.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub protected: Option<BTreeSet<String>>,
 }
 
 impl Policy {
@@ -54,6 +63,9 @@ impl Policy {
         candidate.canonical_hosts = config.candidate_hosts();
         Self {
             candidate,
+            protected: config
+                .revert_first()
+                .then(|| config.rules.protected.iter().cloned().collect()),
             auto_freeze: config.effective_candidate().is_none() || config.rules.auto_freeze,
         }
     }
@@ -83,6 +95,13 @@ pub enum Command {
         platform: Os,
         passed: Vec<ResultKey>,
     },
+    /// Only a canonical verifier of this pin can request a switch. The
+    /// hub checks the record and the open ticket inside the same transaction.
+    Defer {
+        commit: Commit,
+        platform: Os,
+        check: CheckName,
+    },
     /// No local work is left. A peer still owes listings, results or a search.
     Waiting {
         commit: Commit,
@@ -105,9 +124,22 @@ pub enum Command {
 pub struct Reply {
     pub selected: Option<Commit>,
     pub admitted: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disposition: Option<Disposition>,
+    /// Only a hub with the current recovery policy can confirm a revert.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revert_first: Option<bool>,
     pub shortfall: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub passed: Vec<ResultKey>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Disposition {
+    Keep,
+    NeedsTicket,
+    Off,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

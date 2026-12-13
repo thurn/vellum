@@ -67,6 +67,7 @@ mod moving;
 mod passes;
 pub(crate) mod publish;
 pub mod records;
+mod recovery;
 mod release;
 mod replies;
 mod resolve;
@@ -355,6 +356,7 @@ impl Landing {
         }
 
         self.refuse_if_frozen(ctx, &held, &session, &ticket, false)?;
+        let repairs = recovery::checked_repairs(ctx, &ticket)?;
         let mut lease: Option<HeldLease> = None;
         let mut home = GateHome::new(self.trees.clone(), &held);
         let mut last_passed: Option<Passed> = None;
@@ -415,7 +417,7 @@ impl Landing {
                 Some(done) => Box::new(done.onto(reply)),
                 None => Box::new(reply),
             };
-            let express = if off.any() {
+            let express = if off.any() || !repairs.is_empty() {
                 None
             } else {
                 self.express_for(ctx, &held.path, &changed)
@@ -532,6 +534,7 @@ impl Landing {
                     gated.seconds,
                 )));
             }
+            self.require_repairs(ctx, &gate_tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
             // Whether the commit may move the release branch is settled now, running the
@@ -644,6 +647,8 @@ impl Landing {
                     record.state = RecordState::Pushed;
                     self.records.write(&record).map_err(io)?;
                     drop(critical);
+                    let built = self.builds_passed(ctx, &gated);
+                    Self::publish_green(ctx, &rebased.head, lease.as_ref(), built);
                 }
                 // Nothing was pushed, so the landing may be stopped again while it goes back
                 // to rebase.

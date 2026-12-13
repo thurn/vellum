@@ -20,12 +20,13 @@ use crate::server::{Context, error_reply};
 use crate::steps;
 
 pub(super) enum Checked {
-    Ready(Vec<(String, String)>),
+    Ready(Vec<(String, String)>, bool),
     Moved(Commit),
 }
 
 /// What a replay runs again before it is pushed.
 pub(super) struct Recheck<'a> {
+    pub repairs: &'a [CheckName],
     /// `recheck_on_overlap`, when the ticket and the commits since its gated base change a
     /// common path.
     pub checks: &'a [CheckName],
@@ -36,6 +37,18 @@ pub(super) struct Recheck<'a> {
 }
 
 impl Recheck<'_> {
+    fn builds_passed(&self, replay: &[CheckVerdict]) -> bool {
+        !self.families.is_empty()
+            && self.families.iter().all(|family| {
+                let mut results = replay
+                    .iter()
+                    .filter(|result| result.check.family() == family)
+                    .peekable();
+                results.peek().is_some()
+                    && results.all(|r| r.outcome == Outcome::Pass && !r.build_failed)
+            })
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.checks.is_empty() && self.families.is_empty()
     }
@@ -193,6 +206,10 @@ impl Landing {
         };
         let options = &replay_options;
         let replay = self.replay_verdicts(ctx, holder, candidate, recheck, options)?;
+        if !recheck.repairs.is_empty() {
+            super::super::recovery::require_passes(recheck.repairs, &replay)?;
+        }
+        let builds_passed = recheck.builds_passed(&replay);
         let checks = &recheck.judged(&replay);
         if checks.iter().all(|check| {
             matches!(
@@ -200,14 +217,17 @@ impl Landing {
                 Some(Outcome::Pass | Outcome::Flaky)
             )
         }) {
-            return Ok(Checked::Ready(vec![line(
-                "recheck",
-                format!(
-                    "{} passed on {}",
-                    recheck.describe(),
-                    short(&candidate.head)
-                ),
-            )]));
+            return Ok(Checked::Ready(
+                vec![line(
+                    "recheck",
+                    format!(
+                        "{} passed on {}",
+                        recheck.describe(),
+                        short(&candidate.head)
+                    ),
+                )],
+                builds_passed,
+            ));
         }
 
         let failed: Vec<_> = checks
@@ -362,7 +382,7 @@ fn report_recheck(
         failures.push((check, outcome, message));
     }
     if failures.is_empty() {
-        return Ok(Checked::Ready(lines));
+        return Ok(Checked::Ready(lines, false));
     }
     let unresolved = regressions
         .unfiled

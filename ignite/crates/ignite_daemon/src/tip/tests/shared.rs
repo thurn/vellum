@@ -276,3 +276,223 @@ fn a_long_running_tip_loop_refreshes_both_activation_and_rollback() {
         );
     }
 }
+
+fn recovery(world: &World) -> (Context, TipVerifier, Arc<Mutex<rusqlite::Connection>>) {
+    let (mut ctx, verifier, store) = shared(world);
+    ctx.config.candidate.revert_first = true;
+    ctx.config.revert.preflight_checks = vec![name("validator:corpus")];
+    candidate_round::publish(&store.lock().unwrap(), &Policy::from_config(&ctx.config)).unwrap();
+    (ctx, verifier, store)
+}
+
+fn configure_failure(
+    world: &World,
+    scenario: &str,
+    before: &Commit,
+    tip: &Commit,
+    revert: &Commit,
+    failing: &TipCheck,
+    build: &TipCheck,
+) {
+    use ignite_core::traits::RevertOutcome;
+    if scenario == "prior revert" {
+        world
+            .git
+            .set_subject(&commit("cccc001"), "revert: undo the change");
+    }
+    if scenario == "failed corpus" {
+        world
+            .work
+            .set_outcome(revert, &name("validator:corpus"), Outcome::Fail);
+    }
+    if scenario == "failed build" {
+        world.work.set_outcome(revert, &build.check, Outcome::Fail);
+    }
+    if scenario == "preceding failure" {
+        world
+            .work
+            .set_cached_outcome(before, &failing.check, Outcome::Pass);
+        world
+            .work
+            .set_outcome(before, &failing.check, Outcome::Fail);
+    }
+    if scenario == "no longer fails" {
+        world
+            .work
+            .set_cached_outcome(tip, &failing.check, Outcome::Fail);
+        world.work.set_outcome(tip, &failing.check, Outcome::Pass);
+    }
+    world.git.script_revert(if scenario == "conflict" {
+        RevertOutcome::Conflict {
+            files: vec!["src/a".into()],
+        }
+    } else {
+        RevertOutcome::Clean {
+            commit: revert.clone(),
+        }
+    });
+}
+
+#[test]
+fn an_immediate_revert_requires_a_fresh_adjacent_boundary_and_preflight() {
+    for scenario in [
+        "clean",
+        "conflict",
+        "failed corpus",
+        "preceding failure",
+        "prior revert",
+        "self release",
+        "release ref",
+        "no longer fails",
+        "failed build",
+    ] {
+        let world = World::new();
+        let before = commit("bbbb001");
+        let tip = commit("cccc002");
+        let revert = commit("dddd001");
+        world
+            .work
+            .add_landing("tk.1", &[before.as_str()], &["other"]);
+        let path = if scenario == "self release" {
+            "ignite/crates/ignite_core/src/lib.rs"
+        } else {
+            "src/a"
+        };
+        world
+            .work
+            .add_landing("tk.2", &["cccc001", tip.as_str()], &[path]);
+        world.land(&tip);
+        let (mut ctx, mut verifier, _) = recovery(&world);
+        ctx.config.repository.green = Some("green".into());
+        let failing = check("a", 'a');
+        let mut build = native("build", 'f');
+        build.kind = TipCheckKind::Build;
+        build.inputs = vec!["src".into()].into();
+        world
+            .work
+            .set_checks(&tip, vec![failing.clone(), build.clone()]);
+        world.work.set_outcome(&tip, &failing.check, Outcome::Fail);
+        world.work.set_output(&failing.check, "the exact problem");
+        if scenario == "release ref" {
+            ctx.config.repository.release = Some("release".into());
+            world.git.set_tip("release", tip.clone());
+        }
+        configure_failure(&world, scenario, &before, &tip, &revert, &failing, &build);
+        assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+        let outcome = verifier.verify(&ctx, &tip).unwrap();
+        let reports = world.hub.reverted_landings();
+        if scenario == "clean" {
+            assert_eq!(
+                reports.len(),
+                1,
+                "{outcome:?} {:?}",
+                world.hub.regressions()
+            );
+            assert_eq!(reports[0].landed, vec![commit("cccc001"), tip.clone()]);
+            assert_eq!(reports[0].checks, vec![failing.check.clone()]);
+            assert!(reports[0].output.contains("the exact problem"));
+            let runs = world.work.runs();
+            for (at, check) in [
+                (&tip, &failing.check),
+                (&before, &failing.check),
+                (&revert, &build.check),
+                (&revert, &name("validator:corpus")),
+            ] {
+                assert!(
+                    runs.iter().any(|(_, sha, checks, fresh)| sha == at
+                        && checks.contains(check)
+                        && *fresh),
+                    "{runs:?}"
+                );
+            }
+        } else {
+            assert!(reports.is_empty(), "{scenario}: {reports:?}");
+            assert!(
+                !world.hub.regressions().is_empty(),
+                "{scenario}: {outcome:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn switching_off_a_check_reuses_the_pin_and_budget_until_a_new_listing_promotes_it() {
+    let world = World::new();
+    let tip = commit("bbbb001");
+    let failing = check("a", 'a');
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    world
+        .work
+        .set_checks(&tip, vec![failing.clone(), check("b", 'b')]);
+    world.work.set_outcome(&tip, &failing.check, Outcome::Fail);
+    world.land(&tip);
+    let (ctx, mut verifier, store) = recovery(&world);
+    store.lock().unwrap().execute_batch(
+        "INSERT INTO checks(name,family,kind,state,check_group) VALUES ('unit:a','unit','regression','on','g');
+        INSERT INTO tickets(id,title,created_at,created_by,updated_at,version)
+          VALUES ('tk.2','Repair','now','agent','now',1);
+        INSERT INTO regressions(check_name,ticket,first_bad,last_good,state)
+          VALUES('unit:a','tk.2','bbbb001','aaaa000','open');
+        INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,source,outcome)
+          VALUES(1,'unit:a','tk.0','1970-01-01T00:00:00.000Z','gate','test-only');").unwrap();
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    assert_eq!(
+        verifier.round_at(&ctx, &tip, Seq(0)).unwrap(),
+        TipOutcome::Recovered
+    );
+    assert_eq!(
+        ignite_store::hub::check_state::state(&store.lock().unwrap(), "unit:a").unwrap(),
+        Some(ignite_core::protocol::hub::CheckState::Off)
+    );
+    let spent = candidate_round::status(&store.lock().unwrap())
+        .unwrap()
+        .unwrap()
+        .reserved_cpu_s;
+    assert!(spent > 0.0);
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    world.work.switch_off(&tip, &failing.check);
+    assert_eq!(
+        verifier.round_at(&ctx, &tip, Seq(0)).unwrap(),
+        TipOutcome::Verified
+    );
+    assert_eq!(world.master(), tip);
+    assert!(world.hub.reverted_landings().is_empty());
+    let used = candidate_round::status(&store.lock().unwrap())
+        .unwrap()
+        .unwrap()
+        .reserved_cpu_s;
+    assert!((spent - used).abs() < 1e-9);
+}
+
+#[test]
+fn the_reopened_ticket_requires_both_checks_from_one_culprit() {
+    let world = World::new();
+    let tip = commit("bbbb001");
+    let revert = commit("cccc001");
+    let a = check("a", 'a');
+    let b = check("b", 'b');
+    world
+        .work
+        .add_landing("tk.1", &[tip.as_str()], &["src/a", "src/b"]);
+    world.work.set_checks(&tip, vec![a.clone(), b.clone()]);
+    for c in [&a, &b] {
+        world.work.set_outcome(&tip, &c.check, Outcome::Fail);
+        world
+            .work
+            .set_output(&c.check, &format!("{} failed", c.check));
+    }
+    world
+        .git
+        .script_revert(ignite_core::traits::RevertOutcome::Clean { commit: revert });
+    world.land(&tip);
+    let (ctx, mut verifier, _) = recovery(&world);
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    verifier.verify(&ctx, &tip).unwrap();
+    let reports = world.hub.reverted_landings();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert_eq!(reports[0].checks.len(), 2);
+    for name in [&a.check, &b.check] {
+        assert!(reports[0].checks.contains(name));
+        assert!(reports[0].output.contains(&format!("{name} failed")));
+    }
+}

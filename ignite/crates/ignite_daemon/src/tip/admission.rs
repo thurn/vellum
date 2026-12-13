@@ -20,11 +20,16 @@ impl TipVerifier {
         })?;
         // Revalidate the assignment with the hub before a listing can build a
         // product. A delayed verb may have outlived its pin or a policy change.
-        ctx.hub.candidate_round(&Command::Reserve {
+        let reply = ctx.hub.candidate_round(&Command::Reserve {
             commit: tip.clone(),
             platform,
             checks: Vec::new(),
         })?;
+        if ctx.config.revert_first() && reply.revert_first != Some(true) {
+            return Err(Error::Conflict(
+                "the hub has not confirmed automatic recovery".into(),
+            ));
+        }
         Ok(())
     }
 

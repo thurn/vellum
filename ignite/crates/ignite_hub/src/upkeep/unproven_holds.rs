@@ -97,6 +97,14 @@ pub(super) fn switch_off(
     rules: &Rules,
     now: Timestamp,
 ) -> Result<Vec<String>> {
+    // Canonical verifiers ask the hub for an immediate decision. The
+    // legacy timer uses all-time history and would also switch off a new
+    // check that has no repairs at all.
+    if ignite_store::hub::candidate_round::policy(conn)?
+        .is_some_and(|p| p.candidate.enabled && p.candidate.revert_first)
+    {
+        return Ok(Vec::new());
+    }
     let holds = holds(conn)?;
     if holds.is_empty() {
         return Ok(Vec::new());

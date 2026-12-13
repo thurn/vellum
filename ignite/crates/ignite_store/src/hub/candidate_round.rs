@@ -22,6 +22,9 @@ use super::{
 };
 use crate::{Result, StoreError};
 
+#[path = "candidate_defer.rs"]
+mod defer;
+
 const KEY: &str = "shared_candidate";
 const POLICY: &str = "candidate_policy";
 
@@ -287,6 +290,25 @@ impl State {
             .collect())
     }
 
+    fn urgent(&mut self, conn: &Connection, commit: &Commit, reason: EarlyCut) -> Result<()> {
+        // A blocked round normally waits for the next staging change.
+        // An operator may explicitly retry it after adjusting the budget.
+        if reason == EarlyCut::Operator
+            && self.status.blocked.is_some()
+            && self.status.pinned.is_none()
+            && self.through.as_ref() == Some(commit)
+        {
+            self.retry_blocked = true;
+        }
+        let value = serde_json::to_value(reason).map_err(|e| StoreError::Invalid(e.to_string()))?;
+        conn.execute(
+            "INSERT INTO candidate_receipts(commit_sha,urgent) VALUES (?1,?2)
+                ON CONFLICT(commit_sha) DO UPDATE SET urgent=excluded.urgent",
+            params![commit.as_str(), value.as_str()],
+        )?;
+        Ok(())
+    }
+
     fn settle(&mut self) {
         let status = &mut self.status;
         if status.completed.is_empty() {
@@ -356,7 +378,8 @@ fn validate_writer(
     policy: &Policy,
 ) -> Result<()> {
     let platform = match command {
-        Command::Evidence { platform, .. }
+        Command::Defer { platform, .. }
+        | Command::Evidence { platform, .. }
         | Command::Poll { platform, .. }
         | Command::Waiting { platform, .. }
         | Command::Finished { platform, .. }
@@ -402,22 +425,7 @@ fn execute(
     let mut reply = Reply::default();
     match command {
         Command::Urgent { commit, reason } => {
-            // A blocked round normally waits for the next staging change.
-            // An operator may explicitly retry it after adjusting the budget.
-            if *reason == EarlyCut::Operator
-                && state.status.blocked.is_some()
-                && state.status.pinned.is_none()
-                && state.through.as_ref() == Some(commit)
-            {
-                state.retry_blocked = true;
-            }
-            let value =
-                serde_json::to_value(reason).map_err(|e| StoreError::Invalid(e.to_string()))?;
-            tx.execute(
-                "INSERT INTO candidate_receipts(commit_sha,urgent) VALUES (?1,?2)
-                ON CONFLICT(commit_sha) DO UPDATE SET urgent=excluded.urgent",
-                params![commit.as_str(), value.as_str()],
-            )?;
+            state.urgent(&tx, commit, *reason)?;
         }
         Command::Poll {
             master,
@@ -453,6 +461,20 @@ fn execute(
         } => {
             reply.passed = state.exchange(commit, *platform, passed)?;
         }
+        Command::Defer {
+            commit,
+            platform,
+            check,
+        } => {
+            state.require_active(commit, *platform)?;
+            let result = defer::decide(&tx, &state.status.policy, check, machine, now)?;
+            if result == ignite_core::tipround::shared::Disposition::Off {
+                // This verifier must relist the same SHA, even when another
+                // host finishes its search first. Keep existing reservations.
+                state.waiting_on_peers.remove(platform);
+            }
+            reply.disposition = Some(result);
+        }
         Command::Waiting { commit, platform } => {
             if state.status.pinned.as_ref() == Some(commit) {
                 state.waiting_on_peers.insert(*platform);
@@ -480,6 +502,9 @@ fn execute(
             state.require_active(commit, *platform)?;
             state.waiting_on_peers.remove(platform);
             reply = state.reserve(*platform, checks)?;
+            if checks.is_empty() && state.status.policy.protected.is_some() {
+                reply.revert_first = Some(state.status.policy.candidate.revert_first);
+            }
         }
     }
     if state != prior {
