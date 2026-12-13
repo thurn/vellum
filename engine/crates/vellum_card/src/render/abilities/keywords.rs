@@ -25,23 +25,8 @@ impl Ctx {
         if let Some(line) = self.suspend(ability, reminder) {
             return Some(line);
         }
-        // Cascade's whole ability (CR 702.85a).
-        if let Behavior::Data(effect) = ability.body()
-            && std::ptr::eq(effect, &raw const crate::ability::CASCADE)
-            && ability
-                .trigger()
-                .is_some_and(|trigger| trigger.is_this(TriggerEvent::Casts))
-        {
-            return Some("Cascade".to_owned());
-        }
-        // Prowess's whole ability (CR 702.108a).
-        if let Behavior::Data(effect) = ability.body()
-            && std::ptr::eq(effect, &raw const crate::ability::PROWESS_BONUS)
-            && ability
-                .trigger()
-                .is_some_and(|trigger| trigger.event == TriggerEvent::Casts)
-        {
-            return Some("Prowess".to_owned());
+        if let Some(line) = cast_keyword(ability) {
+            return Some(line);
         }
         if let Some(line) = self.counter_keyword_line(ability, reminder) {
             return Some(line);
@@ -367,6 +352,25 @@ fn rebound(reminder: bool) -> String {
     } else {
         "Rebound".to_owned()
     }
+}
+
+/// Cascade's or prowess's whole ability (CR 702.85a, CR 702.108a), each triggered by a cast.
+fn cast_keyword(ability: &Ability) -> Option<String> {
+    let Behavior::Data(effect) = ability.body() else {
+        return None;
+    };
+    let trigger = ability.trigger()?;
+    if std::ptr::eq(effect, &raw const crate::ability::CASCADE)
+        && trigger.is_this(TriggerEvent::Casts)
+    {
+        return Some("Cascade".to_owned());
+    }
+    if std::ptr::eq(effect, &raw const crate::ability::PROWESS_BONUS)
+        && trigger.event == TriggerEvent::Casts
+    {
+        return Some("Prowess".to_owned());
+    }
+    None
 }
 
 /// A keyword that gives the game or a player a state of its own: daybound and nightbound (day
