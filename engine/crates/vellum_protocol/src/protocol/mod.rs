@@ -2,6 +2,7 @@
 //! session builds each view from one player's observation of the game, so it carries nothing
 //! that player does not know.
 
+mod cost_target;
 mod decision;
 mod digest;
 mod event;
@@ -16,6 +17,7 @@ mod stops;
 mod table;
 mod view;
 
+pub use cost_target::*;
 pub use decision::*;
 pub use digest::ViewDigest;
 pub use event::*;

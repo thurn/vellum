@@ -1,0 +1,42 @@
+//! The cost a spell was cast with and the target of a spell or ability, as a view names them.
+
+use serde::{Deserialize, Serialize};
+
+use super::{ObjectId, Side};
+
+/// An alternative or additional cost a spell was cast with
+/// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)): "If the spell has
+/// alternative or additional costs that will be paid as it's being cast ... the player
+/// announces their intentions to pay any or all of those costs".
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PaidCost {
+    Kicker,
+    Offspring,
+    Impending,
+    Overload,
+    Evoke,
+    /// Cast from a graveyard for its flashback cost
+    /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)).
+    Flashback,
+    /// Cast from a graveyard for a printed or granted escape cost.
+    Escape,
+    Replicate,
+}
+
+/// A player or an object, as a target or a recipient of damage.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TargetRef {
+    Player {
+        player: Side,
+    },
+    Object {
+        slot: ObjectId,
+    },
+    /// The activated or triggered ability at `place` on the stack, counted from the bottom
+    /// as the view's stack lists it. Only a target is one.
+    Ability {
+        place: u16,
+    },
+}
