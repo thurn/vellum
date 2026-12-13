@@ -23,6 +23,20 @@ impl TriggerEvent {
                     | Self::BecomesTargetOfSpellOrAbility
                     | Self::GainsLife
                     | Self::LosesLife
+                    // The active player of the step: Copper Tablet's "At the beginning of each
+                    // player's upkeep, this artifact deals 1 damage to that player."
+                    | Self::Step(_)
+                    | Self::FirstStep(_)
+                    | Self::MainPhase
+                    // The player who drew, once for each card: Underworld Dreams's "Whenever
+                    // an opponent draws a card, this enchantment deals 1 damage to that
+                    // player."
+                    | Self::Draws(_)
+                    // The attacking player, as in "Whenever a player attacks you, that player
+                    // loses 1 life". A creature's `Attacks` is left out: the player it records
+                    // is the one it attacks, and Oracle text never calls that player "that
+                    // player".
+                    | Self::PlayerAttacks
             )
     }
 

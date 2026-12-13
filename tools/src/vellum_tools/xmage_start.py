@@ -1,12 +1,13 @@
-"""The XMage test lines that set the setup's day or night and each player's speed as the
-start step begins (`xmage_java.at_start`)."""
+"""The XMage test lines that set the setup's day or night, each player's speed and, after a
+step trigger, each player's life as the start step begins (`xmage_java.at_start`)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import cast
 
-from .xmage_java import STEPS, Json
+from .card_facts import Cards
+from .xmage_java import ORDER, STEPS, Json
 
 
 def day_night_setup(setup: Json, first_turn: int) -> list[str]:
@@ -46,3 +47,36 @@ def speed_setup(
             f"p.initSpeed(game); while (p.getSpeed() < {speed}) {{ p.increaseSpeed(game); }} }});"
         )
     return lines
+
+
+# The trigger events of a step, as the card facts name them.
+STEP_TRIGGERS = ("Step", "FirstStep", "MainPhase")
+
+
+def life_setup(
+    setup: Json, first_turn: int, player: Callable[[int], str], cards: Cards
+) -> list[str]:
+    """The lines that give each player the setup's life again as the start step begins, when a
+    permanent of the setup has a step trigger. XMage plays the start turn from its untap step,
+    where Vellum's setup starts at its step with the earlier ones done, so a trigger such as
+    Copper Tablet's "At the beginning of each player's upkeep, this artifact deals 1 damage to
+    that player" would deal damage that Vellum's scenario never saw. A trigger of the start
+    step itself is put on the stack before this runs, and resolves after it.
+    """
+    start = cast(str, setup["step"])
+    if ORDER.index(start) <= ORDER.index("Upkeep"):
+        return []
+    if not any(
+        a["kind"] == "Triggered" and a.get("trigger") in STEP_TRIGGERS
+        for seat in cast(list[Json], setup["players"])
+        for p in cast(list[Json], seat.get("battlefield", []))
+        for a in cards.abilities(cast(str, p["card"]))
+    ):
+        return []
+    turn = cast(int, setup["turn"]) - first_turn + 1
+    return [
+        f'runCode("{player(seat)} has {each["life"]} life", {turn}, PhaseStep.{STEPS[start]}, '
+        f"playerA, (info, player, game) -> game.getPlayer({player(seat)}.getId())"
+        f".setLife({each['life']}, game, null));"
+        for seat, each in enumerate(cast(list[Json], setup["players"]))
+    ]
