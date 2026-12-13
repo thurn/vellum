@@ -107,35 +107,7 @@ pub fn card_button<'a>(
         hover,
     } = tile;
     let height = width * aspect;
-    let face = face.map(|face| {
-        let mut element = Element {
-            shows: Some(face),
-            ..Element::new(Role::Region)
-        }
-        .name("face")
-        .width(width)
-        .height(height)
-        .radius(width * ratio::WAY_FACE_RADIUS)
-        .parent_highlight_shadow(&shadow::WAY_HIGHLIGHT);
-        if selected {
-            element = element.border((color::GOLD, size::ORDER_ITEM_RING));
-        }
-        if let Some(mark) = mark {
-            element = element.child(marked_part(mark, width, height));
-        }
-        if !enabled {
-            // The face stays opaque so the choice behind it cannot show through.
-            return element.filter(vec![
-                Filter::Grayscale(ratio::WAY_DISABLED_GRAYSCALE),
-                Filter::Brightness(ratio::WAY_DISABLED_BRIGHTNESS),
-            ]);
-        }
-        if hover.0 > 1.0 {
-            element.style.scale_on_hover = Some(hover);
-            element.style.scale_origin = Vec2::new(0.5, 0.0);
-        }
-        element
-    });
+    let face = face.map(|face| face_element(face, tile, selected, enabled, mark));
     let caption_below = captions.is_none().then(|| {
         column()
             .align_items(Align::Center)
@@ -198,6 +170,51 @@ fn marked_part(mark: Rect, width: f32, height: f32) -> Element {
         .border((color::GOLD, ring))
         .radius(ring)
         .passes(true)
+}
+
+/// The card face of a button: sized by the tile, ringed when selected, marked when the choice
+/// has a mark, grayed out when disabled, and enlarged on hover when the tile asks for it.
+fn face_element(
+    face: Shown,
+    tile: Tile,
+    selected: bool,
+    enabled: bool,
+    mark: Option<Rect>,
+) -> Element {
+    let Tile {
+        width,
+        aspect,
+        hover,
+        ..
+    } = tile;
+    let height = width * aspect;
+    let mut element = Element {
+        shows: Some(face),
+        ..Element::new(Role::Region)
+    }
+    .name("face")
+    .width(width)
+    .height(height)
+    .radius(width * ratio::WAY_FACE_RADIUS)
+    .parent_highlight_shadow(&shadow::WAY_HIGHLIGHT);
+    if selected {
+        element = element.border((color::GOLD, size::ORDER_ITEM_RING));
+    }
+    if let Some(mark) = mark {
+        element = element.child(marked_part(mark, width, height));
+    }
+    if !enabled {
+        // The face stays opaque so the choice behind it cannot show through.
+        return element.filter(vec![
+            Filter::Grayscale(ratio::WAY_DISABLED_GRAYSCALE),
+            Filter::Brightness(ratio::WAY_DISABLED_BRIGHTNESS),
+        ]);
+    }
+    if hover.0 > 1.0 {
+        element.style.scale_on_hover = Some(hover);
+        element.style.scale_origin = Vec2::new(0.5, 0.0);
+    }
+    element
 }
 
 fn caption_text(words: &str, style: TypeStyle, share: f32, scale: f32, enabled: bool) -> Element {
