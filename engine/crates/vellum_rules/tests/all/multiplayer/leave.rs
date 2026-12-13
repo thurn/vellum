@@ -433,8 +433,8 @@ fn tokens_leave_with_the_player_who_created_them() {
 }
 
 /// CR 800.4b: "If a token would be created under the control of a player who has left the
-/// game, no token is created. If an object would change to the control of a player who has left
-/// the game, it doesn't." An ability P1 controlled resolves after P1 has left: its token is not
+/// game, no token is created." And "If an object would change to the control of a player who
+/// has left the game, it doesn't." An ability P1 controlled resolves after P1 has left: its token is not
 /// created, and Act of Treason's control change does not happen.
 #[test]
 fn no_token_or_control_goes_to_a_player_who_has_left() {
