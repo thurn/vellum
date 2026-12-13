@@ -2711,6 +2711,37 @@
       ]
     }
   ],
+  "Crush of Tentacles": [
+    {
+      "published_at": "2016-01-22",
+      "hash": "a1e76c41e419",
+      "scenario": [
+        "cast for its surge cost after Lightning Bolt, it makes an 8/8 Octopus"
+      ]
+    },
+    {
+      "published_at": "2016-01-22",
+      "hash": "f9cb87bbfae3",
+      "covered": "CastingOption::Keyed"
+    },
+    {
+      "published_at": "2016-01-22",
+      "hash": "f6e1ef7f2c74",
+      "scenario": [
+        "cast for its surge cost after Lightning Bolt, it makes an 8/8 Octopus"
+      ]
+    },
+    {
+      "published_at": "2016-01-22",
+      "hash": "af15078e270c",
+      "untestable": "Whether a copy of a spell keeps its paid surge cost is a property of spell copies, not of this card, and no scenario of this card copies it."
+    },
+    {
+      "published_at": "2016-01-22",
+      "hash": "b4ae5c670d85",
+      "covered": "CostKeyword::Surge"
+    }
+  ],
   "Cryptolith Rite": [
     {
       "published_at": "2016-04-08",
