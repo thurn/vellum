@@ -71,7 +71,18 @@ pub enum Filter {
     /// represented by the card; rather, it is an attribute of the card itself." A copy of a
     /// commander is not one. Not a commander is "noncommander".
     ///
+    /// What it names depends on the zone it is read in ([CR 903.3d]): "If an effect refers to
+    /// controlling a commander, it refers to a permanent on the battlefield that is a
+    /// commander. If an effect refers to casting a commander, it refers to a spell that is a
+    /// commander. If an effect refers to a commander in a specific zone, it refers to a card in
+    /// that zone that is a commander." So Bastion Protector's "commander creatures you control"
+    /// is this with [`Filter::Whose`] over the battlefield, and Command Beacon's "your commander
+    /// ... from the command zone" is this with [`Filter::Owned`] over that zone
+    /// ([`crate::your_commander_in_command_zone`]). In a game without commanders it passes
+    /// nothing.
+    ///
     /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
+    /// [CR 903.3d]: https://yawgatog.com/resources/magic-rules/#R9033d
     Commander,
     /// Has this name: "creatures named Wolves of the Hunt"
     /// ([CR 201.2a](https://yawgatog.com/resources/magic-rules/#R2012a)): "Two or more objects

@@ -7,7 +7,7 @@ use crate::{
     Ability, Amount, CardDef, Colors, Comparison, Condition, Cost, CostPart, Duration, Effect,
     Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects, PlayerRules,
     Players, RuleChange, SpecIx, Subtype, SubtypeWord, Supertypes, TargetSpec, Trigger, Types,
-    When,
+    When, Zone,
 };
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
@@ -172,6 +172,16 @@ pub const fn firebending_mana(amount: Amount) -> Effect {
 /// Matches an instant or sorcery spell or card.
 pub const fn instant_or_sorcery() -> Filter {
     Filter::Types(Types::INSTANT.union(Types::SORCERY))
+}
+
+/// "Your commander" in the command zone, as Command Beacon's "Put your commander into your hand
+/// from the command zone" names it: the cards in the command zone that are commanders you own
+/// (see CR 903.3d). A commander anywhere else is not among them.
+pub const fn your_commander_in_command_zone() -> Objects {
+    Objects::All {
+        zone: Zone::Command,
+        filter: Filter::All(&[Filter::Commander, Filter::Owned(&Players::You)]),
+    }
 }
 
 /// Matches a creature you control.

@@ -189,6 +189,10 @@ impl Ctx {
         if objects == Objects::ExiledWithThis {
             return vec!["return the exiled card to its owner's hand".to_owned()];
         }
+        // "Put your commander into your hand from the command zone", as Command Beacon says.
+        if objects == crate::your_commander_in_command_zone() {
+            return vec!["put your commander into your hand from the command zone".to_owned()];
+        }
         let to = owners(self.is_plural(objects), "hand");
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]
     }

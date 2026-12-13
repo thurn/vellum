@@ -160,6 +160,10 @@ impl Evaluate for Filter {
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
             Filter::WithCounter(kind) => !crate::layout::Number::is_zero(s.counters_of(slot, kind)),
             Filter::Token => o.is_token(),
+            // See CR 903.3d: "If an effect refers to a commander in a specific zone, it refers
+            // to a card in that zone that is a commander." The candidates are already the
+            // zone's, so this asks only whether the card is one. False without a test in a
+            // layout with no command zone.
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.definition(slot).name(t) == name,

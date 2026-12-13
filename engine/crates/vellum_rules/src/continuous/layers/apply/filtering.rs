@@ -37,6 +37,8 @@ pub(super) fn passes<L: Layout>(
             !vellum_kernel::Number::is_zero(s.counters_of(s.battlefield()[i], kind))
         }
         Filter::Token => s.object(s.battlefield()[i]).is_token(),
+        // See CR 903.3d: "If an effect refers to controlling a commander, it refers to a
+        // permanent on the battlefield that is a commander."
         Filter::Commander => s.is_commander(s.battlefield()[i]),
         // A name is a copiable value, settled before the layers this function serves.
         Filter::Named(name) => s.definition(s.battlefield()[i]).name(t) == name,

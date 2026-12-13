@@ -2,7 +2,8 @@
 //! tax.
 
 use crate::facade::card::{
-    Ability, CardDef, Castings, Face, FaceIx, ManaCost, Purpose, Replacement, Supertypes, Types,
+    Ability, CardDef, Castings, Face, FaceIx, Keywords, LayerSpec, ManaCost, Modification,
+    ObjectAbility, Objects, Players, Purpose, Replacement, Supertypes, Types,
 };
 use crate::facade::filter::{Evaluate as _, Filter};
 use crate::facade::ids::{LargeCardIx, Seat};
@@ -15,6 +16,8 @@ use crate::facade::{
 };
 use crate::{LAND, SPELL_A};
 use vellum_card::Words;
+use vellum_card::effect::build::return_to_hand;
+use vellum_card::phrases::{tap_and_sacrifice, your_commander_in_command_zone};
 use vellum_kernel::format::Format;
 
 /// A legendary creature costing {1}{W}, which the test lands pay for.
@@ -48,13 +51,57 @@ static DIVERTER: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &COMMANDER, &DIVERTER]);
+/// Bastion Protector's ability on a test-only 3/3: "Commander creatures you control get +2/+2
+/// and have indestructible."
+static PROTECTOR: CardDef = vellum_card::card(
+    "Test Bastion Protector",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(&[
+                    Filter::Commander,
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ]),
+            },
+            condition: None,
+            modifications: &[
+                Modification::ModifyPt(2, 2),
+                Modification::AddKeywords(Keywords::INDESTRUCTIBLE),
+            ],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 
-/// A 99-card library: half lands, the rest spells nothing can pay for and one diverter.
+/// Command Beacon's second ability on a test-only land: "{T}, Sacrifice this land: Put your
+/// commander into your hand from the command zone."
+static BEACON: CardDef = vellum_card::card(
+    "Test Command Beacon",
+    &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::activated(tap_and_sacrifice())
+            .effect(&return_to_hand(your_commander_in_command_zone()))],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &SPELL_A, &COMMANDER, &DIVERTER, &PROTECTOR, &BEACON]);
+
+/// A 99-card library: half lands, the rest spells nothing can pay for, one diverter, one
+/// protector and one beacon.
 const LIBRARY: &Decklist = &[
     (50, "Test Land"),
-    (48, "Test Spell A"),
+    (46, "Test Spell A"),
     (1, "Test Command Diverter"),
+    (1, "Test Bastion Protector"),
+    (1, "Test Command Beacon"),
 ];
 const LEADER: &Decklist = &[(1, "Test Taxed Commander")];
 
@@ -548,5 +595,94 @@ fn a_merged_commander_parts_from_its_other_cards() {
             assert_eq!(s.object(non_commander).zone(), to, "{to:?}");
             s.check_invariants(&t).unwrap();
         }
+    }
+}
+
+/// "Commander creatures you control" are the permanents on the battlefield that are commanders
+/// and that you control (CR 903.3d): Bastion Protector gives its controller's commander +2/+2
+/// and indestructible, and gives nothing to a copy of that commander, which is no commander
+/// (CR 903.3), or to another player's commander.
+fn protector_pumps_only_your_commander(seats: usize) {
+    let (t, mut s) = commander_game(seats);
+    let me = caster();
+    let mine = commander_in_play(&mut s, me);
+    let others: Vec<Slot> = s
+        .opponents_of(me)
+        .in_seat_order()
+        .map(|p| commander_in_play(&mut s, p))
+        .collect();
+    let copy = s.make_card_copy(&t, &mut Sink::off(), mine, me).unwrap();
+    from_library(&t, &mut s, me, PROTECTOR.name, Zone::Battlefield);
+    layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    let size = |slot: Slot| (s.derived(slot).power, s.derived(slot).toughness);
+    let indestructible = |slot: Slot| s.keywords(&t, slot).contains(Keywords::INDESTRUCTIBLE);
+    assert_eq!(size(mine), (4, 4));
+    assert!(indestructible(mine));
+    for slot in others.into_iter().chain([copy]) {
+        assert_eq!(size(slot), (2, 2));
+        assert!(!indestructible(slot));
+    }
+    s.check_invariants(&t).unwrap();
+}
+
+#[test]
+fn bastion_protector_pumps_only_its_controllers_commander() {
+    for seats in [4, 6] {
+        protector_pumps_only_your_commander(seats);
+    }
+}
+
+/// "Your commander ... from the command zone" is the card in the command zone that is a
+/// commander its owner is you (CR 903.3d): Command Beacon puts its controller's commander into
+/// their hand and leaves the others, and the move to a hand still offers the owner the command
+/// zone instead (CR 903.9b).
+#[test]
+fn command_beacon_puts_your_commander_into_your_hand() {
+    for yes in [false, true] {
+        let (t, mut s) = commander_game(4);
+        let me = caster();
+        let mine = commander(&s, me);
+        let others: Vec<Slot> = s
+            .opponents_of(me)
+            .in_seat_order()
+            .map(|p| commander(&s, p))
+            .collect();
+        let beacon = from_library(&t, &mut s, me, BEACON.name, Zone::Battlefield);
+        main_phase(&mut s, me);
+        let d = decide(&t, &mut s);
+        let activate = Opt::Activate {
+            slot: beacon,
+            ability: ObjectAbility::own(0),
+        };
+        let c = (0..d.len() as u16)
+            .map(Choice)
+            .find(|&c| d.candidates.option(c) == Some(activate))
+            .expect("the beacon's ability is offered");
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, c);
+        // Pass until the ability resolves and its owner is asked about the command zone.
+        let d = loop {
+            let d = decide(&t, &mut s);
+            if d.prompt.purpose == Purpose::CommandZone {
+                break d;
+            }
+            assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+            apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+        };
+        assert_eq!(d.player, me);
+        assert_eq!(d.about.sole(), Some(mine));
+        apply(
+            &mut s,
+            &t,
+            &mut Scratch::new(),
+            &mut Replay,
+            answer(&d, yes),
+        );
+        let expected = if yes { Zone::Command } else { Zone::Hand };
+        assert_eq!(s.object(mine).zone(), expected, "yes: {yes}");
+        assert_eq!(s.object(beacon).zone(), Zone::Graveyard);
+        for slot in others {
+            assert_eq!(s.object(slot).zone(), Zone::Command);
+        }
+        s.check_invariants(&t).unwrap();
     }
 }
