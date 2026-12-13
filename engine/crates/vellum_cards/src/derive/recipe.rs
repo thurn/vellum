@@ -522,7 +522,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             } => {
                 recipes.push(Recipe::AttackWithout(filter));
             }
-            Governed::Attack { .. } | Governed::BlockedByAtLeast { .. } => {
+            Governed::Attack { .. } | Governed::BlockedBy { .. } => {
                 recipes.push(Recipe::Attack(P0));
             }
             Governed::UntapInUntapStep(_) => recipes.push(Recipe::BeginTurnWithTappedSource),

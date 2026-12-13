@@ -1,14 +1,16 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, Amount, Condition, CounterKind, Draws, Duration, Filter, Governed,
-    LayerSpec, ManaCost, Modification, Objects, PlayerRules, Replaced, Replacement, Rewrite,
-    RuleChange, Types, When, Zone,
+    Ability, AbilitySources, Amount, BlockedBy, Condition, CounterKind, Draws, Duration, Filter,
+    Governed, LayerSpec, ManaCost, Modification, Objects, PlayerRules, Replaced, Replacement,
+    Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, leak, leak_slice, operands};
 
+mod blocked_by;
 mod spells;
+use blocked_by::blocked_by_neighbours;
 use spells::{ability_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours};
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
@@ -578,8 +580,7 @@ fn governed(what: Governed) -> Neighbours<Governed> {
         what @ (G::MustBlock(_)
         | G::MustBeBlocked(_)
         | G::BeBlocked(_)
-        | G::NotBlockedByGreaterPower(_)
-        | G::BlockedByAtLeast { .. }
+        | G::BlockedBy { .. }
         | G::BlocksOnly { .. }
         | G::MustAttack(_)
         | G::Alone { .. }
@@ -590,36 +591,20 @@ fn governed(what: Governed) -> Neighbours<Governed> {
 
 /// The neighbours of a combat requirement, restriction or cost to attack: a requirement of the
 /// other side, the other declarations it restricts, other limits and other costs.
-#[expect(clippy::too_many_lines, reason = "one arm per combat rule")]
 fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
     use Governed as G;
     match what {
         G::MustBlock(o) => vec![("must be blocked".to_owned(), G::MustBeBlocked(o))],
         G::MustBeBlocked(o) => vec![("must block".to_owned(), G::MustBlock(o))],
         // Unblockable, or only harder to block.
-        // Evasive only against greater power, or against every creature.
-        G::NotBlockedByGreaterPower(o) => vec![("can't be blocked".to_owned(), G::BeBlocked(o))],
         G::BeBlocked(o) => vec![(
             "blocked by at least two".to_owned(),
-            G::BlockedByAtLeast {
+            G::BlockedBy {
                 attackers: o,
-                blockers: 2,
+                by: BlockedBy::AtLeast(2),
             },
         )],
-        G::BlockedByAtLeast {
-            attackers,
-            blockers,
-        } => costs::unsigned(blockers)
-            .map(|blockers| {
-                (
-                    format!("at least {blockers} blockers"),
-                    G::BlockedByAtLeast {
-                        attackers,
-                        blockers,
-                    },
-                )
-            })
-            .collect(),
+        G::BlockedBy { attackers, by } => blocked_by_neighbours(attackers, by),
         G::BlocksOnly {
             blockers,
             attackers,

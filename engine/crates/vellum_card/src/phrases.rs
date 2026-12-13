@@ -4,10 +4,10 @@ use crate::continuous::{Replacement, Rewrite};
 use crate::effect::build::{its_controller, unless_pays};
 use crate::mana::Hybrid;
 use crate::{
-    Ability, Amount, CardDef, Colors, Comparison, Condition, Cost, CostPart, Duration, Effect,
-    Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects, PlayerRules,
-    Players, RuleChange, SpecIx, Subtype, SubtypeWord, Supertypes, TargetSpec, Trigger, Types,
-    When, Zone,
+    Ability, Amount, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart, Duration,
+    Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects,
+    PlayerRules, Players, RuleChange, SpecIx, Subtype, SubtypeWord, Supertypes, TargetSpec,
+    Trigger, Types, When, Zone,
 };
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
@@ -311,6 +311,19 @@ pub const fn partner_with_trigger(effect: &'static Effect) -> Ability {
     Ability::triggered(&Trigger::ENTERS)
         .target(&const { TargetSpec::player() })
         .effect(effect)
+}
+
+/// "[Attackers] can't be blocked by [...]", "except by [...]" or "by more than N creatures":
+/// the rule change of Juggernaut's "This creature can't be blocked by Walls.", Charging
+/// Rhino's "This creature can't be blocked by more than one creature." and the Ring's "Your
+/// Ring-bearer ... can't be blocked by creatures with greater power." Its players are the
+/// attackers' controller, read for the rule's source ([`Players::You`]).
+pub const fn blocked_by(attackers: Objects, by: BlockedBy) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::BlockedBy { attackers, by },
+        when: When::AsUsual,
+    }
 }
 
 /// "[Players] can't gain life [duration]" from a resolving spell or ability: Skullcrack's

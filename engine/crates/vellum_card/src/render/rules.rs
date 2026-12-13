@@ -246,8 +246,7 @@ impl Ctx {
             Governed::MustBlock(_)
             | Governed::MustBeBlocked(_)
             | Governed::BeBlocked(_)
-            | Governed::NotBlockedByGreaterPower(_)
-            | Governed::BlockedByAtLeast { .. }
+            | Governed::BlockedBy { .. }
             | Governed::BlocksOnly { .. }
             | Governed::MustAttack(_)
             | Governed::AttacksPlayerIfAble(_)
@@ -286,18 +285,7 @@ impl Ctx {
                 let attackers = self.objects(objects);
                 format!("{attackers} can't be blocked")
             }
-            Governed::NotBlockedByGreaterPower(objects) => {
-                let attackers = self.objects(objects);
-                format!("{attackers} can't be blocked by creatures with greater power")
-            }
-            Governed::BlockedByAtLeast {
-                attackers,
-                blockers,
-            } => {
-                let attackers = self.objects(attackers);
-                let blockers = number(blockers);
-                format!("{attackers} can't be blocked except by {blockers} or more creatures")
-            }
+            Governed::BlockedBy { attackers, by } => self.blocking_restriction(attackers, by, ""),
             Governed::BlocksOnly {
                 blockers,
                 attackers,

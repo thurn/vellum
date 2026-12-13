@@ -150,12 +150,6 @@ pub enum RuleKind {
     ///
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     AttackCost,
-    /// A blocked attacker must have at least the required number of blockers
-    /// (see [CR 509.1b]): "If any restrictions are being disobeyed, the declaration of
-    /// blockers is illegal."
-    ///
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-    BlockedByAtLeast,
     /// Each attacker assigned to this blocker must pass its filter (see [CR 509.1b]).
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
@@ -219,16 +213,14 @@ pub enum RuleKind {
     BeBlocked,
     /// What activating some sources' abilities costs changes ([`vellum_card::AbilityCost`]).
     AbilityCost,
-    /// The creature this is about can't be blocked by creatures with greater power (see
-    /// [CR 509.1b]): "The defending player checks each creature they control to see whether
-    /// it's affected by any restrictions".
+    /// The creatures this is about can be blocked only by the creatures a filter accepts or
+    /// refuses, only by enough or few enough creatures, or by no creature with greater power
+    /// (see [CR 509.1b]): "The defending player checks each creature they control to see
+    /// whether it's affected by any restrictions (effects that say a creature can't block, or
+    /// that it can't block unless some condition is met). If any restrictions are being
+    /// disobeyed, the declaration of blockers is illegal."
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-    NotBlockedByGreaterPower,
-    /// The creature this is about can't be blocked except by creatures of some kind, or can
-    /// be blocked only by some, as "can't be blocked except by Walls" and "can block only
-    /// creatures with flying" say from the blocker's side (see CR 509.1b).
-    /// `RuleKind::of` does not return it yet.
     BlockedBy,
     /// The creature this is about may attack as though a defending player or planeswalker had
     /// no ability that restricts attacks, or assigns its damage as though it weren't blocked.
@@ -412,8 +404,7 @@ impl RuleKind {
                 Governed::MustBlock(_)
                 | Governed::MustBeBlocked(_)
                 | Governed::BeBlocked(_)
-                | Governed::NotBlockedByGreaterPower(_)
-                | Governed::BlockedByAtLeast { .. }
+                | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)

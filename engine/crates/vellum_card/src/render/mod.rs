@@ -30,6 +30,7 @@ mod attached;
 mod attack_keywords;
 mod auras;
 mod block_keywords;
+mod blocked_by;
 mod card;
 mod chosen_put;
 mod clauses;

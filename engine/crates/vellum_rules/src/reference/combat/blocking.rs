@@ -1,0 +1,263 @@
+//! The enumerating reference's model of one player's declaration of blockers: the attackers
+//! with their requirements and their fewest and most blockers, and each blocker's legal
+//! assignments (see [CR 509.1b], see [CR 509.1c]).
+//!
+//! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+//! [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+//!
+//! Implements: none. Reference enumeration for the declaration of blockers.
+
+use super::MAX_CREATURES_PER_SIDE;
+use crate::card::{Keywords, Types};
+use crate::combat;
+use crate::continuous::combat_rules::{
+    blocker_bounds, blocks_only_allows, combat_rules_for, combat_rules_on,
+};
+use crate::continuous::rule_change;
+use crate::layout::Layout;
+use crate::state::{AttackTarget, RuleKind, State};
+use crate::table::GameTable;
+use vellum_card::Governed;
+
+const MAX_ENUMERATED: usize = 100_000;
+
+pub(super) struct RefAttacker<L: Layout> {
+    pub(super) slot: L::Slot,
+    mb: usize,
+    mbb: usize,
+    minimum: usize,
+    maximum: usize,
+    already: usize,
+}
+
+pub(super) struct RefBlocker<L: Layout> {
+    pub(super) slot: L::Slot,
+    already_blocking: bool,
+    alone: bool,
+    /// Legal bitmasks of *additional* attackers this blocker can be assigned to.
+    pub(super) options: Vec<u8>,
+}
+
+pub(super) struct BlockEnv<L: Layout> {
+    pub(super) attackers: Vec<RefAttacker<L>>,
+    pub(super) blockers: Vec<RefBlocker<L>>,
+    limit: usize,
+}
+
+impl<L: Layout> BlockEnv<L> {
+    #[allow(clippy::too_many_lines)]
+    pub(super) fn build(
+        s: &State<L>,
+        t: &GameTable,
+        defender: crate::ids::Seat,
+        chosen: Option<L::Slot>,
+    ) -> Option<Self> {
+        // Only the declaring player's blockers and the creatures attacking them count
+        // (see CR 802.4b).
+        let defending = crate::PlayerSet::only(defender);
+        let must_block = t.rules_of(RuleKind::MustBlock);
+        let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
+        let mut attackers = Vec::new();
+        for &slot in s.battlefield() {
+            if matches!(
+                s.object(slot).attack_target(),
+                None | Some(AttackTarget::Removed)
+            ) || s.defending_player(slot) != Some(defender)
+            {
+                continue;
+            }
+            let rules = combat_rules_on(s, t, slot);
+            // "Can't be blocked except by N or more creatures" and "by more than N creatures",
+            // with menace's two (see CR 702.111b).
+            let (least, most) = blocker_bounds(s, t, slot);
+            let menace = if s.derived(slot).keywords.contains(Keywords::MENACE) {
+                2
+            } else {
+                1
+            };
+            let already = s
+                .battlefield()
+                .iter()
+                .filter(|&&b| s.object(b).blocks(slot))
+                .count();
+            attackers.push(RefAttacker {
+                slot,
+                mb: rules.common(must_block).iter().count(),
+                mbb: rules.common(must_be_blocked).iter().count(),
+                minimum: usize::from(least).max(menace),
+                maximum: usize::from(most),
+                already,
+            });
+        }
+        if attackers.len() > MAX_CREATURES_PER_SIDE {
+            return None;
+        }
+
+        let limit = combat_rules_for(s, t, defender)
+            .common(t.rules_of(RuleKind::CombatLimit))
+            .iter()
+            .filter_map(|id| {
+                if let Governed::CombatLimit { blockers, .. } = t.rule(id).what {
+                    blockers
+                } else {
+                    None
+                }
+            })
+            .min()
+            .unwrap_or(u8::MAX) as usize;
+
+        let mut blockers = Vec::new();
+        let mut total_defending_creatures = 0usize;
+        let multiple = rule_change::multiple_blocks_possible(t);
+        for (slot, d) in s.permanents_with_derived() {
+            let o = s.object(slot);
+            if defending.contains(d.controller) && d.types.contains(Types::CREATURE) {
+                total_defending_creatures += 1;
+            }
+            let already_blocking = o.is_blocking();
+            if !defending.contains(d.controller)
+                || (!already_blocking
+                    && (!d.types.contains(Types::CREATURE)
+                        || o.is_tapped()
+                        || rule_change::cant_block(s, t, slot)))
+            {
+                continue;
+            }
+            let alone = combat_rules_on(s, t, slot)
+                .common(t.rules_of(RuleKind::Alone))
+                .iter()
+                .any(|id| matches!(t.rule(id).what, Governed::Alone { block: true, .. }));
+            let can_add = !o.is_tapped()
+                && !rule_change::cant_block(s, t, slot)
+                && (!already_blocking
+                    || chosen == Some(slot)
+                    || (multiple && rule_change::can_block_any_number(s, t, slot)));
+            let any_number = multiple && rule_change::can_block_any_number(s, t, slot);
+            let mut legal_mask = 0u8;
+            if can_add {
+                for (a_idx, atk) in attackers.iter().enumerate() {
+                    if !o.blocks(atk.slot)
+                        && combat::can_block(s, t, slot, atk.slot)
+                        && blocks_only_allows(s, t, slot, atk.slot)
+                    {
+                        legal_mask |= 1 << a_idx;
+                    }
+                }
+            }
+            let mut options = vec![0u8];
+            if any_number {
+                for mask in 1u8..(1u8 << attackers.len()) {
+                    if (mask & !legal_mask) == 0 {
+                        options.push(mask);
+                    }
+                }
+            } else {
+                for a_idx in 0..attackers.len() {
+                    if (legal_mask & (1 << a_idx)) != 0 {
+                        options.push(1 << a_idx);
+                    }
+                }
+            }
+            blockers.push(RefBlocker {
+                slot,
+                already_blocking,
+                alone,
+                options,
+            });
+        }
+        if total_defending_creatures > MAX_CREATURES_PER_SIDE {
+            return None;
+        }
+        Some(Self {
+            attackers,
+            blockers,
+            limit,
+        })
+    }
+
+    pub(super) fn enumerate(&self, must_add_for: Option<L::Slot>) -> Option<Vec<Vec<u8>>> {
+        let mut total_combos = 1usize;
+        for b in &self.blockers {
+            // Combination budget for the debug enumerator; saturating triggers the cap below.
+            total_combos = total_combos.saturating_mul(b.options.len());
+            if total_combos > MAX_ENUMERATED {
+                return None;
+            }
+        }
+        let must_idx =
+            must_add_for.and_then(|slot| self.blockers.iter().position(|b| b.slot == slot));
+        let mut current = vec![0u8; self.blockers.len()];
+        let mut best: Option<usize> = None;
+        let mut maximal: Vec<Vec<u8>> = Vec::new();
+        self.recurse(0, must_idx, &mut current, &mut best, &mut maximal);
+        Some(maximal)
+    }
+
+    fn recurse(
+        &self,
+        idx: usize,
+        must_idx: Option<usize>,
+        current: &mut [u8],
+        best: &mut Option<usize>,
+        maximal: &mut Vec<Vec<u8>>,
+    ) {
+        if idx == self.blockers.len() {
+            self.score(current, best, maximal);
+            return;
+        }
+        for &mask in &self.blockers[idx].options {
+            if must_idx == Some(idx) && mask == 0 {
+                continue;
+            }
+            current[idx] = mask;
+            self.recurse(idx + 1, must_idx, current, best, maximal);
+        }
+    }
+
+    fn score(&self, current: &[u8], best: &mut Option<usize>, maximal: &mut Vec<Vec<u8>>) {
+        let mut total_blockers = 0usize;
+        let mut sole_alone = false;
+        for (i, b) in self.blockers.iter().enumerate() {
+            if b.already_blocking || current[i] != 0 {
+                total_blockers += 1;
+                if total_blockers == 1 {
+                    sole_alone = b.alone;
+                }
+            }
+        }
+        if total_blockers > self.limit || (total_blockers == 1 && sole_alone) {
+            return;
+        }
+        let mut obeyed = 0usize;
+        for (a_idx, atk) in self.attackers.iter().enumerate() {
+            let added = current
+                .iter()
+                .filter(|&&mask| (mask & (1 << a_idx)) != 0)
+                .count();
+            let count = atk.already + added;
+            if count > 0 && (count < atk.minimum || count > atk.maximum) {
+                return;
+            }
+            obeyed += atk.mb * count;
+            if count >= 1 {
+                obeyed += atk.mbb;
+            }
+        }
+        match *best {
+            None => {
+                *best = Some(obeyed);
+                maximal.clear();
+                maximal.push(current.to_vec());
+            }
+            Some(b) if obeyed > b => {
+                *best = Some(obeyed);
+                maximal.clear();
+                maximal.push(current.to_vec());
+            }
+            Some(b) if obeyed == b => {
+                maximal.push(current.to_vec());
+            }
+            _ => {}
+        }
+    }
+}

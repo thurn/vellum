@@ -106,7 +106,12 @@ impl<S: SlotId> SingleAttacker<S> {
             }
         }
         let remaining = self.limit.checked_sub(declared)?;
-        let possible = forced + free + available.min(remaining);
+        // No more creatures may block it than its maximum (see CR 509.1b).
+        let maximum = u32::from(self.rule.maximum);
+        if forced > maximum {
+            return None;
+        }
+        let possible = (forced + free + available.min(remaining)).min(maximum);
         if possible < u32::from(self.rule.minimum) {
             return (forced == 0).then_some(0);
         }

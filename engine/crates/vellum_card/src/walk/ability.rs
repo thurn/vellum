@@ -287,16 +287,18 @@ impl crate::RuleChange {
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
             | Governed::BeBlocked(objects)
-            | Governed::NotBlockedByGreaterPower(objects)
-            | Governed::BlockedByAtLeast {
-                attackers: objects, ..
-            }
             | Governed::MustAttack(objects)
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::Alone {
                 creatures: objects, ..
             } => {
                 objects.walk(visit);
+            }
+            Governed::BlockedBy { attackers, by } => {
+                attackers.walk(visit);
+                if let Some(filter) = by.filter() {
+                    filter.walk(visit);
+                }
             }
             Governed::BlocksOnly {
                 blockers,

@@ -42,14 +42,8 @@ static MUST_BE_BLOCKED: RuleChange = RuleChange {
     what: Governed::MustBeBlocked(Objects::This),
     when: When::AsUsual,
 };
-static NEEDS_THREE_BLOCKERS: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::BlockedByAtLeast {
-        attackers: Objects::This,
-        blockers: 3,
-    },
-    when: When::AsUsual,
-};
+static NEEDS_THREE_BLOCKERS: RuleChange =
+    vellum_card::prelude::blocked_by(Objects::This, vellum_card::BlockedBy::AtLeast(3));
 static BLOCKS_FLIERS: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::BlocksOnly {

@@ -11,14 +11,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TrollOfKhazadDum
     .abilities(&[
-        Ability::rule_change(&RuleChange {
-            players: Players::You,
-            what: Governed::BlockedByAtLeast {
-                attackers: Objects::This,
-                blockers: 3,
-            },
-            when: When::AsUsual,
-        }),
+        Ability::rule_change(&blocked_by(Objects::This, BlockedBy::AtLeast(3))),
         Ability::typecycling(
             ManaCost::generic(1),
             &typecycling_search(Filter::Subtype(Subtype::Swamp)),

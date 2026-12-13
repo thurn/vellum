@@ -4,6 +4,7 @@
 
 mod attack_keywords;
 mod block_keywords;
+mod blocked_by;
 mod casting_options;
 mod casts;
 mod commander;
@@ -680,7 +681,7 @@ fn a_combat_rule_says_what_it_requires_or_restricts() {
     );
 }
 
-fn render_creature_rule(rule: &'static RuleChange) -> String {
+pub(super) fn render_creature_rule(rule: &'static RuleChange) -> String {
     let abilities = Box::leak(Box::new([Ability::rule_change(rule)]));
     let face = Box::leak(Box::new([Face::EMPTY
         .types(Types::CREATURE)
@@ -701,14 +702,8 @@ fn goad_renders_its_creatures() {
 
 #[test]
 fn blocking_restrictions_render_the_count_and_the_attacker_filter() {
-    static THREE: RuleChange = RuleChange {
-        players: Players::You,
-        what: Governed::BlockedByAtLeast {
-            attackers: Objects::This,
-            blockers: 3,
-        },
-        when: When::AsUsual,
-    };
+    static THREE: RuleChange =
+        crate::phrases::blocked_by(Objects::This, crate::BlockedBy::AtLeast(3));
     static FLIERS: RuleChange = RuleChange {
         players: Players::You,
         what: Governed::BlocksOnly {

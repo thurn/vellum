@@ -1522,11 +1522,15 @@ Combat is factored into single picks with legality-aware candidates:
   creature and deals them together. "Bands with other [quality]" is a static
   ability holding the quality as a filter (`Ability::bands_with_other`), so
   losing all abilities removes it.
-- **Blocking restrictions.** `Governed::BlockedByAtLeast` makes attackers that
-  can be blocked only by a number of creatures or more, and
-  `Governed::BlocksOnly` limits what a blocker can block (CR 509.1b). Both are
-  tested in the legality of a declaration of blockers and set
-  `Capability::CombatRequirements`.
+- **Blocking restrictions.** `Governed::BlockedBy` says which creatures may
+  block some attackers and how many: never the creatures a filter accepts
+  ("can't be blocked by Walls"), only those it accepts ("except by creatures
+  with flying"), N or more, at most N, or none with greater power (`BlockedBy`).
+  `Governed::BlocksOnly` limits what a blocker can block (CR 509.1b). The
+  per-blocker forms are tested where one creature may block another; the counts
+  join menace's minimum in the blocker search, whose requirement count (CR
+  509.1c) obeys the maximum. Both are tested in the legality of a declaration of
+  blockers and set `Capability::CombatRequirements`.
 - **Deathtouch** (CR 702.2, CR 704.5h). A creature dealt more than zero damage
   by a source with deathtouch is destroyed by state-based actions, in combat or
   not, reading the source's last-known keywords when it has left. Behind

@@ -1,0 +1,119 @@
+{
+  "Juggernaut": {
+    "mode": {
+      "CantBeBlockedBy": {
+        "filter": {
+          "type": "Typed",
+          "type_filters": [
+            {
+              "Subtype": "Wall"
+            }
+          ],
+          "controller": null,
+          "properties": []
+        }
+      }
+    },
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked by Walls."
+  },
+  "Charging Rhino": {
+    "mode": {
+      "CantBeBlockedBy": {
+        "filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": null,
+          "properties": []
+        }
+      }
+    },
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked by more than one creature."
+  },
+  "Questing Beast": {
+    "mode": {
+      "CantBeBlockedBy": {
+        "filter": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "PowerLE",
+              "value": {
+                "type": "Fixed",
+                "value": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked by creatures with power 2 or less."
+  },
+  "Treetop Rangers": {
+    "kind": "Spell",
+    "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+        {
+          "mode": {
+            "CantBeBlockedExceptBy": {
+              "filter": "creatures with flying"
+            }
+          },
+          "affected": {
+            "type": "SelfRef"
+          },
+          "modifications": [],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": "can't be blocked except by creatures with flying"
+        }
+      ],
+      "duration": null,
+      "target": null
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "sorcery_speed": false,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+  }
+}

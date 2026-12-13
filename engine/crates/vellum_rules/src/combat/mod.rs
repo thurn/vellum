@@ -450,7 +450,9 @@ pub fn can_block<L: Layout>(
 }
 
 /// Whether a rule says the attacker can't be blocked ([`vellum_card::Governed::BeBlocked`]),
-/// or not by `blocker` for its greater power, a restriction on the declaration of blockers
+/// or not by `blocker` ([`vellum_card::Governed::BlockedBy`]: "can't be blocked by Walls",
+/// "except by creatures with flying", "by creatures with greater power"), a restriction on the
+/// declaration of blockers
 /// (see [CR 509.1b]): "The defending player checks each creature they control to see whether
 /// it's affected by any restrictions".
 ///
@@ -468,7 +470,7 @@ fn unblockable<L: Layout>(
         && !crate::continuous::combat_rules::combat_rules_on(s, t, attacker)
             .common(kind)
             .is_empty())
-        || crate::continuous::combat_rules::greater_power_cant_block(s, t, attacker, blocker)
+        || crate::continuous::combat_rules::refuses_blocker(s, t, attacker, blocker)
 }
 
 /// Untapped creatures of the defending player `player` that can still be assigned a block.

@@ -33,6 +33,7 @@ mod blight;
 mod blitz;
 mod block_keywords;
 mod block_triggers;
+mod blocked_by;
 mod bolster;
 mod cant_gain_life;
 mod capabilities;

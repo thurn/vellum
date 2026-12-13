@@ -1,0 +1,52 @@
+//! Which creatures may block an attacker, and how many ([`BlockedBy`]).
+
+use crate::filter::Filter;
+
+/// Which creatures may block the attackers a [`super::Governed::BlockedBy`] names, and how
+/// many ([CR 509.1b]): "The defending player checks each creature they control to see whether
+/// it's affected by any restrictions (effects that say a creature can't block, or that it
+/// can't block unless some condition is met). If any restrictions are being disobeyed, the
+/// declaration of blockers is illegal." The filters are read for the controller of the
+/// rule's source, and only as blockers are declared, so a blocker whose power or types change
+/// afterwards stays blocking.
+///
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+#[derive(Clone, Copy, Debug)]
+pub enum BlockedBy {
+    /// "Can't be blocked by [filter]": Juggernaut (Walls), Questing Beast (creatures with
+    /// power 2 or less).
+    Matching(&'static Filter),
+    /// "Can't be blocked except by [filter]": Treetop Rangers (creatures with flying).
+    OnlyMatching(&'static Filter),
+    /// "Can't be blocked except by N or more creatures": Troll of Khazad-dûm (three). Menace
+    /// is the same restriction with two ([CR 702.111b]), and the larger number governs.
+    ///
+    /// [CR 702.111b]: https://yawgatog.com/resources/magic-rules/#R702111b
+    AtLeast(u8),
+    /// "Can't be blocked by more than N creatures": Charging Rhino and Stalking Tiger (one).
+    /// With a larger minimum, no declaration can block the attacker at all.
+    AtMost(u8),
+    /// "Can't be blocked by creatures with greater power", compared as blockers are declared:
+    /// the Ring's first ability, Champion of Lambholt, Prehistoric Pet.
+    GreaterPower,
+}
+
+impl BlockedBy {
+    /// Whether this restriction is about each blocker on its own rather than about how many
+    /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`] and
+    /// [`BlockedBy::GreaterPower`].
+    pub const fn is_per_blocker(self) -> bool {
+        matches!(
+            self,
+            BlockedBy::Matching(_) | BlockedBy::OnlyMatching(_) | BlockedBy::GreaterPower
+        )
+    }
+
+    /// The filter a blocker is tested against, if this restriction has one.
+    pub const fn filter(self) -> Option<&'static Filter> {
+        match self {
+            BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => Some(filter),
+            BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::GreaterPower => None,
+        }
+    }
+}

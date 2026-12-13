@@ -12,12 +12,11 @@ use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::combat::defenders::counts_against;
 use crate::combat::{can_block, has};
-use crate::continuous::combat_rules::{blocks_only_allows, combat_rules_on};
+use crate::continuous::combat_rules::{blocker_bounds, blocks_only_allows, combat_rules_on};
 use crate::engine::collapse;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
-use vellum_card::Governed;
 
 mod search;
 mod single;
@@ -27,31 +26,21 @@ use single::SingleAttacker;
 /// A proposed block: the blocker and the attacker it blocks.
 type BlockPair<S> = (S, S);
 
-/// Menace sets a minimum of two blockers (CR 702.111b: "A creature with menace
-/// can't be blocked except by two or more creatures."). All restrictions apply, so
-/// the strongest minimum governs a blocked attacker (see CR 509.1b).
+/// The fewest and the most creatures that may block `attacker`. Menace sets a minimum of two
+/// (CR 702.111b: "A creature with menace can't be blocked except by two or more creatures."),
+/// and "can't be blocked except by N or more creatures" and "by more than N creatures" set
+/// their own. All restrictions apply, so the largest minimum and the smallest maximum govern a
+/// blocked attacker (see CR 509.1b).
 #[cold]
 #[inline(never)]
-fn minimum_blockers<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    attacker: L::Slot,
-    minimum: Rules,
-) -> u16 {
+fn blocker_counts<L: Layout>(s: &State<L>, t: &GameTable, attacker: L::Slot) -> (u16, u16) {
     let menace = if has(s, attacker, Keywords::MENACE) {
         2
     } else {
         1
     };
-    minimum
-        .iter()
-        .map(|id| {
-            let Governed::BlockedByAtLeast { blockers, .. } = t.rule(id).what else {
-                unreachable!("a rule requiring a minimum number of blockers");
-            };
-            u16::from(blockers)
-        })
-        .fold(menace, u16::max)
+    let (least, most) = blocker_bounds(s, t, attacker);
+    (least.max(menace), most)
 }
 
 /// Whether the blocker in `slot` counts when `player`'s blocks are checked: one of their own
@@ -79,8 +68,7 @@ impl<L: Layout> BlockBoard<L> {
         let limit = block_limit(s, t, player);
         let must_block = t.rules_of(RuleKind::MustBlock);
         let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
-        let minimum = t.rules_of(RuleKind::BlockedByAtLeast);
-        let kinds = must_block.union(must_be_blocked).union(minimum);
+        let kinds = must_block.union(must_be_blocked);
         let mut board = Self {
             attackers: Bitboard::EMPTY,
             tracked: Vec::new(),
@@ -106,14 +94,15 @@ impl<L: Layout> BlockBoard<L> {
             let mb = u16::try_from(rules.common(must_block).iter().count()).unwrap_or(u16::MAX);
             let mbb =
                 u16::try_from(rules.common(must_be_blocked).iter().count()).unwrap_or(u16::MAX);
-            let minimum = minimum_blockers(s, t, slot, rules.common(minimum));
-            if mb != 0 || mbb != 0 || minimum > 1 {
+            let (minimum, maximum) = blocker_counts(s, t, slot);
+            if mb != 0 || mbb != 0 || minimum > 1 || maximum != u16::MAX {
                 board.tracked.push((
                     slot,
                     TrackedAttacker {
                         mb,
                         mbb,
                         minimum,
+                        maximum,
                         already: 0,
                     },
                 ));
@@ -146,7 +135,7 @@ impl<L: Layout> BlockBoard<L> {
         let mut obeyed = 0u16;
         for (_, attacker) in &self.tracked {
             if attacker.already != 0 {
-                if attacker.already < attacker.minimum {
+                if attacker.already < attacker.minimum || attacker.already > attacker.maximum {
                     return false;
                 }
                 obeyed += attacker.mb * attacker.already + attacker.mbb;
@@ -279,6 +268,24 @@ fn can_block_restricted<L: Layout>(
 struct TrackedAttacker {
     mb: u16,
     mbb: u16,
+    /// The fewest creatures that may block it, if any do.
     minimum: u16,
+    /// The most creatures that may block it, `u16::MAX` without a limit.
+    maximum: u16,
     already: u16,
+}
+
+impl TrackedAttacker {
+    /// Whether adding a blocker to it isn't always free: a blocker may be needed to reach its
+    /// minimum, or refused for passing its maximum.
+    const fn counted(&self) -> bool {
+        self.minimum > 1 || self.maximum != u16::MAX
+    }
+
+    /// How many creatures blocking it a legal declaration keeps, of `possible` that could:
+    /// at most its maximum and at least its minimum, or none.
+    fn kept(&self, possible: u16) -> Option<u16> {
+        let kept = possible.min(self.maximum);
+        (kept >= self.minimum).then_some(kept)
+    }
 }

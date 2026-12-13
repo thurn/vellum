@@ -170,13 +170,12 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::BeBlocked(_)
-        | Governed::NotBlockedByGreaterPower(_)
         | Governed::MustAttack(_)
         | Governed::AttacksPlayerIfAble(_)
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
-        | Governed::BlockedByAtLeast { .. }
+        | Governed::BlockedBy { .. }
         | Governed::BlocksOnly { .. }
         | Governed::AttackCost(_)
         | Governed::ExtraLandPlays(_)

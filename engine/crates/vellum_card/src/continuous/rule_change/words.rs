@@ -1,6 +1,6 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
-use super::{Governed, PlayerRules, SpellCost};
+use super::{BlockedBy, Governed, PlayerRules, SpellCost};
 use crate::characteristics::Types;
 use crate::filter::Filter;
 
@@ -59,12 +59,23 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::MustBeBlocked(_) => "with creatures that must be blocked if able".to_owned(),
         Governed::BeBlocked(_) => "with creatures that can't be blocked".to_owned(),
-        Governed::NotBlockedByGreaterPower(_) => {
-            "with creatures that creatures with greater power can't block".to_owned()
-        }
-        Governed::BlockedByAtLeast { blockers, .. } => {
-            format!("with creatures that can't be blocked by fewer than {blockers} creatures")
-        }
+        // The words of "except by N or more" and "greater power" are those saves hold from
+        // before the general entry, so they stay as they were.
+        Governed::BlockedBy { by, .. } => match by {
+            BlockedBy::GreaterPower => {
+                "with creatures that creatures with greater power can't block".to_owned()
+            }
+            BlockedBy::AtLeast(n) => {
+                format!("with creatures that can't be blocked by fewer than {n} creatures")
+            }
+            BlockedBy::AtMost(n) => {
+                format!("with creatures that can't be blocked by more than {n} creatures")
+            }
+            BlockedBy::Matching(_) => "with creatures that some creatures can't block".to_owned(),
+            BlockedBy::OnlyMatching(_) => {
+                "with creatures that only some creatures can block".to_owned()
+            }
+        },
         Governed::BlocksOnly { .. } => {
             "with creatures restricted in what they can block".to_owned()
         }

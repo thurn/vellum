@@ -138,6 +138,11 @@ impl Ctx {
             let attackers = self.objects(objects);
             return vec![format!("{attackers} can't be blocked this turn")];
         }
+        // "Target creature can't be blocked this turn except by creatures with flying."
+        if let (Governed::BlockedBy { attackers, by }, Duration::EndOfTurn) = (rule.what, duration)
+        {
+            return vec![self.blocking_restriction(attackers, by, " this turn")];
+        }
         if let (
             Governed::Attack {
                 attackers: attackers @ Objects::Target(_),

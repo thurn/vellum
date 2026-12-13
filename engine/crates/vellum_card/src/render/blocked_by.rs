@@ -1,0 +1,45 @@
+//! The restrictions on which creatures may block an attacker and how many
+//! ([`crate::Governed::BlockedBy`]), as Oracle prints them.
+
+use super::Ctx;
+use super::words::{number, plural};
+use crate::continuous::BlockedBy;
+use crate::effect::Objects;
+use crate::filter::Filter;
+
+impl Ctx {
+    /// "[Attackers] can't be blocked by Walls.", "... except by creatures with flying.", "...
+    /// by more than one creature.", "... except by three or more creatures." and "... by
+    /// creatures with greater power." `when` follows "blocked": "" of a static ability, " this
+    /// turn" of a resolved effect's ("Target creature can't be blocked this turn except by
+    /// creatures with flying.").
+    pub(super) fn blocking_restriction(
+        &mut self,
+        attackers: Objects,
+        by: BlockedBy,
+        when: &str,
+    ) -> String {
+        // "Creatures you control can't be blocked ...": the creatures a filter accepts, with no
+        // "all".
+        let attackers = if let Objects::All { zone, filter } = attackers {
+            self.every_object(zone, filter, true)
+        } else {
+            self.objects(attackers)
+        };
+        let blockers = match by {
+            // "Walls": a creature type alone is its plural.
+            BlockedBy::Matching(Filter::SubtypeWord(word)) => {
+                format!("by {}", plural(word.read(&self.words).name()))
+            }
+            BlockedBy::Matching(filter) => format!("by {}", self.creatures_matching(*filter)),
+            BlockedBy::OnlyMatching(filter) => {
+                format!("except by {}", self.creatures_matching(*filter))
+            }
+            BlockedBy::AtLeast(n) => format!("except by {} or more creatures", number(n)),
+            BlockedBy::AtMost(1) => "by more than one creature".to_owned(),
+            BlockedBy::AtMost(n) => format!("by more than {} creatures", number(n)),
+            BlockedBy::GreaterPower => "by creatures with greater power".to_owned(),
+        };
+        format!("{attackers} can't be blocked{when} {blockers}")
+    }
+}

@@ -345,6 +345,9 @@
     "tools/tests/test_phase_bridge_b2_combat_roles.py": [
       "tools/tests/fixtures/phase-bridge-b2_combat_roles.json"
     ],
+    "tools/tests/test_phase_bridge_b3_blocked_by.py": [
+      "tools/tests/fixtures/phase-bridge-b3-blocked-by.json"
+    ],
     "tools/tests/test_phase_bridge_b4_trigger_limits.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits.json"
     ],

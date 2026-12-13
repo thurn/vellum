@@ -410,6 +410,47 @@ pub const MENACE: &[Scenario] = &[
         ]),
 ];
 
+/// "Can't be blocked by more than one creature" (CR 509.1b): of two untapped creatures that
+/// could block Charging Rhino, only one may.
+pub const BLOCKED_BY_AT_MOST: &[Scenario] = &[Scenario::new(
+    "only one of two creatures may block a creature that can't be blocked by more than one",
+)
+.battlefield(P0, &[names::CHARGING_RHINO])
+.battlefield(P1, &[GROUND, props::GREEN_CREATURE.card])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(names::CHARGING_RHINO),
+    // Done + 2 blockers = 3 options.
+    THEM.deciding(DecisionKind::Blocker, 3),
+    THEM.chooses(DecisionKind::Blocker, props::GREEN_CREATURE.card),
+    // With one blocker declared, the other is never offered.
+    advance_to(1, TurnStep::EndOfCombat),
+    THEM.has(Zone::Graveyard, props::GREEN_CREATURE.card, 1),
+    THEM.controls(GROUND, 1),
+    THEM.life(20),
+])];
+
+/// "Can't be blocked except by creatures with flying" (CR 509.1b): of Serra Angel and a
+/// creature without flying, only Serra Angel may block Treetop Rangers.
+pub const BLOCKED_BY_FILTER: &[Scenario] = &[Scenario::new(
+    "only a creature with flying may block a creature that can't be blocked except by fliers",
+)
+.battlefield(P0, &[names::TREETOP_RANGERS])
+.battlefield(P1, &[names::SERRA_ANGEL, props::GREEN_CREATURE.card])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(names::TREETOP_RANGERS),
+    // Done + Serra Angel = 2 options.
+    THEM.deciding(DecisionKind::Blocker, 2),
+    THEM.chooses(DecisionKind::Blocker, names::SERRA_ANGEL),
+    advance_to(1, TurnStep::EndOfCombat),
+    ME.has(Zone::Graveyard, names::TREETOP_RANGERS, 1),
+    THEM.controls(names::SERRA_ANGEL, 1),
+    THEM.life(20),
+])];
+
 pub const MUST_ATTACK: &[Scenario] = &[
     Scenario::new("a creature that must attack withholds Done until it is declared")
         .battlefield(P0, &[names::BLOODROCK_CYCLOPS, GROUND])

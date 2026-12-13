@@ -78,10 +78,13 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         // by creatures with greater power").
         let about_creatures = matches!(
             rule.what,
-            vellum_card::Governed::NotBlockedByGreaterPower(Objects::All {
-                zone: Zone::Battlefield,
+            vellum_card::Governed::BlockedBy {
+                attackers: Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                },
                 ..
-            })
+            }
         );
         if !about_creatures
             && !crate::rule_changes::RuleKind::of(rule)

@@ -29,10 +29,17 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // resolves: the card table refuses a static ability about another ([`super::registration::named_by`]).
         Governed::MustBeBlocked(_) => for_controller(rule, RuleKind::MustBeBlocked),
         Governed::BeBlocked(_) => for_controller(rule, RuleKind::BeBlocked),
-        Governed::NotBlockedByGreaterPower(_) => {
-            for_controller(rule, RuleKind::NotBlockedByGreaterPower)
+        // A filter of the blockers is read as blockers are declared, never with a resolution's
+        // targets or the source's power.
+        Governed::BlockedBy { by, .. } => {
+            if by
+                .filter()
+                .is_some_and(|f| f.needs_a_resolution() || f.reads_source_power())
+            {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::BlockedBy)
         }
-        Governed::BlockedByAtLeast { .. } => for_controller(rule, RuleKind::BlockedByAtLeast),
         Governed::BlocksOnly { attackers, .. } => {
             if attackers.needs_a_resolution() || attackers.reads_source_power() {
                 return Err(Unchecked::Filter);

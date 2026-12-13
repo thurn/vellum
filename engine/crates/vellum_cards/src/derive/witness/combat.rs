@@ -2,7 +2,7 @@
 //! flanking, the evasion keywords, and infect and wither tell apart, and the second attacker
 //! that "attacks alone" needs.
 
-use vellum_card::{Keywords, Modification};
+use vellum_card::{Governed, Keywords, Modification};
 use vellum_engine::card::{Ability, CardDef, TriggerEvent};
 use vellum_scenario::Permanent;
 
@@ -101,6 +101,37 @@ const DAMAGE_COUNTER_BLOCKERS: Witness = Witness {
     prelude: &[],
 };
 
+/// "Can't be blocked by [filter]", "except by [filter]", "except by N or more" and "by more
+/// than N creatures" (`Governed::BlockedBy`, CR 509.1b): player 1 gets four untapped
+/// blockers, Wall of Stone (a Wall), Wind Drake (a 2/2 flier), Balduvian Bears (a 2/2) and
+/// Craw Wurm (a 6/4). Each filter of the forms accepts one of them and refuses another, and
+/// four creatures are one more than any count up to three needs, so a mutant that changes the
+/// filter, the form or the number changes which blocks are offered.
+const BLOCKED_BY_BLOCKERS: Witness = Witness {
+    words: "with blockers for a blocking restriction",
+    mine: &[],
+    theirs: &[
+        Permanent::new(names::WALL_OF_STONE),
+        Permanent::new(names::WIND_DRAKE),
+        Permanent::new(names::BALDUVIAN_BEARS),
+        Permanent::new(names::CRAW_WURM),
+    ],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Whether a static ability of `def` restricts which creatures may block, or how many.
+fn restricts_blockers(def: &CardDef) -> bool {
+    (def.faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants)))
+    .filter_map(Ability::rule)
+    .any(|rule| matches!(rule.what, Governed::BlockedBy { .. }))
+}
+
 /// The keywords [`EVASION_BLOCKERS`] tells apart.
 const BLOCKING_RESTRICTIONS: Keywords = Keywords::FEAR
     .union(Keywords::INTIMIDATE)
@@ -137,6 +168,9 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     }
     if has_any(def, BLOCKING_RESTRICTIONS) {
         found.push(&EVASION_BLOCKERS);
+    }
+    if restricts_blockers(def) {
+        found.push(&BLOCKED_BY_BLOCKERS);
     }
     if has_any(def, Keywords::DAMAGE_AS_COUNTERS) {
         found.push(&DAMAGE_COUNTER_BLOCKERS);

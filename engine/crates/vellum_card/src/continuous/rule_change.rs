@@ -9,7 +9,9 @@ use crate::mana::ManaCost;
 
 use super::PlayerRules;
 
+mod blocked_by;
 mod words;
+pub use blocked_by::BlockedBy;
 use words::{combat_words, cost_words, player_words, spells};
 
 /// A change to a rule of the game rather than to an object's characteristics
@@ -180,11 +182,15 @@ pub enum Governed {
     ///
     /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     MustBeBlocked(Objects),
-    /// These attackers can be left unblocked or blocked by at least this many creatures
-    /// ([CR 509.1b]). Made with [`When::AsUsual`].
+    /// These attackers can be blocked only as `by` allows: by the creatures a filter accepts
+    /// or refuses, by enough or few enough creatures, or by no creature with greater power
+    /// ([CR 509.1b]). Made with [`When::AsUsual`]. Said of the creatures a filter accepts
+    /// (`Objects::All` on the battlefield), the declaration of blockers reads it from the
+    /// permanents and emblems that make it, as the Ring's "Your Ring-bearer ... can't be
+    /// blocked by creatures with greater power." is.
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-    BlockedByAtLeast { attackers: Objects, blockers: u8 },
+    BlockedBy { attackers: Objects, by: BlockedBy },
     /// These blockers can block only attackers accepted by the filter ([CR 509.1b]).
     /// Made with [`When::AsUsual`].
     ///
@@ -299,15 +305,6 @@ pub enum Governed {
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
     BeBlocked(Objects),
-    /// "[Objects] can't be blocked by creatures with greater power": a restriction on each
-    /// creature that would block one of these attackers, compared as blockers are declared
-    /// ([CR 509.1b]): "The defending player checks each creature they control to see whether
-    /// it's affected by any restrictions". Made with [`When::AsUsual`]. The Ring's emblem says
-    /// it of its holder's Ring-bearer, and Prehistoric Pet and Locke, Treasure Hunter of
-    /// themselves. Skulk is a keyword with its own check.
-    ///
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-    NotBlockedByGreaterPower(Objects),
 }
 
 impl Governed {
@@ -326,8 +323,7 @@ impl Governed {
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
             | Governed::BeBlocked(objects)
-            | Governed::NotBlockedByGreaterPower(objects)
-            | Governed::BlockedByAtLeast {
+            | Governed::BlockedBy {
                 attackers: objects, ..
             }
             | Governed::BlocksOnly {
@@ -622,8 +618,7 @@ impl RuleChange {
                 what @ (Governed::MustBlock(_)
                 | Governed::MustBeBlocked(_)
                 | Governed::BeBlocked(_)
-                | Governed::NotBlockedByGreaterPower(_)
-                | Governed::BlockedByAtLeast { .. }
+                | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)

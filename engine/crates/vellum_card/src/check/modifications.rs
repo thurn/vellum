@@ -3,7 +3,7 @@
 
 use super::{Checked, Malformed, Scope, both};
 use crate::continuous::{
-    Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
+    BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
 };
 use crate::effect::Objects;
 use crate::filter::Filter;
@@ -40,6 +40,17 @@ impl Scope<'_> {
                 self.filter(&spells)
             } else {
                 Err(Malformed::SpellCap)
+            };
+        }
+        // "Except by one or more creatures" and "by more than no creatures" say nothing and
+        // "can't be blocked" ([`Governed::BeBlocked`]): the blocker count reads neither.
+        if let Governed::BlockedBy { by, .. } = rule.what {
+            return match by {
+                BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
+                BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => {
+                    self.filter(filter)
+                }
+                BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::GreaterPower => Ok(()),
             };
         }
         if let Governed::Counter(Objects::All {

@@ -775,3 +775,19 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
 mod dice;
 mod flanking;
 mod ward;
+
+/// "Except by one or more creatures" and "by more than no creatures" say nothing a blocker
+/// count reads: "can't be blocked" is `Governed::BeBlocked`.
+#[test]
+fn a_blocker_count_that_says_nothing_is_refused() {
+    use crate::continuous::BlockedBy;
+    use crate::phrases::blocked_by;
+    static ONE_OR_MORE: RuleChange = blocked_by(Objects::This, BlockedBy::AtLeast(1));
+    static NO_MORE_THAN_NONE: RuleChange = blocked_by(Objects::This, BlockedBy::AtMost(0));
+    static TWO_OR_MORE: RuleChange = blocked_by(Objects::This, BlockedBy::AtLeast(2));
+    let checked_rule =
+        |rule: &'static RuleChange| checked(Box::leak(Box::new([Ability::rule_change(rule)])));
+    assert_eq!(checked_rule(&ONE_OR_MORE), Err(Malformed::BlockedBy));
+    assert_eq!(checked_rule(&NO_MORE_THAN_NONE), Err(Malformed::BlockedBy));
+    assert_eq!(checked_rule(&TWO_OR_MORE), Ok(()));
+}

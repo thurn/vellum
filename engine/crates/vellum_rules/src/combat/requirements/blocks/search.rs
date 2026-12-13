@@ -77,6 +77,10 @@ pub(super) fn best_block<L: Layout>(
             data
         })
         .collect();
+    // More creatures already block an attacker than it allows (see CR 509.1b).
+    if tracked_attackers.iter().any(|a| a.already > a.maximum) {
+        return None;
+    }
 
     let mut already_blockers_count = 0u16;
     let mut already_alone = false;
@@ -107,10 +111,11 @@ pub(super) fn best_block<L: Layout>(
                 for (i, &(atk, _)) in board.tracked.iter().enumerate() {
                     let already_blocks = o.blocks(atk) || extra_block == Some((slot, atk));
                     if !already_blocks && can_block_restricted(s, t, slot, atk) {
-                        if tracked_attackers[i].minimum > 1 {
+                        if tracked_attackers[i].counted() {
                             base_any_restricted[i] += 1;
                         } else {
-                            // Blocking a tracked attacker without a minimum is always free and optimal.
+                            // Blocking a tracked attacker without a minimum or a maximum is
+                            // always free and optimal.
                             tracked_attackers[i].already += 1;
                         }
                     }
@@ -142,7 +147,7 @@ pub(super) fn best_block<L: Layout>(
             let mut unrestricted = Vec::new();
             let mut restricted = Vec::new();
             for i in tracked {
-                if tracked_attackers[i].minimum > 1 {
+                if tracked_attackers[i].counted() {
                     restricted.push(i);
                 } else {
                     unrestricted.push(i);
@@ -258,7 +263,7 @@ impl BlockSearch {
         let mut ub = 0u16;
         for (i, a) in self.attackers.iter().enumerate() {
             ub += a.mb * counts[i];
-            if a.minimum > 1 {
+            if a.counted() {
                 ub += a.mb * any_restricted[i];
             }
             ub += a.mbb;
@@ -335,8 +340,9 @@ impl BlockSearch {
         if opt_idx < tracked_len {
             let atk = self.normal[class_idx].tracked[opt_idx];
             let a = &self.attackers[atk];
+            let room = a.maximum.saturating_sub(counts[atk]);
             let max_k = if a.mb > 0 {
-                left.min(rem_limit)
+                left.min(rem_limit).min(room)
             } else {
                 // Extra blockers matter only to reach this attacker's minimum or
                 // to give a blocker that can't block alone company.
@@ -346,7 +352,7 @@ impl BlockSearch {
                 } else {
                     0
                 };
-                left.min(rem_limit).min(need.max(alone_need))
+                left.min(rem_limit).min(need.max(alone_need)).min(room)
             };
             for k in (0..=max_k).rev() {
                 counts[atk] += k;
@@ -511,24 +517,24 @@ impl BlockSearch {
         // Each chosen class that can block only attackers with a minimum must
         // actually block at least one attacker whose minimum can be reached.
         for &any_idx in any_chosen_restricted_only {
-            let can_block_any = self.any[any_idx]
-                .restricted
-                .iter()
-                .any(|&atk| counts[atk] + any_restricted[atk] >= self.attackers[atk].minimum);
+            let can_block_any = self.any[any_idx].restricted.iter().any(|&atk| {
+                let a = &self.attackers[atk];
+                counts[atk] < a.maximum && a.kept(counts[atk] + any_restricted[atk]).is_some()
+            });
             if !can_block_any {
                 return;
             }
         }
         let mut obeyed = 0u16;
         for (i, a) in self.attackers.iter().enumerate() {
-            let possible = counts[i] + any_restricted[i];
-            let final_count = if possible >= a.minimum {
-                possible
-            } else if counts[i] == 0 {
-                0
-            } else {
-                // A declared block can't be taken back to leave the attacker unblocked.
+            if counts[i] > a.maximum {
                 return;
+            }
+            let final_count = match a.kept(counts[i] + any_restricted[i]) {
+                Some(kept) => kept,
+                None if counts[i] == 0 => 0,
+                // A declared block can't be taken back to leave the attacker unblocked.
+                None => return,
             };
             obeyed += a.mb * final_count;
             if final_count >= 1 {

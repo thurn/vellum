@@ -15,17 +15,21 @@ def static(value: object, build: Build) -> Ability:
     """The ability a `static_abilities` entry becomes, by its `mode`."""
     node = Node(value, "static")
     mode = node.fields.get("mode")
-    if mode not in STATIC_MODES:
+    # A mode with fields is a one-key object, `{"CantBeBlockedBy": {...}}`: its reader is
+    # registered under the tag and takes `mode` itself to read the fields.
+    tag = next(iter(mode)) if isinstance(mode, dict) and len(mode) == 1 else mode
+    if tag not in STATIC_MODES:
         raise Unsupported(
             f"static_abilities: unsupported {mode!r}", node_kind("static", mode)
         )
-    node.take("mode")
+    if tag == mode:
+        node.take("mode")
     description = node.take("description")
     build.description = description if isinstance(description, str) else ""
     condition = node.take("condition")
     if condition is not None:
         gate(condition, "static")
-    result = STATIC_MODES.reader(mode)(node, build)
+    result = STATIC_MODES.reader(tag)(node, build)
     node.finish()
     return Ability(
         gated(condition, build, result.builder), result.effects, result.targets

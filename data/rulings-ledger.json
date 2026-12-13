@@ -2313,6 +2313,7 @@
       ]
     }
   ],
+  "Charging Rhino": [],
   "Chord of Calling": [
     {
       "published_at": "2020-08-07",
@@ -11995,6 +11996,15 @@
       "published_at": "2015-06-22",
       "hash": "ad813e2c3cdb",
       "untestable": "No implemented card redirects damage dealt to another player to its controller, so no scenario can make that damage."
+    }
+  ],
+  "Treetop Rangers": [
+    {
+      "published_at": "2007-05-01",
+      "hash": "039087ffc882",
+      "scenario": [
+        "A creature with reach and no flying cannot block Treetop Rangers"
+      ]
     }
   ],
   "Trinisphere": [

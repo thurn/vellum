@@ -126,6 +126,9 @@ pub enum Malformed {
     /// a player cast this turn, so it can cap all spells at any number, and it notes whether
     /// the player cast a noncreature spell, so it can cap noncreature spells at one.
     SpellCap,
+    /// A [`crate::Governed::BlockedBy`] that says nothing or says "can't be blocked": a
+    /// minimum of fewer than two blockers, or a maximum of none.
+    BlockedBy,
     /// A prohibition on casting from a zone or entering from one lacks a valid source zone
     /// or uses permissive timing.
     Rules,
@@ -294,6 +297,9 @@ impl Malformed {
             }
             Malformed::SpellCap => {
                 "`Governed::SpellCap` caps either `Filter::Any` at any limit or noncreature spells (`Filter::Not(&Filter::Types(Types::CREATURE))`) at one: escalate any other cap in `data/card-escalations.json`"
+            }
+            Malformed::BlockedBy => {
+                "`BlockedBy::AtLeast` needs two or more blockers and `BlockedBy::AtMost` one or more: for \"can't be blocked\", use `Governed::BeBlocked`"
             }
             Malformed::Rules => {
                 "a prohibition on casting or entering from a zone needs valid source zones and `When::Never`"
