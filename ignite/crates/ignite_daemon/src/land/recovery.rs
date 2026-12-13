@@ -182,11 +182,21 @@ impl Landing {
                 .is_empty()
     }
 
-    /// Express commands only prove this release. The product builds
-    /// must already hold on the exact parent of a source-only change.
+    /// A gate only checks this ticket's paths. Another ticket may have
+    /// changed a foreign build that has yet to pass on the staging branch.
+    pub(super) fn green_parent(ctx: &Context, parent: &Commit) -> bool {
+        ctx.config.revert_first()
+            && ctx
+                .config
+                .repository
+                .green
+                .as_ref()
+                .is_some_and(|branch| ctx.git.tip(branch).is_ok_and(|tip| tip == *parent))
+    }
+
+    /// Express commands only prove this release.
     pub(super) fn express_green(
         ctx: &Context,
-        parent: &Commit,
         changed: &[String],
         run: &super::express::ExpressRun,
     ) -> bool {
@@ -202,12 +212,6 @@ impl Landing {
             && changed
                 .iter()
                 .all(|path| ignite_change(Source::ignite(&checks), path))
-            && ctx
-                .config
-                .repository
-                .green
-                .as_ref()
-                .is_some_and(|branch| ctx.git.tip(branch).is_ok_and(|tip| tip == *parent))
     }
 
     pub(super) fn publish_green(

@@ -573,10 +573,10 @@ impl Landing {
             }
             let heard = self.refuse_if_frozen(ctx, &held, &session, &ticket, true)?;
             let green = Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?
+                && Self::green_parent(ctx, &rebased.onto)
                 && match &expressed {
                     Some(run) => {
-                        matches!(verdict, Some(Ok(())))
-                            && Self::express_green(ctx, &tip, &changed, run)
+                        matches!(verdict, Some(Ok(()))) && Self::express_green(ctx, &changed, run)
                     }
                     None => {
                         self.builds_passed(ctx, &gated)

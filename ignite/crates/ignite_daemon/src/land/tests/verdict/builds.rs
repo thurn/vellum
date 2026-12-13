@@ -252,6 +252,62 @@ fn a_real_gate_on_the_exact_push_moves_green_in_either_landing_mode() {
 }
 
 #[test]
+fn an_unrelated_build_cannot_inherit_a_missing_foreign_result() {
+    for verdict in [false, true] {
+        for (reuse, proven_parent) in [(false, false), (false, true), (true, false), (true, true)] {
+            if reuse && !verdict {
+                continue;
+            }
+            let mut world = if verdict {
+                in_verdict_mode(world())
+            } else {
+                world()
+            };
+            enable_green(&mut world);
+            let proven = world.git.tip_now();
+            world
+                .git
+                .land_other(&[("mobile/phone.rs", "awaiting a different platform")]);
+            let green = if proven_parent {
+                world.git.tip_now()
+            } else {
+                proven
+            };
+            world
+                .git
+                .repo
+                .lock()
+                .unwrap()
+                .other_tips
+                .insert("green".to_owned(), green);
+            world.ctx.config.land.recheck_builds = true;
+            world.ctx.config.gate.zero_extra_builds = true;
+            world.gate.builds.lock().unwrap().push("unit");
+            world.hold("tree-01", "t.1", "local_a", &[("a.txt", NEW_SIGNATURE)]);
+            if reuse {
+                store_verdict(&world, &base_of(&world));
+                let key = super::key_now(&world, &base_of(&world));
+                let mut receipt = world.hub.verdict(&key).unwrap().unwrap();
+                receipt.machine = "m-1".into();
+                receipt.verified_builds = vec!["unit".into()];
+                world.hub.store_verdict(&receipt).unwrap();
+            }
+            let reply = world.land_as("tree-01", "local_a");
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            if reuse {
+                assert!(world.gate.judged.lock().unwrap().is_empty());
+            }
+            assert_eq!(
+                !world.git.repo.lock().unwrap().branch_pushes.is_empty(),
+                proven_parent,
+                "{}",
+                reply.text
+            );
+        }
+    }
+}
+
+#[test]
 fn a_reverted_ticket_cannot_reuse_its_verdict_or_skip_a_missing_check() {
     for verdict in [false, true] {
         let mut world = if verdict {

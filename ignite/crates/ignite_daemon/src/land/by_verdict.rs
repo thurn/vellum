@@ -553,7 +553,8 @@ impl Landing {
                     Judged::Ran { gated, .. } if at.head == replayed => &gated.scoped,
                     _ => &replay_builds,
                 };
-                green = self.gate.builds_covered(ctx, &files, judged_families);
+                green = Self::green_parent(ctx, &onto)
+                    && self.gate.builds_covered(ctx, &files, judged_families);
             }
             let work = LandedWork {
                 commits: self
