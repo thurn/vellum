@@ -349,8 +349,11 @@ ui_families = ["client-autoplay-explore"]
 # Verify a fixed staging prefix after 12 landings or 90 minutes. Roll back
 # with enabled = false to resume continuous verification, the original repair
 # policy and the automatic freeze after a stalled promotion.
+# Off since 2026-12-13: a candidate needed every macOS client-interface result,
+# about 36 CPU-hours, against its 180 CPU-minute budget, so master stayed 10
+# hours behind staging. Turn it back on once a candidate fits its budget.
 [candidate]
-enabled = true
+enabled = false
 landings = 12
 max_wait_minutes = 90
 budget_cpu_minutes = 180
