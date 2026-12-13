@@ -60,12 +60,7 @@ impl Ctx {
                 format!("as {this} enters, you may pay {n} life"),
                 "if you don't, it enters tapped".to_owned(),
             ],
-            (_, Rewrite::Choose(kind, None)) => {
-                vec![format!(
-                    "as {this} enters, choose {}",
-                    super::chosen::kind(kind)
-                )]
-            }
+            (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
             // "As this creature enters, choose a nonland card name", as Meddling Mage says.
             (_, Rewrite::Choose(_, Some(among))) => {
                 let kind = Kind::Card(None);
