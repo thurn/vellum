@@ -37,6 +37,7 @@ pub const ID_COLUMNS: &[(&str, &str)] = &[
     ("history", "ticket"),
     ("aliases", "id"),
     ("workers", "ticket"),
+    ("ticket_operations", "ticket"),
     ("reservations", "ticket"),
     ("handoffs", "ticket"),
     ("regressions", "ticket"),
@@ -173,14 +174,14 @@ pub fn violations(conn: &Connection) -> Result<Vec<(String, Option<String>)>> {
 /// under the current ID, such as an image attached again after the move, keeps the old ID.
 pub fn follow_aliases(transaction: &Transaction<'_>) -> Result<()> {
     for (table, column) in ID_COLUMNS {
-        // This migration runs before the gate table exists on a fresh database.
+        // On a fresh database this migration runs before later migrations create their
+        // tables, such as `gate_fix_outcomes`. Those tables have no rows to rewrite.
         if *table == "aliases"
-            || (*table == "gate_fix_outcomes"
-                && !transaction.query_row(
-                    "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?1)",
-                    [table],
-                    |r| r.get::<_, bool>(0),
-                )?)
+            || !transaction.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?1)",
+                [table],
+                |r| r.get::<_, bool>(0),
+            )?
         {
             continue;
         }

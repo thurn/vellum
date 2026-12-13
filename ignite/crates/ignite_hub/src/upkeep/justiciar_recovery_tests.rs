@@ -596,6 +596,7 @@ fn a_progressing_tip_round_delays_master_lag_until_stall_or_cap() {
             conn,
             &Heartbeat {
                 booted_at: None,
+                operations: Vec::new(),
                 machine: MachineId::new("m-1").unwrap(),
                 version: "v1".to_owned(),
                 workers: Vec::new(),

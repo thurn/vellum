@@ -157,6 +157,8 @@ mod source_release_tests;
 #[cfg(test)]
 mod staging_landings_tests;
 #[cfg(test)]
+mod stuck_held_tests;
+#[cfg(test)]
 mod stuck_tests;
 #[cfg(test)]
 mod tests;

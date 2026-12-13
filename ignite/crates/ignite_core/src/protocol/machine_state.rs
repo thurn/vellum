@@ -230,6 +230,20 @@ pub struct Heartbeat {
     /// predates the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub booted_at: Option<crate::time::Timestamp>,
+    /// The verbs running on the machine for a ticket, such as a `land` whose session has
+    /// stopped waiting on it. The hub keeps such a claim, however long its session has run no
+    /// command of its own. Empty from a daemon that predates the field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub operations: Vec<TicketOperation>,
+}
+
+/// A verb running on a machine for a ticket, as a heartbeat reports it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TicketOperation {
+    pub ticket: TicketId,
+    /// The verb, such as `land`.
+    pub verb: String,
+    pub started: Timestamp,
 }
 
 /// `POST /machines/storage-stuck`: the authenticated machine's monitor found that a drive holding

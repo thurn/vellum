@@ -449,7 +449,7 @@ fn a_tip_waiting_on_checks_files_open_and_releases_tickets_holding_them() {
 }
 
 /// Claims a ticket for session `s-1` on machine `m-1` in tree `tree-01`, and returns its ID.
-fn held_by_s1(conn: &mut rusqlite::Connection, now: Timestamp) -> String {
+pub(super) fn held_by_s1(conn: &mut rusqlite::Connection, now: Timestamp) -> String {
     let work = apply(conn, vec![create("Work", TicketType::Task, None, &[])], now);
     conn.execute(
         "UPDATE tickets SET status = 'in_progress', assignee = 's-1', session = 's-1',
@@ -464,7 +464,7 @@ fn set_title(conn: &rusqlite::Connection, title: &str, now: Timestamp) {
     hub::session_titles::record(conn, "s-1", title, now).unwrap();
 }
 
-fn set_worker(conn: &rusqlite::Connection, ticket: &str, state: &str, since: Timestamp) {
+pub(super) fn set_worker(conn: &rusqlite::Connection, ticket: &str, state: &str, since: Timestamp) {
     conn.execute("DELETE FROM workers", []).unwrap();
     conn.execute(
         "INSERT INTO workers (machine, session, app, role, ticket, state, state_since)
@@ -486,11 +486,11 @@ fn record_command(conn: &rusqlite::Connection, at: Timestamp) {
 }
 
 /// The stops waiting for machine `m-1`'s next heartbeat, which the heartbeat takes.
-fn stops(conn: &rusqlite::Connection) -> Vec<StopOrder> {
+pub(super) fn stops(conn: &rusqlite::Connection) -> Vec<StopOrder> {
     hub::shed::take_stops(conn, "m-1").unwrap()
 }
 
-fn assert_quiet(report: &super::UpkeepReport) {
+pub(super) fn assert_quiet(report: &super::UpkeepReport) {
     assert!(report.tickets_filed.is_empty(), "{report:?}");
     assert!(report.released_claims.is_empty(), "{report:?}");
 }
@@ -680,6 +680,7 @@ fn a_detached_run_keeps_its_claim_active_through_completion_and_then_expires() {
         hub::fleet::register(&conn, &machine, started).unwrap();
         let mut beat = Heartbeat {
             booted_at: None,
+            operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
             machine: machine.machine,

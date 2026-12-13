@@ -134,6 +134,7 @@ mod tests {
             conn,
             &Heartbeat {
                 booted_at: None,
+                operations: Vec::new(),
                 tip_activity: None,
                 tip_rounds_without_verdict: None,
                 tree_volumes: None,

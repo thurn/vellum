@@ -129,6 +129,7 @@ pub fn heartbeat(conn: &mut Connection, heartbeat: &Heartbeat, now: Timestamp) -
             ],
         )?;
     }
+    super::ticket_operations::replace(&tx, machine, &heartbeat.operations)?;
     tx.commit()?;
     Ok(())
 }
@@ -588,6 +589,7 @@ mod tests {
         register(&conn, &register_message(), clock.now()).unwrap();
         let mut beat = Heartbeat {
             booted_at: None,
+            operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
             tree_volumes: None,
@@ -628,6 +630,7 @@ mod tests {
         register(&conn, &register_message(), clock.now()).unwrap();
         let mut beat = Heartbeat {
             booted_at: None,
+            operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
             tree_volumes: None,
@@ -652,6 +655,7 @@ mod tests {
         let mut conn = hub::open_in_memory().unwrap();
         let beat = Heartbeat {
             booted_at: None,
+            operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
             tree_volumes: None,
@@ -736,6 +740,7 @@ mod tests {
         running.command_running = true;
         let beat = Heartbeat {
             booted_at: None,
+            operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
             tree_volumes: None,

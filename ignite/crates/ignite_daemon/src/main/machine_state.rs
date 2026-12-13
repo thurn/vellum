@@ -8,7 +8,7 @@ use rusqlite::Connection;
 
 use ignite_core::capacity::{BuildSpaceReport, CapacityReport};
 use ignite_core::protocol::hub::Heartbeat;
-use ignite_core::protocol::machine_state::MachineSample;
+use ignite_core::protocol::machine_state::{MachineSample, TicketOperation};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
@@ -166,6 +166,7 @@ impl Parts {
                         cli_apps: headless_dispatch.cli_apps().map(str::to_owned).collect(),
                         families: current_families(&ctx.repo, &ctx.config.repository, &hostname),
                         booted_at: booted_at(),
+                        operations: ticket_operations(&server),
                     },
                     || {
                         let (mut sample, mut capacity) =
@@ -231,6 +232,28 @@ impl Parts {
             }
         });
     }
+}
+
+/// The verbs running here for a ticket, which keep the ticket's claim at the hub while its
+/// session runs nothing itself, as when a session has stopped waiting on its `land`. `wait` is
+/// left out: it only waits on another verb, which is listed itself.
+fn ticket_operations(server: &Server) -> Vec<TicketOperation> {
+    server
+        .steps()
+        .live()
+        .iter()
+        .filter_map(|activity| {
+            let crate::steps::Kind::Verb(verb) = activity.kind() else {
+                return None;
+            };
+            let ticket = activity.work().ticket?;
+            (verb != "wait").then(|| TicketOperation {
+                ticket,
+                verb: verb.clone(),
+                started: activity.timing().0,
+            })
+        })
+        .collect()
 }
 
 /// When the machine last booted, which ends a planned shutdown at the hub once it is back.
@@ -386,6 +409,7 @@ mod tests {
     fn beat(machine: &ignite_core::ids::MachineId) -> Heartbeat {
         Heartbeat {
             booted_at: None,
+            operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
             tree_volumes: None,

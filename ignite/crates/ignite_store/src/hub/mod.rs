@@ -54,6 +54,7 @@ pub mod schedules;
 pub mod session_titles;
 pub mod shed;
 pub mod startups;
+pub mod ticket_operations;
 pub mod ticket_spend;
 pub mod tickets;
 mod tip_candidate;
@@ -542,6 +543,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 93,
         sql: include_str!("gate_fix_outcomes.sql"),
         code: Some(fix_outcomes::separate_gate),
+    },
+    Migration {
+        version: 94,
+        sql: include_str!("ticket_operations.sql"),
+        code: None,
     },
 ];
 

@@ -14,6 +14,11 @@
 //! reported, the report was closed, and the same claim was reported again, while the ticket did
 //! not move. Releasing the claim ends the condition instead of describing it.
 //!
+//! A claim is never stale while its machine's heartbeat reports a verb running for the ticket,
+//! such as a `land`, `check`, `test` or `run`. On 2026-12-13 a desktop session's land ran for
+//! over an hour after the session stopped waiting on it. The hub released the ticket as idle
+//! 34 minutes in, and two cloud workers each claimed it and started the whole change again.
+//!
 //! A session is active when its worker is `working` and the hub saw it running a command or
 //! received a command record within the last 30 minutes. A cloud session, which has no worker
 //! row, is active when the hub received a command record or a transcript line from it within
@@ -32,7 +37,7 @@ use ignite_core::protocol::tickets::{Status, Ticket, TicketQuery};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::shed::{self, UpkeepStop};
-use ignite_store::hub::{fleet, session_titles, tickets};
+use ignite_store::hub::{fleet, session_titles, ticket_operations, tickets};
 
 use crate::routes::dispatch::CLOUD_MACHINE_PREFIX;
 use crate::staging_landings::{StagingCheck, close_if_landed};
@@ -138,7 +143,22 @@ fn find_held(conn: &Connection, tickets: Vec<Ticket>, now: Timestamp) -> Result<
             continue;
         }
         let session = ticket.session.as_ref().map(|s| s.as_str().to_owned());
-        let reason = if let Some(reason) = stopped_or_idle(conn, session.as_deref(), now)? {
+        let operating = match &ticket.machine {
+            Some(machine) => ticket_operations::running(
+                conn,
+                machine.as_str(),
+                ticket.id.as_str(),
+                now.plus_seconds(-STOPPED_SECONDS),
+            )?
+            .is_some(),
+            None => false,
+        };
+        let reason = if operating {
+            // A verb still running for the ticket, such as a `land` whose session stopped
+            // waiting on it, will end the claim itself or report to the session. Releasing the
+            // claim under it lets another worker redo the ticket while the land goes on.
+            (held > ACTIVE_HELD_SECONDS).then_some(HeldFor::Active)
+        } else if let Some(reason) = stopped_or_idle(conn, session.as_deref(), now)? {
             Some(reason)
         } else if held > HELD_SECONDS {
             let active = match &session {

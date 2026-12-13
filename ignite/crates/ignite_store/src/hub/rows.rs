@@ -156,6 +156,13 @@ crate::tables! {
         replaced_by: Option<String>,
     }
 
+    TicketOperation = "ticket_operations" {
+        machine: String,
+        ticket: String,
+        verb: String,
+        started: String,
+    }
+
     Worker = "workers" {
         machine: String,
         session: String,
