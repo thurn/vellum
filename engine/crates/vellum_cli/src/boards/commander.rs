@@ -75,6 +75,32 @@ const BLACK_LED: &[Permanent] = &[
     Permanent::new(SWAMP),
 ];
 
+/// The white seat's permanents while Adeline waits in the command zone, with the five Plains
+/// her cast pays for with a tax of {2}: 9 in all. No permanent triggers as she enters.
+const WHITE_WAITING: &[Permanent] = &[
+    Permanent::new(GLORIOUS_ANTHEM),
+    Permanent::new(KNIGHT_OF_GRACE),
+    Permanent::new(MOTHER_OF_RUNES).tapped(),
+    Permanent::new(LEONIN_SCIMITAR),
+    Permanent::new(PLAINS),
+    Permanent::new(PLAINS),
+    Permanent::new(PLAINS),
+    Permanent::new(PLAINS),
+    Permanent::new(PLAINS),
+];
+
+/// The black seat's permanents with four untapped Swamps, enough for Snuff Out's mana cost:
+/// 7 in all.
+const BLACK_READY: &[Permanent] = &[
+    Permanent::new(BLOOD_ARTIST),
+    Permanent::new(DRUDGE_SKELETONS),
+    Permanent::new(NULL_ROD),
+    Permanent::new(SWAMP),
+    Permanent::new(SWAMP),
+    Permanent::new(SWAMP),
+    Permanent::new(SWAMP),
+];
+
 const WHITE_HAND: &[&str] = &[SWORDS_TO_PLOWSHARES, OUST, PLAINS];
 const BLUE_HAND: &[&str] = &[COUNTERSPELL, BRAINSTORM, ISLAND];
 const GREEN_HAND: &[&str] = &[GIANT_GROWTH, NATURALIZE, FOREST];
@@ -157,6 +183,25 @@ pub(super) const COMMANDER: &[Scenario] = &[
             choose(P1, DecisionKind::Attacker, SNAPCASTER_MAGE),
             Action::answer(P1, DecisionKind::AttackTarget, Pick::Player { player: P0 }),
             Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+        ]),
+    // The same four seats on turn 9, in the first seat's postcombat main phase so that no attack
+    // comes between, with Adeline in the command zone after one cast. The black seat first aims
+    // Blood Artist's trigger (for Kalonian Hydra, which dies at once) at the first seat. The
+    // first seat casts Adeline for {1}{W}{W} and a tax of {2}, and once she has resolved the
+    // black seat destroys her with Snuff Out, so the first seat is asked whether to move her to
+    // the command zone.
+    black(three("commander-pod-4-command", 4, 9), P3, 40, P1, 12)
+        .at(9, P0, TurnStep::PostcombatMain)
+        .command_zone(P0, &[ADELINE_RESPLENDENT_CATHAR])
+        .permanents(P0, WHITE_WAITING)
+        .permanents(P3, BLACK_READY)
+        .actions(&[
+            Action::answer(P3, DecisionKind::Target, Pick::Player { player: P0 }),
+            Action::cast(P0, ADELINE_RESPLENDENT_CATHAR),
+            Action::Resolve,
+            Action::cast(P3, SNUFF_OUT),
+            choose(P3, DecisionKind::Target, ADELINE_RESPLENDENT_CATHAR),
+            Action::Resolve,
         ]),
     // Six seats, turn 13: a second blue seat and a second black seat join. The last seat has
     // been dealt 21 combat damage by Adeline, so it loses at the game's first state-based check

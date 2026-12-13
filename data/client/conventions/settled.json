@@ -570,6 +570,11 @@
       "recording": "sunfall/incubates-for-each-creature-exiled-and-the-incubator-becomes-a-44",
       "at": "end",
       "shows": "card \"Phyrexian Token\" #512 battlefield.yours.creatures"
+    },
+    "A commander in the command zone": {
+      "recording": "commander-pod-4-command",
+      "at": "prompt:4",
+      "shows": "text \"Move your commander to the command zone?\""
     }
   }
 }

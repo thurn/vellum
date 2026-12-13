@@ -617,6 +617,16 @@
       "recording": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
       "at": "end",
       "shows": "Floating mana kept until end of combat is drawn in gold."
+    },
+    "Commander tax": {
+      "recording": "commander-pod-4-command",
+      "at": "prompt:1",
+      "shows": "card \"Adeline, Resplendent Cathar\" #13 hand.yours"
+    },
+    "An opponent's commander": {
+      "recording": "commander-pod-4",
+      "at": "end",
+      "shows": "card \"Urza, Lord High Artificer\" #267 hand.theirs"
     }
   }
 }

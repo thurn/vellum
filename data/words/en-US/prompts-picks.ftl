@@ -486,11 +486,20 @@ prompt-exert =
     .yes = Exert
     .no = Attack
 
-# Composed: a placeholder until the command zone's interface takes Arena's Brawl wording.
-# `$card` is the commander's name.
+# Arena: woCWwYZ7hcs 16:47.5, 28:27.5 (a commander died or was exiled: "Move your commander to
+# the command zone?" over Take Action and Decline); LnC4VDdzG6E 49:07.0 (a library tuck: "Put
+# Sheoldred, the Apocalypse in the command zone or in your library?" over Library and Command)
+# and 49:39.5 (a bounce: "... or in your hand?" over Hand and Command). `$card` is the
+# commander's name.
 prompt-command-zone =
-    .title = Put { $card } into the command zone?
-    .unnamed = Put your commander into the command zone?
+    .title = Move your commander to the command zone?
+    .hand = Put { $card } in the command zone or in your hand?
+    .hand-unnamed = Put your commander in the command zone or in your hand?
+    .library = Put { $card } in the command zone or in your library?
+    .library-unnamed = Put your commander in the command zone or in your library?
+    .yes = Command
+    .no-hand = Hand
+    .no-library = Library
 
 # Arena: 3sEoP_s4DQE 17:44.0, 5UHzpVvUkfI 25:00.5 ("Exile that card from your graveyard?").
 # Composed: the other places. `$from` is `prompt-from-*` or empty.

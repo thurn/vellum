@@ -83,6 +83,21 @@ fn status_view<L: Layout>(
     }
 }
 
+/// The views of the objects in `lists`, each list in its order.
+fn listed<'a, L: Layout>(
+    t: &'a GameTable,
+    obs: Observation<'a, L>,
+    lists: [&'a [ObjectId]; 3],
+) -> impl Iterator<Item = ObjectView> + 'a {
+    lists.into_iter().flatten().map(move |&slot| {
+        object_view(
+            t,
+            obs,
+            L::Slot::from_num(slot.0).expect("a slot of the game"),
+        )
+    })
+}
+
 /// Builds the viewer's view of `obs`'s position (the position the open decision is made in,
 /// `vellum_engine::view`) at `moment`, with `events`, the engine's events since the previous view.
 /// Everything in it, events included, comes through `obs`.
@@ -95,16 +110,8 @@ pub fn player_view<L: Layout>(
 ) -> PlayerView {
     let turn = obs.turn();
     let mut objects = Vec::new();
-    let piles = |objects: &mut Vec<ObjectView>, library: &[ObjectId], graveyard: &[ObjectId]| {
-        for slots in [library, graveyard] {
-            objects.extend(slots.iter().map(|&slot| {
-                object_view(
-                    t,
-                    obs,
-                    L::Slot::from_num(slot.0).expect("a slot of the game"),
-                )
-            }));
-        }
+    let piles = |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
+        objects.extend(listed(t, obs, lists));
     };
     // A shared library and graveyard are sent once, as no player's
     // ([`PlayerView::shared`]).
@@ -113,12 +120,16 @@ pub fn player_view<L: Layout>(
         graveyard: slots(obs.graveyard(obs.viewer()).iter().copied()),
     });
     if let Some(shared) = &shared {
-        piles(&mut objects, &shared.library, &shared.graveyard);
+        piles(&mut objects, [&shared.library, &shared.graveyard, &[]]);
     }
     let payer = companion_payer(moment);
     let mut player_state = |p: Seat| {
         let state = player_state(t, obs, p, payer == Some(p));
-        piles(&mut objects, &state.library, &state.graveyard);
+        // The command zone is a public zone (CR 400.2): "Graveyard, battlefield, stack, exile,
+        // ante, and command are public zones." Its cards are objects of every view, in the
+        // order of the player's `command` list, which the script table keeps too.
+        let lists = [&state.library[..], &state.graveyard, &state.command];
+        piles(&mut objects, lists);
         // Unordered zones: their objects say where they are.
         for slots in [Zone::Hand, Zone::Exile].map(|zone| obs.zone(ZoneKey::Of(p, zone))) {
             let slots = slots_by_id(slots);

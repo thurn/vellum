@@ -26,6 +26,18 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
                 y = (tray.y - height - space::S).max(input.window.safe_area.top + space::S);
             }
         }
+        // The phone pager's strip of opponent badges fills the slot's row from the first badge
+        // to the menu, so the toggle stands under the strip, at the slot's right. A badge grows
+        // down with a larger text size, about as much as the text does.
+        let pager_foot = input.pager.and_then(|pager| {
+            (pager.badges.iter())
+                .filter(|(side, _)| *side != vellum_protocol::protocol::Side::YOU)
+                .map(|(_, badge)| badge.y + badge.height * input.font_scale.max(1.0))
+                .reduce(f32::max)
+        });
+        if let Some(foot) = pager_foot {
+            y = y.max(foot + space::S);
+        }
         // The chooser's upper-right button changes its label when pressed (3SEgIYXJgdQ 8:40.9,
         // 9-iWvWANENU 34:27.7, 6aai5sMxV1o 4:33.4).
         let mut toggle = if input.browser_hidden {

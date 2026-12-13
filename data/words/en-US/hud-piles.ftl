@@ -57,6 +57,11 @@ hud-exile-plotted = Plotted
 # Not seen in Arena: the label an owner's foretold card wears in exile, in the style of "Plotted".
 hud-exile-foretold = Foretold
 
+# Not seen in Arena: Brawl has no commander tax (woCWwYZ7hcs 14:18, 17:32, 24:33: the commander's
+# cost never grows). The label a commander in the command zone wears at its foot, in the style
+# of "Plotted", once casting it costs more: "+2" for a tax of {2}. `$tax` is the tax in mana.
+hud-command-tax = +{ $tax }
+
 # Composed: the name of the button of a stepper that takes one from a number.
 hud-control-less = Less
 # Composed: the name of the button of a stepper that adds one to a number.

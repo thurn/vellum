@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{
-    DesignationView, ExileStatus, ObjectView, PlayerView, Side, ZoneName,
+    DesignationView, ExileStatus, ObjectId, ObjectView, PlayerView, Side, ZoneName,
 };
 
 use super::{Badges, On, Plate, panel};
@@ -73,6 +73,11 @@ pub(super) struct Tags {
     /// "Plotted" and "Foretold", once some view holds an exiled card with that status.
     plotted: Option<Line>,
     foretold: Option<Line>,
+    /// The commander tax of each card in a command zone that has one, by slot, as the last view
+    /// given to `prepare` says it.
+    taxes: Vec<(ObjectId, u8)>,
+    /// The label of each commander tax some view has held, "+2" for a tax of {2}, by the tax.
+    tax_lines: BTreeMap<u8, Line>,
     /// The ellipsis a cut line ends with, once some line is cut.
     ellipsis: Option<Block>,
 }
@@ -98,6 +103,20 @@ impl Tags {
             ];
         }
         let (note_style, room) = (note_style(tuning), note_room(tuning));
+        self.taxes.clear();
+        for (_, player) in view.players.sides() {
+            let taxed = (player.command.iter()).zip(&player.commander_tax);
+            for (&slot, &tax) in taxed.filter(|&(_, &tax)| tax > 0) {
+                self.taxes.push((slot, tax));
+                if let std::collections::btree_map::Entry::Vacant(slot) = self.tax_lines.entry(tax)
+                {
+                    let label = words.format(&Msg::hud_command_tax(i64::from(tax)));
+                    let block = text.unscaled_block(&label, copy_style(tuning)).clone();
+                    wanted.want(&block, scale);
+                    slot.insert(whole(block));
+                }
+            }
+        }
         for object in view.objects.iter().filter(|o| o.zone == ZoneName::Exile) {
             let (slot, msg) = match object.exile_status {
                 Some(ExileStatus::Plotted) => (&mut self.plotted, Msg::hud_exile_plotted()),
@@ -169,6 +188,7 @@ impl Tags {
             .chain(&self.paired)
             .chain(&self.plotted)
             .chain(&self.foretold)
+            .chain(self.tax_lines.values())
             .map(|line| &line.block);
         for block in lines.chain(&self.ellipsis) {
             wanted.want(block, scale);
@@ -201,8 +221,13 @@ impl Tags {
         renowned.into_iter().chain(paired)
     }
 
-    /// The label of an exiled card that is plotted or foretold, if it is shaped.
+    /// The label of an exiled card that is plotted or foretold, or of a card in a command zone
+    /// whose commander tax is more than zero, if it is shaped.
     pub fn status(&self, object: &ObjectView) -> Option<&Line> {
+        if object.zone == ZoneName::Command {
+            let &(_, tax) = self.taxes.iter().find(|(slot, _)| *slot == object.slot)?;
+            return self.tax_lines.get(&tax);
+        }
         match object.exile_status? {
             ExileStatus::Plotted => self.plotted.as_ref(),
             ExileStatus::Foretold => self.foretold.as_ref(),
@@ -226,19 +251,54 @@ impl Badges {
         (card, on): (Affine3A, &On),
         builder: &mut FrameBuilder,
     ) -> f32 {
+        let middle = -self.sizes().card.height / 2.0
+            + (self.tuning().counter.bottom + self.tuning().counter.height / 2.0) * self.em();
+        self.copy_label_at(line, Vec2::new(x, middle), (card, on), builder)
+    }
+
+    /// Writes a commander's tax label, `line`, in a copy label's style near the top right of
+    /// `card`, under its mana cost, where a card in the hand row shows it: the foot of a hand
+    /// card lies below the window's edge.
+    pub(super) fn tax_label(
+        &self,
+        line: &Line,
+        (card, on): (Affine3A, &On),
+        builder: &mut FrameBuilder,
+    ) {
+        let size = self.copy_size(line);
+        let half = self.sizes().card.half();
+        let x = half.x - self.tuning().counter.left * self.em() - size.x;
+        let middle = half.y - self.tuning().note.top * self.em() - size.y / 2.0;
+        let _ = self.copy_label_at(line, Vec2::new(x, middle), (card, on), builder);
+    }
+
+    /// The size of a copy label's plate around `line`, in millimetres.
+    fn copy_size(&self, line: &Line) -> Vec2 {
+        let text = self.tuning().copy.text * self.em();
+        let k = text / self.tuning().copy.points;
+        let border = self.tuning().copy.border * self.em();
+        Vec2::new(
+            line.block.width * k + 2.0 * (self.tuning().copy.padding_x * self.em() + border),
+            text * self.tuning().copy.line_height
+                + 2.0 * (self.tuning().copy.padding_y * self.em() + border),
+        )
+    }
+
+    /// [`Badges::copy_label`] with the plate's left edge at `at.x` and its middle at `at.y`.
+    fn copy_label_at(
+        &self,
+        line: &Line,
+        Vec2 { x, y: middle }: Vec2,
+        (card, on): (Affine3A, &On),
+        builder: &mut FrameBuilder,
+    ) -> f32 {
         if !builder.take_text_room(1 + line.kept) {
             return 0.0;
         }
         let text = self.tuning().copy.text * self.em();
         let k = text / self.tuning().copy.points;
         let border = self.tuning().copy.border * self.em();
-        let size = Vec2::new(
-            line.block.width * k + 2.0 * (self.tuning().copy.padding_x * self.em() + border),
-            text * self.tuning().copy.line_height
-                + 2.0 * (self.tuning().copy.padding_y * self.em() + border),
-        );
-        let middle = -self.sizes().card.height / 2.0
-            + (self.tuning().counter.bottom + self.tuning().counter.height / 2.0) * self.em();
+        let size = self.copy_size(line);
         let plate = Plate {
             at: Vec2::new(x + size.x / 2.0, middle),
             size,

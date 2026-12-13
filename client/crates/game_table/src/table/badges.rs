@@ -347,6 +347,12 @@ impl Badges {
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
             }
+            // A commander's tax near its top, where the hand row shows it.
+            if object.zone == ZoneName::Command
+                && let Some(line) = self.tags.status(object)
+            {
+                self.tax_label(line, (card, on), builder);
+            }
             // A plotted or foretold card's label, at the foot's left like a copy's.
             if object.zone == ZoneName::Exile
                 && let Some(line) = self.tags.status(object)

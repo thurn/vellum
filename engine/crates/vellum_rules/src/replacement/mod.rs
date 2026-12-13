@@ -285,7 +285,7 @@ fn moving_with_replacements<L: Layout>(
         // chose it among others. A merged commander whose own card is no commander keeps its
         // destination, which is not offered again.
         if commander && instead.zone == Zone::Command {
-            if choice || crate::zones::command::whether(s, sink, slot)? {
+            if choice || crate::zones::command::whether(s, sink, slot, to)? {
                 proposal.to = crate::zones::command::part(s, sink, slot, to)?;
                 proposal.entry.counters = None;
                 proposal.shuffle = false;

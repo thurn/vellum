@@ -232,6 +232,26 @@ restore the old behavior.
   The inspection callout names the level. The flash on the stack accompanies
   mana payment, and the level changes as the ability resolves (TbrYIs2juCw
   1:00:36.5, 3sEoP_s4DQE 26:30.3, 3sEoP_s4DQE 26:33.7, 5UHzpVvUkfI 59:01.0).
+- **A commander in the command zone.** A card in a player's command zone lies
+  face up at the end of their hand row, after any cards the row shows from their
+  graveyard or exile. Your commander glows there when you can cast it, and you
+  cast it as you would a card in your hand: it lifts, flies to the stack and
+  resolves onto the battlefield with the moves a spell from hand makes. When
+  your commander dies or is exiled, the prompt "Move your commander to the
+  command zone?" opens at once over Take Action and Decline, and Take Action
+  flies the card from the pile it went to back to the end of your hand row. When
+  a move would put your commander into your hand or library instead, the prompt
+  is "Put {card} in the command zone or in your hand?" over Hand and Command, or
+  "... or in your library?" over Library and Command. Brawl shows the commander
+  as a glowing card in the player's hand row with its printed cost, and no
+  command zone pile. Casting it is the cast of a card from hand. When it dies,
+  "Move your commander to the command zone?" opens at the centre of the table
+  over Decline and Take Action, and after Take Action the card is back in the
+  hand row. A library tuck asks "Put Sheoldred, the Apocalypse in the command
+  zone or in your library?" over Library and Command, and a bounce "... or in
+  your hand?" over Hand and Command (woCWwYZ7hcs 16:50.0, woCWwYZ7hcs 17:32.0,
+  woCWwYZ7hcs 16:47.5, woCWwYZ7hcs 16:49.5, LnC4VDdzG6E 49:07.0, LnC4VDdzG6E
+  49:39.5).
 - **A companion.** The opponent's revealed companion has a paw and its name at
   the top left, from opening hands onwards. Hover to see the card and its Public
   Information and Chosen Companion reminders. On the phone, tap the line to
@@ -1768,6 +1788,10 @@ recordings do not show them.
   SswBO8aOOgc 46:22–46:37 shows eligibility outlines, but does not distinguish
   an independent looping choice mark from ordinary selection feedback. Vellum
   keeps its chooser marks.
+- **An opponent's commander.** An opponent's commander in the command zone lies
+  face up at the end of their hand row, among the backs of the cards in their
+  hand, as your own lies in yours. The recordings show the opponent's commander
+  only by name on their nameplate.
 - **An optional mana payment during resolution.** A resolving ability that
   offers a mana payment asks "Pay {cost}?" with "Pay {cost}" and "Decline" in
   the existing yes-or-no prompt. Accepting continues to mana payment when the
@@ -1941,6 +1965,12 @@ recordings do not show them.
   recordings show no such controls.
 - **Commander keywords.** Partner, partner with, choose a Background, Doctor's
   companion and friends forever are text only. No recording shows them in play.
+- **Commander tax.** A commander in the command zone whose next cast costs more
+  wears the extra mana as a label in the style of a copy's label, near the top
+  right of the card under its mana cost, such as "+2" after one cast. The label
+  is near the top because the foot of a card in the hand row lies below the
+  window's edge. Arena's Brawl has no commander tax: the commander's cost stays
+  as printed after every cast.
 - **Compact formatting for large quantities.** Quantities below 10,000 are shown
   as exact integers. Larger values on battlefield pile badges, batched stack
   badges, power/toughness plaques, counter discs, life totals, life-change
@@ -2478,29 +2508,27 @@ recordings do not show them.
   effect to apply.", "Choose Companion", "Put cards on the bottom.", and "Over
   or Under?" answered "OVER" or "UNDER". Cards put back from a hand: "Put a card
   on top.", "Put {most:words} cards on top." A card with miracle, the first its
-  owner drew this turn: "Reveal for miracle?", A commander its owner may put
-  into the command zone: "Put {card} into the command zone?" and, where its name
-  is unknown, "Put your commander into the command zone?", and the caption over
-  its cast, "Miracle". The caption over a flashback cast: "Flashback". A process
-  its player may repeat: "Repeat?", answered "Repeat" or "Stop". A fateseal:
-  "Top of Library", answered "BOTTOM" or "TOP" as a scry's piles are named. A
-  card that goes on top or bottom with no asker to name: "Top or Bottom?".
-  Looked-at cards sent to a graveyard or the battlefield: "Put {most:words} of
-  them into your graveyard.", "Put {most:words} of them onto the battlefield."
-  One card a filter names, looked at and sent somewhere Arena's recordings do
-  not show: "Put {what} into your hand.", "Put {what} into your hand?", "Exile
-  {what}.", "Put {what} on top of your library.", "Put {what} on the bottom of
-  your library.", "Put {what} on top of your library?", "Put {what} on the
-  bottom of your library?", "Put {what} into your graveyard.", "Put {what} into
-  your graveyard?", "Put {what} onto the battlefield." A look at a graveyard
-  that may return a card, where the filter has no words: "Return a card to your
-  hand?" An optional move of a card anywhere but to exile: "Put that card into
-  your hand{from}?", "Put that card into your graveyard{from}?", "Put that card
-  onto the battlefield{from}?", "Put that card on top of your library{from}?",
-  "Put that card on the bottom of your library{from}?", "Move that card{from}?".
-  A cost of no mana: "Pay {0}." A companion: "Put {name} into your hand".
-  Optional energy: "Pay {cost}." with "Pay {cost}" and "Decline". Mana and life
-  paid together so that an effect does not happen, as a ward of both asks: "Pay
+  owner drew this turn: "Reveal for miracle?", and the caption over its cast,
+  "Miracle". The caption over a flashback cast: "Flashback". A process its
+  player may repeat: "Repeat?", answered "Repeat" or "Stop". A fateseal: "Top of
+  Library", answered "BOTTOM" or "TOP" as a scry's piles are named. A card that
+  goes on top or bottom with no asker to name: "Top or Bottom?". Looked-at cards
+  sent to a graveyard or the battlefield: "Put {most:words} of them into your
+  graveyard.", "Put {most:words} of them onto the battlefield." One card a
+  filter names, looked at and sent somewhere Arena's recordings do not show:
+  "Put {what} into your hand.", "Put {what} into your hand?", "Exile {what}.",
+  "Put {what} on top of your library.", "Put {what} on the bottom of your
+  library.", "Put {what} on top of your library?", "Put {what} on the bottom of
+  your library?", "Put {what} into your graveyard.", "Put {what} into your
+  graveyard?", "Put {what} onto the battlefield." A look at a graveyard that may
+  return a card, where the filter has no words: "Return a card to your hand?" An
+  optional move of a card anywhere but to exile: "Put that card into your
+  hand{from}?", "Put that card into your graveyard{from}?", "Put that card onto
+  the battlefield{from}?", "Put that card on top of your library{from}?", "Put
+  that card on the bottom of your library{from}?", "Move that card{from}?". A
+  cost of no mana: "Pay {0}." A companion: "Put {name} into your hand". Optional
+  energy: "Pay {cost}." with "Pay {cost}" and "Decline". Mana and life paid
+  together so that an effect does not happen, as a ward of both asks: "Pay
   {cost} and {count} life?" answered Auto Pay or Decline. Life paid so that an
   effect does not happen, as cumulative upkeep asks: the land's question with
   Decline for its no, "Pay {count} life?" answered "Pay {count} Life". Where the

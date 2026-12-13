@@ -204,10 +204,12 @@ impl Group {
     pub fn of_in(object: &ObjectView, shared: bool) -> Option<Group> {
         let side = side_of(object);
         // A playable graveyard card lies in its own side's hand row (the viewer's, for a shared
-        // graveyard); an exile card the viewer may cast lies in the viewer's.
+        // graveyard), as a card in the command zone does in its owner's; an exile card the
+        // viewer may cast lies in the viewer's.
         if in_hand_fan(object) {
-            let graveyard = object.zone == ZoneName::Graveyard && !shared;
-            return Some(Group::Hand(if graveyard { side } else { Side::YOU }));
+            let own =
+                (object.zone == ZoneName::Graveyard && !shared) || object.zone == ZoneName::Command;
+            return Some(Group::Hand(if own { side } else { Side::YOU }));
         }
         Some(match object.zone {
             ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile => Group::Pile {

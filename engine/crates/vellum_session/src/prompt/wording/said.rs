@@ -513,11 +513,33 @@ impl Holes<'_> {
                 no: Msg::prompt_exert_no(),
                 ..Said::default()
             },
-            Purpose::CommandZone => Said::may(named(
-                self.source,
-                |card| Msg::prompt_command_zone_title(card),
-                Msg::prompt_command_zone_unnamed(),
-            )),
+            // Arena's Brawl asks "Move your commander to the command zone?" over Take Action
+            // and Decline when a commander dies or is exiled (`woCWwYZ7hcs` 16:47.5), and names
+            // the other zone when the move would put it into a hand or library, over that
+            // zone and Command (`LnC4VDdzG6E` 49:07.0, 49:39.5).
+            Purpose::CommandZone => match rest {
+                Place::None => Said::may(Msg::prompt_command_zone_title()),
+                Place::Hand => Said {
+                    title: named(
+                        self.source,
+                        |card| Msg::prompt_command_zone_hand(card),
+                        Msg::prompt_command_zone_hand_unnamed(),
+                    ),
+                    yes: Msg::prompt_command_zone_yes(),
+                    no: Msg::prompt_command_zone_no_hand(),
+                    ..Said::default()
+                },
+                _ => Said {
+                    title: named(
+                        self.source,
+                        |card| Msg::prompt_command_zone_library(card),
+                        Msg::prompt_command_zone_library_unnamed(),
+                    ),
+                    yes: Msg::prompt_command_zone_yes(),
+                    no: Msg::prompt_command_zone_no_library(),
+                    ..Said::default()
+                },
+            },
             Purpose::Move => {
                 let from = from_zone(self.from);
                 Said::may(match to {

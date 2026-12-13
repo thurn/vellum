@@ -19,7 +19,7 @@
 //! [CR 903.9]: https://yawgatog.com/resources/magic-rules/#R9039
 
 use crate::bitboard::Bitboard;
-use crate::card::{Prompt, Purpose};
+use crate::card::{Place as Goes, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -59,11 +59,18 @@ fn next<L: Layout>(s: &State<L>) -> Option<L::Slot> {
 pub(crate) fn decision<L: Layout>(s: &State<L>) -> Result<Decision<L>, Full> {
     let slot = next(s).expect("a commander waiting for its owner's answer");
     let owner = s.object(slot).owner().expect("a commander has an owner");
-    question(owner, slot)
+    question(owner, slot, Goes::None)
 }
 
-/// Whether to put the commander in `slot` into the command zone, asked of its owner.
-fn question<L: Layout>(owner: crate::ids::Seat, slot: L::Slot) -> Result<Decision<L>, Full> {
+/// Whether to put the commander in `slot` into the command zone, asked of its owner. `instead`
+/// is where it goes on a no when the question replaces a move to a hand or library, and
+/// [`Goes::None`] when the commander stays in the graveyard or exile it was put into: the
+/// prompt's wording names the other zone.
+fn question<L: Layout>(
+    owner: crate::ids::Seat,
+    slot: L::Slot,
+    instead: Goes,
+) -> Result<Decision<L>, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     options.push(Opt::Yes)?;
     options.push(Opt::No)?;
@@ -71,7 +78,7 @@ fn question<L: Layout>(owner: crate::ids::Seat, slot: L::Slot) -> Result<Decisio
         owner,
         DecisionKind::YesNo,
         options,
-        Prompt::new(Purpose::CommandZone),
+        Prompt::new(Purpose::CommandZone).places(Goes::None, instead),
     )
     .about(Bitboard::single(slot)))
 }
@@ -135,16 +142,23 @@ fn carries_commander<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
 }
 
 /// Whether the owner of the commander in `slot` puts it into the command zone instead of the
-/// hand or library it would be put into ([`replaces`]), read through `sink` as every
+/// hand or library, `to`, it would be put into ([`replaces`]), read through `sink` as every
 /// replacement's choice is ([`crate::replacement::answer`]). A run that cannot pause takes the
 /// first answer, yes.
 pub(crate) fn whether<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,
     slot: L::Slot,
+    to: Zone,
 ) -> Result<bool, Full> {
     let owner = s.object(slot).owner().expect("a commander has an owner");
-    let d = question(owner, slot)?;
+    // The batch keeps which end of the library; the prompt only names the zone.
+    let instead = if to == Zone::Hand {
+        Goes::Hand
+    } else {
+        Goes::Top
+    };
+    let d = question(owner, slot, instead)?;
     let c = crate::replacement::answer(s, sink, &d)?;
     Ok(d.candidates.option(c) == Some(Opt::Yes))
 }

@@ -7,10 +7,14 @@ use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
 use super::{Zones, side_index};
 
 /// Whether `object` has a graveyard permission for its owner or an exile casting permission for
-/// the viewer, including one that starts on a later turn. The table shows these known cards at
-/// the end of the hand row until they are cast or their permission expires.
+/// the viewer, including one that starts on a later turn, or is in the command zone. The table
+/// shows these known cards at the end of the hand row until they are cast or their permission
+/// expires. A card in the command zone lies at the end of its owner's hand row, where MTG
+/// Arena's Brawl shows a commander (`woCWwYZ7hcs` 16:50), and every side's command zone is
+/// shown so because the zone is public.
 pub fn in_hand_fan(object: &ObjectView) -> bool {
-    (object.castable_from_graveyard && object.zone == ZoneName::Graveyard)
+    object.zone == ZoneName::Command
+        || (object.castable_from_graveyard && object.zone == ZoneName::Graveyard)
         || ((object.castable_from_exile || object.castable_from_exile_later)
             && object.zone == ZoneName::Exile
             && object.name.is_some())
