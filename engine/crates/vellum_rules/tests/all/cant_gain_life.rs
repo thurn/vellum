@@ -75,6 +75,15 @@ static HEAL: CardDef = card(
         .abilities(&[Ability::spell().effect(&sequence(&[gain_life(you(), 3), draw(you(), 1)]))]),
 );
 
+/// "You gain 0 life."
+static NOTHING: CardDef = card(
+    "Test Nothing",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&gain_life(you(), 0))]),
+);
+
 /// "You lose 2 life."
 static DRAIN: CardDef = card(
     "Test Drain",
@@ -156,6 +165,7 @@ static CARDS: CardTable = CardTable::new(&[
     &OPPONENTS_LOCK,
     &STILL,
     &HEAL,
+    &NOTHING,
     &DRAIN,
     &TURN_BAN,
     &BRANDER,
@@ -170,6 +180,7 @@ const DECK: &Decklist = &[
     (1, "Test Opponents Lock"),
     (1, "Test Still Life"),
     (4, "Test Heal"),
+    (1, "Test Nothing"),
     (2, "Test Drain"),
     (1, "Test Turn Ban"),
     (1, "Test Brander"),
@@ -350,4 +361,29 @@ fn damage_to_a_player_makes_the_rule_change_and_damage_to_a_creature_does_not() 
         "the player dealt damage can't gain life"
     );
     assert_eq!(g.current().kind, DecisionKind::Priority);
+}
+
+/// Gaining 0 life is no life gain, so no `Event::LifeGain` is raised, while a real gain
+/// raises one.
+#[test]
+fn gaining_zero_life_raises_no_life_gain_event() {
+    use crate::facade::replacement::event::Event;
+    let mut g = game();
+    let me = g.me;
+    g.x = crate::facade::Scratch::recording();
+    resolve(&mut g, me, NOTHING.name, None);
+    assert_eq!(life(&g, me), 20);
+    let events: Vec<_> = g.x.events.drain().collect();
+    assert!(
+        !events.iter().any(|e| matches!(e, Event::LifeGain { .. })),
+        "{events:?}"
+    );
+    resolve(&mut g, me, HEAL.name, None);
+    let gained = g
+        .x
+        .events
+        .drain()
+        .filter(|e| matches!(e, Event::LifeGain { amount: 3, .. }))
+        .count();
+    assert_eq!(gained, 1, "a real gain does raise the event");
 }
