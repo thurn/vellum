@@ -45,7 +45,7 @@ pub(crate) fn instruction<L: Layout>(
     kind: ChosenKind,
     among: Option<&'static Filter>,
 ) -> Result<Outcome<L>, Stop> {
-    let Some(player) = run.one(player) else {
+    let Some(player) = run.chooser(player) else {
         return Ok(Outcome::NOTHING);
     };
     let (game, resolution) = run.resolving();

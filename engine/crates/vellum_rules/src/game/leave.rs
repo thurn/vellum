@@ -11,7 +11,10 @@
 //! - the next turn is the next player's still in the game (`State::next_player`; CR 800.4k);
 //! - their triggered abilities are never put on the stack (`State::queue_trigger`; CR 800.4d);
 //! - control changes and tokens for them, and combat damage to them, do not happen
-//!   (`continuous::gain_control`, `zones::tokens`, `combat::damage`; CR 800.4b, 800.4e).
+//!   (`continuous::gain_control`, `zones::tokens`, `combat::damage`; CR 800.4b, 800.4e);
+//! - a cost they would pay is not paid (`casting::payment`; CR 800.4f);
+//! - a choice a resolving object asks of them is made by another player ([`chooser`], read by
+//!   the interpreter's `Run::chooser`; CR 800.4g).
 //!
 //! [CR 800.4]: https://yawgatog.com/resources/magic-rules/#R8004
 //!
@@ -35,6 +38,39 @@ const OWNED: [Zone; 5] = [
     Zone::Graveyard,
     Zone::Exile,
 ];
+
+/// Who makes a choice that a resolving object controlled by `controller` asks of `departed`,
+/// who has left the game (see [CR 800.4g]): "If an object requires a player who has left the
+/// game to make a choice other than whether to pay a cost, the controller of the object chooses
+/// another player to make that choice. If the original choice was to be made by an opponent of
+/// the controller of the object, that player chooses another opponent if possible." A choice
+/// whether to pay a cost is not made at all (CR 800.4f, `casting::payment`).
+///
+/// The engine has no question that asks a player to choose a player, so the controller's
+/// choice is fixed: the next player in turn order after `departed` who may make it. Without
+/// teams, every player but the controller is their opponent (CR 102.3), so a `departed` other
+/// than `controller` was an opponent, and the next opponent of the controller chooses, or the
+/// controller if no opponent is left. A `departed` controller's objects left with them (CR
+/// 800.4a), so that case falls back to the next player in turn order (CR 800.4h,
+/// `State::decider`).
+///
+/// [CR 800.4g]: https://yawgatog.com/resources/magic-rules/#R8004g
+#[cold]
+#[inline(never)]
+pub(crate) fn chooser<L: Layout>(s: &State<L>, controller: Seat, departed: Seat) -> Seat {
+    if departed == controller || !s.players().contains(controller) {
+        return s.decider(departed);
+    }
+    let opponents = s.opponents_of(controller);
+    let mut player = departed;
+    for _ in 0..Seat::ALL.len() {
+        player = s.next_player(player);
+        if opponents.contains(player) {
+            return player;
+        }
+    }
+    controller
+}
 
 /// `player` leaves the game for `cause`, which goes on without them.
 ///

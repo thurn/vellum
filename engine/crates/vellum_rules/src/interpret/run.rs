@@ -310,6 +310,18 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.in_turn_order(players).next()
     }
 
+    /// The one player who makes a choice the effect asks of `players`, which no one else
+    /// performs: [`Run::one`], or, for a player who has left the game, the player the
+    /// controller chooses in their place (`game::leave::chooser`, see CR 800.4g).
+    pub(crate) fn chooser(&self, players: Players) -> Option<Seat> {
+        let player = self.one(players)?;
+        let s = self.state();
+        if s.has_departures() && !s.players().contains(player) {
+            return Some(crate::game::leave::chooser(s, self.you(), player));
+        }
+        Some(player)
+    }
+
     /// The permanents among the objects `objects` names
     /// (see [CR 110.1](https://yawgatog.com/resources/magic-rules/#R1101)): "A permanent is a
     /// card or token on the battlefield."
