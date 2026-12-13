@@ -44,14 +44,14 @@ import tomllib
 from collections import deque
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 # The service runs this file alone from the pack's clone, with `cloud_builds.py` beside it on
 # `sys.path`; `vl cloud-pack` and the tests import both as modules of the package.
-if __package__:
-    from .cloud_builds import PACKED, declared_builds
-else:
+if not TYPE_CHECKING and not __package__:
     from cloud_builds import PACKED, declared_builds  # pyre-ignore[21]
+else:
+    from .cloud_builds import PACKED, declared_builds
 
 REPO: Path = Path(__file__).resolve().parents[3]
 # The files the service runs: this one and what it imports.

@@ -14,6 +14,7 @@ from vellum_tools import cloud_builds, cloud_pack
 
 REPO: Path = Path(__file__).resolve().parents[2]
 RUNS_AS_ROOT: bool = hasattr(os, "geteuid") and os.geteuid() == 0
+ON_LINUX: bool = sys.platform == "linux"
 
 CHECKS: str = """
 [product.rust-tests]
@@ -166,25 +167,23 @@ def test_skipping_client_test_excludes_its_product() -> None:
     assert "app" not in [b.product for b in got]
 
 
-@pytest.mark.skipif(
-    sys.platform != "linux", reason="the producer runs GNU tar on Linux"
-)
+@pytest.mark.skipif(not ON_LINUX, reason="the producer runs GNU tar on Linux")
 def test_pack_keeps_shared_units_and_both_sets_of_binaries(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    root = tmp_path / "vellum"
+    root: Path = tmp_path / "vellum"
     checks = root / "ignite/checks"
     checks.mkdir(parents=True)
     (checks / "products.toml").write_text(CHECKS)
     (root / "ignite.toml").write_text('[pool.cloud]\nskips.skipped = "too slow"\n')
     git(root, "init", "-q")
-    gate = tmp_path / cloud_pack.GATE_PACKED
+    gate: Path = tmp_path / cloud_pack.GATE_PACKED
     monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
     monkeypatch.setattr(cloud_pack, "GATE_TARGET", gate)
     monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: gate.mkdir())
     monkeypatch.setattr(cloud_pack, "ZSTD", "gzip")
-    outputs = {
+    outputs: dict[str, str] = {
         "app": "client/target/debug/app",
         "lints": "engine/target/clippy/debug/cache",
         "rust-tests": "engine/target/debug/tests",
