@@ -403,7 +403,9 @@ def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> 
     """Edits to protocol timing tests once forced the 700 CPU-second boundary build into the
     gate. The trigger now excludes exactly the test-only files, and nothing else."""
     checks = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
-    globs = checks["family"]["client-boundary"]["zero_extra_builds_always_when"]
+    globs: list[str] = checks["family"]["client-boundary"][
+        "zero_extra_builds_always_when"
+    ]
 
     def triggers(path: str) -> bool:
         return any(pattern(glob).fullmatch(path) for glob in globs)
@@ -445,9 +447,10 @@ def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> 
         assert triggers(path), path
     # The family still hashes the whole crates, so a test-only edit is not lost.
     inputs = checks["family"]["client-boundary"]["inputs"]
-    assert {"engine/crates/vellum_protocol/**", "engine/crates/vellum_messages/**"} <= set(
-        inputs
-    )
+    assert {
+        "engine/crates/vellum_protocol/**",
+        "engine/crates/vellum_messages/**",
+    } <= set(inputs)
 
 
 def test_warm_python_does_not_make_a_compiling_adapter_free() -> None:
