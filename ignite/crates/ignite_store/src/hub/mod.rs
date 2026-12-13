@@ -3,6 +3,7 @@
 pub mod action_runs;
 pub mod attachments;
 pub mod batch;
+pub mod build_report;
 pub mod capacity;
 pub mod capital_ids;
 pub mod check_renames;

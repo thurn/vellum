@@ -5,6 +5,33 @@ use ignite_core::protocol::hub::{CheckFix, FixOutcome, FixSource};
 
 use super::*;
 
+fn seed_repairs(history: &mut FakeHistory) {
+    let check = name("script:aura/enters-attached/you");
+    history.fixes.insert(
+        check.to_string(),
+        vec![
+            CheckFix {
+                check: check.clone(),
+                ticket: "EFGH".parse().unwrap(),
+                at: Timestamp::EPOCH,
+                outcome: FixOutcome::Product,
+                source: FixSource::Gate,
+                first_bad: None,
+                fixing_commit: None,
+            },
+            CheckFix {
+                check,
+                ticket: "ABCD".parse().unwrap(),
+                at: Timestamp::EPOCH,
+                outcome: FixOutcome::TestOnly,
+                source: FixSource::Regression,
+                first_bad: None,
+                fixing_commit: None,
+            },
+        ],
+    );
+}
+
 /// A history in which the gate's plan reads as the example under "Where regression checks run"
 /// in `docs/ignite.md`, with neutral names.
 fn seeded() -> World {
@@ -55,19 +82,7 @@ fn seeded() -> World {
         checks,
     };
     let mut history = FakeHistory::default();
-    let check = name("script:aura/enters-attached/you");
-    history.fixes.insert(
-        check.to_string(),
-        vec![CheckFix {
-            check,
-            ticket: "ABCD".parse().unwrap(),
-            at: Timestamp::EPOCH,
-            outcome: FixOutcome::TestOnly,
-            source: FixSource::Regression,
-            first_bad: None,
-            fixing_commit: None,
-        }],
-    );
+    seed_repairs(&mut history);
     history
         .replies
         .insert("script".to_owned(), reply("script", script));
@@ -406,7 +421,12 @@ check    script:aura/enters-attached/you
 family   script (regression, any platform)
 record   9 failures in 74 runs; median cost 0.79 billion
 state    on
+gate (30d) 1 product catches, 0 test-only repairs
+candidate (30d) 0 product catches, 1 test-only repairs
+fix outcomes (30d) 1970-01-01  product  EFGH (gate)
 fix outcomes (30d) 1970-01-01  test-only  ABCD (regression)
+build CPU (30d) shared products script-deps
+edited-package 3.25 CPU s
 cache    no result for these inputs
 runs     in the gate: score 0.1266, threshold 0.004
 "
@@ -448,7 +468,12 @@ check    script:aura/enters-attached/you
 family   script (regression, any platform)
 record   9 failures in 74 runs; median cost 0.79 billion
 state    on
+gate (30d) 1 product catches, 0 test-only repairs
+candidate (30d) 0 product catches, 1 test-only repairs
+fix outcomes (30d) 1970-01-01  product  EFGH (gate)
 fix outcomes (30d) 1970-01-01  test-only  ABCD (regression)
+build CPU (30d) shared products script-deps
+edited-package 3.25 CPU s
 runs     depends on the change: run ignite why in a build tree to see the gate's choice
 "
     );

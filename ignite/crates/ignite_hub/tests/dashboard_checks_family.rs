@@ -281,3 +281,34 @@ fn a_count_without_catches_is_plain_text() {
     let page = text(&conn, "/checks/fam");
     assert!(!page.contains("popover"), "{page}");
 }
+
+#[test]
+fn family_shows_gate_and_candidate_repairs_and_only_its_own_shared_products() {
+    let conn = hub::open_in_memory().unwrap();
+    seed_family(&conn, "one", 1);
+    conn.execute("INSERT INTO meta (key,value) VALUES ('dispatch_check_families',?1)",
+        [r#"{"one":{"platforms":"any","paths":[],"products":["desktop","listing"]},"old":{"platforms":"any","paths":[]}}"#]).unwrap();
+    for (seq, check, source, outcome) in [
+        (1, "one:c000", "gate", "product"),
+        (2, "one:c000", "regression", "test-only"),
+        (3, "oneplus:c000", "gate", "product"),
+    ] {
+        conn.execute("INSERT INTO check_fix_outcomes (close_seq,check_name,ticket,at,source,outcome) VALUES (?1,?2,'T',?3,?4,?5)",rusqlite::params![seq,check,NOW,source,outcome]).unwrap();
+    }
+    for (product, cpu) in [("desktop", 2.0), ("listing", 3.5), ("desktop-dev", 10.0)] {
+        conn.execute("INSERT INTO records (machine,verb,class,family,queued_s,wall_s,cpu_s,peak_mb,ignite,at,build_reason)
+         VALUES ('m','build','land',?1,0,10,?2,100,'abc',?3,'edited-package')",rusqlite::params![product,cpu,NOW]).unwrap();
+    }
+    let html = text(&conn, "/checks/one");
+    assert!(html.contains(r#">Gate</th><td class="c-num">1</td><td class="c-num">0"#));
+    assert!(html.contains(r#">Candidate</th><td class="c-num">0</td><td class="c-num">1"#));
+    assert!(html.contains(">Gate</span>") && !html.contains(">flaky<"));
+    assert!(
+        html.contains("desktop, listing")
+            && html.contains("edited-package")
+            && html.contains("5.50")
+    );
+    seed_family(&conn, "old", 1);
+    let old = text(&conn, "/checks/old");
+    assert!(old.contains("No products recorded") && !old.contains("edited-package"));
+}

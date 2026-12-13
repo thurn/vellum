@@ -1,10 +1,13 @@
 //! JSON response bounds for paged check history and frozen tip costs.
 
 use ignite_core::ids::CheckName;
-use ignite_core::protocol::hub::{CHECK_PAGE_BYTES, CHECK_STATS_PAGE_SIZE, CheckStats};
-use ignite_store::hub::checks;
+use ignite_core::protocol::hub::{
+    CHECK_PAGE_BYTES, CHECK_STATS_PAGE_SIZE, CheckStats, OpenRegression, OpenRegressions,
+};
+use ignite_store::hub::{checks, retirements, tips};
 use rusqlite::Connection;
 use serde::Serialize;
+use serde_json::json;
 
 use super::Response;
 use super::checks::{failure, store_failure};
@@ -101,6 +104,111 @@ fn bounded<T: Serialize>(
         }
         limit /= 2;
     }
+}
+
+/// The private family report covers shared products. The product report
+/// counts only gate builds with a known commit and can filter compile units.
+pub(super) fn builds(
+    conn: &Connection,
+    query: &[(String, String)],
+    now: ignite_core::time::Timestamp,
+) -> Result<Response, Response> {
+    use ignite_core::time::Timestamp;
+    use ignite_store::hub::build_report::{self, Scope};
+    let mut family = None;
+    let mut product = None;
+    let mut since = None;
+    let mut until = None;
+    let mut crates = Vec::new();
+    for (key, value) in query {
+        if value.trim().is_empty() || value.len() > 255 {
+            return Err(failure(400, "invalid build report parameter"));
+        }
+        match key.as_str() {
+            "family" if family.is_none() => family = Some(value),
+            "product" if product.is_none() => product = Some(value),
+            "until" if until.is_none() => {
+                until = Some(Timestamp::parse(value).map_err(|_| failure(400, "invalid until"))?);
+            }
+            "since" if since.is_none() => {
+                since = Some(Timestamp::parse(value).map_err(|_| failure(400, "invalid since"))?);
+            }
+            "crate" if crates.len() < 256 => crates.push(value.clone()),
+            _ => {
+                return Err(failure(
+                    400,
+                    "unknown or repeated parameter, or more than 256 crates",
+                ));
+            }
+        }
+    }
+    let since = since.unwrap_or_else(|| now.plus_seconds(-30.0 * 86_400.0));
+    if !(0.0..=90.0 * 86_400.0).contains(&now.seconds_since(since)) {
+        return Err(failure(400, "since must be within the last 90 days"));
+    }
+    // Database timestamps have millisecond precision and the report includes both endpoints.
+    let through = until.map_or(now, |ts| ts.plus_seconds(-0.001));
+    if through < since || through > now {
+        return Err(failure(
+            400,
+            "until must be after since and no later than now",
+        ));
+    }
+    let scope = match (family, product) {
+        (Some(family), None) if crates.is_empty() => Scope::Family(
+            super::dispatch::family_products(conn, family).map_err(|e| store_failure(&e))?,
+        ),
+        (None, Some(product)) => Scope::Gate {
+            product,
+            crates: &crates,
+        },
+        _ => {
+            return Err(failure(
+                400,
+                "provide a family or a product with optional crates",
+            ));
+        }
+    };
+    let report = build_report::read(conn, since, through, scope).map_err(|e| store_failure(&e))?;
+    Ok(Response::json(200, &serde_json::json!(report)))
+}
+
+/// Every check with an open regression, the open ticket that holds it, and whether it is
+/// switched off, then each check a landing retired that no verified tip has confirmed absent
+/// yet, marked `retiring`.
+pub(super) fn open_regressions(conn: &Connection) -> Result<Response, Response> {
+    let rows = tips::open_regression_states(conn).map_err(|e| store_failure(&e))?;
+    let regressions = rows
+        .into_iter()
+        .map(|(check, ticket, off)| {
+            Ok(OpenRegression {
+                off,
+                retiring: false,
+                check: check
+                    .parse()
+                    .map_err(|e| failure(500, &format!("check name {check:?}: {e}")))?,
+                ticket: ticket
+                    .parse()
+                    .map_err(|e| failure(500, &format!("ticket ID {ticket:?}: {e}")))?,
+            })
+        })
+        .collect::<Result<Vec<_>, Response>>()?;
+    let mut regressions = regressions;
+    for pending in retirements::unconfirmed(conn).map_err(|e| store_failure(&e))? {
+        regressions.push(OpenRegression {
+            off: true,
+            retiring: true,
+            check: pending
+                .check
+                .parse()
+                .map_err(|e| failure(500, &format!("check name {:?}: {e}", pending.check)))?,
+            ticket: pending
+                .ticket
+                .parse()
+                .map_err(|e| failure(500, &format!("ticket ID {:?}: {e}", pending.ticket)))?,
+        });
+    }
+    Ok(Response::json(200, &json!(OpenRegressions { regressions })))
 }
 
 #[cfg(test)]

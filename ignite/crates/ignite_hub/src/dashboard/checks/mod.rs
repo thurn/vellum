@@ -17,6 +17,7 @@ pub mod family;
 pub mod flaky;
 pub mod inventory;
 pub mod now;
+pub mod outcomes;
 pub mod slow;
 pub mod time;
 pub mod tip_round;
@@ -123,9 +124,14 @@ type Part = fn(&Connection, Window, Timestamp) -> Result<String, ReadError>;
 
 /// The page's sections in order: each one's id, which is also its fragment's name, the question
 /// it answers and the function that builds its fragment.
-pub const SECTIONS: [(&str, &str, Part); 7] = [
+pub const SECTIONS: [(&str, &str, Part); 8] = [
     ("now", "Is anything blocking master?", now::part),
     ("time", "Where does the time go?", time::part),
+    (
+        "outcomes",
+        "What did checks catch and why did we build?",
+        outcomes::part,
+    ),
     (
         "tip-round",
         "What does tip verification spend its time on?",

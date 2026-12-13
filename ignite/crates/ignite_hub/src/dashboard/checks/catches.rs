@@ -32,6 +32,7 @@ pub struct Catch {
     /// The distinct first bad commits of the checks it fixed, which are empty for a flaky check.
     first_bad: Vec<String>,
     checks: Vec<String>,
+    sources: Vec<String>,
 }
 
 /// The catches from `since` on, newest first, under each family or check name as `key` says.
@@ -48,7 +49,7 @@ pub fn by(
     };
     let mut select = conn.prepare_cached(&format!(
         "SELECT {column}, o.fixing_commit, o.ticket, MAX(o.at),
-                group_concat(DISTINCT o.first_bad), group_concat(DISTINCT o.check_name)
+                group_concat(DISTINCT o.first_bad), group_concat(DISTINCT o.check_name), group_concat(DISTINCT o.source)
          FROM check_fix_outcomes o JOIN checks c ON c.name = o.check_name
          WHERE o.at >= ?1 AND o.outcome = 'product' AND (?2 IS NULL OR c.family = ?2)
          GROUP BY {column}, o.fixing_commit, o.ticket
@@ -73,6 +74,7 @@ pub fn by(
                 at: row.get(3)?,
                 first_bad: split(row.get(4)?),
                 checks: split(row.get(5)?),
+                sources: split(row.get(6)?),
             },
         ))
     })?;
@@ -101,16 +103,25 @@ fn item(catch: &Catch, owner: &str, github: Option<&str>) -> String {
         .fixing_commit
         .as_deref()
         .map_or_else(|| c::muted("not recorded"), |hash| commit(hash, github));
-    let broke = if catch.first_bad.is_empty() {
-        c::muted("flaky")
-    } else {
-        catch
+    let mut stages = catch
+        .sources
+        .iter()
+        .map(|source| match source.as_str() {
+            "gate" => c::muted("Gate"),
+            "regression" => c::muted("Candidate"),
+            _ => c::muted("flaky"),
+        })
+        .collect::<Vec<_>>();
+    if !catch.first_bad.is_empty() {
+        let commits = catch
             .first_bad
             .iter()
             .map(|hash| commit(hash, github))
             .collect::<Vec<_>>()
-            .join(" ")
-    };
+            .join(" ");
+        stages.push(format!("Broken by {commits}"));
+    }
+    let broke = stages.join(" · ");
     let ticket = c::link(
         &ticket_url(&dashboard_root(), &catch.ticket),
         &esc(&catch.ticket),
@@ -134,7 +145,7 @@ fn item(catch: &Catch, owner: &str, github: Option<&str>) -> String {
     };
     format!(
         "<li><span class=\"c-checks-catch-when\">{}</span>\
-         <span>Fix {fix}</span><span>Broken by {broke}</span><span>{ticket}</span>{checks}</li>",
+         <span>Fix {fix}</span><span>{broke}</span><span>{ticket}</span>{checks}</li>",
         c::time(Some(&catch.at), ""),
     )
 }

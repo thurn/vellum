@@ -78,6 +78,9 @@ pub trait CheckHistory: Send + Sync {
     /// `GET /checks/stats?family=`.
     fn stats(&self, family: &str) -> Result<CheckStatsReply>;
 
+    /// The build CPU of products used by the family, shared with other checks.
+    fn build_report(&self, family: &str) -> Result<ignite_core::protocol::builds::BuildReport>;
+
     /// `GET /checks/fix-outcomes?check=`.
     fn fix_outcomes(&self, check: &str) -> Result<Vec<CheckFix>>;
 
@@ -216,6 +219,14 @@ pub(crate) fn encoded(text: &str) -> String {
 }
 
 impl CheckHistory for HubHistory {
+    fn build_report(&self, family: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
+        self.get(&format!(
+            "{}/checks/builds?family={}",
+            self.base,
+            encoded(family)
+        ))
+    }
+
     fn stats(&self, family: &str) -> Result<CheckStatsReply> {
         self.stats_in(family, &[])
     }

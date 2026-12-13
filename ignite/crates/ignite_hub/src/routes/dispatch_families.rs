@@ -28,6 +28,9 @@ const KEY: &str = "dispatch_check_families";
 #[derive(Deserialize, Serialize)]
 struct Declaration {
     platforms: Platforms,
+    /// Build attribution covers products used for both listing and running.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    products: BTreeSet<String>,
     /// Path patterns for ordinary ticket eligibility.
     paths: BTreeSet<String>,
     /// Present for families that list or run with a product that uses a build slot.
@@ -104,6 +107,12 @@ pub fn publish(conn: &Connection, manifest: &Manifest) -> Result<()> {
                 name,
                 Declaration {
                     platforms: family.platforms.clone(),
+                    products: family
+                        .needs
+                        .iter()
+                        .chain(family.list_needs.iter().flatten())
+                        .cloned()
+                        .collect(),
                     paths,
                     build_paths,
                 },
@@ -126,6 +135,14 @@ pub(super) fn platforms(conn: &Connection) -> Result<BTreeMap<String, Platforms>
         .into_iter()
         .map(|(name, declared)| (name, declared.platforms))
         .collect())
+}
+
+/// Empty for an older snapshot or a family that builds no products.
+pub fn family_products(conn: &Connection, family: &str) -> Result<Vec<String>> {
+    Ok(declarations(conn)?
+        .remove(family)
+        .map(|d| d.products.into_iter().collect())
+        .unwrap_or_default())
 }
 
 fn declarations(conn: &Connection) -> Result<BTreeMap<String, Declaration>> {

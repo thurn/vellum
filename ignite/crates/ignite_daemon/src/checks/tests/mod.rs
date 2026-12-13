@@ -300,6 +300,19 @@ struct FakeHistory {
 }
 
 impl CheckHistory for FakeHistory {
+    fn build_report(&self, family: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
+        use ignite_core::protocol::builds::{BuildCost, BuildReport};
+        Ok(BuildReport {
+            products: vec![format!("{family}-deps")],
+            reasons: vec![BuildCost {
+                reason: "edited-package".to_owned(),
+                builds: 2,
+                cpu_s: 3.25,
+            }],
+            ..BuildReport::default()
+        })
+    }
+
     fn fix_outcomes(&self, check: &str) -> Result<Vec<ignite_core::protocol::hub::CheckFix>> {
         Ok(self.fixes.get(check).cloned().unwrap_or_default())
     }
@@ -539,185 +552,7 @@ fn cached(world: &World, check: &str) -> Option<Outcome> {
         .map(|r| r.outcome)
 }
 
-#[test]
-fn a_family_reads_the_tree_once_to_hash_all_its_checks() {
-    // Reading the tree runs git; one reading per check made a round of thousands of checks
-    // take most of an hour.
-    let world = jsonl_world();
-    let tree = world
-        .checks
-        .open(&world.ctx, &TreeId::new("tree-01").unwrap())
-        .unwrap()
-        .1;
-    let before = world.git.object_id_calls();
-    let mut probe = CheckRun::default();
-    let prepared = world
-        .checks
-        .prepare(&world.ctx, &tree, &["unit"], &options(false), &mut probe);
-    assert!(prepared[0].keyed.len() >= 2, "{}", prepared[0].keyed.len());
-    // One reading for the family's listing hash, one for every check's key.
-    assert_eq!(world.git.object_id_calls() - before, 2);
-}
-
-/// A tip round runs a family in batches of a few dozen checks. Listing and keying the whole
-/// family again for each batch spent most of a round between commands; the batches now run
-/// from one listing, and a batch the claim refuses is skipped.
-#[test]
-fn batches_of_one_family_run_from_one_listing() {
-    let world = jsonl_world();
-    let tree = TreeId::new("tree-01").unwrap();
-    let batches = vec![
-        (0, vec![name("unit:a")]),
-        (1, vec![name("unit:b")]),
-        (2, vec![name("unit:a")]),
-    ];
-    let claim = |batch: u32| batch != 2;
-    let (run, ran) = world.checks.run_batches(
-        &world.ctx,
-        &tree,
-        "unit",
-        &batches,
-        &options(false),
-        &super::BatchCallbacks {
-            claim: &claim,
-            failed: &|_| {},
-            stop: None,
-        },
-    );
-    assert_eq!(ran, 2);
-    assert!(run.passed(), "{:?}", run.failures);
-    assert_eq!(run.outcomes.len(), 2);
-    assert_eq!(world.launcher.commands("lister").len(), 1);
-    assert_eq!(world.launcher.commands("runner").len(), 2);
-}
-
-#[test]
-fn a_cached_pass_runs_nothing_and_builds_nothing() {
-    let world = jsonl_world();
-    let first = run(&world, &["unit:a", "unit:b"]);
-    assert!(first.passed());
-    assert_eq!((first.ran, first.from_cache), (2, 0));
-    assert_eq!(world.launcher.commands("runner").len(), 1);
-    let second = run(&world, &["unit:a", "unit:b"]);
-    assert!(second.passed());
-    assert_eq!((second.ran, second.from_cache), (0, 2));
-    assert_eq!(world.launcher.commands("runner").len(), 1, "nothing ran");
-    // `list` asks for the products it needs, which are current, so nothing builds.
-    assert!(second.builds.is_empty(), "nothing was built");
-    let records = world.hub.stored_records();
-    let last = records.last().unwrap();
-    assert_eq!((last.verb.as_str(), last.wall_s), ("cached", 0.0));
-    assert_eq!(last.family.as_deref(), Some("unit"));
-}
-
-#[test]
-fn a_changed_digest_misses_the_cache_and_list_is_told_the_base() {
-    let world = jsonl_world();
-    let listing = |digest: &str| {
-        *world.launcher.listing.lock().unwrap() =
-            format!("{{\"check\": \"unit:a\", \"digest\": \"{digest}\"}}\n");
-    };
-    listing("d1");
-    assert_eq!(run(&world, &["unit:a"]).ran, 1);
-    assert_eq!(
-        run(&world, &["unit:a"]).from_cache,
-        1,
-        "the same digest is a hit"
-    );
-    listing("d2");
-    assert_eq!(run(&world, &["unit:a"]).ran, 1, "a new digest runs again");
-    let runs = world.launcher.runs.lock().unwrap();
-    let list = runs.iter().find(|s| s.args[0] == "lister").unwrap();
-    let base = ("IGNITE_BASE".to_owned(), "ba5e123".to_owned());
-    assert!(
-        list.env.contains(&base),
-        "list sees the base its digest covers"
-    );
-}
-
-#[test]
-fn a_failure_then_a_pass_is_flaky_and_passes() {
-    let world = jsonl_world();
-    world
-        .launcher
-        .script("unit:b", &[Some("fail"), Some("pass")]);
-    let run = run(&world, &["unit:a", "unit:b"]);
-    assert!(run.passed());
-    assert_eq!(outcome(&run, "unit:a"), Outcome::Pass);
-    assert_eq!(outcome(&run, "unit:b"), Outcome::Flaky);
-    let runner = world.launcher.commands("runner");
-    assert_eq!(runner.len(), 2);
-    assert_eq!(runner[1][1..], ["unit:b"], "only the failure runs again");
-    let flaky = world.hub.flaky_reports();
-    assert_eq!(flaky.len(), 1);
-    assert_eq!(flaky[0].check.as_str(), "unit:b");
-    assert!(
-        !flaky[0].command.is_empty() && !flaky[0].always,
-        "the report names the command the check failed in"
-    );
-    assert_eq!(
-        cached(&world, "unit:b"),
-        None,
-        "a flaky result is not cached"
-    );
-}
-
-#[test]
-fn a_failure_twice_is_a_failure_and_is_cached() {
-    let world = jsonl_world();
-    world
-        .launcher
-        .script("unit:b", &[Some("fail"), Some("fail")]);
-    let run = run(&world, &["unit:a", "unit:b"]);
-    assert!(!run.passed());
-    assert_eq!(outcome(&run, "unit:b"), Outcome::Fail);
-    assert_eq!(run.failures[0].at.as_deref(), Some("src/a.py:3"));
-    assert_eq!(cached(&world, "unit:b"), Some(Outcome::Fail));
-}
-
-#[test]
-fn a_missing_report_is_incomplete_after_three_tries_and_never_cached() {
-    let world = jsonl_world();
-    world.launcher.script("unit:b", &[None, None, None]);
-    let run = run(&world, &["unit:a", "unit:b"]);
-    assert!(!run.passed());
-    assert_eq!(outcome(&run, "unit:a"), Outcome::Pass);
-    assert_eq!(outcome(&run, "unit:b"), Outcome::Incomplete);
-    assert_eq!(world.launcher.commands("runner").len(), 3);
-    assert_eq!(cached(&world, "unit:b"), None);
-    assert_eq!(cached(&world, "unit:a"), Some(Outcome::Pass));
-}
-
-#[test]
-fn a_failing_list_leaves_the_family_incomplete() {
-    let world = jsonl_world();
-    *world.launcher.list_exit.lock().unwrap() = 1;
-    let run = run(&world, &["unit:a"]);
-    assert!(!run.passed());
-    assert_eq!(run.incomplete_families.len(), 1);
-    assert_eq!(world.launcher.commands("lister").len(), 3);
-    assert!(world.launcher.commands("runner").is_empty());
-}
-
-#[test]
-fn with_the_hub_down_checks_run_from_the_local_copy() {
-    let world = jsonl_world();
-    run(&world, &["unit:a"]);
-    world.hub.set_unreachable(true);
-    let again = run(&world, &["unit:a", "unit:b"]);
-    assert_eq!(outcome(&again, "unit:a"), Outcome::Pass);
-    assert_eq!(outcome(&again, "unit:b"), Outcome::Pass);
-    assert_eq!((again.from_cache, again.ran), (1, 1));
-    let kinds: Vec<String> = world
-        .checks
-        .cache()
-        .queued()
-        .into_iter()
-        .map(|(kind, _)| kind)
-        .collect();
-    assert!(kinds.contains(&"result".to_owned()));
-    assert!(kinds.contains(&"record".to_owned()));
-}
+mod cache_behavior;
 
 const NEXTEST_LISTING: &str = r#"{"rust-suites": {"core": {"binary-id": "core", "binary-name": "core", "package-name": "core", "testcases": {"a": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#;
 

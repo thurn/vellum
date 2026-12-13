@@ -633,6 +633,12 @@ impl Verb for CloudTellVerb {
 pub struct CloudHistory(pub std::sync::Arc<CloudHub>);
 
 impl crate::checks::sources::CheckHistory for CloudHistory {
+    fn build_report(&self, _family: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
+        Err(ignite_core::traits::Error::Io(
+            "Build reports require the private hub listener".to_owned(),
+        ))
+    }
+
     fn stats(&self, family: &str) -> Result<CheckStatsReply> {
         self.stats_in(family, &[])
     }

@@ -18,6 +18,7 @@
 
 pub mod artifacts;
 pub mod attachments;
+pub mod builds;
 pub mod cli;
 pub mod client;
 pub mod cloud;

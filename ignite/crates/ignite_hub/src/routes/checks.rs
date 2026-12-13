@@ -27,15 +27,15 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     AuditReport, ClosedRegressions, ExplorationFind, FlakyReport, IncompleteReport,
     JusticiarCleared, JusticiarReport, LandingsReply, LandingsRequest, LookupReply, LookupRequest,
-    MetricsImport, NewResult, OpenRegression, OpenRegressions, RecordBatch, RegressionMove,
-    RegressionMoved, RegressionRetire, RegressionRetired, ReportFiled, RevertFiled, Reverted,
-    StoreRequest, TipCheckFailures, TipClaim, TipVerified, TipWaiting, TipWaitingFiled,
+    MetricsImport, NewResult, RecordBatch, RegressionMove, RegressionMoved, RegressionRetire,
+    RegressionRetired, ReportFiled, RevertFiled, Reverted, StoreRequest, TipCheckFailures,
+    TipClaim, TipVerified, TipWaiting, TipWaitingFiled,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::TipCandidateUpdate;
 use ignite_store::StoreError;
 use ignite_store::hub::{
-    checks, provider_usage, records, results, retirements, ticket_spend, tip_coverage, tips,
+    checks, provider_usage, records, results, ticket_spend, tip_coverage, tips,
 };
 
 use super::{Request, Response};
@@ -58,6 +58,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
             ("POST", false)
         }
         "/checks/stats"
+        | "/checks/builds"
         | "/checks/fix-outcomes"
         | "/regressions/open"
         | "/regressions/closed"
@@ -128,9 +129,10 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/results/store" => store(conn, request, &body(request)?, now),
         "/flaky" => record_flakes(conn, &[body(request)?], now),
         "/flaky/batch" => record_flakes(conn, &body::<Vec<FlakyReport>>(request)?, now),
+        "/checks/builds" => super::check_page::builds(conn, &request.query, now),
         "/checks/stats" => super::check_page::stats(conn, &request.query),
         "/checks/fix-outcomes" => fixes(conn, &request.query, now),
-        "/regressions/open" => open_regressions(conn),
+        "/regressions/open" => super::check_page::open_regressions(conn),
         "/regressions/closed" => {
             let checks = tips::closed_regressions(conn)
                 .map_err(|e| store_failure(&e))?
@@ -523,44 +525,6 @@ fn tip_verified(
         regressions::settle_after_change(conn, now);
     }
     Ok(done())
-}
-
-/// Every check with an open regression, the open ticket that holds it, and whether it is
-/// switched off, then each check a landing retired that no verified tip has confirmed absent
-/// yet, marked `retiring`.
-fn open_regressions(conn: &Connection) -> Result<Response, Response> {
-    let rows = tips::open_regression_states(conn).map_err(|e| store_failure(&e))?;
-    let regressions = rows
-        .into_iter()
-        .map(|(check, ticket, off)| {
-            Ok(OpenRegression {
-                off,
-                retiring: false,
-                check: check
-                    .parse()
-                    .map_err(|e| failure(500, &format!("check name {check:?}: {e}")))?,
-                ticket: ticket
-                    .parse()
-                    .map_err(|e| failure(500, &format!("ticket ID {ticket:?}: {e}")))?,
-            })
-        })
-        .collect::<Result<Vec<_>, Response>>()?;
-    let mut regressions = regressions;
-    for pending in retirements::unconfirmed(conn).map_err(|e| store_failure(&e))? {
-        regressions.push(OpenRegression {
-            off: true,
-            retiring: true,
-            check: pending
-                .check
-                .parse()
-                .map_err(|e| failure(500, &format!("check name {:?}: {e}", pending.check)))?,
-            ticket: pending
-                .ticket
-                .parse()
-                .map_err(|e| failure(500, &format!("ticket ID {:?}: {e}", pending.ticket)))?,
-        });
-    }
-    Ok(Response::json(200, &json!(OpenRegressions { regressions })))
 }
 
 /// Records regressions, attaches later attribution to the original open ticket, and moves a

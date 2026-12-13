@@ -33,7 +33,7 @@ impl Activity {
     fn of(verb: &str) -> Activity {
         match verb {
             "build" => Activity::Compile,
-            "test" | "check" | "land" | "tip" => Activity::Run,
+            "test" | "check" | "land" | "tip" | "replay" => Activity::Run,
             _ => Activity::Other,
         }
     }
@@ -211,7 +211,7 @@ fn compile_card(conn: &Connection, since: &str) -> Result<String, ReadError> {
 fn family_card(conn: &Connection, since: &str) -> Result<String, ReadError> {
     let mut stmt = conn.prepare(
         "SELECT COALESCE(family, 'No family'), class, SUM(cpu_s) FROM records
-         WHERE at >= ?1 AND cpu_s > 0 AND verb IN ('test', 'check', 'land', 'tip')
+         WHERE at >= ?1 AND cpu_s > 0 AND verb IN ('test', 'check', 'land', 'tip','replay')
          GROUP BY 1, class",
     )?;
     let mut families: BTreeMap<String, [f64; 3]> = BTreeMap::new();

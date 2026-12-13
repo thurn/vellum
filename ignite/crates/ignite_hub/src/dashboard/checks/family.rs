@@ -90,7 +90,7 @@ pub fn part(
     conn: &Connection,
     family: &str,
     window: Window,
-    _now: Timestamp,
+    now: Timestamp,
 ) -> Result<String, ReadError> {
     let checks = check_run_days::by_check(conn, family, &window.since_day)?;
     if checks.is_empty() {
@@ -187,6 +187,7 @@ pub fn part(
         if total == 1 { "check" } else { "checks" }
     );
     Ok(headline(&sentence, "The most costly checks come first.")
+        + &super::outcomes::panels(conn, Some(family), &window, now)?
         + &format!(
             "<div class=\"c-table\"><table class=\"c-checks-table\"><thead><tr>{head}</tr></thead>\
              <tbody>{body}</tbody></table></div>{rest}"

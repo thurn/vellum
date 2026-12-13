@@ -5,6 +5,7 @@
 
 use ignite_core::ids::CheckName;
 use ignite_core::manifest::Kind;
+use ignite_core::protocol::builds::{Counts, Repairs};
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::{CheckFix, CheckState, CheckStats};
 
@@ -61,17 +62,65 @@ pub(super) fn head_lines(
         };
         lines.push(("state".to_owned(), state_text.to_owned()));
     }
-    let label = "fix outcomes (30d)";
-    match checks.history.fix_outcomes(check) {
-        Ok(fixes) if fixes.is_empty() => lines.push((label.to_owned(), "none recorded".to_owned())),
-        Ok(fixes) => lines.extend(fix_lines(fixes)),
-        Err(_) => lines.push((label.to_owned(), "history unavailable".to_owned())),
-    }
+    history_lines(checks, check, family_name, &mut lines);
     lines
 }
 
-fn fix_lines(fixes: Vec<CheckFix>) -> impl Iterator<Item = (String, String)> {
-    fixes.into_iter().map(|fix| {
+fn history_lines(checks: &Checks, check: &str, family: &str, lines: &mut Vec<(String, String)>) {
+    match checks.history.fix_outcomes(check) {
+        Ok(fixes) => lines.extend(fix_lines(fixes)),
+        Err(_) => lines.push((
+            "fix outcomes (30d)".to_owned(),
+            "history unavailable".to_owned(),
+        )),
+    }
+    build_lines(checks, family, lines);
+}
+
+fn build_lines(checks: &Checks, family: &str, lines: &mut Vec<(String, String)>) {
+    let label = "build CPU (30d)".to_owned();
+    match checks.history.build_report(family) {
+        Err(_) => lines.push((label, "history unavailable".to_owned())),
+        Ok(report) if report.products.is_empty() => {
+            lines.push((label, "no family products recorded".to_owned()));
+        }
+        Ok(report) => {
+            lines.push((
+                label,
+                format!("shared products {}", report.products.join(", ")),
+            ));
+            if report.reasons.is_empty() {
+                lines.push(("builds".to_owned(), "none recorded".to_owned()));
+            }
+            lines.extend(
+                report
+                    .reasons
+                    .into_iter()
+                    .map(|cost| (cost.reason, format!("{:.2} CPU s", cost.cpu_s))),
+            );
+        }
+    }
+}
+
+fn fix_lines(fixes: Vec<CheckFix>) -> Vec<(String, String)> {
+    let mut repairs = Repairs::default();
+    for fix in &fixes {
+        repairs.add(fix.source.as_str(), fix.outcome.as_str(), 1);
+    }
+    let text = |c: Counts| {
+        format!(
+            "{} product catches, {} test-only repairs",
+            c.product, c.test_only
+        )
+    };
+    let mut lines = vec![
+        ("gate (30d)".to_owned(), text(repairs.gate)),
+        ("candidate (30d)".to_owned(), text(repairs.candidate)),
+    ];
+    if fixes.is_empty() {
+        lines.push(("fix outcomes (30d)".to_owned(), "none recorded".to_owned()));
+    }
+    lines.extend(fixes.into_iter().map(|fix| {
         (
             "fix outcomes (30d)".to_owned(),
             format!(
@@ -82,7 +131,8 @@ fn fix_lines(fixes: Vec<CheckFix>) -> impl Iterator<Item = (String, String)> {
                 fix.source.as_str()
             ),
         )
-    })
+    }));
+    lines
 }
 
 /// A check can be removed as part of a fix, leaving only the outcome history.
@@ -93,6 +143,9 @@ fn removed_check(checks: &Checks, wanted: &str) -> Reply {
     {
         let mut lines = vec![("check".to_owned(), wanted.to_owned())];
         lines.extend(fix_lines(fixes));
+        if let Some((family, _)) = wanted.split_once(':') {
+            build_lines(checks, family, &mut lines);
+        }
         return Reply::text(Exit::Success, render(&lines));
     }
     Reply::text(Exit::Usage, format!("the hub has no record of {wanted}"))

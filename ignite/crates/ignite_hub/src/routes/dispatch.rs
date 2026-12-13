@@ -45,8 +45,8 @@ mod emergency_route;
 #[path = "dispatch_families.rs"]
 mod families;
 pub use families::explicit_check_families;
-pub use families::publish as publish_check_families;
 pub use families::routing::{CLOUD_MACHINE, Routing};
+pub use families::{family_products, publish as publish_check_families};
 pub use machines::cloud::CLOUD_MACHINE_PREFIX;
 pub use machines::cloud::status as cloud_status;
 

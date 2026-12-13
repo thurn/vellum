@@ -1,0 +1,94 @@
+//! Read-only attribution of build costs. One build can contain several
+//! compile units, so count commits and sum build CPU before joining them.
+
+use ignite_core::protocol::builds::{BuildCost, BuildReport, CrateCost};
+use ignite_core::time::Timestamp;
+use rusqlite::{Connection, params};
+
+use crate::{Result, StoreError};
+
+fn names(values: &[String]) -> Result<String> {
+    serde_json::to_string(values).map_err(|e| StoreError::Invalid(e.to_string()))
+}
+
+pub enum Scope<'a> {
+    Fleet,
+    Family(Vec<String>),
+    Gate {
+        product: &'a str,
+        crates: &'a [String],
+    },
+}
+
+/// Count the products of one family, all products, or only landing builds of
+/// a named product. An empty family must never expand to the whole fleet.
+pub fn read(
+    conn: &Connection,
+    since: Timestamp,
+    now: Timestamp,
+    scope: Scope<'_>,
+) -> Result<BuildReport> {
+    let (products, gate) = match scope {
+        Scope::Fleet => (None, None),
+        Scope::Family(products) => (Some(products), None),
+        Scope::Gate { product, crates } => {
+            (Some(vec![product.to_owned()]), Some((product, crates)))
+        }
+    };
+    let start = since.to_string();
+    let end = now.to_string();
+    let filter = products.as_deref().map(names).transpose()?;
+    let mut query = conn.prepare_cached(
+        "SELECT CASE WHEN build_reason IN ('edited-package','workspace-typecheck',
+                       'downstream-check','recheck','tip-candidate') THEN build_reason
+                     ELSE 'unattributed' END, COUNT(*), TOTAL(cpu_s)
+           FROM records
+          WHERE at BETWEEN ?1 AND ?2 AND verb = 'build'
+            AND (?3 IS NULL OR family IN (SELECT value FROM json_each(?3)))
+            AND (NOT ?4 OR (class = 'land' AND NULLIF(TRIM(commit_sha), '') IS NOT NULL))
+          GROUP BY 1 ORDER BY 3 DESC, 1",
+    )?;
+    let reasons = query
+        .query_map(params![start, end, filter, gate.is_some()], |row| {
+            Ok(BuildCost {
+                reason: row.get(0)?,
+                builds: row.get(1)?,
+                cpu_s: row.get(2)?,
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut report = BuildReport {
+        products: products.unwrap_or_default(),
+        reasons,
+        ..BuildReport::default()
+    };
+    if let Some((product, crates)) = gate {
+        (report.gate_commits, report.gate_builds, report.builds_with_units) = conn.query_row(
+            "SELECT COUNT(DISTINCT commit_sha), COUNT(*),
+                    COUNT(*) FILTER(WHERE EXISTS(SELECT 1 FROM compile_units u WHERE u.record = r.id))
+               FROM records r
+             WHERE at BETWEEN ?1 AND ?2 AND verb = 'build' AND class = 'land' AND family = ?3 AND NULLIF(TRIM(commit_sha), '') IS NOT NULL",
+            params![start, end, product], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        )?;
+        let filter = (!crates.is_empty()).then(|| names(crates)).transpose()?;
+        let mut query = conn.prepare_cached(
+            "SELECT u.crate_name, TOTAL(u.cpu_s)
+               FROM records r JOIN compile_units u ON u.record = r.id
+              WHERE r.at BETWEEN ?1 AND ?2 AND r.verb = 'build'
+                AND r.class = 'land' AND r.family = ?3 AND u.mode = 'build' AND NULLIF(TRIM(r.commit_sha), '') IS NOT NULL
+                AND (?4 IS NULL OR u.crate_name IN (SELECT value FROM json_each(?4)))
+              GROUP BY u.crate_name ORDER BY 2 DESC, 1 LIMIT 1025"
+        )?;
+        report.crates = query
+            .query_map(params![start, end, product, filter], |row| {
+                Ok(CrateCost {
+                    crate_name: row.get(0)?,
+                    cpu_s: row.get(1)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        report.truncated = report.crates.len() > 1024;
+        report.crates.truncate(1024);
+    }
+    Ok(report)
+}
