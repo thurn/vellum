@@ -11,7 +11,9 @@
 //! - the next turn is the next player's still in the game (`State::next_player`; CR 800.4k);
 //! - their triggered abilities are never put on the stack (`State::queue_trigger`; CR 800.4d);
 //! - control changes and tokens for them, and combat damage to them, do not happen
-//!   (`continuous::gain_control`, `zones::tokens`, `combat::damage`; CR 800.4b, 800.4e).
+//!   (`continuous::gain_control`, `zones::tokens`, `combat::damage`; CR 800.4b, 800.4e);
+//! - a permanent left to a departed player as a control-changing effect ends at cleanup or as
+//!   a turn begins is exiled (`turn`, through [`exile_orphans`]; CR 800.4c).
 //!
 //! [CR 800.4]: https://yawgatog.com/resources/magic-rules/#R8004
 //!
@@ -48,9 +50,11 @@ const OWNED: [Zone; 5] = [
 /// player in turn order who's still in the game."
 ///
 /// What leaves the game goes to [`Zone::Nowhere`]. A designation they hold passes on first
-/// (`designations::pass_on`). The objects still under their control are those that entered the
-/// battlefield or the stack under it: an object they control only by an effect returns to its
-/// controller as the effect ends (CR 800.4a's second example, Act of Treason).
+/// (`designations::pass_on`). The objects still under their control are read after the
+/// effects giving them control end and the layers are applied again: an object they control
+/// only by an effect returns to its controller as the effect ends (CR 800.4a's second example,
+/// Act of Treason), and an object that entered under their control but that another player
+/// controls by an effect stays, until that effect ends ([`exile_orphans`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn leave<L: Layout>(
@@ -98,14 +102,13 @@ pub(crate) fn leave<L: Layout>(
         }
     }
     // The objects still controlled by them are exiled: spells they cast from another player's
-    // cards, and permanents that entered under their control.
+    // cards, and permanents they control now that the layers are applied again. One that
+    // entered under their control but that another player controls by an effect stays.
     let theirs = unstack(s, t, sink, |s, slot| s.controller(slot) == player)?;
-    let battlefield = s.battlefield();
-    let entered: Bitboard<L::Slot> = (0..battlefield.len())
-        .filter(|&at| s.base_controller_at(at) == player)
-        .map(|at| s.battlefield()[at])
+    let permanents: Bitboard<L::Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| s.controller(slot) == player)
         .collect();
-    let exiled = theirs | entered;
+    let exiled = theirs | permanents;
     event::move_batch(
         s,
         t,
@@ -121,6 +124,48 @@ pub(crate) fn leave<L: Layout>(
         s.give_priority(player);
     }
     Ok(())
+}
+
+/// Exiles each permanent whose controller has left the game, once the layers are applied
+/// again after effects ended. The rules call it where a control-changing effect can end with
+/// players gone: as effects expire at cleanup and as a turn begins.
+///
+/// As [CR 800.4c] says: "If an effect that gives a player still in the game control of an
+/// object ends, there is no other effect giving control of that object to another player in
+/// the game, and the player who controlled that object by default has left the game, the
+/// object is exiled. This is not a state-based action. It happens as soon as the
+/// control-changing effect ends."
+///
+/// A permanent whose controller after the layers is a player who has left is one whose
+/// default controller left: every effect giving a departed player control ended as they left
+/// (`State::end_effects_of_departed`), and nothing gives one control again (CR 800.4b).
+///
+/// [CR 800.4c]: https://yawgatog.com/resources/magic-rules/#R8004c
+#[cold]
+#[inline(never)]
+pub(crate) fn exile_orphans<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    layers::refresh(s, t, sink)?;
+    let players = s.players();
+    let orphans: Bitboard<L::Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| !players.contains(s.controller(slot)))
+        .collect();
+    if orphans.is_empty() {
+        return Ok(());
+    }
+    event::move_batch(
+        s,
+        t,
+        sink,
+        orphans,
+        Zone::Exile,
+        Reason::Effect,
+        Entry::default(),
+    )?;
+    layers::refresh(s, t, sink)
 }
 
 /// Takes each spell on the stack that `of` accepts off it, for its card to be moved elsewhere,
