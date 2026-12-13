@@ -1,7 +1,10 @@
 //! What an ability is and says, for whoever reads a definition: its kind, zones, timing,
 //! targets, cost and body.
 
-use super::*;
+use super::{
+    Ability, AbilityKind, Behavior, CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface,
+    ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term, Timing,
+};
 
 /// What an ability is and says, for whoever reads a definition.
 impl Ability {

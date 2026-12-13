@@ -1,7 +1,12 @@
 //! The checks of one ability, run over a [`Scope`]: its instructions, targets, conditions and
 //! the objects they name.
 
-use super::*;
+use super::{
+    Amount, Behavior, Branches, CastingKind, CastingOption, Checked, Chosen, Condition, Cost,
+    CostAction, CostPart, Effect, Filter, LayerSpec, Malformed, Measure, Modification, Moved,
+    Objects, Rewrite, Scope, SpecIx, TargetKind, Zone, admits_everywhere, both, flanking, moved_by,
+    no_mana, trigger, valid_rule,
+};
 
 impl Scope<'_> {
     pub(super) const fn ability(self) -> Checked {
