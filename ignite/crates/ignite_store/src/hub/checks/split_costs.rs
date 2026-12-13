@@ -199,8 +199,8 @@ fn correct(
             // an overwritten key require the precise command clock and a
             // second copy, never a rounded number or the command CPU.
             let clock = parts[0].wall * scale(unit);
-            let precise =
-                copied.to_bits() == clock.to_bits() && (parts[0].wall * 1e6).fract().abs() > 1e-6;
+            let precise = clock_bits(clock).contains(&copied.to_bits())
+                && (parts[0].wall * 1e6).fract().abs() > 1e-6;
             if !(direct || precise) {
                 continue;
             }
@@ -235,6 +235,15 @@ fn correct(
     Ok(())
 }
 
+// A check cost is a JSON number. Its shortest spelling can decode to a
+// different bit pattern when the next sample is appended. Accept only
+// the original value or the result of the cost writer and reader.
+fn clock_bits(clock: f64) -> [u64; 2] {
+    let raw = serde_json::to_string(&clock).expect("number");
+    let stored: f64 = serde_json::from_str(&raw).unwrap_or(clock);
+    [clock.to_bits(), stored.to_bits()]
+}
+
 fn anchors(
     conn: &Connection,
     family: &str,
@@ -260,8 +269,10 @@ fn anchors(
             (false, instructions),
             (false, wall * scale("instructions")),
         ] {
-            if let Some(group) = groups.get_mut(&(key.0, key.1.to_bits())) {
-                group.anchors.insert(id);
+            for bits in clock_bits(key.1) {
+                if let Some(group) = groups.get_mut(&(key.0, bits)) {
+                    group.anchors.insert(id);
+                }
             }
         }
     }
@@ -489,6 +500,7 @@ mod tests {
         assert!((median(&db, 0) * 12. - measured).abs() < 1e-8);
     }
 
+    const FIRST: f64 = 620.330_462_084;
     const SECOND: f64 = 547.584_811_666;
     const SECOND_CPU: f64 = 692.715_515_708_333_3;
     const THROUGH: i64 = 100_001;
@@ -498,6 +510,8 @@ mod tests {
         (1501,'m','t','other','check','agent','suite',0,547.584811666,692.7155157083333,0,'abcdef','pass','2026-12-12T01:00:00Z'),
         (100001,'m','t','later','check','agent','suite',0,1,1,0,'abcdef','pass','2026-12-12T02:00:00Z');
         INSERT INTO compile_units(record,crate_name,mode,cpu_s,rebuilt) VALUES (1501,'pkg::all','run',1,0);").unwrap();
+        db.execute("UPDATE records SET wall_s=?1 WHERE id=1", [FIRST])
+            .unwrap();
         if completed {
             meta::put(
                 &db,
@@ -521,7 +535,7 @@ mod tests {
             // Two groups share the first clock. Only one retained the
             // second whole-command clock. The other was already repriced.
             for i in 0..153 {
-                price(&db, i, WALL * scale);
+                price(&db, i, FIRST * scale);
                 let check = format!("suite:pkg::all::test_{i}");
                 let other = if i < 29 { SECOND } else { SECOND_CPU / 146. };
                 add_cost(&db, &check, other * scale, "cpu_s", 20800).unwrap();
@@ -558,7 +572,7 @@ mod tests {
                 } else {
                     assert!((values[1] / scale - SECOND_CPU / 146.).abs() < 1e-8);
                 }
-                assert!((baseline / scale - WALL).abs() < 1e-8);
+                assert!((baseline / scale - FIRST).abs() < 1e-8);
                 assert!((median(&db, i) - f64::midpoint(values[0], values[1])).abs() < 1e-8);
             }
             assert!((first - CPU).abs() < 1e-8);
@@ -579,22 +593,37 @@ mod tests {
     }
 
     #[test]
+    fn a_neighbor_beyond_the_stored_clock_has_no_evidence() {
+        let mut db = archived(true);
+        let clock = FIRST * scale("instructions");
+        let near = clock.next_up();
+        assert!(!clock_bits(clock).contains(&clock_bits(near)[1]));
+        for i in 0..3 {
+            price(&db, i, near);
+        }
+        db.execute("UPDATE check_costs SET unit='instructions'", [])
+            .unwrap();
+        repair_batch_costs(&mut db).unwrap();
+        assert_eq!(median(&db, 2).to_bits(), near.to_bits());
+    }
+
+    #[test]
     fn older_batches_reject_unmeasured_ambiguous_and_off_host_clocks() {
         for sql in [
             "UPDATE records SET cpu_s=0.1 WHERE id=1",
             "UPDATE records SET cpu_s=0.1 WHERE id=301",
             "UPDATE compile_units SET cpu_s=0 WHERE record=301",
-            "UPDATE records SET wall_s=588.574766766 WHERE id=1501",
-            "UPDATE records SET wall_s=588.574766766 WHERE id=100001",
+            "UPDATE records SET wall_s=620.330462084 WHERE id=1501",
+            "UPDATE records SET wall_s=620.330462084 WHERE id=100001",
             "UPDATE records SET operation_id='different' WHERE id=301",
         ] {
             let mut db = archived(true);
             for i in 0..3 {
-                price(&db, i, WALL);
+                price(&db, i, FIRST);
             }
             db.execute_batch(sql).unwrap();
             repair_batch_costs(&mut db).unwrap();
-            assert_eq!(median(&db, 2).to_bits(), WALL.to_bits(), "{sql}");
+            assert_eq!(median(&db, 2).to_bits(), FIRST.to_bits(), "{sql}");
         }
     }
 }
