@@ -62,6 +62,10 @@ def life_setup(
     Copper Tablet's "At the beginning of each player's upkeep, this artifact deals 1 damage to
     that player" would deal damage that Vellum's scenario never saw. A trigger of the start
     step itself is put on the stack before this runs, and resolves after it.
+
+    XMage's duel skips the draw step of its first turn (CR 103.8a), so a setup that starts at
+    the draw step gets its life back in the precombat main phase instead: a command queued for
+    a step that never happens stays unrun, and XMage fails the test with "must have 0 actions".
     """
     start = cast(str, setup["step"])
     if ORDER.index(start) <= ORDER.index("Upkeep"):
@@ -76,8 +80,9 @@ def life_setup(
     ):
         return []
     turn = cast(int, setup["turn"]) - first_turn + 1
+    step = "PrecombatMain" if start == "Draw" else start
     return [
-        f'runCode("{player(seat)} has {each["life"]} life", {turn}, PhaseStep.{STEPS[start]}, '
+        f'runCode("{player(seat)} has {each["life"]} life", {turn}, PhaseStep.{STEPS[step]}, '
         f"playerA, (info, player, game) -> game.getPlayer({player(seat)}.getId())"
         f".setLife({each['life']}, game, null));"
         for seat, each in enumerate(cast(list[Json], setup["players"]))
