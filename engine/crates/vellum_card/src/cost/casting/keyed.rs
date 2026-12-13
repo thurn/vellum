@@ -15,40 +15,32 @@ use super::CastingOption;
 /// `const fn`s below, so one [`CastingOption::Keyed`] arm in each reader serves them all.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CostKeyword {
-    /// [CR 702.137a]: "“Spectacle [cost]” means “You may pay [cost] rather than pay this
-    /// spell’s mana cost if an opponent lost life this turn.”" Light Up the Stage, Skewer the
-    /// Critics and Rix Maadi Reveler have it.
-    ///
-    /// [CR 702.137a]: https://yawgatog.com/resources/magic-rules/#R702137a
+    /// Spectacle ([CR 702.137a](https://yawgatog.com/resources/magic-rules/#R702137a)): "“Spectacle
+    /// [cost]” means “You may pay [cost] rather than pay this spell’s mana cost if an opponent lost
+    /// life this turn.”" Light Up the Stage, Skewer the Critics and Rix Maadi Reveler have it.
     Spectacle,
-    /// [CR 702.117a]: "“Surge [cost]” means “You may pay [cost] rather than pay this spell’s
-    /// mana cost as you cast this spell if you or one of your teammates has cast another spell
-    /// this turn.”" Crush of Tentacles and Reckless Bushwhacker have it.
-    ///
-    /// [CR 702.117a]: https://yawgatog.com/resources/magic-rules/#R702117a
+    /// Surge ([CR 702.117a](https://yawgatog.com/resources/magic-rules/#R702117a)): "“Surge [cost]”
+    /// means “You may pay [cost] rather than pay this spell’s mana cost as you cast this spell if
+    /// you or one of your teammates has cast another spell this turn.”" Crush of Tentacles and
+    /// Reckless Bushwhacker have it.
     Surge,
-    /// [CR 702.188a]: "“Web-slinging [cost]” means “You may cast this spell by paying [cost]
-    /// and returning a tapped creature you control to its owner’s hand rather than paying its
-    /// mana cost.”" Spider-Man, Web-Slinger has it.
-    ///
-    /// [CR 702.188a]: https://yawgatog.com/resources/magic-rules/#R702188a
+    /// Web-slinging ([CR 702.188a](https://yawgatog.com/resources/magic-rules/#R702188a)):
+    /// "“Web-slinging [cost]” means “You may cast this spell by paying [cost] and returning a
+    /// tapped creature you control to its owner’s hand rather than paying its mana cost.”"
+    /// Spider-Man, Web-Slinger has it.
     WebSlinging,
-    /// [CR 702.190a]: "“Sneak [cost]” means “Any time you could cast an instant during your
-    /// declare blockers step, you may cast this spell by paying [cost] and returning an
-    /// unblocked creature you control to its owner’s hand rather than paying this spell’s mana
-    /// cost.”" Donatello's Technique and Foot Ninjas have it. No cast is offered for it until
-    /// casting offers its window ([`CostKeyword::window`]).
-    ///
-    /// [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
+    /// Sneak ([CR 702.190a](https://yawgatog.com/resources/magic-rules/#R702190a)): "“Sneak [cost]”
+    /// means “Any time you could cast an instant during your declare blockers step, you may cast
+    /// this spell by paying [cost] and returning an unblocked creature you control to its owner’s
+    /// hand rather than paying this spell’s mana cost.”" Donatello's Technique and Foot Ninjas have
+    /// it. No cast is offered for it until casting offers its window ([`CostKeyword::window`]).
     Sneak,
-    /// [CR 702.133a]: "“Jump-start” means “You may cast this card from your graveyard if the
-    /// resulting spell is an instant or sorcery spell by discarding a card as an additional
-    /// cost to cast it” and “If this spell was cast using its jump-start ability, exile this
-    /// card instead of putting it anywhere else any time it would leave the stack.”"
-    /// Chemister's Insight and Radical Idea have it. Its option's mana cost is
-    /// [`crate::mana::ManaCost::NONE`]: the face's own mana cost is paid.
-    ///
-    /// [CR 702.133a]: https://yawgatog.com/resources/magic-rules/#R702133a
+    /// Jump-start ([CR 702.133a](https://yawgatog.com/resources/magic-rules/#R702133a)):
+    /// "“Jump-start” means “You may cast this card from your graveyard if the resulting spell is an
+    /// instant or sorcery spell by discarding a card as an additional cost to cast it” and “If this
+    /// spell was cast using its jump-start ability, exile this card instead of putting it anywhere
+    /// else any time it would leave the stack.”" Chemister's Insight and Radical Idea have it. Its
+    /// option's mana cost is [`crate::mana::ManaCost::NONE`]: the face's own mana cost is paid.
     JumpStart,
 }
 
