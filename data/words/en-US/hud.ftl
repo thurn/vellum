@@ -38,3 +38,15 @@ hud-combo-count =
         [one] Once
        *[other] { $count } times
     }
+
+# Composed: the title of the Ring's plate. It shows how many times the Ring has tempted the
+# player, 1 to 4.
+hud-badge-ring-level = The Ring { $level }
+# Composed: the title of the day and night plate while it is day.
+hud-badge-day = Day
+# Composed: as `hud-badge-day`, while it is night.
+hud-badge-night = Night
+# Composed: a player's speed plate, 1 to 4.
+hud-badge-speed = Speed { $speed }
+# Composed: as `hud-badge-speed`, at 4, the greatest speed.
+hud-badge-max-speed = Max speed

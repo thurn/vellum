@@ -76,3 +76,6 @@ hud-notices-phase-end-of-combat = End of combat
 hud-notices-phase-second-main = Second main
 # Composed: as `hud-notices-phase-untap`.
 hud-notices-phase-end = End step
+
+# Arena: vh8OpGnYC1U 29:07.5, _R14oAqrau4 0:45.5 (the banner when the Ring tempts a player).
+hud-notices-ring-tempts = The Ring Tempts You

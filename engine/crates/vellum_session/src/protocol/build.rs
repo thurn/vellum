@@ -183,6 +183,11 @@ pub fn player_view<L: Layout>(
         handling,
         shared,
         pending_attackers: pending_attackers(moment),
+        day_night: match obs.shown().day_night() {
+            vellum_engine::DayNight::Neither => None,
+            vellum_engine::DayNight::Day => Some(super::DayNight::Day),
+            vellum_engine::DayNight::Night => Some(super::DayNight::Night),
+        },
         turn: TurnView {
             number: turn.number(),
             own_number: own_number(turn.number()),

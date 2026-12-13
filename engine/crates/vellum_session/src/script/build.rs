@@ -49,6 +49,9 @@ pub struct Screen {
     aimless: Vec<ObjectId>,
     /// Cycling abilities whose resolution cue has already played.
     cycled: Vec<u32>,
+    /// How many times the Ring had tempted each player, in the order of the sides, as the
+    /// latest view showed it.
+    ring: Vec<u8>,
 }
 
 impl Screen {
@@ -85,6 +88,18 @@ impl Screen {
                 let told = staging::tell(view, heard, &builder.causes, &self.looked, pregame);
                 builder.lower(spans::lift_of(view.handling));
                 builder.walk(&told, view, heard.stack.last().copied());
+                // The Ring tempts a player when their level rises: no event says so in a game
+                // whose cards do not listen for it, so the views' levels do.
+                for (at, (player, state)) in view.players.sides().enumerate() {
+                    if state.ring_level > self.ring.get(at).copied().unwrap_or(0) {
+                        builder.emit(
+                            Act::Announce {
+                                notice: Notice::RingTempts { player },
+                            },
+                            None,
+                        );
+                    }
+                }
                 if matches!(&view.status, crate::protocol::Status::Deciding { decision } if decision.resolving.is_some())
                     && let Some(subject) = heard.stack.last().copied()
                 {
@@ -124,6 +139,7 @@ impl Screen {
                 }
             }
         };
+        self.ring = view.players.sides().map(|(_, s)| s.ring_level).collect();
         self.looked = staging::looked(view);
         self.aimless = view.pending_attackers.clone().unwrap_or_default();
         self.table = Some(after);

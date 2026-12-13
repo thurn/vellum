@@ -51,6 +51,7 @@ impl Place {
             Notice::Turn { .. }
             | Notice::Roll { .. }
             | Notice::DieRoll { .. }
+            | Notice::RingTempts { .. }
             | Notice::Shuffle
             | Notice::Rewind { .. }
             | Notice::Phase { .. }

@@ -59,6 +59,7 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
         Notice::Roll { sides, outcomes } => {
             roll(*sides, outcomes, input.roll_seats(), words, max_width)
         }
+        Notice::RingTempts { .. } => banner(Msg::hud_notices_ring_tempts()),
         Notice::Shuffle => banner(Msg::hud_notices_shuffled()),
         Notice::Rewind { to } => banner(Msg::hud_notices_rewound(i64::from(*to))),
         Notice::Phase { phase } => banner(phase_name(*phase)),

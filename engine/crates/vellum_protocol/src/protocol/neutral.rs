@@ -14,6 +14,7 @@ impl PlayerView {
             status: Status::Free,
             handling: None,
             pending_attackers: None,
+            day_night: None,
             turn: TurnView {
                 number: 0,
                 own_number: 0,
@@ -59,6 +60,8 @@ impl PlayerState {
             library: Vec::new(),
             graveyard: Vec::new(),
             emblems: Vec::new(),
+            ring_level: 0,
+            speed: 0,
             named_counters: Vec::new(),
             designations: Vec::new(),
             companion: None,

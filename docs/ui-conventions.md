@@ -2257,6 +2257,8 @@ recordings do not show them.
   Boseiju's ability is captioned "Channel". Choosing one pays its cost, exiles
   the card at once and leaves priority with its player. No recording shows a
   special action taken from the hand.
+- **Speed.** Speed is a numbered plate beside the player's other designations;
+  it pulses when it rises.
 - **Split second.** The opponent is not stopped for priority while a
   split-second spell is on the stack; nothing new is drawn.
 - **Suspended cards and time counters.** A suspended card waits in its owner's

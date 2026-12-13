@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{ExileStatus, ObjectView, PlayerView, Side, ZoneName};
+use vellum_protocol::protocol::{DesignationView, ExileStatus, ObjectView, PlayerView, Side, ZoneName};
 
 use super::{Badges, On, Plate, panel};
 use kit_base::data::BadgeTuning;
@@ -61,6 +61,8 @@ pub(super) struct Tags {
     /// The protector label a battle shows (`shows_protector`), for the viewer and for the
     /// other player, as the words last given to `prepare` write them.
     protector: [String; 2],
+    /// The label of a Ring-bearer, `Arena: vh8OpGnYC1U 35:15.5`.
+    ring_bearer: String,
     /// "Copy", once some view holds a copy.
     copy: Option<Line>,
     /// "Renowned" and "Paired", once some view holds a permanent with that status.
@@ -87,6 +89,7 @@ impl Tags {
     ) {
         if self.changed.is_empty() {
             self.changed = words.format(&Msg::hud_control_text_changed());
+            self.ring_bearer = words.format(&Msg::hud_control_ring_bearer());
             self.protector = [
                 words.format(&Msg::hud_control_protector_you()),
                 words.format(&Msg::hud_control_protector_opponent()),
@@ -110,7 +113,7 @@ impl Tags {
         let permanents =
             (view.objects.iter()).filter(|object| object.zone == ZoneName::Battlefield);
         for object in permanents {
-            if let Some(said) = said(object, &self.changed, &self.protector)
+            if let Some(said) = said(object, &self.changed, (&self.protector, &self.ring_bearer))
                 && !self.lines.contains_key(said)
             {
                 // A line break would start a second line over the card's art.
@@ -174,7 +177,7 @@ impl Tags {
     pub fn note(&self, object: &ObjectView) -> Option<(&str, &Line)> {
         let (said, line) =
             self.lines
-                .get_key_value(said(object, &self.changed, &self.protector)?)?;
+                .get_key_value(said(object, &self.changed, (&self.protector, &self.ring_bearer))?)?;
         Some((said.as_str(), line))
     }
 
@@ -327,12 +330,17 @@ fn note_left(line: &Line, ellipsis: Option<(f32, f32)>, k: f32) -> f32 {
 fn said<'a>(
     object: &'a ObjectView,
     changed: &'a str,
-    protector: &'a [String; 2],
+    (protector, ring_bearer): (&'a [String; 2], &'a str),
 ) -> Option<&'a str> {
     (object.note.as_deref())
         .or(object.chosen.as_deref())
         .filter(|said| !said.is_empty())
         .or_else(|| object.text.is_some().then_some(changed))
+        .or_else(|| {
+            (object.designations)
+                .contains(&DesignationView::RingBearer)
+                .then_some(ring_bearer)
+        })
         .or_else(|| {
             let side = shows_protector(object)?;
             Some(protector[usize::from(side != Side::YOU)].as_str())
@@ -411,17 +419,27 @@ mod tests {
     }
 
     #[test]
+    fn a_ring_bearer_wears_its_label() {
+        let mut bearer = permanent(None, None);
+        bearer.designations = vec![DesignationView::RingBearer];
+        assert_eq!(
+            said(&bearer, "", (&labels(), "Ring-Bearer")),
+            Some("Ring-Bearer")
+        );
+    }
+
+    #[test]
     fn a_battle_names_its_protector_only_when_its_controller_protects_it() {
         let labels = labels();
         // A Siege: its controller's opponent protects it, and its side of the table says so.
-        assert_eq!(said(&battle(Side::YOU, Side::OPPONENT), "", &labels), None);
-        assert_eq!(said(&battle(Side::OPPONENT, Side::YOU), "", &labels), None);
+        assert_eq!(said(&battle(Side::YOU, Side::OPPONENT), "", (&labels, "Ring-Bearer")), None);
+        assert_eq!(said(&battle(Side::OPPONENT, Side::YOU), "", (&labels, "Ring-Bearer")), None);
         assert_eq!(
-            said(&battle(Side::YOU, Side::YOU), "", &labels),
+            said(&battle(Side::YOU, Side::YOU), "", (&labels, "Ring-Bearer")),
             Some("You protect")
         );
         assert_eq!(
-            said(&battle(Side::OPPONENT, Side::OPPONENT), "", &labels),
+            said(&battle(Side::OPPONENT, Side::OPPONENT), "", (&labels, "Ring-Bearer")),
             Some("Opponent protects")
         );
     }
@@ -429,23 +447,23 @@ mod tests {
     #[test]
     fn a_note_wins_over_a_chosen_value() {
         assert_eq!(
-            said(&permanent(Some("Mine"), Some("Red")), "", &labels()),
+            said(&permanent(Some("Mine"), Some("Red")), "", (&labels(), "Ring-Bearer")),
             Some("Mine")
         );
         assert_eq!(
-            said(&permanent(None, Some("Red")), "", &labels()),
+            said(&permanent(None, Some("Red")), "", (&labels(), "Ring-Bearer")),
             Some("Red")
         );
-        assert_eq!(said(&permanent(Some(""), None), "", &labels()), None);
+        assert_eq!(said(&permanent(Some(""), None), "", (&labels(), "Ring-Bearer")), None);
     }
 
     #[test]
     fn only_changed_rules_text_is_tagged_since_the_face_prints_a_changed_type_line() {
         let mut copy = permanent(None, None);
         copy.type_line = Some("Creature \u{2014} Zombie Bird".to_owned());
-        assert_eq!(said(&copy, "Text changed", &labels()), None);
+        assert_eq!(said(&copy, "Text changed", (&labels(), "Ring-Bearer")), None);
         copy.text = Some("Flying".to_owned());
-        assert_eq!(said(&copy, "Text changed", &labels()), Some("Text changed"));
+        assert_eq!(said(&copy, "Text changed", (&labels(), "Ring-Bearer")), Some("Text changed"));
     }
 
     #[test]

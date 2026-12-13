@@ -61,3 +61,7 @@ hud-exile-foretold = Foretold
 hud-control-less = Less
 # Composed: the name of the button of a stepper that adds one to a number.
 hud-control-more = More
+
+# Arena: vh8OpGnYC1U 35:15.5 (the label on the creature the Ring tempted its controller to
+# choose).
+hud-control-ring-bearer = Ring-Bearer

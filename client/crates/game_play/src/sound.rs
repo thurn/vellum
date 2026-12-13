@@ -263,6 +263,7 @@ fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
             match notice {
                 Notice::Turn { .. } | Notice::TableTurn { .. } => Some("turn"),
                 Notice::Coin { .. } | Notice::Roll { .. } | Notice::DieRoll { .. } => Some("coin"),
+                Notice::RingTempts { .. } => Some("turn"),
                 Notice::Phase { .. } => Some("step"),
                 Notice::Shuffle
                 | Notice::Rewind { .. }
@@ -395,7 +396,8 @@ pub fn side_of(step: &Step, table: &Played) -> Option<Side> {
             | Notice::TopOrBottom { player, .. }
             | Notice::Chosen { player, .. }
             | Notice::Coin { player, .. }
-            | Notice::DieRoll { player, .. } => Some(*player),
+            | Notice::DieRoll { player, .. }
+            | Notice::RingTempts { player } => Some(*player),
             _ => None,
         },
         _ => None,

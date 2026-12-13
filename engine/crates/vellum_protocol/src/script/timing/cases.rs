@@ -335,6 +335,7 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             | Notice::TopOrBottom { .. }
             | Notice::Chosen { .. } => Some("scry pill"),
             Notice::Coin { .. } => Some("coin"),
+            Notice::RingTempts { .. } => Some("ring banner"),
             _ => None,
         },
         // On a player, it is the table left to be seen as the game ends (script/spans.rs).

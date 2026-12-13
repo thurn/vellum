@@ -470,6 +470,7 @@ impl Display for Notice {
                 let result = if won { "won" } else { "lost" };
                 write!(f, "coin {} {result} by #{source}", wire(player))
             }
+            Notice::RingTempts { player } => write!(f, "ring tempts {}", wire(player)),
             Notice::Roll {
                 sides,
                 ref outcomes,

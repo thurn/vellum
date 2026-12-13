@@ -77,6 +77,8 @@ pub(super) fn player_state<L: Layout>(
             .iter()
             .map(|&e| t.def(e).name.to_owned())
             .collect(),
+        ring_level: obs.shown().ring_level(t, p),
+        speed: obs.shown().speed(p),
         companion: obs.shown().companion(t, p).map(|(_, card)| CompanionView {
             name: t.def(card).name.to_owned(),
             can_pay: can_pay_companion,

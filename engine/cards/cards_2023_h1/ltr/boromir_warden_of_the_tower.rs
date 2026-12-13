@@ -97,5 +97,14 @@ pub mod scenarios {
                 ME.ring_level(1),
                 ME.ring_bearer(Some(Prop::Vanilla)),
             ]),
+        Scenario::new("The Ring tempts a player it has tempted before, to level 2")
+            .battlefield(P0, &[BOROMIR, Prop::Vanilla])
+            .ring_level(P0, 1)
+            .actions(&[
+                ME.activates(BOROMIR, 1),
+                Resolve,
+                ME.ring_level(2),
+                ME.ring_bearer(Some(Prop::Vanilla)),
+            ]),
     ];
 }

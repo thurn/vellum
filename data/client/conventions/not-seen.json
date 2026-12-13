@@ -6,6 +6,11 @@
       "at": "start",
       "shows": "The disguised Unyielding Gatekeeper is a face-down 2/2 with the line \"Ward {2}\" near its top and no name."
     },
+    "Speed": {
+      "recording": "walking-sarcophagus/it-gets-1-2-only-at-max-speed",
+      "at": "end",
+      "shows": "The player's speed plate reads Max speed."
+    },
     "Defeating a battle": {
       "recording": "invasion-of-zendikar/its-controller-defeats-it-and-casts-its-back-face-for-free-ask-3",
       "at": "prompt:1",

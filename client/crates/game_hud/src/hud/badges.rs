@@ -49,7 +49,7 @@ use kit_ui::element::{
 use kit_ui::input::{FaceId, FaceSize};
 use kit_ui::widgets::{hover_tip, tip_label};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{DungeonView, PlayerDesignation, PlayerView, Side};
+use vellum_protocol::protocol::{DayNight, DungeonView, PlayerDesignation, PlayerView, Side};
 
 use super::HudIn;
 use game_table::table::PerSide;
@@ -57,6 +57,12 @@ use game_table::table::PerSide;
 /// The designations that have a badge. Protection from everything is drawn on the life orb
 /// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
 /// after it when one player holds both, and the city's blessing's after those.
+/// The name of the Ring's emblem (CR 701.54a: "The Ring tempts you").
+const RING: &str = "The Ring";
+
+/// The greatest speed (CR 702.178: "Max speed").
+const MAX_SPEED: u8 = 4;
+
 const SHOWN: [PlayerDesignation; 4] = [
     PlayerDesignation::Monarch,
     PlayerDesignation::Initiative,
@@ -108,6 +114,11 @@ pub fn held<'a>(
 pub struct Plates {
     emblems: usize,
     dungeon: Option<(u8, usize)>,
+    /// The Ring's level, the player's speed and whether it is day or night, so that the
+    /// plates are built again when one changes.
+    ring: u8,
+    speed: u8,
+    day_night: Option<DayNight>,
 }
 
 /// The [`Plates`] of the player of each of the first `sides` sides in `played`, the view at rest after the
@@ -122,6 +133,9 @@ pub fn plates_held(sides: usize, played: Option<&PlayerView>) -> PerSide<Plates>
                 emblems: state.emblems.len(),
                 dungeon: (state.dungeon.as_ref())
                     .map(|dungeon| (dungeon.room, dungeon.rooms.len())),
+                ring: state.ring_level,
+                speed: state.speed,
+                day_night: view.day_night,
             }
         })
     })
@@ -172,12 +186,18 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             badges.extend(badge(input, Shows::Designation(designation), side, along)?);
             along += 1;
         }
+        let ring = input.played.map_or(0, |view| view.players.at(side).ring_level);
         for (name, count) in input
             .played
             .map(|view| emblems(view, side))
             .unwrap_or_default()
         {
-            badges.extend(badge(input, Shows::Emblem(name, count), side, along)?);
+            let shows = if name == RING && ring > 0 {
+                Shows::Ring(ring)
+            } else {
+                Shows::Emblem(name, count)
+            };
+            badges.extend(badge(input, shows, side, along)?);
             along += 1;
         }
         let dungeon = input
@@ -185,6 +205,18 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             .and_then(|view| view.players.at(side).dungeon.as_ref());
         if let Some(dungeon) = dungeon {
             badges.extend(badge(input, Shows::Dungeon(dungeon), side, along)?);
+            along += 1;
+        }
+        let speed = input.played.map_or(0, |view| view.players.at(side).speed);
+        if speed > 0 {
+            badges.extend(badge(input, Shows::Speed(speed), side, along)?);
+            along += if speed >= MAX_SPEED { 2 } else { 1 };
+        }
+        if side == Side::YOU
+            && let Some(day_night) = input.played.and_then(|view| view.day_night)
+        {
+            // It is the game's, not a player's: it stands at the end of the viewer's row.
+            badges.extend(badge(input, Shows::DayNight(day_night), side, along)?);
         }
     }
     if badges.is_empty() {
@@ -208,6 +240,12 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
 #[derive(Clone, Copy)]
 enum Shows<'a> {
     Designation(PlayerDesignation),
+    /// The Ring's emblem and how many times it has tempted its holder.
+    Ring(u8),
+    /// A player's speed, 1 to 4.
+    Speed(u8),
+    /// Whether it is day or night, which belongs to the game.
+    DayNight(DayNight),
     Emblem(&'a str, usize),
     Dungeon(&'a DungeonView),
 }
@@ -272,12 +310,16 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         Shows::Designation(designation) => designation.title(),
         Shows::Emblem(title, _) => title,
         Shows::Dungeon(dungeon) => &dungeon.name,
+        Shows::Ring(_) => RING,
+        Shows::Speed(_) => "Speed",
+        Shows::DayNight(DayNight::Day) => "Day",
+        Shows::DayNight(DayNight::Night) => "Night",
     };
     // A designation only one player can hold names its badge by its title alone, so that the
     // badge stays the same element when it changes hands. Anything else a player has is named
     // as theirs, so that both players' badges of the same kind are told apart.
     let glides = matches!(shows, Shows::Designation(d) if exclusive(d));
-    let name = if glides {
+    let name = if glides || matches!(shows, Shows::DayNight(_)) {
         title.to_owned()
     } else {
         // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
@@ -325,6 +367,21 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         }
         Shows::Designation(_) => plate.child(crate::art::crown::crown(mark)),
         Shows::Emblem(_, count) => plate.children(emblem(input, face, area.height, count)),
+        Shows::Ring(level) => plate
+            .child(picture(input, face, area.height, &Msg::hud_badge_emblem()))
+            .child(plaque(&level.to_string(), mark)),
+        Shows::Speed(speed) if speed >= MAX_SPEED => {
+            plate.style.width = Some(2.0 * area.width + space::S);
+            plate.child(plaque(&input.words.format(&Msg::hud_badge_max_speed()), mark))
+        }
+        Shows::Speed(speed) => plate.child(plaque(&speed.to_string(), mark)),
+        Shows::DayNight(day_night) => plate.child(plaque(
+            &input.words.format(&match day_night {
+                DayNight::Day => Msg::hud_badge_day(),
+                DayNight::Night => Msg::hud_badge_night(),
+            }),
+            mark,
+        )),
         Shows::Dungeon(dungeon) => {
             plate.style.leave = plate.style.enter;
             plate
@@ -405,8 +462,13 @@ fn picture(input: &HudIn<'_>, face: Option<FaceId>, height: f32, fallback: &Msg)
 /// the top as a Roman numeral on the gold plate a Saga's current chapter wears
 /// (`game_table::table::badges::saga`).
 fn room_mark(room: u8, height: f32) -> Element {
-    let mut mark = Element::new(Role::Region)
+    plaque(&roman(room.saturating_add(1)), height)
         .name("venture marker")
+}
+
+/// `label` on a gold plate `height` points tall, as a Saga's chapter wears its number.
+fn plaque(label: &str, height: f32) -> Element {
+    let mut mark = Element::new(Role::Region)
         .height(height)
         .radius(height / 2.0)
         .background(color::GOLD)
@@ -415,7 +477,7 @@ fn room_mark(room: u8, height: f32) -> Element {
         .justify_content(Justify::Center)
         .passes(true)
         .child(
-            text(&roman(room.saturating_add(1)))
+            text(label)
                 .style(type_style::TIP)
                 .color(badge_tokens::PLAQUE_INK)
                 .passes(true),

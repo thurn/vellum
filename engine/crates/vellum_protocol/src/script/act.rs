@@ -366,6 +366,8 @@ pub enum Notice {
         won: bool,
         source: ObjectId,
     },
+    /// "The Ring Tempts You": the Ring tempted `player`, whose Ring level rose.
+    RingTempts { player: Side },
     /// "Rolled 14 on a d20": a die a player rolled for a spell's or ability's effect, as
     /// that spell or ability resolves.
     DieRoll { player: Side, sides: u8, result: u8 },

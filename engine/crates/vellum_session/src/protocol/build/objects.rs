@@ -118,6 +118,9 @@ pub(super) fn designations<L: Layout>(
     if earthbent(obs, slot) {
         out.push(DesignationView::Earthbent);
     }
+    if memos.iter().any(|memo| matches!(memo, Memo::RingBearer(_))) {
+        out.push(DesignationView::RingBearer);
+    }
     if let Some(protector) = memos.iter().find_map(|memo| match memo {
         Memo::Protector(player) => Some(player),
         _ => None,

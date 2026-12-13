@@ -66,6 +66,9 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_attackers: Option<Vec<ObjectId>>,
     pub turn: TurnView,
+    /// Whether it is day or night (CR 732.1), once a card has made it either; none before then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub day_night: Option<DayNight>,
     pub players: Players,
     /// The library and graveyard both players share, in a shared-deck game; none otherwise.
     /// In a shared game both players' [`PlayerState::library`] and [`PlayerState::graveyard`]
@@ -301,6 +304,12 @@ pub struct PlayerState {
     pub graveyard: Vec<ObjectId>,
     /// The emblems' names.
     pub emblems: Vec<String>,
+    /// How many times the Ring has tempted the player, 1 to 4 (CR 701.54c), or 0 if never.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ring_level: u8,
+    /// The player's speed, 1 to 4 (CR 702.179), or 0 when they have none.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub speed: u8,
     /// Public counters on the player, named by the rules or by the manual table.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub named_counters: Vec<NamedCounter<i64>>,
@@ -620,6 +629,14 @@ impl ObjectView {
     }
 }
 
+/// Whether it is day or night (CR 732.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DayNight {
+    Day,
+    Night,
+}
+
 /// A designation a permanent has. A designation is not a characteristic, a counter or a
 /// status, so nothing else in an [`ObjectView`] shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -642,6 +659,8 @@ pub enum DesignationView {
     /// A prepared creature ([CR 723.1](https://yawgatog.com/resources/magic-rules/#R7231)),
     /// whose controller may cast the copy of its prepare spell in exile.
     Prepared,
+    /// The creature is its controller's Ring-bearer ([CR 701.54e](https://yawgatog.com/resources/magic-rules/#R70154e)).
+    RingBearer,
     /// A battle's protector ([CR 310.9](https://yawgatog.com/resources/magic-rules/#R3109)).
     Protector { side: Side },
 }
