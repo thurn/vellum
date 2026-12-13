@@ -4428,6 +4428,45 @@
       "covered": "Ability::evoke"
     }
   ],
+  "Gastal Thrillseeker": [
+    {
+      "published_at": "2025-02-07",
+      "hash": "161d1a6af563",
+      "covered": "Amount::Speed"
+    },
+    {
+      "published_at": "2025-02-07",
+      "hash": "a85545cd9970",
+      "scenario": [
+        "At max speed it has deathtouch and haste the turn it enters",
+        "Below max speed it has neither deathtouch nor haste"
+      ]
+    },
+    {
+      "published_at": "2025-02-07",
+      "hash": "f59411b53006",
+      "scenario": [
+        "Entering on its controller's turn, it drains one and raises speed to 2"
+      ]
+    },
+    {
+      "published_at": "2025-02-07",
+      "hash": "e0562f50f010",
+      "covered": "Ability::max_speed"
+    },
+    {
+      "published_at": "2025-02-07",
+      "hash": "5e7ff7c03a40",
+      "covered": "Ability::start_your_engines"
+    },
+    {
+      "published_at": "2025-02-07",
+      "hash": "5460060465d6",
+      "scenario": [
+        "Entering on an opponent's turn, it drains one and raises no speed"
+      ]
+    }
+  ],
   "Gathan Raiders": [
     {
       "published_at": "2021-03-19",
@@ -5206,6 +5245,27 @@
       "published_at": "2013-07-01",
       "hash": "d41b3261981c",
       "covered": "Two granting Slivers make a third Sliver's enters trigger fire twice"
+    }
+  ],
+  "Hidden Dragonslayer": [
+    {
+      "published_at": "2015-02-25",
+      "hash": "ad256ba7529a",
+      "scenario": [
+        "Turned face up, it gets a counter and destroys a creature with power 4 or more"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "d4c3fa505688",
+      "scenario": [
+        "It is cast face down for three mana"
+      ]
+    },
+    {
+      "published_at": "2015-02-25",
+      "hash": "0735ec61ee68",
+      "untestable": "Needs a manifested Hidden Dragonslayer, which offers two routes up and asks for a choice no scenario action answers; the rules test megamorph_turned_up_for_its_mana_cost_gets_no_counter in vellum_rules/tests/all/face_down.rs shows it."
     }
   ],
   "High Tide": [
@@ -6984,6 +7044,79 @@
       "scenario": [
         "Master of the Hunt creates a Wolf each time it is activated"
       ]
+    }
+  ],
+  "Mastery of the Unseen": [
+    {
+      "published_at": "2014-11-24",
+      "hash": "f9fdaa79041c",
+      "untestable": "Physical-play requirement about marking and ordering face-down cards, which the engine does not model."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "2dc1a92bb733",
+      "untestable": "No scenario taps the permanent before turning it up; the engine's turn-up changes only characteristics."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "836221eff3cb",
+      "untestable": "Face-down permanents have no name in the engine, so no scenario can ask whether two share one."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "86b119634770",
+      "untestable": "Needs a manifested card with morph, and no implemented card has morph here beside Mastery's manifest; the rules test in vellum_rules/tests/all/face_down.rs shows both routes."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "612d028adaeb",
+      "untestable": "Needs an effect that removes a manifested creature's abilities, and no implemented card in this file does."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "62a6f7439a80",
+      "scenario": [
+        "Its ability manifests the top card of the library"
+      ]
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "6a079940aa07",
+      "untestable": "The engine turns a permanent face up in place as the same object; no interaction of this card distinguishes it, and no scenario attaches an Aura or Equipment."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "b08e3ceab503",
+      "untestable": "Revealing a leaving face-down permanent is a physical-play requirement, which the engine does not model."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "15f87f001a60",
+      "scenario": [
+        "A manifested creature turned face up for its mana cost gains 1 life"
+      ]
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "ff639fefba1b",
+      "untestable": "Mastery has no enters-the-battlefield trigger to show, and the engine turns a permanent face up in place without a zone change."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "e643cd7210fb",
+      "untestable": "Looking at a face-down permanent is a physical-play requirement, which the engine does not model."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "d131ae03d437",
+      "scenario": [
+        "A manifested instant card stays face down and gains no life"
+      ]
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "0f854529071b",
+      "untestable": "Needs a double-faced creature card to manifest, and the scenario stand-ins have none."
     }
   ],
   "Maze of Ith": [

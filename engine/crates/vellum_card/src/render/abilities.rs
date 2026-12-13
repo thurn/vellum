@@ -219,7 +219,13 @@ impl Ctx {
             || (matches!(trigger.subject, Subject::This)
                 && trigger.event == TriggerEvent::Enters
                 && ability.condition().is_none()
-                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })));
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(
+                        Effect::DealDamage { .. }
+                            | Effect::Sequence([Effect::DealDamage { .. }, ..])
+                    )
+                ));
         let mut clauses = self.body(ability.body());
         self.this_is_it = false;
         match clauses.first_mut() {
@@ -323,8 +329,21 @@ impl Ctx {
                     continue;
                 }
             }
+            let part = self.layered_part(modification, &who, plural);
+            // "has deathtouch and haste": keywords added by two parts, in the order Oracle
+            // prints them rather than the order of the keyword bits, share one verb.
+            if after_keywords
+                && matches!(modification, Modification::AddKeywords(_))
+                && let Part::Predicate(predicate) = &part
+                && let Some(last) = predicates.last_mut()
+            {
+                let verb = if plural { "have " } else { "has " };
+                last.push_str(" and ");
+                last.push_str(predicate.strip_prefix(verb).unwrap_or(predicate));
+                continue;
+            }
             after_keywords = matches!(modification, Modification::AddKeywords(_));
-            match self.layered_part(modification, &who, plural) {
+            match part {
                 Part::Clause(clause) => clauses.push(clause),
                 Part::Predicate(predicate) => predicates.push(predicate),
             }

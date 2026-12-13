@@ -2,4 +2,5 @@
 # lose life during that player's turns, and has its max speed ability only at speed 4.
 cards = [
     "Walking Sarcophagus",
+    "Gastal Thrillseeker",
 ]

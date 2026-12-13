@@ -247,6 +247,13 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect) -> bool {
             },
             Effect::Exile(_)
         ) | (
+            // "It deals 1 damage to target opponent and you gain 1 life."
+            Effect::DealDamage { .. },
+            Effect::GainLife {
+                player: Players::You,
+                ..
+            }
+        ) | (
             // "Create a tapped 4/4 Beast creature token and untap this creature."
             Effect::CreateTappedTokens {
                 player: Players::You,
