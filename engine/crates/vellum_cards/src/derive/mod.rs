@@ -43,8 +43,8 @@ mod witness;
 
 use play::{Answers, Walk, openings, walk};
 use position::{
-    Place, early, preamble, start, with_filter_partners, with_graveyard_payment,
-    with_object_payment,
+    Place, early, preamble, start, with_face_down_partner, with_filter_partners,
+    with_graveyard_payment, with_object_payment,
 };
 use witness::{Witness, witnesses};
 
@@ -213,6 +213,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
         let base = start(def, place, None);
         let payment = with_graveyard_payment(def, place, &base);
         let filtered = with_filter_partners(def, place, payment.as_ref().unwrap_or(&base));
+        let face_down = with_face_down_partner(def, place, &base);
         for (start, detail) in [
             (
                 with_object_payment(def, place, payment.as_ref().unwrap_or(&base)),
@@ -220,6 +221,7 @@ pub(super) fn for_card_with(cards: &'static CardTable, def: &'static CardDef) ->
             ),
             (payment, "graveyard payment"),
             (filtered, "filter partners"),
+            (face_down, "face-down partner"),
         ] {
             if let Some(start) = start {
                 let mut seen = BTreeSet::new();

@@ -216,6 +216,13 @@ pub(super) fn openings(
                     None => continue,
                 },
             };
+            if cast.is_none() {
+                out.extend(
+                    face_up_openings(def, action, &label, targets_spells)
+                        .into_iter()
+                        .map(|(label, stimuli)| (label, with(&[&stimuli[..], then].concat()))),
+                );
+            }
             match cast {
                 None => out.push((label, with(&[&[Stimulus::Act(action)], then].concat()))),
                 Some(cast)
@@ -236,16 +243,54 @@ pub(super) fn openings(
     }
     if let Place::Battlefield(f) = place {
         out.extend(
-            (activations::mana_taps(def, f).into_iter())
-                .chain(activations::boasts(def, f))
-                .chain(activations::reconfigures(def, f))
-                .map(|(label, stimuli)| (label, with(&stimuli))),
-        );
-        out.extend(
-            awaited(def, f)
+            battlefield_openings(def, f)
                 .into_iter()
                 .map(|(label, stimuli)| (label, with(&stimuli))),
         );
+    }
+    out
+}
+
+/// The openings of a card on the battlefield with face `f` up: its mana abilities, boasts and
+/// reconfigures, and the events its triggers wait for.
+fn battlefield_openings(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stimulus>)> {
+    (activations::mana_taps(def, f).into_iter())
+        .chain(activations::boasts(def, f))
+        .chain(activations::reconfigures(def, f))
+        .chain(awaited(def, f))
+        .collect()
+}
+
+/// The openings that cast `def` face down with `action` and then turn it face up once the spell
+/// resolves, if the player can pay (CR 116.2b), which a "when this is turned face up" ability
+/// waits for. A card that targets spells also gets one that turns it up in response to a
+/// sorcery, so its trigger has a spell to target.
+fn face_up_openings(
+    def: &CardDef,
+    action: Action,
+    label: &str,
+    targets_spells: bool,
+) -> Vec<(String, Vec<Stimulus>)> {
+    let Action::Cast {
+        player, card, face, ..
+    } = action
+    else {
+        return Vec::new();
+    };
+    if !face.is_face_down() || !is(def, card) {
+        return Vec::new();
+    }
+    let up = Action::TurnFaceUp { player, card };
+    let mut out = vec![(
+        format!("{label} and turn face up"),
+        vec![Stimulus::Act(action), Stimulus::Try(up)],
+    )];
+    if targets_spells {
+        let sorcery = Stimulus::Act(Action::cast(P0, props::SORCERY.card));
+        out.push((
+            format!("{label} and turn face up in response to a sorcery"),
+            vec![Stimulus::Act(action), sorcery, Stimulus::Respond(up)],
+        ));
     }
     out
 }
@@ -679,6 +724,8 @@ fn label(action: Action, def: &CardDef, top: Option<&str>) -> Option<String> {
             ObjectAbility::Lent(row, k) => format!("activate lent ability {k} of row {row}"),
         },
         Action::TurnFaceUp { card: c, .. } if card(c) => "turn face up".to_owned(),
+        // A face-down partner the position holds beside the card (`with_face_down_partner`).
+        Action::TurnFaceUp { card: c, .. } => format!("turn {c} face up"),
         _ => return None,
     };
     Some(label)

@@ -427,6 +427,33 @@ pub(super) fn with_filter_partners(
     Some(scenario)
 }
 
+/// The position with a face-down creature of player 0's beside a card that triggers when a
+/// permanent other than itself is turned face up, so a scenario can turn that creature face up
+/// (CR 701.40a): a manifested creature card "can be turned face up for its mana cost".
+pub(super) fn with_face_down_partner(
+    def: &CardDef,
+    place: Place,
+    start: &Scenario,
+) -> Option<Scenario> {
+    let listens = def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities)
+        .filter_map(Ability::trigger)
+        .any(|t| {
+            t.event == TriggerEvent::TurnedFaceUp
+                && !matches!(t.subject, vellum_card::Subject::This)
+        });
+    if !listens || !matches!(place, Place::Battlefield(_)) {
+        return None;
+    }
+    let mut scenario = *start;
+    let mut mine = scenario.setup.players[0].permanents.to_vec();
+    mine.push(Permanent::new(props::VANILLA.card).manifested());
+    scenario.setup.players[0].permanents = leak(mine);
+    Some(scenario)
+}
+
 /// Keep the ordinary position and also try one with enough cards for fixed exile costs.
 /// Distinct names let the runner identify a payment even when it has to ask which card to exile.
 pub(super) fn with_graveyard_payment(
