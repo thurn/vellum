@@ -67,6 +67,10 @@ fn seats() {
 
 /// The capabilities, event kinds, casting kinds and memo variants, by number. The event
 /// variants are [`event_numbers`].
+#[allow(
+    clippy::too_many_lines,
+    reason = "one table of numbers for each kind, each line an assertion about a contract"
+)]
 fn numbers() {
     let capabilities = [
         (Capability::SkipsUntap, 106),
