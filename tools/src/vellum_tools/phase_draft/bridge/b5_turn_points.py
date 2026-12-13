@@ -14,12 +14,12 @@ import re
 
 from ..build import Build
 from ..node import Node, Unsupported
-from ..registry import CONSTRAINTS, RESTRICTIONS
+from ..registry import CONSTRAINTS, RESTRICTIONS, RestrictionReader
 
 YOUR_TURN = ".during_your_turn()"
 SORCERY = ".as_a_sorcery()"
 # The last condition an earlier restriction added to the expression.
-ONLY_IF = re.compile(r"\.only_if\(&(Condition::.*)\)\Z", re.DOTALL)
+ONLY_IF: re.Pattern[str] = re.compile(r"\.only_if\(&(Condition::.*)\)\Z", re.DOTALL)
 ANYONES = "Condition::During { turn: None, "
 
 
@@ -41,14 +41,14 @@ def limited(expression: str, condition: str) -> str:
     return f"{expression[: found.start()]}.only_if(&{joined})"
 
 
-def at(turn: str | None, point: str):  # noqa: ANN201
+def at(turn: str | None, point: str) -> RestrictionReader:
     def reader(node: Node, expression: str) -> str:
         return limited(expression, during(turn, point))
 
     return reader
 
 
-def before(step: str):  # noqa: ANN201
+def before(step: str) -> RestrictionReader:
     """ "Before attackers are declared", of your turn when "during your turn" came first."""
 
     def reader(node: Node, expression: str) -> str:
