@@ -180,7 +180,11 @@ fn play_within<L: Layout>(
                 return Some(RolloutEnd::Outcome(Outcome::Win(d.decider)));
             }
             Step::Decide(d) => {
-                let c = inline.choose(Observation::new(s, d.decider), &d);
+                let c = if inline.policy.combos().is_empty() {
+                    inline.choose(Observation::new(s, d.decider), &d)
+                } else {
+                    crate::combo::after_run(|| inline.choose(Observation::new(s, d.decider), &d))
+                };
                 // An inline answer does not need a transactional copy.
                 apply_decided(s, t, x, inline, &d, c);
                 inline.policy.charge_combos(x);
@@ -271,7 +275,11 @@ fn play_out<A: Answers<L>, L: Layout>(
                 return Some(Outcome::Win(d.decider));
             }
             Step::Decide(d) => {
-                let c = choose(answers, Observation::new(s, d.decider), &d);
+                let c = if combos.is_empty() {
+                    choose(answers, Observation::new(s, d.decider), &d)
+                } else {
+                    crate::combo::after_run(|| choose(answers, Observation::new(s, d.decider), &d))
+                };
                 apply_decided(s, t, x, answers, &d, c);
                 if !combos.is_empty() {
                     crate::combo::charge(x);
