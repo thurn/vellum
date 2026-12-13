@@ -658,3 +658,43 @@ fn the_priced_gate_uses_only_its_own_trigger_and_rollback_restores_the_legacy_on
         }
     }
 }
+
+#[test]
+fn a_replacement_family_is_dormant_on_rollout_and_rollback() {
+    let source = RUST.replace(
+        "[family.rust]",
+        r#"
+[family.boundary]
+kind = "regression"
+adapter = "nextest"
+platforms = "any"
+needs = ["rust-tests"]
+inputs = ["crate-closure"]
+always = true
+zero_extra_builds_only = true
+
+[family.rust]
+legacy_always_when = ["ui/**"]
+covered_by = "boundary"
+"#,
+    );
+    let manifest = Manifest::from_files(&files(&[("checks/rust.toml", &source)])).unwrap();
+    assert!(!manifest.families["rust"].family.always);
+    for active in [false, true, false] {
+        let mut applied = manifest.clone();
+        applied.apply_gate_policy(active);
+        assert_eq!(applied.families.contains_key("boundary"), active);
+        assert_eq!(applied.covered_by.contains_key("rust"), active);
+        assert_eq!(
+            applied.families["rust"]
+                .family
+                .always_for(&["ui/file".into()]),
+            !active
+        );
+        assert!(
+            !applied.families["rust"]
+                .family
+                .always_for(&["game/file".into()])
+        );
+    }
+}

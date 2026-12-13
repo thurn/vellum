@@ -53,9 +53,27 @@ impl Family {
     /// Apply the current policy to a fresh copy of a tree's declarations.
     /// The daemon keeps the original triggers for the next policy reload.
     pub fn apply_gate_policy(&mut self, zero_extra_builds: bool) {
+        if !zero_extra_builds && let Some(paths) = &self.legacy_always_when {
+            self.always = true;
+            self.always_when.clone_from(paths);
+        }
         if zero_extra_builds && let Some(paths) = &self.zero_extra_builds_always_when {
             self.always = !paths.is_empty();
             self.always_when.clone_from(paths);
         }
+    }
+}
+
+impl super::Manifest {
+    /// Select the active checks on a fresh copy. A dormant replacement cannot
+    /// supply coverage for a check that still has to run under the old policy.
+    pub fn apply_gate_policy(&mut self, enabled: bool) {
+        self.families.retain(|_, declared| {
+            declared.family.apply_gate_policy(enabled);
+            enabled || !declared.family.zero_extra_builds_only
+        });
+        self.covered_by.retain(|name, other| {
+            self.families.contains_key(name) && self.families.contains_key(other)
+        });
     }
 }

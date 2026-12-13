@@ -125,3 +125,17 @@ pub(crate) fn grouped(value: f64) -> String {
     }
     out
 }
+
+/// Use the same reviewed protection as candidate decisions after a settings-only landing.
+pub(crate) fn reviewed(
+    conn: &Connection,
+    startup: &config::Rules,
+) -> ignite_store::Result<config::Rules> {
+    let mut rules = startup.clone();
+    if let Some(names) =
+        ignite_store::hub::candidate_round::policy(conn)?.and_then(|policy| policy.protected)
+    {
+        rules.protected = names.into_iter().collect();
+    }
+    Ok(rules)
+}

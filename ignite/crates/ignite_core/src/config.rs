@@ -520,7 +520,7 @@ impl Config {
         file: &str,
         text: &str,
     ) -> Result<(Config, Vec<String>), ConfigError> {
-        let (config, unknown): (Config, _) =
+        let (mut config, unknown): (Config, _) =
             parse_lenient(text).map_err(|message| ConfigError {
                 file: file.to_owned(),
                 key: String::new(),
@@ -531,6 +531,9 @@ impl Config {
             key,
             message,
         })?;
+        if !config.gate.zero_extra_builds {
+            config.restore_legacy_gate();
+        }
         Ok((config, unknown))
     }
 

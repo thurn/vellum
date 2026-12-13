@@ -416,12 +416,18 @@ fn load(
     let text = std::fs::read_to_string(&config_path)
         .map_err(|e| format!("{}: {e}", config_path.display()))?;
     let config = Config::parse(CONFIG_FILE, &text).map_err(|e| e.to_string())?;
-    let manifest = read_manifest(&root.join(&config.repository.checks))?;
+    let mut manifest = read_manifest(&root.join(&config.repository.checks))?;
+    let all = manifest.families.keys().cloned().collect::<BTreeSet<_>>();
+    manifest.apply_gate_policy(config.gate.zero_extra_builds);
     let left_out: BTreeSet<String> = manifest
         .families
         .iter()
         .filter(|(_, d)| d.family.always || d.family.kind == Kind::Exploration)
         .map(|(name, _)| name.clone())
+        .chain(
+            all.into_iter()
+                .filter(|name| !manifest.families.contains_key(name)),
+        )
         .collect();
     let tracked = ignite_git::tracked::files(&root).map_err(|e| e.to_string())?;
     let graph = crate_graph(&root, &tracked)?;

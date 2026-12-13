@@ -176,17 +176,33 @@ fn machine_families_come_from_the_staging_commit_not_the_checkout() {
 fn dispatch_refresh_publishes_config_only_activation_and_rollback() {
     let repo = scratch("candidate-policy");
     git(&repo, &["init", "-q"]);
-    write_manifest(&repo, &product("test", "out"));
+    write_manifest(
+        &repo,
+        r#"
+[family.boundary]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = []
+list = "list"
+run = "run {checks}"
+inputs = ["ui/**"]
+builds = true
+zero_extra_builds_only = true
+"#,
+    );
     let mut publisher = DispatchManifest {
         repo: repo.clone(),
         repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
         published: None,
     };
     let hub = ignite_store::hub::open_in_memory().unwrap();
-    for enabled in [true, false] {
+    for enabled in [false, true, false] {
         let text = format!(
             "{CONFIG}\n[candidate]\nenabled = {enabled}\ncanonical_hosts.linux = \"local\"\n[rules]\nauto_freeze = false\n"
         );
+        let text = text.replace("[gate]", &format!("[gate]\nzero_extra_builds = {enabled}"))
+            + "rollback_protected = [\"old\"]\n";
         std::fs::write(repo.join("ignite.toml"), text).unwrap();
         git(&repo, &["add", "."]);
         git(&repo, &["commit", "-q", "-m", "configuration"]);
@@ -202,6 +218,10 @@ fn dispatch_refresh_publishes_config_only_activation_and_rollback() {
             .policy;
         assert_eq!(policy.candidate.enabled, enabled);
         assert_eq!(policy.auto_freeze, !enabled);
+        assert_eq!(policy.builds.contains("boundary"), enabled);
+        let names = policy.protected.unwrap();
+        assert_eq!(names.contains("old"), !enabled);
+        assert!(names.contains("source"));
     }
     let _ = std::fs::remove_dir_all(&repo);
 }

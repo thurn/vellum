@@ -701,3 +701,23 @@ fn the_metrics_readers_use_an_index() {
         assert!(!found.contains("SCAN metrics"), "{found}");
     }
 }
+
+#[test]
+fn protection_follows_changes_to_the_reviewed_policy_without_a_hub_restart() {
+    let db = ignite_store::hub::open_in_memory().unwrap();
+    let startup = ignite_core::config::Rules::default();
+    for rollback in [true, false, true] {
+        let mut names = std::collections::BTreeSet::from(["always".to_string()]);
+        if rollback {
+            names.insert("old".to_owned());
+        }
+        let policy = ignite_core::tipround::shared::Policy {
+            protected: Some(names),
+            ..Default::default()
+        };
+        ignite_store::hub::candidate_round::publish(&db, &policy).unwrap();
+        let rules = super::reviewed(&db, &startup).unwrap();
+        assert!(rules.is_protected("always:foo"));
+        assert_eq!(rules.is_protected("old:foo"), rollback);
+    }
+}

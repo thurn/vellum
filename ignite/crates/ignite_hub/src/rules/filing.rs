@@ -79,7 +79,8 @@ pub fn evaluate_if_due(
     super::backlog::refresh(conn, now)?;
     // The time is recorded only after a successful evaluation, so a failed one is tried again
     // when the next records arrive instead of waiting an hour.
-    let evaluation = evaluate(conn, &super::all(config), config, now)?;
+    let config = super::reviewed(conn, config)?;
+    let evaluation = evaluate(conn, &super::all(&config), &config, now)?;
     conn.execute(
         "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)",
         params![LAST_KEY, now.to_string()],

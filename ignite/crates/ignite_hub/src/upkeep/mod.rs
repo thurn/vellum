@@ -4,12 +4,8 @@
 //!
 //! - records the version the daemon on the hub's machine asked the hub to report, for a release
 //!   that changes none of the hub's code ([`adopt_version`]);
-//! - lapses expired reservations;
-//! - returns a machine to `active` when its `checks-only` or `off` state ends
-//!   ([`machine_states`]);
-//! - releases the claims of a machine that has not sent a heartbeat for 2 hours ([`offline`]);
-//! - marks a regression fixed once its ticket closed and its check has passed since
-//!   ([`regressions`]);
+//! - expires reservations, restores [`machine_states`] and releases claims on [`offline`] hosts;
+//! - confirms repairs after ticket closure and a fresh pass ([`regressions`]);
 //! - files remedies for test-only regression fixes and flakes, and switches off ordinary
 //!   checks that fail for those reasons ([`invalid_checks`], [`flaky`]);
 //! - files a P1 ticket for an epic in which nothing can start ([`stuck`]);
@@ -483,9 +479,13 @@ impl Upkeep {
         steps: &mut Steps,
         report: &mut UpkeepReport,
     ) {
+        let rules = match crate::rules::reviewed(conn, &self.rules) {
+            Ok(rules) => rules,
+            Err(error) => return steps.keep("review protection", Err(error)),
+        };
         for result in [
-            invalid_checks::regressions(conn, &self.rules, now),
-            flaky::handle(conn, &self.rules, now),
+            invalid_checks::regressions(conn, &rules, now),
+            flaky::handle(conn, &rules, now),
         ] {
             steps.keep(
                 "invalid_checks::regressions and flaky::handle",
@@ -497,7 +497,7 @@ impl Upkeep {
         }
         steps.keep(
             "unproven_holds::switch_off",
-            unproven_holds::switch_off(conn, &self.rules, now)
+            unproven_holds::switch_off(conn, &rules, now)
                 .map(|off| report.checks_switched_off.extend(off)),
         );
         // After every step that switches a check off, so the failed tip it held back is

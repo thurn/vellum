@@ -280,6 +280,12 @@ pub struct Family {
     /// these paths. An empty array removes the trigger until rollback.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zero_extra_builds_always_when: Option<Vec<String>>,
+    /// Restore the original always trigger on rollback. An empty list means all paths.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy_always_when: Option<Vec<String>>,
+    /// Omit a replacement check from gates and verification until its policy is active.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub zero_extra_builds_only: bool,
     /// The family's checks fail when the code does not compile or type-check. A tip round runs
     /// these build checks first, moves the green branch once they pass, and may revert the
     /// landing that made one of them fail.

@@ -32,6 +32,18 @@ fn standard_minutes(minutes: &u64) -> bool {
     *minutes == default_minutes()
 }
 
+impl super::Config {
+    /// Apply the same protections when a prerequisite is unavailable as on a manual rollback.
+    pub fn restore_legacy_gate(&mut self) {
+        self.gate.zero_extra_builds = false;
+        for name in &self.rules.rollback_protected {
+            if !self.rules.protected.contains(name) {
+                self.rules.protected.push(name.clone());
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

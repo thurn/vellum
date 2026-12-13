@@ -71,6 +71,9 @@ pub struct Rules {
     /// Checks that stay on when upkeep files a remedy, each a family (`clippy`) or a whole
     /// check name (`family:name`). The `never-caught` rule also skips these checks.
     pub protected: Vec<String>,
+    /// Extra protected names while the original gate is active.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub rollback_protected: Vec<String>,
     /// How many hours the oldest landing on `staging` that `master` lacks may wait before upkeep
     /// freezes ordinary landings across the fleet (the hub's `upkeep::freeze`). Must be above
     /// zero and at most [`MAX_FREEZE_AFTER_HOURS`].
@@ -102,6 +105,7 @@ impl Default for Rules {
             freeze_after_hours: default_freeze_after_hours(),
             report_only: names(&["tier-gap"]),
             protected: names(&["app", "ui-smoke", "clippy", "pyre", "ui-types", "source"]),
+            rollback_protected: Vec::new(),
             budgets: Vec::new(),
             adequacy: Vec::new(),
             defer_unproven: false,

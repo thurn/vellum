@@ -284,6 +284,7 @@ pub fn candidate_policy_changed(ctx: &crate::server::Context) -> bool {
     cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false).is_some_and(|config| {
         config.effective_candidate() != ctx.config.effective_candidate()
             || config.gate != ctx.config.gate
+            || config.rules.protected != ctx.config.rules.protected
     })
 }
 
@@ -317,11 +318,12 @@ impl DispatchManifest {
         }
         let files = ignite_git::committed::text_files(&self.repo, &commit, &config.checks, "toml")
             .map_err(|error| error.to_string())?;
-        let (manifest, _) =
+        let (mut manifest, _) =
             Manifest::from_files_with_unknown(&files).map_err(|error| error.to_string())?;
+        let landed = dispatch_config(&self.repo, &commit)?;
+        manifest.apply_gate_policy(landed.gate.zero_extra_builds);
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
-        let landed = dispatch_config(&self.repo, &commit)?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
         policy.builds.extend(
             manifest

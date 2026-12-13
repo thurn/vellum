@@ -261,6 +261,7 @@ fn a_check_is_protected_by_its_own_name_or_its_family() {
         auto_freeze: true,
         freeze_after_hours: DEFAULT_FREEZE_AFTER_HOURS,
         report_only: Vec::new(),
+        rollback_protected: Vec::new(),
         protected: vec!["lint".to_owned(), "tests:boots".to_owned()],
         budgets: vec!["counts".to_owned()],
         adequacy: vec!["rust:cards::mutation".to_owned()],

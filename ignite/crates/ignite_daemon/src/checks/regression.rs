@@ -31,7 +31,10 @@ impl Checks {
             .families
             .iter()
             .all(|(name, declared)| {
-                if !declared.family.builds {
+                if !declared.family.builds
+                    || (declared.family.zero_extra_builds_only
+                        && !ctx.config.gate.zero_extra_builds)
+                {
                     return true;
                 }
                 let mut family = declared.family.clone();
