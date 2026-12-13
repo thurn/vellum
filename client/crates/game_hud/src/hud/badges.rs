@@ -355,7 +355,18 @@ fn with_mark(
 /// The badge of what `shows`, which `side` holds, and the tip that shows its card.
 fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Option<[Element; 2]> {
     let (mut area, snaps) = badge_area(input, side, along)?;
+    let compact = input.profile.data().hud.floating_prompt.is_some();
     if matches!(shows, Shows::Speed(speed) if speed >= MAX_SPEED)
+        && compact
+        && side == Side::YOU
+        && input.prompt.is_some()
+    {
+        // While a prompt is up, the viewer's row starts on the left of the life total and runs
+        // leftwards (see `badge_area`). The two-slot plate extends right from its slot, so it
+        // would reach over the life total and the prompt dock's buttons: it takes the slot
+        // beside its own, so that it ends where a one-slot badge would.
+        area.x -= area.width + space::S;
+    } else if matches!(shows, Shows::Speed(speed) if speed >= MAX_SPEED)
         && area.x + area.width / 2.0 >= input.window.size.width / 2.0
     {
         // The max-speed plate is two slots wide. A row that runs leftwards from the right edge
