@@ -11,6 +11,9 @@
 //! for "the other player"), which the live search crate no longer does, and it is not to be
 //! played in a game of more seats.
 
+// Clippy checks the library and its empty test target even with test = false.
+// Check this implementation once, in the library the pinned games exercise.
+#![cfg(not(test))]
 // A frozen copy reads printed faces as the live code did when it was copied, so that it plays
 // the same; engine/clippy.toml's lint is for new readers.
 #![allow(

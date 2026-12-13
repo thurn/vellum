@@ -150,6 +150,9 @@ scenarios = [
 [[bin]]
 name = "vellum_scenario"
 required-features = ["scenarios"]
+# This executable defines no unit tests. Integration tests and the oracle
+# still use the regular binary to run and export the scenarios.
+test = false
 
 [[test]]
 name = "cards"

@@ -23,6 +23,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
+# Exercise the same optimized runner the app uses. Without this development
+# edge the unit test harness compiles a second copy of the generic engine.
+vellum_scenario = { path = "." }
 # Every shared dependency with the whole workspace's features, so that a build of this
 # package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }

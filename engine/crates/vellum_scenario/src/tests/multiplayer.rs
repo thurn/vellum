@@ -6,8 +6,8 @@ use vellum_engine::{
 };
 
 use super::{ISLAND, L, LAND, count};
-use crate::prelude::{Player, advance_to, wins};
-use crate::{
+use vellum_scenario::prelude::{Player, advance_to, wins};
+use vellum_scenario::{
     Action, Assertion, Failure, GameFormat, P0, P1, P2, P3, P4, P5, Pick, Scenario, Slots, run,
     to_json, with_layout,
 };

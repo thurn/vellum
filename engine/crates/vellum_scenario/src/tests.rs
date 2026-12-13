@@ -7,8 +7,8 @@ use vellum_engine::card::{
 use vellum_engine::state::LinkKind;
 use vellum_engine::{CardTable, DecisionKind, Seat, TurnStep, Zone};
 
-use crate::prelude::ME;
-use crate::{Action, Assertion, Ending, P0, P1, Permanent, Pick, Scenario, run, to_json};
+use vellum_scenario::prelude::ME;
+use vellum_scenario::{Action, Assertion, Ending, P0, P1, Permanent, Pick, Scenario, run, to_json};
 
 static LAND: CardDef = CardDef {
     name: "Test Land",
@@ -144,12 +144,12 @@ fn a_scenario_with_an_oversized_deck_runs_its_actions_in_large() {
             count(P0, Zone::Library, 61),
         ]);
     const WRONG: Scenario = LARGE.actions(&[count(P0, Zone::Library, 60)]);
-    crate::plays_alike_in_both_layouts(&CARDS, &LARGE).unwrap();
-    for slots in crate::Slots::ALL {
-        crate::trace_with(&CARDS, &LARGE, slots).unwrap();
+    vellum_scenario::plays_alike_in_both_layouts(&CARDS, &LARGE).unwrap();
+    for slots in vellum_scenario::Slots::ALL {
+        vellum_scenario::trace_with(&CARDS, &LARGE, slots).unwrap();
     }
 
-    let failure = crate::plays_alike_in_both_layouts(&CARDS, &WRONG).unwrap_err();
+    let failure = vellum_scenario::plays_alike_in_both_layouts(&CARDS, &WRONG).unwrap_err();
     assert_eq!(failure.action, Some(0));
     assert!(failure.message.contains("expected 60, found 61"));
 }
@@ -205,7 +205,7 @@ fn a_permanent_starts_with_cards_exiled_with_it() {
         )
         .actions(&[count(P0, Zone::Exile, 2)]);
     run(&CARDS, &S).unwrap();
-    let (_, s) = crate::position(&CARDS, &S).unwrap();
+    let (_, s) = vellum_scenario::position(&CARDS, &S).unwrap();
     let host = s.battlefield()[0];
     assert_eq!(
         s.linked(LinkKind::ExiledWith, s.object_ref(host)).count(),
@@ -598,9 +598,9 @@ fn the_snapshot_keeps_a_spell_on_the_stack_and_unspent_mana() {
 
 #[test]
 fn the_oracle_snapshot_counts_random_discards_without_naming_the_picks() {
-    use crate::prelude::THEM;
     use serde_json::json;
     use vellum_card::prelude::{Amount, TargetSpec, discard_at_random, target_player};
+    use vellum_scenario::prelude::THEM;
 
     const SPELL: &str = "Test Random Discard";
     const B: &str = "Test Bear";
@@ -631,7 +631,7 @@ fn the_oracle_snapshot_counts_random_discards_without_naming_the_picks() {
     let mut discarded = std::collections::BTreeSet::new();
     for seed in 0..16 {
         let scenario = S.seed(seed);
-        let actual = crate::outcome(&SPELLS, &scenario).unwrap();
+        let actual = vellum_scenario::outcome(&SPELLS, &scenario).unwrap();
         for assertion in actual {
             if let Assertion::Count {
                 player: P1,
@@ -676,16 +676,19 @@ fn the_oracle_snapshot_counts_random_discards_without_naming_the_picks() {
     assert_eq!(discarded, std::collections::BTreeSet::from([B, O]));
 
     let same = S.hand(P1, &[B, B]);
-    let facts = crate::run::oracle_outcome(&SPELLS, &same).unwrap();
-    assert!(facts.iter().any(|fact| matches!(
-        fact,
-        Assertion::Count {
-            player: P1,
-            zone: Zone::Graveyard,
-            card: Some(B),
-            count: 1,
-        }
-    )));
+    let dump: serde_json::Value =
+        serde_json::from_str(&to_json(&SPELLS, &[(SPELL, &[same])])).unwrap();
+    let entry = &dump[0];
+    assert!(entry.get("failure").is_none(), "{}", entry["failure"]);
+    let snapshot = entry["snapshot"].as_u64().unwrap() as usize;
+    let actions = entry["actions"].as_array().unwrap();
+    let expected =
+        json!({"assert": "Count", "player": 1, "zone": "Graveyard", "card": B, "count": 1});
+    assert!(
+        actions[snapshot..]
+            .iter()
+            .any(|action| action["assertion"] == expected)
+    );
 }
 
 #[test]
@@ -694,7 +697,7 @@ fn player_counter_assertions_and_snapshots_distinguish_seats_kinds_and_counts() 
     use vellum_card::CounterKind::{Energy, Experience};
     use vellum_card::effect::build::{add_player_counters, each_opponent, sequence, you};
 
-    use crate::prelude::THEM;
+    use vellum_scenario::prelude::THEM;
 
     const SPELL: &str = "Test Player Counters";
     static COUNTERS: CardDef = vellum_card::card(
@@ -732,7 +735,7 @@ fn player_counter_assertions_and_snapshots_distinguish_seats_kinds_and_counts() 
         assert!(failure.message.contains("PlayerCounters"), "{failure}");
     }
 
-    let counters: Vec<_> = crate::outcome(&SPELLS, &S)
+    let counters: Vec<_> = vellum_scenario::outcome(&SPELLS, &S)
         .unwrap()
         .into_iter()
         .filter_map(|fact| match fact {
@@ -789,7 +792,7 @@ fn a_granted_retrace_cast_is_written_as_one() {
         costs: Castings::NONE.with_retrace(),
     };
     assert_eq!(
-        crate::script::source(&action),
+        vellum_scenario::source(&action),
         "Action::Cast { player: P0, card: \"Test Bear\", face: FaceIx::FRONT, \
          costs: Castings::NONE.with_retrace() }"
     );

@@ -6304,6 +6304,7 @@ dependencies = [
  "vellum_card",
  "vellum_card_store",
  "vellum_engine",
+ "vellum_scenario",
  "vellum_scenario_facts",
  "vellum_scenario_types",
  "vellum_workspace_hack",

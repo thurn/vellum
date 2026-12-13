@@ -15,10 +15,11 @@
 use crate::other;
 use vellum_card_names::names;
 use vellum_engine::card::{Keywords, Types};
+use vellum_engine::small::{apply, next};
 use vellum_engine::state::CombatRole;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Observation, Opt, Outcome, Scratch,
-    Seat, Slot, State, Step, TurnStep, apply, next,
+    Seat, Slot, State, Step, TurnStep,
 };
 
 use super::super::rollout::{Inline, RolloutPolicy};

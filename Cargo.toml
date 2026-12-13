@@ -420,8 +420,6 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.vellum_cli]
 debug = "line-tables-only"
-[profile.test.package.vellum_engine]
-debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
 debug = "line-tables-only"
 [profile.test.package.vellum_messages]
@@ -459,6 +457,11 @@ debug = "line-tables-only"
 # Omitting line tables cut cold build CPU for the rules tests from 180 to 161 seconds on
 # arm64 macOS. Keep opt-level 1 for fast test execution.
 [profile.test.package.vellum_rules]
+debug = 0
+# The engine facade compiles both layouts of the generic rules. Match the
+# rules' setting above so the linker does not copy the shared rules' line
+# tables into every test binary. Keep the callers' own line tables.
+[profile.test.package.vellum_engine]
 debug = 0
 # Line tables add compile CPU to the scenario runner and its test harness.
 # Keep opt-level 1 because the CLI and oracle dump also use this library.

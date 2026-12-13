@@ -8,8 +8,9 @@
 //! flat `Copy` value. The cards live in shared read-only tables ([`CardTable`],
 //! [`GameTable`]). Players see the game only through an [`Observation`].
 //!
-//! Nothing is defined here. A caller stays on this crate until it moves to the two behind it
-//!.
+//! The generic operations are also available for each concrete layout. A
+//! concrete call here lets downstream crates share one compiled copy of the
+//! rules for that layout when they build with generic sharing enabled.
 
 // The game state and everything that writes it are the kernel's.
 pub use vellum_kernel::DayNight;
@@ -57,3 +58,55 @@ pub use vellum_rules::{
     protected_from_everything, rederive, refusal, saga_chapters, target_takes, view,
     wins_instead_of_drawing,
 };
+
+/// The engine's decision operations for the [`Small`] layout.
+pub mod small {
+    use super::{Answers, Choice, GameTable, Scratch, Small, State, Step};
+
+    /// Advance the game to the next decision or result, as [`crate::next`] does.
+    pub fn next(
+        state: &mut State<Small>,
+        table: &GameTable,
+        scratch: &mut Scratch<Small>,
+        answers: &mut dyn Answers<Small>,
+    ) -> Step<Small> {
+        super::next(state, table, scratch, answers)
+    }
+
+    /// Apply the player's choice, as [`crate::apply`] does.
+    pub fn apply(
+        state: &mut State<Small>,
+        table: &GameTable,
+        scratch: &mut Scratch<Small>,
+        answers: &mut dyn Answers<Small>,
+        choice: Choice,
+    ) {
+        super::apply(state, table, scratch, answers, choice);
+    }
+}
+
+/// The engine's decision operations for the [`Large`] layout.
+pub mod large {
+    use super::{Answers, Choice, GameTable, Large, Scratch, State, Step};
+
+    /// Advance the game to the next decision or result, as [`crate::next`] does.
+    pub fn next(
+        state: &mut State<Large>,
+        table: &GameTable,
+        scratch: &mut Scratch<Large>,
+        answers: &mut dyn Answers<Large>,
+    ) -> Step<Large> {
+        super::next(state, table, scratch, answers)
+    }
+
+    /// Apply the player's choice, as [`crate::apply`] does.
+    pub fn apply(
+        state: &mut State<Large>,
+        table: &GameTable,
+        scratch: &mut Scratch<Large>,
+        answers: &mut dyn Answers<Large>,
+        choice: Choice,
+    ) {
+        super::apply(state, table, scratch, answers, choice);
+    }
+}
