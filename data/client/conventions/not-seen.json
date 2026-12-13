@@ -1,5 +1,11 @@
 {
   "entries": {
+    "Disguised and cloaked permanents": {
+      "recording": "unyielding-gatekeeper/a-disguised-gatekeepers-ward-2-is-paid-for-removal",
+      "seat": "opponent",
+      "at": "start",
+      "shows": "The disguised Unyielding Gatekeeper is a face-down 2/2 with the line \"Ward {2}\" near its top and no name."
+    },
     "Defeating a battle": {
       "recording": "invasion-of-zendikar/its-controller-defeats-it-and-casts-its-back-face-for-free-ask-3",
       "at": "prompt:1",

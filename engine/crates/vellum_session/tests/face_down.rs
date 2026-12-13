@@ -549,3 +549,50 @@ fn a_card_hidden_by_hideaway_is_shown_only_to_its_controller() {
         "the scenario reached a decision with the card exiled"
     );
 }
+
+/// A disguised permanent (ward {2}, CR 702.21a) tells both players its ward, and a face-down
+/// permanent without one (a megamorph card) tells neither player anything.
+#[test]
+fn a_disguised_permanent_shows_its_ward_to_both_players_and_a_morph_shows_none() {
+    use vellum_scenario::prelude::{ME, P0, P1, Permanent, Scenario, TurnStep};
+    const GATEKEEPER: &str = vellum_cards::names::UNYIELDING_GATEKEEPER;
+    const DANCER: &str = vellum_cards::names::STRATUS_DANCER;
+    const SCENARIO: Scenario = Scenario::new("Two face-down permanents")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(GATEKEEPER).face_down(),
+                Permanent::new(DANCER).face_down(),
+            ],
+        )
+        .actions(&[ME.passes()]);
+    let mut checked = false;
+    vellum_scenario::visit(&CARDS, &SCENARIO, |t, s, _| {
+        for viewer in [Seat::P0, Seat::P1] {
+            let view = player_view(
+                t,
+                Observation::new(s, viewer),
+                Moment::Thinking {
+                    resolving: None,
+                    decision: None,
+                },
+                StopsSetting::SMART,
+                &[],
+            );
+            let wards: Vec<_> = view
+                .objects
+                .iter()
+                .filter(|o| o.facing == Facing::Down && o.zone == Zone::Battlefield.into())
+                .map(|o| o.ward.as_deref())
+                .collect();
+            if wards.len() == 2 {
+                checked = true;
+                assert_eq!(wards.iter().filter(|w| **w == Some("Ward {2}")).count(), 1);
+                assert_eq!(wards.iter().filter(|w| w.is_none()).count(), 1);
+            }
+        }
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(checked);
+}

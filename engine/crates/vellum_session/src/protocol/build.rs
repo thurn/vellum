@@ -23,7 +23,7 @@ use super::{
 mod objects;
 pub(super) mod players;
 
-use objects::{combat_view, cost_in_hand, counter_views, designations};
+use objects::{combat_view, cost_in_hand, counter_views, designations, face_down_ward};
 use players::{companion_payer, player_state};
 pub(crate) use players::{side, side_in};
 
@@ -543,6 +543,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
             slot,
             derived.filter(|_| creature).map(|d| (d.power, d.toughness)),
         ),
+        ward: face_down_ward(t, obs, slot),
         keywords: derived.map_or_else(Vec::new, |d| {
             Keyword::ALL
                 .iter()

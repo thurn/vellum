@@ -321,7 +321,8 @@ fn note_left(line: &Line, ellipsis: Option<(f32, f32)>, k: f32) -> f32 {
 /// The one line a permanent shows near its top: its manual table note, or else the value it
 /// chose as it entered, as the web's `Look` passes `object.note ?? object.chosen`, or a short
 /// tag when a text-changing effect has altered its rules text, or else a battle's protector
-/// where it shows one (`shows_protector`). A changed type line needs no tag: the card's face
+/// where it shows one (`shows_protector`), or else a face-down permanent's ward ({2} for
+/// disguise and cloak). A changed type line needs no tag: the card's face
 /// prints the current one over its scan's.
 fn said<'a>(
     object: &'a ObjectView,
@@ -336,6 +337,8 @@ fn said<'a>(
             let side = shows_protector(object)?;
             Some(protector[usize::from(side != Side::YOU)].as_str())
         })
+        // A disguised or cloaked permanent's ward, the one thing its face-down card says.
+        .or(object.ward.as_deref())
 }
 
 /// The protector a battle names on its face: only one who is not an opponent of its

@@ -437,6 +437,12 @@ pub struct ObjectView {
     /// 6: Ability-adding effects, keyword counters, ability-removing effects, and effects that say an object
     /// can't have an ability are applied"), so that one gained until end of turn shows.
     pub keywords: Vec<Keyword>,
+    /// On the battlefield, a face-down permanent's ward ability as its rules text writes it
+    /// ("Ward {2}"), told to both players. A face-down permanent has no name or text
+    /// (CR 708.2a), but a disguised or cloaked one has ward {2}, which any player who might
+    /// target it needs to know (CR 702.21a). None for a face-up permanent, whose text says it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ward: Option<String>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,

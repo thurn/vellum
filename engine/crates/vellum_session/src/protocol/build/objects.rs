@@ -19,6 +19,31 @@ pub(super) fn cost_in_hand<L: Layout>(
     ))
 }
 
+/// The ward ability of a face-down permanent in `slot`, written as its rules text writes it:
+/// the cost of mana alone after a space, "Ward {2}" ([CR 702.21a]: "Ward [cost] means
+/// “Whenever this permanent becomes the target of a spell or ability an opponent controls,
+/// counter that spell or ability unless that player pays [cost].”"). Disguise and cloak give it
+/// to the face-down permanent. A ward with any other cost is left to the inspector's text.
+///
+/// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+pub(super) fn face_down_ward<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<String> {
+    let o = obs.object(slot);
+    if !(o.on_battlefield() && o.face().is_face_down()) {
+        return None;
+    }
+    let cost = obs
+        .shown()
+        .abilities(t, slot)
+        .find_map(|(_, ability)| ability.ward_cost())?;
+    cost.parts()
+        .is_empty()
+        .then(|| format!("Ward {}", vellum_card::render::mana_text(cost.mana)))
+}
+
 /// How the permanent `o` takes part in combat, if it does: which planeswalker or battle an
 /// attacker attacks, whether that target has left, and what a blocker blocks.
 pub(super) fn combat_view<L: Layout>(o: &Object<L>) -> Option<Combat> {

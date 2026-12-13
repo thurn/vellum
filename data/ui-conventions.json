@@ -3993,8 +3993,10 @@
     },
     {
       "kind": "not-seen",
-      "name": "Devour",
-      "rule": "Devour's choice is the existing multi-select sacrifice prompt (any number, ended by Submit 0), titled \"Sacrifice any number of creatures\". The devourer enters with its counters in the counter badge. No recording shows devour."
+    {
+      "kind": "not-seen",
+      "name": "Disguised and cloaked permanents",
+      "rule": "Disguised and cloaked permanents are face-down cards with a ward {2} badge: the existing face-down card, with the line \"Ward {2}\" near its top for both players, and no name or text. The inspector, where a face-down permanent has one, shows the same ward and nothing else about the card. A turn-face-up action that can pay its mana cost or its morph cost offers two buttons, \"Pay mana cost\" and \"Pay morph cost\", each followed by the cost it pays; one that has a single route shows that route's cost (the morph, megamorph or disguise cost) on its button. A megamorph counter is put on with the +1/+1 counter motion as the card turns face up. No recording has a disguised, cloaked or megamorph permanent."
     },
     {
       "kind": "not-seen",

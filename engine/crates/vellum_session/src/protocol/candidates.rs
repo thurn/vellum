@@ -323,19 +323,20 @@ fn attack_label<S: SlotId>(slot: S, band: Option<S>, name: impl Fn(S) -> Arg) ->
     }
 }
 
-/// The player turning a manifested card with morph face up can choose which cost to pay.
+/// The player turning a face-down permanent face up who can pay either its mana cost or its
+/// morph cost (a manifested or cloaked card with morph) chooses which. Each button names its
+/// way and the cost it pays.
 fn payment_plan<L: Layout>(obs: Observation<'_, L>, index: u16) -> (Msg, Candidate) {
-    let label = if matches!(
-        obs.shown().pending(),
-        Pending::TurningFaceUp {
-            payment: FaceUpPayment::ChooseCost { .. },
-            ..
-        }
-    ) {
+    let label = if let Pending::TurningFaceUp {
+        cost,
+        payment: FaceUpPayment::ChooseCost { morph },
+        ..
+    } = obs.shown().pending()
+    {
         if index == 0 {
-            Msg::prompt_candidate_pay_mana_cost()
+            Msg::prompt_candidate_pay_mana_cost(mana_text(cost.mana))
         } else {
-            Msg::prompt_candidate_pay_morph_cost()
+            Msg::prompt_candidate_pay_morph_cost(mana_text(morph.mana))
         }
     } else {
         Msg::prompt_candidate_payment(Arg::Number(i64::from(index) + 1))

@@ -129,9 +129,9 @@ prompt-candidate-spend = Spend { $mana }
 prompt-candidate-number = { $number }
 
 # Composed: turning a manifested card with morph face up by paying its mana cost.
-prompt-candidate-pay-mana-cost = Pay mana cost
+prompt-candidate-pay-mana-cost = Pay mana cost { $cost }
 # Composed: as `prompt-candidate-pay-mana-cost`, by paying its morph cost.
-prompt-candidate-pay-morph-cost = Pay morph cost
+prompt-candidate-pay-morph-cost = Pay morph cost { $cost }
 # Composed: one of several ways to pay, counted from 1.
 prompt-candidate-payment = Payment { $number }
 
