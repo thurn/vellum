@@ -94,7 +94,7 @@ pub(crate) fn draws_allowed<L: Layout>(
     cards: L::Count,
 ) -> L::Count {
     if limits_draws(s, t, player) {
-        one_draw_left(s, player, cards)
+        one_draw_left(s, t, player, cards)
     } else {
         cards
     }
@@ -111,9 +111,17 @@ pub(crate) fn limits_draws<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
 /// only a game with that change in force comes here.
 #[cold]
 #[inline(never)]
-fn one_draw_left<L: Layout>(s: &State<L>, player: Seat, cards: L::Count) -> L::Count {
+fn one_draw_left<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cards: L::Count,
+) -> L::Count {
     use vellum_kernel::Number as _;
-    if s.counted(Count::CardsDrawn, player).to_i64() >= 1 {
+    if s.counted(t, Count::CardsDrawn, vellum_card::Span::ThisTurn, player)
+        .to_i64()
+        >= 1
+    {
         L::Count::ZERO
     } else {
         cards.min(L::Count::ONE)

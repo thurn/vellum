@@ -87,7 +87,10 @@ impl<L: Layout> SpellCosts<L> {
                 {
                     // See CR 601.2f and see CR 601.2i: the new spell has yet to become cast.
                     any.0 += *spells_cast.get_or_insert_with(|| {
-                        u64::from(s.counted(Count::SpellsCast, player).to_u32_saturating())
+                        u64::from(
+                            s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
+                                .to_u32_saturating(),
+                        )
                     });
                     continue;
                 }
@@ -323,9 +326,9 @@ fn count_of<L: Layout>(
 ) -> Result<u32, Full> {
     match change {
         SpellCost::LessBy(amount) => interpret::amount_for(s, t, slot, controller, *amount),
-        SpellCost::MoreBy(&Amount::SpellsCast(Players::You)) => {
-            Ok(s.counted(Count::SpellsCast, caster).to_u32_saturating())
-        }
+        SpellCost::MoreBy(&Amount::SpellsCast(Players::You)) => Ok(s
+            .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
+            .to_u32_saturating()),
         SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),
         SpellCost::More(_) | SpellCost::Less(_) | SpellCost::AtLeast(_) => Ok(0),
     }
@@ -429,7 +432,9 @@ fn first_spell_has_no_tax<L: Layout>(
     rules: Rules,
 ) -> bool {
     rules == t.rules_of(RuleKind::SpellCountTax)
-        && s.counted(Count::SpellsCast, player).to_u32_saturating() == 0
+        && s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
+            .to_u32_saturating()
+            == 0
 }
 
 /// [`spell_cost`] while the game's cards make a change of what a spell costs: each

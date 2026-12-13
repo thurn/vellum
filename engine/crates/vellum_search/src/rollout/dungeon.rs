@@ -1,6 +1,6 @@
 //! Rollout choices for dungeons. Score the printed rooms without relying on card names.
 
-use vellum_engine::card::{Ability, Behavior, Effect, Players, Purpose, Types};
+use vellum_engine::card::{Ability, Behavior, Effect, Players, Purpose, Span, Types};
 use vellum_engine::state::Count;
 use vellum_engine::{
     Choice, Decision, GameTable, Layout, Observation, Opt, SignedNumber as _, UnsignedNumber as _,
@@ -24,7 +24,11 @@ pub(super) fn repeated_venture<L: Layout>(p: &Policy<'_, L>, slot: L::Slot) -> b
     let lost = shown
         .opponents_of(p.me)
         .in_seat_order()
-        .map(|o| shown.counted(Count::LifeLost, o).to_u64())
+        .map(|o| {
+            shown
+                .counted(p.t, Count::LifeLost, Span::ThisTurn, o)
+                .to_u64()
+        })
         .fold(0u64, u64::saturating_add);
     let limit = CAST_LIMIT.min(CAST_SLACK + VENTURES_PER_DRAIN * lost);
     let decisions_left = shown
@@ -33,7 +37,10 @@ pub(super) fn repeated_venture<L: Layout>(p: &Policy<'_, L>, slot: L::Slot) -> b
         .decisions_per_turn
         .saturating_sub(shown.budgets().decisions);
     (decisions_left <= TURN_DECISION_RESERVE
-        || shown.counted(Count::SpellsCast, p.me).to_u64() >= limit)
+        || shown
+            .counted(p.t, Count::SpellsCast, Span::ThisTurn, p.me)
+            .to_u64()
+            >= limit)
         && ventures(p.t, p.obs, slot)
 }
 

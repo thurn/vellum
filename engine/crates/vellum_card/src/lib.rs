@@ -83,8 +83,8 @@ pub use effect::{
     Amount, Attacking, CastFace, CastTerms, Comparison, Condition, CopyChange, CopyException,
     DieResult, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect, LibraryOrder,
     LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players, PreventSide,
-    Prevention, PutOnto, Recipients, Regeneration, Roll, SizedTokens, StackEffect, Stop, Taken,
-    TargetChange, TimeOfDay, TurnPoint,
+    Prevention, PutOnto, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop,
+    Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
 pub use filter::Filter;

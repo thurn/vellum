@@ -9,20 +9,27 @@ use vellum_card::{Draws, Trigger, TriggerEvent};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Count, State, TurnStep};
+use crate::table::GameTable;
 
 /// How many times `trigger` triggers on a draw of `cards` by `player`: once for each card, whose
 /// draws are individual ones (see [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)),
 /// but the exempt first draw of a draw step ([`extra_draws`]), or once if they include the
 /// player's `n`th card this turn ([`nth_among`]).
 #[inline]
-pub(super) fn times<L: Layout>(s: &State<L>, trigger: &Trigger, player: Seat, cards: u8) -> u8 {
+pub(super) fn times<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    player: Seat,
+    cards: u8,
+) -> u8 {
     let TriggerEvent::Draws(draws) = trigger.event else {
         return cards;
     };
     match draws {
         Draws::Each => cards,
-        Draws::ExceptFirstInDrawStep => extra_draws(s, player, cards),
-        Draws::Nth(n) => nth_among(s, player, cards, n),
+        Draws::ExceptFirstInDrawStep => extra_draws(s, t, player, cards),
+        Draws::Nth(n) => nth_among(s, t, player, cards, n),
     }
 }
 
@@ -35,12 +42,19 @@ pub(super) fn times<L: Layout>(s: &State<L>, trigger: &Trigger, player: Seat, ca
 /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
 #[cold]
 #[inline(never)]
-pub(super) fn extra_draws<L: Layout>(s: &State<L>, player: Seat, cards: u8) -> u8 {
+pub(super) fn extra_draws<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, cards: u8) -> u8 {
     let turn = s.turn();
     let includes_first = cards > 0
         && turn.step() == TurnStep::Draw
         && turn.active() == player
-        && s.counted(Count::DrewInDrawStep, player).to_i64() == i64::from(cards);
+        && s.counted(
+            t,
+            Count::DrewInDrawStep,
+            vellum_card::Span::ThisTurn,
+            player,
+        )
+        .to_i64()
+            == i64::from(cards);
     cards - u8::from(includes_first)
 }
 
@@ -52,8 +66,16 @@ pub(super) fn extra_draws<L: Layout>(s: &State<L>, player: Seat, cards: u8) -> u
 /// four cards with none drawn before holds the third, and triggers once.
 #[cold]
 #[inline(never)]
-pub(super) fn nth_among<L: Layout>(s: &State<L>, player: Seat, cards: u8, n: u8) -> u8 {
-    let total = s.counted(Count::CardsDrawn, player).to_i64();
+pub(super) fn nth_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cards: u8,
+    n: u8,
+) -> u8 {
+    let total = s
+        .counted(t, Count::CardsDrawn, vellum_card::Span::ThisTurn, player)
+        .to_i64();
     let before = total - i64::from(cards);
     u8::from(before < i64::from(n) && i64::from(n) <= total)
 }

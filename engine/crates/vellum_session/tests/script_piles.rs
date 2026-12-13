@@ -349,7 +349,7 @@ fn a_later_turn_cast_permission_marks_only_its_holder_and_opens_next_turn() {
     };
     assert_eq!(marks(&state, Seat::P0), (false, true));
     assert_eq!(marks(&state, Seat::P1), (false, false));
-    state.begin_turn().unwrap();
+    state.begin_turn(&table).unwrap();
     assert_eq!(marks(&state, Seat::P0), (true, false));
     assert_eq!(marks(&state, Seat::P1), (false, false));
 }

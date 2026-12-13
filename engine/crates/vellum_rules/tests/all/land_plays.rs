@@ -161,8 +161,8 @@ fn each_permanent_adds_a_land_play_and_the_count_resets_each_turn() {
     assert!(!play_a_land(&mut g), "two permanents allow three");
     assert_eq!(g.s.player(me).lands_played(), 3);
 
-    g.s.begin_turn().unwrap();
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(me);
     assert_eq!(g.s.player(me).lands_played(), 0);
     assert!(play_a_land(&mut g) && play_a_land(&mut g));

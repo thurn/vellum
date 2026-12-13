@@ -446,7 +446,15 @@ fn million_token_stack_attacks_all_in_one_pick_and_scales_attackers_declared() {
     g.pick(DecisionKind::Attacker, Opt::AttackAll(stack));
     assert_eq!(g.s.multiplicity(stack), 1_000_000);
     assert!(g.s.object(stack).is_attacking());
-    assert_eq!(g.s.counted(Count::AttackersDeclared, a), 1_000_000);
+    assert_eq!(
+        g.s.counted(
+            &g.t,
+            Count::AttackersDeclared,
+            vellum_card::Span::ThisTurn,
+            a
+        ),
+        1_000_000
+    );
 
     g.finish_attackers();
     let outcome = g.pass_until_end_of_combat_or_over();
@@ -467,7 +475,15 @@ fn attacking_with_single_peels_one_token_from_million_stack() {
 
     assert_eq!(g.s.multiplicity(stack), 999_999);
     assert!(!g.s.object(stack).is_attacking());
-    assert_eq!(g.s.counted(Count::AttackersDeclared, a), 1);
+    assert_eq!(
+        g.s.counted(
+            &g.t,
+            Count::AttackersDeclared,
+            vellum_card::Span::ThisTurn,
+            a
+        ),
+        1
+    );
 
     let peeled =
         g.s.battlefield()

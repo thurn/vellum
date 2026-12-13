@@ -121,7 +121,17 @@ impl<L: Layout> Scene<'_, L> {
                 let who = self.players(players);
                 let mut each = who.in_seat_order().peekable();
                 each.peek().is_some()
-                    && each.all(|p| !self.s.counted(Count::DrewInDrawStep, p).is_zero())
+                    && each.all(|p| {
+                        !self
+                            .s
+                            .counted(
+                                self.t,
+                                Count::DrewInDrawStep,
+                                vellum_card::Span::ThisTurn,
+                                p,
+                            )
+                            .is_zero()
+                    })
             }
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
@@ -164,16 +174,23 @@ impl<L: Layout> Scene<'_, L> {
             // attacker this turn, counted in a game with a card that asks
             // (`vellum_kernel`'s `Capability::AttackersDeclared`).
             Condition::AttackedThisTurn(players) => self.every(players, |s, p| {
-                !s.counted(Count::AttackersDeclared, p).is_zero()
+                !s.counted(
+                    self.t,
+                    Count::AttackersDeclared,
+                    vellum_card::Span::ThisTurn,
+                    p,
+                )
+                .is_zero()
             }),
             // See CR 119.3: whether each player gained or lost life this turn, tracked in a
             // game with a card that asks (`Capability::LifeGained` or `Capability::LifeLost`).
             Condition::GainedLifeThisTurn(players) => {
                 self.every(players, |s, p| s.turn_flagged(TurnFlag::LifeGained, p))
             }
-            Condition::LostLifeThisTurn(players) => {
-                self.every(players, |s, p| !s.counted(Count::LifeLost, p).is_zero())
-            }
+            Condition::LostLifeThisTurn(players) => self.every(players, |s, p| {
+                !s.counted(self.t, Count::LifeLost, vellum_card::Span::ThisTurn, p)
+                    .is_zero()
+            }),
             // See CR 702.54a (`combat::damage`'s note of damage dealt to a player): whether any of
             // the players was dealt damage this turn, noted in a game with a card that asks
             // (`Capability::DealtDamageThisTurn`).

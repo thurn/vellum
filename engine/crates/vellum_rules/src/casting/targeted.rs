@@ -7,9 +7,9 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::Event;
+use crate::replacement::event::{Event, EventKind};
 use crate::stack::trigger;
-use crate::state::{AbilityTarget, StackEntry, State, Zone};
+use crate::state::{AbilityTarget, Count, StackEntry, State, Zone};
 use crate::table::GameTable;
 
 use super::steps::top;
@@ -63,17 +63,31 @@ pub(crate) fn targeted<L: Layout>(
     Ok(())
 }
 
-/// Raises [`Event::Crime`] if the spell or ability on top of the stack, now cast, activated or
-/// put on the stack with its targets chosen, commits a crime ([`crime`]). Asked only in a game
-/// whose cards listen to crimes, so others pay one AND. A copy is neither cast nor activated
+/// Counts the crime and raises [`Event::Crime`] if the spell or ability on top of the stack, now
+/// cast, activated or put on the stack with its targets chosen, commits a crime ([`crime`]).
+/// Asked only in a game whose cards listen to crimes or count them ([`asks_crime`]), so others
+/// pay one AND and one load. A copy is neither cast nor activated
 /// nor put on the stack as a triggered ability, so the copy path never asks.
 #[cold]
 #[inline(never)]
 pub(crate) fn top_crime<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-    match crime(s, top(s)) {
-        Some(player) => trigger::match_event(s, t, &Event::Crime { player }),
-        None => Ok(()),
+    let Some(player) = crime(s, top(s)) else {
+        return Ok(());
+    };
+    s.count(t, Count::Crimes, player)?;
+    if t.listens_anywhere().hears(EventKind::Crime) {
+        trigger::match_event(s, t, &Event::Crime { player })?;
     }
+    Ok(())
+}
+
+/// Whether the game asks who commits a crime ([`top_crime`]): a card of it triggers on one, or
+/// reads the crimes committed this turn.
+#[inline]
+pub(crate) fn asks_crime(t: &GameTable) -> bool {
+    t.listens_anywhere().hears(EventKind::Crime)
+        || t.tally_place(Count::Crimes, vellum_card::Span::ThisTurn)
+            .is_some()
 }
 
 /// The player who commits a crime with `entry`, its controller, if any of its targets is

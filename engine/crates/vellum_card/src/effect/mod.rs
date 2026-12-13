@@ -44,6 +44,7 @@ mod reference;
 mod runs;
 mod stack;
 mod takes;
+mod tally;
 mod terms;
 mod traversal;
 
@@ -58,6 +59,7 @@ pub use operands::Operands;
 pub use reference::{Objects, Players, Recipients};
 pub use stack::{StackEffect, TargetChange};
 pub(crate) use terms::INTO_HAND;
+pub use tally::{Span, Tally};
 pub use terms::{
     Attacking, CastFace, CastTerms, CopyChange, CopyException, ExileMatch, Found, LibraryOrder,
     LibraryPosition, LibraryRest, PermitStatus, PreventSide, Prevention, PutOnto, Regeneration,

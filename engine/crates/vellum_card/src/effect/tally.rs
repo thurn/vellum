@@ -1,0 +1,101 @@
+//! Turn tallies: how much of something happened this turn, last turn or this game, for each
+//! player the tally is kept for.
+
+use super::Comparison;
+
+/// What a turn tally counts, for each player it is kept for: "the life you gained this turn"
+/// (Silversmote Ghoul), "no spells were cast last turn" (Afflicted Deserter), "you descended
+/// this turn" (Enterprising Scallywag).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Tally {
+    /// The spells the player cast.
+    SpellsCast,
+    /// The cards the player drew.
+    CardsDrawn,
+    /// The creatures the player declared as attackers.
+    AttackersDeclared,
+    /// The life the player lost.
+    LifeLost,
+    /// The life the player gained. Gaining 0 life is no life gain event, so it adds nothing.
+    LifeGained,
+    /// The creatures the player controlled that died, by last known information: Bontu the
+    /// Glorified's "a creature you controlled died this turn", Morbid's "a creature died this
+    /// turn" summed over every player.
+    CreaturesDied,
+    /// The permanent cards put into the player's graveyard from anywhere: "you descended this
+    /// turn" (Enterprising Scallywag).
+    Descended,
+    /// The crimes the player committed: "if you've committed a crime this turn" (Omenport
+    /// Vigilante).
+    Crimes,
+    /// Whether a permanent left the battlefield under the player's control: kept as yes or no
+    /// (revolt, Fatal Push).
+    PermanentsLeft,
+    /// Whether a source the player controlled dealt damage: kept as yes or no.
+    DealtDamage,
+}
+
+/// When a [`Tally`] is counted over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Span {
+    /// This turn, until it ends.
+    ThisTurn,
+    /// The turn before this one, whoever's turn it was.
+    LastTurn,
+    /// Since the game began: only [`Tally::SpellsCast`] is kept so long.
+    ThisGame,
+}
+
+impl Tally {
+    /// Whether the tally is kept only as whether it happened, not how often: a flag kind may
+    /// only be compared with 0 or 1 ([`Tally::flag_test`]).
+    #[inline]
+    pub const fn is_flag(self) -> bool {
+        matches!(self, Tally::PermanentsLeft | Tally::DealtDamage)
+    }
+
+    /// Whether comparing this tally by `comparison` with `n` asks only whether it happened:
+    /// `Some(true)` for "it happened" (at least 1, more than 0), `Some(false)` for "it didn't"
+    /// (exactly 0, less than 1), and `None` for a comparison that needs the number. A flag kind
+    /// ([`Tally::is_flag`]) answers every comparison it may appear in, and
+    /// [`Tally::LifeGained`] answers these two from whether the player gained life at all, so
+    /// a game whose cards ask only that keeps no count of it.
+    #[inline]
+    pub const fn flag_test(self, comparison: Comparison, n: i64) -> Option<bool> {
+        if !self.is_flag() && !matches!(self, Tally::LifeGained) {
+            return None;
+        }
+        match (comparison, n) {
+            (Comparison::AtLeast, 1) | (Comparison::MoreThan, 0) => Some(true),
+            (Comparison::Equal, 0) | (Comparison::LessThan, 1) => Some(false),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_flag_tally_answers_only_whether_it_happened() {
+        assert_eq!(
+            Tally::PermanentsLeft.flag_test(Comparison::AtLeast, 1),
+            Some(true)
+        );
+        assert_eq!(
+            Tally::DealtDamage.flag_test(Comparison::Equal, 0),
+            Some(false)
+        );
+        assert_eq!(
+            Tally::PermanentsLeft.flag_test(Comparison::AtLeast, 2),
+            None
+        );
+        assert_eq!(
+            Tally::LifeGained.flag_test(Comparison::MoreThan, 0),
+            Some(true)
+        );
+        assert_eq!(Tally::LifeGained.flag_test(Comparison::AtLeast, 3), None);
+        assert_eq!(Tally::SpellsCast.flag_test(Comparison::Equal, 0), None);
+    }
+}

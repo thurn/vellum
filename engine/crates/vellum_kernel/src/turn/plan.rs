@@ -11,6 +11,7 @@ use crate::fixed::Full;
 use crate::format::Format;
 use crate::layout::{Layout, Queue, Small};
 use crate::state::State;
+use crate::table::GameTable;
 
 /// A step's place in its turn. A planned turn counts steps as played. An ordinary
 /// turn uses the format's fixed positions, with each repeated cleanup numbered after them.
@@ -303,14 +304,17 @@ impl<L: Layout> State<L> {
 
     /// Reconstructs the ordinary remainder of a turn for a scenario placed directly in
     /// a step. No earlier turn-based actions are performed.
-    pub fn plan_from_current_step(&mut self, format: Format) -> Result<(), Full> {
-        self.plan_turn(format)?;
+    pub fn plan_from_current_step(&mut self, t: &GameTable) -> Result<(), Full> {
+        self.plan_turn(t.format())?;
         let current = self.turn.step;
         let first = self.turn.number == 1;
         if first && current != TurnStep::Draw {
             let _skipped = self.remove_step(TurnStep::Draw);
         }
-        while self.take_planned_step().is_some_and(|step| step != current) {}
+        while self
+            .take_planned_step(t)
+            .is_some_and(|step| step != current)
+        {}
         Ok(())
     }
 
@@ -327,7 +331,7 @@ impl<L: Layout> State<L> {
     /// "Only the first main phase of the turn is a precombat main phase."
     ///
     /// [CR 505.1a]: https://yawgatog.com/resources/magic-rules/#R5051a
-    pub fn take_planned_step(&mut self) -> Option<TurnStep> {
+    pub fn take_planned_step(&mut self, t: &GameTable) -> Option<TurnStep> {
         let plan = &mut self.turn_plan;
         let entry = *plan.remaining.as_slice().first()?;
         plan.remaining.remove(0);
@@ -344,11 +348,10 @@ impl<L: Layout> State<L> {
         }
         if step == TurnStep::Draw {
             use crate::layout::Number as _;
-            self.trackers.set_count(
-                crate::trackers::Count::DrewInDrawStep,
-                self.turn.active,
-                L::Count::ZERO,
-            );
+            let count = crate::trackers::Count::DrewInDrawStep;
+            if let Some(place) = t.tally_place(count, vellum_card::Span::ThisTurn) {
+                (self.trackers).set_place(usize::from(place), self.turn.active, L::Count::ZERO);
+            }
         }
         Some(step)
     }

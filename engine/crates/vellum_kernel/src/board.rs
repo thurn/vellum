@@ -384,9 +384,12 @@ impl<L: Layout> Board<'_, L> {
 
     /// Sets `player`'s `count` for this turn ([`crate::trackers`]): the spells they cast, the
     /// cards they drew, or those drawn in their draw step. Arrange it only in a game with a
-    /// card that reads the count: no other keeps it.
-    pub fn set_counted(&mut self, player: Seat, count: Count, n: L::Count) {
-        self.0.trackers.set_count(count, player, n);
+    /// card that reads the count: no other keeps it, and one arranged all the same is written
+    /// at the place of the count's own index, where the store's check finds it.
+    pub fn set_counted(&mut self, t: &GameTable, player: Seat, count: Count, n: L::Count) {
+        let place = t.tally_place(count, vellum_card::Span::ThisTurn);
+        let place = place.map_or(count.index(), usize::from);
+        self.0.trackers.set_place(place, player, n);
     }
 
     /// Trades the identities of two cards, as the deal could have dealt them: which card a

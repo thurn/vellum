@@ -4,7 +4,7 @@
 
 use vellum_kernel::Number as _;
 
-use vellum_card::{Amount, Players};
+use vellum_card::{Amount, Players, Span};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
@@ -26,9 +26,15 @@ use crate::table::{Capability, GameTable};
 /// life still resolves, and its other instructions happen.
 ///
 /// [CR 119.7]: https://yawgatog.com/resources/magic-rules/#R1197
+///
+/// A game with a card that reads the life gained this turn counts it, out of line.
 #[inline]
 pub fn gain<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) -> Result<(), Full> {
-    if game.table.can(Capability::LifeGainRules) {
+    if game.table.can(Capability::LifeGainRules)
+        || (game.table)
+            .tally_place(Count::LifeGained, Span::ThisTurn)
+            .is_some()
+    {
         return gain_with_rules(game, player, amount);
     }
     let e = game.state.gain_life(player, amount)?;
@@ -67,6 +73,12 @@ fn gain_events<L: Layout>(
     if rules && amount > L::Life::ZERO {
         game.state
             .flag_turn(game.table, TurnFlag::LifeGained, player);
+    }
+    // See CR 119.9: gaining 0 life adds nothing to the life gained this turn.
+    if amount > L::Life::ZERO {
+        let by = L::Count::try_from_i64(amount.to_i64()).ok_or(Full::here())?;
+        game.state
+            .count_by(game.table, Count::LifeGained, player, by)?;
     }
     let matched = MatchedEvent::LifeGained {
         player,

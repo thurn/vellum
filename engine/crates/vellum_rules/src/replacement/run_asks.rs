@@ -93,12 +93,22 @@ pub(super) fn miracle_may_ask_in_step<L: Layout>(
 #[inline]
 pub(super) fn miracle_may_ask<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     entry: &StackEntry<L>,
     ability: Option<&Ability>,
 ) -> bool {
     match ability.map_or(Drawers::Nobody, Ability::drawers) {
         Drawers::Nobody => false,
-        Drawers::Controller => s.counted(Count::CardsDrawn, entry.controller()).to_i64() == 0,
+        Drawers::Controller => {
+            s.counted(
+                t,
+                Count::CardsDrawn,
+                vellum_card::Span::ThisTurn,
+                entry.controller(),
+            )
+            .to_i64()
+                == 0
+        }
         Drawers::Anyone => true,
     }
 }

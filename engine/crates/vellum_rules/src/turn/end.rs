@@ -138,12 +138,12 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
         s.end_combat();
     }
     if !s.has_turn_plan() {
-        s.plan_from_current_step(game.table.format())?;
+        s.plan_from_current_step(game.table)?;
     }
     game.cut_to_cleanup()?;
     let s = &mut *game.state;
     s.empty_mana_pools(false);
-    let step = s.take_planned_step().expect("the cleanup step");
+    let step = s.take_planned_step(game.table).expect("the cleanup step");
     debug_assert_eq!(step, TurnStep::Cleanup);
     super::begin_step(s, game.table, game.sink, step)?;
     Ok(())

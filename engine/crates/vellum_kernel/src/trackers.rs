@@ -7,16 +7,17 @@
 //! [`GameTable::new`] finds once from the game's cards, so in every other game the write is
 //! one AND of the table's capabilities and the store stays empty.
 //!
-//! The store has two shapes, both of this turn: the kinds keyed by permanent ([`Tracker`]),
-//! each a set of slots, and the kinds kept for each player ([`Count`]), each a `u8` per
-//! player. A count of the whole game, or one that outlasts the turn, joins with a shape and
-//! a span of its own, as its first reader does.
+//! The store has two shapes: the kinds keyed by permanent ([`Tracker`]), each a set of slots
+//! of this turn, and the kinds kept for each player ([`Count`]), each a `u8` per player in
+//! [`Small`]. A count is kept of this turn or of last turn at a place the game's table
+//! assigns ([`places`]), and only where a card of the game reads it: the table's place is
+//! the gate, as a capability is for a tracker.
 //!
 //! Implements: none. Stores per-turn activity that card abilities query.
 
 use std::hash::{Hash, Hasher};
 
-use vellum_card::Colors;
+use vellum_card::{Colors, Span};
 
 use crate::bitboard::Bitboard;
 use crate::fit::{Misfit, fits_number};
@@ -31,184 +32,11 @@ use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, Store};
 use crate::table::{Capability, GameTable};
 
-/// A closed list of kinds the store keeps: from it the enum, its order in the store and each
-/// kind's capability and words are written, so a new kind is an entry here and its reader.
-/// Each entry names the [`Capability`] of its own name, which a game's cards must have for
-/// the kind to be kept, and what it says in a save's description. A `const fn` cannot
-/// enumerate an enum's variants.
-macro_rules! kinds {
-    (
-        $(#[$enum_doc:meta])*
-        $kind:ident {
-            $($(#[$doc:meta])* $variant:ident = $words:literal),* $(,)?
-        }
-    ) => {
-        $(#[$enum_doc])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-        pub enum $kind {
-            $($(#[$doc])* $variant),*
-        }
+mod kinds;
+mod places;
 
-        impl $kind {
-            /// Every kind, in the order of the store.
-            pub const ALL: [$kind; [$($kind::$variant),*].len()] = [$($kind::$variant),*];
-
-            /// What a game's cards must be able to do for it to be kept, the capability of
-            /// its own name: with no card that reads it, nothing writes it.
-            #[inline]
-            pub const fn capability(self) -> Capability {
-                match self {
-                    $($kind::$variant => Capability::$variant),*
-                }
-            }
-
-            /// The position of this kind in [`Self::ALL`].
-            const fn index(self) -> usize {
-                self as usize
-            }
-
-            /// What it says, as a save's description words it.
-            fn words(self) -> &'static str {
-                match self {
-                    $($kind::$variant => $words),*
-                }
-            }
-        }
-    };
-}
-
-kinds! {
-    /// A kind of tracker keyed by permanent: the closed list. Each is a fact about a permanent that
-    /// ends with the turn, or as the permanent leaves the battlefield (see [CR 400.7]: "An object that
-    /// moves from one zone to another becomes a new object with no memory of, or relation to, its
-    /// previous existence.").
-    ///
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    Tracker {
-        /// The permanent entered the battlefield this turn. The rules never ask; a static
-        /// ability may, in its condition (`vellum_card`'s `Condition::EnteredThisTurn`).
-        EnteredThisTurn = "entered this turn",
-        /// A loyalty ability of the permanent was activated this turn (see [CR 606.3]): "A player
-        /// may activate a loyalty ability of a permanent they control any time they have
-        /// priority and the stack is empty during a main phase of their turn, but only if no
-        /// player has previously activated a loyalty ability of that permanent that turn."
-        ///
-        /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
-        LoyaltyActivated = "had a loyalty ability activated this turn",
-        /// The permanent was declared as an attacker. A permanent put onto the battlefield
-        /// attacking never "attacked" for the purposes of effects (see [CR 508.4]).
-        ///
-        /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
-        AttackedThisTurn = "attacked this turn",
-    }
-}
-
-kinds! {
-    /// A kind of count kept for each player: the closed list. Each is how many times
-    /// something the player did happened this turn.
-    Count {
-        /// The spells the player cast this turn, each counted as it becomes cast (see [CR 601.2i]):
-        /// "the spell becomes cast." Storm reads it, and `vellum_card`'s `Amount::SpellsCast`.
-        ///
-        /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-        SpellsCast = "spells cast this turn",
-        /// The cards the player drew this turn (see [CR 121.1]): "A player draws a card by putting the
-        /// top card of their library into their hand." `vellum_card`'s `Amount::CardsDrawn` reads
-        /// it.
-        ///
-        /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
-        CardsDrawn = "cards drawn this turn",
-        /// The cards the player drew in their most recent draw step, so that the first is
-        /// told from the others (see [CR 504.1]): "First, the active player draws a card."
-        /// `vellum_card`'s `Condition::DrewInDrawStep` reads it.
-        ///
-        /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
-        DrewInDrawStep = "cards drawn in their most recent draw step",
-        /// The creatures the player declared as attackers this turn. A creature put onto the
-        /// battlefield attacking never "attacked" for effects (see [CR 508.4]).
-        /// `vellum_card`'s `Condition::AttackedThisTurn` reads it.
-        ///
-        /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
-        AttackersDeclared = "creatures declared as attackers this turn",
-        /// The life the player lost this turn, to damage, to an effect and to a payment alike
-        /// (see [CR 119.3]): "If an effect causes a player to gain life or lose life, that
-        /// player's life total is adjusted accordingly." A player who pays life loses it, and
-        /// damage dealt to a player causes them to lose that much life (see CR 120.3a).
-        /// `vellum_card`'s `Condition::LostLifeThisTurn` reads it.
-        ///
-        /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
-        LifeLost = "life lost this turn",
-    }
-}
-
-/// A fact of a player's turn kept as one bit of a byte, where a count would cost the store
-/// room it does not have: whether it happened, not how often. The turn clears it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TurnFlag {
-    /// A permanent the player controlled left the battlefield this turn, moving from the
-    /// battlefield to another zone (see [CR 603.6c]): "Leaves-the-battlefield abilities
-    /// trigger when a permanent moves from the battlefield to another zone". `vellum_card`'s
-    /// `Condition::PermanentLeftBattlefield` reads it.
-    ///
-    /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
-    LeftBattlefield,
-    /// The player gained life this turn (see [CR 119.3]): "If an effect causes a player to
-    /// gain life or lose life, that player's life total is adjusted accordingly."
-    ///
-    /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
-    LifeGained,
-    /// The player cast a noncreature spell this turn, counted as it becomes cast (see
-    /// [CR 601.2i]): "the spell becomes cast."
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    NoncreatureSpellCast,
-    /// The player was dealt damage this turn, as bloodthirst asks (see CR 702.54a). Kept only
-    /// in a game with [`Capability::DealtDamageThisTurn`].
-    DealtDamage,
-    /// The player's speed increased this turn: start your engines raises it at most once
-    /// each turn. Kept only in a game with [`Capability::Speed`].
-    SpeedIncreased,
-}
-
-impl TurnFlag {
-    /// What a game's cards must be able to do for the flag to be kept.
-    #[inline]
-    pub const fn capability(self) -> Capability {
-        match self {
-            TurnFlag::LeftBattlefield => Capability::LeftBattlefield,
-            TurnFlag::LifeGained => Capability::LifeGained,
-            TurnFlag::NoncreatureSpellCast => Capability::NoncreatureSpellsCast,
-            TurnFlag::DealtDamage => Capability::DealtDamageThisTurn,
-            TurnFlag::SpeedIncreased => Capability::Speed,
-        }
-    }
-
-    /// The flag's bit in a player's byte.
-    #[inline]
-    const fn bit(self) -> u8 {
-        1 << self as u8
-    }
-}
-
-/// A fact of a player's game kept as one bit of a byte, which the turn does not clear.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum GameFlag {
-    /// The player has cast a spell this game, noted as it becomes cast (see [CR 601.2i]):
-    /// "the spell becomes cast."
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    CastSpellThisGame,
-}
-
-impl GameFlag {
-    /// What a game's cards must be able to do for the flag to be kept.
-    #[inline]
-    pub const fn capability(self) -> Capability {
-        match self {
-            GameFlag::CastSpellThisGame => Capability::SpellsCastThisGame,
-        }
-    }
-}
+pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
+pub use places::{SMALL_PLACES, TALLY_PLACES, Tallies};
 
 /// The Trackers store: for each kind keyed by permanent, the permanents it is noted of; for
 /// each player, their counts, their flags of the turn, and the colors of the
@@ -216,7 +44,8 @@ impl GameFlag {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Trackers<L: Layout = Small> {
     sets: [Bitboard<L::Slot>; Tracker::ALL.len()],
-    counts: L::PerPlayer<[L::Count; Count::ALL.len()]>,
+    /// Each player's counts, at the places the game's table assigns ([`places`]).
+    counts: L::PerPlayer<L::TallyPlaces>,
     /// Each player's [`TurnFlag`]s, one bit each. The turn clears them.
     turn_flags: L::PerPlayer<u8>,
     /// Each player's spell count for the entire game.
@@ -228,31 +57,35 @@ pub struct Trackers<L: Layout = Small> {
 
 /// Hashes the original two sets, and includes the original three counts, later counts and
 /// attack history when present so states from games without those facts keep their saved
-/// hashes.
+/// hashes. A count is hashed by its place, with no table: a game that reads only the first
+/// five counts keeps them at the places of their own index, so its states hash as before.
 impl<L: Layout> Hash for Trackers<L> {
     fn hash<H: Hasher>(&self, h: &mut H) {
         self.sets[..2].hash(h);
         if self
             .counts
             .iter()
-            .flat_map(|c| &c[..3])
+            .flat_map(|c| &c.as_ref()[..3])
             .any(|&n| n > L::Count::ZERO)
         {
             // What an array of each player's first three counts fed.
             self.counts.as_slice().len().hash(h);
             for c in self.counts.iter() {
+                let c = c.as_ref();
                 [c[0], c[1], c[2]].hash(h);
             }
         }
-        for count in &Count::ALL[3..] {
+        let places = self.counts.iter().map(|c| c.as_ref().len()).max();
+        for place in 3..places.unwrap_or(0) {
             if self
                 .counts
                 .iter()
-                .any(|c| c[count.index()] > L::Count::ZERO)
+                .any(|c| c.as_ref()[place] > L::Count::ZERO)
             {
-                count.hash(h);
+                // What a count's derived hash fed for the places 3 and 4: its variant number.
+                (place as isize).hash(h);
                 for c in self.counts.iter() {
-                    c[count.index()].hash(h);
+                    c.as_ref()[place].hash(h);
                 }
             }
         }
@@ -280,26 +113,50 @@ impl<L: Layout> Hash for Trackers<L> {
 impl Copy for Trackers<Small> {}
 
 /// The store is 112 bytes in [`Small`]: a set of slots for each kind keyed by permanent, then
-/// for each of the two players a byte for each count, a byte of turn flags, a byte of game
-/// flags and a byte of colors cast, padded to the sets' alignment. Five counts and three
-/// bytes of flags and colors of two players fill all sixteen bytes, so a sixth count costs
-/// the store eight more. The state's room (the crate's contract, "Stores") counts on it.
+/// for each of the two players a byte for each of five places of counts, a byte of turn
+/// flags, a byte of game flags and a byte of colors cast, padded to the sets' alignment. Five
+/// places and three bytes of flags and colors of two players fill all sixteen bytes, so a
+/// sixth place would cost the store eight more: a game that keeps more counts goes on in
+/// [`crate::Large`]. The state's room (the crate's contract, "Stores") counts on it.
 const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 16);
 
 impl<L: Layout> Trackers<L> {
-    /// The next turn begins: nothing has happened in it. Every kind so far is of this turn.
+    /// The store as the next turn begins: nothing has happened in it, and each count `t` keeps
+    /// of last turn is what this turn's was. [`Full`] if a count of last turn has no place in
+    /// [`Small`]. Made apart from the state, which changes only once it is made.
     #[inline]
-    pub(crate) fn begin_turn(&mut self) {
-        *self = Trackers {
+    pub(crate) fn next_turn(&self, t: &GameTable) -> Result<Self, Full> {
+        let mut next = Trackers {
             game_spells_cast: self.game_spells_cast.clone(),
             ..Self::empty()
         };
+        if !t.last_turn_pairs().is_empty() {
+            self.carry_last_turn(t, &mut next)?;
+        }
+        Ok(next)
     }
 
-    /// Sets `player`'s `count` to `n`.
+    /// Copies each count of this turn that `t` keeps of last turn too into `next`'s place of
+    /// last turn.
+    #[cold]
+    #[inline(never)]
+    fn carry_last_turn(&self, t: &GameTable, next: &mut Self) -> Result<(), Full> {
+        for (from, to) in self.counts.iter().zip(next.counts.as_mut_slice()) {
+            for &(this, last) in t.last_turn_pairs() {
+                let n = from.as_ref().get(usize::from(this)).copied();
+                let n = n.unwrap_or(L::Count::ZERO);
+                if n > L::Count::ZERO {
+                    *to.as_mut().get_mut(usize::from(last)).ok_or(Full::here())? = n;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Sets the count at `place` of `player` to `n`.
     #[inline]
-    pub(crate) fn set_count(&mut self, count: Count, player: Seat, n: L::Count) {
-        self.counts[player.index()][count.index()] = n;
+    pub(crate) fn set_place(&mut self, place: usize, player: Seat, n: L::Count) {
+        self.counts[player.index()].as_mut()[place] = n;
     }
 
     /// Notes `tracker` of the permanent in `slot`, or no longer.
@@ -343,7 +200,7 @@ impl<L: Layout> Store<L> for Trackers<L> {
     fn empty() -> Self {
         Trackers {
             sets: [Bitboard::EMPTY; Tracker::ALL.len()],
-            counts: Table::filled([L::Count::ZERO; Count::ALL.len()]),
+            counts: Table::filled(L::TallyPlaces::default()),
             turn_flags: Table::filled(0),
             game_spells_cast: Table::filled(L::Count::ZERO),
             colors_cast: Table::filled(Colors::NONE),
@@ -381,11 +238,19 @@ impl<L: Layout> Store<L> for Trackers<L> {
         Ended::default()
     }
 
-    /// Whether every tracked count fits layout `M`.
+    /// Whether every tracked count fits layout `M`, at a place `M` has.
     fn fits<M: Layout>(&self) -> Result<(), Misfit> {
+        let capacity = M::TallyPlaces::default().as_ref().len();
         for counts in self.counts.iter() {
-            for &n in counts {
+            for (place, &n) in counts.as_ref().iter().enumerate() {
                 fits_number::<M::Count>("tracker count", n.to_i64())?;
+                if place >= capacity && n > L::Count::ZERO {
+                    return Err(Misfit::ListTooLong {
+                        list: "tracker count places",
+                        len: place + 1,
+                        capacity,
+                    });
+                }
             }
         }
         Ok(())
@@ -413,17 +278,16 @@ impl<L: Layout> Store<L> for Trackers<L> {
                 None,
             )?;
         }
-        for count in Count::ALL {
-            let mut each = s
-                .players()
-                .in_seat_order()
-                .map(|p| (p, self.counts[p.index()][count.index()]));
-            check(
-                each.all(|(_, n)| n.is_zero()) || t.can(count.capability()),
-                "a count kept that no card of the game reads",
-                None,
-            )?;
-        }
+        let stray = s.players().in_seat_order().find_map(|p| {
+            let row = self.counts[p.index()].as_ref();
+            (row.iter().enumerate())
+                .find(|&(place, n)| !n.is_zero() && t.tallies().at(place).is_none())
+        });
+        check(
+            stray.is_none(),
+            "a count kept that no card of the game reads",
+            None,
+        )?;
         let turn_kept = kept_turn_flags(t);
         check(
             s.players().in_seat_order().all(|p| {
@@ -440,7 +304,10 @@ impl<L: Layout> Store<L> for Trackers<L> {
         let active = s.turn().active();
         check(
             s.players().in_seat_order().all(|p| {
-                p == active || self.counts[p.index()][Count::DrewInDrawStep.index()].is_zero()
+                p == active
+                    || self
+                        .counted(t, Count::DrewInDrawStep, Span::ThisTurn, p)
+                        .is_zero()
             }),
             "a card drawn in the draw step of a player whose turn it is not",
             None,
@@ -459,11 +326,14 @@ impl<L: Layout> Store<L> for Trackers<L> {
         });
         tracked.or_else(|| {
             s.players().in_seat_order().find_map(|player| {
-                Count::ALL
-                    .into_iter()
-                    .find_map(|count| {
-                        let n = self.counts[player.index()][count.index()];
-                        (n > L::Count::ZERO).then(|| format!("{player:?}: {n} {}", count.words()))
+                (self.counts[player.index()].as_ref().iter().enumerate())
+                    .find_map(|(place, &n)| {
+                        let (count, span) = t.tallies().at(place)?;
+                        let words = match span {
+                            Span::LastTurn => format!("{} (of last turn)", count.words()),
+                            Span::ThisTurn | Span::ThisGame => count.words().to_owned(),
+                        };
+                        (n > L::Count::ZERO).then(|| format!("{player:?}: {n} {words}"))
                     })
                     .or_else(|| {
                         let flags = self.turn_flags[player.index()];
@@ -479,16 +349,39 @@ impl<L: Layout> Store<L> for Trackers<L> {
     }
 }
 
+impl<L: Layout> Trackers<L> {
+    /// [`State::counted`].
+    #[inline]
+    fn counted(&self, t: &GameTable, count: Count, span: Span, player: Seat) -> L::Count {
+        if let (Count::SpellsCast, Span::ThisGame) = (count, span) {
+            return self.game_spells_cast[player.index()];
+        }
+        match t.tally_place(count, span) {
+            Some(place) => (self.counts[player.index()].as_ref().get(usize::from(place)))
+                .copied()
+                .unwrap_or(L::Count::ZERO),
+            None => L::Count::ZERO,
+        }
+    }
+}
+
 impl<L: Layout> Relayout for Trackers<L> {
     type In<M: Layout> = Trackers<M>;
 
     fn relayout<M: Layout>(&self) -> Trackers<M> {
         Trackers {
             sets: self.sets.map(bits),
+            // Both layouts number the places as the table does, so each is copied by index.
             counts: per_player(
                 &self.counts,
-                |counts| counts.map(number),
-                || std::array::from_fn(|_| M::Count::ZERO),
+                |counts| {
+                    let mut out = M::TallyPlaces::default();
+                    for (to, &n) in out.as_mut().iter_mut().zip(counts.as_ref()) {
+                        *to = number(n);
+                    }
+                    out
+                },
+                M::TallyPlaces::default,
             ),
             turn_flags: per_player(&self.turn_flags, |&flags| flags, || 0),
             game_spells_cast: per_player(&self.game_spells_cast, |&n| number(n), || M::Count::ZERO),
@@ -547,7 +440,7 @@ impl<L: Layout> State<L> {
 impl<L: Layout> State<L> {
     /// Adds one to `player`'s `count` for the rest of the turn: the rules call it as the
     /// thing happens. In a game no card of which reads the count it writes nothing, at the
-    /// cost of one AND. No event: it is part of what the rules were doing. [`Full`] if the
+    /// cost of one load of the table ([`GameTable::tally_place`]). No event: it is part of what the rules were doing. [`Full`] if the
     /// count would overflow [`Layout::Count`].
     #[inline]
     pub fn count(&mut self, t: &GameTable, count: Count, player: Seat) -> Result<(), Full> {
@@ -556,7 +449,7 @@ impl<L: Layout> State<L> {
 
     /// Adds `by` to `player`'s `count` for the rest of the turn, as [`State::count`] adds one:
     /// for a count of an amount, such as [`Count::LifeLost`]. [`Full`] if the count would
-    /// overflow [`Layout::Count`].
+    /// overflow [`Layout::Count`], or if the count's place is past those [`Small`] keeps.
     #[inline]
     pub fn count_by(
         &mut self,
@@ -565,18 +458,20 @@ impl<L: Layout> State<L> {
         player: Seat,
         by: L::Count,
     ) -> Result<(), Full> {
-        if t.can(count.capability()) {
-            let n = &mut self.trackers.counts[player.index()][count.index()];
+        if let Some(place) = t.tally_place(count, Span::ThisTurn) {
+            let row = self.trackers.counts[player.index()].as_mut();
+            let n = row.get_mut(usize::from(place)).ok_or(Full::here())?;
             *n = n.checked_add(by).ok_or(Full::here())?;
         }
         Ok(())
     }
 
-    /// How many times `player`'s `count` happened this turn. Zero, in a game no card of
-    /// which reads it.
+    /// How many times `player`'s `count` happened in `span`: this turn, last turn, or, for
+    /// [`Count::SpellsCast`], this game ([`State::spells_cast_this_game`]). Zero, in a game no
+    /// card of which reads it.
     #[inline]
-    pub fn counted(&self, count: Count, player: Seat) -> L::Count {
-        self.trackers.counts[player.index()][count.index()]
+    pub fn counted(&self, t: &GameTable, count: Count, span: Span, player: Seat) -> L::Count {
+        self.trackers.counted(t, count, span, player)
     }
 }
 
@@ -652,11 +547,17 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> Observation<'_, L> {
-    /// How many times `player`'s `count` happened this turn. Every player knows: each spell
+    /// How many times `player`'s `count` happened in `span`. Every player knows: each spell
     /// was cast and each card drawn where all could see it happen, even when not which card
     /// was drawn.
-    pub fn counted(&self, count: Count, player: Seat) -> L::Count {
-        self.shown().counted(count, player)
+    pub fn counted(&self, t: &GameTable, count: Count, span: Span, player: Seat) -> L::Count {
+        self.shown().counted(t, count, span, player)
+    }
+
+    /// Every count kept of `player`, by place, whatever it counts: what tells two
+    /// observations apart without the table. Every player knows them, as [`Self::counted`].
+    pub fn tallies(&self, player: Seat) -> &[L::Count] {
+        self.shown().trackers.counts[player.index()].as_ref()
     }
 
     /// Whether `tracker` is noted of the permanent in `slot`. Every player knows: what a tracker

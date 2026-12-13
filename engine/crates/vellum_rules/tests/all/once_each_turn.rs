@@ -90,7 +90,7 @@ fn each_ability_and_each_permanent_has_its_own_use() {
     assert!(!offers(&mut game, activate(second, 0)));
     assert!(offers(&mut game, activate(second, 1)));
 
-    game.s.begin_turn().unwrap();
+    game.s.begin_turn(&game.t).unwrap();
     game.main(game.me);
     assert!(offers(&mut game, activate(first, 0)) || offers(&mut game, activate(second, 0)));
 }

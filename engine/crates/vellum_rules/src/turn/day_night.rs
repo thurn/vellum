@@ -30,8 +30,15 @@ use crate::table::GameTable;
 /// is kept. `None` when nothing changes, and always while it is neither.
 ///
 /// [CR 502.2]: https://yawgatog.com/resources/magic-rules/#R5022
-pub(crate) fn due<L: Layout>(s: &State<L>) -> Option<DayNight> {
-    let cast = s.counted(Count::SpellsCast, s.turn().active()).to_i64();
+pub(crate) fn due<L: Layout>(s: &State<L>, t: &GameTable) -> Option<DayNight> {
+    let cast = s
+        .counted(
+            t,
+            Count::SpellsCast,
+            vellum_card::Span::ThisTurn,
+            s.turn().active(),
+        )
+        .to_i64();
     match s.day_night() {
         DayNight::Day if cast == 0 => Some(DayNight::Night),
         DayNight::Night if cast >= 2 => Some(DayNight::Day),

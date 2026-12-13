@@ -50,11 +50,13 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
 /// cast, before its Cast event. Zero in a game that keeps no count of spells cast.
 ///
 /// [CR 702.40a]: https://yawgatog.com/resources/magic-rules/#R70240a
-pub(crate) fn cast_before<L: Layout>(s: &State<L>) -> Result<L::Count, Full> {
+pub(crate) fn cast_before<L: Layout>(s: &State<L>, t: &GameTable) -> Result<L::Count, Full> {
     use vellum_kernel::Number as _;
     let mut total = 0_i64;
     for p in s.players().in_seat_order() {
-        total += s.counted(Count::SpellsCast, p).to_i64();
+        total += s
+            .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, p)
+            .to_i64();
     }
     L::Count::try_from_i64((total - 1).max(0)).ok_or(Full::here())
 }

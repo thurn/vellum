@@ -604,7 +604,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
 ) -> bool {
     may_ask_in_any_run(t)
         || commanders_may_ask::<L>(t)
-        || (t.can(Capability::Miracle) && miracle_may_ask(s, entry, ability))
+        || (t.can(Capability::Miracle) && miracle_may_ask(s, t, entry, ability))
         || (t.can(Capability::Dredge) && dredge_may_ask(ability))
         || (t.can(Capability::Splice) && crate::casting::splice::text_may_ask(s, t, entry))
         || (t.can_either(

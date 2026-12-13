@@ -114,7 +114,7 @@ fn two_upkeeps_stop_and_the_last_insertion_plays_first() {
     profile.custom_stops = Some((Seat::P0, stops));
     let mut s = State::new(&t, 1, profile).unwrap();
     s.board().begin_at(3, Seat::P0, TurnStep::Upkeep);
-    s.plan_from_current_step(t.format()).unwrap();
+    s.plan_from_current_step(&t).unwrap();
     let copies: Vec<_> = s
         .library(Seat::P0)
         .iter()
@@ -179,7 +179,15 @@ fn two_upkeeps_stop_and_the_last_insertion_plays_first() {
         if s.step_position() != seen && s.turn().number() == first.turn {
             sequence.push(s.turn().step());
             if s.turn().step() == TurnStep::Draw {
-                assert_eq!(s.counted(Count::DrewInDrawStep, Seat::P0), 1);
+                assert_eq!(
+                    s.counted(
+                        &t,
+                        Count::DrewInDrawStep,
+                        vellum_card::Span::ThisTurn,
+                        Seat::P0
+                    ),
+                    1
+                );
             }
         }
     }
@@ -209,7 +217,7 @@ fn a_vigilant_attacker_makes_each_combat_a_distinct_smart_stop() {
     let t = table();
     let mut s = State::new(&t, 1, Profile::SMART).unwrap();
     s.board().begin_at(3, Seat::P0, TurnStep::PrecombatMain);
-    s.plan_from_current_step(t.format()).unwrap();
+    s.plan_from_current_step(&t).unwrap();
     assert!(
         s.insert_phases_after_current(TurnPhase::Main, &[TurnPhase::Combat, TurnPhase::Main])
             .unwrap()
@@ -235,7 +243,7 @@ fn a_vigilant_attacker_makes_each_combat_a_distinct_smart_stop() {
     };
     let first = next_combat(&s);
     while s.before_step(first) {
-        let step = s.take_planned_step().unwrap();
+        let step = s.take_planned_step(&t).unwrap();
         let _began = s.begin_step(step);
     }
     s.declare_attacker(creature, Seat::P1);
@@ -250,7 +258,7 @@ fn a_full_phase_insertion_can_retry_after_widening() {
     let t = table();
     let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
     s.board().begin_at(3, Seat::P0, TurnStep::PrecombatMain);
-    s.plan_from_current_step(t.format()).unwrap();
+    s.plan_from_current_step(&t).unwrap();
     let (_, end) = s
         .later_steps(t.format())
         .find(|(step, _)| *step == TurnStep::End)
@@ -323,7 +331,7 @@ fn skipping_the_ending_phase_advances_to_the_next_turn() {
     let t = table();
     let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
     s.board().begin_at(3, Seat::P0, TurnStep::PostcombatMain);
-    s.plan_from_current_step(t.format()).unwrap();
+    s.plan_from_current_step(&t).unwrap();
     assert!(s.remove_phase(TurnPhase::Ending).is_some());
     let mut x = Scratch::recording();
     crate::facade::turn::end_step(&mut s, &t, &mut x.events).unwrap();

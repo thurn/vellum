@@ -113,6 +113,7 @@ pub(crate) fn pointless_trigger_target<L: Layout>(
         return false;
     };
     !t.listens_anywhere().hears(EventKind::Crime)
+        && (t.tally_place(crate::state::Count::Crimes, vellum_card::Span::ThisTurn)).is_none()
         && !ability_targets_heard::<L>(t)
         // A list too full to tell asks, as the rules do.
         && matches!(

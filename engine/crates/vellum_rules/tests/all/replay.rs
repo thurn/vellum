@@ -623,7 +623,12 @@ fn mid_resolution_cast_triggers_stack_in_apnap_order_and_spell_is_counted_once()
     // placed any trigger on the stack.
     assert_eq!(g.current().prompt.purpose, Purpose::Scry);
     assert_eq!(
-        g.s.counted(crate::facade::state::Count::SpellsCast, g.me),
+        g.s.counted(
+            &g.t,
+            crate::facade::state::Count::SpellsCast,
+            vellum_card::Span::ThisTurn,
+            g.me
+        ),
         1
     );
     assert!(g.s.triggers().is_empty());
@@ -633,7 +638,12 @@ fn mid_resolution_cast_triggers_stack_in_apnap_order_and_spell_is_counted_once()
     // the stack in APNAP order (active player's TARGETED_X cast trigger below non-active
     // player's CAST_WATCHER trigger, so CAST_WATCHER resolves first).
     assert_eq!(
-        g.s.counted(crate::facade::state::Count::SpellsCast, g.me),
+        g.s.counted(
+            &g.t,
+            crate::facade::state::Count::SpellsCast,
+            vellum_card::Span::ThisTurn,
+            g.me
+        ),
         2
     );
     assert_eq!(g.s.stack().len(), 3);

@@ -420,8 +420,12 @@ impl<L: Layout> Scene<'_, L> {
     fn counted(&self, players: Players, count: Count) -> i64 {
         let who = self.players(players);
         let each = who.in_seat_order();
-        each.map(|player| self.s.counted(count, player).to_i64())
-            .sum()
+        each.map(|player| {
+            self.s
+                .counted(self.t, count, vellum_card::Span::ThisTurn, player)
+                .to_i64()
+        })
+        .sum()
     }
 
     /// The value of `amount` as its instruction is reached (CR 608.2h), never less than zero

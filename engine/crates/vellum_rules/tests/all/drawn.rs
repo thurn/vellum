@@ -199,7 +199,10 @@ fn a_draw_of_four_triggers_on_the_third_card_once() {
     g.give(me, "Test Third Draw", Zone::Battlefield);
 
     assert_eq!(cast_from_library(&mut g, me, "Test Draw Four").count(), 4);
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 4);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        4
+    );
     assert_eq!(g.s.player(me).life(), 25);
 
     // The fifth card is not the third.
@@ -216,7 +219,10 @@ fn a_replaced_draw_is_not_counted_toward_the_third_card() {
 
     // Each of the four draws is replaced (CR 614.6): none happened.
     assert!(cast_from_library(&mut g, me, "Test Draw Four").is_empty());
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 0);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        0
+    );
     assert_eq!(g.s.player(me).life(), 24);
 
     event::move_batch(
@@ -234,7 +240,10 @@ fn a_replaced_draw_is_not_counted_toward_the_third_card() {
     cast_from_library(&mut g, me, "Test Draw One");
     assert_eq!(g.s.player(me).life(), 24);
     cast_from_library(&mut g, me, "Test Draw One");
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 3);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        3
+    );
     assert_eq!(g.s.player(me).life(), 29);
 }
 

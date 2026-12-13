@@ -273,7 +273,7 @@ pub(super) fn fires<L: Layout>(
             } else {
                 subject.matches(spell, words)
             };
-            if matches && cast_number::matches(s, controller, trigger.cast_number) {
+            if matches && cast_number::matches(s, t, controller, trigger.cast_number) {
                 if of.source == Some(spell)
                     && let Some(paid) = paid_kinds(t, of, costs)
                 {
@@ -526,6 +526,7 @@ pub(super) fn first_this_turn<L: Layout>(
 #[inline(never)]
 pub(super) fn first_time<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
     e: &MatchedEvent<L>,
 ) -> Result<bool, Full> {
@@ -533,7 +534,15 @@ pub(super) fn first_time<L: Layout>(
         return Ok(first);
     }
     if let MatchedEvent::LifeLost { player, amount } = *e {
-        return Ok(s.counted(crate::state::Count::LifeLost, player).to_i64() == amount.to_i64());
+        return Ok(s
+            .counted(
+                t,
+                crate::state::Count::LifeLost,
+                vellum_card::Span::ThisTurn,
+                player,
+            )
+            .to_i64()
+            == amount.to_i64());
     }
     first_this_turn(s, of)
 }

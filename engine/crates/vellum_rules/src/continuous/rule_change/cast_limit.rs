@@ -83,7 +83,9 @@ pub(crate) fn prohibits_cast_at_x<L: Layout>(
             // See CR 601.3: a rule can prohibit beginning to cast the spell.
             accepts(spells, face, 0)
                 && if spells == Filter::Any {
-                    s.counted(Count::SpellsCast, player).to_u32_saturating() >= u32::from(limit)
+                    s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
+                        .to_u32_saturating()
+                        >= u32::from(limit)
                 } else {
                     limit == 0 || s.turn_flagged(TurnFlag::NoncreatureSpellCast, player)
                 }

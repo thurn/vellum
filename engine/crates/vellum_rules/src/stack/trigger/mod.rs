@@ -402,7 +402,7 @@ pub(super) fn fire_through<L: Layout>(
         // once however many occurrences the event holds.
         let first = t.can(Capability::AbilityUsedThisTurn)
             && a.limit() == crate::card::Limit::FirstTimeEachTurn;
-        if first && !fires::first_time(s, &of, e)? {
+        if first && !fires::first_time(s, t, &of, e)? {
             return Ok(());
         }
         if crate::interpret::condition_holds_through(s, t, &pending, a, words) {
@@ -410,7 +410,7 @@ pub(super) fn fire_through<L: Layout>(
             // later event and no further occurrence in this one triggers it.
             let once = t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn();
             if L::Batch::SUPPORTED && t.batches() {
-                let Some(mut batch) = times::batch(s, trigger, of.source, e) else {
+                let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
                     return Ok(());
                 };
                 if once {
@@ -428,7 +428,7 @@ pub(super) fn fire_through<L: Layout>(
                 let merge_alike = !super::batch::ability_mutates_self(a);
                 s.queue_trigger_coalescing(pending, merge_alike)?;
             } else {
-                let mut times = times(s, trigger, e);
+                let mut times = times(s, t, trigger, e);
                 if once && times != 0 {
                     times = u8::from(fires::first_this_turn(s, &of)?);
                 } else if first {

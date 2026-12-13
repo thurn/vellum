@@ -123,7 +123,7 @@ pub(super) fn match_delayed<L: Layout>(
             }
         } else if let Some(info) = fires(s, t, trigger, &mut of, e, None)? {
             let info = if carried { d.info } else { info };
-            let times = if once { 1 } else { times(s, trigger, e) };
+            let times = if once { 1 } else { times(s, t, trigger, e) };
             fired = queue(
                 s,
                 t,

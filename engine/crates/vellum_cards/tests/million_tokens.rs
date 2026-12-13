@@ -639,7 +639,7 @@ fn real_storm_ten_thousand_copies_and_non_stacked_trigger_coalescing() {
         let (p0, p1) = (Seat::P0, Seat::P1);
         let freeze = put_card(&t, &mut s, p0, names::BRAIN_FREEZE, Zone::Hand);
         s.add_mana(p0, None, ManaColor::Blue, 2).unwrap();
-        s.board().set_counted(p0, Count::SpellsCast, 10_000);
+        s.board().set_counted(&t, p0, Count::SpellsCast, 10_000);
 
         let d = decide(&t, &mut s);
         choose(

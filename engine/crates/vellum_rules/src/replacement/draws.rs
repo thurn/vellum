@@ -194,7 +194,7 @@ pub(crate) fn draw<L: Layout>(
             ..
         } if replacement::replaces_draws(ability)
             && filter::is_for(&players, player, s.controller(slot))
-            && replaces_this_draw(s, player, draws) =>
+            && replaces_this_draw(s, t, player, draws) =>
         {
             Some(())
         }
@@ -263,18 +263,29 @@ fn choose_draw_replacement<L: Layout>(
 ///
 /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
 /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
-fn replaces_this_draw<L: Layout>(s: &State<L>, player: Seat, draws: Draws) -> bool {
+fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draws: Draws) -> bool {
     match draws {
         Draws::Each => true,
         Draws::ExceptFirstInDrawStep => {
             let turn = s.turn();
             let first = turn.step() == TurnStep::Draw
                 && turn.active() == player
-                && vellum_kernel::Number::is_zero(s.counted(Count::DrewInDrawStep, player));
+                && vellum_kernel::Number::is_zero(s.counted(
+                    t,
+                    Count::DrewInDrawStep,
+                    vellum_card::Span::ThisTurn,
+                    player,
+                ));
             !first
         }
         Draws::Nth(n) => {
-            vellum_kernel::Number::to_i64(s.counted(Count::CardsDrawn, player)) + 1 == i64::from(n)
+            vellum_kernel::Number::to_i64(s.counted(
+                t,
+                Count::CardsDrawn,
+                vellum_card::Span::ThisTurn,
+                player,
+            )) + 1
+                == i64::from(n)
         }
     }
 }

@@ -181,6 +181,10 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     /// Counter counts, marked damage and per-turn tracker counts (`u8` in [`Small`], `u64` in
     /// [`Large`]).
     type Count: UnsignedNumber;
+    /// A player's counts in the Trackers store, one at each place the game's table assigns
+    /// ([`crate::trackers::Tallies`]): five in [`Small`], a place for every count of this turn
+    /// and of last turn in [`Large`].
+    type TallyPlaces: Item + Default + AsRef<[Self::Count]> + AsMut<[Self::Count]>;
     /// Unspent mana of one kind in a player's mana pool (`u8` in [`Small`], `u64` in [`Large`]).
     type Mana: UnsignedNumber + vellum_card::mana::SymbolCount;
     /// Scratch counts of mana across the pool and all available sources, by payment kind.
@@ -268,6 +272,7 @@ impl Layout for Small {
     const OFF_BATTLEFIELD: u8 = u8::MAX;
     type Pt = i8;
     type Count = u8;
+    type TallyPlaces = [u8; crate::trackers::SMALL_PLACES];
     type Mana = u8;
     type ManaSupply = u16;
     type Life = i16;
@@ -339,6 +344,7 @@ impl Layout for Large {
     const OFF_BATTLEFIELD: u16 = u16::MAX;
     type Pt = i64;
     type Count = u64;
+    type TallyPlaces = [u64; crate::trackers::TALLY_PLACES];
     type Mana = u64;
     type ManaSupply = i64;
     type Life = i64;

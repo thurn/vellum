@@ -311,6 +311,6 @@ pub(crate) fn cast_amount<L: Layout>(
             L::Count::ZERO
         })
     } else {
-        super::steps::cast_before(s)
+        super::steps::cast_before(s, t)
     }
 }

@@ -282,7 +282,7 @@ fn boast_waits_for_its_creature_to_attack_and_then_works_once_each_turn() {
         !offers(&mut g, boaster),
         "not again in an additional combat"
     );
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     assert!(
         !offers(&mut g, boaster),
@@ -353,7 +353,7 @@ fn exhaust_works_once_for_each_object_and_again_after_it_returns() {
     );
     g.pass_both();
     assert_eq!(life(&g), 21);
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     assert!(!offers(&mut g, exhauster), "not each turn: only once");
     // CR 400.7: it returns as a new object, which may exhaust again.
@@ -374,7 +374,7 @@ fn the_solver_keeps_an_exhaust_mana_ability_until_nothing_else_pays() {
     use_it(&mut g, only_if);
     assert!(!g.s.object(exhauster).is_tapped());
     assert!(!g.s.ability_used_once(exhauster, own(1)));
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     let land = g.s.battlefield()[0];
     g.s.board().set_tapped(land, true);
@@ -382,7 +382,7 @@ fn the_solver_keeps_an_exhaust_mana_ability_until_nothing_else_pays() {
     assert_eq!(untapped_lands(&g), 0);
     use_it(&mut g, only_if);
     assert!(g.s.ability_used_once(exhauster, own(1)));
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     let land = g.s.battlefield()[0];
     g.s.board().set_tapped(land, true);
@@ -417,7 +417,7 @@ fn power_up_costs_less_the_turn_its_permanent_entered_and_works_once() {
     use_it(&mut g, creature);
     assert_eq!(life(&g), 22);
     assert_eq!(untapped_lands(&g), 0);
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     lands(&mut g, 3, 0);
     assert!(!offers(&mut g, creature), "only once");
@@ -478,7 +478,7 @@ fn a_lent_exhaust_mana_ability_pays_once() {
     use_it(&mut g, only_if);
     assert_eq!(life(&g), 21);
     assert!(g.s.ability_used_once(borrower, AbilityKey::of(lent)));
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     g.s.board().set_tapped(borrower, false);
     g.s.empty_mana_pools(false);

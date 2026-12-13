@@ -18,8 +18,8 @@ pub use vellum_card::{
     INTRINSIC_MANA, KeywordEffect, Keywords, Layer, LayerSpec, Limit, ManaColor, ManaCost, ManaSet,
     Measure, Modal, Mode, ModeIx, ModePicks, Modification, Node, ObjectAbility, Objects,
     OptionKind, OptionTrigger, Part, Place, Players, Prompt, Purpose, PutTo, Recipients, Replaced,
-    Replacement, Rewrite, RuleChange, Says, Shape, SpecIx, Subject, Subtype, SubtypeWords,
-    Subtypes, Supertypes, Taken, Takes, TargetKind, TargetSpec, TextWord, Timing, Trigger,
+    Replacement, Rewrite, RuleChange, Says, Shape, Span, SpecIx, Subject, Subtype, SubtypeWords,
+    Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec, TextWord, Timing, Trigger,
     TriggerEvent, Types, Words, counter_kinds, mana,
 };
 

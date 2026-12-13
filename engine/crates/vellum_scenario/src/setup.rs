@@ -273,7 +273,7 @@ fn arrange<L: Layout>(
     if setup.turn > 0 {
         s.board().begin_at(setup.turn, setup.active, setup.step);
         if t.can(vellum_engine::table::Capability::TurnStructure) {
-            s.plan_from_current_step(t.format()).map_err(|_| {
+            s.plan_from_current_step(t).map_err(|_| {
                 setup_failure(scenario, "the initial turn plan is full".to_string())
             })?;
         }

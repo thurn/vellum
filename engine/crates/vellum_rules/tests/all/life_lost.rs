@@ -114,7 +114,7 @@ fn cast_from_library(g: &mut Game, player: Seat, name: &str, target: Option<Opt>
 }
 
 fn lost(g: &Game, player: Seat) -> u8 {
-    g.s.counted(Count::LifeLost, player)
+    g.s.counted(&g.t, Count::LifeLost, vellum_card::Span::ThisTurn, player)
 }
 
 /// Passes priority until it is `active`'s precombat main phase of the next turn.

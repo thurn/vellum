@@ -209,6 +209,9 @@ pub struct GameTable {
     needy: bool,
     /// A bit per [`Capability`] a card of the game has.
     capabilities: Capabilities,
+    /// The place of each count of the Trackers store a card of the game reads
+    /// ([`GameTable::tally_place`]).
+    pub(crate) tallies: crate::trackers::Tallies,
     /// The rule changes the cards of the game name, numbered.
     rule_changes: RuleChanges,
     /// The mana restrictions the cards of the game name, numbered ([`crate::mana_memory`]).
@@ -494,6 +497,9 @@ impl GameTable {
             face_down_copy,
             face_down_ward,
             needy,
+            // The five first counts are read through their capabilities; no vocabulary entry
+            // reads another count yet.
+            tallies: crate::trackers::Tallies::assign(|c| capabilities.contains(c), &[]),
             capabilities,
             rule_changes,
             restrictions,

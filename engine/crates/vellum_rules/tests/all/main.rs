@@ -218,6 +218,7 @@ mod subgames;
 mod subtype_protection;
 mod surveil;
 mod suspend;
+mod tallies;
 mod tap_triggers;
 mod that_player;
 mod tokens_roles;

@@ -8,6 +8,7 @@ use crate::card::{Subject, Trigger, TriggerEvent};
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{ObjectRef, State};
+use crate::table::GameTable;
 use vellum_card::DamageTaker;
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
@@ -16,10 +17,16 @@ use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 /// event occurs. However, it can trigger repeatedly if one event contains multiple occurrences."
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
-pub(super) fn times<L: Layout>(s: &State<L>, trigger: &Trigger, e: &MatchedEvent<L>) -> u8 {
+pub(super) fn times<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    e: &MatchedEvent<L>,
+) -> u8 {
     match *e {
         MatchedEvent::Draw { player, cards } => draw::times(
             s,
+            t,
             trigger,
             player,
             vellum_kernel::UnsignedNumber::to_u8_saturating(cards),
@@ -71,11 +78,12 @@ pub(super) fn times<L: Layout>(s: &State<L>, trigger: &Trigger, e: &MatchedEvent
 /// (see CR 603.2c). Returns `None` when the resulting count is zero.
 pub(super) fn batch<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     trigger: &Trigger,
     source: Option<ObjectRef<L>>,
     e: &MatchedEvent<L>,
 ) -> Option<L::Batch> {
-    let base = u64::from(times(s, trigger, e));
+    let base = u64::from(times(s, t, trigger, e));
     if base == 0 {
         return None;
     }

@@ -80,7 +80,8 @@ mod tests {
 
     /// Begins turns until `n` have begun, and returns each one's active player.
     fn turns(s: &mut State<Small>, n: usize) -> Vec<Seat> {
-        (0..n).map(|_| s.begin_turn().unwrap()).collect()
+        let t = crate::rule_changes::fixtures::table();
+        (0..n).map(|_| s.begin_turn(&t).unwrap()).collect()
     }
 
     /// CR 500.7: an extra turn comes directly after the current turn, and the turn order
@@ -88,8 +89,9 @@ mod tests {
     #[test]
     fn an_extra_turn_comes_directly_after_the_current_one() {
         let mut s = State::<Small>::empty(Profile::EXACT);
+        let t = crate::rule_changes::fixtures::table();
         s.set_starting_player(Seat::P0);
-        s.begin_turn().unwrap();
+        s.begin_turn(&t).unwrap();
         extra_turn(&mut s, Seat::P0);
         assert_eq!(turns(&mut s, 3), [Seat::P0, Seat::P1, Seat::P0]);
         assert!(s.effects().is_empty(), "the turn took the effect");
@@ -107,11 +109,12 @@ mod tests {
     #[test]
     fn the_most_recently_created_turn_is_taken_first() {
         let mut s = State::<Small>::empty(Profile::EXACT);
+        let t = crate::rule_changes::fixtures::table();
         s.set_starting_player(Seat::P0);
-        s.begin_turn().unwrap();
+        s.begin_turn(&t).unwrap();
         extra_turn(&mut s, Seat::P1);
         extra_turn(&mut s, Seat::P0);
-        assert_eq!(s.begin_turn().unwrap(), Seat::P0);
+        assert_eq!(s.begin_turn(&t).unwrap(), Seat::P0);
         extra_turn(&mut s, Seat::P0);
         assert_eq!(turns(&mut s, 4), [Seat::P0, Seat::P1, Seat::P1, Seat::P0]);
     }

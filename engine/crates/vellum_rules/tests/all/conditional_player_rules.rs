@@ -81,13 +81,13 @@ fn the_casting_lock_recomputes_when_the_turn_changes() {
             .any(|option| { matches!(option, Opt::Activate { slot, .. } if slot == artifact) })
     );
 
-    assert_eq!(g.s.begin_turn().unwrap(), g.them);
+    assert_eq!(g.s.begin_turn(&g.t).unwrap(), g.them);
     g.s.board().set_step(TurnStep::PrecombatMain);
     g.s.board().set_priority(g.them);
     assert!(g.offers_cast(instant));
     assert!(index_of(&g.current(), Opt::PlayLand(land)).is_some());
 
-    assert_eq!(g.s.begin_turn().unwrap(), g.me);
+    assert_eq!(g.s.begin_turn(&g.t).unwrap(), g.me);
     g.s.board().set_priority(g.them);
     assert!(!g.offers_cast(instant));
 }

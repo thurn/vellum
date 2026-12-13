@@ -59,7 +59,14 @@ pub(crate) fn as_drawn<L: Layout>(
     slot: L::Slot,
 ) -> Result<(), Full> {
     let s = &*game.state;
-    if s.turn().number() == 0 || s.counted(Count::CardsDrawn, player) != L::Count::ONE {
+    if s.turn().number() == 0
+        || s.counted(
+            game.table,
+            Count::CardsDrawn,
+            vellum_card::Span::ThisTurn,
+            player,
+        ) != L::Count::ONE
+    {
         return Ok(());
     }
     let Some(ability) = miracle_ability(s, game.table, slot) else {
@@ -108,7 +115,9 @@ pub(crate) fn as_drawn<L: Layout>(
 /// card stays the one drawn: the caller makes sure nothing replaces the draw and no replay of
 /// a save binds another card to the slot as it is drawn ([`crate::chance::replaying`]).
 pub(crate) fn may_ask_on_next_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    s.counted(Count::CardsDrawn, player).to_i64() == 0
+    s.counted(t, Count::CardsDrawn, vellum_card::Span::ThisTurn, player)
+        .to_i64()
+        == 0
         && s.library_cards_from_top(player)
             .next()
             .is_some_and(|slot| miracle_ability(s, t, slot).is_some())

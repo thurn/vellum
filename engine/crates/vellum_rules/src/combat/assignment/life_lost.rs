@@ -33,7 +33,7 @@ fn before_cold<L: Layout>(s: &State<L>, t: &GameTable) -> PerPlayer<L, L::Count>
     );
     let mut lost: PerPlayer<L, L::Count> = Table::filled(L::Count::ZERO);
     for player in s.players().in_seat_order() {
-        lost[player.index()] = s.counted(Count::LifeLost, player);
+        lost[player.index()] = s.counted(t, Count::LifeLost, vellum_card::Span::ThisTurn, player);
     }
     lost
 }
@@ -49,7 +49,9 @@ pub(super) fn announce<L: Layout>(
     before: &PerPlayer<L, L::Count>,
 ) -> Result<(), Full> {
     for player in s.players().in_seat_order() {
-        let now = s.counted(Count::LifeLost, player).to_i64();
+        let now = s
+            .counted(t, Count::LifeLost, vellum_card::Span::ThisTurn, player)
+            .to_i64();
         let lost = now - before[player.index()].to_i64();
         if lost > 0 {
             life::lost(s, t, player, lost)?;

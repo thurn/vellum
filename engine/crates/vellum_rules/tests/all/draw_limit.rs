@@ -123,7 +123,10 @@ fn a_draw_of_three_draws_one_and_no_replacement_is_offered_for_the_others() {
     let (mut g, _) = limited();
     let (me, them) = (g.me, g.them);
     assert_eq!(cast_from_library(&mut g, me, "Test Draw Three").count(), 1);
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 1);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        1
+    );
 
     // A replacement of their draws would make its controller gain life, but the draws can't
     // happen, so it never applies (CR 614.17c).
@@ -132,7 +135,10 @@ fn a_draw_of_three_draws_one_and_no_replacement_is_offered_for_the_others() {
     assert!(cast_from_library(&mut g, me, "Test Draw Three").is_empty());
     assert_eq!(g.s.library(me).len(), library - 1, "only the spell left it");
     assert_eq!(g.s.player(them).life(), 20);
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 1);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        1
+    );
     assert_eq!(g.s.check_invariants(&g.t), Ok(()));
 }
 
@@ -143,7 +149,10 @@ fn a_card_drawn_before_the_rule_began_counts() {
     assert_eq!(cast_from_library(&mut g, me, "Test Draw One").count(), 1);
     g.give(them, "Test Draw Limit", Zone::Battlefield);
     assert!(cast_from_library(&mut g, me, "Test Draw One").is_empty());
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 1);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        1
+    );
 }
 
 #[test]
@@ -155,12 +164,18 @@ fn a_replaced_first_draw_leaves_the_count_at_zero_so_the_next_draw_happens() {
     // The first draw may happen, and is replaced: it never happened (CR 614.6).
     assert!(cast_from_library(&mut g, me, "Test Draw One").is_empty());
     assert_eq!(g.s.player(them).life(), 21);
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 0);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        0
+    );
 
     // With the replacement gone, one of three draws happens.
     leaves(&mut g, toll);
     assert_eq!(cast_from_library(&mut g, me, "Test Draw Three").count(), 1);
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 1);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        1
+    );
 }
 
 #[test]
@@ -175,7 +190,10 @@ fn a_you_may_draw_is_not_offered_to_a_player_who_can_draw_nothing() {
     assert_eq!(g.current().prompt.purpose, Purpose::MayDraw);
     g.choose(crate::facade::Choice(0));
     assert!(g.s.stack().is_empty());
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 1);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        1
+    );
 
     // Once they have drawn a card, it resolves without asking.
     let spell = g.give(me, "Test May Draw", Zone::Hand);
@@ -183,7 +201,10 @@ fn a_you_may_draw_is_not_offered_to_a_player_who_can_draw_nothing() {
     g.pass_both();
     assert!(g.s.stack().is_empty());
     assert_ne!(g.current().prompt.purpose, Purpose::MayDraw);
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 1);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        1
+    );
 }
 
 #[test]
@@ -193,5 +214,8 @@ fn the_rule_ends_when_its_permanent_leaves() {
     assert_eq!(cast_from_library(&mut g, me, "Test Draw One").count(), 1);
     leaves(&mut g, limit);
     assert_eq!(cast_from_library(&mut g, me, "Test Draw Three").count(), 3);
-    assert_eq!(g.s.counted(Count::CardsDrawn, me), 4);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        4
+    );
 }

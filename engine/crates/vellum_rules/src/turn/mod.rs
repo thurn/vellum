@@ -112,11 +112,11 @@ fn take_turn<L: Layout>(
     }
     // See CR 502.2: it is read of the turn that is ending, whose counts `begin_turn` clears.
     let day_night = if t.can(Capability::DayNight) {
-        day_night::due(s)
+        day_night::due(s, t)
     } else {
         None
     };
-    let active = s.begin_turn()?;
+    let active = s.begin_turn(t)?;
     // See CR 611.2a: an effect lasts "as long as stated by the spell or ability creating it";
     // one that lasts until a player's next turn ends as that turn begins.
     s.expire(Duration::until_your_next_turn(active));
@@ -486,12 +486,12 @@ fn planned_next<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<Option<TurnStep>, Full> {
     if !s.has_turn_plan() {
-        s.plan_from_current_step(t.format())?;
+        s.plan_from_current_step(t)?;
     }
     let step = s.turn().step();
     if step == TurnStep::Cleanup {
         if matches!(s.planned_next_step(), Some((TurnStep::Cleanup, _))) {
-            return Ok(s.take_planned_step());
+            return Ok(s.take_planned_step(t));
         }
         s.repeat_cleanup();
         return Ok(Some(TurnStep::Cleanup));
@@ -517,7 +517,7 @@ fn advance_plan<L: Layout>(
             skip = !combat::first_strike_step(s);
         }
         if !skip && !rule_change::skips_step(s, t, next) {
-            return Ok(s.take_planned_step());
+            return Ok(s.take_planned_step(t));
         }
         let _skipped = s.remove_step(next);
     }
@@ -559,7 +559,7 @@ pub(crate) fn additional_phases<L: Layout>(
         if phases.is_empty() || TurnPhase::of(game.state.turn().step()) != after {
             return Ok(Instructed::NOTHING);
         }
-        game.state.plan_from_current_step(game.table.format())?;
+        game.state.plan_from_current_step(game.table)?;
     }
     if !game.state.insert_phases_after_current(after, phases)? {
         return Ok(Instructed::NOTHING);

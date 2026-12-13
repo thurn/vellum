@@ -25,6 +25,7 @@ use crate::reference::Permanents;
 use crate::stack::DelayedTrigger;
 use crate::state::{Budgets, State};
 use crate::static_ability::Inputs;
+use crate::table::GameTable;
 
 /// Where the game is in its turns (architecture §4.4).
 ///
@@ -256,7 +257,9 @@ impl<L: Layout> State<L> {
     /// turns directly after the specified turn."). The per-turn counts begin again with it: the
     /// decisions offered, the lands each player has played
     /// (see [CR 305.2](https://yawgatog.com/resources/magic-rules/#R3052)), and what the
-    /// Trackers store noted of the turn before ([`crate::trackers`]).
+    /// Trackers store noted of the turn before ([`crate::trackers`]), but for each count `t`
+    /// keeps of last turn, which becomes the turn before's. [`Full`] if such a count has no
+    /// place in [`crate::Small`], before anything changes.
     ///
     /// A player-controlling effect waiting for the new active player's turn makes its
     /// controller the turn's controller ([`Turn::controller`]), and the control of the turn
@@ -269,7 +272,8 @@ impl<L: Layout> State<L> {
     /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
     /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
     #[inline]
-    pub fn begin_turn(&mut self) -> Result<Seat, Full> {
+    pub fn begin_turn(&mut self, t: &GameTable) -> Result<Seat, Full> {
+        let trackers = self.trackers.next_turn(t)?;
         if self.turn.starting_draw_later
             && self.turn.number > 0
             && self.turn.active == self.turn.starting_player
@@ -305,7 +309,7 @@ impl<L: Layout> State<L> {
         for p in self.players.as_mut_slice() {
             p.lands_played = 0;
         }
-        self.trackers.begin_turn();
+        self.trackers = trackers;
         self.forget_used_this_turn();
         // A static ability that applies during one player's turn (`Condition::TurnOf`) may
         // begin or stop applying (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)):

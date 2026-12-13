@@ -239,7 +239,7 @@ fn life(g: &mut Game, mine: bool, amount: i16) {
 /// Begins the next turn, with `active` in their precombat main phase.
 fn next_turn(g: &mut Game, mine: bool) {
     let active = if mine { g.me } else { g.them };
-    g.s.begin_turn().unwrap();
+    g.s.begin_turn(&g.t).unwrap();
     g.main(active);
 }
 

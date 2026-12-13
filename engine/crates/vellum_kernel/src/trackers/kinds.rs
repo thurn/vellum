@@ -1,0 +1,214 @@
+//! The closed lists of what the Trackers store keeps: the kinds keyed by permanent
+//! ([`Tracker`]), the counts kept for each player ([`Count`]) and the facts kept as one bit
+//! ([`TurnFlag`], [`GameFlag`]).
+//!
+//! Implements: none. Names the per-turn facts that card abilities query.
+
+use crate::table::Capability;
+
+/// A closed list of kinds the store keeps: from it the enum, its order in the store and each
+/// kind's capability and words are written, so a new kind is an entry here and its reader.
+/// Each entry names what a game's cards must be able to do for the kind to be kept, of the
+/// type the list gives, and what it says in a save's description. A `const fn` cannot
+/// enumerate an enum's variants.
+macro_rules! kinds {
+    (
+        $(#[$enum_doc:meta])*
+        $kind:ident -> $needs:ty {
+            $($(#[$doc:meta])* $variant:ident = $words:literal => $capability:expr),* $(,)?
+        }
+    ) => {
+        $(#[$enum_doc])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        pub enum $kind {
+            $($(#[$doc])* $variant),*
+        }
+
+        impl $kind {
+            /// Every kind, in the order of the store.
+            pub const ALL: [$kind; [$($kind::$variant),*].len()] = [$($kind::$variant),*];
+
+            /// What a game's cards must be able to do for it to be kept: with no card that
+            /// reads it, nothing writes it.
+            #[inline]
+            pub const fn capability(self) -> $needs {
+                match self {
+                    $($kind::$variant => $capability),*
+                }
+            }
+
+            /// The position of this kind in [`Self::ALL`].
+            pub(crate) const fn index(self) -> usize {
+                self as usize
+            }
+
+            /// What it says, as a save's description words it.
+            pub(crate) fn words(self) -> &'static str {
+                match self {
+                    $($kind::$variant => $words),*
+                }
+            }
+        }
+    };
+}
+
+kinds! {
+    /// A kind of tracker keyed by permanent: the closed list. Each is a fact about a permanent that
+    /// ends with the turn, or as the permanent leaves the battlefield (see [CR 400.7]: "An object that
+    /// moves from one zone to another becomes a new object with no memory of, or relation to, its
+    /// previous existence.").
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    Tracker -> Capability {
+        /// The permanent entered the battlefield this turn. The rules never ask; a static
+        /// ability may, in its condition (`vellum_card`'s `Condition::EnteredThisTurn`).
+        EnteredThisTurn = "entered this turn" => Capability::EnteredThisTurn,
+        /// A loyalty ability of the permanent was activated this turn (see [CR 606.3]): "A player
+        /// may activate a loyalty ability of a permanent they control any time they have
+        /// priority and the stack is empty during a main phase of their turn, but only if no
+        /// player has previously activated a loyalty ability of that permanent that turn."
+        ///
+        /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
+        LoyaltyActivated = "had a loyalty ability activated this turn" => Capability::LoyaltyActivated,
+        /// The permanent was declared as an attacker. A permanent put onto the battlefield
+        /// attacking never "attacked" for the purposes of effects (see [CR 508.4]).
+        ///
+        /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+        AttackedThisTurn = "attacked this turn" => Capability::AttackedThisTurn,
+    }
+}
+
+kinds! {
+    /// A kind of count kept for each player: the closed list. Each is how many times
+    /// something the player did happened this turn, and is kept at the place the game's table
+    /// assigns it ([`crate::GameTable::tally_place`]), this turn's and last turn's apart. The
+    /// first five are kept when the game's cards have the capability of their own name, the
+    /// others where a card of the game reads them. New kinds are appended: the table numbers
+    /// the places, so the order is not hashed, but the shared layout contract pins it.
+    Count -> Option<Capability> {
+        /// The spells the player cast this turn, each counted as it becomes cast (see [CR 601.2i]):
+        /// "the spell becomes cast." Storm reads it, and `vellum_card`'s `Amount::SpellsCast`.
+        ///
+        /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+        SpellsCast = "spells cast this turn" => Some(Capability::SpellsCast),
+        /// The cards the player drew this turn (see [CR 121.1]): "A player draws a card by putting the
+        /// top card of their library into their hand." `vellum_card`'s `Amount::CardsDrawn` reads
+        /// it.
+        ///
+        /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
+        CardsDrawn = "cards drawn this turn" => Some(Capability::CardsDrawn),
+        /// The cards the player drew in their most recent draw step, so that the first is
+        /// told from the others (see [CR 504.1]): "First, the active player draws a card."
+        /// `vellum_card`'s `Condition::DrewInDrawStep` reads it.
+        ///
+        /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
+        DrewInDrawStep = "cards drawn in their most recent draw step" => Some(Capability::DrewInDrawStep),
+        /// The creatures the player declared as attackers this turn. A creature put onto the
+        /// battlefield attacking never "attacked" for effects (see [CR 508.4]).
+        /// `vellum_card`'s `Condition::AttackedThisTurn` reads it.
+        ///
+        /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+        AttackersDeclared = "creatures declared as attackers this turn" => Some(Capability::AttackersDeclared),
+        /// The life the player lost this turn, to damage, to an effect and to a payment alike
+        /// (see [CR 119.3]): "If an effect causes a player to gain life or lose life, that
+        /// player's life total is adjusted accordingly." A player who pays life loses it, and
+        /// damage dealt to a player causes them to lose that much life (see CR 120.3a).
+        /// `vellum_card`'s `Condition::LostLifeThisTurn` reads it.
+        ///
+        /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
+        LifeLost = "life lost this turn" => Some(Capability::LifeLost),
+        /// The life the player gained this turn (see [CR 119.9]): "If a player gains 0 life, no
+        /// life gain event has occurred". Silversmote Ghoul's "you gained 3 or more life this
+        /// turn" reads it.
+        ///
+        /// [CR 119.9]: https://yawgatog.com/resources/magic-rules/#R1199
+        LifeGained = "life gained this turn" => None,
+        /// The creatures the player controlled that died this turn, by last known information
+        /// (see [CR 700.4]): "The term dies means 'is put into a graveyard from the
+        /// battlefield.'" A token counts too.
+        ///
+        /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+        CreaturesDied = "creatures that died this turn" => None,
+        /// The permanent cards put into the player's graveyard from anywhere this turn (see
+        /// [CR 700.11]): "'The number of times [a player] descended this turn' means 'the number
+        /// of permanent cards put into [that player's] graveyard from anywhere this turn.'"
+        ///
+        /// [CR 700.11]: https://yawgatog.com/resources/magic-rules/#R70011
+        Descended = "times descended this turn" => None,
+        /// The crimes the player committed this turn (see [CR 700.13]): "A player commits a
+        /// crime as that player casts a spell, activates an ability, or puts a triggered ability
+        /// on the stack and that spell or ability targets at least one opponent".
+        ///
+        /// [CR 700.13]: https://yawgatog.com/resources/magic-rules/#R70013
+        Crimes = "crimes committed this turn" => None,
+    }
+}
+
+/// A fact of a player's turn kept as one bit of a byte, where a count would cost the store
+/// room it does not have: whether it happened, not how often. The turn clears it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TurnFlag {
+    /// A permanent the player controlled left the battlefield this turn, moving from the
+    /// battlefield to another zone (see [CR 603.6c]): "Leaves-the-battlefield abilities
+    /// trigger when a permanent moves from the battlefield to another zone". `vellum_card`'s
+    /// `Condition::PermanentLeftBattlefield` reads it.
+    ///
+    /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
+    LeftBattlefield,
+    /// The player gained life this turn (see [CR 119.3]): "If an effect causes a player to
+    /// gain life or lose life, that player's life total is adjusted accordingly."
+    ///
+    /// [CR 119.3]: https://yawgatog.com/resources/magic-rules/#R1193
+    LifeGained,
+    /// The player cast a noncreature spell this turn, counted as it becomes cast (see
+    /// [CR 601.2i]): "the spell becomes cast."
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    NoncreatureSpellCast,
+    /// The player was dealt damage this turn, as bloodthirst asks (see CR 702.54a). Kept only
+    /// in a game with [`Capability::DealtDamageThisTurn`].
+    DealtDamage,
+    /// The player's speed increased this turn: start your engines raises it at most once
+    /// each turn. Kept only in a game with [`Capability::Speed`].
+    SpeedIncreased,
+}
+
+impl TurnFlag {
+    /// What a game's cards must be able to do for the flag to be kept.
+    #[inline]
+    pub const fn capability(self) -> Capability {
+        match self {
+            TurnFlag::LeftBattlefield => Capability::LeftBattlefield,
+            TurnFlag::LifeGained => Capability::LifeGained,
+            TurnFlag::NoncreatureSpellCast => Capability::NoncreatureSpellsCast,
+            TurnFlag::DealtDamage => Capability::DealtDamageThisTurn,
+            TurnFlag::SpeedIncreased => Capability::Speed,
+        }
+    }
+
+    /// The flag's bit in a player's byte.
+    #[inline]
+    pub(crate) const fn bit(self) -> u8 {
+        1 << self as u8
+    }
+}
+
+/// A fact of a player's game kept as one bit of a byte, which the turn does not clear.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GameFlag {
+    /// The player has cast a spell this game, noted as it becomes cast (see [CR 601.2i]):
+    /// "the spell becomes cast."
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    CastSpellThisGame,
+}
+
+impl GameFlag {
+    /// What a game's cards must be able to do for the flag to be kept.
+    #[inline]
+    pub const fn capability(self) -> Capability {
+        match self {
+            GameFlag::CastSpellThisGame => Capability::SpellsCastThisGame,
+        }
+    }
+}

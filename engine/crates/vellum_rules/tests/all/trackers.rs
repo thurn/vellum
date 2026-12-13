@@ -120,7 +120,9 @@ const TALLIED: [Count; 4] = [
 
 /// Each count of `player`'s this turn that Test Tally reads, in the order of the list.
 fn counts(g: &Game, player: Seat) -> [u8; 4] {
-    TALLIED.map(|count| g.s.counted(count, player))
+    TALLIED.map(|count| {
+        g.s.counted(&g.t, count, vellum_card::Span::ThisTurn, player)
+    })
 }
 
 /// Passes priority until it is `active`'s precombat main phase of the next turn.
@@ -148,7 +150,7 @@ fn spells_cast_and_cards_drawn_are_counted_only_in_a_game_with_a_card_that_reads
         let mut g = Game::with(&TALLY_CARDS, deck, Profile::EXACT);
         let (me, them) = (g.me, g.them);
         for count in TALLIED {
-            assert_eq!(g.t.can(count.capability()), reads);
+            assert_eq!(g.t.can(count.capability().unwrap()), reads);
         }
         assert!(!g.t.can(Capability::LifeLost));
         if reads {

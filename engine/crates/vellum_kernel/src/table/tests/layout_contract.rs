@@ -20,7 +20,7 @@ use crate::stack::TriggerInfo;
 use crate::state::State;
 use crate::store::{Duration, SeatBound, SeatBoundKind};
 use crate::table::{Capabilities, Capability};
-use crate::trackers::TurnFlag;
+use crate::trackers::{Count, SMALL_PLACES, TALLY_PLACES, TurnFlag};
 
 /// The discriminant a derived `Hash` writes first: an enum's variant number.
 fn variant(value: &impl Hash) -> isize {
@@ -285,6 +285,27 @@ fn store_bits() {
         assert_eq!(flag as u8, bit, "{flag:?}");
         assert_eq!(flag.capability(), capability, "{flag:?}");
     }
+
+    // The per-player turn counts, in the order the shared layout contract gives: the table
+    // assigns their places, which are as many in `Large` as two of each, and five in `Small`.
+    let counts = [
+        Count::SpellsCast,
+        Count::CardsDrawn,
+        Count::DrewInDrawStep,
+        Count::AttackersDeclared,
+        Count::LifeLost,
+        Count::LifeGained,
+        Count::CreaturesDied,
+        Count::Descended,
+        Count::Crimes,
+    ];
+    for (index, count) in counts.into_iter().enumerate() {
+        assert_eq!(count as usize, index, "{count:?}");
+    }
+    assert_eq!(Count::ALL.len(), counts.len());
+    assert_eq!(TALLY_PLACES, 2 * Count::ALL.len());
+    assert_eq!(SMALL_PLACES, 5);
+    assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 112);
 
     let player_rules = [
         (PlayerRules::CANT_GAIN_LIFE, 10),
