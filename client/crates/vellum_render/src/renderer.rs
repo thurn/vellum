@@ -169,7 +169,13 @@ impl Renderer {
                 [&faces[0].view, &faces[1].view, &atlas.view, &atlas.view],
             )
         });
-        let enhanced = Enhanced::new(&device, target_format, &layout, slots.uniforms(), lighting);
+        let mut enhanced =
+            Enhanced::new(&device, target_format, &layout, slots.uniforms(), lighting);
+        if std::env::var_os("VELLUM_OBSERVATORY").as_deref() == Some(std::ffi::OsStr::new("1"))
+            && let Some(tier) = &mut enhanced
+        {
+            tier.enable_observatory(&device, &layout);
+        }
         let backdrop = Filter::new(&device, target_format);
         let inset = crate::inset::Compositor::new(&device, target_format);
         let panel_blur = enhanced
@@ -347,12 +353,17 @@ impl Renderer {
         self.render_view(frame, kept, &target.view, size, None)
     }
 
+    /// Opt into the recessed instruments and moonlit slate for Enhanced gameplay frames.
+    pub fn enable_observatory(&mut self) {
+        if let Some(tier) = &mut self.enhanced {
+            tier.enable_observatory(&self.device, &self.layout);
+        }
+    }
+
     /// The Enhanced tier's lighting `frame` is drawn with, or `None` when it is drawn in
     /// Baseline.
-    fn lit_by(&self, frame: &Frame) -> Option<Lighting> {
-        (self.enhanced.as_ref())
-            .filter(|_| frame.tier == Tier::Enhanced)
-            .map(|enhanced| enhanced.tuning)
+    fn lit_by(&self, frame: &Frame) -> Option<&Enhanced> {
+        (self.enhanced.as_ref()).filter(|_| frame.tier == Tier::Enhanced)
     }
 
     /// Writes `frame`'s uniforms, for its display and raster sizes, and its
@@ -372,14 +383,13 @@ impl Renderer {
             self.table_images = Some(crate::table_images::upload(&self.device, &self.queue));
             self.rebind();
         }
-        let lit = self.lit_by(frame);
         if !frame.menu_faces.is_empty() {
             self.menu
                 .get_or_insert_with(|| crate::menu::Menu::new(&self.device, self.format))
                 .write(&self.queue, frame, size.display);
         }
         let mut uniforms = [0_u8; UNIFORM_BUFFER as usize];
-        let written = write_uniforms(frame, size, lit.as_ref(), &mut uniforms);
+        let written = write_uniforms(frame, size, self.lit_by(frame), &mut uniforms);
         // A client made with `Config::LARGEST` never writes more records than the buffer holds.
         // Records past it are not drawn, rather than making a buffer during play.
         let kept = frame.draws.len().min(RECORDS as usize);
@@ -543,7 +553,7 @@ impl Renderer {
 fn write_uniforms(
     frame: &Frame,
     size: SceneSize,
-    lit: Option<&Lighting>,
+    lit: Option<&Enhanced>,
     uniforms: &mut [u8; UNIFORM_BUFFER as usize],
 ) -> u64 {
     let mut baseline = [0.0_f32; (UNIFORMS / 4) as usize];
@@ -554,9 +564,9 @@ fn write_uniforms(
     baseline[22..24].copy_from_slice(&size.raster_per_display().recip().to_array());
     uniforms[..UNIFORMS as usize].copy_from_slice(bytemuck::cast_slice(&baseline));
     let mut written = UNIFORMS;
-    if let Some(tuning) = lit {
+    if let Some(enhanced) = lit {
         let lit = LIT_OFFSET as usize..LIT_OFFSET as usize + size_of::<Lit>();
-        uniforms[lit.clone()].copy_from_slice(bytemuck::bytes_of(&Lit::of(frame, tuning)));
+        uniforms[lit.clone()].copy_from_slice(bytemuck::bytes_of(&Lit::of(frame, enhanced)));
         written = lit.end as u64;
     }
     // Only the part of the paint table the frame uses is written: none when it draws no

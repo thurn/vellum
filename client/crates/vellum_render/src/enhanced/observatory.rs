@@ -1,0 +1,153 @@
+//! Optional Enhanced tabletop. One immutable mesh is seen from both the camera and
+//! the key light. Its surface is flush with the old floor, including on phones.
+mod model;
+
+use kit_base::data::lighting::ShadowMap;
+use kit_frame::frame::{Band, Frame, Material, sprites};
+use wgpu::util::DeviceExt;
+
+use super::{DEPTH, SAMPLES, SHADER, Shadow};
+
+// Solid table records also draw small shapes. Only a cloth or a painted floor
+// has a nonzero third parameter (Draw::tabletop and Draw::tabletop_image).
+pub(super) fn floor(frame: &Frame) -> Option<f32> {
+    frame
+        .draws
+        .iter()
+        .take(frame.opaque as usize)
+        .find(|draw| draw.material == Material::Table as u8 && draw.params[2] != 0.0)
+        .map(|draw| draw.model[11])
+}
+
+// Keep the dials near opposite edges as the fitted camera changes. Its horizontal
+// and vertical axes project separately. At the origin clip.w is the eye distance.
+pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f32; 4] {
+    let Some(z) = floor else {
+        return [darkness, 0.0, 0.0, 0.0];
+    };
+    let m = frame.view_projection;
+    let width = (m.w_axis.w / m.x_axis.x).abs();
+    let height = (m.w_axis.w / m.y_axis.y).abs();
+    [darkness, width / 515.0, height, z]
+}
+
+// Only the brightest burst or orb lights the scenery. The source follows
+// the sprite in world space and fades with it, even on a paused replay.
+pub(super) fn flash(frame: &Frame) -> [[f32; 4]; 2] {
+    let start = frame.bands[Band::Glows as usize] as usize;
+    let end = frame.bands[Band::Particles as usize] as usize;
+    let mut result = [[0.0; 4]; 2];
+    for draw in &frame.draws[start..end] {
+        if draw.material != Material::Glow as u8
+            || draw.layer != sprites::PAGE
+            || (draw.uv != sprites::BURST.rect && draw.uv != sprites::DISC.rect)
+        {
+            continue;
+        }
+        let [r, g, b, alpha] = draw.tint.map(|x| f32::from(x) / 255.0);
+        let intensity = alpha * (1.0 - draw.params[0]) * r.max(g).max(b);
+        if intensity > result[0][3] {
+            let m = draw.model;
+            result = [[m[3], m[7], m[11], intensity], [r * r, g * g, b * b, 0.0]];
+        }
+    }
+    result
+}
+
+pub(super) struct Scene {
+    vertices: wgpu::Buffer,
+    count: u32,
+    surface: wgpu::RenderPipeline,
+    caster: wgpu::RenderPipeline,
+}
+
+impl Scene {
+    pub(super) fn new(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        frame: &wgpu::BindGroupLayout,
+        light: &wgpu::BindGroupLayout,
+        shadow: &Shadow,
+        map: &ShadowMap,
+    ) -> Self {
+        let mesh = model::instruments();
+        let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("observatory"),
+            contents: bytemuck::cast_slice(&mesh),
+            usage: wgpu::BufferUsages::VERTEX,
+        });
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("observatory"),
+            source: wgpu::ShaderSource::Wgsl(
+                [SHADER, include_str!("observatory.wgsl")].concat().into(),
+            ),
+        });
+        let caster_layout = shadow.pipeline.get_bind_group_layout(1);
+        let pipeline = |caster: bool| {
+            let label = Some(if caster {
+                "instrument shadows"
+            } else {
+                "observatory"
+            });
+            let groups = if caster {
+                [None, Some(&caster_layout)]
+            } else {
+                [Some(frame), Some(light)]
+            };
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label,
+                bind_group_layouts: &groups,
+                immediate_size: 0,
+            });
+            let targets = [Some(format.into())];
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label,
+                layout: Some(&layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some(if caster { "instrument_shadow" } else { "instrument_vertex" }),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    buffers: &[Some(wgpu::VertexBufferLayout {
+                        array_stride: size_of::<model::Vertex>() as u64,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x3],
+                    })],
+                },
+                fragment: (!caster).then_some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some("instrument_fragment"),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    targets: &targets,
+                }),
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: Some(true),
+                    depth_compare: Some(wgpu::CompareFunction::Less),
+                    stencil: wgpu::StencilState::default(),
+                    bias: if caster { wgpu::DepthBiasState {
+                        constant: map.bias, slope_scale: map.slope_bias, clamp: 0.0,
+                    }} else { wgpu::DepthBiasState::default() },
+                }),
+                multisample: wgpu::MultisampleState {
+                    count: if caster { 1 } else { SAMPLES },
+                    ..Default::default()
+                },
+                multiview_mask: None,
+                cache: None,
+            })
+        };
+        Self {
+            vertices,
+            count: mesh.len() as u32,
+            surface: pipeline(false),
+            caster: pipeline(true),
+        }
+    }
+
+    pub(super) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, caster: bool) {
+        pass.set_pipeline(if caster { &self.caster } else { &self.surface });
+        pass.set_vertex_buffer(0, self.vertices.slice(..));
+        pass.draw(0..self.count, 0..1);
+    }
+}

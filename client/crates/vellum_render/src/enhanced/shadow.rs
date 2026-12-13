@@ -4,7 +4,7 @@
 //! Cards on the table and cards held by the pointer cast shadows of their true shape onto the
 //! table and cards below them. Both tiers use the same directional key light. Enhanced draws
 //! the cards into a depth map from the light's point of view, using an orthographic projection
-//! fitted to the visible table. The table and sprites cast no shadows.
+//! fitted to the visible table. In the observatory the dials also cast into this map. Sprites never cast.
 //!
 //! The map's size and depth biases are `enhanced.shadow_map` in `data/client/lighting.json`.
 //! How dark its shadows are is `shadow.darkness`, the contact shadows' opacity too, which
@@ -92,7 +92,7 @@ pub(crate) struct Shadow {
     /// The map, bound as bind group 1's binding 1.
     pub(crate) view: wgpu::TextureView,
     /// The depth-only pipeline that draws the cards into the map.
-    pipeline: wgpu::RenderPipeline,
+    pub(super) pipeline: wgpu::RenderPipeline,
     /// The map pass's bind group 1 for each of the renderer's slots, by `Slot::index`, each
     /// naming the `Lit` in that slot's uniform buffer. Made with the map, at startup.
     groups: Vec<wgpu::BindGroup>,
@@ -167,6 +167,7 @@ impl Shadow {
         encoder: &mut wgpu::CommandEncoder,
         draws: &Draws,
         counter: Option<&FragmentCounter>,
+        scene: Option<&super::observatory::Scene>,
     ) -> u32 {
         let Some(group) = self.groups.get(draws.slot.index) else {
             debug_assert!(
@@ -222,6 +223,10 @@ impl Shadow {
             let bytes = u64::from(records.start) * RECORD..u64::from(records.end) * RECORD;
             pass.set_vertex_buffer(1, draws.slot.instances.slice(bytes));
             pass.draw_indexed(indices.clone(), 0, 0..records.len() as u32);
+            draw_calls += 1;
+        }
+        if let Some(scene) = scene {
+            scene.draw(&mut pass, true);
             draw_calls += 1;
         }
         count::end(counter, &mut pass);
@@ -293,12 +298,14 @@ fn pipeline(
 /// along the key light, which lies toward `key`, fitted across the light to the slab of table between the heights in
 /// `SLAB` that the camera sees, and along it from that slab's lowest point up to the highest
 /// point of the camera's frustum, so that every card the camera sees can cast into the map.
-pub(crate) fn light_view_projection(frame: &Frame, key: Vec3) -> Mat4 {
+pub(crate) fn light_view_projection(frame: &Frame, key: Vec3, recessed: bool) -> Mat4 {
     let view = look_to_mat4(Vec3::ZERO, -key, Vec3::Y);
     let (corners, top) = frustum(frame.view_projection);
     let mut low = Vec3::splat(f32::INFINITY);
     let mut high = Vec3::splat(f32::NEG_INFINITY);
-    for point in slab(&corners) {
+    // Include the bottoms of both wells, 27 mm below the cloth.
+    let heights = if recessed { [-32.0, SLAB[1]] } else { SLAB };
+    for point in slab(&corners, heights) {
         let seen = view.transform_point3(point);
         // The highest caster that could shade this point lies up the light from it, at `top`.
         let caster = view.transform_point3(point + key * ((top - point.z).max(0.0) / key.z));
@@ -333,19 +340,19 @@ fn frustum(view_projection: Mat4) -> ([Vec3; 8], f32) {
 }
 
 /// The points where the four edges of the frustum with `corners` (near corners first) cross
-/// the slab between the heights in `SLAB`: the ends of each edge's part inside the slab.
-fn slab(corners: &[Vec3; 8]) -> impl Iterator<Item = Vec3> + '_ {
+/// the slab between the given heights: the ends of each edge's part inside the slab.
+fn slab(corners: &[Vec3; 8], heights: [f32; 2]) -> impl Iterator<Item = Vec3> + '_ {
     (0..4).flat_map(move |edge| {
         let (near, far) = (corners[edge], corners[edge + 4]);
         let rise = far.z - near.z;
         let (enter, leave) = if rise.abs() < f32::EPSILON {
-            if (SLAB[0]..=SLAB[1]).contains(&near.z) {
+            if (heights[0]..=heights[1]).contains(&near.z) {
                 (0.0, 1.0)
             } else {
                 (1.0, 0.0)
             }
         } else {
-            let [a, b] = SLAB.map(|height| (height - near.z) / rise);
+            let [a, b] = heights.map(|height| (height - near.z) / rise);
             (a.min(b).max(0.0), a.max(b).min(1.0))
         };
         let inside = enter <= leave;

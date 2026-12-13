@@ -276,3 +276,67 @@ fn a_renderer_handed_new_lighting_shades_with_it() {
         "the shadow's centre {centre} darkened by {found}, not 0.3"
     );
 }
+
+// The layout checks see the same cards with either floor. Only a rendered
+// frame can tell us whether the mesh receives the shadow or hides a card.
+#[test]
+fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
+    let mut renderer = enhanced();
+    let transform = Affine3A::from_scale_rotation_translation(
+        Vec3::splat(8.0),
+        Quat::IDENTITY,
+        Vec3::new(0.0, 0.0, -0.5),
+    );
+    let floor = (Band::Opaque, Draw::tabletop(transform, [255; 4]));
+    let original = draw(&mut renderer, Tier::Baseline, &[floor]);
+    renderer.enable_observatory();
+    let baseline = draw(&mut renderer, Tier::Baseline, &[floor]);
+    assert_eq!(original.pixels, baseline.pixels);
+    let empty = draw(&mut renderer, Tier::Enhanced, &[floor]);
+    let lifted = small_card(Vec3::new(0.0, 0.0, 20.0));
+    let held = draw(&mut renderer, Tier::Enhanced, &[lifted, floor]);
+    let shadow = cast(Vec2::ZERO, 20.5);
+    let shaded = held.overhead(shadow.x, shadow.y);
+    let open = empty.overhead(shadow.x, shadow.y);
+    assert!(darkening(shaded, open) > 0.1, "{shaded:?} over {open:?}");
+    assert_eq!(held.at(130, 130), empty.at(130, 130));
+
+    // The left lens lies under this card. It must be visible in the empty
+    // scene, and a resting card must cover it completely.
+    let resting = small_card(Vec3::new(-94.0, 63.0, 0.0));
+    let covered = draw(&mut renderer, Tier::Enhanced, &[resting, floor]);
+    let paper = draw(&mut renderer, Tier::Enhanced, &[resting]);
+    let lens = empty.at(6, 37);
+    assert!(lens[2] > lens[0], "{lens:?}");
+    assert_ne!(covered.at(6, 37), lens);
+    assert!(super::enhanced::within(
+        covered.at(6, 37),
+        paper.at(6, 37),
+        18
+    ));
+}
+
+// The four-millimetre sprite and its bloom cannot reach the sample on the
+// slate. Only light from the burst can change the color that far away.
+#[test]
+fn a_flash_lights_the_slate_outside_its_sprite() {
+    let mut renderer = enhanced();
+    renderer.enable_observatory();
+    let floor = (
+        Band::Opaque,
+        Draw::tabletop(Affine3A::from_scale(Vec3::splat(8.0)), [255; 4]),
+    );
+    let burst = (
+        Band::Glows,
+        Draw::glow(
+            Affine3A::from_scale(Vec3::splat(4.0)),
+            [255, 0, 0, 255],
+            kit_frame::frame::sprites::BURST,
+            0.0,
+        ),
+    );
+    let before = draw(&mut renderer, Tier::Enhanced, &[floor]).at(135, 100);
+    let during = draw(&mut renderer, Tier::Enhanced, &[floor, burst]).at(135, 100);
+    assert!(during[0] > before[0] + 5, "{before:?} became {during:?}");
+    assert_eq!(&before[1..], &during[1..]);
+}

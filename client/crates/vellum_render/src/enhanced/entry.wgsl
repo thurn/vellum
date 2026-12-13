@@ -13,8 +13,10 @@ struct Lit {
     eye: vec4<f32>,
     // The direction toward the fill light times its strength, and the sheen's power in w.
     fill: vec4<f32>,
-    // How much of the color a fragment in full shadow loses, in x; the rest is unused.
+    // Shadow darkness, dial scale (zero disables the observatory), half height and floor z.
     shade: vec4<f32>,
+    flash: vec4<f32>,
+    flash_color: vec4<f32>,
 };
 
 @group(1) @binding(0) var<uniform> lit: Lit;
@@ -22,6 +24,16 @@ struct Lit {
 @group(1) @binding(2) var shadow_sampler: sampler_comparison;
 
 // `VertexOut`, and where the vertex is for lighting.
+// Project the dome opening along the key onto both paper and slate. Sampling
+// this broad light at the card vertices keeps fine detail off the printed face.
+fn moonlight(point: vec3<f32>) -> f32 {
+    let p = (point.xy - point.z * lit.key.xy / max(lit.key.z, 0.0001)) / lit.shade.y;
+    let shaft = p.x + p.y * 0.64;
+    let rim = length(p - vec2<f32>(-80.0, 110.0));
+    let arch = smoothstep(0.0, 45.0, abs(rim - 350.0));
+    return (0.45 + 0.55 * arch) * (0.5 + 0.5 * smoothstep(0.0, 90.0, abs(shaft + 210.0)));
+}
+
 struct LitOut {
     @builtin(position) clip: vec4<f32>,
     @location(0) uv: vec2<f32>,
@@ -63,6 +75,15 @@ fn vs_lit(v: VertexIn) -> LitOut {
     out.params = v.params;
     out.edge = v.edge;
     out.rect = v.rect;
+    if (lit.shade.y > 0.0) {
+        if (out.material == TABLE && v.params.z != 0.0) {
+            out.clip = OUTSIDE;
+        }
+        if (out.material == CARD) {
+            let light = mix(vec3<f32>(0.85,0.88,0.93), vec3<f32>(0.99,1.0,1.0), moonlight(position));
+            out.tint = vec4<f32>(v.tint.rgb * light, v.tint.a);
+        }
+    }
     if (out.material == TABLE && v.params.w < 0.0) {
         out.uv = table_image_uv(position.xy);
         out.layers = vec2<u32>(v.layer_material.x);
