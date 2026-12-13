@@ -43,7 +43,7 @@ impl<'a> StagingCheck<'a> {
         Self { config, tip: None }
     }
 
-    fn tip(&mut self) -> Result<Option<Commit>> {
+    pub(crate) fn tip(&mut self) -> Result<Option<Commit>> {
         if self.tip.is_none() {
             let fetched = match ignite_git::refs::remote_tip(
                 &self.config.repo,

@@ -21,14 +21,14 @@ use crate::routes::Request;
 use crate::routes::dispatch::Routing;
 use crate::staging_landings::StagingRepo;
 
-struct GitRepos {
+pub(super) struct GitRepos {
     root: PathBuf,
     hub_checkout: PathBuf,
-    worker_checkout: PathBuf,
+    pub(super) worker_checkout: PathBuf,
 }
 
 impl GitRepos {
-    fn new(name: &str) -> Self {
+    pub(super) fn new(name: &str) -> Self {
         let root = ignite_core::test_files::temp_dir()
             .join(format!("ignite-hub-staging-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
@@ -70,7 +70,7 @@ impl GitRepos {
         }
     }
 
-    fn staging(&self) -> StagingRepo {
+    pub(super) fn staging(&self) -> StagingRepo {
         StagingRepo {
             repo: self.hub_checkout.clone(),
             remote: "origin".to_owned(),
@@ -79,7 +79,7 @@ impl GitRepos {
         }
     }
 
-    fn push_commit(&self, file: &str, message: &str) -> Commit {
+    pub(super) fn push_commit(&self, file: &str, message: &str) -> Commit {
         let path = self.worker_checkout.join(file);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).unwrap();
@@ -101,7 +101,7 @@ impl Drop for GitRepos {
     }
 }
 
-fn git(dir: &Path, args: &[&str]) -> String {
+pub(super) fn git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
         .current_dir(dir)
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])

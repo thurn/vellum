@@ -13,7 +13,10 @@
 //!   closed it changed no other ticket in between (the `history` table's `actor`). A close with
 //!   no claim before it (upkeep saw the fault clear, or a person closed it unclaimed) is not
 //!   counted either way. A landing, or a change to another ticket such as a graph repair, is a
-//!   result.
+//!   result. So is a test run recorded under a request to verify a staging failure at the
+//!   commit it names ([`VERIFICATION_KEY`]): that request asks only for a recorded outcome,
+//!   which the cloud landing reads when it retries, so closing it with nothing landed is its
+//!   normal end.
 //! - **Trigger.** When the last [`RUN`] counted closes of one kind in [`WINDOW_SECONDS`] all have
 //!   no result, upkeep files one P1 ticket of category [`CATEGORY`] whose subject is the kind.
 //!   Only closes after the newest such ticket for the kind closed count, and none count while
@@ -34,6 +37,8 @@ use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields, Ti
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::tickets;
+
+use crate::routes::checks::baseline::VERIFICATION_KEY;
 
 use super::filing::{self, FILERS_KEY, Filed, Filing, SIGNATURE_KEY, UPKEEP};
 use super::parse_time;
@@ -232,12 +237,15 @@ fn counted_closes(conn: &Connection, now: Timestamp) -> Result<BTreeMap<String, 
             )?
             .collect::<rusqlite::Result<Vec<_>>>()?
     };
-    let mut changed_meanwhile = conn.prepare(
+    let mut changed_meanwhile = conn.prepare(&format!(
         "SELECT EXISTS (SELECT 1 FROM history WHERE actor = ?1 AND seq > ?2 AND seq < ?3
                                                 AND ticket != ?4)
              OR EXISTS (SELECT 1 FROM history WHERE ticket = ?4 AND seq > ?2 AND seq <= ?3
-                                                AND change ->> '$.landed_at[1]' IS NOT NULL)",
-    )?;
+                                                AND change ->> '$.landed_at[1]' IS NOT NULL)
+             OR EXISTS (SELECT 1 FROM records r JOIN tickets v ON v.id = r.ticket
+                        WHERE r.ticket = ?4 AND r.verb = 'test'
+                          AND r.commit_sha = v.metadata ->> '$.{VERIFICATION_KEY}.baseline')"
+    ))?;
     let mut by_kind: BTreeMap<String, Vec<Close>> = BTreeMap::new();
     for (ticket, title, category, subject, filers, seq, actor, at, reason, claim) in rows {
         let Some(claim) = claim else { continue };

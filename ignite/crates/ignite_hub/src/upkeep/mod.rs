@@ -103,6 +103,7 @@ pub mod source_release;
 pub mod stuck;
 mod tip_round_ends;
 mod unproven_holds;
+pub mod verifications;
 
 #[cfg(test)]
 mod action_schedule_tests;
@@ -192,7 +193,8 @@ pub struct UpkeepReport {
     /// Tickets created or commented on.
     pub tickets_filed: Vec<String>,
     pub regressions_fixed: Vec<String>,
-    /// Tickets closed because the fault they report cleared ([`clearing`]).
+    /// Tickets closed because the fault they report cleared ([`clearing`]) or `staging` moved
+    /// past the commit they asked to verify ([`verifications`]).
     pub tickets_closed: Vec<String>,
     pub checks_switched_off: Vec<String>,
     /// Checks restored after they were switched off by imported flake verdicts.
@@ -461,7 +463,7 @@ impl Upkeep {
         // After every step that files, so a fault seen again on this pass keeps its ticket open.
         steps.keep(
             "clearing::close_cleared",
-            clearing::close_cleared(conn, now).map(|closed| report.tickets_closed = closed),
+            clearing::close_cleared(conn, now).map(|closed| report.tickets_closed.extend(closed)),
         );
         steps.keep(
             "checks::repair_batch_costs",
@@ -635,7 +637,7 @@ fn freeze_and_holds(
 fn lapse_and_release(
     conn: &mut Connection,
     now: Timestamp,
-    staging: Option<&mut crate::staging_landings::StagingCheck<'_>>,
+    mut staging: Option<&mut crate::staging_landings::StagingCheck<'_>>,
     steps: &mut Steps,
     report: &mut UpkeepReport,
 ) {
@@ -659,8 +661,13 @@ fn lapse_and_release(
     );
     steps.keep(
         "offline::release_claims",
-        offline::release_claims_checking(conn, now, staging, &mut report.landed_claims)
+        offline::release_claims_checking(conn, now, staging.as_deref_mut(), &mut report.landed_claims)
             .map(|released| report.released_claims = released),
+    );
+    steps.keep(
+        "verifications::close_superseded",
+        verifications::close_superseded(conn, staging, now)
+            .map(|closed| report.tickets_closed.extend(closed)),
     );
     steps.keep(
         "offline::release_unheld",

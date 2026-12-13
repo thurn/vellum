@@ -14,6 +14,7 @@ use super::super::filing::{Change, Filed, Filing, UPKEEP, file as file_report};
 use super::super::signature::Signature;
 use super::super::tests::{apply, comment_count, create, start, ticket};
 use super::{CATEGORY, SUPPRESSED_KEY, file};
+use crate::routes::checks::baseline::VERIFICATION_KEY;
 
 /// The justiciar's report of a loop on cygnus, the alert of 2026-12-03.
 fn report(evidence: &str, priority: u8) -> Filing {
@@ -202,4 +203,58 @@ fn a_held_back_p0_report_raises_the_loop_ticket_to_p0_with_a_comment() {
     assert_eq!(texts.len(), comments + 1);
     let text = &texts.last().unwrap().text;
     assert!(text.contains("P0") && text.contains("boot-9"), "{text}");
+}
+
+/// A worker claims a request to verify a staging failure at `baseline`, runs the check there,
+/// which the hub records under the ticket, and closes it.
+fn verify(conn: &mut Connection, clock: &FakeClock, check: &str, session: &str) {
+    let baseline = "a".repeat(40);
+    let filing = Filing {
+        signature: Signature {
+            subject: check.to_owned(),
+            category: "baseline-verification".to_owned(),
+            platform: String::new(),
+            diagnostic: baseline.clone(),
+        },
+        evidence: baseline.clone(),
+        fields: TicketFields {
+            title: Some(format!("Verify staging failure of {check}")),
+            metadata: Some(std::collections::BTreeMap::from([(
+                VERIFICATION_KEY.to_owned(),
+                serde_json::json!({"baseline": baseline}),
+            )])),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+    };
+    let id = file_report(conn, UPKEEP, &filing, clock.now()).unwrap().ticket;
+    as_session(conn, session, vec![Operation::Claim { id: id.clone() }], clock.now());
+    clock.advance(300.0);
+    conn.execute(
+        "INSERT INTO records (machine, ticket, verb, class, family, queued_s, wall_s,
+                              cpu_s, peak_mb, commit_sha, ignite, at)
+         VALUES ('m-1', ?1, 'test', 'agent', 'unit', 0, 0, 0, 0, ?2, 'v', ?3)",
+        rusqlite::params![id, baseline, clock.now().to_string()],
+    )
+    .unwrap();
+    let close = Operation::Close {
+        id,
+        reason: "Confirmed failure at staging; the hub has the result.".to_owned(),
+        include_ready: false,
+    };
+    as_session(conn, session, vec![close], clock.now());
+    clock.advance(600.0);
+}
+
+#[test]
+fn a_verification_request_closed_after_recording_its_run_has_a_result() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    for (n, session) in ["cli-a", "cli-b", "cli-c", "cli-d"].into_iter().enumerate() {
+        verify(&mut conn, &clock, &format!("unit:check-{n}"), session);
+    }
+    assert!(file(&mut conn, clock.now()).unwrap().is_empty());
+    assert!(loop_tickets(&conn).is_empty());
 }

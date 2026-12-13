@@ -43,7 +43,7 @@ use crate::auth::Writer;
 use crate::upkeep::filing::Author;
 use crate::upkeep::{explore, justiciar, machines, regressions, reverted, silent, stuck};
 
-pub(super) mod baseline;
+pub(crate) mod baseline;
 mod fixes;
 pub(crate) use fixes::fixes;
 mod selection_pages;

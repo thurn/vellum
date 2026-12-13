@@ -198,6 +198,10 @@ fn file_repair(
     .transpose()
 }
 
+/// Files a ticket asking the fleet to run the check at the baseline. The ticket's result is the
+/// recorded run, not a landing, so the filing-loop detector counts a test recorded at the
+/// baseline as a result. Upkeep closes a request nobody has claimed once `staging` moves past
+/// its baseline ([`crate::upkeep::verifications`]), since it can no longer be answered.
 fn request_verification(
     conn: &mut Connection,
     report: &BaselineFailure,
