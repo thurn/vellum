@@ -228,6 +228,21 @@ fn ready<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, combo: &ComboDef)
             || (combo.needs_one.iter()).any(|&card| has(t, s, player, card)))
 }
 
+/// Whether `player` holds every card `combo` needs, each where it says, in their hand or on
+/// the battlefield under their control, and, where it lists cards it needs one of, one of
+/// those the same way. A look ahead within the step finds a winning combo only where this
+/// holds as it starts, unless a card comes from elsewhere on the way, such as a tutor's, so
+/// [`rule`] looks ahead only where it holds: each look ahead plays the rest of the step.
+fn at_hand<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, combo: &ComboDef) -> bool {
+    let held = |&(card, zone): &(&str, Zone)| {
+        has(t, s, player, (card, zone))
+            || has(t, s, player, (card, Zone::Hand))
+            || has(t, s, player, (card, Zone::Battlefield))
+    };
+    combo.pieces.iter().all(held)
+        && (combo.needs_one.is_empty() || combo.needs_one.iter().any(held))
+}
+
 /// Whether `player` has `card` in `zone`, controlling it on the battlefield.
 fn has<L: Layout>(t: &GameTable, s: &State<L>, player: Seat, (card, zone): (&str, Zone)) -> bool {
     s.zone(ZoneKey::Of(player, zone)).any(|slot| {
@@ -520,6 +535,7 @@ fn rule_with<L: Layout>(
         return defuse(t, s, d, combos, x);
     }
     if d.len() <= MOST_TRIED
+        && (combos.iter()).any(|combo| at_hand(t, s, d.player, combo))
         && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, x))
     {
         return Some(c);
@@ -612,7 +628,11 @@ fn defuse<L: Layout>(
     combos: &[&'static ComboDef],
     x: &mut Scratch<L>,
 ) -> Option<Choice> {
-    if s.stack().is_empty() || d.len() > MOST_DEFUSED {
+    if s.stack().is_empty()
+        || d.len() > MOST_DEFUSED
+        || !(s.opponents_of(d.player))
+            .any(|them| (combos.iter()).any(|combo| at_hand(t, s, them, combo)))
+    {
         return None;
     }
     let pass = find(d, |o| o == Opt::Pass)?;
