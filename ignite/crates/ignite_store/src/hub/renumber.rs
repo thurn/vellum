@@ -62,6 +62,7 @@ pub const ID_COLUMNS: &[(&str, &str)] = &[
     ("deletion_batch", "ticket"),
     ("cloud_tokens", "ticket"),
     ("cloud_usage", "ticket"),
+    ("container_failures", "ticket"),
     ("emergency_history", "ticket"),
     ("placement_deferrals", "ticket"),
     ("ticket_releases", "ticket"),

@@ -382,14 +382,19 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
     let reply = crate::ledger::execute(&hubs.fleet, 24.0, true).unwrap();
     assert_eq!(reply.exit, Exit::Success);
     let text = reply.text;
-    assert!(text.starts_with("cloud: cloud landings, last 24 h"), "{text}");
+    assert!(
+        text.starts_with("cloud: cloud landings, last 24 h"),
+        "{text}"
+    );
     assert!(text.contains(&format!("{id:8} landed ")), "{text}");
     assert!(
         text.contains("gate 40.0 min  building 0.0 min, testing 0.0 min, queued for cores 0.0 min  peak disk 60.0 GB, memory 6.0 GB  fresh pack none"),
         "{text}"
     );
     assert!(
-        text.ends_with("1 cloud landings, median gate 40.0 min over the 1 with gate time recorded\n"),
+        text.ends_with(
+            "1 cloud landings, median gate 40.0 min over the 1 with gate time recorded\n"
+        ),
         "{text}"
     );
 }

@@ -29,7 +29,13 @@ pub fn record(
     conn.execute(
         "INSERT OR IGNORE INTO container_failures (ticket, check_name, commit_sha, session, at)
          VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![ticket, failure.check, failure.commit, session, at.to_string()],
+        params![
+            ticket,
+            failure.check,
+            failure.commit,
+            session,
+            at.to_string()
+        ],
     )?;
     Ok(())
 }

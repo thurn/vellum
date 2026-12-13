@@ -581,7 +581,8 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 100,
         sql: include_str!("weekly.sql"),
         code: Some(retirements::backfill_names),
-    },    Migration {
+    },
+    Migration {
         version: 101,
         sql: include_str!("container_failures.sql"),
         code: None,

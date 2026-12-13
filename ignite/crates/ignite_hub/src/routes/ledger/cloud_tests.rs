@@ -159,7 +159,10 @@ fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
         ])
     );
     assert_eq!(part["data"]["median_gate_s"], json!(3000.0));
-    assert_eq!(part["data"]["landings"][1]["peak_disk_bytes"], json!(80 * GB));
+    assert_eq!(
+        part["data"]["landings"][1]["peak_disk_bytes"],
+        json!(80 * GB)
+    );
 }
 
 #[test]
@@ -189,5 +192,8 @@ fn the_records_query_uses_the_ticket_index() {
         details.iter().any(|d| d.contains("records_ticket")),
         "{details:?}"
     );
-    assert!(!details.iter().any(|d| d.starts_with("SCAN")), "{details:?}");
+    assert!(
+        !details.iter().any(|d| d.starts_with("SCAN")),
+        "{details:?}"
+    );
 }
