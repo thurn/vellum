@@ -268,7 +268,11 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             badges.extend(badge(input, Shows::Speed(speed), side, along)?);
             along += if speed >= MAX_SPEED { 2 } else { 1 };
         }
+        // On the phone the opponents' totals are on their pager badges (`counts::players`), and
+        // a plate there would sit over the badge of another opponent.
+        let pager = input.profile.data().hud.floating_prompt.is_some() && side != Side::YOU;
         for hit in (input.played)
+            .filter(|_| !pager)
             .map(|view| commander_hits(view, side))
             .unwrap_or_default()
         {
@@ -313,6 +317,39 @@ enum Shows<'a> {
     /// A commander and the combat damage it has dealt the badge's holder.
     Commander(Hit<'a>),
     Dungeon(&'a DungeonView),
+}
+
+/// Where the prompt bar's buttons can stand: the corner the dock grows from
+/// (`prompts::bar::heading`) and as far left and up as the widest bar reaches, whatever the
+/// profile's slot for the bar measures.
+fn prompt_bar(input: &HudIn<'_>) -> Rect {
+    let window = input.window;
+    let (mut right, mut bottom) = (
+        window.size.width - window.safe_area.right - kit_ui::layout::DOCK_RIGHT,
+        window.size.height - window.safe_area.bottom - kit_ui::layout::DOCK_BOTTOM,
+    );
+    if let Some(slot) = input.profile.slot(SlotName::PromptBar) {
+        right = right.max(slot.rect.x + slot.rect.width);
+        bottom = bottom.max(slot.rect.y + slot.rect.height);
+        // A window shorter than `SHORT_WINDOW_HEIGHT` scales the dock down into its corner
+        // and tightens its bottom margin, so the buttons stand lower than the slot
+        // (`scale_short_dock` in `prompts::bar::question`).
+        let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
+        if scale < 1.0 {
+            let t = ((size::SHORT_WINDOW_HEIGHT - window.size.height)
+                / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))
+                .clamp(0.0, 1.0);
+            let inset = kit_ui::layout::DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN;
+            bottom = slot.rect.y + slot.rect.height + kit_ui::layout::DOCK_BOTTOM - inset;
+        }
+    }
+    let (width, height) = (460.0, size::ICON_BUTTON);
+    Rect {
+        x: right - width,
+        y: bottom - height,
+        width,
+        height,
+    }
 }
 
 /// The badge's place in the row and whether it shares its place with the browser toggle, so that
@@ -361,6 +398,22 @@ fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool
         // Life loss can drift below the life orb into the strip where the first badge sits.
         let life = super::players::face_centre(side, input.profile);
         area.x = area.x.max(life.x + size::ICON_BUTTON / 2.0 + space::S);
+    }
+    if side != Side::YOU
+        && kit_scene::hit::intersection(area, prompt_bar(input)).is_some()
+    {
+        let bar = prompt_bar(input);
+        // On the desktop grid, the opponents who sit along the bottom edge have their row
+        // under their life total, which can stand where the prompt bar's buttons (such as
+        // "To Combat") are. A plate is opaque to presses, so it would sit over a button. The
+        // row goes under the bar instead, or when the window has no room there, ends where the
+        // bar's slot begins.
+        let below = bar.y + bar.height + space::S;
+        if below + area.height <= input.window.size.height {
+            area.y = below;
+        } else {
+            area.x = area.x.min(bar.x - space::S - area.width);
+        }
     }
     // The badge crosses the life total when the toggle appears or goes, so it never glides on
     // a layout where it can: a glide would carry it over the opponent's portrait.
