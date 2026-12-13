@@ -48,8 +48,10 @@ pub const BLOCKING_ONLY: &[Scenario] = &[Scenario::new(
     "Righteousness targets only blocking creatures, not the attacker",
 )
 .battlefield(P0, &[GROUND])
-.battlefield(P1, &[BEARS, WOLF, names::PLAINS])
-.hand(P1, &[names::RIGHTEOUSNESS])
+.battlefield(P1, &[BEARS, WOLF, names::PLAINS, names::PLAINS])
+// The second copy keeps the defending player's priority in the declare blockers step, so
+// the scenario stops there while the bonus lasts.
+.hand(P1, &[names::RIGHTEOUSNESS, names::RIGHTEOUSNESS])
 .actions(&[
     advance_to(1, TurnStep::BeginningOfCombat),
     ME.passes(),
