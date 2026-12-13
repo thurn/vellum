@@ -39,6 +39,7 @@ mod miniature;
 mod multiplayer;
 mod omni_aluren;
 mod omni_aluren_positions;
+mod prove_spike;
 mod outgrow;
 mod overlay;
 mod random_discard;
