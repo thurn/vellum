@@ -1,6 +1,10 @@
 //! Ninjutsu and cycling, including typecycling: the abilities a card has in its owner's hand.
 
-use super::*;
+use super::{
+    Ability, AbilityKind, Amount, Attacking, Behavior, Cost, CostAction, CostPart, Effect, Filter,
+    Found, ManaCost, Objects, OfKind, Players, PutOnto, Timing, Trigger, TypecyclingSearch, Types,
+    Zone, ZoneSet, is_typecycling_type,
+};
 
 /// Ninjutsu's cost apart from its mana (CR 702.49a): "Reveal this card from your hand, Return
 /// an unblocked attacking creature you control to its owner's hand".
