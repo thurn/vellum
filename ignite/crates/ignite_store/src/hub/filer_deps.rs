@@ -121,7 +121,8 @@ pub fn add_filer_dependencies(
                 listed.push(id.to_string());
             }
         }
-        for ((id, held_parent), &lands_nothing) in held.iter().zip(&held_parents).zip(&lands_nothing)
+        for ((id, held_parent), &lands_nothing) in
+            held.iter().zip(&held_parents).zip(&lands_nothing)
         {
             if *held_parent != new_parent || listed.contains(id) {
                 continue;

@@ -240,7 +240,10 @@ fn a_held_audit_waits_on_the_follow_up_its_session_files() {
         .and_then(|line| line.split_whitespace().nth(1))
         .unwrap()
         .to_owned();
-    assert!(text.contains(&format!("{audit} now waits on {fix}")), "{text}");
+    assert!(
+        text.contains(&format!("{audit} now waits on {fix}")),
+        "{text}"
+    );
     assert!(!text.contains("depends on"), "{text}");
     running.stop();
     let _ = std::fs::remove_dir_all(&dir);

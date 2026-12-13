@@ -11,15 +11,10 @@ fn file_as(
     hub: &mut Hub,
     actor: &str,
     ops: serde_json::Value,
-) -> (
-    Vec<String>,
-    Vec<filer_deps::AddedDependency>,
-) {
+) -> (Vec<String>, Vec<filer_deps::AddedDependency>) {
     let mut request: ignite_core::protocol::tickets::BatchRequest =
         serde_json::from_value(json!({"ops": ops})).unwrap();
-    let added =
-        filer_deps::add_filer_dependencies(&hub.conn, &mut request, actor)
-            .unwrap();
+    let added = filer_deps::add_filer_dependencies(&hub.conn, &mut request, actor).unwrap();
     let ops = serde_json::to_value(&request.ops).unwrap();
     (hub.ids_as(actor, ops), added)
 }
@@ -117,8 +112,12 @@ fn an_audit_waits_on_the_ticket_its_holder_files_beside_it() {
         json!({"metadata": {"verifies_acceptance": epic}})
     )]))[0]
         .clone();
-    hub.post_as("verifier", json!([{"op": "claim", "id": verify}]), json!([]))
-        .unwrap();
+    hub.post_as(
+        "verifier",
+        json!([{"op": "claim", "id": verify}]),
+        json!([]),
+    )
+    .unwrap();
     let (created, _) = file_as(
         &mut hub,
         "verifier",
