@@ -343,7 +343,10 @@ fn prompt_bar(input: &HudIn<'_>) -> Rect {
             bottom = slot.rect.y + slot.rect.height + kit_ui::layout::DOCK_BOTTOM - inset;
         }
     }
-    let (width, height) = (460.0, size::ICON_BUTTON);
+    // The bar is as wide as its slot, or half the window where the profile places none.
+    let width =
+        (input.profile.slot(SlotName::PromptBar)).map_or(window.size.width / 2.0, |s| s.rect.width);
+    let height = size::ICON_BUTTON;
     Rect {
         x: right - width,
         y: bottom - height,
