@@ -15,6 +15,9 @@ use crate::trigger::{Subject, Trigger, TriggerEvent};
 mod chosen;
 mod exile;
 mod instead;
+mod subject;
+
+pub(super) use subject::subject_of;
 
 impl Ctx {
     /// A clause about `player`: "draw a card" for you, "you may draw a card" after a "may",
@@ -638,138 +641,5 @@ fn push_joined(clauses: &mut Vec<String>, clause: String, then: bool) {
             last.push_str(&clause);
         }
         _ => clauses.push(clause),
-    }
-}
-
-/// The player an instruction is about, when it is one a player carries out.
-#[allow(clippy::too_many_lines, reason = "each effect is listed")]
-pub(super) fn subject_of(effect: &Effect) -> Option<Players> {
-    match *effect {
-        Effect::Keyword(keyword) => keyword.subject(),
-        Effect::Sequence(effects) => effects.first().and_then(subject_of),
-        Effect::May { effect, .. } | Effect::Unless { effect, .. } => subject_of(effect),
-        Effect::If { then, .. } => subject_of(then),
-        Effect::Repeat { body, .. } => subject_of(body),
-        Effect::SearchZones { searcher, .. } => Some(searcher),
-        Effect::RollDie(crate::Roll { player, .. }) => Some(*player),
-        Effect::KeepByTypeSacrificeRest { players, .. } => Some(players),
-        Effect::Choose { player, .. }
-        | Effect::ChooseCards { player, .. }
-        | Effect::SacrificeChosen { player, .. }
-        | Effect::ChooseValue { player, .. }
-        | Effect::LookAt { player, .. }
-        | Effect::PutBack { player, .. }
-        | Effect::PutAnyOnBottom { player }
-        | Effect::Shuffle { player }
-        | Effect::ChangeSpeed { player, .. }
-        | Effect::ShuffleInto { player, .. }
-        | Effect::Dig { player, .. }
-        | Effect::ExileUntil { player, .. }
-        | Effect::RevealUntil { player, .. }
-        | Effect::Fateseal { player, .. }
-        | Effect::Search { player, .. }
-        | Effect::Draw { player, .. }
-        | Effect::Discard { player, .. }
-        | Effect::DiscardUpTo { player, .. }
-        | Effect::DiscardAtRandom { player, .. }
-        | Effect::Mill { player, .. }
-        | Effect::Scry { player, .. }
-        | Effect::Surveil { player, .. }
-        | Effect::GainLife { player, .. }
-        | Effect::LoseLife { player, .. }
-        | Effect::CreateTokens { player, .. }
-        | Effect::CreateTappedTokens { player, .. }
-        | Effect::CreateAttackingTokens { player, .. }
-        | Effect::CreateCopies { player, .. }
-        | Effect::CreateSizedTokens(&crate::SizedTokens { player, .. })
-        | Effect::AddMana { player, .. }
-        | Effect::AddManaOfKind { player, .. }
-        | Effect::AddManaInAnyCombination { player, .. }
-        | Effect::AddManaOfOneColor { player, .. }
-        | Effect::AddProduct { player, .. }
-        | Effect::PermitCast { player, .. }
-        | Effect::MayCast { player, .. }
-        | Effect::UntapUpTo { player, .. }
-        | Effect::AddPlayerCounters { player, .. }
-        | Effect::MayPayCounters { player, .. }
-        | Effect::MayPayAnyCounters { player, .. }
-        | Effect::MayPay { player, .. }
-        | Effect::GetEmblem { player, .. }
-        | Effect::Amass { player, .. }
-        | Effect::ManifestDread(player)
-        | Effect::Manifest(crate::Manifest { player, .. })
-        | Effect::FlipCoin(player)
-        | Effect::WinGame(player)
-        | Effect::TakeDesignation { player, .. }
-        | Effect::VentureIntoUndercity { player }
-        | Effect::Venture { player }
-        | Effect::RingTempts(player)
-        | Effect::LoseGame(player)
-        | Effect::ExtraTurn(player, _) => Some(player),
-        Effect::MarkAbilityUsed
-        | Effect::Proliferate
-        | Effect::ItBecomes(_)
-        | Effect::Subgame
-        | Effect::CumulativeUpkeep
-        | Effect::OnStack(_)
-        | Effect::EndTurn
-        | Effect::AdditionalStep(_)
-        | Effect::AdditionalPhases { .. }
-        | Effect::RestartGame { .. } => None,
-        Effect::ForEachPlayer { .. }
-        | Effect::ForEachObject { .. }
-        | Effect::ChooseAtRandom(_)
-        | Effect::Counter(_)
-        | Effect::CopySpell { .. }
-        | Effect::CounterInto { .. }
-        | Effect::Destroy { .. }
-        | Effect::Regenerate(_)
-        | Effect::Tap(_)
-        | Effect::Untap(_)
-        | Effect::SkipNextUntap(_)
-        | Effect::Unattach(_)
-        | Effect::PhaseOut(_)
-        | Effect::Goad(_)
-        | Effect::SetPrepared { .. }
-        | Effect::Exile(_)
-        | Effect::ExileUntilThisLeaves(_)
-        | Effect::ExileLinked(_)
-        | Effect::Sacrifice(_)
-        | Effect::ReturnToHand(_)
-        | Effect::PutIntoGraveyard(_)
-        | Effect::ReturnToBattlefield(_)
-        | Effect::PutOntoBattlefield(_)
-        | Effect::ReturnTransformed { .. }
-        | Effect::Transform(_)
-        | Effect::Meld(_)
-        | Effect::Flip(_)
-        | Effect::Reveal(_)
-        | Effect::DiscardCards(_)
-        | Effect::PutIntoLibrary { .. }
-        | Effect::Explore(_)
-        | Effect::Mutate(_)
-        | Effect::DealDamage { .. }
-        | Effect::PreventDamage { .. }
-        | Effect::AddCounters { .. }
-        | Effect::Earthbend { .. }
-        | Effect::RemoveCounters { .. }
-        | Effect::RemoveAllCounters(_)
-        | Effect::DoubleCounters { .. }
-        | Effect::Monstrosity(_)
-        | Effect::Adapt(_)
-        | Effect::Modify { .. }
-        | Effect::ChangeText { .. }
-        | Effect::ExchangeControl(..)
-        | Effect::Fight(..)
-        | Effect::BecomeCopy { .. }
-        | Effect::Attach { .. }
-        | Effect::ChangeRule { .. }
-        | Effect::ChangeMana { .. }
-        | Effect::GainFlashback(_)
-        | Effect::ControlPlayer(_)
-        | Effect::Wish { .. }
-        | Effect::Delay { .. }
-        | Effect::GrantTrigger { .. }
-        | Effect::Reflexive { .. } => Some(Players::You),
     }
 }
