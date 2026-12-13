@@ -126,6 +126,12 @@ impl LayoutComparison {
         }
     }
 
+    // Each game consumes the same fixed rolls independently. A resolution
+    // that pauses replays its own outcomes before it draws the next roll.
+    pub(super) fn set_chance(&mut self, chance: vellum_engine::chance::Chance) {
+        self.scratch.events.set_chance(Some(chance));
+    }
+
     pub(super) fn set_profile(&mut self, profile: Profile) {
         self.large.set_profile(profile);
     }

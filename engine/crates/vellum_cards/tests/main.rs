@@ -7,5 +7,6 @@ mod exhaust;
 mod land_types;
 mod million_tokens;
 mod prompts;
+mod replay;
 mod shared_zones;
 mod sourceless;

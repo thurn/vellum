@@ -383,14 +383,21 @@ impl<L: Layout> State<L> {
     /// record's hidden picks are kept from the pause before, together with the one its
     /// answer added. `random` marks the record's random outcomes ([`Resolving`], "Random
     /// outcomes"): those of the earlier runs, and those this run added past them.
+    /// `random_slots` marks the subset that must follow a card when slots move.
     #[inline]
     pub fn pause_resolution(
         &mut self,
         record: L::Queue<L::Index, 32>,
         random: u32,
+        random_slots: u32,
         question: Decision<L>,
         asks_hidden: bool,
     ) {
+        debug_assert_eq!(
+            random_slots & !random,
+            0,
+            "a random pick is a random outcome"
+        );
         let (knowledge, hidden, asks_payment) = if let Pending::Resolving(r) = &self.pending {
             (r.knowledge.clone(), r.hidden, r.asks_payment)
         } else {
@@ -400,7 +407,7 @@ impl<L: Layout> State<L> {
             record,
             question,
             knowledge,
-            hidden,
+            hidden: hidden | random_slots,
             random,
             asks_hidden,
             asks_payment,

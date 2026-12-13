@@ -18,17 +18,19 @@ use crate::layout::{Layout, Queue, Small};
 /// see [CR 101.4a]) is recorded as the slot picked ([`hidden_pick_answer`]), not as an index into
 /// its candidates: which of a hand's cards a filter accepts is hidden from the other players,
 /// so a state determinized for one of them may give the question other candidates, and an
-/// index would name another card. `hidden` marks the record's entries that hold such a slot,
-/// and determinization deals each slot picked a card the pick's filter accepts
+/// index would name another card. The slot matters because "each player must clearly
+/// indicate which face-down card they are choosing." The `hidden` mask identifies slot
+/// entries. Determinization deals each player-selected slot a card the pick's filter accepts
 /// ([`crate::observation::Observation::determinize`]).
 ///
 /// # Random outcomes
 ///
-/// A card picked at random or a coin flip that a run met before its question is recorded too,
-/// among the answers in the order it came: a picked card as the slot picked
-/// ([`hidden_pick_answer`]), and a flip as 1 if it was won and 0 if not. `random` marks those
-/// entries. Every later run reads them back instead of drawing again ([`crate::asking`]), so it
-/// meets the same cards and asks the same questions. A state determinized for search draws
+/// The record also includes each random outcome that came before a question.
+/// The `random` mask marks all of them. The `hidden` mask marks a random card pick
+/// as a slot ([`hidden_pick_answer`]) so it follows the card when the layout changes.
+/// Coin flips and die rolls keep their numeric values. Each later run reads back
+/// those outcomes ([`crate::asking`]) so it meets the same cards and asks the same
+/// questions. A state determinized for search draws
 /// from random streams dealt anew ([`crate::observation::Observation::determinize`]), and would
 /// otherwise pick another card than the one the recorded answers are about.
 ///
@@ -44,7 +46,9 @@ pub struct Resolving<L: Layout = Small> {
     /// [`State::resume_resolution`] gives it back, so nothing else decides what a player
     /// knows.
     pub(crate) knowledge: L::PerPlayer<Bitboard<L::Slot>>,
-    /// The record's entries, by position, that answer a hidden pick (bit `i` for entry `i`).
+    /// The record's slot entries, one bit per position. An entry also marked
+    /// in `random` was picked at random. Only the others are player choices
+    /// whose filters constrain determinization.
     pub(crate) hidden: u32,
     /// The record's entries, by position, that hold a random outcome rather than an answer
     /// (bit `i` for entry `i`; "Random outcomes").
@@ -96,9 +100,12 @@ impl<L: Layout> Resolving<L> {
     /// The slots the hidden picks recorded so far picked, in the order picked; a pick of
     /// nothing names none.
     pub fn hidden_picks(&self) -> impl Iterator<Item = L::Slot> + '_ {
-        self.recorded_answers()
-            .filter(|&(_, hidden)| hidden)
-            .filter_map(|(answer, _)| hidden_pick_of::<L>(answer))
+        let mut choices = self.hidden & !self.random;
+        self.record.iter().filter_map(move |&answer| {
+            let chosen = choices & 1 != 0;
+            choices >>= 1;
+            chosen.then(|| hidden_pick_of::<L>(answer)).flatten()
+        })
     }
 
     /// The recorded answers to questions, in the order given, without the random outcomes
@@ -117,7 +124,7 @@ impl<L: Layout> Resolving<L> {
             })
     }
 
-    /// Each recorded answer and whether it encodes a hidden pick instead of an option index.
+    /// Each recorded value and whether it encodes a slot that changes with the layout.
     pub(crate) fn recorded_answers(&self) -> impl Iterator<Item = (L::Index, bool)> + '_ {
         let mut hidden = self.hidden;
         self.record.iter().map(move |&answer| {

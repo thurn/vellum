@@ -36,6 +36,9 @@ pub struct Asking<L: Layout = Small> {
     /// The record's entries, by position, that hold a random outcome rather than an answer
     /// (bit `i` for entry `i`; [`crate::state::Resolving`], "Random outcomes").
     random: u32,
+    /// Which random outcomes encode slots. Like the stopped question's
+    /// hidden flag, this survives `end()` until the next run begins.
+    random_slots: u32,
     /// The record and random entries of the run that ended last, for [`Asking::take_record`].
     ended: (L::Queue<L::Index, 32>, u32),
     /// Whether a question the record cannot answer stops the run: the run is on a copy of the
@@ -77,6 +80,7 @@ impl<L: Layout> Asking<L> {
             self.record.push(answer)?;
         }
         self.random = random;
+        self.random_slots = 0;
         self.ended.0.clear();
         self.ended.1 = 0;
         self.used = 0;
@@ -122,6 +126,26 @@ impl<L: Layout> Asking<L> {
         let &outcome = self.record.as_slice().get(self.used)?;
         self.used += 1;
         Some(outcome)
+    }
+
+    /// A random card pick records a slot. Mark both fresh picks and picks
+    /// read back during a retry, so the next pause knows how to widen them.
+    pub(crate) fn random_pick(&mut self) -> Option<&mut L::Index> {
+        let position = self.used;
+        let answer = self.random_outcome();
+        if self.open && (answer.is_some() || position == self.record.len()) {
+            // note_random rejects a new outcome past the mask's capacity.
+            if position < u32::BITS as usize {
+                self.random_slots |= 1 << position;
+            }
+        }
+        answer?;
+        self.record.as_mut_slice().get_mut(position)
+    }
+
+    /// The random pick entries of the run that just ended.
+    pub fn random_slots(&self) -> u32 {
+        self.random_slots
     }
 
     /// Records `outcome`, the result of a random event the record holds none for, so that a

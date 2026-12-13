@@ -321,7 +321,11 @@ impl<L: Layout> Runner<L> {
             return;
         }
         let chance = self.x.events.take_chance().unwrap_or_default();
-        (self.x.events).set_chance(Some(chance.with_rolls(scenario.setup.rolls)));
+        let chance = chance.with_rolls(scenario.setup.rolls);
+        if let Some(comparison) = &mut self.comparison {
+            comparison.set_chance(chance.clone());
+        }
+        self.x.events.set_chance(Some(chance));
     }
 
     fn from_position(t: GameTable, s: State<L>) -> Self {

@@ -520,13 +520,16 @@ pub fn pick_at_random<L: Layout>(
         .expect("candidates is non-empty");
     // A paused body run again picks what its earlier runs picked, from its record
     // ([`crate::asking`]): chance took its course there, once.
-    if let Some(picked) = sink
-        .asking
-        .random_outcome()
-        .and_then(hidden_pick_of::<L>)
-        .filter(|&slot| candidates.contains(slot))
-    {
-        return Ok(picked);
+    if let Some(recorded) = sink.asking.random_pick() {
+        if let Some(picked) =
+            hidden_pick_of::<L>(*recorded).filter(|&slot| candidates.contains(slot))
+        {
+            return Ok(picked);
+        }
+        // A different deal in search may make the old pick illegal. Keep
+        // the replacement in the same entry so the next answer still lines up.
+        *recorded = hidden_pick_answer::<L>(Some(drawn));
+        return Ok(drawn);
     }
     let chosen = chance_pick(s, sink, candidates, drawn);
     sink.asking

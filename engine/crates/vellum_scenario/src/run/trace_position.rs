@@ -116,8 +116,9 @@ impl<L: Layout> Runner<L> {
             ),
             Step::Over(_) => (None, None, None, None),
         };
-        // A copy's first target option keeps its existing target. A spell cast during
-        // resolution asks for a fresh target, with the cast visible in the replayed state.
+        // Only optional retargeting offers the old target first. When an effect
+        // changes one of several targets, the first option is merely one of
+        // the targets the player can change. Its position can depend on slots.
         let shown = view(&self.s, &self.t, &mut self.x);
         let shown_pending = shown.pending().clone();
         let mode_costs = answer::mode_costs(shown, &self.t, prompt.map(|p| p.purpose)).collect();
@@ -125,6 +126,7 @@ impl<L: Layout> Runner<L> {
         let kept = match step {
             Step::Decide(d)
                 if d.kind == DecisionKind::Target
+                    && d.prompt.purpose == Purpose::Retarget
                     && matches!(self.s.pending(), Pending::Resolving(_))
                     && !matches!(shown_pending, Pending::Casting(_)) =>
             {

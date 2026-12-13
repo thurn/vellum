@@ -6,6 +6,16 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A random card pick could refer to another card after the game widened.**
+  The paused resolution recorded its slot as a number, so changing layouts
+  copied the old slot number even when the player's deck started elsewhere.
+  The record now distinguishes slots from numeric outcomes and keeps random
+  picks separate from player choices. The kernel test
+  `widening_relocates_random_cards_but_keeps_rolls_and_player_choices_distinct`
+  puts the same number in both kinds of entries and checks a replay.
+  A separate retry test checks that replacing an ineligible pick in a search
+  deal leaves the next player answer in place.
+
 - **Transforming a permanent could stop a game in a debug build.** The engine
   looked up abilities that trigger on either entry or transformation in the same
   list as ordinary entry triggers. It offered the transformation to every

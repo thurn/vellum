@@ -246,7 +246,7 @@ fn resolve_on_copy<L: Layout>(
         // While the question is open no one holds priority; the finished resolution gives
         // it to the active player (see CR 117.3b).
         s.reset_passes();
-        s.pause_resolution(record, random, question, hidden);
+        s.pause_resolution(record, random, sink.asking.random_slots(), question, hidden);
         return Ok(());
     }
 }

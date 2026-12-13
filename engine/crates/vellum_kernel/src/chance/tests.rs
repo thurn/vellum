@@ -202,3 +202,41 @@ fn a_recorded_shared_sequence_replays_from_another_seed_without_mismatch() {
     assert_eq!(seen_b, seen_a);
     assert_eq!(replayed, record);
 }
+
+#[test]
+fn an_ineligible_random_card_is_replaced_in_place_before_the_next_pause() {
+    use crate::state::hidden_pick_answer;
+
+    let t = shared_table();
+    let mut s = State::<Small>::deal(&t, 7, Profile::EXACT).unwrap();
+    let (old, legal) = {
+        let mut library = s.library_from_top(Seat::P0);
+        (library.next().unwrap(), library.next().unwrap())
+    };
+    let old_pick = hidden_pick_answer::<Small>(Some(old));
+    let legal_pick = hidden_pick_answer::<Small>(Some(legal));
+    let mut sink = sink_with(Chance::default());
+    sink.asking.begin_replaying(&[old_pick], 1, true).unwrap();
+    assert_eq!(
+        super::pick_at_random(&mut s, &t, &mut sink, Bitboard::single(legal)).unwrap(),
+        legal
+    );
+    sink.asking.end();
+    let (record, random) = sink.asking.take_record();
+    assert_eq!(record.as_slice(), &[legal_pick]);
+    assert_eq!(random, 1);
+    assert_eq!(sink.asking.random_slots(), 1);
+    assert!(sink.take_chance().unwrap().take().is_empty());
+
+    // A subsequent retry should keep the replacement even if both cards
+    // are candidates. The next entry is a player answer, not a second pick.
+    sink.asking
+        .begin_replaying(&[legal_pick, 0], random, true)
+        .unwrap();
+    assert_eq!(
+        super::pick_at_random(&mut s, &t, &mut sink, [old, legal].into_iter().collect()).unwrap(),
+        legal
+    );
+    assert!(sink.asking.recorded().is_some());
+    assert!(sink.asking.recorded().is_none());
+}
