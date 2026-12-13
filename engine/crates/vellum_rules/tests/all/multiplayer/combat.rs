@@ -416,8 +416,11 @@ fn a_token_created_attacking_one_opponent_is_not_offered_another_opponents_plane
     let first = g.decide();
     g.pick(&first, Opt::AttackPlayer(Seat::P1));
     // Finish the declaration, then pass priority until the trigger asks for a token's target.
+    let mut seen = Vec::new();
     let aim = loop {
         let d = g.decide();
+        seen.push((d.player, d.kind));
+        assert!(seen.len() < 40, "no token was aimed: {seen:?}");
         match d.kind {
             DecisionKind::AttackTarget => break d,
             DecisionKind::Attacker => g.pick(&d, Opt::Done),
