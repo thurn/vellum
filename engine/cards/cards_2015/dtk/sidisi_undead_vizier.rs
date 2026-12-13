@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::SidisiUndeadVizier
     .abilities(&[
         Ability::exploit(),
         Ability::triggered(&EXPLOITS)
-            .effect(&may(you(), &search(you(), Filter::Any, Found::ToHand))),
+            .effect(&may(you(), &search(you(), Filter::Any, Found::ItToHand))),
     ])
     .card();
 #[cfg(feature = "scenarios")]

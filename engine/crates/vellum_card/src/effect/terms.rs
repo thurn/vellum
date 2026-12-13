@@ -404,6 +404,10 @@ pub enum Found {
     /// contains the search instruction doesn't also contain instructions to reveal the found
     /// card(s), then they're not revealed."
     ToHand,
+    /// "Put it into your hand", as [`Found::ToHand`] does: the card is not revealed. Newer
+    /// Oracle text says "it" where older text says "that card", as Sidisi, Undead Vizier and
+    /// Wishclaw Talisman do beside Demonic Tutor's "put that card into your hand".
+    ItToHand,
     /// "Reveal it, put it into your hand"
     /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)).
     RevealToHand,
