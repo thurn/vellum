@@ -285,14 +285,13 @@ impl features::Features {
         plane: &ScreenPlane,
         builder: &mut FrameBuilder<'_>,
     ) {
-        let live = !reporting || self.bug().card();
         if let Some(menu) = &mut self.menu {
             if (self.screen == menu.page.screen()
                 || self.screen == Screen::Lobby
                 || self.sheet == Some(Sheet::Analytics))
                 && !self.background.unfocused
                 && !self.background.suspended
-                && live
+                && !reporting
             {
                 menu.motion.write(
                     now,

@@ -12,8 +12,13 @@ use kit_ui::widgets::STEP;
 use super::Client;
 
 impl Client {
-    /// Gives the open overlay and focused control the key before looking for shortcuts.
+    /// Gives the open overlay and focused control the key before looking for shortcuts. The bug
+    /// report's key comes first on every screen and sheet, even over a text field being edited,
+    /// so that a bug can be reported from anywhere.
     pub(in crate::client) fn key(&mut self, key: Key) {
+        if self.report_key(key) {
+            return;
+        }
         if self.menu_location().is_some() {
             self.menu_key(key);
             return;
@@ -29,6 +34,22 @@ impl Client {
         );
         if let Some(KeyResponse::Action(action)) = action {
             self.dispatch(&action);
+        }
+    }
+
+    /// Opens the bug report if `key` is its binding (Cmd+B or Ctrl+B) and it is not open.
+    /// While a key binding is being recorded in Settings, the key is the new binding instead.
+    fn report_key(&mut self, key: Key) -> bool {
+        if self.bug_open() || self.capturing_input() {
+            return false;
+        }
+        match self.feature_shortcut(crate::client::features::BUG_REPORT, key) {
+            Some(KeyResponse::Action(action)) => {
+                self.dispatch(&action);
+                true
+            }
+            Some(KeyResponse::Handled) => true,
+            None => false,
         }
     }
 

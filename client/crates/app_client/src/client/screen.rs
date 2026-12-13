@@ -24,6 +24,8 @@ use kit_ui::layout::FloatLook;
 
 struct MountedViews {
     sheet: Option<Element>,
+    /// The sheet the bug report opened over, drawn under the report.
+    over: Option<Element>,
     screen: Option<Element>,
     log: Option<Element>,
     result: Option<Element>,
@@ -40,6 +42,17 @@ impl Client {
         self.cancel_touch();
         self.features.inspect(&Inspect::Pin(None));
         self.features.companion_inspected = None;
+    }
+
+    /// Whether `sheet` takes the place of the screen as a menu card, the sheet the bug report
+    /// opened over, and whether the screen under them shows. The report over Settings captures
+    /// the Settings sheet, not the screen under it.
+    fn layers(&self, sheet: Option<Sheet>) -> (bool, Option<Sheet>, bool) {
+        let card = sheet == Some(Sheet::Analytics) && self.features.menu.is_some();
+        let over = self.features.bug_over.filter(|_| self.bug_open());
+        let under_visible =
+            !card && over.is_none() && !matches!(sheet, Some(Sheet::Settings | Sheet::Analytics));
+        (card, over, under_visible)
     }
 
     /// Rebuilds the flat layer's screen, or the sheet open over it, from what the client holds
@@ -66,19 +79,18 @@ impl Client {
         }
         self.features.inspect(&Inspect::Invalidate);
         self.refresh_screen_state();
-        let card = (self.bug_open() && self.features.bug().card())
-            || (sheet == Some(Sheet::Analytics) && self.features.menu.is_some());
-        let under_visible = !card && !matches!(sheet, Some(Sheet::Settings | Sheet::Analytics));
+        let (card, over, under_visible) = self.layers(sheet);
         let mut furniture = self.game_furniture(under_visible);
         let placement_scene = self.placement_scene();
         let MountedViews {
             sheet: sheet_view,
+            over: over_view,
             screen: mounted_screen,
             log,
             result,
             tools,
             menu_face,
-        } = self.mounted_views(under_visible, placement_scene.as_ref());
+        } = self.mounted_views(under_visible, over, placement_scene.as_ref());
         furniture.tools = tools;
         let view = self.show.latest().map(|update| &update.view);
         let input = ScreenIn {
@@ -97,7 +109,9 @@ impl Client {
         // the screen it captured. Before the first view and prompt, the game screen leaves the
         // table clear. The first view supplies the players' furniture, and the final view
         // supplies the result.
-        let under = if !under_visible
+        let under = if over.is_some() {
+            over_view
+        } else if !under_visible
             || (self.features.screen == Screen::Game
                 && input.prompt.is_none()
                 && input.view.is_none())
@@ -289,12 +303,14 @@ impl Client {
     fn mounted_views(
         &mut self,
         under_visible: bool,
+        over: Option<Sheet>,
         placement_scene: Option<&PlacementScene>,
     ) -> MountedViews {
         self.with_mounted_inputs(placement_scene, |features, feature_inputs, menu_face| {
             let sheet = feature_inputs.hud.sheet;
             let sheet_view =
                 sheet.and_then(|sheet| features.view(Placement::Sheet(sheet), feature_inputs));
+            let over = over.and_then(|over| features.view(Placement::Sheet(over), feature_inputs));
             let log = (under_visible && feature_inputs.screen == Screen::Game)
                 .then(|| features.view(Placement::GameLog, feature_inputs))
                 .flatten();
@@ -309,6 +325,7 @@ impl Client {
                 .flatten();
             MountedViews {
                 sheet: sheet_view,
+                over,
                 screen: mounted_screen,
                 log,
                 result,

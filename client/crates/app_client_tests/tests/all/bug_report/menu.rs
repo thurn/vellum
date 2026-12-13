@@ -1,12 +1,44 @@
-//! Frame checks cannot inspect what is sent to the host or replay its failure.
+//! Cmd+B reports a bug the same way on every screen and sheet: the region chooser comes up at
+//! once, Space takes the whole window, and then the description field. Frame checks cannot
+//! inspect what is sent to the host or replay its failure.
 use super::{
-    FIELD, Input, KeyCode, PointerPhase, Request, SIZE, SUBMIT, Vec2, mouse, open, requests, saves,
+    FIELD, Input, KeyCode, PointerPhase, Request, SIZE, SUBMIT, Vec2, mouse, open, requests,
+    sample, saves,
 };
 use crate::amethyst::home;
+use app_client::driver::Page;
 use kit_ui::input::{Nav, Rect};
 
+const HINT: &str = "text \"Drag to select\"";
+
+/// The menu's Settings page, opened from Home.
+fn menu_settings() -> Page {
+    let mut page = home();
+    page.nav(Nav::Down);
+    page.nav(Nav::Down);
+    page.nav(Nav::Confirm);
+    page.still();
+    page.find("text \"Auto Tap\"");
+    page
+}
+
+/// Cmd+B, then Space, reaches the description field with the screen still under it, and
+/// Escape closes the report without saving.
+fn space_describes_and_escape_closes(page: &mut Page) {
+    open(page);
+    page.find(HINT);
+    page.key(KeyCode::Space);
+    page.still();
+    page.find(FIELD);
+    page.type_text(FIELD, "An unfinished thought.");
+    page.key(KeyCode::Escape);
+    page.still();
+    assert!(page.try_find(FIELD).is_err());
+    assert!(saves(page).is_empty());
+}
+
 #[test]
-fn the_menu_yields_the_whole_frame_for_a_drag_and_keeps_a_failed_draft() {
+fn the_menu_report_chooses_a_region_at_once_and_keeps_a_failed_draft() {
     let mut page = home();
     open(&mut page);
     let freezes = requests(&mut page)
@@ -14,16 +46,10 @@ fn the_menu_yields_the_whole_frame_for_a_drag_and_keeps_a_failed_draft() {
         .filter(|r| matches!(r, Request::FreezeFrame))
         .count();
     assert_eq!(freezes, 1);
-    page.press("button \"Drag to select\"");
-    page.still();
-    assert!(page.try_find("button \"Whole window\"").is_err());
-    page.find("button \"Single Player\"");
-    page.nav(Nav::Cancel);
-    page.still();
-    page.press("button \"Drag to select\"");
-    page.still();
+    page.find(HINT);
+    assert!(page.try_find("button \"Drag to select\"").is_err());
     // Drag across a live button in the captured image. Only the report
-    // may see this press, even though the button is visible again.
+    // may see this press, even though the button is visible.
     let rect = page.find("button \"Single Player\"").rect();
     let from = Vec2::new(rect.x.ceil() + 10.0, rect.y.ceil() + 10.0);
     mouse(&mut page, PointerPhase::Down, from);
@@ -59,15 +85,50 @@ fn the_menu_yields_the_whole_frame_for_a_drag_and_keeps_a_failed_draft() {
 }
 
 #[test]
-fn closing_a_menu_report_never_submits_the_draft() {
+fn space_takes_the_whole_window_on_the_menu() {
     let mut page = home();
+    space_describes_and_escape_closes(&mut page);
+    page.find("button \"Single Player\"");
+}
+
+#[test]
+fn ctrl_b_reports_from_the_menu() {
+    let mut page = home();
+    page.chord("Ctrl+B");
+    page.still();
+    page.find(HINT);
+}
+
+#[test]
+fn a_report_from_menu_settings_captures_them_and_closes_back_to_them() {
+    let mut page = menu_settings();
     open(&mut page);
-    assert_eq!(page.client_mut().handoff()["focus"], "Whole window");
+    page.find("text \"Auto Tap\"");
+    space_describes_and_escape_closes(&mut page);
+    page.find("text \"Auto Tap\"");
+    assert!(page.try_find("button \"Single Player\"").is_err());
+}
+
+#[test]
+fn a_report_from_the_settings_sheet_in_a_game_closes_back_to_it() {
+    let mut page = sample();
+    page.press("button \"Settings\"");
+    page.still();
+    page.find("button \"Concede\"");
+    open(&mut page);
+    page.find("button \"Concede\"");
+    space_describes_and_escape_closes(&mut page);
+    page.find("button \"Concede\"");
+}
+
+#[test]
+fn cmd_b_reports_while_a_menu_field_is_being_edited() {
+    let mut page = home();
     page.nav(Nav::Confirm);
     page.still();
-    page.type_text(FIELD, "An unfinished thought.");
-    page.key(KeyCode::Escape);
+    page.press("button \"Advanced\"");
     page.still();
-    page.find("button \"Single Player\"");
-    assert!(saves(&mut page).is_empty());
+    page.type_text("field \"seed\"", "123");
+    space_describes_and_escape_closes(&mut page);
+    assert_eq!(page.field("seed").text, "123");
 }

@@ -40,8 +40,9 @@ impl Client {
     }
 
     /// Opens `sheet` over the screen, or closes the open one. Opening the bug report freezes
-    /// the table and asks the host for its picture; closing it lets the table play on. Cmd+B
-    /// while the report is open does nothing.
+    /// the table and asks the host for its picture; closing it lets the table play on and
+    /// brings back the Settings sheet it opened over. Cmd+B while the report is open does
+    /// nothing.
     pub(super) fn set_sheet(&mut self, sheet: Option<Sheet>) {
         if self.change_sheet(sheet) {
             self.show_screen();
@@ -57,16 +58,29 @@ impl Client {
         if (was && opening) || (asking && sheet.is_some()) {
             return false;
         }
+        let mut sheet = sheet;
         if was {
             self.cancel_menu_press();
             self.update_bug(&Message::Closed(self.now));
             self.layer.focus(None);
             self.features.bug_inspected = None;
+            if sheet.is_none() {
+                sheet = self.features.bug_over.take();
+            }
+            self.features.bug_over = None;
+        }
+        if opening {
+            // The report captures Settings as they stand and closes back to them.
+            self.features.bug_over = self.features.sheet.filter(|open| *open == Sheet::Settings);
         }
         self.features.sheet = sheet;
-        // Closing or changing the sheet resets the settings confirmation.
-        self.features.reset_sheet();
-        self.features.input_tab.clear();
+        // Closing or changing the sheet resets the settings confirmation, unless the report
+        // opens over Settings or closes back to them.
+        let kept = opening || (was && sheet == Some(Sheet::Settings));
+        if !kept {
+            self.features.reset_sheet();
+            self.features.input_tab.clear();
+        }
         if opening {
             self.features.bug_inspected = self.hovered_slot();
             // The menu records the opener just before mounting the report.
@@ -76,7 +90,6 @@ impl Client {
             self.update_bug(&Message::Opened {
                 now: self.now,
                 screen_open: self.features.layer_open,
-                menu: self.menu_location().is_some(),
             });
         }
         true
@@ -170,14 +183,6 @@ impl Client {
         true
     }
 
-    pub(super) fn cancel_report(&mut self) {
-        if self.update_bug(&Message::Options) {
-            self.show_screen();
-        } else {
-            self.set_sheet(None);
-        }
-    }
-
     /// A key while the report is open. Escape closes it. While the picture is taken or a region
     /// chosen, Space or Return takes the whole window and every other key is swallowed. While
     /// the bug is described, Cmd+Return submits, Tab and Return move the focus and press as
@@ -191,15 +196,11 @@ impl Client {
         let first = key.phase == KeyPhase::Down;
         if key.code == KeyCode::Escape {
             if first {
-                self.cancel_report();
+                self.set_sheet(None);
             }
             return true;
         }
-        if self.features.bug().card() {
-            return false;
-        }
         match self.features.bug().stage {
-            BugStage::Options => false,
             BugStage::Capturing { .. } | BugStage::Select { .. } => {
                 let plain = key.modifiers == Modifiers::default();
                 if first

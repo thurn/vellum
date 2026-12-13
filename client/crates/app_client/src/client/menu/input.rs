@@ -92,15 +92,6 @@ impl Client {
             self.release_menu_press(source);
             return;
         }
-        if self.bug_open()
-            && self.features.bug().card()
-            && let Some(response) = self.feature_shortcut(super::super::features::BUG_REPORT, key)
-        {
-            if let KeyResponse::Action(action) = response {
-                self.begin_menu_press(source, None, action);
-            }
-            return;
-        }
         if self.input_tab_key(key) || self.bug_key(key) {
             return;
         }
@@ -229,23 +220,24 @@ impl Client {
         if repeat && !matches!(nav, Nav::Up | Nav::Down | Nav::Left | Nav::Right) {
             return;
         }
-        // While the host captures the frame the underlying page stays
-        // visible. Its focused action must not receive the next Confirm.
-        // Primary still takes the whole window after the options appear.
-        // Confirm then follows focus so it can also choose a region.
-        if self.bug_open()
-            && (!self.features.bug().card()
-                || (nav == Nav::Primary && matches!(self.features.bug().stage, BugStage::Options)))
-        {
+        // The captured page stays visible under the report, and its focused action must not
+        // receive the next Confirm: until the bug is described, Confirm and Primary take the
+        // whole window. Cancel closes the report at any stage.
+        if self.bug_open() {
+            let describing = matches!(self.features.bug().stage, BugStage::Describe { .. });
             match nav {
-                Nav::Cancel => self.cancel_report(),
-                Nav::Confirm | Nav::Primary => {
+                Nav::Cancel => {
+                    self.set_sheet(None);
+                    return;
+                }
+                Nav::Confirm | Nav::Primary if !describing => {
                     let action = Action::new(Message::Whole(whole_window(self.window.size)));
                     self.begin_menu_press(source, None, action);
+                    return;
                 }
+                _ if !describing => return,
                 _ => {}
             }
-            return;
         }
         // While a binding conflict is visible, Confirm takes the binding
         // and Back discards the proposal without leaving Settings.

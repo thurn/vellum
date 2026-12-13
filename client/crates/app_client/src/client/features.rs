@@ -256,6 +256,9 @@ pub(super) struct Features {
     /// The card under the pointer when the bug report opened, which the inspector keeps
     /// showing while the report is open: the report's shade takes the pointer from the table.
     pub bug_inspected: Option<vellum_protocol::protocol::ObjectId>,
+    /// The sheet the bug report opened over, such as Settings, which the report captures and
+    /// which comes back when the report closes.
+    pub bug_over: Option<Sheet>,
     /// The operating system's motion preference and whether frames reduce motion now.
     pub motion: super::motion::Motion,
     /// Whether the host's window has lost focus.
@@ -301,6 +304,7 @@ impl Default for Features {
             handoff_focus: None,
             catalog_focused: None,
             bug_inspected: None,
+            bug_over: None,
             motion: super::motion::Motion::default(),
             background: super::background::Background::default(),
             hold: super::hold::Hold::default(),
@@ -633,7 +637,6 @@ impl Mounted for BugReport {
                     .set_field(bug_report::DESCRIPTION, FieldState::default());
                 client.requests.push_back(Request::FreezeFrame);
             }
-            bug_report::Request::FocusOptions => client.reset_menu_focus(),
             bug_report::Request::FocusDescription => {
                 client.features.focus_after_show = Some(bug_report::DESCRIPTION);
             }

@@ -385,7 +385,7 @@ impl Client {
         }
         // The bug report is a sheet of its own, which Escape closes (`Client::bug_key`).
         if self.bug_open() {
-            self.cancel_report();
+            self.set_sheet(None);
             return Some(KeyResponse::Handled);
         }
         if self.features.inspector().pinned_slot().is_some()
