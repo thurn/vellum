@@ -379,11 +379,10 @@ fn gaining_zero_life_raises_no_life_gain_event() {
         "{events:?}"
     );
     resolve(&mut g, me, HEAL.name, None);
-    let gained = g
-        .x
-        .events
-        .drain()
-        .filter(|e| matches!(e, Event::LifeGain { amount: 3, .. }))
-        .count();
+    let gained =
+        g.x.events
+            .drain()
+            .filter(|e| matches!(e, Event::LifeGain { amount: 3, .. }))
+            .count();
     assert_eq!(gained, 1, "a real gain does raise the event");
 }
