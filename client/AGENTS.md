@@ -132,9 +132,11 @@ smaller. A card's press area has a margin of up to 3 points
 `just client gate` checks native work against per-board budgets. `--counts`
 checks Callgrind instruction counts and `--gpu` checks shading and draw work.
 Every budget has a reason in [`budgets.json`](../data/client/budgets.json). An
-animation-only frame has a zero-allocation limit. `just client trend` shows the
-saved measurements of gated boards from verified tips. The trend flags a rise
-over 5% between measurements or over 10% within seven days.
+animation-only frame has a zero-allocation limit. Each machine's instruction
+limits, startup included, are its profile in `frame-calibration.json`; a cloud
+container shares Cygnus's Linux profile and counts the same. `just client trend`
+shows the saved measurements of gated boards from verified tips. The trend flags
+a rise over 5% between measurements or over 10% within seven days.
 
 ## Where a change goes
 
