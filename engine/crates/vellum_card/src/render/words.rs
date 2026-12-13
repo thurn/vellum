@@ -49,10 +49,16 @@ pub(super) fn ordinal(n: u8) -> String {
         .map_or_else(|| format!("{n}th"), |word| (*word).to_owned())
 }
 
-/// "a" or "an", by the sound of the word that follows: "an artifact", "a +1/+1 counter".
+/// "a" or "an", by the sound of the word that follows: "an artifact", "a +1/+1 counter", and
+/// for a number, its spoken name: "an 8/8", "an 11/11", "a 1/1".
 pub(super) fn article(word: &str) -> &'static str {
+    let digits = word.len() - word.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let number = &word[..digits];
     match word.chars().next() {
         Some(c) if "aeiouAEIOU".contains(c) => "an",
+        // "eight", "eighty", "eight hundred", "eleven" and "eighteen".
+        Some('8') => "an",
+        _ if number == "11" || number == "18" => "an",
         _ => "a",
     }
 }
