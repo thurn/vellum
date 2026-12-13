@@ -99,8 +99,9 @@ AbilityReader = Callable[[Node, Build], Ability]
 CostReader = Callable[[Node, Build], tuple[str, list[str]]]
 # An activation or casting restriction and the ability expression it limits.
 RestrictionReader = Callable[[Node, str], str]
-# A keyword's payload: a `Keywords::` constant or the ability it is.
-KeywordReader = Callable[[object, Build], Ability | str]
+# A keyword's payload: a `Keywords::` constant, the ability it is, or None for a keyword
+# the reader added to the face's casting options (`Build.casting`).
+KeywordReader = Callable[[object, Build], Ability | str | None]
 # A mana `produced` node and the cost expression: the whole mana ability.
 ProducedReader = Callable[[Node, Build, str], str]
 # A card-level field's value: the abilities it adds and the Oracle text of each.

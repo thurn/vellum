@@ -1,0 +1,520 @@
+{
+  "Crush of Tentacles": {
+    "name": "Crush of Tentacles",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "oracle_text": "Surge {3}{U}{U} (You may cast this spell for its surge cost if you or a teammate has cast another spell this turn.)\nReturn all nonland permanents to their owners' hands. If this spell's surge cost was paid, create an 8/8 blue Octopus creature token.",
+    "keywords": [
+      {
+        "Surge": {
+          "type": "Cost",
+          "shards": [
+            "Blue",
+            "Blue"
+          ],
+          "generic": 3
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Bounce",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "destination": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Return all nonland permanents to their owners' hands. If this spell's surge cost was paid, create an 8/8 blue Octopus creature token.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": []
+  },
+  "Light Up the Stage": {
+    "name": "Light Up the Stage",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "oracle_text": "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nExile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+    "keywords": [
+      {
+        "Spectacle": {
+          "type": "Cost",
+          "shards": [
+            "Red"
+          ],
+          "generic": 0
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ExileTop",
+          "player": {
+            "type": "Controller"
+          },
+          "count": {
+            "type": "Fixed",
+            "value": 2
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GrantCastingPermission",
+            "permission": {
+              "type": "PlayFromExile",
+              "duration": "UntilYourNextTurn",
+              "granted_to": 0
+            },
+            "target": {
+              "type": "Any"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilYourNextTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": []
+  },
+  "Spider-Man, Web-Slinger": {
+    "name": "Spider-Man, Web-Slinger",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Spider",
+        "Human",
+        "Hero"
+      ]
+    },
+    "oracle_text": "Web-slinging {W} (You may cast this spell for {W} if you also return a tapped creature you control to its owner's hand.)",
+    "keywords": [
+      {
+        "WebSlinging": {
+          "type": "Cost",
+          "shards": [
+            "White"
+          ],
+          "generic": 0
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "RuntimeHandled",
+          "handler": "NinjutsuFamily"
+        },
+        "cost": {
+          "type": "NinjutsuFamily",
+          "variant": "WebSlinging",
+          "mana_cost": {
+            "type": "Cost",
+            "shards": [
+              "White"
+            ],
+            "generic": 0
+          }
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": []
+  },
+  "Chemister's Insight": {
+    "name": "Chemister's Insight",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "oracle_text": "Draw two cards.\nJump-start (You may cast this card from your graveyard by discarding a card in addition to paying its other costs. Then exile this card.)",
+    "keywords": [
+      "JumpStart"
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 2
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Draw two cards.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": []
+  },
+  "Leonardo, Leader in Blue": {
+    "name": "Leonardo, Leader in Blue",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Mutant",
+        "Ninja",
+        "Turtle"
+      ]
+    },
+    "oracle_text": "Sneak {3}{W}{W} (You may cast this spell for {3}{W}{W} if you also return an unblocked attacker you control to hand during the declare blockers step. He enters tapped and attacking.)\nWhen Leonardo enters, if his sneak cost was paid, creatures you control get +2/+0 until end of turn.\n{1}{W}: Leonardo gains first strike until end of turn.",
+    "keywords": [
+      {
+        "Sneak": {
+          "type": "Cost",
+          "shards": [
+            "White",
+            "White"
+          ],
+          "generic": 3
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "Continuous",
+              "affected": {
+                "type": "SelfRef"
+              },
+              "modifications": [
+                {
+                  "type": "AddKeyword",
+                  "keyword": "FirstStrike"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": "gain first strike"
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [
+              "White"
+            ],
+            "generic": 1
+          }
+        },
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "{1}{W}: Leonardo gains first strike until end of turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PumpAll",
+            "power": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "You",
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When Leonardo enters, if his sneak cost was paid, creatures you control get +2/+0 until end of turn.",
+        "constraint": null,
+        "condition": {
+          "type": "CastVariantPaid",
+          "variant": "Sneak"
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Karai, Future of the Foot": {
+    "name": "Karai, Future of the Foot",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Ninja"
+      ]
+    },
+    "oracle_text": "Sneak {2}{W}{B} (You may cast this spell for {2}{W}{B} if you also return an unblocked attacker you control to hand during the declare blockers step. She enters tapped and attacking.)\nWhenever Karai deals combat damage to a player, return target creature card from your graveyard to your hand. If her sneak cost was paid this turn, instead return that card to the battlefield.",
+    "keywords": [
+      {
+        "Sneak": {
+          "type": "Cost",
+          "shards": [
+            "White",
+            "Black"
+          ],
+          "generic": 2
+        }
+      }
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Bounce",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "You",
+              "properties": [
+                {
+                  "type": "InZone",
+                  "zone": "Graveyard"
+                }
+              ]
+            },
+            "destination": null
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "ChangeZone",
+              "origin": null,
+              "destination": "Battlefield",
+              "target": {
+                "type": "ParentTarget"
+              },
+              "owner_library": false,
+              "enter_transformed": false,
+              "under_your_control": false,
+              "enter_tapped": false,
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "CastVariantPaidInstead",
+              "variant": "Sneak"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever Karai deals combat damage to a player, return target creature card from your graveyard to your hand. If her sneak cost was paid this turn, instead return that card to the battlefield.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  }
+}

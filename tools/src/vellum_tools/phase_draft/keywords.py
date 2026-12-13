@@ -22,9 +22,10 @@ def name(value: object) -> str | None:
     return None
 
 
-def keyword(value: object, build: Build) -> Ability | str:
-    """A `Keywords::` constant, or the ability a keyword's reader builds. The reader
-    sets `build.description` to the Oracle line it read."""
+def keyword(value: object, build: Build) -> Ability | str | None:
+    """A `Keywords::` constant, the ability a keyword's reader builds, or None for a
+    keyword the reader added to `build.casting`. The reader sets `build.description` to
+    the Oracle line it read."""
     key = name(value)
     if key is None:
         raise Unsupported(f"keyword: unsupported {value!r}")

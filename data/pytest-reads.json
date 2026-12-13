@@ -407,6 +407,9 @@
     "tools/tests/test_phase_bridge_b6_entry_counters.py": [
       "tools/tests/fixtures/phase-bridge-b6-entry-counters.json"
     ],
+    "tools/tests/test_phase_bridge_b6_keyed_costs_table.py": [
+      "tools/tests/fixtures/phase-bridge-b6-keyed-costs-table.json"
+    ],
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
     ],

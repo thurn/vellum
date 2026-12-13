@@ -244,6 +244,8 @@ class Reading:
         added = len(build.drops) - drops
         self.drop_names.extend([name] * added)
         self.drop_matched.extend([False] * added)
+        if result is None:
+            return
         if isinstance(result, str):
             build.flags.append(result)
             return
