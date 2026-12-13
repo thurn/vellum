@@ -38,8 +38,18 @@ pub mod scenarios {
         // The first spell of the turn: surge is not offered, only the {4}{U}{U} cast and
         // passing. Every nonland permanent returns to its owner's hand, and no Octopus comes.
         Scenario::new("cast first in the turn, it has no surge offer and makes no Octopus")
-            .battlefield(P0, &[Card::Island; 6])
-            .battlefield(P0, &[Prop::Vanilla])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Prop::Vanilla,
+                ],
+            )
             .battlefield(P1, &[Prop::Flier])
             .hand(P0, &[CRUSH])
             .actions(&[
@@ -55,8 +65,17 @@ pub mod scenarios {
         // Octopus is created after the permanents have left.
         Scenario::new("cast for its surge cost after Lightning Bolt, it makes an 8/8 Octopus")
             .interaction(&[Card::LightningBolt])
-            .battlefield(P0, &[Card::Mountain])
-            .battlefield(P0, &[Card::Island; 5])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .battlefield(P1, &[Prop::Flier])
             .hand(P0, &[Card::LightningBolt, CRUSH])
             .actions(&[
@@ -79,8 +98,18 @@ pub mod scenarios {
         // so no Octopus.
         Scenario::new("cast for its mana cost after Lightning Bolt, it makes no Octopus")
             .interaction(&[Card::LightningBolt])
-            .battlefield(P0, &[Card::Mountain])
-            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .battlefield(P1, &[Prop::Flier])
             .hand(P0, &[Card::LightningBolt, CRUSH])
             .actions(&[
