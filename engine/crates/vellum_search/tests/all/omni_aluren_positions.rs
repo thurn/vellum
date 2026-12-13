@@ -504,6 +504,10 @@ fn the_expert_casts_acererak_with_aluren_in_play() {
     let p = titled("Aluren in play and Acererak in hand: run the loop");
     let (live, d) = decide(&p);
     let mut expert = ExpertAgent::new(live.table(), SEED);
-    let c = expert.choose(Observation::new(live.state(), d.decider), &d, AgentDecision(0));
+    let c = expert.choose(
+        Observation::new(live.state(), d.decider),
+        &d,
+        AgentDecision(0),
+    );
     assert!(right(&live, &d, c, Want::Cast(ACERERAK_THE_ARCHLICH)));
 }
