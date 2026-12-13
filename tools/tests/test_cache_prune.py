@@ -1,5 +1,6 @@
 """`cache_prune` evicts hashed cache entries oldest first down to a ceiling, and leaves alone
-the phone build directories that a running build holds, and entries that cost much to rebuild."""
+the phone build directories that a running build holds, and entries that cost much to rebuild.
+"""
 
 import os
 from pathlib import Path

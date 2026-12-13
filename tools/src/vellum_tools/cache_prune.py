@@ -140,7 +140,9 @@ def prune(
     return removed
 
 
-def prune_hourly(root: Path | None = None, now: float | None = None) -> list[Entry] | None:
+def prune_hourly(
+    root: Path | None = None, now: float | None = None
+) -> list[Entry] | None:
     """Runs `prune` unless one ran in the last hour (recorded in a stamp file in the cache).
     Returns what was removed, or None when it was skipped."""
     root = root or paths.cache_root()
