@@ -4023,6 +4023,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Firebending mana",
+      "rule": "Mana from firebending that stays until end of combat is drawn in gold in the mana pool, and is lost as combat ends. Firebending is not seen in the recordings."
+    },
+    {
+      "kind": "not-seen",
       "name": "Flashback with a cost that is not mana",
       "rule": "A card with flashback in the graveyard lies at the right end of the hand fan as a castable graveyard card. When a cast chooser opens, its caption says \"Cast With\" over \"Flashback\" and the cost in words when it is not mana. After targets are chosen, the sacrifice cost opens \"Sacrifice a creature.\" or \"Sacrifice three creatures.\" with \"Cancel\" and a counting \"Submit\". As the spell resolves, it is exiled from the stack."
     },
@@ -4090,6 +4095,11 @@
       "kind": "not-seen",
       "name": "Inspired upkeep trigger",
       "rule": "An inspired trigger goes on the stack at the start of the upkeep, after the untap step, with the usual trigger presentation; the revealed card is shown with the existing reveal motion before it goes to the hand."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Job select",
+      "rule": "A Job select Equipment attaches to the Hero Warrior token it creates as it enters, with no prompt. No Job select card is seen in the recordings."
     },
     {
       "kind": "not-seen",
@@ -4354,6 +4364,11 @@
       "kind": "not-seen",
       "name": "Split second",
       "rule": "The opponent is not stopped for priority while a split-second spell is on the stack; nothing new is drawn."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Station and the station threshold",
+      "rule": "A Spacecraft's station threshold and the charge counters stationed onto it show on the card itself. Stationing is not seen in the recordings."
     },
     {
       "kind": "not-seen",

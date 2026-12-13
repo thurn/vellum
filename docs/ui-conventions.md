@@ -2018,6 +2018,9 @@ recordings do not show them.
 - **Exploit.** Exploit asks the same sacrifice prompt for at most one creature,
   titled "Sacrifice a creature?". "When this creature exploits a creature" is
   the existing trigger presentation. No recording shows exploit.
+- **Firebending mana.** Mana from firebending that stays until end of combat is
+  drawn in gold in the mana pool, and is lost as combat ends. Firebending is not
+  seen in the recordings.
 - **Flashback with a cost that is not mana.** A card with flashback in the
   graveyard lies at the right end of the hand fan as a castable graveyard card.
   When a cast chooser opens, its caption says "Cast With" over "Flashback" and
@@ -2066,6 +2069,9 @@ recordings do not show them.
   start of the upkeep, after the untap step, with the usual trigger
   presentation; the revealed card is shown with the existing reveal motion
   before it goes to the hand.
+- **Job select.** A Job select Equipment attaches to the Hero Warrior token it
+  creates as it enters, with no prompt. No Job select card is seen in the
+  recordings.
 - **Jumping between groups.** Tab and Shift+Tab (or the controller shoulder
   buttons) cycle focus between groups on the table and at the screen edge, and
   keys 1 through 5 jump directly to the player's hand, the player's battlefield,
@@ -2261,6 +2267,9 @@ recordings do not show them.
   it pulses when it rises.
 - **Split second.** The opponent is not stopped for priority while a
   split-second spell is on the stack; nothing new is drawn.
+- **Station and the station threshold.** A Spacecraft's station threshold and
+  the charge counters stationed onto it show on the card itself. Stationing is
+  not seen in the recordings.
 - **Suspended cards and time counters.** A suspended card waits in its owner's
   exile face up with its time counters on the card's counter badge, as any
   counters on an exiled card are shown. Suspend is seen only when a cascade

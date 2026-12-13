@@ -578,25 +578,6 @@ pub const ALL: [Artwork; COUNT as usize] = [
             rotate: None,
         }],
     },
-    // A saddle seen from the side, the corner badge of a saddled Mount (`table::badges`): a
-    // raised pommel and cantle either side of a dipped seat, over a girth strap.
-    Artwork {
-        icon: SADDLED,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[
-            Shape {
-                data: "M1 4 L4 4 L5 8 H11 L12 4 L15 4 L14 10 H2 Z",
-                fill: Some(Fill {
-                    ink: 1.0,
-                    even_odd: false,
-                }),
-                stroke: None,
-                rotate: None,
-            },
-            stroked("M5 11.5 V14.5 M11 11.5 V14.5", 1.7),
-        ],
-    },
     // Three chain links in a row, the corner badge of a permanent that skips its next untap
     // step (`table::badges`): two end links with a taller link threaded between them.
     Artwork {
@@ -716,5 +697,24 @@ pub const ALL: [Artwork; COUNT as usize] = [
              M7.24 14.75 L3.34 7 M7.24 14.75 L3.34 17 M7.24 14.75 L12 22",
             1.2,
         )],
+    },
+    // A saddle seen from the side, the corner badge of a saddled Mount (`table::badges`): a
+    // raised pommel and cantle either side of a dipped seat, over a girth strap.
+    Artwork {
+        icon: SADDLED,
+        size: LOCK_SIDE,
+        view: BOX_16,
+        shapes: &[
+            Shape {
+                data: "M1 4 L4 4 L5 8 H11 L12 4 L15 4 L14 10 H2 Z",
+                fill: Some(Fill {
+                    ink: 1.0,
+                    even_odd: false,
+                }),
+                stroke: None,
+                rotate: None,
+            },
+            stroked("M5 11.5 V14.5 M11 11.5 V14.5", 1.7),
+        ],
     },
 ];
