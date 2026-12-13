@@ -31,6 +31,7 @@ use crate::{names, props};
 mod combat;
 mod devotion;
 mod entry;
+mod keyed;
 mod keywords;
 mod library;
 
@@ -741,6 +742,11 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
         found.borrow_mut().push(&THREE_TARGETS);
     }
     found.borrow_mut().extend(exile_witnesses(def));
+    for witness in keyed::keyed_witnesses(def) {
+        if !found.borrow().iter().any(|&w| std::ptr::eq(w, witness)) {
+            found.borrow_mut().push(witness);
+        }
+    }
     found
         .borrow_mut()
         .extend(entry::entry_witnesses(def).iter().copied());

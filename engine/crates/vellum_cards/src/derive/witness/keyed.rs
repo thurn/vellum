@@ -1,0 +1,62 @@
+//! Witnesses for the ways to cast a card that a keyword of the `CostKeyword` table names: the
+//! positions under which a keyed way is offered, so that its cost and condition are seen.
+
+use vellum_engine::card::{CardDef, CastingOption, CostKeyword};
+use vellum_scenario::Permanent;
+
+use super::{DAMAGED_OPPONENT, Witness};
+use crate::{names, props};
+
+/// Web-slinging and sneak with a tapped creature of player 0's to return to hand
+/// (CR 702.188a): with none, the way is not offered.
+const TAPPED_CREATURE: Witness = Witness {
+    words: "with a tapped creature",
+    mine: &[Permanent::new(props::VANILLA.card).tapped()],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Jump-start with a card in player 0's hand to discard (CR 702.133a): with none, the card is
+/// not cast from the graveyard.
+const CARD_TO_DISCARD: Witness = Witness {
+    words: "with a card to discard",
+    mine: &[],
+    theirs: &[],
+    hand: &[names::ISLAND],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// The witnesses of `def`'s keyed ways: after Lightning Bolt to the opponent for spectacle
+/// (an opponent lost life) and surge (a spell was cast this turn), a tapped creature for
+/// web-slinging, and a card to discard for jump-start.
+pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
+    let mut found: Vec<&'static Witness> = Vec::new();
+    let keywords = def
+        .faces
+        .iter()
+        .flat_map(|face| face.casting)
+        .filter_map(|option| match *option {
+            CastingOption::Keyed { keyword, .. } => Some(keyword),
+            _ => None,
+        });
+    for keyword in keywords {
+        let witness = match keyword {
+            CostKeyword::Spectacle | CostKeyword::Surge => &DAMAGED_OPPONENT,
+            CostKeyword::WebSlinging => &TAPPED_CREATURE,
+            CostKeyword::JumpStart => &CARD_TO_DISCARD,
+            // Sneak's declare blockers window is not offered yet.
+            CostKeyword::Sneak => continue,
+        };
+        if !found.iter().any(|&w| std::ptr::eq(w, witness)) {
+            found.push(witness);
+        }
+    }
+    found
+}
