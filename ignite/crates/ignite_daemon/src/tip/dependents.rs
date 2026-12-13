@@ -67,6 +67,34 @@ fn depends_on(later: &LineChanges, introduced: &BTreeSet<String>, added: &HashSe
 }
 
 impl TipVerifier {
+    pub(super) fn record_preflight(&mut self, ctx: &Context, listing: &super::TipSet) {
+        self.round_builds = listing
+            .checks
+            .iter()
+            .filter(|check| {
+                check.is_build()
+                    && (check.runnable
+                        || ctx.config.effective_candidate().is_some()
+                            && !listing.defer_platforms.get(&check.family).is_some_and(
+                                |deferred| {
+                                    check.key.platform.is_some_and(|os| deferred.contains(&os))
+                                },
+                            ))
+            })
+            .cloned()
+            .collect();
+        if !ctx.config.revert.preflight_checks.is_empty() {
+            self.round_preflight.extend(
+                listing
+                    .checks
+                    .iter()
+                    .chain(&listing.off)
+                    .filter(|check| ctx.config.revert.preflight_checks.contains(&check.check))
+                    .cloned(),
+            );
+        }
+    }
+
     /// Checks the revert's affected builds and configured checks. The original `failing`
     /// check already passed there. Immediate recovery reruns the checks.
     pub(super) fn revert_preflight(
@@ -76,10 +104,15 @@ impl TipVerifier {
         paths: &[String],
         failing: &CheckName,
     ) -> Result<(), PreflightFailure> {
+        if ctx.config.revert_first() {
+            self.foreign_builds(ctx, revert, paths)?;
+        }
         let builds: Vec<CheckName> = self
             .round_builds
             .iter()
-            .filter(|check| check.check != *failing && touches(paths, &check.inputs))
+            .filter(|check| {
+                check.runnable && check.check != *failing && touches(paths, &check.inputs)
+            })
             .map(|check| check.check.clone())
             .collect();
         // A validator may need a product whose build failed. Check builds first so
@@ -105,6 +138,58 @@ impl TipVerifier {
             }
         }
         self.check_revert(ctx, revert, &names)
+    }
+
+    /// A local run cannot stand in for an affected native build. The
+    /// revert may restore a previously built tree, so try its exact key.
+    fn foreign_builds(
+        &self,
+        ctx: &Context,
+        revert: &Commit,
+        paths: &[String],
+    ) -> Result<(), PreflightFailure> {
+        let required: Vec<_> = self
+            .round_builds
+            .iter()
+            .filter(|c| !c.runnable && touches(paths, &c.inputs))
+            .collect();
+        if required.is_empty() {
+            return Ok(());
+        }
+        let unknown =
+            || PreflightFailure::Unknown(required.iter().map(|c| c.check.clone()).collect());
+        let listing = self
+            .work
+            .cached_checks(ctx, revert)
+            .map_err(|_| unknown())?
+            .ok_or_else(unknown)?
+            .listing;
+        let keys: Vec<_> = required
+            .iter()
+            .map(|check| {
+                listing
+                    .checks
+                    .iter()
+                    .find(|c| {
+                        c.reuse
+                            && c.is_build()
+                            && c.check == check.check
+                            && c.key.platform == check.key.platform
+                    })
+                    .map(|c| c.key.clone())
+                    .ok_or_else(unknown)
+            })
+            .collect::<Result<_, _>>()?;
+        let hits = ctx.hub.lookup(&keys).map_err(|_| unknown())?;
+        if hits.len() != keys.len()
+            || !hits.iter().zip(keys).all(|(hit, key)| {
+                hit.as_ref()
+                    .is_some_and(|h| h.key == key && h.outcome == Outcome::Pass)
+            })
+        {
+            return Err(unknown());
+        }
+        Ok(())
     }
 
     fn check_revert(

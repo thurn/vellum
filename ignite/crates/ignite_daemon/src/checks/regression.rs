@@ -18,6 +18,29 @@ use crate::server::Context;
 use crate::tip::{CachedTipSet, ListingPhase, TipCheck, TipCheckKind, TipSet, Unlisted};
 
 impl Checks {
+    /// A gate can inherit a foreign build only if the changed paths
+    /// leave that family's build requirements alone.
+    pub(crate) fn builds_covered(&self, paths: &[String], proven: &[String]) -> bool {
+        self.settings
+            .manifest
+            .families
+            .iter()
+            .all(|(name, declared)| {
+                let family = &declared.family;
+                if !family.builds
+                    || !family.always_for(paths) && family.touched_gate_inputs(paths).is_empty()
+                {
+                    return true;
+                }
+                proven.contains(name)
+                    && family.platforms.tip_platforms().is_none_or(|platforms| {
+                        platforms.iter().all(|os| {
+                            *os == self.settings.os || family.defer_platforms.contains(os)
+                        })
+                    })
+            })
+    }
+
     /// The regression checks for this phase, keyed in `tree`. Checks switched off as flaky are
     /// left out of the required set.
     ///
@@ -423,8 +446,8 @@ fn add_keyed_checks(
             };
             match (off, runnable) {
                 (false, _) => set.checks.push(check),
-                (true, true) => set.off.push(check),
-                (true, false) => {}
+                (true, _) if runnable || family.builds => set.off.push(check),
+                (true, _) => {}
             }
         }
     }

@@ -8,7 +8,7 @@ use ignite_core::protocol::hub::{ResultKey, TipState, TipVerified};
 use ignite_core::protocol::promotion::{PromotedCommit, VerifiedPrefix};
 use ignite_core::traits::{Push, Result};
 
-use super::{Listed, TipOutcome, TipSet, TipVerifier, Unlisted};
+use super::{Listed, TipCheck, TipOutcome, TipSet, TipVerifier, Unlisted};
 use crate::server::Context;
 
 /// What a tip's listings say about the checks the hub asked about: open regressions, and
@@ -73,8 +73,44 @@ impl TipVerifier {
         regression_passes: Vec<ResultKey>,
         listings: Listings,
         failed_descendant: Option<&Commit>,
+        checks: &[TipCheck],
     ) -> Result<TipOutcome> {
         let repository = &ctx.config.repository;
+        let lease = if ctx.config.effective_candidate().is_some() {
+            let pin = failed_descendant.unwrap_or(tip);
+            let holder = format!(
+                "{}:promote:{}",
+                ctx.machine,
+                self.attempt.unwrap_or_default()
+            );
+            let payload = serde_json::json!({"commit":pin, "class":"tip", "machine":ctx.machine});
+            let held = crate::land::lease::try_acquire(ctx, &holder, payload)?.map_err(|_| {
+                ignite_core::traits::Error::Conflict(
+                    "another writer holds the staging lease".into(),
+                )
+            })?;
+            let master = ctx.git.tip(&repository.master)?;
+            let staging = ctx.git.tip(&repository.staging)?;
+            if self.master_at_start.as_ref() != Some(&master)
+                || !ctx.git.is_ancestor(&master, tip)?
+                || !ctx.git.is_ancestor(tip, pin)?
+                || !ctx.git.is_ancestor(pin, &staging)?
+            {
+                return Ok(TipOutcome::Superseded { by: master });
+            }
+            self.check_pin(ctx, pin)?;
+            self.confirm_results(ctx, pin, checks, failed_descendant.is_none())?;
+            super::candidate::require_current_policy(ctx)?;
+            if !held.confirmed() {
+                return Err(ignite_core::traits::Error::Conflict(
+                    "the promotion lease expired".into(),
+                ));
+            }
+            Some(held)
+        } else {
+            super::candidate::require_current_policy(ctx)?;
+            None
+        };
         let promoted = match ctx.git.push(&ctx.repo, tip, &repository.master)? {
             Push::Pushed { .. } => self
                 .master_at_start
@@ -95,6 +131,7 @@ impl TipVerifier {
                 None
             }
         };
+        drop(lease);
         self.record_prefix(
             ctx,
             tip,
@@ -103,6 +140,50 @@ impl TipVerifier {
             failed_descendant,
             promoted,
         )
+    }
+
+    /// While acquiring the lease, a peer may have reported a failure or restarted its
+    /// attempt. A successful lookup from the beginning of the round is no longer sufficient.
+    fn confirm_results(
+        &self,
+        ctx: &Context,
+        pin: &Commit,
+        checks: &[TipCheck],
+        full: bool,
+    ) -> Result<()> {
+        use ignite_core::protocol::Outcome;
+        let cached: Vec<_> = checks
+            .iter()
+            .filter(|c| c.reuse)
+            .map(|c| c.key.clone())
+            .collect();
+        let hits = ctx.hub.lookup(&cached)?;
+        if hits.len() != cached.len()
+            || hits.iter().zip(&cached).any(|(hit, key)| {
+                hit.as_ref().is_none_or(|h| {
+                    h.key != *key || !matches!(h.outcome, Outcome::Pass | Outcome::Flaky)
+                })
+            })
+        {
+            return Err(ignite_core::traits::Error::Conflict(
+                "the candidate's cached results changed before promotion".into(),
+            ));
+        }
+        if full && let Some(platform) = self.canonical_platform(ctx) {
+            self.request(
+                ctx,
+                ignite_core::tipround::shared::Command::Confirm {
+                    commit: pin.clone(),
+                    platform,
+                    uncached: checks
+                        .iter()
+                        .filter(|c| !c.reuse)
+                        .map(|c| c.key.clone())
+                        .collect(),
+                },
+            )?;
+        }
+        Ok(())
     }
 
     /// Reports once that `master` refused the tip, and waits on it.

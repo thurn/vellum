@@ -33,7 +33,7 @@ impl Upkeep {
         let enabled = incidents::active(conn)?;
         for issue in incidents::outstanding(conn)? {
             let reference = self.staging.as_ref().zip(self.master.as_deref());
-            let resolved = !enabled || contains(conn, &issue, reference)?;
+            let resolved = enabled && contains(conn, &issue, reference)?;
             // Never hold the write lock across a fetch. Reload the report in
             // case a verifier completed a round while we checked ancestry.
             let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
@@ -43,7 +43,8 @@ impl Upkeep {
             else {
                 continue;
             };
-            if resolved || incidents::promoted(&tx, &issue.view.oldest)? {
+            let enabled = incidents::active(&tx)?;
+            if !enabled || resolved || incidents::promoted(&tx, &issue.view.oldest)? {
                 let reason = if enabled {
                     "Master contains the oldest landing."
                 } else {
@@ -209,6 +210,9 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
         now,
         |_| Ok(None),
         |tx| {
+            if !incidents::active(tx)? || incidents::promoted(tx, &v.oldest)? {
+                return Ok(false);
+            }
             Ok(incidents::current(tx)?.is_some_and(|i| {
                 i.view.oldest == v.oldest
                     && i.view.candidate == v.candidate

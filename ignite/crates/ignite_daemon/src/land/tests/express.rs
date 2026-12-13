@@ -333,3 +333,45 @@ fn a_failed_clippy_names_clippy_on_the_failing_crate_as_the_rerun() {
     );
     assert_eq!(rerun_command("cargo test", named), "cargo test");
 }
+
+#[test]
+fn only_a_successful_release_on_a_green_parent_can_inherit_the_product_builds() {
+    for (current, passes, recheck) in [
+        (true, true, true),
+        (false, true, true),
+        (true, false, true),
+        (true, true, false),
+    ] {
+        let lane = Arc::new(FakeExpress {
+            fails: !passes,
+            ..FakeExpress::default()
+        });
+        let mut w = express_world(&lane);
+        w.ctx.config.candidate.enabled = true;
+        w.ctx.config.candidate.revert_first = true;
+        w.ctx.config.land.recheck_builds = recheck;
+        w.ctx.config.repository.green = Some("green".into());
+        w.hub
+            .hub
+            .insert_ticket(super::ticket_titled("t.1", "Release the source"));
+        let base = w.git.tip_now();
+        w.git
+            .repo
+            .lock()
+            .unwrap()
+            .other_tips
+            .insert("green".into(), base);
+        if !current {
+            w.git.land_other(&[("b.txt", "unproven")]);
+        }
+        w.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+        let reply = w.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit == Exit::Success, passes, "{}", reply.text);
+        assert_eq!(
+            released(&w).iter().any(|branch| branch == "green"),
+            current && passes && recheck,
+            "{}",
+            reply.text
+        );
+    }
+}

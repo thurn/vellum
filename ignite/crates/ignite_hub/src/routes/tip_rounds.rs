@@ -466,6 +466,7 @@ mod shared_tests {
                 ..Candidate::default()
             },
             auto_freeze: false,
+            builds: std::collections::BTreeSet::default(),
             protected: None,
         };
         hub::candidate_round::publish(&conn, &policy).unwrap();
@@ -477,6 +478,7 @@ mod shared_tests {
             writer: None,
             headers: Vec::new(),
             body: serde_json::to_vec(&Command::Urgent {
+                staging: None,
                 commit: staging.clone(),
                 reason: EarlyCut::Operator,
             })

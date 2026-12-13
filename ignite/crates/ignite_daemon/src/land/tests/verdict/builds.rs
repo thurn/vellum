@@ -325,6 +325,18 @@ fn candidate_recovery_holds_only_conflicting_inputs_under_both_leases() {
 }
 
 #[test]
+fn a_disjoint_portable_build_cannot_clear_another_platforms_green_failure() {
+    for verdict in [true, false] {
+        let w = blocked_world(verdict, true);
+        w.gate.builds.lock().unwrap().push("unit");
+        w.hold("tree-01", "t.1", "local_a", &[("b.txt", "unrelated")]);
+        let reply = w.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(w.git.repo.lock().unwrap().branch_pushes.is_empty());
+    }
+}
+
+#[test]
 fn candidate_recovery_allows_the_repair_and_stops_holding_a_promoted_prefix() {
     for repair in [true, false] {
         let w = blocked_world(true, false);

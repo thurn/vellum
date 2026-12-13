@@ -96,9 +96,18 @@ impl Landing {
         ticket: &TicketId,
         paths: &[String],
         lease: Option<&super::lease::HeldLease>,
-    ) -> Result<(), Stop> {
+    ) -> Result<bool, Stop> {
+        if crate::manifests::candidate_policy_changed(ctx) {
+            return Err(super::stop(
+                Exit::Conflict,
+                &[line(
+                    "held",
+                    "The candidate policy changed during the gate. Retry the landing.",
+                )],
+            ));
+        }
         if !ctx.config.revert_first() {
-            return Ok(());
+            return Ok(false);
         }
         let io = |e| Box::new(crate::server::error_reply(&e));
         let issue = ctx
@@ -106,10 +115,15 @@ impl Landing {
             .candidate_round(&Command::Recovery)
             .map_err(io)?
             .recovery;
+        let mut can_publish = !super::publish::is_cloud(ctx);
         if let Some(issue) = issue {
             let now = ctx.clock.now();
             let master = ctx.git.tip(&ctx.config.repository.master).map_err(io)?;
             if !ctx.git.is_ancestor(&issue.oldest, &master).map_err(io)? {
+                // A portable gate cannot establish that another platform's
+                // failure has cleared. Only the verifier can close that gap.
+                can_publish &= issue.broken_commit.is_none()
+                    && !issue.obstacles.iter().any(|block| block.broken_green);
                 let stalled = now.seconds_since(issue.accepted_at) > 4.0 * 3600.0;
                 let broken = issue
                     .green_broken_at
@@ -168,7 +182,7 @@ impl Landing {
                 )],
             ));
         }
-        Ok(())
+        Ok(can_publish)
     }
 }
 

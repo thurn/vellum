@@ -545,7 +545,7 @@ impl TipVerifier {
         failed_descendant: Option<&Commit>,
     ) -> Result<TipOutcome> {
         self.require_machine_on()?;
-        self.check_pin(ctx, tip)?;
+        self.begin_attempt(ctx, tip)?;
         let last = ctx.git.tip(&ctx.config.repository.master)?;
         if last != *tip
             && let Some(descendant) = failed_descendant

@@ -526,7 +526,14 @@ impl Landing {
                     .join("\n"),
             };
             let files = ctx.git.changed(&onto, &replayed).map_err(io)?;
-            Self::check_scope(ctx, &ticket, &files, Some(&lease))?;
+            green &= Self::check_scope(ctx, &ticket, &files, Some(&lease))?;
+            if green {
+                let judged_families = match &judged {
+                    Judged::Ran { gated, .. } if at.head == replayed => &gated.scoped,
+                    _ => &replay_builds,
+                };
+                green = self.gate.builds_covered(&files, judged_families);
+            }
             let work = LandedWork {
                 commits: self
                     .trees

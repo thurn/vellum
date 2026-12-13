@@ -8,6 +8,7 @@ use ignite_store::hub::candidate_round;
 use std::sync::Mutex;
 
 fn shared(world: &World) -> (Context, TipVerifier, Arc<Mutex<rusqlite::Connection>>) {
+    world.hub.set_open_regressions(Vec::new());
     let mut ctx = world.ctx("m-1");
     ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Linux);
     ctx.config.candidate.enabled = true;
@@ -217,7 +218,13 @@ fn a_held_round_cannot_force_more_checks_than_the_entire_candidate_can_afford() 
 
 #[test]
 fn fixing_one_check_at_the_tip_cannot_promote_a_broken_earlier_prefix() {
-    for exact in [false, true] {
+    for (exact, missing, foreign) in [
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (false, true, true),
+        (true, false, true),
+    ] {
         let world = World::new();
         let a = commit("bbbb001");
         let b = commit("bbbb002");
@@ -234,7 +241,11 @@ fn fixing_one_check_at_the_tip_cannot_promote_a_broken_earlier_prefix() {
         world.land(&c);
         let (ctx, mut verifier, _) = shared(&world);
         assert_eq!(verifier.next_target(&ctx).unwrap(), Some(c.clone()));
-        let first = check("first", 'a');
+        let mut first = check("first", 'a');
+        if foreign {
+            first.key.platform = Some(Os::Macos);
+            first.runnable = false;
+        }
         let second = check("second", 'b');
         world
             .work
@@ -244,11 +255,17 @@ fn fixing_one_check_at_the_tip_cannot_promote_a_broken_earlier_prefix() {
             .set_checks(&c, vec![check("first", 'c'), check("second", 'd')]);
         world.work.set_outcome(&b, &second.check, Outcome::Fail);
         world.work.set_outcome(&c, &second.check, Outcome::Fail);
-        world.store(
-            &first.key,
-            if exact { Outcome::Pass } else { Outcome::Fail },
-            "m-1",
-        );
+        if missing {
+            let mut stale = check("first", 'f');
+            stale.key.platform = first.key.platform;
+            world.store(&stale.key, Outcome::Pass, "m-1");
+        } else {
+            world.store(
+                &first.key,
+                if exact { Outcome::Pass } else { Outcome::Fail },
+                "m-1",
+            );
+        }
         world.store(&second.key, Outcome::Pass, "m-1");
         let outcome = verifier.verify(&ctx, &c).unwrap();
         let TipOutcome::Failed { promoted, .. } = outcome else {
@@ -267,7 +284,9 @@ fn a_long_running_tip_loop_refreshes_both_activation_and_rollback() {
         let tip = commit(sha);
         world.land(&tip);
         world.git.set_file(&tip,"ignite.toml",&format!("{CONFIG}\n[candidate]\nenabled={enabled}\ncanonical_hosts.linux = \"local\"\n[rules]\nauto_freeze=false"));
+        assert!(crate::manifests::candidate_policy_changed(&ctx));
         crate::manifests::refresh_tip_policy(&mut ctx);
+        assert!(!crate::manifests::candidate_policy_changed(&ctx));
         assert_eq!(ctx.config.effective_candidate().is_some(), enabled);
         assert_eq!(
             ctx.config
@@ -494,5 +513,214 @@ fn the_reopened_ticket_requires_both_checks_from_one_culprit() {
     for name in [&a.check, &b.check] {
         assert!(reports[0].checks.contains(name));
         assert!(reports[0].output.contains(&format!("{name} failed")));
+    }
+}
+
+#[test]
+fn a_disabled_build_requires_a_fresh_run_with_the_latest_landed_repair() {
+    for (actor, pass) in [
+        ("ignite-upkeep", false),
+        ("ignite-upkeep", true),
+        ("operator", false),
+    ] {
+        let world = World::new();
+        let repair = commit("bbbb001");
+        let tip = commit("cccc001");
+        world
+            .work
+            .add_landing("tk.1", &[repair.as_str()], &["src/a"]);
+        world.work.add_landing("tk.2", &[tip.as_str()], &["other"]);
+        world.land(&tip);
+        let (mut ctx, mut verifier, store) = recovery(&world);
+        ctx.config.repository.green = Some("green".into());
+        let mut build = native("compile", 'a');
+        build.kind = TipCheckKind::Build;
+        world
+            .work
+            .set_checks(&tip, vec![build.clone(), check("other", 'b')]);
+        world.work.switch_off(&tip, &build.check);
+        world.store(&build.key, Outcome::Pass, "m-1");
+        if !pass {
+            world.work.set_outcome(&tip, &build.check, Outcome::Fail);
+        }
+        {
+            let db = store.lock().unwrap();
+            let mut policy = Policy::from_config(&ctx.config);
+            policy.builds.insert("compile".into());
+            candidate_round::publish(&db, &policy).unwrap();
+            db.execute_batch(r#"INSERT INTO checks(name,family,kind,state,check_group)
+                VALUES ('compile:bad','compile','regression','off','g');
+                INSERT INTO tickets(id,title,status,created_at,created_by,updated_at,version,landed_at,landed)
+                VALUES ('tk.1','Repair','closed','a','agent','b',1,'b','{"commits":["bbbb001"],"repair_passes":["compile:other"]}');
+                INSERT INTO regressions(check_name,ticket,first_bad,last_good,state)
+                VALUES('compile:bad','tk.1','aaaa002','aaaa001','fixed');"#).unwrap();
+            db.execute("INSERT INTO check_state_changes(check_name,state,previous,actor,machine,note,ticket,at)
+                VALUES('compile:bad','off','on',?1,'hub','upkeep switched it off instead of waiting for its repair.','tk.1','a')",[actor]).unwrap();
+        }
+        assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+        let _ = verifier.verify(&ctx, &tip).unwrap();
+        let automatic = actor == "ignite-upkeep";
+        assert_eq!(world.master() == tip, pass);
+        assert_eq!(
+            world
+                .work
+                .runs()
+                .iter()
+                .any(|(_, sha, checks, fresh)| sha == &tip
+                    && checks.contains(&build.check)
+                    && *fresh),
+            automatic
+        );
+        let state =
+            ignite_store::hub::check_state::state(&store.lock().unwrap(), build.check.as_str())
+                .unwrap()
+                .unwrap();
+        assert_eq!(
+            state == ignite_core::protocol::hub::CheckState::On,
+            automatic && pass
+        );
+    }
+}
+
+#[test]
+fn a_later_fix_or_a_different_failure_never_reverts_the_old_culprit() {
+    for (changed, outcome) in [
+        (true, Outcome::Pass),
+        (false, Outcome::Pass),
+        (true, Outcome::Fail),
+    ] {
+        let w = World::new();
+        let broken = commit("bbbb001");
+        let latest = commit("cccc001");
+        w.work.add_landing("tk.1", &[broken.as_str()], &["src/a"]);
+        w.land(&broken);
+        let (ctx, mut verifier, _) = recovery(&w);
+        assert_eq!(verifier.next_target(&ctx).unwrap(), Some(broken.clone()));
+        w.work.add_landing("tk.2", &[latest.as_str()], &["src/a"]);
+        w.land(&latest);
+        w.git.set_changed(
+            &broken,
+            &latest,
+            if changed { &["src/a"] } else { &["other"] },
+        );
+        let check = check("a", 'a');
+        w.work.set_checks(&broken, vec![check.clone()]);
+        w.work.set_outcome(&broken, &check.check, Outcome::Fail);
+        w.work
+            .set_cached_outcome(&latest, &check.check, Outcome::Fail);
+        w.work.set_outcome(&latest, &check.check, outcome);
+        let _ = verifier.verify(&ctx, &broken).unwrap();
+        assert!(w.hub.reverted_landings().is_empty());
+        assert!(w.git.pushes().iter().all(|(_, _, name)| name != "staging"));
+        assert_eq!(verifier.next_target(&ctx).unwrap(), Some(latest));
+    }
+}
+
+#[test]
+fn a_foreign_preflight_requires_the_exact_reverted_build_key() {
+    for proof in ["missing", "stale", "exact"] {
+        let world = World::new();
+        let tip = commit("bbbb001");
+        let reverted = commit("cccc001");
+        let failing = check("a", 'a');
+        let mut native = native("compile", 'c');
+        native.key.platform = Some(Os::Windows);
+        native.runnable = false;
+        native.kind = TipCheckKind::Build;
+        native.inputs = vec!["src".into()].into();
+        world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+        world.land(&tip);
+        let (ctx, mut verifier, _) = recovery(&world);
+        world
+            .work
+            .set_checks(&tip, vec![native.clone(), failing.clone()]);
+        world.work.set_outcome(&tip, &failing.check, Outcome::Fail);
+        world.store(&native.key, Outcome::Pass, "m-2");
+        native.key.hash = InputHash::new("e".repeat(64)).unwrap();
+        if proof == "exact" {
+            world.store(&native.key, Outcome::Pass, "m-2");
+        }
+        if proof != "missing" {
+            world.work.set_checks(&reverted, vec![native]);
+        }
+        world
+            .git
+            .script_revert(ignite_core::traits::RevertOutcome::Clean { commit: reverted });
+        assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+        let _ = verifier.verify(&ctx, &tip).unwrap();
+        assert_eq!(
+            world.hub.reverted_landings().len(),
+            usize::from(proof == "exact"),
+            "{proof}"
+        );
+    }
+}
+
+#[test]
+fn promotion_rechecks_the_pin_cache_and_lease_after_another_verifier_finishes() {
+    use ignite_core::ids::RecordId;
+    use ignite_core::protocol::hub::{NewResult, ResultCost};
+    use ignite_core::traits::{Error, Hub};
+    use std::sync::atomic::{AtomicU32, Ordering};
+    for scenario in [
+        "expired lease",
+        "peer promoted",
+        "cache changed",
+        "rollback",
+    ] {
+        let w = World::new();
+        let tip = commit("bbbb001");
+        w.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+        w.land(&tip);
+        let c = check("a", 'c');
+        w.work.set_checks(&tip, vec![c.clone()]);
+        w.store(&c.key, Outcome::Pass, "m-1");
+        let (mut ctx, mut verifier, store) = shared(&w);
+        assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+        let calls = AtomicU32::new(0);
+        let git = w.git.clone();
+        let hub = w.hub.clone();
+        let observed = tip.clone();
+        let db = store.clone();
+        ctx.hub = Arc::new(SpyHub::new(w.hub.clone()).with_candidates(store).refusing(
+            move |method| {
+                if method != "lease" {
+                    return None;
+                }
+                match (scenario, calls.fetch_add(1, Ordering::SeqCst)) {
+                    ("expired lease", 1) => return Some(Error::Conflict("expired".into())),
+                    ("peer promoted", 0) => git.set_tip("master", observed.clone()),
+                    ("cache changed", 0) => hub
+                        .store(&[NewResult {
+                            key: c.key.clone(),
+                            outcome: Outcome::Fail,
+                            machine: MachineId::new("m-2").unwrap(),
+                            record: RecordId(1),
+                            output: None,
+                            cost: ResultCost::default(),
+                            areas: Vec::new(),
+                            stage: None,
+                        }])
+                        .unwrap(),
+                    ("rollback", 0) => {
+                        candidate_round::publish(&db.lock().unwrap(), &Policy::default()).unwrap();
+                    }
+                    _ => {}
+                }
+                None
+            },
+        ));
+        let result = verifier.verify(&ctx, &tip);
+        if scenario == "peer promoted" {
+            assert!(matches!(result, Ok(TipOutcome::Superseded { .. })));
+        } else {
+            assert!(result.is_err(), "{scenario} {result:?}");
+        }
+        assert!(
+            w.git
+                .pushes()
+                .iter()
+                .all(|(_, _, branch)| branch != "master")
+        );
     }
 }

@@ -342,7 +342,7 @@ impl TipVerifier {
         }
         if subjects(ctx, landing)?
             .iter()
-            .any(|s| s.starts_with(REVERT_PREFIX))
+            .any(|s| s.starts_with(REVERT_PREFIX) || s.starts_with("Revert "))
         {
             return Err("the landing includes an earlier revert".into());
         }
@@ -412,7 +412,10 @@ impl TipVerifier {
         landing: &TipLanding,
     ) -> Result<Pushed, String> {
         let staging = &ctx.config.repository.staging;
-        let holder = format!("{}:revert", ctx.machine);
+        let holder = self.attempt.map_or_else(
+            || format!("{}:revert", ctx.machine),
+            |serial| format!("{}:revert:{serial}", ctx.machine),
+        );
         let mut undone = vec![landing.clone()];
         let mut widened = ctx.config.revert_first();
         let mut attempts = 0;
@@ -430,6 +433,11 @@ impl TipVerifier {
                     && !ctx.git.is_ancestor(tip, &base).map_err(|e| e.to_string())?
                 {
                     return Err("the staging tip no longer contains the candidate".into());
+                }
+                // A failure on different inputs can have a different cause.
+                // Let the next candidate locate its own first bad landing.
+                if ctx.config.revert_first() && touches(&changed, &check.inputs) {
+                    return Ok(Pushed::NextRound(Some(base)));
                 }
                 if (ctx.config.revert_first() || touches(&changed, &check.inputs))
                     && self.outcome_at(ctx, &base, check, ctx.config.revert_first())
@@ -507,11 +515,15 @@ impl TipVerifier {
                     return Err(format!("master advanced to {master} during the round"));
                 }
             }
-            if ctx.config.revert_first() {
+            super::candidate::require_current_policy(ctx).map_err(|e| e.to_string())?;
+            if ctx.config.effective_candidate().is_some() {
                 self.check_pin(ctx, tip).map_err(|e| e.to_string())?;
-                if ctx.git.tip(staging).map_err(|e| e.to_string())? != base || !held.confirmed() {
+                if ctx.git.tip(staging).map_err(|e| e.to_string())? != base {
                     continue;
                 }
+            }
+            if !held.confirmed() {
+                continue;
             }
             // Keep the round alive until a pushed revert has been reported or saved for
             // retry, so the landing's ticket can be reopened.

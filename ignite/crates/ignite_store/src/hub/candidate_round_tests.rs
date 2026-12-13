@@ -21,6 +21,7 @@ fn setup(conn: &Connection) {
                 ..Candidate::default()
             },
             auto_freeze: false,
+            builds: BTreeSet::default(),
             protected: None,
         },
     )
@@ -174,6 +175,7 @@ fn a_retry_and_the_peer_share_build_and_check_reservations() {
     apply(
         &mut conn,
         &Command::Urgent {
+            staging: None,
             commit: sha("bbbb"),
             reason: EarlyCut::Operator,
         },
@@ -210,6 +212,7 @@ fn each_urgent_event_cuts_only_after_both_searches_finish() {
             apply(
                 &mut conn,
                 &Command::Urgent {
+                    staging: None,
                     commit: sha("cccc"),
                     reason,
                 },
@@ -292,6 +295,25 @@ fn an_out_of_date_poll_cannot_rewind_staging_or_reopen_promoted_work() {
     assert!(status(&conn).unwrap().unwrap().pinned.is_none());
 }
 
+fn seed_recent_repairs(conn: &Connection) {
+    conn.execute_batch(
+        "INSERT INTO tickets(id,title,created_at,created_by,updated_at,version)
+          VALUES ('tk.2','Repair','now','agent','now',1), ('tk.0','Other repair','now','agent','now',1);
+        INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,source,outcome) VALUES
+         (1,'unit:a','tk.0','1970-01-01T00:00:00.000Z','gate','test-only'),
+         (2,'unit:a','tk.0','1969-11-30T00:00:00.000Z','regression','product'),
+         (3,'unit:b','tk.0','1970-01-01T00:00:00.000Z','regression','harness'),
+         (4,'unit:b','tk.0','1970-01-01T00:00:00.000Z','gate','product'),
+         (5,'unit:c','tk.0','1970-01-01T00:00:00.000Z','regression','none'),
+         (6,'unit:d','tk.0','1969-11-30T00:00:00.000Z','regression','test-only');
+        INSERT INTO flaky(check_name,hash,commit_sha,machine,at) VALUES
+         ('unit:flake','h','bbbb','m','1970-01-01T00:00:00.000Z'),
+         ('unit:protected','h','bbbb','m','1970-01-01T00:00:00.000Z'),
+         ('build:all','h','bbbb','m','1970-01-01T00:00:00.000Z');",
+    )
+    .unwrap();
+}
+
 #[test]
 fn legacy_policy_cannot_switch_checks_and_candidate_recovery_uses_recent_ticketed_history() {
     use crate::hub::check_state;
@@ -319,22 +341,7 @@ fn legacy_policy_cannot_switch_checks_and_candidate_recovery_uses_recent_tickete
     assert!(apply(&mut conn, &action("unit:a"), Timestamp::EPOCH).is_err());
     active.protected = Some(["unit:protected".to_string(), "build".to_string()].into());
     publish(&conn, &active).unwrap();
-    conn.execute_batch(
-        "INSERT INTO tickets(id,title,created_at,created_by,updated_at,version)
-          VALUES ('tk.2','Repair','now','agent','now',1);
-        INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,source,outcome) VALUES
-         (1,'unit:a','tk.0','1970-01-01T00:00:00.000Z','gate','test-only'),
-         (2,'unit:a','tk.0','1969-11-30T00:00:00.000Z','regression','product'),
-         (3,'unit:b','tk.0','1970-01-01T00:00:00.000Z','regression','harness'),
-         (4,'unit:b','tk.0','1970-01-01T00:00:00.000Z','gate','product'),
-         (5,'unit:c','tk.0','1970-01-01T00:00:00.000Z','regression','none'),
-         (6,'unit:d','tk.0','1969-11-30T00:00:00.000Z','regression','test-only');
-        INSERT INTO flaky(check_name,hash,commit_sha,machine,at) VALUES
-         ('unit:flake','h','bbbb','m','1970-01-01T00:00:00.000Z'),
-         ('unit:protected','h','bbbb','m','1970-01-01T00:00:00.000Z'),
-         ('build:all','h','bbbb','m','1970-01-01T00:00:00.000Z');",
-    )
-    .unwrap();
+    seed_recent_repairs(&conn);
     let decide = |conn: &mut Connection, name: &str| {
         apply(conn, &action(name), Timestamp::EPOCH)
             .unwrap()
@@ -383,6 +390,23 @@ fn legacy_policy_cannot_switch_checks_and_candidate_recovery_uses_recent_tickete
         .query_row("SELECT count(*) FROM check_state_changes", [], |r| r.get(0))
         .unwrap();
     assert_eq!(changes, 3);
+    conn.execute(
+        "UPDATE check_state_changes SET actor='operator' WHERE check_name='unit:a'",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE regressions SET ticket='tk.0' WHERE check_name='unit:c'",
+        [],
+    )
+    .unwrap();
+    for name in ["unit:a", "unit:c"] {
+        assert_eq!(decide(&mut conn, name), Disposition::Keep);
+        assert_eq!(
+            check_state::state(&conn, name).unwrap(),
+            Some(CheckState::Off)
+        );
+    }
     finish(&mut conn, Os::Linux, false);
     assert!(apply(&mut conn, &action("unit:a"), Timestamp::EPOCH).is_err());
     active.candidate.enabled = false;
@@ -423,4 +447,233 @@ fn old_pin_requests_still_work_and_legacy_replies_cannot_confirm_recovery() {
     assert_eq!(new.revert_first, Some(true));
     let legacy: OldReply = serde_json::from_value(serde_json::to_value(new).unwrap()).unwrap();
     assert_eq!(legacy.admitted, 0);
+}
+
+#[test]
+fn a_new_attempt_on_the_same_pin_rejects_late_evidence_and_retries_after_a_block() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let now = Timestamp::EPOCH;
+    let commit = sha("bbbb");
+    accept(&conn, &commit, now, true).unwrap();
+    assert_eq!(
+        poll(&mut conn, Os::Linux, &["bbbb"], 0.0),
+        Some(commit.clone())
+    );
+    let start = Command::Begin {
+        commit: commit.clone(),
+        platform: Os::Linux,
+    };
+    let first = apply(&mut conn, &start, now).unwrap().serial.unwrap();
+    let second = apply(&mut conn, &start, now).unwrap().serial.unwrap();
+    let finish_command = |serial| Command::Attempt {
+        serial,
+        request: Box::new(Command::Finished {
+            commit: commit.clone(),
+            platform: Os::Linux,
+            broken_build: false,
+        }),
+    };
+    assert!(apply(&mut conn, &finish_command(first), now).is_err());
+    apply(&mut conn, &finish_command(second), now).unwrap();
+    finish(&mut conn, Os::Macos, false);
+    assert!(status(&conn).unwrap().unwrap().pinned.is_none());
+    apply(
+        &mut conn,
+        &Command::Urgent {
+            staging: None,
+            commit: commit.clone(),
+            reason: EarlyCut::Operator,
+        },
+        now,
+    )
+    .unwrap();
+    assert_eq!(
+        poll(&mut conn, Os::Linux, &["bbbb"], 0.0),
+        Some(commit.clone())
+    );
+    assert!(apply(&mut conn, &finish_command(second), now).is_err());
+    let late = Command::Attempt {
+        serial: second,
+        request: Box::new(Command::Evidence {
+            commit,
+            platform: Os::Linux,
+            passed: vec![],
+        }),
+    };
+    assert!(apply(&mut conn, &late, now).is_err());
+    assert!(status(&conn).unwrap().unwrap().completed.is_empty());
+}
+
+#[test]
+fn a_master_jump_requires_git_ancestry_and_closes_the_old_incident_without_ledger_rows() {
+    for pending in [false, true] {
+        let mut conn = open_in_memory().unwrap();
+        setup(&conn);
+        let mut p = policy(&conn).unwrap().unwrap();
+        p.candidate.revert_first = true;
+        publish(&conn, &p).unwrap();
+        let now = Timestamp::EPOCH;
+        let platform = Os::Linux;
+        accept(&conn, &sha("bbbb"), now, true).unwrap();
+        assert_eq!(poll(&mut conn, platform, &["bbbb"], 0.0), Some(sha("bbbb")));
+        if pending {
+            poll(&mut conn, platform, &["bbbb", "cccc"], 0.0);
+        }
+        let master = sha("dddd");
+        let updated = Command::Poll {
+            master: master.clone(),
+            staging: master.clone(),
+            history: Vec::new(),
+            platform,
+            green: None,
+            revert: false,
+        };
+        let proof = apply(&mut conn, &updated, now).unwrap().watermark.unwrap();
+        assert_eq!(proof, sha(if pending { "cccc" } else { "bbbb" }));
+        assert!(incidents::current(&conn).unwrap().is_some());
+        apply(
+            &mut conn,
+            &Command::Advanced {
+                master,
+                platform,
+                watermark: proof,
+            },
+            now,
+        )
+        .unwrap();
+        assert!(apply(&mut conn, &updated, now).unwrap().selected.is_none());
+        assert!(incidents::current(&conn).unwrap().is_none());
+        assert!(poll(&mut conn, platform, &["bbbb"], 61.0).is_none());
+        assert!(status(&conn).unwrap().unwrap().pinned.is_none());
+    }
+}
+
+#[test]
+fn urgent_requests_cannot_reopen_a_stale_commit_or_interrupt_a_running_pin() {
+    let mut conn = open_in_memory().unwrap();
+    let now = Timestamp::EPOCH;
+    let cut = |commit: &str, staging: &str| Command::Urgent {
+        commit: sha(commit),
+        staging: Some(sha(staging)),
+        reason: EarlyCut::Operator,
+    };
+    assert!(apply(&mut conn, &cut("bbbb", "bbbb"), now).is_err());
+    setup(&conn);
+    assert!(apply(&mut conn, &cut("aaaa", "bbbb"), now).is_err());
+    apply(&mut conn, &cut("bbbb", "bbbb"), now).unwrap();
+    let pin = poll(&mut conn, Os::Linux, &["bbbb"], 0.0);
+    assert_eq!(pin, Some(sha("bbbb")));
+    apply(&mut conn, &cut("cccc", "cccc"), now).unwrap();
+    assert_eq!(poll(&mut conn, Os::Macos, &["bbbb", "cccc"], 1.0), pin);
+    finish(&mut conn, Os::Linux, false);
+    finish(&mut conn, Os::Macos, false);
+    assert_eq!(
+        poll(&mut conn, Os::Linux, &["bbbb", "cccc", "dddd"], 2.0),
+        Some(sha("dddd"))
+    );
+}
+
+#[test]
+fn only_the_current_canonical_build_attempt_can_restore_an_automatic_switch() {
+    use crate::hub::{check_state, fleet};
+    use ignite_core::protocol::hub::MachineRegister;
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let mut policy = policy(&conn).unwrap().unwrap();
+    policy.builds.insert("compile".into());
+    publish(&conn, &policy).unwrap();
+    let now = Timestamp::EPOCH.plus_seconds(1.0);
+    let host = MachineId::new("m-1").unwrap();
+    let peer = MachineId::new("m-2").unwrap();
+    let platform = Os::Linux;
+    for (machine, name) in [(&host, "a"), (&peer, "other")] {
+        fleet::register(
+            &conn,
+            &MachineRegister {
+                machine: machine.clone(),
+                name: name.into(),
+                os: platform,
+                cores: 4,
+                memory_mb: 4096,
+                families: Vec::new(),
+                version: String::new(),
+            },
+            now,
+        )
+        .unwrap();
+    }
+    let commit = sha("bbbb");
+    accept(&conn, &commit, now, true).unwrap();
+    assert_eq!(
+        poll(&mut conn, platform, &["bbbb"], 1.0),
+        Some(commit.clone())
+    );
+    let key = ResultKey {
+        check: CheckName::new("compile:x").unwrap(),
+        hash: InputHash::new("a".repeat(64)).unwrap(),
+        platform: Some(platform),
+    };
+    conn.execute_batch(r#"INSERT INTO checks(name,family,kind,state,check_group) VALUES('compile:x','compile','regression','off','g');
+      INSERT INTO tickets(id,title,status,created_at,created_by,updated_at,version,landed_at,landed)
+      VALUES ('tk.1','Repair','closed','0','agent','0',1,'0','{"commits":["bbbb"]}');
+      INSERT INTO regressions(check_name,ticket,first_bad,last_good,state)
+      VALUES('compile:x','tk.1','aaab','aaaa','fixed');
+      INSERT INTO check_state_changes(check_name,state,previous,actor,machine,note,ticket,at)
+      VALUES('compile:x','off','on','ignite-upkeep','hub','upkeep switched it off instead of waiting for its repair.','tk.1','0');"#).unwrap();
+    let read = Command::OffBuilds {
+        checks: vec![key.check.clone()],
+    };
+    let repair = apply_by(&mut conn, &host, &read, now)
+        .unwrap()
+        .builds
+        .remove(&key.check)
+        .unwrap();
+    let start = Command::Begin {
+        platform,
+        commit: commit.clone(),
+    };
+    let serial = apply_by(&mut conn, &host, &start, now)
+        .unwrap()
+        .serial
+        .unwrap();
+    conn.execute("INSERT INTO results(check_name,hash,platform,machine,outcome,record,at,last_lookup) VALUES('compile:x',?1,'linux','m-1','pass',1,?2,?2)",params![key.hash.as_str(),Timestamp::EPOCH.to_string()]).unwrap();
+    let pass = Command::Attempt {
+        serial,
+        request: Box::new(Command::BuildPassed {
+            platform,
+            key,
+            repair,
+            commit,
+        }),
+    };
+    assert!(apply_by(&mut conn, &host, &pass, now).is_err());
+    conn.execute("UPDATE results SET at=?1", [now.to_string()])
+        .unwrap();
+    assert!(apply_by(&mut conn, &peer, &pass, now).is_err());
+    policy.candidate.enabled = false;
+    publish(&conn, &policy).unwrap();
+    assert!(apply_by(&mut conn, &host, &pass, now).is_err());
+    assert_eq!(
+        check_state::state(&conn, "compile:x").unwrap(),
+        Some(ignite_core::protocol::hub::CheckState::Off)
+    );
+}
+
+#[test]
+fn cold_builds_and_culprit_probes_spend_the_same_fleet_allowance() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let now = Timestamp::EPOCH;
+    accept(&conn, &sha("bbbb"), now, true).unwrap();
+    poll(&mut conn, Os::Linux, &["bbbb"], 0.0);
+    let probe = Command::Probe {
+        platform: Os::Macos,
+        checks: vec![CheckName::new("test:one").unwrap()],
+    };
+    conn.execute_batch("INSERT INTO records(machine,verb,class,queued_s,wall_s,cpu_s,peak_mb,ignite,at)
+      VALUES('a','build','tip',0,10,59,0,'aaaa','now'), ('a','land','land',0,10,100,0,'aaaa','now')").unwrap();
+    assert_eq!(apply(&mut conn, &probe, now).unwrap().admitted, 1);
+    assert!(apply(&mut conn, &probe, now).unwrap().shortfall.is_some());
+    assert!((status(&conn).unwrap().unwrap().reserved_cpu_s - 60.0).abs() < f64::EPSILON);
 }

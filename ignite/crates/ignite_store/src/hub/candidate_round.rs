@@ -23,6 +23,10 @@ use super::{
 };
 use crate::{Result, StoreError};
 
+#[path = "candidate_attempt.rs"]
+mod attempt;
+#[path = "candidate_builds.rs"]
+mod builds;
 #[path = "candidate_defer.rs"]
 mod defer;
 
@@ -34,12 +38,17 @@ const POLICY: &str = "candidate_policy";
 struct State {
     status: Status,
     through: Option<Commit>,
+    attempts: BTreeMap<Os, u64>,
+    last_record: Option<i64>,
+    measured_cpu_s: f64,
+    started: BTreeMap<Os, Timestamp>,
     last_master: Option<Commit>,
     waiting_on_peers: BTreeSet<Os>,
     uncached_passes: BTreeMap<Os, Vec<ResultKey>>,
     broken: Option<Commit>,
     reserved: BTreeMap<Os, BTreeSet<CheckName>>,
     retry_blocked: bool,
+    urgent_after_pin: bool,
     /// An abandoned round can wake its assigned verifier once. A new SHA
     /// cancels the wakeup and receives a separate allowance.
     retry_platform: Option<Os>,
@@ -172,6 +181,10 @@ impl State {
             .last_master
             .as_ref()
             .is_some_and(|previous| history.contains(previous))
+            || self
+                .through
+                .as_ref()
+                .is_some_and(|through| through != master && !history.contains(through))
             || s.latest_pending
                 .as_ref()
                 .or(self.through.as_ref())
@@ -181,6 +194,13 @@ impl State {
         }
         if incidents::enabled(&s.policy) {
             incidents::advance(conn, master, now)?;
+        }
+        if self.through.as_ref() == Some(master) {
+            self.retry_blocked = false;
+            self.status.completed.clear();
+            self.status.blocked = None;
+            self.broken = None;
+            self.retry_platform = None;
         }
         self.last_master = Some(master.clone());
         Ok(true)
@@ -212,7 +232,7 @@ impl State {
         }
         let waiting = &history[offset..];
         let (pending, mut urgent) = receipts(conn, waiting)?;
-        if self.retry_blocked {
+        if self.retry_blocked || (self.urgent_after_pin && !waiting.is_empty()) {
             urgent = Some(EarlyCut::Operator);
         }
         if revert && !waiting.is_empty() {
@@ -275,11 +295,15 @@ impl State {
                 }
                 self.waiting_on_peers.clear();
                 self.uncached_passes.clear();
+                self.attempts.clear();
                 if self.retry_platform.is_none() {
                     self.reserved.clear();
                     s.reserved_cpu_s = 0.0;
+                    self.measured_cpu_s = 0.0;
+                    self.last_record = Some(attempt::latest_record(conn)?);
                 }
                 self.retry_blocked = false;
+                self.urgent_after_pin = false;
                 *s = Status {
                     policy: s.policy.clone(),
                     pinned: Some(commit.clone()),
@@ -341,7 +365,7 @@ impl State {
         // A blocked round normally waits for the next staging change.
         // An operator may explicitly retry it after adjusting the budget.
         if reason == EarlyCut::Operator
-            && self.status.blocked.is_some()
+            && (self.status.blocked.is_some() || !self.status.completed.is_empty())
             && self.status.pinned.is_none()
             && self.through.as_ref() == Some(commit)
         {
@@ -425,7 +449,13 @@ fn validate_writer(
     policy: &Policy,
 ) -> Result<()> {
     let platform = match command {
-        Command::Restored { platform, .. }
+        Command::Attempt { .. } => unreachable!("attempts are checked before authorization"),
+        Command::BuildPassed { platform, .. }
+        | Command::Probe { platform, .. }
+        | Command::Confirm { platform, .. }
+        | Command::Begin { platform, .. }
+        | Command::Advanced { platform, .. }
+        | Command::Restored { platform, .. }
         | Command::Blocked { platform, .. }
         | Command::Defer { platform, .. }
         | Command::Evidence { platform, .. }
@@ -433,7 +463,7 @@ fn validate_writer(
         | Command::Waiting { platform, .. }
         | Command::Finished { platform, .. }
         | Command::Reserve { platform, .. } => Some(*platform),
-        Command::Urgent { .. } | Command::Recovery => None,
+        Command::Urgent { .. } | Command::Recovery | Command::OffBuilds { .. } => None,
     };
     if let Some(os) = platform {
         let registered = super::fleet::machines(conn)?
@@ -471,12 +501,16 @@ fn execute(
     let policy = policy(&tx)?
         .filter(|p| p.candidate.enabled)
         .ok_or_else(|| StoreError::Rejected("shared candidate rounds are disabled".into()))?;
+    let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
+    let command = prior.checked(command)?;
     if let Some(machine) = machine {
         validate_writer(&tx, machine, command, &policy)?;
     }
-    let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
     let mut state = prior.clone();
     state.status.policy = policy;
+    if matches!(command, Command::Probe { .. } | Command::Reserve { .. }) {
+        state.observe_costs(&tx)?;
+    }
     let mut reply = dispatch(&tx, &mut state, machine, command, now)?;
     if let Command::Poll { platform, .. } = command
         && reply.selected.is_some()
@@ -543,6 +577,8 @@ pub fn retry(conn: &Connection, commit: &Commit, host: &str) -> Result<bool> {
         return Ok(false);
     };
     state.retry_platform = Some(platform);
+    state.attempts.remove(&platform);
+    state.uncached_passes.remove(&platform);
     if state.status.pinned.as_ref() == Some(commit) {
         state.waiting_on_peers.remove(&platform);
     } else {
@@ -561,13 +597,66 @@ fn dispatch(
 ) -> Result<Reply> {
     let mut reply = Reply::default();
     match command {
+        Command::Attempt { .. } => unreachable!("already unwrapped"),
+        Command::Probe { platform, checks } => {
+            reply = state.reserve_probe(tx, *platform, checks)?;
+        }
+        Command::Confirm {
+            commit,
+            platform,
+            uncached,
+        } => {
+            state.require_active(commit, *platform)?;
+            if !state.status.completed.is_empty()
+                || uncached.iter().any(|key| {
+                    !state
+                        .uncached_passes
+                        .values()
+                        .any(|passed| passed.contains(key))
+                })
+            {
+                return Err(StoreError::Rejected(
+                    "candidate results changed before promotion".into(),
+                ));
+            }
+        }
+        Command::Begin { commit, platform } => {
+            reply.serial = Some(state.begin(tx, commit, *platform)?);
+            state.started.insert(*platform, now);
+        }
+        Command::Advanced {
+            watermark, master, ..
+        } => state.advanced(tx, watermark, master, now)?,
         Command::Restored { commit, platform } => {
             state.require_active(commit, *platform)?;
             incidents::restored(tx, commit, now)?;
             state.broken = None;
         }
-        Command::Recovery => unreachable!("read handled above"),
-        Command::Urgent { commit, reason } => {
+        Command::OffBuilds { .. } | Command::BuildPassed { .. } => {
+            return builds::handle(tx, state, machine, command, now);
+        }
+        Command::Recovery => {
+            unreachable!("read handled above")
+        }
+        Command::Urgent {
+            commit,
+            reason,
+            staging,
+        } => {
+            if *reason == EarlyCut::Operator {
+                if staging.as_ref().is_some_and(|current| current != commit)
+                    && !(state.status.pinned.is_none()
+                        && state.through.as_ref() == Some(commit)
+                        && !state.status.completed.is_empty())
+                {
+                    return Err(StoreError::Rejected(
+                        "the requested commit is neither staging nor the blocked pin".into(),
+                    ));
+                }
+                if state.status.pinned.as_ref() == Some(commit) {
+                    state.urgent_after_pin = true;
+                }
+            }
             state.urgent(tx, commit, *reason)?;
         }
         Command::Poll {
@@ -589,8 +678,23 @@ fn dispatch(
                     green.as_ref(),
                     *revert,
                 )?;
+                reply.watermark = state.watermark(master, history);
             }
         }
+        _ => return record(tx, state, machine, command, now),
+    }
+    Ok(reply)
+}
+
+fn record(
+    tx: &Connection,
+    state: &mut State,
+    machine: Option<&MachineId>,
+    command: &Command,
+    now: Timestamp,
+) -> Result<Reply> {
+    let mut reply = Reply::default();
+    match command {
         Command::Evidence {
             commit,
             platform,
@@ -654,6 +758,7 @@ fn dispatch(
                 reply.revert_first = Some(state.status.policy.candidate.revert_first);
             }
         }
+        _ => unreachable!("read or control command already handled"),
     }
     Ok(reply)
 }

@@ -104,8 +104,11 @@ impl TipVerifier {
         } else {
             self.work.candidate_history(ctx, &master, &staging)?
         };
-        let reply = ctx.hub.candidate_round(&Command::Poll {
-            master,
+        if !ctx.git.is_ancestor(&master, &staging)? {
+            return Ok(None);
+        }
+        let poll = Command::Poll {
+            master: master.clone(),
             green: repository
                 .green
                 .as_deref()
@@ -114,7 +117,18 @@ impl TipVerifier {
             staging,
             history,
             platform,
-        })?;
+        };
+        let mut reply = ctx.hub.candidate_round(&poll)?;
+        if let Some(watermark) = reply.watermark
+            && ctx.git.is_ancestor(&watermark, &master)?
+        {
+            ctx.hub.candidate_round(&Command::Advanced {
+                platform,
+                master,
+                watermark,
+            })?;
+            reply = ctx.hub.candidate_round(&poll)?;
+        }
         // The hub inspected live grants before asking this verifier
         // to retry abandoned work. Ignore its local rest timer once.
         let retry = reply.recovery.is_some();
@@ -262,6 +276,7 @@ pub(super) fn advance_to(ctx: &Context, target: &Commit) -> Result<()> {
             EarlyCut::Repair
         };
         ctx.hub.candidate_round(&Command::Urgent {
+            staging: None,
             commit: target.clone(),
             reason,
         })?;
@@ -312,4 +327,15 @@ fn update(
         replacement,
         superseding,
     })
+}
+
+/// A verifier may have spent hours working under the previous policy. Observe the
+/// latest committed switch before any promotion or automatic revert.
+pub(super) fn require_current_policy(ctx: &Context) -> Result<()> {
+    if crate::manifests::candidate_policy_changed(ctx) {
+        return Err(ignite_core::traits::Error::Conflict(
+            "the candidate policy changed during verification".into(),
+        ));
+    }
+    Ok(())
 }

@@ -23,10 +23,19 @@ pub(super) fn decide(
             "the candidate switch-off policy is not active".into(),
         ));
     };
-    if protected.contains(check.family()) || protected.contains(check.as_str()) {
+    if policy.builds.contains(check.family())
+        || protected.contains(check.family())
+        || protected.contains(check.as_str())
+    {
         return Ok(Disposition::Keep);
     }
     let check = check.as_str();
+    match check_state::state(conn, check)? {
+        // A second request only observes the switch. Preserve its original owner and reason.
+        Some(CheckState::Off) => return existing_switch(conn, check),
+        None | Some(CheckState::On) => {}
+        Some(CheckState::Uncached) => return Ok(Disposition::Keep),
+    }
     let since = now.plus_seconds(-30.0 * 86_400.0);
     let (repairs, products, flaky): (bool, bool, bool) = conn.query_row(
         "SELECT EXISTS(SELECT 1 FROM check_fix_outcomes
@@ -75,4 +84,23 @@ pub(super) fn decide(
         )));
     }
     Ok(Disposition::Off)
+}
+
+fn existing_switch(conn: &Connection, check: &str) -> Result<Disposition> {
+    let current = conn.query_row(
+        "SELECT EXISTS(
+         SELECT 1 FROM check_state_changes s
+         JOIN regressions r ON r.check_name=s.check_name AND r.ticket=s.ticket
+         JOIN tickets t ON t.id=s.ticket
+         WHERE s.check_name=?1 AND s.state='off' AND s.actor='candidate'
+           AND s.id=(SELECT max(id) FROM check_state_changes WHERE check_name=?1)
+           AND r.state IN ('open','reopened') AND t.status!='closed')",
+        [check],
+        |row| row.get::<_, bool>(0),
+    )?;
+    Ok(if current {
+        Disposition::Off
+    } else {
+        Disposition::Keep
+    })
 }

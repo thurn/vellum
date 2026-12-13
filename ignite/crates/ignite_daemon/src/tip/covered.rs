@@ -18,6 +18,7 @@ use super::TipCheck;
 /// `checks` without the checks that a check of their covering family stands for.
 pub(super) fn drop_covered(
     checks: Vec<TipCheck>,
+    require_builds: bool,
     covered_by: &BTreeMap<String, String>,
     regressions: &HashSet<CheckName>,
     defer_platforms: Option<&BTreeMap<String, Vec<Os>>>,
@@ -48,7 +49,7 @@ pub(super) fn drop_covered(
         .iter()
         .map(|check| {
             // A regression needs a pass for the check that filed it.
-            !regressions.contains(&check.check)
+            !(regressions.contains(&check.check) || require_builds && check.is_build())
                 && covered_by.get(&check.family).is_some_and(|family| {
                     // A check that runs after promotion cannot cover a required check.
                     if check

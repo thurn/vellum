@@ -86,9 +86,23 @@ struct Hold {
     culprit: Option<String>,
     /// When the newest tip that failed the check was seen.
     last: Timestamp,
+    latest_tip: String,
     platform: Option<Os>,
     confirmed: bool,
     tips: usize,
+}
+
+fn protected(conn: &Connection, check: &str) -> Result<bool> {
+    Ok(
+        ignite_store::hub::candidate_round::policy(conn)?.is_some_and(|policy| {
+            let family = check.split(':').next().unwrap_or_default();
+            policy.candidate.enabled && policy.candidate.revert_first
+                || policy.builds.contains(family)
+                || policy
+                    .protected
+                    .is_some_and(|names| names.contains(family) || names.contains(check))
+        }),
+    )
 }
 
 /// Switches off each qualifying check and returns their names.
@@ -121,14 +135,14 @@ pub(super) fn switch_off(
             continue;
         }
         let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if check_state::state(&tx, &check)? != Some(CheckState::On)
+        if protected(&tx, &check)?
+            || check_state::state(&tx, &check)? != Some(CheckState::On)
             || caught_a_defect(&tx, rules, &check)?
             || regressions::repaired_after(&tx, &check, hold.last)?.is_some()
         {
             continue;
         }
-        let mut ticket = regression_ticket(&tx, &check)?;
-        if ticket.is_none() {
+        if regression_ticket(&tx, &check)?.is_none() {
             // Before the hour, only a filed regression lets the check go off: the tip round files
             // it right after its verdict, and its ticket keeps the fault owned while the check is
             // off.
@@ -136,11 +150,20 @@ pub(super) fn switch_off(
                 continue;
             }
             drop(tx);
-            ticket = file_unsearched(conn, &check, &hold, now)?;
+            file_unsearched(conn, &check, &hold, now)?;
             tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            if check_state::state(&tx, &check)? != Some(CheckState::On) {
-                continue;
-            }
+        }
+        // Filing releases the write lock. The ticket may have landed,
+        // or its sibling regression may have been fixed in the meantime.
+        let Some(ticket) = regression_ticket(&tx, &check)? else {
+            continue;
+        };
+        if protected(&tx, &check)?
+            || check_state::state(&tx, &check)? != Some(CheckState::On)
+            || caught_a_defect(&tx, rules, &check)?
+            || regressions::repaired_after(&tx, &check, hold.last)?.is_some()
+        {
+            continue;
         }
         let held = match &hold.culprit {
             Some(culprit) => format!(
@@ -167,13 +190,11 @@ pub(super) fn switch_off(
                 actor: UPKEEP.actor,
                 machine: UPKEEP.machine,
                 note: &note,
-                ticket: ticket.as_deref(),
+                ticket: Some(&ticket),
                 at: now,
             },
         )?;
-        if let Some(ticket) = &ticket {
-            comment(&mut tx, ticket, &check, &note, now)?;
-        }
+        comment(&mut tx, &ticket, &check, &note, now)?;
         tx.commit()?;
         switched.push(check);
     }
@@ -337,11 +358,15 @@ fn record_hold(
         tip: tip.to_owned(),
         culprit: None,
         last: since,
+        latest_tip: tip.to_owned(),
         platform: key.platform,
         confirmed: false,
         tips: 0,
     });
-    entry.last = entry.last.max(since);
+    if since > entry.last {
+        entry.last = since;
+        tip.clone_into(&mut entry.latest_tip);
+    }
     if confirmed {
         entry.confirmed = true;
     }
@@ -421,7 +446,9 @@ fn file_unsearched(
             ),
         }),
         found_by: FoundBy::TipVerification,
-        detected_at: Some(commit(&hold.tip)?),
+        // An older failure can start the clock, but only the latest
+        // failure shows whether a repair landed in between has worked.
+        detected_at: Some(commit(&hold.latest_tip)?),
     };
     let (ticket, _) = regressions::file(conn, UPKEEP, &report, now)?;
     Ok(Some(ticket))
@@ -432,7 +459,7 @@ fn regression_ticket(conn: &Connection, check: &str) -> Result<Option<String>> {
     Ok(conn
         .query_row(
             "SELECT r.ticket FROM regressions r JOIN tickets t ON t.id = r.ticket
-             WHERE r.check_name = ?1 AND t.status != 'closed'",
+             WHERE r.check_name = ?1 AND t.status != 'closed' AND r.state IN ('open','reopened')",
             [check],
             |row| row.get(0),
         )

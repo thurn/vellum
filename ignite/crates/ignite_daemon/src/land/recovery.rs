@@ -5,7 +5,7 @@ use super::args::LandArgs;
 use super::by_verdict::Judged;
 use super::env::{CheckVerdict, GateTree};
 use super::lease::HeldLease;
-use super::{Landing, Stop, line, stop};
+use super::{Landing, Rebase, Rebased, Stop, TicketTree, conflict, line, stop};
 use crate::checks::{GateRun, RunOptions};
 use crate::claim::off_checks::Held;
 use crate::server::{Context, error_reply};
@@ -69,6 +69,23 @@ pub(super) fn require_passes(names: &[CheckName], results: &[CheckVerdict]) -> R
 }
 
 impl Landing {
+    /// Step 2: rebases the ticket's branch onto `tip`.
+    pub(super) fn rebase(ctx: &Context, held: &TicketTree, tip: &Commit) -> Result<Rebased, Stop> {
+        match ctx.git.rebase_onto(&held.path, tip) {
+            Ok(Rebase::Clean {
+                onto,
+                head,
+                landed_since,
+            }) => Ok(Rebased {
+                onto,
+                head,
+                landed_since,
+            }),
+            Ok(Rebase::Conflict { files }) => Err(conflict(ctx, tip, &files)),
+            Err(error) => Err(Box::new(error_reply(&error))),
+        }
+    }
+
     /// The families declared `builds = true` that the verdict's gate judged, with `[land]
     /// recheck_builds`; none without it. A verdict once let a change that added an argument to
     /// a kernel function land over a commit that added a call with the old arguments in
@@ -170,6 +187,34 @@ impl Landing {
         seen
     }
 
+    /// Express commands only prove this release. The product builds
+    /// must already hold on the exact parent of a source-only change.
+    pub(super) fn express_green(
+        ctx: &Context,
+        parent: &Commit,
+        changed: &[String],
+        run: &super::express::ExpressRun,
+    ) -> bool {
+        use crate::update::scope::{Source, checks_dir, ignite_change};
+        let checks = checks_dir(&ctx.config);
+        ctx.config.revert_first()
+            && ctx.config.land.recheck_builds
+            && run.passed()
+            && (!run.ran.is_empty() || run.reused_after_s.is_some())
+            && !run.carried
+            && run.reused_on.is_none()
+            && !changed.is_empty()
+            && changed
+                .iter()
+                .all(|path| ignite_change(Source::ignite(&checks), path))
+            && ctx
+                .config
+                .repository
+                .green
+                .as_ref()
+                .is_some_and(|branch| ctx.git.tip(branch).is_ok_and(|tip| tip == *parent))
+    }
+
     pub(super) fn publish_green(
         ctx: &Context,
         head: &Commit,
@@ -179,11 +224,12 @@ impl Landing {
         if ctx.config.revert_first()
             && built
             && ctx.config.repository.green.is_some()
-            && lease.is_some_and(HeldLease::confirmed)
             && ctx
                 .git
                 .tip(&ctx.config.repository.staging)
                 .is_ok_and(|at| &at == head)
+            && !crate::manifests::candidate_policy_changed(ctx)
+            && lease.is_some_and(HeldLease::confirmed)
         {
             crate::tip::green::move_green(ctx, head);
         }

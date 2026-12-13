@@ -210,6 +210,10 @@ pub trait LandGate: Send + Sync {
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {
         BTreeMap::new()
     }
+    /// Whether the proven families include all required builds of these inputs.
+    fn builds_covered(&self, _paths: &[String], _proven: &[String]) -> bool {
+        true
+    }
     /// Runs every check of one family in `tree` as it is, each from the result cache where it
     /// can be. A family the manifests do not declare is incomplete.
     fn run_family(
@@ -483,6 +487,10 @@ impl LandGate for ChecksGate {
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
         self.run_checks_and_families(ctx, tree, checks, &[], options)
+    }
+
+    fn builds_covered(&self, paths: &[String], proven: &[String]) -> bool {
+        self.checks.builds_covered(paths, proven)
     }
 
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {

@@ -137,8 +137,7 @@ impl TipVerifier {
                 check: check.check.clone(),
             };
             let disposition = || {
-                ctx.hub
-                    .candidate_round(&command)?
+                self.request(ctx, command.clone())?
                     .disposition
                     .ok_or_else(|| Error::Conflict("hub did not confirm candidate policy".into()))
             };

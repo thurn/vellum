@@ -298,6 +298,12 @@ pub enum Command {
         #[arg(long, default_value_t = 24.0)]
         hours: f64,
     },
+    /// Cut a candidate at the next poll, or retry a completed blocked pin.
+    Candidate {
+        /// The full staging commit to include in the urgent cut.
+        #[arg(long)]
+        urgent: String,
+    },
     /// List flaky checks, or switch a check on or off by hand.
     Flaky {
         #[command(subcommand)]
@@ -559,6 +565,7 @@ impl Command {
             Command::Rush { .. } => "rush",
             Command::Plan { .. } => "plan",
             Command::Gate { .. } => "gate",
+            Command::Candidate { .. } => "candidate",
             Command::Flaky { .. } => "flaky",
             Command::Ledger { .. } => "ledger",
             Command::Rebuild { .. } => "rebuild",

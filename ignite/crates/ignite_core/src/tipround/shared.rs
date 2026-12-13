@@ -50,6 +50,9 @@ impl Config {
 #[serde(default)]
 pub struct Policy {
     pub candidate: Candidate,
+    /// Build obligations apply to both policies, including after a rollback.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub builds: BTreeSet<String>,
     pub auto_freeze: bool,
     /// Absent on older writers. The hub must know the reviewed exemptions
     /// before accepting any request to switch off a check.
@@ -63,9 +66,8 @@ impl Policy {
         candidate.canonical_hosts = config.candidate_hosts();
         Self {
             candidate,
-            protected: config
-                .revert_first()
-                .then(|| config.rules.protected.iter().cloned().collect()),
+            builds: BTreeSet::new(),
+            protected: Some(config.rules.protected.iter().cloned().collect()),
             auto_freeze: config.effective_candidate().is_none() || config.rules.auto_freeze,
         }
     }
@@ -74,6 +76,32 @@ impl Policy {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Command {
+    /// Each new worker invocation supersedes older attempts for the same OS.
+    Begin {
+        commit: Commit,
+        platform: Os,
+    },
+    Attempt {
+        serial: u64,
+        request: Box<Self>,
+    },
+    /// A canonical verifier checked in Git that master contains this watermark.
+    Advanced {
+        platform: Os,
+        master: Commit,
+        watermark: Commit,
+    },
+    /// The build checks switched off by upkeep whose repair has since landed.
+    OffBuilds {
+        checks: Vec<CheckName>,
+    },
+    /// A fresh successful run on a descendant of the repair.
+    BuildPassed {
+        platform: Os,
+        key: ResultKey,
+        repair: BuildRepair,
+        commit: Commit,
+    },
     /// The commits after master, oldest first, exclude unrelated reports.
     Poll {
         master: Commit,
@@ -82,6 +110,18 @@ pub enum Command {
         platform: Os,
         green: Option<Commit>,
         revert: bool,
+    },
+    /// Culprit probes and revert preflights are new executions, even
+    /// when another probe already paid for the same check name.
+    Probe {
+        platform: Os,
+        checks: Vec<CheckName>,
+    },
+    /// Confirm that a completed round still holds its uncached proofs.
+    Confirm {
+        commit: Commit,
+        platform: Os,
+        uncached: Vec<ResultKey>,
     },
     /// Reserve the estimated CPU cost of each named check once per platform.
     Reserve {
@@ -129,6 +169,8 @@ pub enum Command {
         broken_build: bool,
     },
     Urgent {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        staging: Option<Commit>,
         commit: Commit,
         reason: EarlyCut,
     },
@@ -138,7 +180,13 @@ pub enum Command {
 #[serde(default)]
 pub struct Reply {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub watermark: Option<Commit>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub serial: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery: Option<Recovery>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub builds: BTreeMap<CheckName, BuildRepair>,
     pub selected: Option<Commit>,
     pub admitted: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -173,6 +221,13 @@ pub struct Status {
     pub urgent: Option<EarlyCut>,
     pub reserved_cpu_s: f64,
     pub blocked: Option<String>,
+}
+
+/// A subsequent switch or a new landing on the same ticket invalidates a pending run.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BuildRepair {
+    pub switch: i64,
+    pub landed: Commit,
 }
 
 /// A check or resource that prevented a platform from promoting a candidate.

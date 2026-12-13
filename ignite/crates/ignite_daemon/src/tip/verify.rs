@@ -54,6 +54,7 @@ impl TipVerifier {
         let mut listing = if ctx.config.repository.green.is_some() {
             let mut builds = self.work.checks(ctx, tip, ListingPhase::Build)?;
             require_running()?;
+            let repairs = builds.require_repairs(ctx, tip)?;
             self.record_listing(&builds);
             self.start_checking(ctx, tip, scope);
             let local = builds
@@ -74,7 +75,10 @@ impl TipVerifier {
             // The last verifier to finish its local builds can see the other platforms'
             // listings and results, even if those verifiers have moved on to ordinary listings.
             require_running()?;
-            builds.append(self.work.checks(ctx, tip, ListingPhase::PeerBuild)?);
+            self.restore_builds(ctx, tip, &builds.checks, &repairs, &verdicts)?;
+            let mut peers = self.work.checks(ctx, tip, ListingPhase::PeerBuild)?;
+            peers.require_repairs(ctx, tip)?;
+            builds.append(peers);
             let Required {
                 checks, unlisted, ..
             } = scope.required(
@@ -107,36 +111,24 @@ impl TipVerifier {
         } else {
             ListingPhase::All
         };
-        let other = self.work.checks(ctx, tip, phase)?;
+        let mut other = self.work.checks(ctx, tip, phase)?;
+        let repairs = other.require_repairs(ctx, tip)?;
         self.record_listing(&other);
         self.start_checking(ctx, tip, scope);
         listing.append(other);
-        self.round_builds = listing
-            .checks
-            .iter()
-            .filter(|check| check.is_build() && check.runnable)
-            .cloned()
-            .collect();
-        if !ctx.config.revert.preflight_checks.is_empty() {
-            self.round_preflight.extend(
-                listing
-                    .checks
-                    .iter()
-                    .chain(&listing.off)
-                    .filter(|check| ctx.config.revert.preflight_checks.contains(&check.check))
-                    .cloned(),
-            );
-        }
+        self.record_preflight(ctx, &listing);
         require_running()?;
         // A check a landing retired as deleted is not a regression a failure here would be filed
         // under, but this round's listing settles whether it was deleted (see
         // `promotion::regression_listings`).
-        let (retiring, open): (Vec<_>, Vec<_>) = ctx
-            .hub
-            .open_regressions()
-            .unwrap_or_default()
-            .into_iter()
-            .partition(|regression| regression.retiring);
+        let open = ctx.hub.open_regressions();
+        let (retiring, open): (Vec<_>, Vec<_>) = (if shared {
+            open?
+        } else {
+            open.unwrap_or_default()
+        })
+        .into_iter()
+        .partition(|regression| regression.retiring);
         let mut regressions: HashSet<CheckName> = open
             .into_iter()
             .map(|regression| regression.check)
@@ -162,6 +154,7 @@ impl TipVerifier {
             ctx,
             covered::drop_covered(
                 listing.checks,
+                shared,
                 &covered_by,
                 &regressions,
                 (!scope.catch_up_only()).then_some(&listing.defer_platforms),
@@ -379,6 +372,9 @@ impl TipVerifier {
             checks.iter().filter(|check| !after_budget(check)),
             &mut verdicts,
         )?;
+        if !repairs.is_empty() {
+            self.restore_builds(ctx, tip, &checks, &repairs, &verdicts)?;
+        }
         self.share_uncached_passes(ctx, tip, &checks, &mut verdicts)?;
         let needs_confirmation = Self::refresh_deferred(
             ctx,
@@ -463,6 +459,7 @@ impl TipVerifier {
                 continue;
             }
             match verdict {
+                Some(Outcome::Flaky) if shared && check.is_build() => failed.push(check),
                 Some(Outcome::Pass | Outcome::Flaky) => {}
                 Some(Outcome::Fail) => failed.push(check),
                 Some(Outcome::Incomplete) | None => {
@@ -640,9 +637,7 @@ impl TipVerifier {
                     prior: prior_for(check),
                     output: verdicts.get(&check.key).and_then(|v| v.output.as_deref()),
                     allow_revert: if immediate {
-                        recorded.is_ok()
-                            && !unlisted.iter().any(|missing| missing.reportable)
-                            && can_revert(check)
+                        recorded.is_ok() && unlisted.is_empty() && can_revert(check)
                     } else if check.is_build() {
                         can_revert(check)
                             && ctx.config.revert.broken_build
@@ -707,11 +702,13 @@ impl TipVerifier {
                         .get(&check.key)
                         .is_some_and(|run| matches!(run.outcome, Outcome::Pass | Outcome::Flaky))
                 }) {
-                    ctx.hub
-                        .candidate_round(&ignite_core::tipround::shared::Command::Waiting {
+                    self.request(
+                        ctx,
+                        ignite_core::tipround::shared::Command::Waiting {
                             commit: tip.clone(),
                             platform,
-                        })?;
+                        },
+                    )?;
                 }
             }
             if last != tip && (blocked_here || !unrunnable.is_empty()) {
@@ -755,19 +752,18 @@ impl TipVerifier {
             &explicit_deferred_families,
             &authoritative_listings,
         );
-        let promote = if last == tip {
-            Self::record_verified
+        let outcome = if last == tip {
+            self.record_verified(ctx, tip, regression_passes, listings, failed_descendant)?
         } else {
-            Self::move_master
+            self.move_master(
+                ctx,
+                tip,
+                regression_passes,
+                listings,
+                failed_descendant,
+                &checks,
+            )?
         };
-        let outcome = promote(
-            self,
-            ctx,
-            tip,
-            regression_passes,
-            listings,
-            failed_descendant,
-        )?;
         if outcome != TipOutcome::Verified {
             return Ok(outcome);
         }

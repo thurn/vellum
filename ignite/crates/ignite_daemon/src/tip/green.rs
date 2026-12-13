@@ -67,22 +67,27 @@ pub(super) fn advance_if_ready(
     let passed = !checks.is_empty()
         && unlisted.is_empty()
         && checks.iter().all(|check| {
-            verdicts
-                .get(&check.key)
-                .is_some_and(|run| matches!(run.outcome, Outcome::Pass | Outcome::Flaky))
+            verdicts.get(&check.key).is_some_and(|run| {
+                run.outcome == Outcome::Pass
+                    || (ctx.config.effective_candidate().is_none() && run.outcome == Outcome::Flaky)
+            })
         });
+    let passed = passed
+        && verifier.check_pin(ctx, tip).is_ok()
+        && super::candidate::require_current_policy(ctx).is_ok();
     if passed {
         move_green(ctx, tip);
         if ctx.config.revert_first()
             && let Some(platform) = verifier.canonical_platform(ctx)
             && let Some(branch) = &ctx.config.repository.green
             && ctx.git.tip(branch).is_ok_and(|actual| actual == *tip)
-            && let Err(error) =
-                ctx.hub
-                    .candidate_round(&ignite_core::tipround::shared::Command::Restored {
-                        commit: tip.clone(),
-                        platform,
-                    })
+            && let Err(error) = verifier.request(
+                ctx,
+                ignite_core::tipround::shared::Command::Restored {
+                    commit: tip.clone(),
+                    platform,
+                },
+            )
         {
             eprintln!("ignite: could not record the restored green at {tip}: {error}");
         }

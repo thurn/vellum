@@ -131,7 +131,18 @@ impl<'a> Scope<'a> {
         let cached = if keys.is_empty() {
             Vec::new()
         } else {
-            ctx.hub.lookup(&keys)?
+            let hits = ctx.hub.lookup(&keys)?;
+            if hits.len() != keys.len()
+                || hits
+                    .iter()
+                    .zip(&keys)
+                    .any(|(hit, key)| hit.as_ref().is_some_and(|hit| &hit.key != key))
+            {
+                return Err(ignite_core::traits::Error::Conflict(
+                    "incomplete or mismatched result keys".into(),
+                ));
+            }
+            hits
         };
         Ok(self.defer(checks, cached, unlisted, defer_platforms))
     }

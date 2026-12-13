@@ -278,6 +278,13 @@ fn dispatch_config(repo: &Path, commit: &Commit) -> Result<Config, String> {
     Ok(config)
 }
 
+/// A landing or a tip round can run across a committed switch. A cached
+/// startup context must not publish green or push under an obsolete policy.
+pub fn candidate_policy_changed(ctx: &crate::server::Context) -> bool {
+    cloud_tip_config(ctx.git.as_ref(), &ctx.config.repository, false)
+        .is_some_and(|config| config.effective_candidate() != ctx.config.effective_candidate())
+}
+
 /// A configuration-only landing may change verifier assignments or restore the
 /// continuous policy while the daemon and its startup context stay alive.
 pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
@@ -313,15 +320,13 @@ impl DispatchManifest {
             .map_err(|error| error.to_string())?;
         let landed = dispatch_config(&self.repo, &commit)?;
         let mut policy = ignite_core::tipround::shared::Policy::from_config(&landed);
-        if let Some(protected) = &mut policy.protected {
-            protected.extend(
-                manifest
-                    .families
-                    .iter()
-                    .filter(|(_, d)| d.family.builds)
-                    .map(|(name, _)| name.clone()),
-            );
-        }
+        policy.builds.extend(
+            manifest
+                .families
+                .iter()
+                .filter(|(_, d)| d.family.builds)
+                .map(|(name, _)| name.clone()),
+        );
         ignite_store::hub::candidate_round::publish(conn, &policy)
             .map_err(|error| error.to_string())?;
         self.published = Some(commit);

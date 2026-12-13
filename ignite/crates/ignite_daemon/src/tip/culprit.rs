@@ -142,6 +142,20 @@ impl TipVerifier {
         checks: &[CheckName],
         rerun: bool,
     ) -> Vec<TipRun> {
+        if self.attempt.is_some()
+            && let Some(platform) = self.canonical_platform(ctx)
+            && !self
+                .request(
+                    ctx,
+                    ignite_core::tipround::shared::Command::Probe {
+                        platform,
+                        checks: checks.to_vec(),
+                    },
+                )
+                .is_ok_and(|reply| reply.admitted == checks.len())
+        {
+            return Vec::new();
+        }
         self.work.run(ctx, at, checks, rerun, true)
     }
 

@@ -38,6 +38,9 @@ impl TipVerifier {
         let keys: Vec<ResultKey> = missing.iter().map(|c| c.key.clone()).collect();
         for (check, hit) in missing.into_iter().zip(ctx.hub.lookup(&keys)?) {
             let Some(hit) = hit else { continue };
+            if hit.key != check.key {
+                continue;
+            }
             let foreign_failure =
                 hit.outcome == Outcome::Fail && check.runnable && hit.machine != ctx.machine;
             if !foreign_failure {

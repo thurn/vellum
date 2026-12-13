@@ -410,6 +410,20 @@ impl TipWork for FakeWork {
 }
 
 impl FakeWork {
+    fn all_listed(&self, at: &Commit) -> Vec<TipCheck> {
+        let mut listed = self.listed(at);
+        listed.extend(
+            self.off
+                .lock()
+                .unwrap()
+                .get(at)
+                .into_iter()
+                .flatten()
+                .cloned(),
+        );
+        listed
+    }
+
     fn run_for_family(
         &self,
         ctx: &Context,
@@ -457,7 +471,7 @@ impl FakeWork {
             .lock()
             .unwrap()
             .push((ctx.machine.clone(), at.clone(), checks.to_vec(), rerun));
-        let listed = self.listed(at);
+        let listed = self.all_listed(at);
         let mut runs = Vec::new();
         for check in checks {
             if let Some(unbuilt) = self.failed_product(ctx, at, check, &listed) {

@@ -612,6 +612,7 @@ fn a_failure_at_a_tip_older_than_its_landed_fix_is_not_switched_off() {
     failed(&conn, "cccc", &[check], &clock);
     clock.advance(HOLD_SECONDS);
     assert_eq!(pass(&mut conn, &clock), [check]);
+    assert_eq!(regression_state(&conn, check), "reopened");
 }
 
 #[test]
@@ -634,4 +635,39 @@ fn a_verified_tip_after_the_fix_landed_marks_its_regression_fixed() {
     verified(&conn, "cccc", &clock);
     assert_eq!(regressions::mark_fixed(&conn).unwrap(), [check]);
     assert_eq!(regression_state(&conn, check), "fixed");
+}
+
+#[test]
+fn a_shared_ticket_cannot_disable_a_fixed_sibling_or_a_build_after_rollback() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    let names = ["unit:fixed", "unit:open", "compile:phone"];
+    let ticket = regression_ticket(&mut conn, names[1], &clock);
+    for name in names {
+        list_check(&mut conn, name);
+    }
+    for (check, state) in [(names[0], "fixed"), (names[2], "reopened")] {
+        conn.execute("INSERT INTO regressions(check_name,ticket,first_bad,last_good,state) VALUES (?1,?2,'bbbb','aaaa',?3)",params![check,ticket,state]).unwrap();
+    }
+    let mut policy = ignite_core::tipround::shared::Policy::default();
+    policy.builds.insert("compile".into());
+    policy.candidate.enabled = true;
+    policy.candidate.revert_first = true;
+    hub::candidate_round::publish(&conn, &policy).unwrap();
+    failed(&conn, "bbbb", &names, &clock);
+    let rules = Rules {
+        defer_unproven: true,
+        ..rules()
+    };
+    assert!(
+        unproven_holds::switch_off(&mut conn, &rules, clock.now())
+            .unwrap()
+            .is_empty()
+    );
+    policy.candidate.enabled = false;
+    hub::candidate_round::publish(&conn, &policy).unwrap();
+    assert_eq!(
+        unproven_holds::switch_off(&mut conn, &rules, clock.now()).unwrap(),
+        [names[1]]
+    );
 }

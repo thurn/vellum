@@ -3,6 +3,7 @@
 
 mod args;
 mod artifact;
+mod candidate;
 mod client;
 mod cloud;
 mod cloud_version;
@@ -146,6 +147,7 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
         Command::Import { .. } => import::run(&cli.command, &current_dir()),
         Command::Gate { command } => replay::run(command, &current_dir()),
         // Answered here from the hub, like the ticket verbs.
+        Command::Candidate { urgent } => candidate::run(urgent),
         Command::Flaky { command } => flaky::run(command),
         Command::Ledger { hours } => ledger::run(*hours),
         Command::Artifact { command } => artifact::run(command),

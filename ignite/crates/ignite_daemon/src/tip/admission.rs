@@ -11,6 +11,36 @@ use ignite_core::traits::{Error, Result};
 use std::collections::{HashMap, HashSet};
 
 impl TipVerifier {
+    pub(super) fn begin_attempt(&mut self, ctx: &Context, tip: &Commit) -> Result<()> {
+        self.attempt = None;
+        if let Some(platform) = self.canonical_platform(ctx) {
+            let reply = ctx.hub.candidate_round(&Command::Begin {
+                commit: tip.clone(),
+                platform,
+            })?;
+            self.attempt = Some(
+                reply
+                    .serial
+                    .ok_or_else(|| Error::Conflict("the hub did not grant this attempt".into()))?,
+            );
+        }
+        self.check_pin(ctx, tip)
+    }
+
+    pub(super) fn request(
+        &self,
+        ctx: &Context,
+        request: Command,
+    ) -> Result<ignite_core::tipround::shared::Reply> {
+        let serial = self
+            .attempt
+            .ok_or_else(|| Error::Conflict("no active verifier attempt".into()))?;
+        ctx.hub.candidate_round(&Command::Attempt {
+            serial,
+            request: Box::new(request),
+        })
+    }
+
     pub(super) fn check_pin(&self, ctx: &Context, tip: &Commit) -> Result<()> {
         if ctx.config.effective_candidate().is_none() {
             return Ok(());
@@ -20,11 +50,14 @@ impl TipVerifier {
         })?;
         // Revalidate the assignment with the hub before a listing can build a
         // product. A delayed verb may have outlived its pin or a policy change.
-        let reply = ctx.hub.candidate_round(&Command::Reserve {
-            commit: tip.clone(),
-            platform,
-            checks: Vec::new(),
-        })?;
+        let reply = self.request(
+            ctx,
+            Command::Reserve {
+                commit: tip.clone(),
+                platform,
+                checks: Vec::new(),
+            },
+        )?;
         if ctx.config.revert_first() && reply.revert_first != Some(true) {
             return Err(Error::Conflict(
                 "the hub has not confirmed automatic recovery".into(),
@@ -56,11 +89,14 @@ impl TipVerifier {
             })
             .map(|check| check.key.clone())
             .collect();
-        let reply = ctx.hub.candidate_round(&Command::Evidence {
-            commit: tip.clone(),
-            platform,
-            passed,
-        })?;
+        let reply = self.request(
+            ctx,
+            Command::Evidence {
+                commit: tip.clone(),
+                platform,
+                passed,
+            },
+        )?;
         let peers: HashSet<_> = reply.passed.into_iter().collect();
         for check in checks
             .iter()
@@ -87,11 +123,14 @@ impl TipVerifier {
             return Ok(());
         };
         if !ctx.config.revert_first() {
-            ctx.hub.candidate_round(&Command::Finished {
-                commit: tip.clone(),
-                platform,
-                broken_build,
-            })?;
+            self.request(
+                ctx,
+                Command::Finished {
+                    commit: tip.clone(),
+                    platform,
+                    broken_build,
+                },
+            )?;
             return Ok(());
         }
         let green = broken_build
@@ -145,12 +184,15 @@ impl TipVerifier {
                 repair: None,
             });
         }
-        ctx.hub.candidate_round(&Command::Blocked {
-            commit: tip.clone(),
-            platform,
-            broken_build,
-            obstacles,
-        })?;
+        self.request(
+            ctx,
+            Command::Blocked {
+                commit: tip.clone(),
+                platform,
+                broken_build,
+                obstacles,
+            },
+        )?;
         Ok(())
     }
 
@@ -207,6 +249,7 @@ impl TipVerifier {
                 };
                 run.billions(budget.rate) + startup
             });
+            let cost = if cost > 0.0 { cost } else { budget.rate };
             costs.push(cost);
             if index < plan.recheck.len() {
                 report.forced_billions += cost;
@@ -214,15 +257,18 @@ impl TipVerifier {
                 report.within_billions += cost;
             }
         }
-        let reply = ctx.hub.candidate_round(&Command::Reserve {
-            commit: tip.clone(),
-            platform,
-            checks: asked
-                .iter()
-                .zip(&costs)
-                .map(|(check, cost)| (check.check.clone(), cost / budget.rate))
-                .collect(),
-        })?;
+        let reply = self.request(
+            ctx,
+            Command::Reserve {
+                commit: tip.clone(),
+                platform,
+                checks: asked
+                    .iter()
+                    .zip(&costs)
+                    .map(|(check, cost)| (check.check.clone(), cost / budget.rate))
+                    .collect(),
+            },
+        )?;
         if reply.admitted == asked.len() {
             return Ok((Some(report), None));
         }

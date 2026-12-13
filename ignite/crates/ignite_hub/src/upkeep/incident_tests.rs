@@ -21,6 +21,7 @@ fn hub() -> Connection {
             canonical_hosts: [(Os::Linux, "local".into())].into(),
             ..Candidate::default()
         },
+        builds: std::collections::BTreeSet::default(),
         protected: Some(std::collections::BTreeSet::new()),
         auto_freeze: false,
     };

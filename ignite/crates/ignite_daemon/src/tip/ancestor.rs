@@ -9,7 +9,7 @@ use ignite_core::traits::{Error, Result};
 
 use super::coverage::{Deferrals, Required, Scope, budget_after};
 use super::round::require_running;
-use super::{TipLanding, TipOutcome, TipVerifier, candidate, covered};
+use super::{TipCheck, TipLanding, TipOutcome, TipVerifier, candidate, covered};
 use crate::server::Context;
 
 /// Rekeying the kept listings still costs a checkout and reads their inputs.
@@ -100,7 +100,9 @@ impl TipVerifier {
         for candidate in boundaries.iter().take(LOOKBACK_LANDINGS) {
             require_running()?;
             let scope = Scope::new(ctx, self, last, candidate, &coverage)?;
-            let Some(deferred) = self.cached_deferrals(ctx, candidate, &scope, regressions)? else {
+            let Some((deferred, checks)) =
+                self.cached_deferrals(ctx, candidate, &scope, regressions)?
+            else {
                 continue;
             };
             require_running()?;
@@ -123,6 +125,7 @@ impl TipVerifier {
                 Vec::new(),
                 super::promotion::Listings::default(),
                 Some(tip),
+                &checks,
             )? == TipOutcome::Verified
             {
                 eprintln!("ignite: tip {tip} failed; master advanced to {candidate}");
@@ -171,7 +174,7 @@ impl TipVerifier {
         candidate: &Commit,
         scope: &Scope<'_>,
         regressions: &HashSet<CheckName>,
-    ) -> Result<Option<Deferrals>> {
+    ) -> Result<Option<(Deferrals, Vec<TipCheck>)>> {
         let set = match self.work.cached_checks(ctx, candidate) {
             Ok(Some(set)) => set,
             Ok(None) => return Ok(None),
@@ -180,7 +183,8 @@ impl TipVerifier {
                 return Ok(None);
             }
         };
-        let listing = set.listing;
+        let mut listing = set.listing;
+        listing.require_repairs(ctx, candidate)?;
         let Required {
             checks,
             cached,
@@ -190,6 +194,7 @@ impl TipVerifier {
             ctx,
             covered::drop_covered(
                 listing.checks,
+                ctx.config.effective_candidate().is_some(),
                 &set.covered_by,
                 regressions,
                 Some(&listing.defer_platforms),
@@ -219,7 +224,7 @@ impl TipVerifier {
                 Some(&required),
                 &passed,
             )
-            .then_some(deferred));
+            .then_some((deferred, checks)));
         }
         let pending: Vec<_> = checks
             .into_iter()
@@ -247,7 +252,7 @@ impl TipVerifier {
             };
             deferred.entry(os).or_default().push(check.check);
         }
-        Ok(Some(deferred))
+        Ok(Some((deferred, Vec::new())))
     }
 }
 

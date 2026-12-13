@@ -203,6 +203,9 @@ impl Landing {
     }
 
     fn land(&self, ctx: &Context, req: &Request, args: &LandArgs) -> Reply {
+        let mut current = ctx.clone();
+        crate::manifests::refresh_tip_policy(&mut current);
+        let ctx = &current;
         self.deliver_pending(ctx, |_, _| {}, || self.trees.dispatch_pressure());
         self.land_in_mode(ctx, req, args)
             .unwrap_or_else(|stop| *stop)
@@ -307,23 +310,6 @@ impl Landing {
             return Err(stop(Exit::Usage, &lines));
         }
         Ok(held)
-    }
-
-    /// Step 2: rebases the ticket's branch onto `tip`.
-    fn rebase(ctx: &Context, held: &TicketTree, tip: &Commit) -> Result<Rebased, Stop> {
-        match ctx.git.rebase_onto(&held.path, tip) {
-            Ok(Rebase::Clean {
-                onto,
-                head,
-                landed_since,
-            }) => Ok(Rebased {
-                onto,
-                head,
-                landed_since,
-            }),
-            Ok(Rebase::Conflict { files }) => Err(conflict(ctx, tip, &files)),
-            Err(error) => Err(Box::new(error_reply(&error))),
-        }
     }
 
     /// The whole landing. `Err` is any reply but a landing.
@@ -586,7 +572,17 @@ impl Landing {
                 continue;
             }
             let heard = self.refuse_if_frozen(ctx, &held, &session, &ticket, true)?;
-            Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?;
+            let green = Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?
+                && match &expressed {
+                    Some(run) => {
+                        matches!(verdict, Some(Ok(())))
+                            && Self::express_green(ctx, &tip, &changed, run)
+                    }
+                    None => {
+                        self.builds_passed(ctx, &gated)
+                            && self.gate.builds_covered(&changed, &gated.scoped)
+                    }
+                };
 
             let note = match &args.note {
                 Some(note) => note.clone(),
@@ -648,8 +644,7 @@ impl Landing {
                     record.state = RecordState::Pushed;
                     self.records.write(&record).map_err(io)?;
                     drop(critical);
-                    let built = self.builds_passed(ctx, &gated);
-                    Self::publish_green(ctx, &rebased.head, lease.as_ref(), built);
+                    Self::publish_green(ctx, &rebased.head, lease.as_ref(), green);
                 }
                 // Nothing was pushed, so the landing may be stopped again while it goes back
                 // to rebase.

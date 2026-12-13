@@ -60,6 +60,7 @@ mod meter;
 mod promotion;
 mod replayed;
 mod report;
+mod restore;
 mod revert;
 mod round;
 mod run_plan;
@@ -183,7 +184,7 @@ pub struct TipSet {
     pub defer_platforms: BTreeMap<String, Vec<Os>>,
     pub checks: Vec<TipCheck>,
     pub unlisted: Vec<Unlisted>,
-    /// The checks this machine could run that the hub has switched off as flaky. The tip
+    /// Switched-off local checks and foreign builds that may need a fresh repair pass. The tip
     /// needs none of them, but batches are cut over them too: the hub can switch a check off
     /// partway through a round, and a machine that listed the family after that must still
     /// cut the same batches as one that listed it before.
@@ -485,6 +486,7 @@ pub struct TipVerifier {
     /// Policy under which the last round started. An operator may make the same tip runnable.
     fleet_version: Option<u64>,
     /// Where master was at the start of the most recent round.
+    attempt: Option<u64>,
     master_at_start: Option<Commit>,
     /// Failures already reported, so a cached failure that stands for later tips is reported
     /// once.
@@ -562,6 +564,7 @@ impl TipVerifier {
             check_states: std::sync::Mutex::default(),
             retry_for_stall: None,
             fleet_version: None,
+            attempt: None,
             master_at_start: None,
             reported: HashSet::new(),
             deferred: HashSet::new(),
