@@ -4179,6 +4179,16 @@ of its own. The first of the nine held none of the later culprits. A retried tip
 cannot gain a regression, so the return ends with `master` moving or with a
 failure that is not switched off.
 
+A machine that failed a tip keeps the list of what failed there while it runs
+rounds at other commits, such as an earlier landing or a newer tip that is then
+replaced, until it settles another tip. The list is what makes the failed tip
+due again on that machine once its failures are switched off. On 2026-12-12
+jarvis failed `0116dbbe9` at 3:07 PM Pacific, then started a round at an earlier
+landing that was stopped at 3:25 PM, and that round cleared the list. Upkeep
+returned the candidate to `0116dbbe9`, but jarvis still counted the tip as
+settled and never ran it again, and for 81 minutes it ran no tip round while
+`master` waited.
+
 A failed verdict needs no second tip, because the verdict already ran each
 failing check again. When a new round replaces a candidate that has a failed
 verdict with a newer `staging` tip, the hub files each of the verdict's checks
@@ -6785,6 +6795,16 @@ behind:
   closes it. Before this, a freeze switched off on 2026-12-03 left its ticket
   open, and the next freeze on 2026-12-04 was declared on that two-day-old
   ticket, whose title and body described the earlier stall.
+- `ignite release --await-tip` parks the recovery ticket while the selected tip
+  is verifying or every failure holding `master` back has a progressing repair
+  owner. A fallback round, which checks an earlier landing to move `master`
+  while the failed tip after it waits for its repairs, also parks it, if a
+  machine is advancing the round and every failure of the failed tip is owned
+  or repaired. The ticket wakes if a later fallback picks another landing. A
+  fallback that begins while the ticket is parked wakes it too, so its worker
+  sees the new failure. Until 2026-12-12 no fallback round could park recovery.
+  During that day's freeze, workers were offered the ticket at 7:10, 7:35 and
+  7:37 PM Pacific while one fallback round ran and every failure had an owner.
 - Upkeep does not freeze landings while another emergency is in force, or while
   a tip has waited an hour on a machine that is not off and has not reported
   since the tip arrived. Stopping landings does not bring that machine back, and

@@ -43,7 +43,7 @@ impl TipVerifier {
         {
             return Ok(TipOutcome::Superseded { by });
         }
-        self.failed = None;
+        self.forget_failure_for(tip);
         self.checking = None;
         *self
             .replacement_grace
@@ -563,8 +563,7 @@ impl TipVerifier {
                 let unverified_commits =
                     ignite_git::refs::commits_between(&ctx.repo, last, tip).unwrap_or_default();
                 let previously_failed: HashSet<&CheckName> = self
-                    .failed
-                    .as_ref()
+                    .failure_at(tip)
                     .into_iter()
                     .flat_map(|failed| failed.checks.iter().map(|key| &key.check))
                     .collect();

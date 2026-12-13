@@ -76,6 +76,28 @@ impl TipVerifier {
         Ok(confirm)
     }
 
+    /// Forgets the saved failure as a round at `tip` starts, unless it is the failure of the
+    /// tip this machine settled and `tip` is another commit. `due` reads that failure to tell
+    /// when the settled tip's failures have been switched off, and the hub can select the
+    /// settled tip again after a round elsewhere: an earlier landing, or a newer tip that was
+    /// superseded. On 2026-12-12 jarvis failed `0116dbbe9` at 3:07 PM Pacific, then ran a
+    /// round at the earlier landing `8953ea7c1` that was stopped at 3:25 PM. That round had
+    /// cleared the failure, so when the hub returned to `0116dbbe9` after upkeep switched its
+    /// failures off, jarvis no longer saw it as due and ran no tip round for 81 minutes.
+    pub(super) fn forget_failure_for(&mut self, tip: &Commit) {
+        let keeps = self.failed.as_ref().is_some_and(|failed| {
+            failed.commit != *tip && self.settled.as_ref() == Some(&failed.commit)
+        });
+        if !keeps {
+            self.failed = None;
+        }
+    }
+
+    /// The failure saved by this round at `tip`, not one kept for another settled tip.
+    pub(super) fn failure_at(&self, tip: &Commit) -> Option<&super::state::FailedTip> {
+        self.failed.as_ref().filter(|failed| failed.commit == *tip)
+    }
+
     /// Whether every check that failed at `tip` has recovered: the hub has a pass for its exact
     /// key, or it switched the check off (`ignite flaky off`, or upkeep). A switched-off check
     /// never records a pass, so without the second test a tip whose only failures were switched

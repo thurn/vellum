@@ -314,3 +314,67 @@ fn an_unrelated_landing_does_not_interrupt_the_ancestor() {
     );
     assert_eq!(world.master(), later);
 }
+
+/// A machine that failed a tip and then ran an earlier landing until the hub moved on still
+/// knows which checks failed at the tip. When upkeep switches them off and the hub selects the
+/// tip again (`return_to_switched_off` at the hub), the tip is due here. On 2026-12-12 jarvis
+/// lost that memory to a stopped round at an earlier landing and ran no tip round for 81
+/// minutes while the hub waited on the tip it had failed.
+#[test]
+fn a_failed_tip_returned_to_after_an_ancestor_round_is_due_once_switched_off() {
+    let world = cold_world();
+    let ancestor = commit(EARLIER);
+    let failed = commit(FAILED);
+    world.work.set_checks(&ancestor, vec![check("other", 'b')]);
+    world.git.set_not_ancestor(&ancestor, &commit(BASE));
+    let ctx = world.ctx("m-1");
+    let mut verifier = world.verifier();
+    assert_eq!(
+        verifier.round(&ctx, 0).unwrap(),
+        Some((
+            failed.clone(),
+            TipOutcome::Failed {
+                checks: vec![name("unit:bad")],
+                promoted: None
+            }
+        ))
+    );
+    assert_eq!(
+        ctx.hub
+            .tip_candidate()
+            .unwrap()
+            .unwrap()
+            .failed_descendant(),
+        Some(&failed)
+    );
+    // While the earlier landing runs, the hub returns to the failed tip.
+    let (hub, back) = (world.hub.clone(), failed.clone());
+    world.work.on_run.lock().unwrap().insert(
+        ancestor.clone(),
+        Arc::new(move || {
+            let selected = hub.tip_candidate().unwrap();
+            assert!(
+                hub.update_tip_candidate(&ignite_core::tipround::TipCandidateUpdate {
+                    superseding: false,
+                    expected: selected,
+                    replacement: ignite_core::tipround::TipCandidate::staging(back.clone()),
+                })
+                .unwrap()
+            );
+        }),
+    );
+    assert_eq!(
+        verifier.round(&ctx, 0).unwrap(),
+        Some((ancestor, TipOutcome::Superseded { by: failed.clone() }))
+    );
+    assert!(!verifier.due(&ctx, &failed));
+
+    world.work.switch_off(&failed, &name("unit:bad"));
+    world.clock.advance(crate::tip::cache::CHECK_STATES_TTL_S);
+    assert!(verifier.due(&ctx, &failed));
+    assert_eq!(
+        verifier.round(&ctx, 0).unwrap(),
+        Some((failed.clone(), TipOutcome::Verified))
+    );
+    assert_eq!(world.master(), failed);
+}
