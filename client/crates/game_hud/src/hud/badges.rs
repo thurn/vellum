@@ -402,6 +402,17 @@ fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool
         let life = super::players::face_centre(side, input.profile);
         area.x = area.x.max(life.x + size::ICON_BUTTON / 2.0 + space::S);
     }
+    // A region too narrow for its back row beside its step stops stands them above its life
+    // total (`Profile::stops_raise`), where the badge row's usual place is. A plate is opaque to
+    // presses, so the row starts at the stops' right end instead and continues away from it.
+    if input.profile.stops_raise(side) > 0.0 {
+        if let Some(stops) = super::steps::bounds(side, input.profile) {
+            let first = Rect { x: area.x - step, ..area };
+            if kit_scene::hit::intersection(first, stops).is_some() {
+                area.x = stops.x + stops.width + space::S + step;
+            }
+        }
+    }
     if side != Side::YOU && kit_scene::hit::intersection(area, prompt_bar(input)).is_some() {
         let bar = prompt_bar(input);
         // On the desktop grid, the opponents who sit along the bottom edge have their row
