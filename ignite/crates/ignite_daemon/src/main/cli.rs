@@ -128,7 +128,7 @@ pub fn cli_mode(
 }
 
 /// The cloud launcher when this machine is `[pool.cloud] launcher`. Its launch turns run under
-/// the supervisor without the scheduler, as worker turns do, and their cost goes to the hub's
+/// the supervisor without the scheduler, as worker turns and probe turns do ([`ProgramCli`]), and their cost goes to the hub's
 /// metrics as a worker turn's does.
 fn cloud_launcher(
     base: &Base,
@@ -161,7 +161,7 @@ fn cloud_launcher(
             os: base.os,
             hub: base.client.clone(),
             cli: Arc::new(ProgramCli {
-                launcher: machinery.supervised.clone(),
+                supervised: machinery.supervised.clone(),
                 cwd: base.options.repo.clone(),
             }),
             codex: base
@@ -219,13 +219,19 @@ impl CliMode {
         if let Some(launcher) = self.cloud.clone() {
             parts.start_loop(cloud_launch::LOOP, CLOUD_STALLS_AFTER, move |ticker| {
                 loop {
-                    ticker.round(|| match launcher.round() {
-                        Ok(_) => Ok(()),
-                        Err(error) => {
+                    // The hub's reason for giving no ticket is shown after the round in
+                    // `ignite status`, so an idle cloud slot says why it is idle.
+                    let reason = ticker.round(|| {
+                        launcher.round().map_err(|error| {
                             eprintln!("ignite: cloud launcher: {error}");
-                            Err(format!("cloud launcher: {error}"))
-                        }
+                            format!("cloud launcher: {error}")
+                        })
                     });
+                    ticker.note(
+                        reason
+                            .flatten()
+                            .map(|reason| format!("no ticket: {reason}")),
+                    );
                     thread::sleep(CLOUD_EVERY);
                 }
             });

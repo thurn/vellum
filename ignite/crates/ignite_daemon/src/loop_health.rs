@@ -44,6 +44,9 @@ pub struct LoopReport {
     pub doing: Option<View>,
     /// The phases of the last round that exceeded its deadline.
     pub last_slow_round: Option<String>,
+    /// What the last round's outcome was, when the loop said ([`LoopTicker::note`]), such as
+    /// why the cloud launcher started no session.
+    pub last_note: Option<String>,
 }
 
 impl LoopReport {
@@ -100,7 +103,10 @@ impl LoopReport {
                 format!(", in a round for {}: {}", span(doing.age_s), doing.doing())
             }
             (true, None) => ", in a round".to_owned(),
-            (false, _) => String::new(),
+            (false, _) => match &self.last_note {
+                Some(note) => format!(": {note}"),
+                None => String::new(),
+            },
         };
         let errors = match (&self.last_error, self.consecutive_errors) {
             (Some(error), n) if n > 0 => format!("; {n} failed in a row, last: {error}"),
@@ -223,6 +229,7 @@ impl LoopHealth {
             consecutive_errors: 0,
             doing: None,
             last_slow_round: None,
+            last_note: None,
         };
         self.lock().insert(
             name.to_owned(),
@@ -307,6 +314,13 @@ impl LoopTicker {
     pub fn with_class(mut self, class: Class) -> Self {
         self.class = Some(class);
         self
+    }
+
+    /// Records what the last round came to, shown after it in `ignite status` until the next
+    /// note; `None` clears it.
+    pub fn note(&self, note: Option<String>) {
+        self.health
+            .update(&self.name, |state| state.report.last_note = note);
     }
 
     /// Runs one round of the loop, which says what went wrong as text, and records it.

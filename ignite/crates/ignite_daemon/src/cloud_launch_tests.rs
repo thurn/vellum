@@ -204,11 +204,16 @@ pub(super) const CONFIG: &str = "[repository]\nremote = \"origin\"\nstaging = \"
 
 impl Rig {
     fn new(name: &str) -> Rig {
+        Rig::scheduled(name, None)
+    }
+
+    /// A rig whose supervisor takes its cores from `scheduler`, when there is one.
+    fn scheduled(name: &str, scheduler: Option<Arc<crate::sched::Scheduler>>) -> Rig {
         let dir = ignite_core::test_files::temp_dir()
             .join(format!("ignite-cloud-launch-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        let supervised = SupervisedLauncher::with_command(
+        let mut supervised = SupervisedLauncher::with_command(
             vec![
                 std::env::current_exe().unwrap().display().to_string(),
                 "--exact".to_owned(),
@@ -218,6 +223,9 @@ impl Rig {
             ],
             dir.join("runs"),
         );
+        if let Some(scheduler) = scheduler {
+            supervised = supervised.with_scheduler(scheduler);
+        }
         let config = Config::parse("ignite.toml", CONFIG).unwrap();
         let hub = Arc::new(FakeCloudHub::default());
         let clock = Arc::new(FakeClock::new(Timestamp::from_millis(START)));
@@ -232,7 +240,7 @@ impl Rig {
                 hub: hub.clone(),
                 cli: Arc::new(Scripted {
                     inner: ProgramCli {
-                        launcher: Arc::new(supervised),
+                        supervised: Arc::new(supervised),
                         cwd: dir.clone(),
                     },
                     dir: dir.clone(),
@@ -275,8 +283,12 @@ impl Rig {
     }
 
     fn reserve(&self) {
+        self.reserve_ticket(TICKET);
+    }
+
+    fn reserve_ticket(&self, ticket: &str) {
         lock(&self.hub.next).push(NextReply::Reserved(Reservation {
-            ticket: TicketId::new(TICKET).unwrap(),
+            ticket: TicketId::new(ticket).unwrap(),
             machine: MachineId::new("cloud").unwrap(),
             session: SessionId::new("reservation-1").unwrap(),
             expires_at: Timestamp::from_millis(START).plus_seconds(600.0),
@@ -404,6 +416,105 @@ fn cloud_launch_e2e_a_launch_fires_the_routine_and_sends_the_prompt_on_stdin() {
     }
     let state = fs::read_to_string(rig.dir.join(STATE_FILE)).unwrap();
     assert!(state.contains(SESSION) && !state.contains(CODE), "{state}");
+}
+
+/// A launch turn was admitted by the scheduler as a one-core `agent` command, so on a launcher
+/// machine whose cores builds held it waited minutes for a core while cloud slots stayed
+/// empty. It starts at once now.
+#[test]
+fn cloud_launch_e2e_a_launch_turn_runs_while_every_core_is_granted() {
+    use crate::sched::{GrantRequest, Limits, Scheduler};
+
+    struct OneCore;
+    impl ignite_os::hostcpu::HostCpu for OneCore {
+        fn cores(&self) -> u32 {
+            1
+        }
+        fn busy(&self) -> std::io::Result<f64> {
+            Ok(0.0)
+        }
+        fn free_memory_mb(&self) -> std::io::Result<u64> {
+            Err(std::io::Error::other("not read"))
+        }
+    }
+
+    let scheduler = Arc::new(Scheduler::new(
+        Limits {
+            cores: 1,
+            reserved: 0,
+            tip_build: 0,
+            floor: ignite_core::capacity::Floor::default(),
+            resources: BTreeMap::new(),
+        },
+        Arc::new(FakeClock::new(Timestamp::from_millis(START))),
+        Arc::new(OneCore),
+    ));
+    let request = GrantRequest {
+        class: ignite_core::protocol::Class::Agent,
+        cores: 1,
+        resources: Vec::new(),
+        memory_mb: None,
+        shrinks: false,
+        grows: false,
+        cores_file: None,
+        reserve: None,
+        priority_ticket: None,
+        urgency: None,
+    };
+    let build = scheduler.acquire(&request);
+    assert!(scheduler.acquire_until(&request, &|| true).is_none());
+
+    let rig = Rig::scheduled("saturated", Some(scheduler));
+    rig.store_routine();
+    rig.reserve();
+    rig.script(1, LAUNCH_OUTPUT, 0);
+    rig.launcher.round().unwrap();
+    assert_eq!(
+        rig.invocations(),
+        2,
+        "the launch turn and the prompt both ran"
+    );
+    assert_eq!(rig.launcher.followed().len(), 1);
+    drop(build);
+}
+
+/// One round asked the hub for one ticket, so three slots freed together took three rounds,
+/// each behind its own launch turn. One round fills them all.
+#[test]
+fn cloud_launch_e2e_one_round_fills_every_free_slot() {
+    let rig = Rig::new("fill");
+    rig.store_routine();
+    let tickets = ["T.1", "T.2", "T.3"];
+    for (n, ticket) in (0u32..).zip(tickets) {
+        rig.reserve_ticket(ticket);
+        // Invocations 1, 3 and 5 are launch turns, each starting its own session.
+        let session = format!("{}{n}", &SESSION[..SESSION.len() - 1]);
+        rig.script(2 * n + 1, &LAUNCH_OUTPUT.replace(SESSION, &session), 0);
+    }
+    let reason = rig.launcher.round().unwrap();
+    assert_eq!(reason.as_deref(), Some("the cloud is at its cap"));
+    assert_eq!(rig.invocations(), 6);
+    let followed = rig.launcher.followed();
+    let launched: Vec<_> = followed.iter().map(|f| f.ticket.as_str()).collect();
+    assert_eq!(launched, tickets);
+    let sessions: std::collections::BTreeSet<_> = followed.iter().map(|f| &f.session).collect();
+    assert_eq!(sessions.len(), 3);
+    assert_eq!(lock(&rig.hub.asks).len(), 4);
+    assert!(rig.released().is_empty());
+}
+
+/// A launch that fails ends the round, so the hub's next answer, which may be the same ticket
+/// given back, waits for the next round.
+#[test]
+fn cloud_launch_e2e_a_failed_launch_ends_the_round() {
+    let rig = Rig::new("fail-ends");
+    rig.store_routine();
+    rig.reserve_ticket("T.1");
+    rig.reserve_ticket("T.2");
+    rig.script(1, "not a session", 0);
+    assert_eq!(rig.launcher.round().unwrap(), None);
+    assert_eq!(lock(&rig.hub.asks).len(), 1);
+    assert_eq!(rig.released().len(), 1);
 }
 
 #[test]

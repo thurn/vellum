@@ -17,7 +17,8 @@
 //!    for two hours from that turn's start, or from when the launcher first saw it running when
 //!    the client reports no start. A new `ignite tell` on a claimed ticket is sent to the
 //!    session.
-//! 2. It asks `POST /next` with `cloud: true`. A reservation becomes a launch:
+//! 2. It asks `POST /next` with `cloud: true`, once for each free slot, until the hub gives no
+//!    ticket. A reservation becomes a launch:
 //!    - `POST /cloud/launches` mints the ticket's one-time code and names its model tier;
 //!    - the tier's routine is read from the hub, or created by a turn calling
 //!      `RemoteTrigger create` and stored there;
@@ -53,6 +54,7 @@ use serde::{Deserialize, Serialize};
 use ignite_core::cli::cloud::{self, Watch, Watched};
 use ignite_core::cli::{CliApp, TurnEvents};
 use ignite_core::config::{CloudPool, Config, Os};
+use ignite_core::fleet::MAX_CLOUD_SESSIONS;
 use ignite_core::ids::{CloudSessionId, MachineId, TicketId};
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRegister,
@@ -240,20 +242,40 @@ impl CloudLauncher {
         lock(&self.state).sessions.clone()
     }
 
-    /// Runs one round: follows the open sessions, then asks for one more ticket and launches a
-    /// session for it. Returns the hub's reason when it gave no ticket, or the error that
-    /// stopped the round.
+    /// Runs one round: follows the open sessions, then asks for a ticket and launches a session
+    /// for it, again and again, until the hub gives none or a launch starts no session. The hub
+    /// holds the session cap, so the round fills every free slot. It used to ask for one ticket
+    /// per round, so slots freed together were refilled one round at a time.
+    ///
+    /// Returns the hub's reason when it gave no ticket, or `None` when a launch failed (the next
+    /// round tries again). Returns the error that stopped the round.
     pub fn round(&self) -> Result<Option<String>> {
         self.follow()?;
-        match self.hub.next(&self.ask())? {
-            NextReply::Reserved(reservation) => {
-                self.launch(&reservation);
-                Ok(None)
+        for _ in 0..MAX_CLOUD_SESSIONS {
+            match self.hub.next(&self.ask())? {
+                NextReply::Reserved(reservation) => {
+                    let before = self.launched();
+                    self.launch(&reservation);
+                    // A launch that failed gave its ticket back, and the hub may give the same
+                    // ticket again at once; the next round tries it after a pause instead.
+                    if self.launched() <= before {
+                        return Ok(None);
+                    }
+                }
+                NextReply::Nothing(reason) => {
+                    return Ok(Some(
+                        reason.unwrap_or_else(|| "the hub gave no reason".to_owned()),
+                    ));
+                }
             }
-            NextReply::Nothing(reason) => Ok(Some(
-                reason.unwrap_or_else(|| "the hub gave no reason".to_owned()),
-            )),
         }
+        Ok(None)
+    }
+
+    /// The sessions launched and followed, Codex launches whose prompt is pending among them.
+    fn launched(&self) -> usize {
+        let state = lock(&self.state);
+        state.sessions.len() + state.pending.len()
     }
 
     fn now(&self) -> Timestamp {

@@ -5727,32 +5727,38 @@ it up on the hub's machine:
 5. Set `[pool.cloud] listener` in `ignite.toml` to the public address without a
    path, here `https://jarvis.tail4b0774.ts.net`.
 
-The launcher's daemon runs the loop `ignite-cloud-launch` every 15 seconds. For
-each reservation the cloud gets, it asks the hub for the ticket's one-time code
-(`POST /cloud/launches`), which also names the ticket's model tier. It reads the
-tier's routine from the hub setting `cloud.routines.<tier>`, or creates one with
-a short `claude -p` turn whose only tool is `RemoteTrigger` and stores its ID
-there with the model and branch it was made for. The routine's repository source
-names `[repository] staging` as its `revision`, so its sessions clone staging,
-not the default branch, which lags behind it by hours. The clone holds the hooks
-and `tools/cloud/setup.sh` a session starts with, while `ignite start` still
-leases the work's tree at the green ref. A routine whose launches failed twice
-in a row is created again, and so is one whose stored model is not the tier's
-model in `ignite.toml` now, or is unknown, and one that clones another branch,
-since a routine fixes the model and branch of every session it starts. A second
-such turn, the launch turn, fires the routine and replies with the new session's
-`cse_...` ID, which must have that shape exactly. The launcher registers the
-session with the hub (`POST /cloud/sessions`), which claims the ticket for the
-session's machine `cloud-<session>` and takes the cloud's reservation, so the
-ticket is in progress from the launch. The session's own `ignite start`, minutes
-later after its clone and build, finds the ticket held and records its tree;
-until then the hub reports the session to the launcher as one that has not
-claimed. The launcher then sends the ticket prompt with
-`claude -p --cloud <session>` on standard input. The prompt holds the ticket's
-ID, the code and the listener's address, and never the ticket's text. The two
-turns are supervised commands whose cost is recorded against the ticket. The
-prompt and every later message go only to standard input, so the code is never
-on a command line, in a run's records or on the dashboard.
+The launcher's daemon runs the loop `ignite-cloud-launch` every 15 seconds. Each
+round asks the hub for cloud work again and again until the hub gives none, so
+it fills every free slot, and stops early at a launch that starts no session.
+`ignite status` shows the hub's reason for giving none after the loop's line.
+For each reservation the cloud gets, it asks the hub for the ticket's one-time
+code (`POST /cloud/launches`), which also names the ticket's model tier. It
+reads the tier's routine from the hub setting `cloud.routines.<tier>`, or
+creates one with a short `claude -p` turn whose only tool is `RemoteTrigger` and
+stores its ID there with the model and branch it was made for. The routine's
+repository source names `[repository] staging` as its `revision`, so its
+sessions clone staging, not the default branch, which lags behind it by hours.
+The clone holds the hooks and `tools/cloud/setup.sh` a session starts with,
+while `ignite start` still leases the work's tree at the green ref. A routine
+whose launches failed twice in a row is created again, and so is one whose
+stored model is not the tier's model in `ignite.toml` now, or is unknown, and
+one that clones another branch, since a routine fixes the model and branch of
+every session it starts. A second such turn, the launch turn, fires the routine
+and replies with the new session's `cse_...` ID, which must have that shape
+exactly. The launcher registers the session with the hub
+(`POST /cloud/sessions`), which claims the ticket for the session's machine
+`cloud-<session>` and takes the cloud's reservation, so the ticket is in
+progress from the launch. The session's own `ignite start`, minutes later after
+its clone and build, finds the ticket held and records its tree; until then the
+hub reports the session to the launcher as one that has not claimed. The
+launcher then sends the ticket prompt with `claude -p --cloud <session>` on
+standard input. The prompt holds the ticket's ID, the code and the listener's
+address, and never the ticket's text. The two turns are supervised commands
+whose cost is recorded against the ticket. They start without asking the
+scheduler for cores, since each is one network call, so they never wait behind
+builds on a busy launcher. The prompt and every later message go only to
+standard input, so the code is never on a command line, in a run's records or on
+the dashboard.
 
 The launcher gives a ticket back (`POST /cloud/sessions/release`) when a launch
 yields no valid session ID, when the session does not trade its code before the

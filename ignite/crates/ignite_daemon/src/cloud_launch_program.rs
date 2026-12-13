@@ -2,7 +2,9 @@
 //!
 //! A launch or create turn is a supervised command, like a CLI worker's turn: it has a run
 //! directory with its output log, a hang limit, and the ticket it is for. Its command line holds
-//! no secret, so the run's `spec.json` may record it.
+//! no secret, so the run's `spec.json` may record it. It starts at once, without asking the
+//! scheduler for cores: it is one network call that uses almost no CPU, and on a machine whose
+//! cores builds held it used to wait minutes in the `agent` queue while cloud slots stayed empty.
 //!
 //! A message (the ticket prompt, a tell, the wake message) is written to the standard input of a
 //! short `claude -p --cloud <session>` process that this module starts and waits for, so its text
@@ -41,9 +43,10 @@ use serde_json::{Value, json};
 use ignite_core::config::{CODEX_CLIENT_VERSION, CODEX_PROTOCOL};
 use ignite_core::ids::{CloudSessionId, TicketId};
 use ignite_core::protocol::Class;
-use ignite_core::traits::{CommandSpec, Error, Launcher, Result};
+use ignite_core::traits::{CommandSpec, Error, Launcher as _, Result};
 
 use super::{CloudCli, CodexCloud, CodexStatus, CodexTurn, SubmitError};
+use crate::supervise::{SupervisedLauncher, Unscheduled};
 
 /// Seconds a launch or create turn may run before its supervisor ends it. One takes about ten
 /// seconds.
@@ -60,9 +63,10 @@ const SECRET_WORD: usize = 12;
 /// How often a sending process is checked for its exit.
 const SEND_POLL: Duration = Duration::from_millis(50);
 
-/// Runs `claude` for the launcher: turns under `launcher`'s supervisors, in `cwd`.
+/// Runs `claude` for the launcher: turns under `supervised`'s supervisors, without the
+/// scheduler, in `cwd`.
 pub struct ProgramCli {
-    pub launcher: Arc<dyn Launcher>,
+    pub supervised: Arc<SupervisedLauncher>,
     pub cwd: PathBuf,
 }
 
@@ -81,7 +85,7 @@ impl CloudCli for ProgramCli {
             hang_limit_s: Some(TURN_LIMIT_S),
             reserve: None,
         };
-        let result = self.launcher.run(&spec);
+        let result = Unscheduled(self.supervised.clone()).run(&spec);
         std::fs::read_to_string(&result.output).map_err(|e| {
             Error::Io(format!(
                 "the turn's output {} cannot be read: {e}",
