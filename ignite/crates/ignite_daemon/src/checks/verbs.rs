@@ -19,11 +19,9 @@ use ignite_git::changed::WorktreeChanges;
 use super::express::{Asked, express_reply};
 pub(crate) use super::gate::gate_lines;
 use super::gate::scope_line;
-use super::named::{test_families, unlisted_lines};
 use super::plan::{self, GateView};
 use super::scope::GateChanges;
-use super::test_limit;
-use super::time_lines::{Stopwatch, slow_line, took_line};
+use super::time_lines::Stopwatch;
 pub(crate) use super::time_lines::{built_lines, listed_line};
 use super::why_record;
 use super::{CheckRun, Checks, Keyed, OpenTree, Prepared, RunOptions};
@@ -33,125 +31,8 @@ use crate::server::{Context, Verb};
 /// The most failures a reply lists; the rest are in its JSON.
 const SHOWN_FAILURES: usize = 8;
 
-/// `ignite test <names>`: runs the checks the agent names, in its tree. A name matches every
-/// check whose name contains it, or, when it holds `*` or `?`, every check it matches as a
-/// pattern. A family's `test_limit` caps how many of its checks the names may select unless
-/// `--all` is given ([`test_limit`]). Names only in the express families run the express commands instead, in a tree
-/// that changes only Ignite (see [`super::express`]).
-pub struct TestVerb {
-    pub checks: Arc<Checks>,
-    /// The machine's express lane, if it has one.
-    pub express: Option<Arc<dyn ExpressLane>>,
-}
-
-impl Verb for TestVerb {
-    fn name(&self) -> &'static str {
-        "test"
-    }
-
-    fn run(&self, ctx: &Context, req: &Request) -> Reply {
-        let (words, flags) = split_args(&req.args);
-        if words.is_empty() {
-            return Reply::text(Exit::Usage, "usage: ignite test <names> [--rerun] [--all]");
-        }
-        let options = options("test", req, flags.contains(&"--rerun"));
-        let mut run = CheckRun::default();
-        let started = Stopwatch::start(ctx);
-        let (checks, tree) = match self.tree(ctx, req) {
-            Ok(opened) => opened,
-            Err(reply) => return reply,
-        };
-        run.stage(ctx, "opening the tree", started);
-        let asked = Asked::Named(&words);
-        if let Some(reply) = express_reply(self.express.as_ref(), &checks, ctx, &tree, asked) {
-            return reply;
-        }
-        let finding = Stopwatch::start(ctx);
-        let mut found = match test_families(&checks, ctx, &tree, &words, &mut run) {
-            Ok(found) => found,
-            Err(reply) => return reply,
-        };
-        run.stage(ctx, "finding families", finding);
-        let listing = Stopwatch::start(ctx);
-        let (families, scopes) = (&found.families, &found.scopes);
-        let mut prepared = checks.prepare_scoped(ctx, &tree, families, scopes, &options, &mut run);
-        let mut unmatched = unmatched_words(&words, &prepared);
-        let failed_build = !run.listing_build_failures.is_empty();
-        if let Some(deferred) = found.second_round(unmatched.is_empty(), failed_build) {
-            let none = BTreeMap::new();
-            prepared
-                .extend(checks.prepare_scoped(ctx, &tree, &deferred, &none, &options, &mut run));
-            unmatched = unmatched_words(&words, &prepared);
-        }
-        run.stage(ctx, "listing", listing);
-        // A family that could not be listed may hold the unmatched words, so they are refused
-        // only when every family was listed. A failed build of the product a family's `list`
-        // needs leaves it unlisted too: before, a compile error anywhere in the Rust test build
-        // made `ignite test` answer `no check matches <name>` within seconds for every Rust
-        // test, existing or new, and hid the failed build.
-        let unlisted =
-            !run.incomplete_families.is_empty() || !run.listing_build_failures.is_empty();
-        if !unmatched.is_empty() && !unlisted {
-            return Reply::text(
-                Exit::Usage,
-                format!("no check matches {}", unmatched.join(", ")),
-            );
-        }
-        for family in &mut prepared {
-            family.keep(
-                |check| words.iter().any(|w| matches(w, check.as_str())),
-                &mut run,
-            );
-        }
-        if let Some(reply) = test_limit::refusal(&checks, &prepared, flags.contains(&"--all")) {
-            return reply;
-        }
-        let running = Stopwatch::start(ctx);
-        checks.run_prepared(ctx, &tree, prepared, &options, &mut run);
-        run.stage(ctx, "running", running);
-        let mut lines = built_lines(&run);
-        lines.extend(listed_line(&run));
-        lines.extend(found.skipped_line());
-        lines.extend(slow_line(&run));
-        lines.extend(took_line(&run, started.seconds(ctx)));
-        lines.push(("ran".to_owned(), ran_line(&run)));
-        lines.extend(failure_lines(&run));
-        lines.extend(unlisted_lines(&run, &unmatched));
-        lines.extend(found.held_line());
-        if let Some(first) = run.failures.first() {
-            lines.push(("rerun".to_owned(), rerun_hint(first)));
-        }
-        reply(&run, render(&lines))
-    }
-}
-
-/// The command that runs `failure`'s check again after the agent's fix. A failure this run
-/// confirmed is stored for its inputs on this machine, so a plain `ignite test` runs the check
-/// once an edit changes them and otherwise answers at once with the same failure and output.
-/// Only a failure the cache answered needs `--rerun` to run again on the same inputs. In the
-/// week to 2026-12-12, the hint `ignite test --rerun <check>` after every failure led agents to
-/// run about 120 checks again with nothing edited since the run that failed them.
-fn rerun_hint(failure: &super::Failure) -> String {
-    if failure.message.as_deref() == Some(crate::cache::FAILED_BEFORE) {
-        format!("ignite test --rerun {}", failure.check)
-    } else {
-        format!("ignite test {}", failure.check)
-    }
-}
-
-/// The words that match no listed check of `prepared`, in their order.
-fn unmatched_words<'w>(words: &[&'w str], prepared: &[Prepared]) -> Vec<&'w str> {
-    words
-        .iter()
-        .copied()
-        .filter(|w| {
-            !prepared.iter().any(|p| {
-                p.keyed.iter().any(|k| matches(w, k.listed.check.as_str()))
-                    || p.broken.iter().any(|f| matches(w, f.check.as_str()))
-            })
-        })
-        .collect()
-}
+mod test;
+pub use test::TestVerb;
 
 /// `ignite check [--plan] [--rerun]`: runs what the landing gate would run on the tree as it is,
 /// or with `--plan` prints which checks it would choose and why. In a tree that changes only

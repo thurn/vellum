@@ -298,3 +298,103 @@ fn a_failed_listing_build_lists_no_family_that_needs_another_build() {
     let reply = verb.run(&world.ctx, &test_request(&world, &["screens:a_tool_test"]));
     assert_eq!(world.launcher.commands("lister").len(), 1, "{}", reply.text);
 }
+
+/// The small family also appears in the names of checks that need a separate build.
+fn overlapping_names() -> (World, TestVerb) {
+    let world = world(
+        r#"
+[product.renderer]
+build = "make renderer"
+inputs = ["src"]
+outputs = ["out"]
+
+[family.notes]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister"
+run = "runner {checks}"
+inputs = ["src"]
+
+[family.layout]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["renderer"]
+list_needs = []
+list = "lister"
+run = "runner {checks}"
+inputs = ["src"]
+"#,
+        &[],
+        FakeHistory::default(),
+    );
+    *world.launcher.listing.lock().unwrap() = concat!(
+        "{\"check\":\"notes:read\"}\n",
+        "{\"check\":\"layout:notes_read\"}\n",
+        "{\"check\":\"layout:notes:other\"}\n",
+    )
+    .to_owned();
+    let verb = TestVerb {
+        checks: world.checks.clone(),
+        express: None,
+    };
+    (world, verb)
+}
+
+#[test]
+fn a_whole_family_name_avoids_unrelated_builds_and_explains_known_matches() {
+    let (world, verb) = overlapping_names();
+    let scoped = test_request(&world, &["notes"]);
+    let first = verb.run(&world.ctx, &scoped);
+    assert_eq!(first.exit, Exit::Success, "{}", first.text);
+    assert!(first.text.contains("ignite test notes:"), "{}", first.text);
+    assert!(first.text.contains("--all-matches notes"));
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+    assert!(world.builds.requests().is_empty());
+    let broad = verb.run(
+        &world.ctx,
+        &test_request(&world, &["--all-matches", "notes"]),
+    );
+    assert_eq!(broad.exit, Exit::Success, "{}", broad.text);
+    assert_eq!(broad.json.unwrap()["outcomes"].as_array().unwrap().len(), 3);
+    let before = world.builds.requests().len();
+    assert!(before > 0);
+    let narrow = verb.run(&world.ctx, &scoped);
+    assert_eq!(narrow.exit, Exit::Success, "{}", narrow.text);
+    assert!(
+        narrow.text.contains("layout") && narrow.text.contains("renderer"),
+        "{}",
+        narrow.text
+    );
+    assert_eq!(
+        narrow.json.unwrap()["outcomes"].as_array().unwrap().len(),
+        1
+    );
+    assert_eq!(world.builds.requests().len(), before);
+}
+
+#[test]
+fn a_substring_still_selects_multiple_families_and_names_their_products() {
+    let (world, verb) = overlapping_names();
+    let reply = verb.run(&world.ctx, &test_request(&world, &["read"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["outcomes"].as_array().unwrap().len(), 2);
+    assert!(
+        reply.text.contains("layout, notes") && reply.text.contains("renderer"),
+        "{}",
+        reply.text
+    );
+    assert!(!reply.text.contains("--all-matches"));
+}
+
+#[test]
+fn another_word_does_not_turn_a_family_name_back_into_a_substring() {
+    let (world, verb) = overlapping_names();
+    let reply = verb.run(
+        &world.ctx,
+        &test_request(&world, &["notes", "layout:notes_read"]),
+    );
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["outcomes"].as_array().unwrap().len(), 2);
+}

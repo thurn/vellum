@@ -457,3 +457,128 @@ pub(crate) fn test_families<'a>(
         held: Vec::new(),
     })
 }
+
+type Selection = (Vec<String>, Vec<(String, String)>);
+
+/// Scope whole family names before the express shortcut or listing discovery. Reading
+/// the newest local listings can explain a name collision without building another product.
+pub(super) fn selectors(
+    checks: &Checks,
+    words: &[&str],
+    all_matches: bool,
+) -> Result<Selection, Reply> {
+    let mut hints = Vec::new();
+    let mut names = Vec::new();
+    let mut exact = BTreeSet::new();
+    for &word in words {
+        if !all_matches
+            && !word.contains(':')
+            && checks.settings.manifest.families.contains_key(word)
+        {
+            if !checks.families().any(|(name, _)| name == word) {
+                return Err(Reply::text(
+                    Exit::Usage,
+                    format!(
+                        "this machine does not run the {word} family. Use `ignite test --all-matches {word}` to search for a substring."
+                    ),
+                ));
+            }
+            if exact.insert(word) {
+                names.push(format!("{word}:"));
+            }
+        } else {
+            names.push(word.to_owned());
+        }
+    }
+    if !exact.is_empty() {
+        let scoped = exact
+            .iter()
+            .map(|w| format!("{w}:"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let search = exact.iter().copied().collect::<Vec<_>>().join(" ");
+        hints.push(("scope".to_owned(), format!(
+            "`ignite test {scoped}` selects the named families. Use `ignite test --all-matches {search}` for a substring search."
+        )));
+        let mut extra = Vec::new();
+        let mut included = BTreeSet::<&String>::new();
+        let mut products = BTreeSet::<&String>::new();
+        for (name, family) in checks.families() {
+            if exact.contains(name)
+                || words
+                    .iter()
+                    .any(|w| w.split_once(':').is_some_and(|(f, _)| f == name))
+            {
+                included.extend(&family.needs);
+                continue;
+            }
+            if exact.iter().any(|word| name.contains(word))
+                || checks.latest_listing(name).is_some_and(|listing| {
+                    listing
+                        .checks
+                        .iter()
+                        .any(|c| exact.iter().any(|word| c.check.as_str().contains(word)))
+                })
+            {
+                extra.push(name);
+                products.extend(&family.needs);
+            }
+        }
+        if !extra.is_empty() {
+            let added = products
+                .difference(&included)
+                .map(|p| p.as_str())
+                .collect::<Vec<_>>();
+            hints.push((
+                "extra".to_owned(),
+                format!(
+                    "A substring search also matches {}. The additional build products are {}.",
+                    extra.join(", "),
+                    if added.is_empty() {
+                        "none".to_owned()
+                    } else {
+                        added.join(", ")
+                    }
+                ),
+            ));
+        }
+    }
+    Ok((names, hints))
+}
+
+/// Report what a substring selected after both rounds of listing. This also covers names
+/// which were absent from the stored listings when the search began.
+pub(super) fn selection_line(
+    checks: &Checks,
+    words: &[&str],
+    prepared: &[super::Prepared],
+) -> Option<(String, String)> {
+    if words.iter().all(|w| w.contains(':')) {
+        return None;
+    }
+    let names = prepared
+        .iter()
+        .filter(|p| !p.keyed.is_empty())
+        .map(|p| p.family.as_str())
+        .collect::<BTreeSet<_>>();
+    if names.is_empty() {
+        return None;
+    }
+    let products = checks
+        .families()
+        .filter(|(name, _)| names.contains(name))
+        .flat_map(|(_, f)| f.needs.iter().map(String::as_str))
+        .collect::<BTreeSet<_>>();
+    Some((
+        "matched".to_owned(),
+        format!(
+            "The matching families are {}. Their build products are {}.",
+            names.into_iter().collect::<Vec<_>>().join(", "),
+            if products.is_empty() {
+                "none".to_owned()
+            } else {
+                products.into_iter().collect::<Vec<_>>().join(", ")
+            }
+        ),
+    ))
+}

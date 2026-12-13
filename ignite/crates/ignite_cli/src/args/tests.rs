@@ -610,3 +610,20 @@ fn fleet_freeze_switches_on_or_off_but_not_both() {
     ));
     assert!(Cli::try_parse_from(["ignite", "fleet", "freeze", "--on", "--off"]).is_err());
 }
+
+#[test]
+fn all_matches_is_separate_from_the_check_limit_override() {
+    let cli = Cli::try_parse_from(["ignite", "test", "--all-matches", "notes"]).unwrap();
+    let Command::Test {
+        names,
+        all_matches,
+        all,
+        ..
+    } = cli.command
+    else {
+        panic!("not test")
+    };
+    assert!(all_matches);
+    assert!(!all);
+    assert_eq!(names, ["notes"]);
+}

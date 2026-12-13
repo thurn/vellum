@@ -1,0 +1,185 @@
+//! Running the checks an agent named in a leased tree.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use ignite_core::protocol::client::{Exit, Reply, Request};
+
+use super::{
+    TreeVerb, built_lines, failure_lines, listed_line, options, ran_line, render, reply, split_args,
+};
+use crate::checks::express::{Asked, express_reply};
+use crate::checks::named::{selection_line, selectors, test_families, unlisted_lines};
+use crate::checks::test_limit;
+use crate::checks::time_lines::{Stopwatch, slow_line, took_line};
+use crate::checks::{CheckRun, Checks, Failure, Prepared};
+use crate::land::express::ExpressLane;
+use crate::server::{Context, Verb};
+
+/// A bare family name scopes the request to that family. Other names select matching
+/// checks by substring or glob. The family's test limit still applies unless `--all` is given.
+pub struct TestVerb {
+    pub checks: Arc<Checks>,
+    /// The machine's express lane, if it has one.
+    pub express: Option<Arc<dyn ExpressLane>>,
+}
+
+impl Verb for TestVerb {
+    fn name(&self) -> &'static str {
+        "test"
+    }
+
+    fn run(&self, ctx: &Context, req: &Request) -> Reply {
+        let (words, flags) = split_args(&req.args);
+        if words.is_empty() {
+            return Reply::text(
+                Exit::Usage,
+                "usage: ignite test <names> [--rerun] [--all] [--all-matches]",
+            );
+        }
+        let options = options("test", req, flags.contains(&"--rerun"));
+        let mut run = CheckRun::default();
+        let started = Stopwatch::start(ctx);
+        let (checks, tree) = match self.tree(ctx, req) {
+            Ok(opened) => opened,
+            Err(reply) => return reply,
+        };
+        run.stage(ctx, "opening the tree", started);
+        let all_matches = flags.contains(&"--all-matches");
+        let (names, mut hints) = match selectors(&checks, &words, all_matches) {
+            Ok(selected) => selected,
+            Err(reply) => return reply,
+        };
+        let words: Vec<_> = names.iter().map(String::as_str).collect();
+        // An explicit substring search may also select checks outside the express lane.
+        if !all_matches
+            && let Some(reply) = express_reply(
+                self.express.as_ref(),
+                &checks,
+                ctx,
+                &tree,
+                Asked::Named(&words),
+            )
+        {
+            return explain(reply, &hints);
+        }
+        let finding = Stopwatch::start(ctx);
+        let mut found = match test_families(&checks, ctx, &tree, &words, &mut run) {
+            Ok(found) => found,
+            Err(reply) => return explain(reply, &hints),
+        };
+        run.stage(ctx, "finding families", finding);
+        let listing = Stopwatch::start(ctx);
+        let (families, scopes) = (&found.families, &found.scopes);
+        let mut prepared = checks.prepare_scoped(ctx, &tree, families, scopes, &options, &mut run);
+        let mut unmatched = unmatched_words(&words, &prepared);
+        let failed_build = !run.listing_build_failures.is_empty();
+        if let Some(deferred) = found.second_round(unmatched.is_empty(), failed_build) {
+            let none = BTreeMap::new();
+            prepared
+                .extend(checks.prepare_scoped(ctx, &tree, &deferred, &none, &options, &mut run));
+            unmatched = unmatched_words(&words, &prepared);
+        }
+        run.stage(ctx, "listing", listing);
+        // A family that could not be listed may hold the unmatched words, so they are refused
+        // only when every family was listed. A failed build of the product a family's `list`
+        // needs leaves it unlisted too: before, a compile error anywhere in the Rust test build
+        // made `ignite test` answer `no check matches <name>` within seconds for every Rust
+        // test, existing or new, and hid the failed build.
+        let unlisted =
+            !run.incomplete_families.is_empty() || !run.listing_build_failures.is_empty();
+        if !unmatched.is_empty() && !unlisted {
+            return explain(
+                Reply::text(
+                    Exit::Usage,
+                    format!("no check matches {}", unmatched.join(", ")),
+                ),
+                &hints,
+            );
+        }
+        for family in &mut prepared {
+            family.keep(
+                |check| words.iter().any(|w| matches(w, check.as_str())),
+                &mut run,
+            );
+        }
+        if let Some(line) = selection_line(&checks, &words, &prepared) {
+            crate::steps::step(&line.1);
+            hints.push(line);
+        }
+        if let Some(reply) = test_limit::refusal(&checks, &prepared, flags.contains(&"--all")) {
+            return explain(reply, &hints);
+        }
+        let running = Stopwatch::start(ctx);
+        checks.run_prepared(ctx, &tree, prepared, &options, &mut run);
+        run.stage(ctx, "running", running);
+        let mut lines = built_lines(&run);
+        lines.extend(listed_line(&run));
+        lines.extend(found.skipped_line());
+        lines.extend(slow_line(&run));
+        lines.extend(took_line(&run, started.seconds(ctx)));
+        lines.push(("ran".to_owned(), ran_line(&run)));
+        lines.extend(failure_lines(&run));
+        lines.extend(unlisted_lines(&run, &unmatched));
+        lines.extend(found.held_line());
+        if let Some(first) = run.failures.first() {
+            lines.push(("rerun".to_owned(), rerun_hint(first)));
+        }
+        explain(reply(&run, render(&lines)), &hints)
+    }
+}
+
+fn explain(mut reply: Reply, hints: &[(String, String)]) -> Reply {
+    if !hints.is_empty() {
+        // Keep formatter changes and failures at the top of the reply.
+        if !reply.text.ends_with('\n') {
+            reply.text.push('\n');
+        }
+        reply.text.push_str(&render(hints));
+        if let Some(serde_json::Value::Object(json)) = &mut reply.json {
+            json.insert("selectors".to_owned(), serde_json::json!(hints));
+        }
+    }
+    reply
+}
+
+/// The command that runs `failure`'s check again after the agent's fix. A failure this run
+/// confirmed is stored for its inputs on this machine, so a plain `ignite test` runs the check
+/// once an edit changes them and otherwise answers at once with the same failure and output.
+/// Only a failure the cache answered needs `--rerun` to run again on the same inputs. In the
+/// week to 2026-12-12, the hint `ignite test --rerun <check>` after every failure led agents to
+/// run about 120 checks again with nothing edited since the run that failed them.
+fn rerun_hint(failure: &Failure) -> String {
+    if failure.message.as_deref() == Some(crate::cache::FAILED_BEFORE) {
+        format!("ignite test --rerun {}", failure.check)
+    } else {
+        format!("ignite test {}", failure.check)
+    }
+}
+
+/// The words that match no listed check of `prepared`, in their order.
+fn unmatched_words<'w>(words: &[&'w str], prepared: &[Prepared]) -> Vec<&'w str> {
+    words
+        .iter()
+        .copied()
+        .filter(|w| {
+            !prepared.iter().any(|p| {
+                p.keyed.iter().any(|k| matches(w, k.listed.check.as_str()))
+                    || p.broken.iter().any(|f| matches(w, f.check.as_str()))
+            })
+        })
+        .collect()
+}
+
+/// A whole family selector must start at the beginning of the check name, even if a
+/// second selector made a check such as `other:family:case` available too.
+fn matches(word: &str, check: &str) -> bool {
+    if word
+        .strip_suffix(':')
+        .is_some_and(|prefix| !prefix.is_empty() && !prefix.contains([':', '*', '?']))
+    {
+        check.starts_with(word)
+    } else {
+        super::matches(word, check)
+    }
+}
