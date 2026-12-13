@@ -370,7 +370,9 @@ mod tests {
                 .is_none()
         );
         let target = Commit::new("bbbb").unwrap();
-        let tx = conn.transaction().unwrap();
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
         let leased = claim_cloud(&tx, "ios", &target, now(1.0)).unwrap().unwrap();
         assert_eq!(leased.target.as_ref(), Some(&target));
         assert!(
