@@ -114,6 +114,30 @@ pub mod scenarios {
                 ME.controls(DETECTIVE, 0),
                 ME.has(Zone::Library, FOREST, 2),
             ]),
+        // The ability grants the trigger to the creatures there as it resolves (ruling of
+        // 2014-11-24), so Hired Blade, flashed in after it, dies to the wipe (X = 3) without it.
+        Scenario::new("A creature that arrives after the ability resolves does not gain it")
+            .interaction(&[WRATH])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .library(P0, LIBRARY)
+            .battlefield(P0, &[WHISPERWOOD, Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[Prop::FlashCreature])
+            .hand(P1, &[WRATH])
+            .battlefield(P1, &[Card::Plains; 5])
+            .actions(&[
+                THEM.casts(WRATH),
+                THEM.answers(DecisionKind::X, Pick::Number { n: 3 }),
+                ME.activates(WHISPERWOOD, 1),
+                Resolve,
+                THEM.passes(),
+                ME.casts(Prop::FlashCreature),
+                Resolve,
+                ME.controls(Prop::FlashCreature, 1),
+                Resolve,
+                THEM.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
+                ME.has(Zone::Graveyard, Prop::FlashCreature, 1),
+                ME.has(Zone::Library, FOREST, 2),
+            ]),
         Scenario::new("Whisperwood, sacrificed to pay the cost, does not gain the trigger")
             .battlefield(P0, &[WHISPERWOOD])
             .library(P0, LIBRARY)

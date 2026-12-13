@@ -1466,7 +1466,9 @@
     {
       "published_at": "2023-06-16",
       "hash": "86b1b67c604d",
-      "scenario": ["A spell cast without paying its mana cost is countered"]
+      "scenario": [
+        "A spell cast without paying its mana cost is countered"
+      ]
     },
     {
       "published_at": "2023-06-16",
@@ -1491,12 +1493,16 @@
     {
       "published_at": "2023-06-16",
       "hash": "0a689b2a1c34",
-      "scenario": ["Sacrificing Boromir makes another creature the Ring-bearer"]
+      "scenario": [
+        "Sacrificing Boromir makes another creature the Ring-bearer"
+      ]
     },
     {
       "published_at": "2023-06-16",
       "hash": "84fcee8ad277",
-      "scenario": ["Sacrificing Boromir makes another creature the Ring-bearer"]
+      "scenario": [
+        "Sacrificing Boromir makes another creature the Ring-bearer"
+      ]
     }
   ],
   "Boros Reckoner": [
@@ -1687,7 +1693,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "6836a6d76b5a",
-      "scenario": ["Night keeps the first creature exiled and day exiles a second"]
+      "scenario": [
+        "Night keeps the first creature exiled and day exiles a second"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -1702,7 +1710,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "94c74d44dc70",
-      "scenario": ["The exiled creature returns when Brutal Cathar leaves"]
+      "scenario": [
+        "The exiled creature returns when Brutal Cathar leaves"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -1727,7 +1737,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "d311ba401a05",
-      "scenario": ["The exiled creature returns when Brutal Cathar leaves"]
+      "scenario": [
+        "The exiled creature returns when Brutal Cathar leaves"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -1737,7 +1749,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "bdb6eaf1517a",
-      "scenario": ["Brutal Cathar leaving before its trigger resolves exiles nothing"]
+      "scenario": [
+        "Brutal Cathar leaving before its trigger resolves exiles nothing"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -3275,7 +3289,9 @@
     {
       "published_at": "2023-06-16",
       "hash": "0a689b2a1c34",
-      "scenario": ["A land entering with no Ring-bearer tempts"]
+      "scenario": [
+        "A land entering with no Ring-bearer tempts"
+      ]
     },
     {
       "published_at": "2023-06-16",
@@ -3285,7 +3301,9 @@
     {
       "published_at": "2023-06-16",
       "hash": "84fcee8ad277",
-      "scenario": ["A land entering with no Ring-bearer tempts"]
+      "scenario": [
+        "A land entering with no Ring-bearer tempts"
+      ]
     },
     {
       "published_at": "2023-06-16",
@@ -12842,6 +12860,78 @@
         "Whirlpool Whelm: declining after a won clash returns the creature to hand",
         "Whirlpool Whelm: a lost clash returns the creature to hand"
       ]
+    }
+  ],
+  "Whisperwood Elemental": [
+    {
+      "published_at": "2014-11-24",
+      "hash": "b08e3ceab503",
+      "untestable": "Revealing a leaving face-down permanent is a physical-play requirement, which the engine does not model."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "6a079940aa07",
+      "untestable": "The engine turns a permanent face up in place as the same object; Whisperwood's scenarios never turn one up, and none attaches an Aura or Equipment."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "e643cd7210fb",
+      "untestable": "Looking at a face-down permanent is a physical-play requirement, which the engine does not model."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "62a6f7439a80",
+      "scenario": ["Whisperwood manifests the top card at the beginning of the end step"]
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "0f854529071b",
+      "untestable": "Needs a double-faced creature card to manifest, and the scenario stand-ins have none."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "2dc1a92bb733",
+      "untestable": "No scenario taps the permanent before turning it up; the engine's turn-up changes only characteristics."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "612d028adaeb",
+      "untestable": "Needs an effect that removes a manifested creature's abilities, and no card in this file's scenarios does."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "ff639fefba1b",
+      "untestable": "Whisperwood's scenarios never turn a manifested card face up, and the engine turns a permanent face up in place without a zone change."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "c39518184309",
+      "scenario": ["A creature that arrives after the ability resolves does not gain it"]
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "15f87f001a60",
+      "untestable": "Whisperwood's scenarios never turn a manifested card face up; Mastery of the Unseen's scenario \"A manifested creature turned face up for its mana cost gains 1 life\" covers the special action."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "836221eff3cb",
+      "untestable": "Face-down permanents have no name in the engine, so no scenario can ask whether two share one."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "d131ae03d437",
+      "untestable": "Whisperwood manifests only the lands of its scenarios' libraries; Mastery of the Unseen's scenario \"A manifested instant card stays face down and gains no life\" covers a manifested instant."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "86b119634770",
+      "untestable": "Needs a manifested card with morph; the rules test in vellum_rules/tests/all/face_down.rs shows both routes."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "f9fdaa79041c",
+      "untestable": "Physical-play requirement about marking and ordering face-down cards, which the engine does not model."
     }
   ],
   "Wild Growth": [
