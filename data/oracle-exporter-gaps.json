@@ -1420,5 +1420,23 @@
     "card": "Natural Order",
     "scenario": "Phyrexian Altar pays Natural Order's green from many creatures",
     "gap": "Forge reports Natural Order uncastable with one Forest, Phyrexian Altar, a green creature and forty vanilla creatures, though the Forest's {G} and three creatures sacrificed to the Altar (one for {G}) pay {2}{G}{G} and the green creature pays the additional cost. Forge casts it in the six-permanent scenario with two Forests, where the Altar also makes one {G}, so its castability check fails only on the larger board."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gathan Raiders",
+    "scenario": "generated 2: cast back face and turn face up from hand",
+    "gap": "Turning the face-down Raiders face up pays the morph cost \"Discard a card\" as a special action. Vellum asks which card to discard, but the harness does not script that discard for Forge's turn-face-up action, so Forge pays it without asking and the harness stops at Vellum's unanswered discard. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gathan Raiders",
+    "scenario": "generated 3: cast back face and turn face up from hand",
+    "gap": "Turning the face-down Raiders face up pays the morph cost \"Discard a card\" as a special action. Vellum asks which card to discard, but the harness does not script that discard for Forge's turn-face-up action, so Forge pays it without asking and the harness stops at Vellum's unanswered discard. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gathan Raiders",
+    "scenario": "generated 4: cast back face and turn face up from hand",
+    "gap": "Turning the face-down Raiders face up pays the morph cost \"Discard a card\" as a special action. Vellum asks which card to discard, but the harness does not script that discard for Forge's turn-face-up action, so Forge pays it without asking and the harness stops at Vellum's unanswered discard. XMage plays the scenario."
   }
 ]
