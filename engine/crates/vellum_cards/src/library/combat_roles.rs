@@ -6,14 +6,14 @@
 //! [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
 const GROUND: &str = props::VANILLA.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
-const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const FLIER: &str = props::FLIER.card;
 
 /// Smite destroys an attacker whose only blocker Lightning Bolt destroyed: "A creature
 /// remains blocked even if all the creatures blocking it are removed from combat."
@@ -43,28 +43,26 @@ pub const STILL_BLOCKED: &[Scenario] =
             ]),
     ];
 
-/// Righteousness's "target blocking creature" offers the two blockers and not the creature
-/// they block.
-pub const BLOCKING_ONLY: &[Scenario] =
-    &[
-        Scenario::new("Righteousness targets only blocking creatures, not the attacker")
-            .battlefield(P0, &[GROUND])
-            .battlefield(P1, &[BEARS, WOLF, names::PLAINS, names::PLAINS])
-            // The second copy keeps the defending player's priority in the declare blockers step, so
-            // the scenario stops there while the bonus lasts.
-            .hand(P1, &[names::RIGHTEOUSNESS, names::RIGHTEOUSNESS])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(GROUND),
-                Action::choose(P1, DecisionKind::Blocker, BEARS),
-                Action::choose(P1, DecisionKind::Blocker, WOLF),
-                advance_to(1, TurnStep::DeclareBlockers),
-                ME.passes(),
-                THEM.casts(names::RIGHTEOUSNESS),
-                THEM.deciding(DecisionKind::Target, 2),
-                THEM.targets(BEARS),
+/// Righteousness's "target blocking creature" takes the Bears that block, and neither the
+/// attacker they block nor the unblocked flier: were either legal, the spell would ask for a
+/// target, which the scenario does not answer.
+pub const BLOCKING_ONLY: &[Scenario] = &[Scenario::new(
+    "Righteousness targets only blocking creatures, not the attacker",
+)
+.battlefield(P0, &[GROUND, FLIER])
+.battlefield(P1, &[BEARS, names::PLAINS, names::PLAINS])
+// The second copy keeps the defending player's priority in the declare blockers step, so
+// the scenario stops there while the bonus lasts.
+.hand(P1, &[names::RIGHTEOUSNESS, names::RIGHTEOUSNESS])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(GROUND),
+    ME.attacks_with(FLIER),
+    THEM.chooses(DecisionKind::Blocker, BEARS),
+    advance_to(1, TurnStep::DeclareBlockers),
+    ME.passes(),
+    THEM.casts(names::RIGHTEOUSNESS),
     Resolve,
-                THEM.pt(BEARS, 9, 9),
-            ]),
-    ];
+    THEM.pt(BEARS, 9, 9),
+])];
