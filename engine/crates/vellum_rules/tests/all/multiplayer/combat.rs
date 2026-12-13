@@ -105,7 +105,7 @@ static BANNER: CardDef = CardDef {
         power: Some(0),
         toughness: Some(4),
         abilities: &[
-            Ability::triggered(&Trigger::attack(Players::You)).effect(&HUMAN_FOR_EACH_OPPONENT),
+            Ability::triggered(&Trigger::attack(Players::You)).effect(&HUMAN_FOR_EACH_OPPONENT)
         ],
         ..Face::EMPTY
     }],

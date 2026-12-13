@@ -3735,8 +3735,7 @@ fixed in the same session. Newest first.
   planeswalker that a different opponent controlled. `create_attacking` in
   `vellum_rules/src/zones/tokens.rs` removed the other players from the options
   but kept every planeswalker of every defending player. It now keeps only the
-  planeswalkers that one of the named players controls. Prevention: the
-  scenario
+  planeswalkers that one of the named players controls. Prevention: the scenario
   `a_token_created_attacking_one_opponent_is_not_offered_another_opponents_planeswalker`
   in `vellum_rules/tests/all/multiplayer/combat.rs`. No lint or type can tell
   which players an option belongs to, so the scenario is the guard.
