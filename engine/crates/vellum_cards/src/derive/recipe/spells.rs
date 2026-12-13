@@ -1,6 +1,7 @@
-//! Openings that play spells at the other player: crimes, and a spell copied.
+//! Openings that play spells at the other player: crimes, and a spell copied; and spells whose
+//! resolution is an act of their caster: a scry, a surveil, a search of their library.
 
-use vellum_card::{CardDef, Seat};
+use vellum_card::{Act, CardDef, Seat};
 use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, P0, P1, Pick};
 
@@ -100,4 +101,33 @@ pub(super) fn target_source(
     out.cast(def, caster, spell.card);
     out.aim(caster, source);
     out
+}
+
+/// `player` performs `act` with a spell of their own: Era of Enlightenment's first chapter
+/// scries 2 as it enters, Consider surveils 1 and Demonic Tutor searches their library. `None`
+/// for an act no spell performs.
+pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
+    let (label, land, lands, spell) = match act {
+        Act::Scry => ("scry", names::PLAINS, 2, names::ERA_OF_ENLIGHTENMENT),
+        Act::Surveil => ("surveil", names::ISLAND, 1, names::CONSIDER),
+        Act::SearchOwnLibrary => (
+            "search their library",
+            names::SWAMP,
+            2,
+            names::DEMONIC_TUTOR,
+        ),
+        Act::Crews
+        | Act::Saddles
+        | Act::BecomesCrewed
+        | Act::BecomesSaddled
+        | Act::DayNightChanges
+        | Act::Expend => return None,
+    };
+    let mut out = Opening::new(def, place, label);
+    out.own_turn(player);
+    for _ in 0..lands {
+        out.permanent(player, land);
+    }
+    out.cast(def, player, spell);
+    Some(out)
 }

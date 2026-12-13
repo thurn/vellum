@@ -177,6 +177,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Exploits
         // The cycled card, "this card" or another, and the cycler.
         | ClassifiedTrigger::Cycled => (About::Either, true),
+        // The player who acts. A permanent's acts are matched by the crew and saddle rules,
+        // which this table does not index yet, and nobody acts as day and night change.
+        ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
+        ClassifiedTrigger::Acted(_) => return Err(Unmatched::Subject),
         ClassifiedTrigger::Step(_)
         | ClassifiedTrigger::Draw(_)
         | ClassifiedTrigger::DesignationTaken(_)
@@ -523,7 +527,8 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Draw
             | EventKind::Targeted
             | EventKind::TurnedFaceUp
-            | EventKind::Blocked),
+            | EventKind::Blocked
+            | EventKind::Acted),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(
@@ -552,7 +557,6 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
                 | EventKind::SpellCopied
                 | EventKind::Transformed
                 | EventKind::RingTempted
-                | EventKind::Acted
                 | EventKind::TappedForMana
                 | EventKind::DiscardBatch,
             )

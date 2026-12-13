@@ -5,7 +5,7 @@ use std::cell::RefCell;
 
 use vellum_card::mana::Kinds;
 use vellum_card::{
-    Ability, AbilityCost, AbilityKind, AbilitySources, Amount, Behavior, CardDef, CastNumber,
+    Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, Behavior, CardDef, CastNumber,
     ChosenKind, Comparison, Condition, CounterKind, Designation, Draws, Effect, Filter, Governed,
     ManaChange, Node, Objects, Players, Replaced, Rewrite, Seat, SpellCost, Subject, Taken,
     TargetKind, Trigger, TriggerEvent,
@@ -98,6 +98,9 @@ enum Recipe {
     RingTempts(Seat),
     /// The player casts Lightning Bolt and copies it with Fork.
     CopySpell(Seat),
+    /// The player performs the act with a spell of their own: a scry, a surveil, a search of
+    /// their library.
+    Act(Seat, Act),
     CreateTokens(Seat),
     CastPlaneswalker,
     ReturnCreature,
@@ -289,6 +292,13 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
         TriggerEvent::RingTempts => on(event, Recipe::RingTempts),
+        // Each act of the set a player performs; a permanent's acts and day and night have no
+        // recipe yet.
+        TriggerEvent::Acts(acts) => [Act::Scry, Act::Surveil, Act::SearchOwnLibrary]
+            .into_iter()
+            .filter(|&act| acts.has(act))
+            .flat_map(|act| on(event, move |player| Recipe::Act(player, act)))
+            .collect(),
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),
         // A draw outside the draw step reaches the second card of a turn, and an `n`th card

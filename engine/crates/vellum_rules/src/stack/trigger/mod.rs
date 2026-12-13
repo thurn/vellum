@@ -19,6 +19,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
+mod acts;
 mod attack;
 mod blocked;
 mod cast_number;
@@ -39,6 +40,7 @@ mod times;
 mod waiting;
 mod zone_batch;
 
+pub(crate) use acts::player_acted;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use exploits::exploited;
 use fires::fires;

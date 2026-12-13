@@ -1,0 +1,78 @@
+//! The wording of act triggers ([`TriggerEvent::Acts`](crate::TriggerEvent::Acts)):
+//! "whenever you scry", "whenever an opponent searches their library", "whenever this
+//! creature crews a Vehicle", "whenever day becomes night or night becomes day".
+
+use super::Ctx;
+use crate::trigger::{Act, Acts, Trigger};
+
+impl Ctx {
+    /// "Whenever [who] [acts]" for a player's acts, given the player as the trigger names
+    /// them (`who`) and whether that is in the third person; the subject and its verb for a
+    /// permanent's acts; "whenever day becomes night or night becomes day".
+    pub(super) fn acts_trigger_text(
+        &mut self,
+        trigger: &Trigger,
+        acts: Acts,
+        who: &str,
+        third: bool,
+    ) -> String {
+        if acts.of_players() {
+            return format!("whenever {who} {}", player_acts(acts, third));
+        }
+        if acts.has(Act::DayNightChanges) {
+            return "whenever day becomes night or night becomes day".to_owned();
+        }
+        self.object_trigger_text(trigger)
+    }
+}
+
+/// What a permanent does or has done to it, after the subject: "crews a Vehicle", "saddles a
+/// Mount or crews a Vehicle", "becomes crewed". Empty for a player's act, which has no
+/// subject.
+pub(super) fn act_verb(acts: Acts) -> String {
+    let mut verbs = Vec::new();
+    if acts.has(Act::Saddles) {
+        verbs.push("saddles a Mount");
+    }
+    if acts.has(Act::Crews) {
+        verbs.push("crews a Vehicle");
+    }
+    if acts.has(Act::BecomesCrewed) {
+        verbs.push("becomes crewed");
+    }
+    if acts.has(Act::BecomesSaddled) {
+        verbs.push("becomes saddled");
+    }
+    verbs.join(" or ")
+}
+
+/// What an act trigger's effect calls the object it records: the Vehicle or Mount a creature
+/// crewed or saddled ("that Vehicle", "that Mount"), or "it" for an act with no object.
+pub(super) fn act_object(acts: Acts) -> &'static str {
+    match (acts.has(Act::Crews), acts.has(Act::Saddles)) {
+        (true, false) => "that Vehicle",
+        (false, true) => "that Mount",
+        (true, true) => "that permanent",
+        (false, false) => "it",
+    }
+}
+
+/// "scry", "surveils", "scries or surveils", "search their library": the verbs of a player's
+/// acts, in the third person when `third`.
+fn player_acts(acts: Acts, third: bool) -> String {
+    let mut verbs = Vec::new();
+    if acts.has(Act::Scry) {
+        verbs.push(if third { "scries" } else { "scry" });
+    }
+    if acts.has(Act::Surveil) {
+        verbs.push(if third { "surveils" } else { "surveil" });
+    }
+    if acts.has(Act::SearchOwnLibrary) {
+        verbs.push(if third {
+            "searches their library"
+        } else {
+            "search your library"
+        });
+    }
+    verbs.join(" or ")
+}

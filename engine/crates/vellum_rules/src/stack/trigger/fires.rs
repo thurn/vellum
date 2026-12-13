@@ -455,6 +455,19 @@ pub(super) fn fires<L: Layout>(
             };
             counters::put(&subject, wanted, object, kind, count, words)
         }
+        // The player who acted, and for a crew or saddle the Vehicle or Mount. An act of the
+        // trigger's set by a player it is for.
+        MatchedEvent::Acted {
+            act,
+            player,
+            object,
+            ..
+        } => {
+            let ClassifiedTrigger::Acted(acts) = classified else {
+                return Ok(None);
+            };
+            (acts.has(act) && whose(player)).then(|| info(object, player, L::Count::ZERO))
+        }
         // The cycled card where it now is, the cycler, and the X paid in the cycling cost (see
         // CR 702.29c). "This card" is the card's own ability, found where the card went.
         MatchedEvent::Cycled { player, card, x } => {

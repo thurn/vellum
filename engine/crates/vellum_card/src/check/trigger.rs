@@ -15,6 +15,13 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if matches!(ability.limit(), Limit::FirstTimeEachTurn) && !trigger.takes_first_time() {
         return Err(Malformed::FirstTime);
     }
+    if let TriggerEvent::Acts(acts) = trigger.event
+        && (!acts.is_one_kind()
+            || (acts.has(crate::Act::DayNightChanges)
+                && !matches!(trigger.whose, crate::Players::EachPlayer)))
+    {
+        return Err(Malformed::Acts);
+    }
     if let TriggerEvent::CountersPut(_) = trigger.event {
         return if trigger.batched && trigger.delayed {
             Err(Malformed::BatchedTrigger)

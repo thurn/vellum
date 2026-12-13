@@ -91,6 +91,10 @@ pub enum Malformed {
     /// that is not about the ability's own object or a player's life gain or loss
     /// ([`crate::Trigger::takes_first_time`]).
     FirstTime,
+    /// An act trigger ([`crate::TriggerEvent::Acts`]) whose set mixes a player's acts, a
+    /// permanent's acts and day and night changing, holds [`crate::Act::Expend`] or none, or
+    /// names a player for day and night changing, which nobody does.
+    Acts,
     /// [`Amount::Carried`] or [`Objects::Carried`] in an ability that is not a delayed
     /// triggered ability: no effect made it, so it carries nothing.
     Carried,
@@ -325,6 +329,9 @@ impl Malformed {
             }
             Malformed::BatchedTrigger => {
                 "a batched trigger needs a filtered subject and a supported zone-change event"
+            }
+            Malformed::Acts => {
+                "an act trigger's set holds acts of one kind (a player's, a permanent's, or day and night changing) and never `Act::Expend`, and day and night changing is for `Players::EachPlayer`"
             }
             Malformed::FirstTime => {
                 "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"

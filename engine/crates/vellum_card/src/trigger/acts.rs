@@ -1,5 +1,6 @@
 //! Triggers on what a player does: commits a crime, casts or copies a spell, sacrifices a
-//! permanent, cycles a card.
+//! permanent, cycles a card, and the acts of [`TriggerEvent::Acts`]: scrying, surveilling,
+//! searching one's library.
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -34,5 +35,147 @@ impl Trigger {
     /// Haven) is the discard trigger, which already sees the cycling discard once.
     pub const fn cycles(whose: Players, subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::Cycles, subject).whose(whose)
+    }
+}
+
+/// An act a player or a permanent performs that no zone change, damage or life event says
+/// ([`TriggerEvent::Acts`]): what "whenever you scry", "whenever an opponent searches their
+/// library" and "whenever this creature crews a Vehicle" listen for. The rules raise each one
+/// where it happens, only in a game whose cards listen for acts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum Act {
+    /// A player scries a number above zero ([CR 701.22b]): "If a player is instructed to scry
+    /// 0, no scry event occurs. Abilities that trigger whenever a player scries won't
+    /// trigger." Flamespeaker Adept's and Elvish Mariner's "whenever you scry".
+    ///
+    /// [CR 701.22b]: https://yawgatog.com/resources/magic-rules/#R70122b
+    Scry,
+    /// A player surveils a number above zero ([CR 701.25c]): "If a player is instructed to
+    /// surveil 0, no surveil event occurs. Abilities that trigger whenever a player surveils
+    /// won't trigger." Dimir Spybug's and Thoughtbound Phantasm's "whenever you surveil".
+    ///
+    /// [CR 701.25c]: https://yawgatog.com/resources/magic-rules/#R70125c
+    Surveil,
+    /// A player searches a library they own ([CR 701.23f]): "Any abilities that trigger on a
+    /// library being searched will trigger." A search of another player's library is none,
+    /// and a search that finds nothing still is one. Archivist of Oghma's and Wan Shi Tong,
+    /// Librarian's "whenever an opponent searches their library".
+    ///
+    /// [CR 701.23f]: https://yawgatog.com/resources/magic-rules/#R70123f
+    SearchOwnLibrary,
+    /// A creature crews a Vehicle ([CR 702.122b]): "A creature 'crews a Vehicle' when it's
+    /// tapped to pay the cost to activate a Vehicle's crew ability." Veteran Motorist's and
+    /// Speedway Fanatic's.
+    ///
+    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    Crews,
+    /// A creature saddles a Mount ([CR 702.171c]): "A creature 'saddles' a permanent as it's
+    /// tapped to pay the cost to activate a permanent's saddle ability." Canyon Vaulter's and
+    /// Reckless Velocitaur's "saddles a Mount or crews a Vehicle".
+    ///
+    /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
+    Saddles,
+    /// A Vehicle becomes crewed ([CR 702.122e]): "'Whenever [this Vehicle] becomes crewed'
+    /// means 'Whenever a crew ability of [this Vehicle] resolves.'" Ghost Ark's and Mobilizer
+    /// Mech's.
+    ///
+    /// [CR 702.122e]: https://yawgatog.com/resources/magic-rules/#R702122e
+    BecomesCrewed,
+    /// A Mount becomes saddled: its saddle ability resolves (see CR 702.171a). Alacrian
+    /// Jaguar's and Bounding Felidar's.
+    BecomesSaddled,
+    /// Day becomes night or night becomes day ([CR 732.1a]): "The phrases 'day becomes night'
+    /// and 'night becomes day' refer to the game losing the first designation and gaining the
+    /// second one." Nobody acts. Firmament Sage's.
+    ///
+    /// [CR 732.1a]: https://yawgatog.com/resources/magic-rules/#R7321a
+    DayNightChanges,
+    /// A player expends N (see CR 700.14), which "whenever you expend N" names with its own
+    /// number, as Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you expend 4" do;
+    /// never part of an [`Acts`] set.
+    Expend,
+}
+
+/// The acts a [`TriggerEvent::Acts`] trigger listens for, any one of them: "whenever you scry
+/// or surveil" is [`Act::Scry`] and [`Act::Surveil`]. A set holds acts of one kind: acts of
+/// players ([`Acts::PLAYERS`]), acts of permanents ([`Acts::OBJECTS`]) or day and night
+/// changing, never [`Act::Expend`] (the card check refuses the others).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Acts(u16);
+
+impl Acts {
+    /// The acts a player performs, which no object does.
+    pub const PLAYERS: Acts = Acts::of(Act::Scry)
+        .or(Acts::of(Act::Surveil))
+        .or(Acts::of(Act::SearchOwnLibrary));
+    /// The acts a permanent performs or has done to it: crewing, saddling, becoming crewed or
+    /// saddled.
+    pub const OBJECTS: Acts = Acts::of(Act::Crews)
+        .or(Acts::of(Act::Saddles))
+        .or(Acts::of(Act::BecomesCrewed))
+        .or(Acts::of(Act::BecomesSaddled));
+
+    /// The set of one act.
+    pub const fn of(act: Act) -> Acts {
+        Acts(1 << act as u8)
+    }
+
+    /// The acts of either set.
+    #[must_use]
+    pub const fn or(self, other: Acts) -> Acts {
+        Acts(self.0 | other.0)
+    }
+
+    /// Whether `act` is in the set.
+    pub const fn has(self, act: Act) -> bool {
+        self.0 & Acts::of(act).0 != 0
+    }
+
+    /// Whether every act of the set is in `other`.
+    pub const fn within(self, other: Acts) -> bool {
+        self.0 & !other.0 == 0
+    }
+
+    /// Whether the set holds acts of one kind only: of players, of permanents, or day and
+    /// night changing alone, and never [`Act::Expend`].
+    pub const fn is_one_kind(self) -> bool {
+        self.0 != 0
+            && (self.within(Acts::PLAYERS)
+                || self.within(Acts::OBJECTS)
+                || self.0 == Acts::of(Act::DayNightChanges).0)
+    }
+
+    /// Whether every act of the set is a player's, so the trigger has no object.
+    pub const fn of_players(self) -> bool {
+        self.within(Acts::PLAYERS)
+    }
+}
+
+impl Trigger {
+    /// "Whenever [whose] [acts]" ([`TriggerEvent::Acts`]): a player's act, with no object.
+    pub const fn player_acts(whose: Players, acts: Acts) -> Trigger {
+        Trigger::of(TriggerEvent::Acts(acts), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] scry": Flamespeaker Adept's and Elvish Mariner's.
+    pub const fn scries(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Scry))
+    }
+
+    /// "Whenever [whose] surveil": Dimir Spybug's and Thoughtbound Phantasm's.
+    pub const fn surveils(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Surveil))
+    }
+
+    /// "Whenever [whose] scry or surveil": Matoya, Archon Elder's.
+    pub const fn scries_or_surveils(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Scry).or(Acts::of(Act::Surveil)))
+    }
+
+    /// "Whenever [whose] search their library": Archivist of Oghma's and Wan Shi Tong,
+    /// Librarian's "Whenever an opponent searches their library".
+    pub const fn searches_library(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::SearchOwnLibrary))
     }
 }

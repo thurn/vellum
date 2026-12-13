@@ -1,5 +1,5 @@
-//! Saddle and station: activated keyword abilities whose costs tap other creatures, and the
-//! station symbol's "N+" abilities.
+//! Saddle, station and crew: activated keyword abilities whose costs tap other creatures, and
+//! the station symbol's "N+" abilities.
 
 use super::{Ability, AbilityKind, Behavior, OfKind, Timing};
 use crate::continuous::{LayerSpec, Modification};
@@ -13,6 +13,9 @@ use crate::effect::{Amount, Comparison, Condition, Effect, KeywordEffect, Object
 pub(super) enum ActivatedKeyword {
     Saddle,
     Station,
+    /// Crew ([`Ability::crew`]), so that paying for and resolving one can tell it from
+    /// another ability that taps creatures with total power N.
+    Crew,
 }
 
 /// Station's counters, the kind its symbol counts (see CR 702.184a).
@@ -63,7 +66,16 @@ impl Ability {
     /// Whether this is a saddle or station ability, in one comparison.
     #[inline]
     pub const fn taps_for_keyword(&self) -> bool {
-        matches!(self.of_kind, OfKind::Keyword(_))
+        matches!(
+            self.of_kind,
+            OfKind::Keyword(ActivatedKeyword::Saddle | ActivatedKeyword::Station)
+        )
+    }
+
+    /// Whether this is a crew ability ([`Ability::crew`]).
+    #[inline]
+    pub const fn is_crew(&self) -> bool {
+        matches!(self.of_kind, OfKind::Keyword(ActivatedKeyword::Crew))
     }
 
     /// The N of a saddle ability ([`Ability::saddle`]).

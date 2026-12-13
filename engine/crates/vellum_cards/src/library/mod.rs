@@ -32,6 +32,7 @@ pub mod keywords;
     reason = "the rules library's module for a library, CR 401"
 )]
 pub mod library;
+pub mod library_acts;
 pub mod life;
 pub mod linked;
 pub mod mana;
@@ -413,6 +414,12 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("life", names::EXQUISITE_BLOOD, life::LOSES_LIFE),
     ("first_time", first_time::MENTOR, first_time::VALIANT),
     ("first_time", first_time::HEALER, first_time::LIFE),
+    ("library_acts", library_acts::SPYBUG, library_acts::SURVEIL),
+    (
+        "library_acts",
+        library_acts::ARCHIVIST,
+        library_acts::SEARCH,
+    ),
     (
         "devotion",
         names::PURPHOROS_GOD_OF_THE_FORGE,

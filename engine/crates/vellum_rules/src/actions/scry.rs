@@ -1,8 +1,8 @@
 //! Scry ([CR 701.22](https://yawgatog.com/resources/magic-rules/#R70122)).
 //!
-//! Implements: CR 701.22
+//! Implements: CR 701.22, CR 701.22b, CR 701.22d
 
-use vellum_card::{Amount, Players, prompt};
+use vellum_card::{Act, Amount, Players, prompt};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Part, Prompt, Purpose, Stop};
@@ -12,7 +12,7 @@ use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number, Queue};
-use crate::replacement::event::Event;
+use crate::replacement::event::{Event, EventKind};
 use crate::resolution::Resolution;
 use crate::zone::Place;
 use crate::zones::library;
@@ -26,7 +26,8 @@ use vellum_kernel::reference::Library;
 /// The cards for the bottom are chosen one at a time, each going under the ones before,
 /// until the player is done; then those left are chosen one at a time from the top down.
 /// Every arrangement is one sequence of answers. [CR 701.22b](https://yawgatog.com/resources/magic-rules/#R70122b):
-/// "If a player is instructed to scry 0, no scry event occurs."
+/// "If a player is instructed to scry 0, no scry event occurs. Abilities that trigger whenever
+/// a player scries won't trigger."
 pub fn scry<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -64,6 +65,12 @@ pub fn scry<L: Layout>(
             top,
             bottom,
         });
+        // CR 701.22d: "An ability that triggers whenever a player scries triggers after the
+        // process described in rule 701.22a is complete, even if some or all of those actions
+        // were impossible." So a scry of an empty library triggers it.
+        if game.table.listens_anywhere().hears(EventKind::Acted) {
+            crate::stack::trigger::player_acted(game.state, game.table, player, Act::Scry)?;
+        }
     }
     Ok(())
 }

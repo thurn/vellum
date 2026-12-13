@@ -149,9 +149,9 @@ pub enum EventKind {
     /// to it. No ability is classified under it yet.
     RingTempted,
     /// A player acting (scrying, surveilling, searching their own library, crewing, saddling,
-    /// a permanent becoming crewed or saddled, day and night changing, expending): an event
-    /// to be raised only in a game whose cards listen to it. No ability is classified under
-    /// it yet.
+    /// a permanent becoming crewed or saddled, day and night changing, expending): no
+    /// [`crate::event::Event`] says it, so the rules match it where it happens
+    /// ([`crate::event::MatchedEvent::Acted`]), only in a game whose cards listen to it.
     Acted,
     /// A permanent's {T} mana ability resolving and producing mana: an event to be raised
     /// only in a game whose cards listen to it. No ability is classified under it yet.

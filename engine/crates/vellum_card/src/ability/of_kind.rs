@@ -29,8 +29,8 @@ pub(super) enum OfKind {
     None,
     /// Activated abilities: the cycling keyword, including typecycling.
     Cycling,
-    /// Activated abilities: saddle or station, whose costs alone do not say which keyword
-    /// they are ([`Ability::saddle`], [`Ability::station`]).
+    /// Activated abilities: saddle, station or crew, whose costs alone do not say which
+    /// keyword they are ([`Ability::saddle`], [`Ability::station`], [`Ability::crew`]).
     Keyword(super::mounts::ActivatedKeyword),
     /// Activated abilities: how much generic mana their cost is reduced by.
     CostLessBy(&'static Amount),

@@ -269,6 +269,7 @@ impl Ctx {
                 self.cast_trigger_text(trigger, &verb, None)
             }
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
+            TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::RingTempts => format!("whenever the Ring tempts {who}"),
             TriggerEvent::Discards => {
                 let card = match trigger.subject {
@@ -332,7 +333,7 @@ impl Ctx {
     }
 
     /// A trigger whose subject is the object the event happens to or the object that acts.
-    fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
+    pub(super) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
         if trigger.batched
             && let Some(subject) = self.batched_subject(trigger, Kind::Permanent)
         {
@@ -481,6 +482,7 @@ impl Ctx {
             // "Whenever this creature becomes blocked, it gets +1/+1": the attacker itself.
             | TriggerEvent::BecomesBlocked { by: None } => "it",
             TriggerEvent::CombatDamageBatch => "those creatures",
+            TriggerEvent::Acts(acts) => super::acts::act_object(acts),
         }
         .to_owned()
     }
@@ -575,6 +577,7 @@ impl Ctx {
             TriggerEvent::BecomesUntapped => "becomes untapped".to_owned(),
             TriggerEvent::Sacrifices => "is sacrificed".to_owned(),
             TriggerEvent::Cycles => "is cycled".to_owned(),
+            TriggerEvent::Acts(acts) => super::acts::act_verb(acts),
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),

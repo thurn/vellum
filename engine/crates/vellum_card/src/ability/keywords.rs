@@ -208,7 +208,10 @@ impl Ability {
     /// that an object becomes an 'artifact creature'; these effects also allow the object to
     /// retain all of its prior card types and subtypes."
     pub const fn crew(n: u8) -> Ability {
-        Ability::activated(Cost::crew(n)).effect(&BECOME_ARTIFACT_CREATURE)
+        Ability {
+            of_kind: super::OfKind::Keyword(super::mounts::ActivatedKeyword::Crew),
+            ..Ability::activated(Cost::crew(n)).effect(&BECOME_ARTIFACT_CREATURE)
+        }
     }
 
     /// Equip ([CR 702.6a](https://yawgatog.com/resources/magic-rules/#R7026a)): "Equip is an

@@ -61,7 +61,8 @@ pub(super) fn times<L: Layout>(s: &State<L>, trigger: &Trigger, e: &MatchedEvent
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
-        | MatchedEvent::RingTempted { .. } => 1,
+        | MatchedEvent::RingTempted { .. }
+        | MatchedEvent::Acted { .. } => 1,
     }
 }
 
@@ -166,7 +167,8 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
-        | MatchedEvent::RingTempted { .. } => ms.saturating_mul(base),
+        | MatchedEvent::RingTempted { .. }
+        | MatchedEvent::Acted { .. } => ms.saturating_mul(base),
         // Counted in full, which `times` would cut at 255: one trigger for each event, in one
         // batch however many copies a storm or "copy it N times" made.
         MatchedEvent::LifeGained { events: n, .. } | MatchedEvent::Copied { copies: n, .. } => {

@@ -8,7 +8,7 @@
 //!
 //! Implements: none. Classifies events for trigger matching.
 
-use vellum_card::{Castings, CounterKind, PlayerDesignation, TurnStep, Zone};
+use vellum_card::{Act, Castings, CounterKind, PlayerDesignation, TurnStep, Zone};
 
 use super::{Event, EventKind, Reason, Recipient};
 use crate::bitboard::Bitboard;
@@ -193,6 +193,18 @@ pub enum MatchedEvent<L: Layout> {
         cast: bool,
         copies: L::Count,
     },
+    /// `player` performed `act`, which no [`Event`] says: the rules raise it where the act
+    /// happens, in a game whose cards listen for acts. `by` is the creature that crewed or
+    /// saddled, `object` the Vehicle or Mount crewed or saddled, and `before` and `after` the
+    /// mana `player` had spent to cast spells this turn before and after an expend's payment.
+    Acted {
+        act: Act,
+        player: Seat,
+        by: Option<ObjectRef<L>>,
+        object: Option<ObjectRef<L>>,
+        before: L::Count,
+        after: L::Count,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -231,6 +243,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Crime { .. } => EventKind::Crime,
             Self::RingTempted { .. } => EventKind::RingTempted,
             Self::Copied { .. } => EventKind::SpellCopied,
+            Self::Acted { .. } => EventKind::Acted,
         }
     }
 }

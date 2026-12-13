@@ -37,6 +37,9 @@ impl TriggerEvent {
                     // is the one it attacks, and Oracle text never calls that player "that
                     // player".
                     | Self::PlayerAttacks
+                    // The player who scried, surveilled or searched: "Whenever an opponent
+                    // searches their library, that player ..."
+                    | Self::Acts(_)
             )
     }
 

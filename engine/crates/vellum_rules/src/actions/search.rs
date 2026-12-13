@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.23
 
-use vellum_card::{Amount, Found, Objects, Players, PutTo, prompt};
+use vellum_card::{Act, Amount, Found, Objects, Players, PutTo, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
@@ -10,12 +10,13 @@ use crate::card::{Prompt, Purpose, Stop};
 use crate::casting::start::cast_during_resolution;
 use crate::decision::Opt;
 use crate::filter::{Evaluate, Filter};
+use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Event, Reason};
+use crate::replacement::event::{Event, EventKind, Reason};
 use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
 use crate::table::Capability;
@@ -50,7 +51,7 @@ pub fn search_library<L: Layout>(
     let min = if filter == Filter::Any { n } else { 0 };
     let prompt = Prompt::new(Purpose::Search).most(u16::try_from(n).unwrap_or(u16::MAX));
     // The prompt names what the search finds, as the card says it.
-    resolution.described_by(filter, |resolution| {
+    let found = resolution.described_by(filter, |resolution| {
         if game.table.can(Capability::CastWhileSearching) && player == owner && n != 0 {
             return search_with_casts(game, resolution, player, filter, min, n, prompt, x);
         }
@@ -68,7 +69,26 @@ pub fn search_library<L: Layout>(
             limit,
             prompt,
         )
-    })
+    })?;
+    searched(game, player, owner)?;
+    Ok(found)
+}
+
+/// `player` searched `owner`'s library: if it is their own, the abilities that trigger on a
+/// player searching their library trigger ([CR 701.23f]): "Any abilities that trigger on a
+/// library being searched will trigger." A search that found nothing is one all the same. A
+/// search of another player's library is no search of one's own, as Archivist of Oghma's
+/// ruling says: "If an opponent searches your library or another opponent's library,
+/// Archivist of Oghma's ability won't trigger." The shared library of the shared-deck format
+/// is every player's own. One test in a game whose cards listen for no act.
+///
+/// [CR 701.23f]: https://yawgatog.com/resources/magic-rules/#R70123f
+#[inline]
+fn searched<L: Layout>(game: &mut Game<'_, L>, player: Seat, owner: Seat) -> Result<(), Full> {
+    if player == owner && game.table.listens_anywhere().hears(EventKind::Acted) {
+        crate::stack::trigger::player_acted(game.state, game.table, player, Act::SearchOwnLibrary)?;
+    }
+    Ok(())
 }
 
 /// A card in the player's own library can permit a cast before any card has been found.
@@ -227,7 +247,19 @@ pub(crate) fn cards_instruction<L: Layout>(
     let Some(player) = run.one(players) else {
         return Ok(Outcome::NOTHING);
     };
-    if count == 0 || candidates.is_empty() {
+    if count == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    // Doomsday's "Search your library and graveyard": a search of the player's own library,
+    // whatever it finds.
+    if let Objects::CardsIn { players, zones } = among
+        && zones.contains(&Zone::Library)
+        && let Some(owner) = run.one(*players)
+    {
+        let (game, _) = run.resolving();
+        searched(game, player, owner)?;
+    }
+    if candidates.is_empty() {
         return Ok(Outcome::NOTHING);
     }
     if count >= candidates.count() {
@@ -304,6 +336,9 @@ pub(crate) fn zones_instruction<L: Layout>(
     let cards = resolution.described_by(filter, |resolution| {
         choices::pick_up_to(game, resolution, searcher, candidates, min, limit, prompt)
     })?;
+    if zones.contains(&Zone::Library) {
+        searched(game, searcher, owner)?;
+    }
     match found {
         Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,
         Found::ExileFaceDown => {

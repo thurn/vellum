@@ -680,6 +680,20 @@
       "untestable": "Needs a card that gives -1/-1 counters to the Ravager; the scenarios already read the counters it last had on the battlefield (Modular moves three counters after two artifacts are sacrificed)."
     }
   ],
+  "Archivist of Oghma": [
+    {
+      "published_at": "2022-06-10",
+      "hash": "55f8e0ccb101",
+      "covered": "Act::SearchOwnLibrary"
+    },
+    {
+      "published_at": "2022-06-10",
+      "hash": "143b3a172452",
+      "scenario": [
+        "An opponent's Polluted Delta gains Archivist of Oghma's controller 1 life and a card"
+      ]
+    }
+  ],
   "Ashmouth Hound": [
     {
       "published_at": "2011-09-22",
@@ -3078,6 +3092,18 @@
       "published_at": "2017-11-17",
       "hash": "c3d1fce26f7c",
       "covered": "Modification::SetBasePt"
+    }
+  ],
+  "Dimir Spybug": [
+    {
+      "published_at": "2018-10-05",
+      "hash": "2e85dd5227ef",
+      "covered": "TriggerEvent::Acts"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "ddce19dc544b",
+      "covered": "TriggerEvent::Acts"
     }
   ],
   "Dismember": [

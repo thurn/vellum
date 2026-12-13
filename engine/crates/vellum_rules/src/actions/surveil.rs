@@ -3,7 +3,7 @@
 //! Implements: CR 701.25a, CR 701.25c, CR 701.25d
 
 use vellum_card::prompt::Place;
-use vellum_card::{Amount, Players, Zone};
+use vellum_card::{Act, Amount, Players, Zone};
 
 use super::scry::order_on_top;
 use crate::bitboard::Bitboard;
@@ -13,7 +13,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Number};
-use crate::replacement::event::{Event, Reason};
+use crate::replacement::event::{Event, EventKind, Reason};
 use crate::resolution::Resolution;
 use crate::{zones, zones::library};
 
@@ -27,7 +27,8 @@ fn surveil<L: Layout>(
     player: Seat,
     count: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    // CR 701.25c: "If a player is instructed to surveil 0, no surveil event occurs."
+    // CR 701.25c: "If a player is instructed to surveil 0, no surveil event occurs. Abilities
+    // that trigger whenever a player surveils won't trigger."
     if count == 0 {
         return Ok(Bitboard::EMPTY);
     }
@@ -59,6 +60,9 @@ fn surveil<L: Layout>(
         top,
         graveyard,
     });
+    if game.table.listens_anywhere().hears(EventKind::Acted) {
+        crate::stack::trigger::player_acted(game.state, game.table, player, Act::Surveil)?;
+    }
     Ok(buried)
 }
 

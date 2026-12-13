@@ -16,6 +16,7 @@ mod identity;
 mod room;
 mod subject;
 
+pub use acts::{Act, Acts};
 pub use damage::DamageTaker;
 pub use room::Room;
 pub use subject::Subject;
@@ -471,6 +472,17 @@ pub enum TriggerEvent {
     ///
     /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
     Cycles,
+    /// "Whenever [whose] [act]" for any act of the set ([`Act`]): a player scries, surveils
+    /// or searches their library; a creature crews or saddles; a Vehicle or Mount becomes
+    /// crewed or saddled; day becomes night or night becomes day. A scry or surveil triggers
+    /// it once the whole process is done ([CR 701.22d]): "An ability that triggers whenever a
+    /// player scries triggers after the process described in rule 701.22a is complete, even
+    /// if some or all of those actions were impossible." The player is the one who acts (for
+    /// day and night, the active player). The subject is [`Subject::A`] of
+    /// [`Filter::Any`] for a player's act. Archivist of Oghma's, Dimir Spybug's.
+    ///
+    /// [CR 701.22d]: https://yawgatog.com/resources/magic-rules/#R70122d
+    Acts(Acts),
 }
 
 impl Trigger {

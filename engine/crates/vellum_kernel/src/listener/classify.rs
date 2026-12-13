@@ -7,8 +7,8 @@
 //! Implements: none. Groups trigger events by listener kind.
 
 use vellum_card::{
-    CombatDamageRecipient, Condition, CounterKind, DamageTaker, Draws, Filter, PlayerDesignation,
-    TriggerEvent, TurnStep, Zone,
+    Acts, CombatDamageRecipient, Condition, CounterKind, DamageTaker, Draws, Filter,
+    PlayerDesignation, TriggerEvent, TurnStep, Zone,
 };
 
 use crate::event::EventKind;
@@ -156,6 +156,8 @@ pub enum ClassifiedTrigger {
     /// A player cycles a card ([`TriggerEvent::Cycles`]): the card itself ("this card"), or
     /// one the subject's filter accepts.
     Cycled,
+    /// A player or a permanent performs one of the acts ([`TriggerEvent::Acts`]).
+    Acted(Acts),
 }
 
 impl ClassifiedTrigger {
@@ -228,6 +230,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Transforms => Self::Transformed,
             TriggerEvent::EntersOrTransformsInto => Self::Enters(EntersTrigger::EntersOrTransforms),
             TriggerEvent::Cycles => Self::Cycled,
+            TriggerEvent::Acts(acts) => Self::Acted(acts),
         })
     }
 
@@ -271,6 +274,7 @@ impl ClassifiedTrigger {
             Self::CountersPut(_) => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
             Self::Cycled => EventKind::Cycled,
+            Self::Acted(_) => EventKind::Acted,
         }
     }
 }

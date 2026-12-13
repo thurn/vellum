@@ -10,7 +10,7 @@ use crate::fixed::Full;
 
 pub use vellum_card::definition::Shape as CardShape;
 pub use vellum_card::{
-    Abilities, Ability, AbilityIx, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef,
+    Abilities, Ability, AbilityIx, AbilityKind, Act, Amount, BasicLandTypes, Behavior, CardDef,
     CastTerms, CastingIx, CastingKind, CastingKinds, CastingOption, Castings, Choose, Chosen,
     ChosenKind, Colors, ComboDef, ComboOutcome, ComboPick, ComboStep, Comparison, Condition, Cost,
     CostAction, CostPart, Custom, Designation, Drawers, Duration, Effect, ExceptIx, FACE_DOWN,

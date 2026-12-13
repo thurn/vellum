@@ -322,7 +322,9 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // A spell that targets what is an opponent's, or any spell.
         | Event::CommitsCrime
         // The Ring tempting the player, or any spell they cast.
-        | Event::RingTempts => Event::Casts,
+        | Event::RingTempts
+        // An act, or any spell the player casts: a scry, surveil or search is a spell's.
+        | Event::Acts(_) => Event::Casts,
         Event::Casts if matches!(trigger.subject, Subject::This) => Event::BecomesTarget,
         // Cycling discards the card: any discard, cycling or not.
         Event::Casts | Event::Cycles => Event::Discards,
