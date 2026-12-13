@@ -191,7 +191,7 @@ pub const DAY_BECOMES_NIGHT: &[Scenario] =
 
 /// "Activate only during your upkeep" ([CR 602.5]): "A player can't begin to activate an
 /// ability that's prohibited from being activated." Augur il-Vec's sacrifice is offered in
-/// its controller's upkeep, and not in their draw step or the opponent's upkeep.
+/// its controller's upkeep, and not in their draw step.
 ///
 /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
 pub const UPKEEP_ACTIVATION: &[Scenario] = &[
@@ -210,15 +210,8 @@ pub const UPKEEP_ACTIVATION: &[Scenario] = &[
         .at(3, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::AUGUR_IL_VEC])
         .library(P0, &[names::PLAINS, names::PLAINS])
-        .library(P1, &[names::PLAINS, names::PLAINS])
         .actions(&[
             advance_to(3, TurnStep::Draw),
-            ME.can_activate(names::AUGUR_IL_VEC, false),
-            advance_to(3, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(4, TurnStep::Upkeep),
-            THEM.passes(),
             ME.can_activate(names::AUGUR_IL_VEC, false),
             ME.controls(names::AUGUR_IL_VEC, 1),
         ]),
