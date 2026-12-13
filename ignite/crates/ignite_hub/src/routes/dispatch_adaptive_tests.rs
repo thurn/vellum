@@ -116,8 +116,20 @@ fn a_cloud_ask_prefers_a_card_until_its_own_class_exceeds_twice_the_local_cost()
         let mut db = cloud_db();
         finish(&mut db, "m-1", 100.);
         finish(&mut db, "cloud-test", cpu);
-        let ordinary = create(&mut db, "normal", "engine/src/main.rs", 1.);
-        let card = create(&mut db, "one card", "engine/cards/set/paper.rs", 1.);
+        // Both claims have the same creation time. Sibling IDs fix their
+        // legacy order without depending on two randomly named epics.
+        let ids = file(&mut db, &[("normal", &[], &[]), ("one card", &[], &[])]);
+        let (ordinary, card) = (&ids[0], &ids[1]);
+        for (id, path) in [
+            (ordinary, "engine/src/main.rs"),
+            (card, "engine/cards/set/paper.rs"),
+        ] {
+            db.execute(
+                "UPDATE tickets SET body=?2, cores=1 WHERE id=?1",
+                params![id.as_str(), format!("Edit `{path}`.")],
+            )
+            .unwrap();
+        }
         publish(&db, enabled).unwrap();
         refresh(&mut db, at(239.)).unwrap();
         let reply = ask(&mut db, true, 240.);
