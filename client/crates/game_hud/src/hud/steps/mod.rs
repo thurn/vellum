@@ -35,7 +35,7 @@ pub fn bounds(side: Side, profile: game_table::profiles::Profile) -> Option<Rect
         .table
         .contains(&Piece::StepStops)
         .then(|| {
-            let centre = super::players::face_centre(side, profile);
+            let centre = super::players::stops_centre(side, profile);
             let width = size::STEPS_WIDTH;
             let height = 2.0 * size::STEP + size::STEP_ROW_GAP;
             Rect {
@@ -160,7 +160,8 @@ impl Inputs {
                 )
             });
         let centres = if enabled && panel.is_none() {
-            [Side::YOU, Side::OPPONENT].map(|side| super::players::face_centre(side, input.profile))
+            [Side::YOU, Side::OPPONENT]
+                .map(|side| super::players::stops_centre(side, input.profile))
         } else {
             [Vec2::ZERO; 2]
         };

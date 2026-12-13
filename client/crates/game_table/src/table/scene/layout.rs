@@ -137,6 +137,7 @@ fn seats_of(layout: &Layout, camera: &Camera) -> Option<crate::table::PerSide<Se
                 life: region.anchor.life,
                 pool: region.anchor.pool,
                 edges: region.screen_edges(camera),
+                stops_above: region.stops_above,
             }
         })
     })

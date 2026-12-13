@@ -23,6 +23,7 @@
 use glam::{Vec2, Vec3};
 use kit_base::data::profiles::anchored::Grid;
 use kit_base::geometry::Rect;
+use kit_base::tokens::size;
 use vellum_protocol::protocol::Side;
 
 use crate::table::{Camera, Layout, Orientation, PerSide, Region, Regions, StackPlacement};
@@ -123,8 +124,12 @@ pub(super) fn regions(layout: &Layout, grid: Grid, camera: &Camera, seats: usize
                 pool: across(from.anchor.pool),
             },
             hand: from.hand,
+            stops_above: false,
             fitted: None,
         };
+        let (edge_left, edge_right) = region.screen_edges(camera);
+        region.stops_above =
+            !top && edge_right - edge_left - size::STEPS_WIDTH < 2.0 * grid.stops_room;
         region.hand = if side == Side::YOU {
             your_hand(&region, camera)
         } else {

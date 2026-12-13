@@ -42,6 +42,8 @@ pub struct Seat {
     pub life: Vec2,
     pub pool: Vec2,
     pub edges: (f32, f32),
+    /// Whether the player's step stops stand above their life total (`Region::stops_above`).
+    pub stops_above: bool,
 }
 
 impl<'a> Profile<'a> {
@@ -385,6 +387,18 @@ impl<'a> Profile<'a> {
     /// `side`'s place on a table of more than two players.
     fn seat(self, side: Side) -> Option<Seat> {
         self.seats?.get(side).copied()
+    }
+
+    /// How far above `side`'s life total their step stops stand, in logical points: none unless
+    /// their region is too narrow to leave its back row room beside the stops, when the stops
+    /// stand over the orb, in the gap above the back row (`Region::stops_above`).
+    #[must_use]
+    pub fn stops_raise(self, side: Side) -> f32 {
+        if !self.seat(side).is_some_and(|seat| seat.stops_above) {
+            return 0.0;
+        }
+        let orb = game_art::art::orb::ART[3] * self.data.play.life.orb_scale;
+        orb / 2.0 + (2.0 * size::STEP + size::STEP_ROW_GAP) / 2.0
     }
 
     /// `bounds`, cut to the edges of `side`'s region on a table of more than two players.

@@ -145,8 +145,14 @@ fn clear_of_life(
     let (half_width, half_height) = if banded {
         (orb::ART[2] * scale / 2.0, orb::ART[3] * scale / 2.0)
     } else {
+        // A region too narrow for its back row beside the stops stands them above the orb.
+        let stops = if layout.region(side).stops_above {
+            0.0
+        } else {
+            size::STEPS_WIDTH
+        };
         (
-            (size::ORB_WIDTH * scale).max(size::STEPS_WIDTH) / 2.0,
+            (size::ORB_WIDTH * scale).max(stops) / 2.0,
             size::ORB_HEIGHT * scale / 2.0,
         )
     };

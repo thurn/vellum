@@ -335,6 +335,14 @@ pub fn incoming_bottom(
     orb_middle - half + top + metrics.text * line + 2.0 * metrics.padding_y
 }
 
+/// The middle of `side`'s step stops in a window, in logical points: `face_centre`, or above the
+/// orb when the player's region is too narrow to leave its back row room beside them
+/// (`Profile::stops_raise`).
+#[must_use]
+pub fn stops_centre(side: Side, profile: Profile) -> Vec2 {
+    face_centre(side, profile) - Vec2::new(0.0, profile.stops_raise(side))
+}
+
 fn orb_point(side: Side, profile: Profile) -> Vec2 {
     let area = (profile.player_slot(PlayerSlot::Player, side))
         .expect("validated player slot")

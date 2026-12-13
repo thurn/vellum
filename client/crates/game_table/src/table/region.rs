@@ -57,6 +57,9 @@ pub struct Region {
     pub anchor: PlayerAnchor,
     /// Where the player's hand stands relative to the camera.
     pub hand: HandData,
+    /// Whether the region's step stops stand above its life total rather than around it, because
+    /// the region is too narrow to leave its back row room beside them (`Grid::stops_room`).
+    pub stops_above: bool,
     /// The region's rows and piles, if a projection fit supplies them.
     pub fitted: Option<FittedSide>,
 }
@@ -239,6 +242,7 @@ pub(crate) fn two_players(required: [Vec2; 2], [you, opponent]: [Seated; 2]) -> 
         pile_scale: seated.pile_scale,
         anchor: seated.anchor,
         hand: seated.hand,
+        stops_above: false,
         fitted: None,
     };
     let regions = [

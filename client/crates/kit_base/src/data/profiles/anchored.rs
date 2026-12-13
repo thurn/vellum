@@ -61,6 +61,12 @@ pub struct Grid {
     pub pile_scale: f32,
     /// An opponent's card backs along the outer edge of their region.
     pub opponent_hand: GridHand,
+    /// The least room, in logical points, that a region keeps on each side of its step stops
+    /// for the lands' and the other permanents' parts of its back row. A region with less
+    /// stands its stops above the life total instead, in the gap over the back row, so that
+    /// the back row's cards are never under them.
+    #[serde(deserialize_with = "positive")]
+    pub stops_room: f32,
 }
 
 /// The card backs of an opponent's hand on a table of three to six players.
