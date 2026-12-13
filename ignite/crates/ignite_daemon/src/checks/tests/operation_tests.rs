@@ -139,3 +139,92 @@ fn the_planner_records_each_cause_of_a_build() {
         }
     }
 }
+
+#[test]
+fn candidate_recovery_counts_actual_tip_runs_and_builds_but_no_cached_replay() {
+    use ignite_core::tipround::shared::{Command, Policy};
+    use ignite_store::hub::{candidate_round, incidents, records};
+    let mut world = jsonl_world();
+    let now = world.ctx.clock.now();
+    let started = now.plus_seconds(-10.0);
+    let tip = Commit::new("abc1234").unwrap();
+    let mut conn = ignite_store::hub::open_in_memory().unwrap();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.candidate.revert_first = true;
+    world.ctx.config.candidate.landings = 1;
+    world
+        .ctx
+        .config
+        .candidate
+        .canonical_hosts
+        .insert(Os::Linux, "local".into());
+    candidate_round::publish(&conn, &Policy::from_config(&world.ctx.config)).unwrap();
+    candidate_round::accept(&conn, &tip, started, false).unwrap();
+    candidate_round::apply(
+        &mut conn,
+        &Command::Poll {
+            master: "aaaa".parse().unwrap(),
+            staging: tip.clone(),
+            history: vec![tip.clone()],
+            platform: Os::Linux,
+            green: None,
+            revert: false,
+        },
+        started,
+    )
+    .unwrap();
+    let id = TreeId::new("tree-01").unwrap();
+    world.builds.script(
+        &id,
+        "deps",
+        BuildResult::Built {
+            usage: Usage::default(),
+            units: vec![],
+        },
+    );
+    let opts = RunOptions {
+        verb: "tip".into(),
+        class: Class::Tip,
+        stage: RunStage::TipBefore,
+        ..options(false)
+    };
+    for _ in 0..2 {
+        assert!(
+            world
+                .checks
+                .run(&world.ctx, &id, &[name("unit:a")], &opts)
+                .passed()
+        );
+    }
+    let produced = world.hub.stored_records();
+    let issue = incidents::current(&conn).unwrap().unwrap();
+    let mut cached = produced
+        .iter()
+        .find(|r| r.verb == "cached")
+        .unwrap()
+        .clone();
+    // An older writer may have supplied both fields on a cache hit.
+    cached.commit = Some(tip.clone());
+    cached.outcome = Some(Outcome::Pass);
+    cached.at = now.plus_seconds(1.0);
+    records::insert(&mut conn, &[cached]).unwrap();
+    let checked = now.plus_seconds(2.0);
+    assert!(
+        incidents::observe_results(&conn, &mut issue.clone(), checked)
+            .unwrap()
+            .is_none()
+    );
+    for verb in ["tip", "build"] {
+        let real = produced
+            .iter()
+            .find(|r| r.verb == verb && r.commit.as_ref() == Some(&tip))
+            .unwrap();
+        assert_eq!(real.outcome, Some(Outcome::Pass));
+        records::insert(&mut conn, std::slice::from_ref(real)).unwrap();
+        assert_eq!(
+            incidents::observe_results(&conn, &mut issue.clone(), checked).unwrap(),
+            Some(now)
+        );
+        conn.execute("DELETE FROM records", []).unwrap();
+    }
+}

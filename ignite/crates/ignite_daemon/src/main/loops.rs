@@ -671,6 +671,7 @@ pub fn serve_hub_at(
     let upkeep = ignite_hub::upkeep::Upkeep::new(Some(dir.join("backups")))
         .map_err(store)?
         .with_hub_dir(dir.to_owned())
+        .with_master(config.repository.master.clone())
         .with_rules(config.rules.clone())
         .with_actions(config.actions.clone())
         .with_staging(ignite_hub::staging_landings::StagingRepo {

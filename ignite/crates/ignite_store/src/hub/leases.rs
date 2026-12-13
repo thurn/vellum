@@ -319,3 +319,23 @@ fn advance(conn: &Connection, name: &str) -> Result<()> {
 #[cfg(test)]
 #[path = "leases_tests.rs"]
 mod tests;
+
+/// Expire abandoned tip leases without removing the queue of waiting
+/// holders. The caller holds the same write transaction as the retry.
+pub fn expire_tip(conn: &Connection, commit: &str, now: Timestamp, cutoff: &str) -> Result<usize> {
+    let mut stmt = conn.prepare_cached(
+        "UPDATE leases SET expires_at=?2 WHERE expires_at>?2
+           AND json_extract(payload,'$.commit')=?1 AND json_extract(payload,'$.class')='tip'
+           AND NOT EXISTS (SELECT 1 FROM machines m WHERE m.id=leases.machine AND m.last_seen>?3)
+         RETURNING name",
+    )?;
+    let changed = stmt
+        .query_map([commit, &now.to_string(), cutoff], |r| {
+            r.get::<_, String>(0)
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for name in &changed {
+        advance(conn, name)?;
+    }
+    Ok(changed.len())
+}

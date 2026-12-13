@@ -115,11 +115,19 @@ impl TipVerifier {
             history,
             platform,
         })?;
+        // The hub inspected live grants before asking this verifier
+        // to retry abandoned work. Ignore its local rest timer once.
+        let retry = reply.recovery.is_some();
+        if retry {
+            self.require_machine_on()?;
+        }
         Ok(reply
             .selected
             // Only the hub knows which platforms finished this pin. A local
             // verdict saved under the previous policy cannot satisfy a new cut.
-            .filter(|commit| self.settled.as_ref() == Some(commit) || self.due(ctx, commit))
+            .filter(|commit| {
+                retry || self.settled.as_ref() == Some(commit) || self.due(ctx, commit)
+            })
             .map(TipCandidate::staging))
     }
 

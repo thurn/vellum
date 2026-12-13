@@ -112,6 +112,7 @@ impl Checks {
                     options,
                     &Usage::default(),
                     "cached",
+                    false,
                     None,
                     None,
                     Vec::new(),
@@ -759,8 +760,15 @@ impl Checks {
             options,
             &result.usage,
             &options.verb,
+            command == RUN,
             None,
-            outcome,
+            outcome.or_else(|| {
+                (options.class == Class::Tip
+                    && command == RUN
+                    && !result.hung
+                    && result.exit.is_some())
+                .then_some(Outcome::Fail)
+            }),
             units,
         );
         (result, record, span, tests)

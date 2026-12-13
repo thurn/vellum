@@ -107,6 +107,21 @@ pub enum Command {
         commit: Commit,
         platform: Os,
     },
+    /// Read the hub's current diagnosis without joining the round.
+    Recovery,
+    /// The exact required builds passed and green points at this pin.
+    Restored {
+        commit: Commit,
+        platform: Os,
+    },
+    /// A terminal report includes the inputs that remain broken after
+    /// automatic recovery. Older writers can still send Finished.
+    Blocked {
+        commit: Commit,
+        platform: Os,
+        broken_build: bool,
+        obstacles: Vec<Obstacle>,
+    },
     /// A failure cannot release the pin before all canonical searches finish.
     Finished {
         commit: Commit,
@@ -122,6 +137,8 @@ pub enum Command {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Reply {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<Recovery>,
     pub selected: Option<Commit>,
     pub admitted: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -145,6 +162,8 @@ pub enum Disposition {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Status {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<Recovery>,
     pub policy: Policy,
     pub pinned: Option<Commit>,
     pub completed: BTreeSet<Os>,
@@ -154,4 +173,39 @@ pub struct Status {
     pub urgent: Option<EarlyCut>,
     pub reserved_cpu_s: f64,
     pub blocked: Option<String>,
+}
+
+/// A check or resource that prevented a platform from promoting a candidate.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Obstacle {
+    pub check: CheckName,
+    pub cause: String,
+    pub inputs: Vec<String>,
+    pub broken_green: bool,
+    pub infrastructure: bool,
+    pub repair: Option<String>,
+}
+
+/// The live incident on the oldest landing outside master. The timestamps
+/// are hub times. A poll, a claim renewal and a heartbeat are not evidence.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Recovery {
+    pub oldest: Commit,
+    pub accepted_at: Timestamp,
+    pub master: Commit,
+    pub candidate: Commit,
+    pub last_evidence_at: Timestamp,
+    pub owner: Option<String>,
+    pub obstacles: Vec<Obstacle>,
+    pub resource: String,
+    pub next_action: String,
+    pub deadline: Timestamp,
+    /// A projection for the work already reserved, using the observed
+    /// CPU service rate on this pin. Further listings can add more work.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimated_reserved_finish_at: Option<Timestamp>,
+    pub empty_rounds: u32,
+    pub ticket: Option<String>,
+    pub green_broken_at: Option<Timestamp>,
+    pub broken_commit: Option<Commit>,
 }

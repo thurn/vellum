@@ -86,6 +86,7 @@ pub mod filing_loops;
 mod flaky;
 pub mod freeze;
 pub mod freeze_holds;
+mod incidents;
 mod invalid_checks;
 pub mod justiciar;
 pub mod last_holder;
@@ -229,6 +230,7 @@ pub struct Upkeep {
     /// Where snapshots and exports go; `None` takes none.
     backups: Option<PathBuf>,
     rules: Rules,
+    master: Option<String>,
     last_snapshot: Option<Timestamp>,
     last_export_day: Option<String>,
     /// The attachment files to keep within their budget; `None` tidies none.
@@ -259,6 +261,7 @@ impl Upkeep {
         Ok(Upkeep {
             backups,
             rules: Rules::default(),
+            master: None,
             last_snapshot,
             last_export_day,
             attachments: None,
@@ -399,6 +402,11 @@ impl Upkeep {
                 }),
         );
         freeze_and_holds(conn, &self.rules, now, &mut steps, &mut report);
+        steps.keep(
+            "incidents::pass",
+            self.incident_pass(conn, now)
+                .map(|filed| note(&mut report, filed)),
+        );
         steps.keep(
             "justiciar::master_lag",
             justiciar::master_lag(conn, now).map(|filed| note(&mut report, filed)),

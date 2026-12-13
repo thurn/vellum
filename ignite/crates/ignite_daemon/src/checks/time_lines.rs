@@ -67,6 +67,7 @@ impl Checks {
         options: &RunOptions,
         usage: &Usage,
         verb: &str,
+        ran_checks: bool,
         build_reason: Option<&str>,
         outcome: Option<Outcome>,
         compile_units: Vec<CompileUnit>,
@@ -90,7 +91,9 @@ impl Checks {
             instructions: usage.instructions.map(|n| n as f64),
             peak_mb: usage.peak_mb,
             outcome,
-            commit: if matches!(verb, "build" | "test") {
+            // A listing may be repeated on every poll. Only a check
+            // command or a real build is progress on the candidate.
+            commit: if matches!(verb, "build" | "test") || (verb == "tip" && ran_checks) {
                 crate::trees::head::commit_at(&tree.path)
                     .or_else(|| self.trees.head(&tree.path).ok())
             } else {

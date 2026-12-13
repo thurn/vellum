@@ -15,6 +15,7 @@ use ignite_core::tipround::{
     should_cut_candidate,
 };
 
+use super::incidents;
 use super::{
     meta,
     results::parse,
@@ -39,6 +40,9 @@ struct State {
     broken: Option<Commit>,
     reserved: BTreeMap<Os, BTreeSet<CheckName>>,
     retry_blocked: bool,
+    /// An abandoned round can wake its assigned verifier once. A new SHA
+    /// cancels the wakeup and receives a separate allowance.
+    retry_platform: Option<Os>,
 }
 
 /// Preserve the original acceptance time for staging landings that predate receipts.
@@ -80,6 +84,9 @@ pub fn status(conn: &Connection) -> Result<Option<Status>> {
         return Ok(None);
     };
     let mut status = meta::get::<State>(conn, KEY)?.unwrap_or_default().status;
+    if incidents::enabled(&policy) {
+        status.recovery = incidents::current(conn)?.map(|issue| issue.view);
+    }
     status.policy = policy;
     Ok(Some(status))
 }
@@ -133,18 +140,14 @@ fn receipts(
 /// A stale poll cannot replace a cut made by another verifier. Only arrivals after
 /// that cut count toward the next round, including those accepted during bisection.
 impl State {
-    #[allow(clippy::too_many_arguments)]
-    fn poll(
+    fn accept_history(
         &mut self,
         conn: &Connection,
         now: Timestamp,
         master: &Commit,
         staging: &Commit,
         history: &[Commit],
-        platform: Os,
-        green: Option<&Commit>,
-        revert: bool,
-    ) -> Result<Option<Commit>> {
+    ) -> Result<bool> {
         if master != staging && history.last() != Some(staging) {
             return Err(StoreError::Rejected(
                 "the staging history is incomplete".into(),
@@ -174,9 +177,31 @@ impl State {
                 .or(self.through.as_ref())
                 .is_some_and(|latest| latest != master && !history.contains(latest))
         {
-            return Ok(None);
+            return Ok(false);
+        }
+        if incidents::enabled(&s.policy) {
+            incidents::advance(conn, master, now)?;
         }
         self.last_master = Some(master.clone());
+        Ok(true)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn poll(
+        &mut self,
+        conn: &Connection,
+        now: Timestamp,
+        master: &Commit,
+        staging: &Commit,
+        history: &[Commit],
+        platform: Os,
+        green: Option<&Commit>,
+        revert: bool,
+    ) -> Result<Option<Commit>> {
+        if !self.accept_history(conn, now, master, staging, history)? {
+            return Ok(None);
+        }
+        let s = &mut self.status;
         let offset = self
             .through
             .as_ref()
@@ -227,19 +252,38 @@ impl State {
         );
         match decision {
             CandidateDecision::Cut(commit) => {
+                if incidents::enabled(&s.policy) {
+                    let (all, _) = receipts(conn, history)?;
+                    incidents::start(
+                        conn,
+                        master,
+                        history,
+                        all.first(),
+                        &commit,
+                        s.policy.candidate.canonical_hosts.get(&platform).cloned(),
+                        now,
+                    )?;
+                }
                 see_candidate(conn, &commit, None, now)?;
                 meta::put(conn, CANDIDATE_KEY, &TipCandidate::staging(commit.clone()))?;
+                if self.through.as_ref() != Some(&commit) {
+                    self.retry_platform = None;
+                }
                 self.through = Some(commit.clone());
                 if urgent == Some(EarlyCut::GreenRestored) {
                     self.broken = None;
                 }
                 self.waiting_on_peers.clear();
                 self.uncached_passes.clear();
-                self.reserved.clear();
+                if self.retry_platform.is_none() {
+                    self.reserved.clear();
+                    s.reserved_cpu_s = 0.0;
+                }
                 self.retry_blocked = false;
                 *s = Status {
                     policy: s.policy.clone(),
                     pinned: Some(commit.clone()),
+                    reserved_cpu_s: s.reserved_cpu_s,
                     ..Status::default()
                 };
                 Ok(Some(commit))
@@ -249,15 +293,18 @@ impl State {
         }
     }
 
+    fn assigned(&self, platform: Os) -> bool {
+        self.status
+            .policy
+            .candidate
+            .canonical_hosts
+            .contains_key(&platform)
+    }
+
     fn require_active(&self, commit: &Commit, platform: Os) -> Result<()> {
         if self.status.pinned.as_ref() != Some(commit)
             || self.status.completed.contains(&platform)
-            || !self
-                .status
-                .policy
-                .candidate
-                .canonical_hosts
-                .contains_key(&platform)
+            || !self.assigned(platform)
         {
             return Err(StoreError::Rejected(format!(
                 "no active candidate {commit} for {platform}"
@@ -378,13 +425,15 @@ fn validate_writer(
     policy: &Policy,
 ) -> Result<()> {
     let platform = match command {
-        Command::Defer { platform, .. }
+        Command::Restored { platform, .. }
+        | Command::Blocked { platform, .. }
+        | Command::Defer { platform, .. }
         | Command::Evidence { platform, .. }
         | Command::Poll { platform, .. }
         | Command::Waiting { platform, .. }
         | Command::Finished { platform, .. }
         | Command::Reserve { platform, .. } => Some(*platform),
-        Command::Urgent { .. } => None,
+        Command::Urgent { .. } | Command::Recovery => None,
     };
     if let Some(os) = platform {
         let registered = super::fleet::machines(conn)?
@@ -412,6 +461,12 @@ fn execute(
     command: &Command,
     now: Timestamp,
 ) -> Result<Reply> {
+    if matches!(command, Command::Recovery) {
+        return Ok(Reply {
+            recovery: incidents::current(conn)?.map(|issue| issue.view),
+            ..Reply::default()
+        });
+    }
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let policy = policy(&tx)?
         .filter(|p| p.candidate.enabled)
@@ -422,10 +477,98 @@ fn execute(
     let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
     let mut state = prior.clone();
     state.status.policy = policy;
+    let mut reply = dispatch(&tx, &mut state, machine, command, now)?;
+    if let Command::Poll { platform, .. } = command
+        && reply.selected.is_some()
+        && state.retry_platform == Some(*platform)
+    {
+        state.retry_platform = None;
+        reply.recovery = incidents::current(&tx)?.map(|issue| issue.view);
+    }
+    if incidents::enabled(&state.status.policy)
+        && matches!(
+            command,
+            Command::Waiting { .. } | Command::Finished { .. } | Command::Blocked { .. }
+        )
+        && let Some(pin) = prior.status.pinned.as_ref()
+        && state.status.pinned.is_none()
+    {
+        incidents::finished(&tx, pin, state.broken.as_ref() == Some(pin), now)?;
+    }
+    if state != prior {
+        meta::put(&tx, KEY, &state)?;
+    }
+    tx.commit()?;
+    Ok(reply)
+}
+
+#[cfg(test)]
+#[path = "candidate_round_tests.rs"]
+mod tests;
+
+/// A verifier that finished its own checks cannot take over a peer's
+/// platform-specific work. If everyone is waiting, retry one to let
+/// it pick up the other hosts' results and finish the round.
+pub fn retry_hosts(conn: &Connection) -> Result<BTreeMap<Os, String>> {
+    let Some(state) = meta::get::<State>(conn, KEY)? else {
+        return Ok(BTreeMap::new());
+    };
+    let mut hosts = state.status.policy.candidate.canonical_hosts;
+    if state.status.pinned.is_some() {
+        hosts.retain(|os, _| !state.status.completed.contains(os));
+        if hosts.keys().any(|os| !state.waiting_on_peers.contains(os)) {
+            hosts.retain(|os, _| !state.waiting_on_peers.contains(os));
+        }
+    }
+    Ok(hosts)
+}
+
+/// Drop abandoned assignments, keeping the pin's existing CPU debits.
+/// An idle failed round can be cut again at the newest staging commit.
+pub fn retry(conn: &Connection, commit: &Commit, host: &str) -> Result<bool> {
+    let Some(mut state) = meta::get::<State>(conn, KEY)? else {
+        return Ok(false);
+    };
+    if state.through.as_ref() != Some(commit) || !incidents::active(conn)? {
+        return Ok(false);
+    }
+    let Some((&platform, _)) = state
+        .status
+        .policy
+        .candidate
+        .canonical_hosts
+        .iter()
+        .find(|(_, name)| name.eq_ignore_ascii_case(host))
+    else {
+        return Ok(false);
+    };
+    state.retry_platform = Some(platform);
+    if state.status.pinned.as_ref() == Some(commit) {
+        state.waiting_on_peers.remove(&platform);
+    } else {
+        state.retry_blocked = true;
+    }
+    meta::put(conn, KEY, &state)?;
+    Ok(true)
+}
+
+fn dispatch(
+    tx: &Connection,
+    state: &mut State,
+    machine: Option<&MachineId>,
+    command: &Command,
+    now: Timestamp,
+) -> Result<Reply> {
     let mut reply = Reply::default();
     match command {
+        Command::Restored { commit, platform } => {
+            state.require_active(commit, *platform)?;
+            incidents::restored(tx, commit, now)?;
+            state.broken = None;
+        }
+        Command::Recovery => unreachable!("read handled above"),
         Command::Urgent { commit, reason } => {
-            state.urgent(&tx, commit, *reason)?;
+            state.urgent(tx, commit, *reason)?;
         }
         Command::Poll {
             master,
@@ -435,15 +578,9 @@ fn execute(
             green,
             revert,
         } => {
-            if state
-                .status
-                .policy
-                .candidate
-                .canonical_hosts
-                .contains_key(platform)
-            {
+            if state.assigned(*platform) {
                 reply.selected = state.poll(
-                    &tx,
+                    tx,
                     now,
                     master,
                     staging,
@@ -467,7 +604,7 @@ fn execute(
             check,
         } => {
             state.require_active(commit, *platform)?;
-            let result = defer::decide(&tx, &state.status.policy, check, machine, now)?;
+            let result = defer::decide(tx, &state.status.policy, check, machine, now)?;
             if result == ignite_core::tipround::shared::Disposition::Off {
                 // This verifier must relist the same SHA, even when another
                 // host finishes its search first. Keep existing reservations.
@@ -481,12 +618,23 @@ fn execute(
                 state.settle();
             }
         }
-        Command::Finished {
+        Command::Blocked {
+            commit,
+            platform,
+            broken_build,
+            ..
+        }
+        | Command::Finished {
             commit,
             platform,
             broken_build,
         } => {
-            if state.status.pinned.as_ref() == Some(commit) {
+            if state.status.pinned.as_ref() == Some(commit)
+                && !state.status.completed.contains(platform)
+            {
+                if let Command::Blocked { obstacles, .. } = command {
+                    incidents::blocked(tx, commit, obstacles)?;
+                }
                 if *broken_build {
                     state.broken = Some(commit.clone());
                 }
@@ -507,13 +655,5 @@ fn execute(
             }
         }
     }
-    if state != prior {
-        meta::put(&tx, KEY, &state)?;
-    }
-    tx.commit()?;
     Ok(reply)
 }
-
-#[cfg(test)]
-#[path = "candidate_round_tests.rs"]
-mod tests;

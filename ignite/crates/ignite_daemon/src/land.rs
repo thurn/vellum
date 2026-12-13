@@ -586,6 +586,7 @@ impl Landing {
                 continue;
             }
             let heard = self.refuse_if_frozen(ctx, &held, &session, &ticket, true)?;
+            Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?;
 
             let note = match &args.note {
                 Some(note) => note.clone(),

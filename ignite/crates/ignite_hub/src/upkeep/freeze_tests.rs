@@ -678,3 +678,44 @@ fn switching_off_a_freeze_a_session_ended_closes_its_unheld_recovery_ticket() {
     assert_eq!(ticket(&conn, &recovery).status, Status::Closed);
     assert_eq!(freeze::close_refusal(&conn, &recovery).unwrap(), None);
 }
+
+#[test]
+fn candidate_recovery_reads_live_policy_and_leaves_manual_emergencies_intact() {
+    use ignite_core::tipround::shared::Policy;
+    use ignite_store::hub::candidate_round;
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    landing(&mut conn, &clock);
+    clock.advance(FREEZE_SECONDS + 60.0);
+    let mut policy = Policy::default();
+    policy.candidate.enabled = true;
+    policy.candidate.revert_first = true;
+    policy.auto_freeze = false;
+    candidate_round::publish(&conn, &policy).unwrap();
+    let mut upkeep = super::Upkeep::new(None).unwrap();
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(in_force(&conn, &clock), None);
+    assert_eq!(all_tickets(&conn, clock.now()).len(), 1);
+    let manual = Emergency {
+        ticket: id(&labelled(&mut conn, &clock, "incident")),
+        session: ignite_core::ids::SessionId::new("local_i").unwrap(),
+        machine: ignite_core::ids::MachineId::new("m-1").unwrap(),
+        declared_at: clock.now(),
+        renewed_at: clock.now(),
+        scope: EmergencyScope::Landings,
+        allowed: Vec::new(),
+        until_master_holds: None,
+    };
+    emergency::impose(&conn, &manual).unwrap();
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(in_force(&conn, &clock), Some(manual));
+    emergency::lift(&conn, "manual lift", clock.now()).unwrap();
+    policy.candidate.enabled = false;
+    candidate_round::publish(&conn, &policy).unwrap();
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(in_force(&conn, &clock).is_some());
+    policy.candidate.enabled = true;
+    candidate_round::publish(&conn, &policy).unwrap();
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(in_force(&conn, &clock).is_none());
+}

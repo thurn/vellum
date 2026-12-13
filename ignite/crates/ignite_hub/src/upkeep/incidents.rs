@@ -1,0 +1,261 @@
+//! A candidate can wait hours while checks are making progress. The hub
+//! queues a repair only for repeated failure or an infrastructure failure
+//! with no owner. It never files a ticket for somebody to wait.
+
+use super::filing::{self, Filed, Filing, UPKEEP};
+use super::signature::Signature;
+use super::{Upkeep, clearing};
+use crate::staging_landings::StagingRepo;
+use ignite_core::protocol::tickets::{Operation, Status, TicketFields, TicketType};
+use ignite_core::time::Timestamp;
+use ignite_store::hub::{
+    candidate_round, fleet, fleet_settings,
+    incidents::{self, ACTIVE, Incident, RESOLVED, STALE},
+    tickets,
+};
+use ignite_store::{Result, StoreError};
+use rusqlite::{Connection, params};
+use std::collections::BTreeMap;
+
+impl Upkeep {
+    #[must_use]
+    pub fn with_master(mut self, master: String) -> Self {
+        self.master = Some(master);
+        self
+    }
+
+    pub(super) fn incident_pass(
+        &self,
+        conn: &mut Connection,
+        now: Timestamp,
+    ) -> Result<Vec<Filed>> {
+        let mut filed = Vec::new();
+        let enabled = incidents::active(conn)?;
+        for issue in incidents::outstanding(conn)? {
+            let reference = self.staging.as_ref().zip(self.master.as_deref());
+            let resolved = !enabled || contains(conn, &issue, reference)?;
+            // Never hold the write lock across a fetch. Reload the report in
+            // case a verifier completed a round while we checked ancestry.
+            let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+            let Some(mut issue) = incidents::outstanding(&tx)?
+                .into_iter()
+                .find(|live| live.view.oldest == issue.view.oldest)
+            else {
+                continue;
+            };
+            if resolved || incidents::promoted(&tx, &issue.view.oldest)? {
+                let reason = if enabled {
+                    "Master contains the oldest landing."
+                } else {
+                    "Candidate recovery was disabled."
+                };
+                issue.resolve(&tx, now, reason)?;
+                tx.commit()?;
+                continue;
+            }
+            issue.refresh_repairs(&tx)?;
+            incidents::observe_results(&tx, &mut issue, now)?;
+            let mut unowned = issue
+                .view
+                .obstacles
+                .iter()
+                .any(|o| o.infrastructure && o.repair.is_none());
+            if now >= issue.view.deadline
+                && issue
+                    .inspected_at
+                    .is_none_or(|last| now.seconds_since(last) >= STALE)
+            {
+                issue.inspected_at = Some(now);
+                unowned |= inspect(&tx, &mut issue, now)?;
+            }
+            let escalate = issue.view.ticket.is_none() && (issue.view.empty_rounds >= 3 || unowned);
+            issue.save(&tx, ACTIVE)?;
+            tx.commit()?;
+            if escalate && let Some(result) = escalate_once(conn, &issue, now)? {
+                filed.push(result);
+            }
+        }
+        for issue in incidents::closing(conn)? {
+            close(conn, &issue, now)?;
+        }
+        Ok(filed)
+    }
+}
+
+fn contains(
+    conn: &Connection,
+    issue: &Incident,
+    reference: Option<(&StagingRepo, &str)>,
+) -> Result<bool> {
+    if incidents::promoted(conn, &issue.view.oldest)? {
+        return Ok(true);
+    }
+    let Some((repo, master)) = reference else {
+        return Ok(false);
+    };
+    let git_error = |e| StoreError::Invalid(format!("checking master ancestry: {e}"));
+    let head = ignite_git::refs::remote_tip(&repo.repo, &repo.remote, master).map_err(git_error)?;
+    // A newly accepted staging commit may not be in the hub checkout yet.
+    if ignite_git::refs::is_ancestor(&repo.repo, &issue.view.oldest, &head).is_err() {
+        ignite_git::refs::remote_tip(&repo.repo, &repo.remote, &repo.staging).map_err(git_error)?;
+    }
+    ignite_git::refs::is_ancestor(&repo.repo, &issue.view.oldest, &head).map_err(git_error)
+}
+
+/// Check real owners and expire only this candidate's abandoned work.
+/// A live machine's unexpired lease must survive a long compile.
+fn inspect(conn: &Connection, issue: &mut Incident, now: Timestamp) -> Result<bool> {
+    let v = &mut issue.view;
+    let cutoff = now.plus_seconds(-STALE).to_string();
+    let sha = v.candidate.as_str();
+    let expired = conn.execute(
+        "DELETE FROM tip_claims WHERE commit_sha=?1 AND
+           (expires_at<=?2 OR NOT EXISTS (SELECT 1 FROM machines m
+             WHERE m.id=tip_claims.machine AND m.last_seen>?3))",
+        params![sha, now.to_string(), cutoff],
+    )?;
+    let leases = ignite_store::hub::leases::expire_tip(conn, sha, now, &cutoff)?;
+    let (claims, listings): (u32, u32) = conn.query_row(
+        "SELECT count(*), count(DISTINCT CASE WHEN EXISTS
+          (SELECT 1 FROM listings l WHERE l.family=c.family) THEN family END)
+         FROM tip_claims c WHERE commit_sha=?1",
+        [sha],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    let settings = fleet_settings::settings(conn)?;
+    let stuck = fleet_settings::storage_stuck_map(conn)?;
+    let hosts = candidate_round::retry_hosts(conn)?;
+    let eligible = fleet::machines(conn)?.into_iter().find(|m| {
+        hosts
+            .iter()
+            .any(|(os, name)| name.eq_ignore_ascii_case(&m.name) && os.as_str() == m.os)
+            && fleet_settings::machine_online_and_active(m, &settings, &stuck, now)
+    });
+    let summary = format!(
+        "Removed {expired} abandoned claims and {leases} leases. {claims} live grants cover {listings} listed families."
+    );
+    if let Some(machine) = eligible {
+        let mut summary = summary;
+        if let Some((at, capacity)) =
+            ignite_store::hub::capacity::for_machine(conn, &machine.id, now)?
+            && now.seconds_since(at) < STALE
+        {
+            use std::fmt::Write as _;
+            let _ = write!(
+                summary,
+                " {} has {:.1} of {:.1} admitted cores free.",
+                machine.name, capacity.free_cores, capacity.admit_cores
+            );
+        }
+        if !issue.retried && candidate_round::retry(conn, &v.candidate, &machine.name)? {
+            issue.retried = true;
+            v.owner = Some(machine.name);
+            v.next_action = "Retry on the assigned canonical verifier.".into();
+        }
+        issue.note(now, &summary);
+        return Ok(false);
+    }
+    let missing = hosts
+        .iter()
+        .map(|(os, host)| format!("{host} ({os})"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    v.resource = format!("an unavailable canonical verifier among {missing}");
+    v.next_action = "Restore a verifier for the required platform.".into();
+    v.owner = None;
+    if v.ticket.is_none() {
+        issue.note(now, &summary);
+    }
+    Ok(true)
+}
+
+fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<Option<Filed>> {
+    let v = &issue.view;
+    if incidents::promoted(conn, &v.oldest)? || !incidents::active(conn)? {
+        return Ok(None);
+    }
+    let title = format!("Candidate {} could not advance master", v.candidate);
+    let body = format!(
+        "Master is waiting on {}. The oldest outstanding landing is {}. \
+        {} completed rounds promoted nothing. {} See the structured candidate timeline and \
+        remaining checks in the ticket metadata.",
+        v.resource, v.oldest, v.empty_rounds, v.next_action
+    );
+    let filing = Filing {
+        signature: Signature::of_subject(v.oldest.as_str(), "candidate-incident"),
+        evidence: v.oldest.to_string(),
+        fields: TicketFields {
+            priority: Some(0),
+            ticket_type: Some(TicketType::Bug),
+            title: Some(title),
+            body: Some(body),
+            labels: Some(vec!["incident".into(), "tier:high".into()]),
+            metadata: Some(BTreeMap::from([(
+                "candidate_incident".into(),
+                serde_json::json!({
+                    "rounds":issue.timeline,"evidence":v
+                }),
+            )])),
+            ..TicketFields::default()
+        },
+        deps: Vec::new(),
+        released: true,
+        person: false,
+    };
+    filing::file_with(
+        conn,
+        UPKEEP,
+        &filing,
+        now,
+        |_| Ok(None),
+        |tx| {
+            Ok(incidents::current(tx)?.is_some_and(|i| {
+                i.view.oldest == v.oldest
+                    && i.view.candidate == v.candidate
+                    && i.view.ticket.is_none()
+            }))
+        },
+        |tx, id| {
+            if let Some(mut latest) = incidents::current(tx)? {
+                latest.view.ticket = Some(id.to_owned());
+                latest.view.owner.get_or_insert_with(|| id.to_owned());
+                latest.note(now, "The hub filed one priority zero repair.");
+                latest.save(tx, ACTIVE)?;
+            }
+            Ok(())
+        },
+    )
+}
+
+fn close(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<()> {
+    if let Some(id) = &issue.view.ticket
+        && let Some(ticket) = tickets::load(conn, id)?
+        && ticket.status != Status::Closed
+    {
+        let reason = issue
+            .timeline
+            .last()
+            .map(|e| e.action.clone())
+            .unwrap_or_default();
+        let ops = vec![
+            clearing::meta(
+                id,
+                BTreeMap::from([("candidate_timeline", serde_json::json!(issue.timeline))]),
+                &[],
+            ),
+            Operation::Close {
+                id: id.clone(),
+                reason,
+                include_ready: false,
+            },
+        ];
+        if !clearing::apply(conn, &ticket, ops, now)? {
+            return Ok(());
+        }
+    }
+    issue.save(conn, RESOLVED)
+}
+
+#[cfg(test)]
+#[path = "incident_tests.rs"]
+mod tests;

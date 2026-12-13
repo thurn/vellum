@@ -221,3 +221,127 @@ fn publishing_green_rechecks_the_lease_and_staging_after_the_push() {
         assert!(world.git.repo.lock().unwrap().branch_pushes.is_empty());
     }
 }
+
+/// The lease and the incident query both use the real paths of the replay.
+fn blocked_world(verdict: bool, green: bool) -> World {
+    use ignite_core::config::Os;
+    use ignite_core::tipround::shared::{Command, Obstacle, Policy};
+    use ignite_core::traits::Clock;
+    use ignite_store::hub::candidate_round;
+    let mut w = if verdict {
+        in_verdict_mode(world())
+    } else {
+        world()
+    };
+    enable_green(&mut w);
+    let master = w.git.tip_now();
+    w.git.land_other(&[("other", "pending")]);
+    let tip = w.git.tip_now();
+    w.git
+        .repo
+        .lock()
+        .unwrap()
+        .other_tips
+        .insert("master".into(), master.clone());
+    w.ctx
+        .config
+        .candidate
+        .canonical_hosts
+        .insert(Os::Linux, "local".into());
+    w.ctx.config.candidate.landings = 1;
+    w.enable_regression_routes();
+    let now = w.clock.now();
+    {
+        let mut store = w.hub.regression_db.lock().unwrap();
+        let db = store.as_mut().unwrap();
+        candidate_round::publish(db, &Policy::from_config(&w.ctx.config)).unwrap();
+        candidate_round::accept(db, &tip, now, false).unwrap();
+        db.execute_batch(
+            "INSERT INTO tickets(id,title,created_at,created_by,updated_at,version)
+               VALUES ('t.2','Repair','now','agent','now',1);
+             INSERT INTO regressions(check_name,ticket,first_bad,last_good,state)
+               VALUES('unit:a','t.2','bbbb','aaaa','open');",
+        )
+        .unwrap();
+        let poll = Command::Poll {
+            master,
+            staging: tip.clone(),
+            history: vec![tip.clone()],
+            platform: Os::Linux,
+            green: green.then_some(tip.clone()),
+            revert: false,
+        };
+        assert_eq!(
+            candidate_round::apply(db, &poll, now).unwrap().selected,
+            Some(tip.clone())
+        );
+        candidate_round::apply(
+            db,
+            &Command::Blocked {
+                commit: tip,
+                platform: Os::Linux,
+                broken_build: green,
+                obstacles: vec![Obstacle {
+                    check: "unit:a".parse().unwrap(),
+                    cause: "failed".into(),
+                    inputs: vec!["a.txt".into()],
+                    broken_green: green,
+                    infrastructure: false,
+                    repair: None,
+                }],
+            },
+            now,
+        )
+        .unwrap();
+    }
+    w
+}
+
+#[test]
+fn candidate_recovery_holds_only_conflicting_inputs_under_both_leases() {
+    for verdict in [true, false] {
+        for (green, delay) in [(true, 45.0 * 60.0), (false, 4.0 * 3600.0)] {
+            for (path, late, refused) in [
+                ("a.txt", false, false),
+                ("a.txt", true, true),
+                ("b.txt", true, false),
+            ] {
+                let w = blocked_world(verdict, green);
+                w.hold("tree-01", "t.1", "local_a", &[(path, "edited")]);
+                w.clock
+                    .advance(if late { delay + 1.0 } else { delay - 1.0 });
+                let reply = w.land_as("tree-01", "local_a");
+                if refused {
+                    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+                    assert!(reply.text.contains("unit:a"), "{}", reply.text);
+                    assert!(reply.text.contains("t.2"), "{}", reply.text);
+                    assert!(w.git.pushes().is_empty());
+                } else {
+                    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn candidate_recovery_allows_the_repair_and_stops_holding_a_promoted_prefix() {
+    for repair in [true, false] {
+        let w = blocked_world(true, false);
+        w.clock.advance(15000.0);
+        let id = if repair { "t.2" } else { "t.1" };
+        w.hub.hub.insert_ticket(super::ticket_titled(id, "Fix it"));
+        if !repair {
+            let tip = w.git.tip_now();
+            w.git
+                .repo
+                .lock()
+                .unwrap()
+                .other_tips
+                .insert("master".into(), tip);
+        }
+        w.hold("tree-01", id, "local_a", &[("a.txt", "edited")]);
+        let reply = w.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    }
+}

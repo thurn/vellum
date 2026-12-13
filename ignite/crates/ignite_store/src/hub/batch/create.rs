@@ -139,7 +139,7 @@ impl Run<'_> {
                 params![key, json!({"id": id, "at": self.at}).to_string()],
             )?;
         }
-        if postmortem::needed(fields) {
+        if postmortem::needed(fields, self.filer == Filer::Ignite) {
             self.file_postmortem(&id, &ticket.title)?;
         }
         Ok(id)

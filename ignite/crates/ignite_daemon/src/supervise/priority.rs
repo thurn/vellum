@@ -149,6 +149,14 @@ impl AgentPriority {
         {
             return lags;
         }
+        if self
+            .hub
+            .candidate_round(&ignite_core::tipround::shared::Command::Recovery)
+            .is_ok_and(|reply| reply.recovery.is_some())
+        {
+            *cached = Some((now, true));
+            return true;
+        }
         let query = TicketQuery {
             label_any: vec![JUSTICIAR.to_owned()],
             ..TicketQuery::default()
@@ -407,5 +415,58 @@ mod tests {
         hub.insert_ticket(lag);
         clock.advance(MASTER_LAG_RECHECK_SECONDS);
         assert_eq!(priority.place(&round), placing(None, None));
+    }
+    #[test]
+    fn a_live_candidate_has_priority_until_an_exact_prefix_contains_it() {
+        use crate::testhub::SpyHub;
+        use ignite_core::config::Os;
+        use ignite_core::tipround::shared::{Command, Policy};
+        use ignite_store::hub::candidate_round;
+        let hub = Arc::new(FakeHub::default());
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let (mut launcher, mut spec) = launcher_at(&hub, clock.clone());
+        let priority = launcher.agent_priority.as_mut().unwrap();
+        let mut policy = Policy::default();
+        policy.candidate.enabled = true;
+        policy.candidate.revert_first = true;
+        policy.candidate.landings = 1;
+        policy
+            .candidate
+            .canonical_hosts
+            .insert(Os::Linux, "verifier".into());
+        let mut db = ignite_store::hub::open_in_memory().unwrap();
+        candidate_round::publish(&db, &policy).unwrap();
+        let commit = ignite_core::ids::Commit::new("bbbb").unwrap();
+        candidate_round::accept(&db, &commit, clock.now(), false).unwrap();
+        candidate_round::apply(
+            &mut db,
+            &Command::Poll {
+                master: "aaaa".parse().unwrap(),
+                staging: commit.clone(),
+                history: vec![commit],
+                platform: Os::Linux,
+                green: None,
+                revert: false,
+            },
+            clock.now(),
+        )
+        .unwrap();
+        let store = Arc::new(Mutex::new(db));
+        priority.hub = Arc::new(SpyHub::new(hub).with_candidates(store.clone()));
+        spec.class = Class::Tip;
+        spec.reserve = Some(Reserve::TipRound);
+        assert_eq!(
+            priority.place(&spec),
+            placing(None, Some(Urgency::Emergency))
+        );
+        lock(&store)
+            .execute(
+                "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at)
+             VALUES('bbbb','cccc',?1)",
+                [clock.now().to_string()],
+            )
+            .unwrap();
+        clock.advance(MASTER_LAG_RECHECK_SECONDS);
+        assert_eq!(priority.place(&spec), placing(None, None));
     }
 }

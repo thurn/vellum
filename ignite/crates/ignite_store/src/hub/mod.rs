@@ -25,6 +25,7 @@ pub mod fix_outcomes;
 pub mod flaky_triage;
 pub mod fleet;
 pub mod fleet_settings;
+pub mod incidents;
 #[cfg(test)]
 mod landing_recovery_tests;
 pub mod leases;
@@ -525,6 +526,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 90,
         sql: include_str!("promoted_commits.sql"),
+        code: None,
+    },
+    Migration {
+        version: 91,
+        sql: include_str!("incidents.sql"),
         code: None,
     },
 ];

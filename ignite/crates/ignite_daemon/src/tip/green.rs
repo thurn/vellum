@@ -57,6 +57,7 @@ impl TipVerifier {
 /// Attempts to publish green once the build phase has accounted for its required listings
 /// and the checks of each applicable platform have passed for their listed inputs.
 pub(super) fn advance_if_ready(
+    verifier: &TipVerifier,
     ctx: &Context,
     tip: &Commit,
     checks: &[TipCheck],
@@ -72,6 +73,19 @@ pub(super) fn advance_if_ready(
         });
     if passed {
         move_green(ctx, tip);
+        if ctx.config.revert_first()
+            && let Some(platform) = verifier.canonical_platform(ctx)
+            && let Some(branch) = &ctx.config.repository.green
+            && ctx.git.tip(branch).is_ok_and(|actual| actual == *tip)
+            && let Err(error) =
+                ctx.hub
+                    .candidate_round(&ignite_core::tipround::shared::Command::Restored {
+                        commit: tip.clone(),
+                        platform,
+                    })
+        {
+            eprintln!("ignite: could not record the restored green at {tip}: {error}");
+        }
     }
     passed
 }

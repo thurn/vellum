@@ -526,6 +526,7 @@ impl Landing {
                     .join("\n"),
             };
             let files = ctx.git.changed(&onto, &replayed).map_err(io)?;
+            Self::check_scope(ctx, &ticket, &files, Some(&lease))?;
             let work = LandedWork {
                 commits: self
                     .trees

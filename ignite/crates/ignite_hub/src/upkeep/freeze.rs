@@ -144,7 +144,10 @@ pub struct FreezeReport {
 pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<FreezeReport> {
     let mut report = FreezeReport::default();
     let session = session();
-    let freeze_enabled = ignite_store::hub::fleet_settings::settings(conn)?.freeze_landings();
+    let automatic = ignite_store::hub::candidate_round::policy(conn)?
+        .is_none_or(|p| !p.candidate.enabled || p.auto_freeze);
+    let freeze_enabled =
+        automatic && ignite_store::hub::fleet_settings::settings(conn)?.freeze_landings();
     let in_force = emergency::in_force(conn, now)?;
     if let Some(freeze) = state(conn)? {
         // The freeze, whether upkeep still holds it or a session adopted it. A record written
@@ -169,6 +172,9 @@ pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Free
         } else if let Some(current) = ours {
             emergency::impose(conn, &renewed(conn, current.clone(), now)?)?;
         }
+        return Ok(report);
+    }
+    if !automatic {
         return Ok(report);
     }
     let Some((landed_at, landing)) = oldest_unverified_landing(conn, now)? else {

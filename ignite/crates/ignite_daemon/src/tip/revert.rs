@@ -491,7 +491,7 @@ impl TipVerifier {
                     check, landing, &undone, &failure, &revert,
                 )));
             }
-            let held = self.take_lease(ctx, &holder, landing)?;
+            let held = self.take_lease(ctx, &holder, landing, tip)?;
             if !held.still_held() {
                 continue;
             }
@@ -584,8 +584,10 @@ impl TipVerifier {
         ctx: &Context,
         holder: &str,
         landing: &TipLanding,
+        tip: &Commit,
     ) -> Result<HeldLease, String> {
         let payload = json!({
+            "commit": tip, "class": "tip",
             "revert": landing.ticket,
             "machine": ctx.machine,
         });

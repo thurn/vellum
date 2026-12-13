@@ -12,6 +12,7 @@ use std::fmt::Write as _;
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::emergency::EmergencyHeard;
+use ignite_core::tipround::shared::Command;
 
 use super::env::TicketTree;
 use super::{Landing, Stop, line};
@@ -84,4 +85,99 @@ fn next_after_refusal(unknown: bool, cloud: bool) -> &'static str {
         "ignite wait emergency, then ignite land; or ignite release, which keeps the branch \
          for a retry once the emergency ends"
     }
+}
+
+impl Landing {
+    /// The exact post-rebase paths are known and staging is leased. A
+    /// repair ticket may change its own failing inputs. Other disjoint
+    /// changes must remain landable, even when the incident has no owner.
+    pub(super) fn check_scope(
+        ctx: &Context,
+        ticket: &TicketId,
+        paths: &[String],
+        lease: Option<&super::lease::HeldLease>,
+    ) -> Result<(), Stop> {
+        if !ctx.config.revert_first() {
+            return Ok(());
+        }
+        let io = |e| Box::new(crate::server::error_reply(&e));
+        let issue = ctx
+            .hub
+            .candidate_round(&Command::Recovery)
+            .map_err(io)?
+            .recovery;
+        if let Some(issue) = issue {
+            let now = ctx.clock.now();
+            let master = ctx.git.tip(&ctx.config.repository.master).map_err(io)?;
+            if !ctx.git.is_ancestor(&issue.oldest, &master).map_err(io)? {
+                let stalled = now.seconds_since(issue.accepted_at) > 4.0 * 3600.0;
+                let broken = issue
+                    .green_broken_at
+                    .is_some_and(|at| now.seconds_since(at) > 45.0 * 60.0);
+                for block in &issue.obstacles {
+                    if issue.ticket.as_deref() == Some(ticket.as_str())
+                        || block.repair.as_deref() == Some(ticket.as_str())
+                    {
+                        continue;
+                    }
+                    let Some(input) = block.inputs.iter().find(|input| overlaps(paths, input))
+                    else {
+                        continue;
+                    };
+                    let reason = if broken
+                        && block.broken_green
+                        && let Some(branch) = &ctx.config.repository.green
+                        && Some(ctx.git.tip(branch).map_err(io)?) == issue.broken_commit
+                    {
+                        "green has failed to compile for more than 45 minutes"
+                    } else if stalled && block.repair.is_some() {
+                        "a regression has held master for more than four hours"
+                    } else {
+                        continue;
+                    };
+                    let repair = block
+                        .repair
+                        .as_deref()
+                        .or(issue.ticket.as_deref())
+                        .map_or_else(String::new, |id| format!(" The repair is {id}."));
+                    return Err(super::stop(
+                        Exit::Conflict,
+                        &[
+                            line(
+                                "held",
+                                format!(
+                                    "{reason}. {} reads {input}, which this landing changes.{repair}",
+                                    block.check
+                                ),
+                            ),
+                            line(
+                                "next",
+                                "Land disjoint paths or retry once the affected checks pass.",
+                            ),
+                        ],
+                    ));
+                }
+            }
+        }
+        if !lease.is_some_and(super::lease::HeldLease::confirmed) {
+            return Err(super::stop(
+                Exit::Conflict,
+                &[line(
+                    "held",
+                    "the hub did not confirm the staging lease after the scoped check",
+                )],
+            ));
+        }
+        Ok(())
+    }
+}
+
+fn overlaps(paths: &[String], input: &str) -> bool {
+    let input = input.trim_end_matches('/');
+    !matches!(input, "" | ".")
+        && paths.iter().any(|p| {
+            p == input
+                || p.strip_prefix(input)
+                    .is_some_and(|suffix| suffix.starts_with('/'))
+        })
 }

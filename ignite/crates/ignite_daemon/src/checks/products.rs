@@ -215,8 +215,9 @@ impl Checks {
             &options,
             usage,
             "build",
+            false,
             Some(reason),
-            None,
+            (who.class == Class::Tip).then_some(ignite_core::protocol::Outcome::Pass),
             compile_units,
         );
     }

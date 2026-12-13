@@ -1,4 +1,5 @@
-//! Every incident gets a postmortem. When a batch creates a ticket labelled `incident`, the same
+//! A candidate incident carries its structured round timeline on the ticket.
+//! For other incidents, the same
 //! batch creates a P1 postmortem ticket that waits on it, so the postmortem cannot be forgotten
 //! once the incident is over.
 //!
@@ -25,7 +26,24 @@ pub const POSTMORTEM_OF_KEY: &str = "ignite_postmortem_of";
 
 /// Whether a ticket created with `fields` is an incident that needs a postmortem: it has the
 /// incident label and is not itself a postmortem.
-pub(super) fn needed(fields: &TicketFields) -> bool {
+pub(super) fn needed(fields: &TicketFields, automatic: bool) -> bool {
+    // Hub recovery already attaches the round history and the exact
+    // obligations, then records the resolution when master advances.
+    if automatic
+        && fields.metadata.as_ref().is_some_and(|meta| {
+            meta.get("ignite_fault")
+                .and_then(|v| v.get("category"))
+                .and_then(Value::as_str)
+                == Some("candidate-incident")
+                && meta
+                    .get("candidate_incident")
+                    .and_then(|v| v.get("rounds"))
+                    .and_then(Value::as_array)
+                    .is_some_and(|rounds| !rounds.is_empty())
+        })
+    {
+        return false;
+    }
     let incident = fields
         .labels
         .as_deref()

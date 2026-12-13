@@ -90,6 +90,17 @@ impl LeaseHub {
 }
 
 impl Hub for LeaseHub {
+    fn candidate_round(
+        &self,
+        command: &ignite_core::tipround::shared::Command,
+    ) -> Result<ignite_core::tipround::shared::Reply> {
+        assert_eq!(command, &ignite_core::tipround::shared::Command::Recovery);
+        if let Some(db) = self.regression_db.lock().unwrap().as_mut() {
+            return ignite_store::hub::candidate_round::apply(db, command, self.clock.now())
+                .map_err(|error| Error::Conflict(error.to_string()));
+        }
+        Ok(ignite_core::tipround::shared::Reply::default())
+    }
     fn emergency(
         &self,
         change: &ignite_core::protocol::emergency::EmergencyChange,

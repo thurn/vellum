@@ -357,7 +357,7 @@ pub(super) fn file_pending_batch(
     })
 }
 
-fn file_with(
+pub(super) fn file_with(
     conn: &mut Connection,
     author: Author,
     filing: &Filing,

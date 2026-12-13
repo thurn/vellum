@@ -455,6 +455,9 @@ fn failed_tip_chain_note(conn: &Connection, landed_at: Timestamp) -> Result<Stri
 /// it files or reopens the master-lag ticket even when regression tickets are open or a fix is
 /// awaiting verification.
 pub fn master_lag(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
+    if ignite_store::hub::incidents::active(conn)? {
+        return Ok(Vec::new());
+    }
     let Some((landed_at, ticket)) = oldest_unverified_landing(conn, now)? else {
         return Ok(Vec::new());
     };

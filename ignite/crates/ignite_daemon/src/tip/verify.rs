@@ -93,7 +93,9 @@ impl TipVerifier {
             if let Some(by) = replaced_fallback()? {
                 return Ok(TipOutcome::Superseded { by });
             }
-            if last != tip && !green::advance_if_ready(ctx, tip, &checks, &unlisted, &verdicts) {
+            if last != tip
+                && !green::advance_if_ready(self, ctx, tip, &checks, &unlisted, &verdicts)
+            {
                 pending_green = Some((checks, unlisted));
             }
             builds
@@ -186,7 +188,7 @@ impl TipVerifier {
             if let Some(by) = candidate::ends_checks(ctx, tip, &self.replacement_grace) {
                 return Ok(TipOutcome::Superseded { by });
             }
-            if green::advance_if_ready(ctx, tip, builds, unlisted_builds, &verdicts) {
+            if green::advance_if_ready(self, ctx, tip, builds, unlisted_builds, &verdicts) {
                 pending_green = None;
             }
         }
@@ -428,7 +430,7 @@ impl TipVerifier {
             Self::fill_from_cache(ctx, &builds, &mut verdicts)?;
             require_running()?;
             if replaced_fallback()?.is_none() {
-                green::advance_if_ready(ctx, tip, &builds, &unlisted_builds, &verdicts);
+                green::advance_if_ready(self, ctx, tip, &builds, &unlisted_builds, &verdicts);
             }
         }
         self.note_incomplete(ctx, tip, &checks, &verdicts, true);
@@ -679,7 +681,7 @@ impl TipVerifier {
             if let Some(descendant) = failed_descendant {
                 self.finish_fallback(ctx, tip, descendant, Some(&blame))?;
             }
-            self.finish_candidate(ctx, tip, broken)?;
+            self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts)?;
             return Ok(TipOutcome::Failed {
                 checks: names_of(&failed),
                 promoted,
@@ -697,9 +699,9 @@ impl TipVerifier {
             if let Some(platform) = self.canonical_platform(ctx) {
                 if let Some(reason) = exhausted {
                     unrunnable.push(reason);
-                    self.finish_candidate(ctx, tip, broken)?;
+                    self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts)?;
                 } else if blocked_here || !unrunnable.is_empty() {
-                    self.finish_candidate(ctx, tip, broken)?;
+                    self.finish_candidate(ctx, tip, broken, &failed, &waiting, &verdicts)?;
                 } else if checks.iter().filter(|check| check.runnable).all(|check| {
                     verdicts
                         .get(&check.key)

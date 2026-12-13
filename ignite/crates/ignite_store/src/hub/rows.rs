@@ -3,6 +3,16 @@
 //! protocol's types is the job of each table's module.
 
 crate::tables! {
+    Incident = "incidents" {
+        oldest_outstanding_landing: String,
+        failure_signature: String,
+        state: String,
+        owner: Option<String>,
+        last_evidence_at: String,
+        empty_rounds: i64,
+        details: String,
+    }
+
     Ticket = "tickets" {
         id: String,
         parent: Option<String>,

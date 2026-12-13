@@ -4,7 +4,7 @@
 
 use super::{TipCheck, TipRun, TipVerifier, run_plan::RunPlan, verdict, verify::count};
 use crate::server::Context;
-use ignite_core::ids::Commit;
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::{Outcome, hub::ResultKey};
 use ignite_core::tipround::{RoundBudget, candidate_budget, shared::Command};
 use ignite_core::traits::{Error, Result};
@@ -78,14 +78,79 @@ impl TipVerifier {
         ctx: &Context,
         tip: &Commit,
         broken_build: bool,
+        failed: &[&TipCheck],
+        waiting: &[CheckName],
+        verdicts: &HashMap<ResultKey, TipRun>,
     ) -> Result<()> {
-        if let Some(platform) = self.canonical_platform(ctx) {
+        use ignite_core::tipround::shared::Obstacle;
+        let Some(platform) = self.canonical_platform(ctx) else {
+            return Ok(());
+        };
+        if !ctx.config.revert_first() {
             ctx.hub.candidate_round(&Command::Finished {
                 commit: tip.clone(),
                 platform,
                 broken_build,
             })?;
+            return Ok(());
         }
+        let green = broken_build
+            && ctx
+                .config
+                .repository
+                .green
+                .as_ref()
+                .is_some_and(|name| ctx.git.tip(name).is_ok_and(|sha| &sha == tip));
+        let mut obstacles = Vec::new();
+        for check in failed.iter().filter(|c| c.runnable) {
+            let cause = if check.is_build() {
+                "build failure"
+            } else {
+                "failed check"
+            };
+            obstacles.push(Obstacle {
+                check: check.check.clone(),
+                cause: cause.to_owned(),
+                inputs: check.inputs.to_vec(),
+                broken_green: green && check.is_build() && self.reverted.is_empty(),
+                infrastructure: false,
+                repair: None,
+            });
+        }
+        for check in waiting {
+            let run = verdicts.values().find(|r| r.check == *check);
+            let build = run.and_then(|r| r.build.as_ref());
+            let reason = run.and_then(|r| r.reason.as_ref());
+            let cause = match (build, reason) {
+                (Some(product), _) => {
+                    format!("machine build failure for {product} on {}", self.host)
+                }
+                (_, Some(reason)) => format!("incomplete on {} ({reason:?})", self.host),
+                _ => "missing listing or peer result".to_owned(),
+            };
+            obstacles.push(Obstacle {
+                check: check.clone(),
+                cause,
+                inputs: Vec::new(),
+                broken_green: false,
+                infrastructure: build.is_some()
+                    || matches!(
+                        reason,
+                        Some(
+                            ignite_core::protocol::hub::IncompleteReason::BuildFailed
+                                | ignite_core::protocol::hub::IncompleteReason::CannotRun
+                                | ignite_core::protocol::hub::IncompleteReason::Hung
+                        )
+                    ),
+                repair: None,
+            });
+        }
+        ctx.hub.candidate_round(&Command::Blocked {
+            commit: tip.clone(),
+            platform,
+            broken_build,
+            obstacles,
+        })?;
         Ok(())
     }
 
