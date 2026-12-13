@@ -178,3 +178,25 @@ impl RoundBudget {
         )
     }
 }
+
+/// The CPU allowance remaining for this candidate after work already charged or
+/// reserved across the fleet. Scoring uses the CPU conversion for check costs,
+/// independent of daily wall-time rates or the age of the oldest landing.
+/// An exhausted or invalid measurement leaves a zero budget. Only continuous tip
+/// verification gets `None` and uses its existing budget.
+pub fn candidate_budget(
+    config: &crate::config::Config,
+    spent_cpu_s: f64,
+) -> Option<crate::budget::Budget> {
+    let policy = config.effective_candidate()?;
+    let seconds = if spent_cpu_s.is_finite() && spent_cpu_s >= 0.0 {
+        (policy.budget_cpu_minutes as f64 * 60.0 - spent_cpu_s).max(0.0)
+    } else {
+        0.0
+    };
+    Some(crate::budget::Budget {
+        threshold: 0.0,
+        seconds,
+        rate: crate::score::BILLIONS_PER_CPU_SECOND,
+    })
+}

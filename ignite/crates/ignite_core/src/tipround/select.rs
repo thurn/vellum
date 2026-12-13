@@ -370,3 +370,9 @@ fn stale<'p>(
     }
     moved
 }
+
+/// A held tip can sweep the checks past its budget only under the continuous tip
+/// policy. Candidate rounds finish independent families within their CPU allowance.
+pub fn allow_held_sweep(config: &crate::config::Config, held: bool) -> bool {
+    held && config.effective_candidate().is_none()
+}

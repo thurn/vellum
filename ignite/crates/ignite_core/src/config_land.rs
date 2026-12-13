@@ -1,10 +1,13 @@
-//! The `[land]` and `[revert]` sections of `ignite.toml`: how `ignite land` decides that a change
-//! may land, and when a tip round reverts a landing. Every key is optional,
-//! and the defaults are the strict landing that runs the gate on the rebased commit, with no
-//! automatic revert.
+//! The landing, candidate and revert settings in `ignite.toml` control when a change may
+//! land, when verification starts and when a round reverts a landing. Omitting these
+//! settings keeps strict landings, continuous verification and no automatic reverts.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::{Config, Os};
+use crate::fleet::FleetSettings;
 use crate::ids::CheckName;
 
 /// How `ignite land` lands a change that touches none of Ignite's own source.
@@ -56,6 +59,78 @@ fn default_max_base_age_hours() -> f64 {
     12.0
 }
 
+/// `[candidate]`. An omitted section keeps continuous tip verification.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Candidate {
+    pub enabled: bool,
+    /// How many distinct landings trigger a round before the wait expires.
+    pub landings: usize,
+    /// Minutes after the hub accepted the oldest outstanding landing.
+    pub max_wait_minutes: u64,
+    /// The total CPU allowance across the machines verifying one candidate.
+    pub budget_cpu_minutes: u64,
+    pub revert_first: bool,
+    /// Override the machine that verifies a particular platform.
+    pub canonical_hosts: BTreeMap<Os, String>,
+}
+
+impl Default for Candidate {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            landings: 12,
+            max_wait_minutes: 90,
+            budget_cpu_minutes: 180,
+            revert_first: false,
+            canonical_hosts: BTreeMap::new(),
+        }
+    }
+}
+
+impl Config {
+    /// Use this for verifier assignment, revert policy and incident handling. Disabling
+    /// candidates restores the previous behavior even when the other keys remain set.
+    pub fn effective_candidate(&self) -> Option<&Candidate> {
+        self.candidate.enabled.then_some(&self.candidate)
+    }
+
+    /// The operator can disable automatic freezes in either mode. A manual emergency
+    /// is independent of this setting.
+    pub fn auto_freeze(&self, fleet: &FleetSettings) -> bool {
+        fleet.freeze_landings() && (self.effective_candidate().is_none() || self.rules.auto_freeze)
+    }
+
+    pub(super) fn validate_candidate(&self) -> Result<(), (String, String)> {
+        let Some(candidate) = self.effective_candidate() else {
+            return Ok(());
+        };
+        for (key, zero) in [
+            ("landings", candidate.landings == 0),
+            ("max_wait_minutes", candidate.max_wait_minutes == 0),
+            ("budget_cpu_minutes", candidate.budget_cpu_minutes == 0),
+        ] {
+            if zero {
+                return Err((format!("candidate.{key}"), "must be above zero".to_owned()));
+            }
+        }
+        for (os, host) in &candidate.canonical_hosts {
+            if host.trim().is_empty()
+                || (!self.machine.is_empty()
+                    && self
+                        .machine(host)
+                        .is_none_or(|machine| machine.os.is_some_and(|declared| declared != *os)))
+            {
+                return Err((
+                    format!("candidate.canonical_hosts.{os}"),
+                    format!("must name a machine that runs {os}"),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// `[revert]`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Revert {
@@ -98,6 +173,26 @@ project = "demo"
 [gate]
 threshold = 0.004
 "#;
+
+    #[test]
+    fn an_enabled_candidate_needs_positive_limits_and_valid_canonical_hosts() {
+        for (key, value) in [
+            ("landings", "0"),
+            ("max_wait_minutes", "0"),
+            ("budget_cpu_minutes", "0"),
+            ("canonical_hosts.linux", r#""""#),
+            ("canonical_hosts.linux", r#""other""#),
+            ("canonical_hosts.macos", r#""runner""#),
+        ] {
+            let text = format!(
+                "{MINIMAL}\n[machine.runner]\nos = \"linux\"\n[candidate]\nenabled = true\n{key} = {value}\n"
+            );
+            let error = Config::parse("settings", &text).unwrap_err();
+            assert_eq!(error.key, format!("candidate.{key}"));
+            let rollback = text.replace("enabled = true", "enabled = false");
+            assert!(Config::parse("settings", &rollback).is_ok());
+        }
+    }
 
     #[test]
     fn a_file_without_the_new_sections_keeps_todays_behaviour() {

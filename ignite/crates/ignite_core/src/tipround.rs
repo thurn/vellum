@@ -34,12 +34,17 @@ use crate::ids::{CheckName, Commit, Handle, MachineId};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
+mod candidate;
+pub use candidate::{
+    AcceptedLanding, CandidateDecision, CandidateRound, CandidateWindow, EarlyCut,
+    should_cut_candidate,
+};
 mod decisions;
-pub use decisions::{CheckDecision, Decision, ROUND_DECISION_LIMIT};
+pub use decisions::{CheckDecision, Decision, ROUND_DECISION_LIMIT, prefix_has_exact_evidence};
 mod budget;
-pub use budget::RoundBudget;
+pub use budget::{RoundBudget, candidate_budget};
 pub(crate) mod select;
-pub use select::{Selection, ToRun, select};
+pub use select::{Selection, ToRun, allow_held_sweep, select};
 mod ends;
 pub use ends::{ENDS_KEPT, ENDS_REPORTED, TipRoundEnd, TipRoundsWithoutVerdict};
 mod spans;

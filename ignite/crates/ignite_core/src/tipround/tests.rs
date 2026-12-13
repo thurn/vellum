@@ -364,3 +364,167 @@ fn leaving_out_checks_that_cannot_be_chosen_keeps_the_split() {
         assert!((narrow.portable_billions - whole.portable_billions).abs() < 1e-6);
     }
 }
+
+#[test]
+fn a_candidate_cuts_on_the_twelfth_landing_or_ninety_minutes_after_hub_acceptance() {
+    use crate::config::Candidate;
+    use CandidateDecision::{Cut, Legacy, Wait};
+
+    let master = Commit::new("0000").unwrap();
+    let pending: Vec<_> = (1..=12)
+        .map(|seq| AcceptedLanding {
+            commit: Commit::new(format!("{seq:04x}")).unwrap(),
+            accepted_at: Timestamp::EPOCH.plus_seconds(f64::from(seq)),
+        })
+        .collect();
+    let now = Timestamp::EPOCH.plus_seconds(12.0);
+    let mut window = CandidateWindow {
+        master: &master,
+        staging: &pending[11].commit,
+        pending: &pending,
+        round: CandidateRound::Idle,
+        urgent: None,
+    };
+    let mut policy = Candidate::default();
+    assert_eq!(should_cut_candidate(&policy, now, window), Legacy);
+    policy.enabled = true;
+    assert_eq!(
+        should_cut_candidate(&policy, now.plus_seconds(-0.001), window),
+        Wait
+    );
+    assert_eq!(
+        should_cut_candidate(&policy, now, window),
+        Cut(pending[11].commit.clone())
+    );
+
+    // The hub can receive the same batch twice. The second report neither counts
+    // as a landing nor resets the oldest acceptance time.
+    let mut retried = pending[..11].to_vec();
+    retried.push(AcceptedLanding {
+        commit: pending[0].commit.clone(),
+        accepted_at: now,
+    });
+    retried.reverse();
+    window.staging = &pending[10].commit;
+    window.pending = &retried;
+    let deadline = pending[0].accepted_at.plus_seconds(90.0 * 60.0);
+    assert_eq!(
+        should_cut_candidate(&policy, deadline.plus_seconds(-0.001), window),
+        Wait
+    );
+    assert_eq!(
+        should_cut_candidate(&policy, deadline, window),
+        Cut(pending[10].commit.clone())
+    );
+    window.pending = &[];
+    assert_eq!(should_cut_candidate(&policy, deadline, window), Wait);
+}
+
+#[test]
+fn early_cuts_and_new_landings_never_displace_a_running_candidate() {
+    use crate::config::Candidate;
+    use CandidateDecision::{Busy, Cut, Join, Wait};
+
+    let master = Commit::new("0000").unwrap();
+    let pinned = Commit::new("aaaa").unwrap();
+    let first = Commit::new("bbbb").unwrap();
+    let newest = Commit::new("cccc").unwrap();
+    let policy = Candidate {
+        enabled: true,
+        ..Candidate::default()
+    };
+    let now = Timestamp::EPOCH;
+    for reason in [
+        EarlyCut::Repair,
+        EarlyCut::Revert,
+        EarlyCut::GreenRestored,
+        EarlyCut::Operator,
+    ] {
+        let mut window = CandidateWindow {
+            master: &master,
+            staging: &first,
+            pending: &[],
+            round: CandidateRound::Busy,
+            urgent: Some(reason),
+        };
+        assert_eq!(should_cut_candidate(&policy, now, window), Busy);
+        window.staging = &newest;
+        window.round = CandidateRound::Pinned {
+            commit: &pinned,
+            work_due: false,
+        };
+        assert_eq!(should_cut_candidate(&policy, now, window), Busy);
+        window.round = CandidateRound::Pinned {
+            commit: &pinned,
+            work_due: true,
+        };
+        assert_eq!(
+            should_cut_candidate(&policy, now, window),
+            Join(pinned.clone())
+        );
+        window.master = &pinned;
+        assert_eq!(should_cut_candidate(&policy, now, window), Busy);
+        window.round = CandidateRound::Idle;
+        assert_eq!(
+            should_cut_candidate(&policy, now, window),
+            Cut(newest.clone())
+        );
+        window.master = &newest;
+        assert_eq!(should_cut_candidate(&policy, now, window), Wait);
+    }
+}
+
+#[test]
+fn a_later_repair_cannot_prove_that_an_earlier_prefix_passed() {
+    use std::collections::HashSet;
+    let key = |check: &str, hash: &str, platform| ResultKey {
+        check: CheckName::new(check).unwrap(),
+        hash: hash.repeat(64).parse().unwrap(),
+        platform,
+    };
+    // A breaks one check. B breaks another. C repairs only the first check.
+    // A pass from C plus the second check's cached pass cannot promote A.
+    let a = Commit::new("aaaa").unwrap();
+    let c = Commit::new("cccc").unwrap();
+    let first = key("unit:first", "a", None);
+    let second = key("unit:second", "a", Some(Os::Linux));
+    let repaired = key("unit:first", "c", None);
+    let broken = key("unit:second", "b", Some(Os::Linux));
+    let required_a = [first.clone(), second.clone()];
+    let required_c = [repaired.clone(), broken];
+    let mut passed = HashSet::from([repaired, second]);
+    assert!(!prefix_has_exact_evidence(
+        &a,
+        &a,
+        Some(&required_a),
+        &passed
+    ));
+    assert!(!prefix_has_exact_evidence(
+        &c,
+        &c,
+        Some(&required_c),
+        &passed
+    ));
+    passed.insert(first);
+    assert!(!prefix_has_exact_evidence(
+        &a,
+        &c,
+        Some(&required_a),
+        &passed
+    ));
+    assert!(!prefix_has_exact_evidence(&a, &a, None, &passed));
+    assert!(!prefix_has_exact_evidence(&a, &a, Some(&[]), &passed));
+    assert!(prefix_has_exact_evidence(
+        &a,
+        &a,
+        Some(&required_a),
+        &passed
+    ));
+    let other_platform = [key("unit:second", "a", Some(Os::Macos))];
+    assert!(!prefix_has_exact_evidence(
+        &a,
+        &a,
+        Some(&other_platform),
+        &passed
+    ));
+}

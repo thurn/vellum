@@ -186,6 +186,8 @@ fn the_repository_configuration_parses() {
     assert_eq!(
         config.rules,
         Rules {
+            // Candidate activation and rollback both leave the protected checks in place.
+            auto_freeze: config.rules.auto_freeze,
             freeze_after_hours: DEFAULT_FREEZE_AFTER_HOURS,
             protected: [
                 "native-app",
@@ -256,6 +258,7 @@ fn default_effort_is_configured_per_app() {
 #[test]
 fn a_check_is_protected_by_its_own_name_or_its_family() {
     let rules = Rules {
+        auto_freeze: true,
         freeze_after_hours: DEFAULT_FREEZE_AFTER_HOURS,
         report_only: Vec::new(),
         protected: vec!["lint".to_owned(), "tests:boots".to_owned()],
@@ -721,4 +724,55 @@ fn an_any_of_family_needs_a_machine_only_on_its_home_platform() {
             .unrunnable_families(&manifest("[\"macos\", \"linux\"]"))
             .is_empty()
     );
+}
+
+#[test]
+fn one_switch_restores_continuous_tip_policy_and_the_operators_freeze_control() {
+    use crate::fleet::FleetSettings;
+    use crate::tipround::{allow_held_sweep, candidate_budget};
+
+    let fleet = FleetSettings::default();
+    let old = Config::parse("settings", DOCUMENT_EXAMPLES).unwrap();
+    assert_eq!(old.candidate, Candidate::default());
+    assert!(old.rules.auto_freeze && old.auto_freeze(&fleet));
+    let text = format!(
+        r#"{DOCUMENT_EXAMPLES}
+[rules]
+auto_freeze = false
+[candidate]
+enabled = true
+revert_first = true
+canonical_hosts = {{ macos = "jarvis", windows = "cygnus" }}
+"#
+    );
+    let (config, unknown) = Config::parse_with_unknown("settings", &text).unwrap();
+    assert!(unknown.is_empty());
+    let policy = config.effective_candidate().unwrap();
+    assert_eq!(policy.landings, 12);
+    assert_eq!(policy.max_wait_minutes, 90);
+    assert_eq!(policy.budget_cpu_minutes, 180);
+    assert_eq!(policy.canonical_hosts[&Os::Macos], "jarvis");
+    assert!(policy.revert_first);
+    assert!(!config.auto_freeze(&fleet));
+    assert!(!allow_held_sweep(&config, true));
+    assert!(!allow_held_sweep(&config, false));
+    let budget = candidate_budget(&config, 25.0).unwrap();
+    assert!((budget.seconds - 10_775.0).abs() < f64::EPSILON);
+    assert!((budget.rate - crate::score::BILLIONS_PER_CPU_SECOND).abs() < f64::EPSILON);
+    for spent in [10_800.0, 11_000.0, -1.0, f64::NAN] {
+        assert!(candidate_budget(&config, spent).unwrap().seconds.abs() < f64::EPSILON);
+    }
+
+    let rollback = text.replace("enabled = true", "enabled = false");
+    let config = Config::parse("settings", &rollback).unwrap();
+    assert!(config.candidate.revert_first && !config.rules.auto_freeze);
+    assert!(config.effective_candidate().is_none());
+    assert!(config.auto_freeze(&fleet));
+    assert!(allow_held_sweep(&config, true));
+    assert!(!allow_held_sweep(&config, false));
+    assert!(candidate_budget(&config, 0.0).is_none());
+    assert!(!config.auto_freeze(&FleetSettings {
+        freeze_landings: Some(false),
+        ..fleet
+    }));
 }
