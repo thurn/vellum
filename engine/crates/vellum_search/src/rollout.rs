@@ -110,8 +110,7 @@ pub struct RolloutPolicy {
     values: CardValues,
     rules: Rules,
     weights: PolicyWeights,
-    /// The combo entries the game's decklists can run ([`GameTable::combos`]): a line ends
-    /// as a win where one of them wins from a player's priority.
+    /// The combo entries the game's decklists can run ([`GameTable::combos`]).
     combos: Vec<&'static vellum_engine::card::ComboDef>,
 }
 
