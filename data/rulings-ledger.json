@@ -9615,6 +9615,13 @@
       ]
     }
   ],
+  "Righteousness": [
+    {
+      "published_at": "2009-10-01",
+      "hash": "dbf6a684ca8b",
+      "covered": "Filter::Blocking"
+    }
+  ],
   "Sacred Cat": [
     {
       "published_at": "2017-04-18",
@@ -10135,6 +10142,15 @@
       "scenario": [
         "Plotted Slickshot Show-Off is cast free on a later turn and attacks",
         "Slickshot Show-Off is not castable in the turn it was plotted"
+      ]
+    }
+  ],
+  "Smite": [
+    {
+      "published_at": "2010-06-15",
+      "hash": "8ea922a767a8",
+      "scenario": [
+        "Smite destroys a blocked attacker after its only blocker died"
       ]
     }
   ],
@@ -12939,7 +12955,9 @@
     {
       "published_at": "2014-11-24",
       "hash": "62a6f7439a80",
-      "scenario": ["At the beginning of its controller's end step, it manifests the top card"]
+      "scenario": [
+        "At the beginning of its controller's end step, it manifests the top card"
+      ]
     },
     {
       "published_at": "2014-11-24",
@@ -12964,7 +12982,9 @@
     {
       "published_at": "2014-11-24",
       "hash": "c39518184309",
-      "scenario": ["A creature that enters after the ability resolves does not gain the trigger"]
+      "scenario": [
+        "A creature that enters after the ability resolves does not gain the trigger"
+      ]
     },
     {
       "published_at": "2014-11-24",
