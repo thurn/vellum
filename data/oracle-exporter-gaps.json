@@ -954,6 +954,12 @@
     "gap": "The random scenario casts Frost Breath with no targets. Vellum pays {2}{U} with Snow-Covered Island and City of Traitors's {C}{C}. The exporter scripts only sources that make one mana, so it taps the Island and leaves the {2} to Forge's AI, whose payment leaves one colorless mana in the pool."
   },
   {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 23",
+    "gap": "The random scenario casts Unyielding Gatekeeper for {1}{W} while Skycloud Expanse's mana ability, {1}, {T}: Add {W}{U}, is among the sources Vellum taps. When the harness replays that activation with the mana Vellum recorded, Forge's mana pool does not hold the recorded colorless mana, and the harness stops with \"Forge lacks the recorded mana\"."
+  },
+  {
     "oracle": "xmage",
     "card": "Ad Nauseam",
     "scenario": "Ad Nauseam: three reveals, then the player stops",
