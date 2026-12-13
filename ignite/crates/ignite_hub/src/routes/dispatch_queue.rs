@@ -36,6 +36,7 @@ use ignite_store::hub::{flaky_triage, fleet, fleet_settings, provider_usage, rel
 use ignite_store::{Result, StoreError};
 
 use super::{families::Requirements, mix, placement, usage};
+use crate::routes::checks::baseline::VERIFICATION_KEY;
 use crate::upkeep::filing::{SOURCE_FIELDS, allocation_source};
 use crate::upkeep::regressions;
 
@@ -71,7 +72,10 @@ pub mod placeable;
 #[path = "dispatch_view.rs"]
 pub mod view;
 
-const HOLDS_ONE: &str = "this machine already works a ticket that holds master back";
+const HOLDS_ONE: &str =
+    "this machine already works a ticket that holds master back or verifies a staging failure";
+const CHECKS_ONLY_IDLE: &str = "no ticket holding master back or verifying a staging failure \
+                                needs this checks-only machine";
 
 /// The ticket to reserve for `free`'s machine, or why there is none ([`dispatch::why_nothing`]).
 /// It only reads, so it can run in a snapshot that holds no write lock; [`choice::commit`] then
@@ -107,7 +111,8 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
             });
         }
     }
-    // A checks-only machine works one master blocker at a time; an active one takes them all.
+    // A checks-only machine works one master blocker or baseline verification at a time; an
+    // active one takes them all.
     if state == MachineState::ChecksOnly && held::holds_one(conn, machine)? {
         return Ok(Choice::wait(HOLDS_ONE.to_owned()));
     }
@@ -141,14 +146,14 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
                 .is_some_and(DispatchPressure::queue_backlogged)
         {
             waiting_for_queue.extend(ready.extract_if(.., |ticket| !held::holds_master(ticket)));
+        } else if let Some(fallback) = &fallback {
+            ready.retain(|ticket| fallback.takes(ticket));
         } else {
             ready.retain(held::holds_master);
         }
     }
     if state == MachineState::ChecksOnly && ready.is_empty() {
-        return Ok(Choice::wait(
-            "no ticket holding master back needs this checks-only machine".to_owned(),
-        ));
+        return Ok(Choice::wait(CHECKS_ONLY_IDLE.to_owned()));
     }
     dispatch_ready(
         conn,
@@ -686,6 +691,7 @@ impl Snapshot {
             needs_os,
             kind,
             holds_tip: self.tip_blockers.contains(ticket.id.as_str()),
+            baseline_verification: ticket.metadata.contains_key(VERIFICATION_KEY),
             // The caller sets it from `allocation::saved_work`, which reads the records.
             saved_work: SavedWork::None,
             allocation: own.unwrap_or(shares::DEFAULT_TICKET_ALLOCATION),

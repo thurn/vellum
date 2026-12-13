@@ -316,10 +316,12 @@ fn ticket_block(
             )
             .and_then(|HandoffWait { block, reason }| block.map(|block| (block, reason)))
     };
-    // Only a checks-only machine limits itself to one ticket holding master back.
+    // Only a checks-only machine limits itself to one ticket holding master back or verifying
+    // a staging failure.
     let one_at_a_time = holds_one && fallback;
+    let checks_only_work = master_blocker || (fallback && ticket.baseline_verification);
     if (backlog || fallback || sample.shared_failure.is_some())
-        && (one_at_a_time || !master_blocker)
+        && (one_at_a_time || !checks_only_work)
     {
         return if let Some(reason) = &sample.shared_failure {
             Some((StartBlock::SharedFailure, reason.clone()))
@@ -333,7 +335,9 @@ fn ticket_block(
         } else {
             Some((
                 StartBlock::Paused,
-                "Checks-only mode allows one ticket holding master back".to_owned(),
+                "Checks-only mode allows one ticket holding master back or verifying a staging \
+                 failure"
+                    .to_owned(),
             ))
         };
     }

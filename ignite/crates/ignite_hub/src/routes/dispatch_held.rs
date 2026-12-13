@@ -16,6 +16,7 @@ use ignite_store::Result;
 use ignite_store::hub::{capacity, fleet, provider_usage, tickets};
 
 use super::super::releasing::{landing_freeze, landing_retry_blocked};
+use crate::routes::checks::baseline::VERIFICATION_KEY;
 use crate::routes::dispatch::mix as dispatch_mix;
 use crate::upkeep::filing::BLOCKED_TIPS_KEY;
 use crate::upkeep::{justiciar, regressions};
@@ -76,8 +77,11 @@ pub fn paused(
     )
 }
 
+/// What a checks-only machine may take: the tickets that hold `master` back and, unless the
+/// machine or the fleet asked for those alone, requests to verify a staging failure.
 pub(super) struct Fallback<'a> {
     free: &'a MachineFree,
+    verifications: bool,
     settings: &'a FleetSettings,
     holds: BTreeMap<String, Vec<Hold>>,
     active: Vec<ActiveMachine>,
@@ -148,12 +152,23 @@ impl<'a> Fallback<'a> {
                 })
             })
             .collect::<Result<_>>()?;
+        // A cloud landing that reproduced a check failure at staging waits for the fleet to
+        // confirm it, and on a platform where every machine is checks-only nothing else would
+        // run that short check. A pause that keeps every machine to master blockers still wins.
+        let verifications =
+            !free.master_only && fleet::fleet_pause(conn, now)? == fleet::FleetPause::None;
         Ok(Self {
             free,
+            verifications,
             settings,
             holds,
             active,
         })
+    }
+
+    /// Whether the checks-only machine takes this kind of ticket at all.
+    pub(super) fn takes(&self, ticket: &ReadyTicket) -> bool {
+        holds_master(ticket) || (self.verifications && ticket.baseline_verification)
     }
 
     /// Defer to an active machine that satisfies the ticket's OS, check families, pins and
@@ -164,7 +179,7 @@ impl<'a> Fallback<'a> {
             .name
             .as_deref()
             .unwrap_or(self.free.machine.as_str());
-        holds_master(ticket)
+        self.takes(ticket)
             && ignite_core::dispatch::os_and_families_fit(self.free, ticket)
             && ticket.pins.admits_machine(name)
             && !self.active.iter().any(|machine| {
@@ -291,14 +306,24 @@ pub(super) fn retry_reservation(
     Ok(retry)
 }
 
-/// Whether `machine` already works or has reserved a ticket that holds `master` back, so that
-/// a checks-only machine gives such tickets to one worker at a time.
+/// Whether `machine` already works or has reserved a ticket that holds `master` back or
+/// verifies a staging failure, so that a checks-only machine gives such tickets to one worker
+/// at a time.
 pub fn holds_one(conn: &Connection, machine: &str) -> Result<bool> {
-    has_blocker(
-        conn,
-        "(t.status = 'in_progress' AND t.machine = ?5)
-         OR t.id IN (SELECT ticket FROM reservations WHERE machine = ?5)",
-        machine,
+    let mut verifying = conn.prepare_cached(
+        "SELECT EXISTS (SELECT 1 FROM tickets t
+         WHERE ((t.status = 'in_progress' AND t.machine = ?1)
+             OR t.id IN (SELECT ticket FROM reservations WHERE machine = ?1))
+         AND json_extract(t.metadata, '$.' || ?2) IS NOT NULL)",
+    )?;
+    Ok(
+        verifying.query_row(params![machine, VERIFICATION_KEY], |row| row.get(0))?
+            || has_blocker(
+                conn,
+                "(t.status = 'in_progress' AND t.machine = ?5)
+                 OR t.id IN (SELECT ticket FROM reservations WHERE machine = ?5)",
+                machine,
+            )?,
     )
 }
 

@@ -405,6 +405,62 @@ fn checks_only_takes_a_windows_regression_while_an_active_mac_is_heard_from() {
     assert_eq!(offered(&mac), Some(ids[0].as_str()), "{mac}");
 }
 
+/// A cloud landing that reproduced a Linux check failure at staging asks the fleet to confirm
+/// it. When the only Linux machine is checks-only, that machine must still run the request.
+#[test]
+fn checks_only_takes_baseline_verifications_one_at_a_time() {
+    let mut conn = open();
+    let register = json!({
+        "machine": "m-lin", "name": "linux-host", "os": "linux", "cores": 8,
+        "memory_mb": 16000, "families": [], "version": "d97ed0e"
+    });
+    assert_eq!(
+        post(&mut conn, "/machines/register", &register, start()).0,
+        200
+    );
+    let ids = file(
+        &mut conn,
+        &[
+            ("feature", &["needs:fleet"], &[]),
+            ("Verify staging failure of rust:a::b", &["needs:fleet"], &[]),
+            ("Verify staging failure of rust:c::d", &["needs:fleet"], &[]),
+        ],
+    );
+    for ticket in &ids {
+        conn.execute(
+            "UPDATE tickets SET needs_os = 'linux' WHERE id = ?1",
+            [ticket.as_str()],
+        )
+        .unwrap();
+    }
+    pause(&mut conn, &json!("m-lin"), true);
+    let mut linux = free("m-lin", &["local_a", "local_b"]);
+    linux["os"] = json!("linux");
+    let (_, ordinary) = post(&mut conn, "/next", &linux, at(1.0));
+    assert_eq!(ordinary, Value::Null, "an ordinary ticket waits");
+
+    for ticket in &ids[1..] {
+        conn.execute(
+            "UPDATE tickets SET metadata = json_set(metadata, '$.baseline_verification',
+             json('{}')) WHERE id = ?1",
+            [ticket.as_str()],
+        )
+        .unwrap();
+    }
+    let (_, first) = post(&mut conn, "/next", &linux, at(2.0));
+    let verifications = [ids[1].as_str(), ids[2].as_str()];
+    assert!(
+        verifications.contains(&offered(&first).unwrap_or("")),
+        "{first}"
+    );
+    assert_ne!(first["master_blocker"], true);
+    // While that reservation holds, the machine gets neither the other verification nor the
+    // feature.
+    linux["idle_workers"].as_array_mut().unwrap().remove(0);
+    let (_, second) = post(&mut conn, "/next", &linux, at(3.0));
+    assert_eq!(second, Value::Null);
+}
+
 #[test]
 fn checks_only_defers_to_a_recent_active_machine_unless_the_pin_excludes_it() {
     let mut conn = open();

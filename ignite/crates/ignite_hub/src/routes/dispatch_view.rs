@@ -509,7 +509,8 @@ fn master_reason(
         (Paused::Everything, _) if state == MachineState::Off => "this machine is off".to_owned(),
         (Paused::Everything, _) => "hand-offs are paused on every machine".to_owned(),
         (Paused::MasterOnly, _) if state == MachineState::ChecksOnly => {
-            "checks-only machine: only tickets that hold master back start here".to_owned()
+            "checks-only machine: only tickets that hold master back or verify a staging \
+             failure start here".to_owned()
         }
         (Paused::MasterOnly, Some(queue_seconds)) => format!(
             "commands have waited {queue_seconds} s for cores, so only tickets that hold \

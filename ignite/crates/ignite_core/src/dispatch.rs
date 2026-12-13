@@ -59,12 +59,19 @@ pub enum TicketKind {
 }
 
 /// A ready ticket as dispatch sees it.
+// Each flag is an independent fact about the ticket that a different dispatch rule reads, so
+// no two of them combine into one state.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReadyTicket {
     pub id: TicketId,
     pub kind: TicketKind,
     /// A repair that tip verification reported as blocking an unfinished tip.
     pub holds_tip: bool,
+    /// A request from a cloud landing to confirm a check failure at staging (its metadata
+    /// carries `baseline_verification`). A checks-only machine takes one, as it takes a ticket
+    /// that holds `master` back.
+    pub baseline_verification: bool,
     /// The committed work the ticket already has to finish and land.
     pub saved_work: SavedWork,
     /// The group it shares workers in ([`crate::shares::group_of`]).

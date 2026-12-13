@@ -5358,7 +5358,14 @@ scheduler readings. The hub considers tickets in this order:
 An active machine takes every ticket of the first two kinds that it can, even
 while it asks only for tickets that hold `master` back, for example because a
 check fails the same way for several of its workers. A checks-only machine works
-one such ticket at a time.
+one such ticket at a time. It also takes a request to verify a staging failure
+(a ticket whose metadata carries `baseline_verification`), in the same single
+slot. A cloud landing whose gate fails a check that also fails at staging files
+that request and waits for the fleet's result. The request needs the check's
+platform, and when every machine of that platform is checks-only, nothing else
+could run it. It is a short check run, the kind of work checks-only exists for.
+A pause that keeps every machine to tickets that hold `master` back, or a daemon
+that asks only for those, still excludes it.
 
 3. A ticket with finished saved work: a landing that tip verification reverted,
    or a saved branch whose landing gate has already run. It is offered even when

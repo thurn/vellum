@@ -21,6 +21,10 @@ use crate::routes::cloud::{BundleTarget, redact_text};
 use crate::upkeep::filing::{self, Author, Filing, SIGNATURE_KEY, UPKEEP};
 use crate::upkeep::{regressions, signature::Signature};
 
+/// The metadata key of a request for the fleet to verify a staging failure. Its value is the
+/// cloud landing's report.
+pub(crate) const VERIFICATION_KEY: &str = "baseline_verification";
+
 pub(in crate::routes) fn resolve(
     conn: &mut Connection,
     target: &BundleTarget,
@@ -223,7 +227,7 @@ fn request_verification(
                 key.check, key.platform.map_or("any supported platform", Os::as_str), key.hash,
             )),
             acceptance: Some("Record the named check's outcome on the stated baseline or confirm that staging superseded it.".to_owned()),
-            metadata: Some(BTreeMap::from([("baseline_verification".to_owned(), json!(report))])),
+            metadata: Some(BTreeMap::from([(VERIFICATION_KEY.to_owned(), json!(report))])),
             labels: Some(vec!["needs:fleet".to_owned(), "tier:light".to_owned()]),
             needs_os: Some(key.platform),
             priority: Some(1),

@@ -331,7 +331,10 @@ fn a_checks_only_machine_says_it_takes_only_tickets_that_hold_master_back() {
     let card = &body[body.find("<template id=\"why-e1.3\"").unwrap()..];
     let card = &card[..card.find("</template>").unwrap()];
     assert!(
-        card.contains("checks-only machine: only tickets that hold master back start here"),
+        card.contains(
+            "checks-only machine: only tickets that hold master back or verify a staging \
+             failure start here"
+        ),
         "{card}"
     );
 }
