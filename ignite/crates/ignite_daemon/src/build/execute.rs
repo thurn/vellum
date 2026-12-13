@@ -181,10 +181,28 @@ impl BuildManager {
         let mut prepared = match self.prepare_space(plan, &guard, cancelled) {
             Ok(prepared) => prepared,
             Err(result) => {
-                guard.finish(&result, false);
+                if plan.count_crates.is_some() {
+                    guard.finish_measurement(&result);
+                } else {
+                    guard.finish(&result, false);
+                }
                 return result;
             }
         };
+        if plan.count_crates.is_some() {
+            // Do not retry a failed counter as a damaged output or publish any
+            // part of this experiment as an ordinary pass.
+            let result = if cancelled() {
+                self.stopped_waiting(plan, None)
+            } else {
+                match self.run_once(plan, guard.progress()) {
+                    Ok((run, file)) => Self::outcome(run, &file, false).0,
+                    Err(error) => error,
+                }
+            };
+            guard.finish_measurement(&result);
+            return result;
+        }
         let (result, remember) = if cancelled() {
             (self.stopped_waiting(plan, None), false)
         } else {

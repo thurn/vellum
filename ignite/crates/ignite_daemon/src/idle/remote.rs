@@ -24,6 +24,10 @@ pub struct RemoteIdleHost {
 }
 
 impl IdleHost for RemoteIdleHost {
+    fn counting_commit(&self, sha: &str) -> Result<Commit> {
+        self.local.counting_commit(sha)
+    }
+
     fn lease(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
         let call = LeaseLanding {
             handle: self.remote.link.handle().clone(),

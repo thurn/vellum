@@ -789,3 +789,6 @@ fn a_script_that_compiles_takes_a_slot_even_with_path_only_inputs() {
     assert!(f.manager.tracks_compiled_outputs(&plan));
     assert!(!plan.reads_crates);
 }
+
+#[path = "build/count_tests.rs"]
+mod count_tests;

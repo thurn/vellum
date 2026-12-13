@@ -274,6 +274,15 @@ impl<'a> FlightGuard<'a> {
         state.release_room(&key, built)
     }
 
+    /// Let callers collect a measurement without publishing its synthetic input
+    /// hash, or caching an instrumentation failure as a product failure.
+    pub(super) fn finish_measurement(mut self, result: &BuildResult) {
+        self.finished = true;
+        self.release(&mut lock(&self.manager.state), false);
+        self.flight.finish(result.clone());
+        self.manager.ended.notify_all();
+    }
+
     /// Ends the build with `result`. `remember` says whether a failure is one the same inputs
     /// would repeat, so that later requests get it without building. What the tree now holds is
     /// stored before any joined request is woken.

@@ -183,7 +183,7 @@ impl Idle {
         let tried = self.update(|state| {
             state.rebuild_tried.insert(name.to_owned(), commit.clone());
         });
-        let measured = tried.and_then(|()| self.measure(ctx, &edit, &tree, &path));
+        let measured = tried.and_then(|()| self.measure(ctx, &edit, &tree, &path, None));
         // The tree's builds now match the edited file, which no commit holds.
         let released = self.host.release(&tree, None);
         if let Err(Error::Conflict(_)) = &measured {
@@ -216,15 +216,22 @@ impl Idle {
 
     /// Builds the products, applies the edit, builds them again and undoes the edit. Returns
     /// the compiler units of the second build.
-    fn measure(
+    pub(super) fn measure(
         &self,
         ctx: &Context,
         edit: &RebuildEdit,
         tree: &TreeId,
         path: &Path,
+        selected: Option<&[String]>,
     ) -> Result<Vec<CompileUnit>> {
+        let build = |product: &str, edited: bool| match selected {
+            None => Ok(ctx.builds.ensure(tree, product, &[])),
+            Some(crates) => ctx
+                .builds
+                .counted(tree, product, if edited { crates } else { &[] }),
+        };
         for product in &edit.products {
-            if let BuildResult::Failed { output, .. } = ctx.builds.ensure(tree, product, &[]) {
+            if let BuildResult::Failed { output, .. } = build(product, false)? {
                 return Err(build_failure(
                     &format!("{product} failed to build before the edit"),
                     &output,
@@ -242,29 +249,41 @@ impl Idle {
             });
         })?;
         let applied = fs::write(&file, format!("{original}{}", edit.append));
-        let mut units = Vec::new();
-        let mut failed = None;
-        if applied.is_ok() {
+        // Keep every failing build, including a host protocol error, inside
+        // this closure so no return can skip restoration.
+        let measured = (|| {
+            applied?;
+            let mut units = Vec::new();
             for product in &edit.products {
-                match ctx.builds.ensure(tree, product, &[]) {
+                match build(product, true)? {
                     BuildResult::Current => {}
-                    BuildResult::Built { units: built, .. } => units.extend(built),
+                    BuildResult::Built {
+                        units: compiled, ..
+                    } => units.extend(compiled),
                     BuildResult::Failed { output, .. } => {
-                        failed = Some((product, output));
-                        break;
+                        return Err(build_failure(
+                            &format!("{product} failed to build after the edit"),
+                            &output,
+                        ));
                     }
                 }
             }
-        }
+            Ok(units)
+        })();
         self.restore()?;
-        applied?;
-        if let Some((product, output)) = failed {
-            return Err(build_failure(
-                &format!("{product} failed to build after the edit"),
-                &output,
-            ));
+        // A private build keeps the original product verdicts, so put the
+        // artifacts back as well as the source before the tree returns.
+        if selected.is_some() {
+            for product in &edit.products {
+                if let BuildResult::Failed { output, .. } = build(product, false)? {
+                    return Err(build_failure(
+                        &format!("restoring {product} failed"),
+                        &output,
+                    ));
+                }
+            }
         }
-        Ok(units)
+        measured
     }
 
     /// Writes back the file of an edit that a stop left applied, and frees its tree.

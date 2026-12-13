@@ -92,6 +92,14 @@ pub trait Builds: Send + Sync {
     /// Makes `product` current in `tree`, joining a build already running.
     fn ensure(&self, tree: &TreeId, product: &str, packages: &[String]) -> BuildResult;
 
+    /// Run a private rebuild without publishing a product verdict. An empty
+    /// list prepares or restores its outputs without counting instructions.
+    fn counted(&self, _tree: &TreeId, _product: &str, _crates: &[String]) -> Result<BuildResult> {
+        Err(Error::Invalid(
+            "this build host cannot measure selected crates".to_owned(),
+        ))
+    }
+
     /// Admit an express build or report its end. Express commands run on reserved cores.
     fn express_build(
         &self,

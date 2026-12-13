@@ -315,3 +315,25 @@ fn a_test_process_names_the_test_nextest_asked_for() {
     assert_eq!(exact_test(&strings(&["--list", "--format", "terse"])), None);
     assert_eq!(exact_test(&strings(&["--exact", "--nocapture"])), None);
 }
+
+#[test]
+fn cachegrind_selects_exact_rustc_names_and_sums_only_complete_reports() {
+    assert!(cachegrind::selected("one,two", "two"));
+    assert!(!cachegrind::selected("one,two", "two_extra"));
+    assert!(!cachegrind::selected("", "two"));
+    let dir = scratch("counts");
+    assert!(cachegrind::total(&dir).is_err());
+    fs::write(dir.join("12"), "events: Ir\nsummary: 545\n").unwrap();
+    fs::write(dir.join("14"), "events: Ir\nsummary: 100\n").unwrap();
+    assert_eq!(cachegrind::total(&dir).unwrap(), 645);
+    for partial in [
+        "events: Ir\n",
+        "events: Ir\nsummary: 0\n",
+        "events: Dr\nsummary: 21\n",
+        "events: Ir\nsummary: 9007199254740992\n",
+    ] {
+        fs::write(dir.join("14"), partial).unwrap();
+        assert!(cachegrind::total(&dir).is_err());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

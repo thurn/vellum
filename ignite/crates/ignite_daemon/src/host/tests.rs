@@ -685,6 +685,7 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
         tree: tree.clone(),
         product: "rust-tests".to_owned(),
         packages: vec!["engine".to_owned()],
+        count_crates: None,
         who: BuildWho {
             class: Class::Land,
             ticket: None,

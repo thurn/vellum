@@ -306,6 +306,12 @@ pub enum Command {
     /// Measure the rebuild cost of a named edit.
     Rebuild {
         name: Option<String>,
+        /// Count these comma-separated crate names with Cachegrind on Linux.
+        #[arg(long, requires_all = ["name", "at"], conflicts_with_all = ["list","last"])]
+        count_crates: Option<String>,
+        /// Measure a locally available commit, without updating a branch.
+        #[arg(long, requires = "count_crates")]
+        at: Option<String>,
         /// List the named edits.
         #[arg(long)]
         list: bool,

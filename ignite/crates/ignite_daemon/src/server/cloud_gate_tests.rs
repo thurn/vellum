@@ -196,6 +196,7 @@ fn finish_gate(machine: &Machine, socket: &str, handle: Handle) -> Reply {
         tree: TreeId::new("gate-tree").unwrap(),
         product: "compiler".to_owned(),
         packages: Vec::new(),
+        count_crates: None,
         who: BuildWho {
             class: Class::Land,
             ticket: None,

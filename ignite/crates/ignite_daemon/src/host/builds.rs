@@ -30,6 +30,9 @@ impl Host {
         let id = call.request_id.clone();
         let what = format!("{BUILDING_PREFIX}{} in {}", call.product, call.tree);
         self.build_call(ctx, &handle, &id, what, move |builds| {
+            if let Some(crates) = call.count_crates {
+                return Ok(builds.counted(&call.tree, &call.product, &crates)?.into());
+            }
             let who = BuildFor::from(call.who);
             Ok(builds
                 .ensure_for(&call.tree, &call.product, &call.packages, &who)

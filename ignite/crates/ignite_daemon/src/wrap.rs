@@ -42,6 +42,9 @@ use serde::Serialize;
 /// The variable that names the build's units file. The wrapper and the runner record nothing
 /// when it is unset.
 pub const UNITS_ENV: &str = "IGNITE_UNITS";
+mod cachegrind;
+pub(crate) const COUNT_ENV: &str = "IGNITE_COUNT_CRATES";
+pub(crate) const COUNT_MODE: &str = "cachegrind";
 
 /// Files that earlier releases wrote into a shim directory: a `cargo` shim that is gone, and
 /// Windows' batch shims. [`write_shims`] deletes them, so no `cargo` is left in a shim directory
@@ -181,7 +184,15 @@ pub fn rustc_wrap(args: &[String]) -> i32 {
     let unit = CompileArgs::parse(args);
     let before = unit.as_ref().map(CompileArgs::built_before);
     let started = SystemClock.now();
-    let (code, usage) = match run_measured(program, rest) {
+    let count = unit.as_ref().is_some_and(|unit| {
+        std::env::var(COUNT_ENV).is_ok_and(|names| cachegrind::selected(&names, &unit.crate_name))
+    });
+    let result = if count {
+        cachegrind::measure(program, rest)
+    } else {
+        run_measured(program, rest)
+    };
+    let (code, usage) = match result {
         Ok(ran) => ran,
         Err(error) => {
             eprintln!("ignite rustc-wrap: cannot run {program}: {error}");
@@ -190,18 +201,27 @@ pub fn rustc_wrap(args: &[String]) -> i32 {
     };
     if let Some(unit) = unit {
         let compiled = CompileUnit {
-            crate_name: recorded_name(
-                &unit.crate_name,
-                unit.mode == "test",
-                std::env::var("CARGO_PKG_NAME").ok().as_deref(),
-            ),
-            mode: unit.mode.to_owned(),
+            crate_name: if count {
+                unit.crate_name.clone()
+            } else {
+                recorded_name(
+                    &unit.crate_name,
+                    unit.mode == "test",
+                    std::env::var("CARGO_PKG_NAME").ok().as_deref(),
+                )
+            },
+            mode: if count { COUNT_MODE } else { unit.mode }.to_owned(),
             instructions: usage.instructions.map(|n| n as f64),
             cpu_s: usage.cpu_s,
             rebuilt: before == Some(Before::Rebuilt),
             hash_changed: Some(before == Some(Before::HashChanged)),
         };
-        record(&compiled, started, None);
+        if let Err(error) = record(&compiled, started, None)
+            && count
+        {
+            eprintln!("ignite rustc-wrap: could not save the Cachegrind count: {error}");
+            return 1;
+        }
     }
     code
 }
@@ -232,7 +252,7 @@ pub fn runner(args: &[String]) -> i32 {
         rebuilt: false,
         hash_changed: None,
     };
-    record(&ran, started, exact_test(rest));
+    let _ = record(&ran, started, exact_test(rest));
     code
 }
 
@@ -282,11 +302,11 @@ pub(crate) fn exact_test(args: &[String]) -> Option<&str> {
         .filter(|name| !name.starts_with('-'))
 }
 
-/// Appends one unit line, for a unit that started at `started` and ends now, to the file
-/// `IGNITE_UNITS` names. A failed write loses the line and never fails the compile.
-fn record(unit: &CompileUnit, started: Timestamp, test: Option<&str>) {
+/// Ordinary telemetry is best effort. An explicit count must fail if even
+/// one compiler invocation cannot save its result.
+fn record(unit: &CompileUnit, started: Timestamp, test: Option<&str>) -> io::Result<()> {
     let Some(path) = std::env::var_os(UNITS_ENV) else {
-        return;
+        return Ok(());
     };
     let line = UnitLine {
         unit,
@@ -294,15 +314,13 @@ fn record(unit: &CompileUnit, started: Timestamp, test: Option<&str>) {
         ended_ms: SystemClock.now().millis(),
         test,
     };
-    let Ok(mut line) = serde_json::to_vec(&line) else {
-        return;
-    };
+    let mut line = serde_json::to_vec(&line)?;
     line.push(b'\n');
-    // One `write` call on a file opened to append, so lines from parallel compilers never
-    // interleave.
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
-        let _ = file.write_all(&line);
-    }
+    OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?
+        .write_all(&line)
 }
 
 /// What the wrapper learns about a compile unit from the compiler's arguments.

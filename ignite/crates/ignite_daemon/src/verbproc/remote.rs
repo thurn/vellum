@@ -200,54 +200,19 @@ impl Builds for RemoteBuilds {
         packages: &[String],
         who: &BuildFor,
     ) -> BuildResult {
-        let remote = &self.remote;
-        let call = Build {
-            handle: remote.link.handle().clone(),
-            request_id: remote.ids.next(),
-            first_asked_at: remote.clock.now(),
-            tree: tree.clone(),
-            product: product.to_owned(),
-            packages: packages.to_vec(),
-            who: who.into(),
+        self.ask_build(tree, product, packages, who, None)
+    }
+
+    fn counted(&self, tree: &TreeId, product: &str, crates: &[String]) -> Result<BuildResult> {
+        let who = BuildFor {
+            class: steps::class().unwrap_or(Class::Agent),
+            ticket: steps::ticket(),
+            session: steps::session(),
+            retry_failure: true,
+            reserve: None,
+            family: None,
         };
-        let mut wait = ShownWait::default();
-        loop {
-            // A landing's gate stops itself when the `staging` tip that moved conflicts with
-            // the change or already holds it (`land/watch.rs`). That stop is the verb's own: the
-            // daemon's activity for the handle never hears of it, so the daemon goes on with the
-            // build until the verb finishes. From 2026-12-09 to 2026-12-11, 19 landings on two
-            // machines kept waiting for such builds, a median of 6 minutes after the tip
-            // conflicted and up to 25, and spent about 5 core-hours on them. Each `host-build`
-            // blocks for at most `Timing::block`, so the verb stops waiting within one block,
-            // and the daemon ends the build when the verb finishes.
-            if steps::stop_requested() {
-                let name = format!("build-{}", call.request_id.counter());
-                let why = format!(
-                    "{}stopped waiting to build {product} in {tree}: the verb was asked to stop",
-                    crate::build::NOT_STARTED
-                );
-                return BuildResult::Failed {
-                    output: remote.note(&name, &why),
-                    usage: Usage::default(),
-                };
-            }
-            match remote.link.build(&call) {
-                Ok(BuildReply::Waiting { what }) => wait.show(what),
-                Ok(reply) => {
-                    return reply
-                        .into_result()
-                        .expect("only a waiting build has no result");
-                }
-                Err(error) => {
-                    let name = format!("build-{}", call.request_id.counter());
-                    let why = format!("cannot build {product} in {tree}: {error}");
-                    return BuildResult::Failed {
-                        output: remote.note(&name, &why),
-                        usage: Usage::default(),
-                    };
-                }
-            }
-        }
+        Ok(self.ask_build(tree, product, &[], &who, Some(crates.to_owned())))
     }
 
     /// Asks the daemon (`host-selected`), whose build manager compares the subset's features with
@@ -435,5 +400,66 @@ impl CoreLender for RemoteLender {
             grant: loan.grant,
         };
         let _ = self.0.link.return_cores(&call);
+    }
+}
+
+impl RemoteBuilds {
+    fn ask_build(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        who: &BuildFor,
+        count_crates: Option<Vec<String>>,
+    ) -> BuildResult {
+        let remote = &self.remote;
+        let call = Build {
+            handle: remote.link.handle().clone(),
+            request_id: remote.ids.next(),
+            first_asked_at: remote.clock.now(),
+            tree: tree.clone(),
+            product: product.to_owned(),
+            packages: packages.to_vec(),
+            who: who.into(),
+            count_crates,
+        };
+        let mut wait = ShownWait::default();
+        loop {
+            // A landing's gate stops itself when the `staging` tip that moved conflicts with
+            // the change or already holds it (`land/watch.rs`). That stop is the verb's own: the
+            // daemon's activity for the handle never hears of it, so the daemon goes on with the
+            // build until the verb finishes. From 2026-12-09 to 2026-12-11, 19 landings on two
+            // machines kept waiting for such builds, a median of 6 minutes after the tip
+            // conflicted and up to 25, and spent about 5 core-hours on them. Each `host-build`
+            // blocks for at most `Timing::block`, so the verb stops waiting within one block,
+            // and the daemon ends the build when the verb finishes.
+            if steps::stop_requested() {
+                let name = format!("build-{}", call.request_id.counter());
+                let why = format!(
+                    "{}stopped waiting to build {product} in {tree}: the verb was asked to stop",
+                    crate::build::NOT_STARTED
+                );
+                return BuildResult::Failed {
+                    output: remote.note(&name, &why),
+                    usage: Usage::default(),
+                };
+            }
+            match remote.link.build(&call) {
+                Ok(BuildReply::Waiting { what }) => wait.show(what),
+                Ok(reply) => {
+                    return reply
+                        .into_result()
+                        .expect("only a waiting build has no result");
+                }
+                Err(error) => {
+                    let name = format!("build-{}", call.request_id.counter());
+                    let why = format!("cannot build {product} in {tree}: {error}");
+                    return BuildResult::Failed {
+                        output: remote.note(&name, &why),
+                        usage: Usage::default(),
+                    };
+                }
+            }
+        }
     }
 }

@@ -133,6 +133,15 @@ impl BuildManager {
                 let tree = request.tree.clone();
                 let guard = FlightGuard::new(&manager, request, hash, flight);
                 let ended = run.wait();
+                if spec
+                    .env
+                    .iter()
+                    .any(|(key, _)| key == crate::wrap::COUNT_ENV)
+                {
+                    let (result, _) = BuildManager::outcome(ended, &units, false);
+                    guard.finish_measurement(&result);
+                    return;
+                }
                 if let Err(error) = &command_lock {
                     let failed = manager.failure(&key.product, &error.to_string());
                     guard.finish(&failed, false);

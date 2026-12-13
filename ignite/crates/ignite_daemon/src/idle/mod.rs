@@ -30,6 +30,7 @@ mod explore;
 mod launch;
 mod rebuild;
 mod remote;
+mod scoped;
 mod share;
 mod state;
 #[cfg(test)]
@@ -94,6 +95,13 @@ impl IdleJob {
 
 /// Where idle work runs, and the repository facts it needs. [`LiveHost`] is the real one.
 pub trait IdleHost: Send + Sync {
+    /// A local commit on a host that can count instructions in software.
+    fn counting_commit(&self, _sha: &str) -> Result<Commit> {
+        Err(Error::Invalid(
+            "this host cannot count selected crates".into(),
+        ))
+    }
+
     /// Leases a landing tree checked out at `commit`, leaving another free for landings and
     /// tip verification; `None` while fewer than two landing trees are free.
     fn lease(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>>;
@@ -152,6 +160,20 @@ pub struct LiveHost {
 }
 
 impl IdleHost for LiveHost {
+    fn counting_commit(&self, sha: &str) -> Result<Commit> {
+        let commit = ignite_git::refs::local_commit(&self.repo, sha)?;
+        if !std::process::Command::new("valgrind")
+            .args(["--tool=cachegrind", "--help"])
+            .output()
+            .is_ok_and(|out| out.status.success())
+        {
+            return Err(Error::Invalid(
+                "Cachegrind is unavailable. Install Valgrind on this Linux host.".into(),
+            ));
+        }
+        Ok(commit)
+    }
+
     fn lease(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
         Ok(self
             .trees
@@ -447,6 +469,12 @@ impl Verb for RebuildVerb {
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
         let flags: Vec<&str> = req.args.iter().map(String::as_str).collect();
+        if flags
+            .iter()
+            .any(|arg| arg.starts_with("--count-crates") || arg.starts_with("--at"))
+        {
+            return scoped::run(&self.idle, ctx, &flags).unwrap_or_else(|e| error_reply(&e));
+        }
         let name = flags.iter().find(|a| !a.starts_with("--")).copied();
         if flags.contains(&"--list") {
             return Reply::text(Exit::Success, rebuild::list(&ctx.config.rebuild));

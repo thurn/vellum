@@ -19,7 +19,8 @@ use ignite_core::protocol::{Outcome, Usage};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{BuildResult, Builds, CommandSpec, Error, Launcher, Result, RunResult};
 
-use super::rebuild::RebuildCount;
+#[path = "rebuild_tests.rs"]
+mod rebuild_tests;
 use super::state::State;
 use super::{AuditVerb, Idle, IdleHost, IdleJob, IdleSettings, RebuildVerb, Reran, Rerun};
 use crate::checks::HitSink;
@@ -96,6 +97,13 @@ struct Host {
 }
 
 impl IdleHost for Arc<Host> {
+    fn counting_commit(&self, sha: &str) -> Result<Commit> {
+        match sha {
+            "bbbbbbb" => Ok(commit(&"b".repeat(40))),
+            _ => Err(Error::Invalid("not a local commit".into())),
+        }
+    }
+
     fn lease(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
         if self.busy.load(Ordering::SeqCst) {
             return Ok(None);
@@ -177,6 +185,8 @@ impl Launcher for Seeds {
 /// end them, on the build after the edit while `stop` is set.
 #[derive(Default)]
 struct Compiler {
+    measured: Mutex<Vec<Vec<String>>>,
+    lose_count: AtomicBool,
     dir: PathBuf,
     stop: AtomicBool,
     /// Every build fails, as a broken commit makes it.
@@ -184,6 +194,26 @@ struct Compiler {
 }
 
 impl Builds for Compiler {
+    fn counted(&self, tree: &TreeId, product: &str, crates: &[String]) -> Result<BuildResult> {
+        self.measured.lock().unwrap().push(crates.to_owned());
+        let mut result = self.ensure(tree, product, &[]);
+        if let BuildResult::Built { units, .. } = &mut result {
+            assert!(!crates.is_empty());
+            for unit in units
+                .iter_mut()
+                .filter(|unit| crates.contains(&unit.crate_name))
+            {
+                unit.mode = crate::wrap::COUNT_MODE.into();
+            }
+            if self.lose_count.load(Ordering::SeqCst) {
+                units[0].instructions = None;
+            }
+        } else {
+            assert!(crates.is_empty());
+        }
+        Ok(result)
+    }
+
     fn ensure(&self, _tree: &TreeId, _product: &str, _packages: &[String]) -> BuildResult {
         if self.broken.load(Ordering::SeqCst) {
             return BuildResult::Failed {
@@ -663,122 +693,6 @@ fn an_audit_stopped_midway_gives_the_same_report_when_started_again() {
         restarted.next_job(&f.ctx).map(|j| j == IdleJob::Audit),
         Some(false)
     );
-}
-
-#[test]
-fn a_rebuild_counts_the_compiler_units_and_leaves_the_files_as_they_were() {
-    let f = Fixture::new();
-    let idle = Arc::new(f.idle());
-    let before = (f.tree_file("src/core.rs"), f.tree_file("src/other.rs"));
-    let verb = RebuildVerb { idle: idle.clone() };
-    let reply = verb.run(&f.ctx, &request("rebuild", &["core-body"]));
-    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert_eq!(
-        reply.text,
-        "core-body  45 billion  2 crates  at aaaaaaa\n  core                 33 billion\n  app                  12 billion\n"
-    );
-    assert_eq!(
-        (f.tree_file("src/core.rs"), f.tree_file("src/other.rs")),
-        before
-    );
-    let record = &f.hub.stored_records()[0];
-    assert_eq!(record.verb, "rebuild");
-    assert_eq!(record.family.as_deref(), Some("core-body"));
-    assert_eq!(record.compile_units.len(), 3);
-    // The tree's builds match the edit, which no commit holds.
-    assert_eq!(f.host.released.lock().unwrap()[0].1, None);
-
-    let stored = verb.run(&f.ctx, &request("rebuild", &["--last"]));
-    assert_eq!(stored.text, reply.text);
-    let edits = verb.run(&f.ctx, &request("rebuild", &["--list"]));
-    assert!(edits.text.starts_with("core-body"), "{}", edits.text);
-    let unknown = verb.run(&f.ctx, &request("rebuild", &["nothing"]));
-    assert_eq!(unknown.exit, Exit::Usage);
-}
-
-#[test]
-fn a_rebuild_stopped_midway_restores_the_file_and_measures_the_same_count() {
-    let f = Fixture::new();
-    let before = f.tree_file("src/core.rs");
-    let job = IdleJob::Rebuild {
-        name: "core-body".to_owned(),
-    };
-    f.compiler.stop.store(true, Ordering::SeqCst);
-    stopped(&f.idle(), &f.ctx, &job);
-    assert_ne!(
-        f.tree_file("src/core.rs"),
-        before,
-        "the stop left the edit applied"
-    );
-
-    f.compiler.stop.store(false, Ordering::SeqCst);
-    let restarted = f.idle();
-    assert_eq!(restarted.next_job(&f.ctx), Some(job.clone()));
-    restarted.run(&f.ctx, &job).unwrap();
-    assert_eq!(f.tree_file("src/core.rs"), before);
-    let counts = restarted.state().counts.clone();
-    assert_eq!(counts.len(), 1);
-    assert!((counts[0].instructions - 45e9).abs() < 1.0);
-}
-
-#[test]
-fn a_rebuild_is_measured_again_after_a_hundred_commits() {
-    let f = Fixture::new();
-    let idle = f.idle();
-    let job = IdleJob::Rebuild {
-        name: "core-body".to_owned(),
-    };
-    assert_eq!(idle.next_job(&f.ctx), Some(job.clone()));
-    idle.run(&f.ctx, &job).unwrap();
-    assert_ne!(idle.next_job(&f.ctx), Some(job.clone()));
-    let git = FakeGit::default();
-    git.set_tip("master", commit("ddddddd"));
-    let ctx = Context {
-        git: Arc::new(git),
-        ..f.ctx.clone()
-    };
-    f.host.between.store(99, Ordering::SeqCst);
-    assert_ne!(idle.next_job(&ctx), Some(job.clone()));
-    f.host.between.store(100, Ordering::SeqCst);
-    assert_eq!(idle.next_job(&ctx), Some(job));
-}
-
-#[test]
-fn a_machine_that_cannot_count_instructions_measures_no_rebuild() {
-    let f = Fixture::new();
-    let idle = Arc::new(f.idle_on(Os::Windows));
-    assert_eq!(
-        idle.next_job(&f.ctx)
-            .map(|j| matches!(j, IdleJob::Rebuild { .. })),
-        Some(false)
-    );
-    let reply = RebuildVerb { idle: idle.clone() }.run(&f.ctx, &request("rebuild", &["core-body"]));
-    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
-    assert!(
-        reply.text.contains("cannot count instructions"),
-        "{}",
-        reply.text
-    );
-    assert!(f.hub.stored_records().is_empty());
-    assert!(idle.state().counts.is_empty());
-}
-
-#[test]
-fn units_without_instruction_counts_make_no_rebuild_count() {
-    let unit = |instructions| CompileUnit {
-        crate_name: "core".to_owned(),
-        mode: "build".to_owned(),
-        instructions,
-        cpu_s: 1.0,
-        rebuilt: true,
-        hash_changed: None,
-    };
-    let at = Timestamp::EPOCH;
-    let counted = [unit(Some(5.0))];
-    assert!(RebuildCount::from_units("e", commit("aaaaaaa"), at, &counted).is_some());
-    let mixed = [unit(Some(5.0)), unit(None)];
-    assert!(RebuildCount::from_units("e", commit("aaaaaaa"), at, &mixed).is_none());
-    assert!(RebuildCount::from_units("e", commit("aaaaaaa"), at, &[]).is_none());
 }
 
 #[test]

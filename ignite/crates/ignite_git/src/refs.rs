@@ -158,6 +158,19 @@ pub fn set_local_ref(tree: &Path, name: &str, commit: &Commit) -> Result<()> {
     cmd::run(tree, ["update-ref", name, commit.as_str()]).map(|_| ())
 }
 
+/// Resolve a full or abbreviated object ID in this checkout without a fetch.
+pub fn local_commit(repo: &Path, sha: &str) -> Result<Commit> {
+    if !(4..=40).contains(&sha.len()) || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(Error::Invalid("expected a local commit SHA".into()));
+    }
+    let rev = format!("{sha}^{{commit}}");
+    let mut command = cmd::git(repo, ["rev-parse", "--verify", "--end-of-options", &rev]);
+    command.env("GIT_NO_LAZY_FETCH", "1");
+    let text = cmd::checked(&mut command)
+        .map_err(|_| Error::NotFound(format!("no unambiguous local commit {sha}")))?;
+    cmd::commit(&text)
+}
+
 /// The commit a tree has checked out.
 pub fn head(tree: &Path) -> Result<Commit> {
     cmd::commit(&cmd::run(tree, ["rev-parse", "--verify", "HEAD^{commit}"])?)
@@ -433,6 +446,10 @@ mod tests {
         let side = Commit::new(git(&dir, &["rev-parse", "HEAD"])).unwrap();
         let unknown = Commit::new("1234567890abcdef1234567890abcdef12345678").unwrap();
 
+        assert_eq!(super::local_commit(&dir, &one.as_str()[..12]).unwrap(), one);
+        assert_eq!(super::local_commit(&dir, two.as_str()).unwrap(), two);
+        assert!(super::local_commit(&dir, unknown.as_str()).is_err());
+        assert!(super::local_commit(&dir, "HEAD").is_err());
         assert!(is_ancestor(&dir, &one, &two).unwrap());
         assert!(is_ancestor(&dir, &two, &two).unwrap());
         assert!(!is_ancestor(&dir, &two, &one).unwrap());

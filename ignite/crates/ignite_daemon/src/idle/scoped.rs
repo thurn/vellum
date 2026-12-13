@@ -1,0 +1,121 @@
+//! A manual Linux rebuild at a local revision. Software counts are not hardware
+//! samples. Neither the ordinary rebuild history nor its schedule is changed.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use ignite_core::config::Os;
+use ignite_core::protocol::client::{Exit, Reply};
+use ignite_core::protocol::hub::CompileUnit;
+use ignite_core::traits::{Error, Result};
+
+use super::Idle;
+use crate::server::Context;
+
+const USAGE: &str =
+    "usage: ignite rebuild <name> --count-crates <crate1,crate2> --at <local-commit>";
+
+fn parse<'a>(args: &[&'a str]) -> Result<(&'a str, Vec<String>, &'a str)> {
+    let usage = || Error::Invalid(USAGE.into());
+    let (mut name, mut crates, mut at) = (None, None, None);
+    let mut args = args.iter().copied();
+    while let Some(arg) = args.next() {
+        if !arg.starts_with("--") && name.is_none() {
+            name = Some(arg);
+            continue;
+        }
+        let (flag, inline) = arg
+            .split_once('=')
+            .map_or((arg, None), |(k, v)| (k, Some(v)));
+        let value = inline
+            .or_else(|| args.next())
+            .filter(|v| !v.is_empty() && !v.starts_with("--"))
+            .ok_or_else(usage)?;
+        match flag {
+            "--at" if at.is_none() => at = Some(value),
+            "--count-crates" if crates.is_none() => crates = Some(value),
+            _ => return Err(usage()),
+        }
+    }
+    let mut requested = Vec::new();
+    for name in crates.ok_or_else(usage)?.split(',') {
+        if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+            return Err(Error::Invalid(format!(
+                "expected a rustc crate name, got {name:?}"
+            )));
+        }
+        if !requested.iter().any(|n| n == name) {
+            requested.push(name.to_owned());
+        }
+    }
+    Ok((name.ok_or_else(usage)?, requested, at.ok_or_else(usage)?))
+}
+
+pub(super) fn run(idle: &Idle, ctx: &Context, flags: &[&str]) -> Result<Reply> {
+    let (name, crates, sha) = parse(flags)?;
+    if idle.settings.os != Os::Linux {
+        return Err(Error::Invalid(
+            "--count-crates requires Linux with Cachegrind".into(),
+        ));
+    }
+    let edit = ctx
+        .config
+        .rebuild
+        .iter()
+        .find(|edit| edit.name == name)
+        .ok_or_else(|| Error::NotFound(format!("no rebuild edit is named {name}")))?;
+    let commit = idle.host.counting_commit(sha)?;
+    let _work = idle.work()?;
+    idle.undo_unfinished()?;
+    let (tree, path) = idle.host.lease(&commit)?.ok_or_else(|| {
+        Error::Conflict(
+            "no landing tree is free beside the one kept for landings; try again".into(),
+        )
+    })?;
+    let measured = idle.measure(ctx, edit, &tree, &path, Some(&crates));
+    let released = idle.host.release(&tree, None);
+    let counts = totals(&crates, &measured?)?;
+    released?;
+    let mut text = format!("{name} at {commit}  Cachegrind instruction references (Ir)\n");
+    let mut total = 0_u64;
+    for (name, count) in counts {
+        let _ = writeln!(text, "  {name}  {count}");
+        total = add(total, count)?;
+    }
+    let _ = writeln!(text, "total  {total}");
+    Ok(Reply::text(Exit::Success, text))
+}
+
+fn add(a: u64, b: u64) -> Result<u64> {
+    a.checked_add(b)
+        .ok_or_else(|| Error::Io("Cachegrind instruction count overflow".into()))
+}
+
+pub(super) fn totals(crates: &[String], units: &[CompileUnit]) -> Result<BTreeMap<String, u64>> {
+    let mut counts: BTreeMap<_, _> = crates.iter().cloned().map(|name| (name, 0)).collect();
+    for unit in units {
+        let Some(count) = counts.get_mut(&unit.crate_name) else {
+            continue;
+        };
+        // A new client can outlive a rollback to a daemon that ignores the
+        // optional counting field. Only accept explicitly tagged counts.
+        let Some(n) = unit.instructions.filter(|n| {
+            unit.mode == crate::wrap::COUNT_MODE
+                && n.fract() == 0.0
+                && *n > 0.0
+                && *n <= (1_u64 << 53) as f64
+        }) else {
+            return Err(Error::Io(format!(
+                "no exact Cachegrind count for {}",
+                unit.crate_name
+            )));
+        };
+        *count = add(*count, n as u64)?;
+    }
+    if let Some((name, _)) = counts.iter().find(|(_, n)| **n == 0) {
+        return Err(Error::Io(format!(
+            "{name} was not rebuilt or its Cachegrind count was lost"
+        )));
+    }
+    Ok(counts)
+}
