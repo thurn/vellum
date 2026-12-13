@@ -3483,12 +3483,6 @@ predict/naming-the-milled-card-draws-two-ask-2
 predict/targeting-its-caster-after-memory-lapse-mills-the-known-card-and-draws-two
 predict/targeting-the-opponent-mills-the-shared-library-into-the-shared-graveyard
 prey-upon/craw-wurm-fights-balduvian-bears-the-bears-die-and-the-wurm-survives
-prey-upon/generated-1-cast-from-hand-with-creatures-to-fight
-prey-upon/generated-2-cast-from-hand-with-creatures-to-fight
-prey-upon/generated-3-cast-from-hand-with-creatures-to-fight
-prey-upon/generated-4-cast-from-hand-with-creatures-to-fight
-prey-upon/generated-5-cast-from-hand-with-filter-partners
-prey-upon/generated-6-cast-from-hand-with-filter-partners
 prey-upon/whose-creature-dies-in-response-deals-no-damage
 prey-upon/whose-creature-dies-in-response-deals-no-damage-0
 prismatic-ending/paid-with-two-plains-counts-white-once
