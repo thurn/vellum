@@ -29,6 +29,11 @@ pub(super) fn times<L: Layout>(s: &State<L>, trigger: &Trigger, e: &MatchedEvent
         MatchedEvent::CountersPut { count, .. } if !trigger.batched => {
             vellum_kernel::UnsignedNumber::to_u8_saturating(count)
         }
+        // A token stack's lifelink is a life gain event for each token (see CR 702.15e), and a
+        // batched stack entry a copy for each copy it stands for.
+        MatchedEvent::LifeGained { events: n, .. } | MatchedEvent::Copied { copies: n, .. } => {
+            vellum_kernel::UnsignedNumber::to_u8_saturating(n)
+        }
         MatchedEvent::Enters { .. }
         | MatchedEvent::Attack { .. }
         | MatchedEvent::Block { .. }
@@ -52,13 +57,11 @@ pub(super) fn times<L: Layout>(s: &State<L>, trigger: &Trigger, e: &MatchedEvent
         | MatchedEvent::DealtDamage { .. }
         | MatchedEvent::Tapped { .. }
         | MatchedEvent::Untapped { .. }
-        | MatchedEvent::LifeGained { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
-        | MatchedEvent::RingTempted { .. }
-        | MatchedEvent::Copied { .. } => 1,
+        | MatchedEvent::RingTempted { .. } => 1,
     }
 }
 
@@ -159,15 +162,35 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::Tapped { .. }
         | MatchedEvent::Untapped { .. }
-        | MatchedEvent::LifeGained { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
-        | MatchedEvent::RingTempted { .. }
-        | MatchedEvent::Copied { .. } => ms.saturating_mul(base),
+        | MatchedEvent::RingTempted { .. } => ms.saturating_mul(base),
+        // Counted in full, which `times` would cut at 255: one trigger for each event, in one
+        // batch however many copies a storm or "copy it N times" made.
+        MatchedEvent::LifeGained { events: n, .. } | MatchedEvent::Copied { copies: n, .. } => {
+            ms.saturating_mul(n.into())
+        }
     };
     L::Batch::of(total, ms > 1)
+}
+
+/// Cuts `batch`, the batch of an ability that "triggers only once each turn", to one
+/// occurrence for each member of its source's stack: an event with several occurrences (three
+/// counters put at once) triggers each permanent's ability once.
+pub(super) fn once_each_turn<L: Layout>(
+    s: &State<L>,
+    source: Option<ObjectRef<L>>,
+    batch: L::Batch,
+) -> L::Batch {
+    let ms = source
+        .filter(|&r| s.is_current(r))
+        .map_or(1, |r| s.multiplicity(r.slot));
+    if batch.count() <= ms {
+        return batch;
+    }
+    L::Batch::of(ms, batch.per_member()).unwrap_or(batch)
 }
 
 /// Computes the trigger batch `(count, per_member)` for a leaves-the-battlefield look-back

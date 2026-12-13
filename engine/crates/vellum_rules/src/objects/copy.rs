@@ -36,7 +36,7 @@ use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
-use crate::replacement::event::{self, Event, EventKind, Reason, Sink};
+use crate::replacement::event::{self, Event, EventKind, MatchedEvent, Reason, Sink};
 use crate::resolution::Resolution;
 use crate::state::{
     AbilityTarget, DamageShares, ObjectRef, StackEntry, StackItem, State, Target, TargetPlace, Zone,
@@ -622,9 +622,10 @@ fn put_copy<L: Layout>(
 }
 
 /// Raises [`Event::SpellCopied`] for the copy in `slot` that `controller` just put on the
-/// stack, once for each of the `count` copies it stands for in `Large`, for the abilities that
-/// trigger on a spell copied ("whenever you cast or copy"). Out of line: only a game with such
-/// an ability asks.
+/// stack, for the abilities that trigger on a spell copied ("whenever you cast or copy"). In
+/// `Large` the copy stands for `count` alike copies, each its own event, which match once as
+/// [`MatchedEvent::Copied`] with `copies` set, so each ability queues one batch of `count`
+/// triggers however large `count` is. Out of line: only a game with such an ability asks.
 #[cold]
 #[inline(never)]
 fn copied<L: Layout>(
@@ -635,8 +636,18 @@ fn copied<L: Layout>(
     count: u64,
 ) -> Result<(), Full> {
     let copy = s.object_ref(slot);
-    for _ in 0..count.max(1) {
-        crate::stack::trigger::match_event(s, t, &Event::SpellCopied { copy, controller })?;
+    if count <= 1 {
+        return crate::stack::trigger::match_event(s, t, &Event::SpellCopied { copy, controller });
     }
-    Ok(())
+    let copies = L::Count::try_from_u64(count).ok_or_else(Full::here)?;
+    crate::stack::trigger::match_built(
+        s,
+        t,
+        &MatchedEvent::Copied {
+            spell: copy,
+            controller,
+            cast: false,
+            copies,
+        },
+    )
 }

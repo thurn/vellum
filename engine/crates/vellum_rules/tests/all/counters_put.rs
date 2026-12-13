@@ -94,6 +94,18 @@ static ONCE_WATCHER: CardDef = vellum_card::definition::card(
         .effect(&gain_life(you(), 50))
         .triggers_once_each_turn()])],
 );
+/// "Whenever a counter is put on a creature, you gain 50 life. This ability triggers only once
+/// each turn."
+static ONCE_COUNTER: CardDef = vellum_card::definition::card(
+    "Test Once Counter",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(
+            &const { Trigger::counters_put(None, Subject::A(CREATURE)) },
+        )
+        .effect(&gain_life(you(), 50))
+        .triggers_once_each_turn()])],
+);
 /// "Put a +1/+1 counter on each creature."
 static GROWTH: CardDef = vellum_card::definition::card(
     "Test Growth",
@@ -119,6 +131,7 @@ static CARDS: CardTable = CardTable::new(&[
     &GROWN,
     &WATCHER,
     &ONCE_WATCHER,
+    &ONCE_COUNTER,
     &GROWTH,
 ]);
 
@@ -129,6 +142,7 @@ const DECK: &Decklist = &[
     (1, GROWN.name),
     (1, WATCHER.name),
     (1, ONCE_WATCHER.name),
+    (1, ONCE_COUNTER.name),
     (2, GROWTH.name),
 ];
 
@@ -283,5 +297,58 @@ fn a_one_or_more_ability_on_several_creatures_triggers_only_once_each_turn() {
         gained(&g),
         50 + 2 * (1 + 1),
         "the watcher only for the first spell, each creature's own both times"
+    );
+}
+
+/// In the large layout, two alike tokens with "whenever a counter is put on a creature" that
+/// triggers only once each turn are one token stack. Three counters put at once are three
+/// occurrences of the event, but each token's ability triggers once: twice in all.
+#[test]
+fn a_once_each_turn_stack_triggers_once_for_each_token_for_three_counters() {
+    use crate::facade::replacement::event::Sink;
+    use crate::facade::{Choice, DecisionKind, Large, Replay, Scratch, Step, apply, next};
+    use vellum_kernel::ids::{LargeCardIx, LargeSlot, SlotId as _};
+    use vellum_kernel::query::Copiable;
+    use vellum_kernel::zone::Place;
+
+    let mut g = game();
+    let me = g.me;
+    mine(&mut g, ADAPTER.name);
+    let mut large = g.s.widen();
+    let card = g.t.index_of::<LargeCardIx>(&ONCE_COUNTER).unwrap();
+    let stack = LargeSlot::pool()
+        .find(|&slot| large.object(slot).zone() == Zone::Nowhere)
+        .expect("a free slot");
+    large
+        .make_token_stack(&g.t, stack, me, Copiable::of_card(card), 2)
+        .unwrap();
+    large
+        .move_object(&mut Sink::off(), stack, Zone::Battlefield, Place::Top)
+        .unwrap();
+    let mut x = Scratch::<Large>::new();
+    crate::facade::continuous::layers::refresh(&mut large, &g.t, &mut x.events).unwrap();
+    let adapter = large
+        .battlefield()
+        .iter()
+        .copied()
+        .find(|&slot| large.definition_name(&g.t, slot) == ADAPTER.name)
+        .expect("the creature");
+    let permanent = large.permanent_at(adapter).expect("a permanent");
+    let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
+    crate::facade::zones::counters::add(&mut game, permanent, CounterKind::PlusOne, 3, true)
+        .unwrap();
+    loop {
+        match next(&mut large, &g.t, &mut x, &mut Replay) {
+            Step::Decide(d) if d.kind == DecisionKind::Priority && large.stack().is_empty() => {
+                break;
+            }
+            Step::Decide(_) => apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0)),
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+    assert_eq!(
+        vellum_kernel::Number::to_i64(large.player(me).life()) - 20,
+        2 * 50 + 10,
+        "each token's ability once, and the creature's own one-or-more ability once"
     );
 }

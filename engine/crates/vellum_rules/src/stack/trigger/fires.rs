@@ -421,7 +421,7 @@ pub(super) fn fires<L: Layout>(
                 .then(|| info(Some(spell), controller, L::Count::ZERO))
         }
         // A player who gains 0 life has no life gain event (see CR 119.9).
-        MatchedEvent::LifeGained { player, amount } => {
+        MatchedEvent::LifeGained { player, amount, .. } => {
             let ClassifiedTrigger::LifeGained = classified else {
                 return Ok(None);
             };
