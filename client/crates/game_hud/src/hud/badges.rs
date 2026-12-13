@@ -399,9 +399,7 @@ fn badge_area(input: &HudIn<'_>, side: Side, along: usize) -> Option<(Rect, bool
         let life = super::players::face_centre(side, input.profile);
         area.x = area.x.max(life.x + size::ICON_BUTTON / 2.0 + space::S);
     }
-    if side != Side::YOU
-        && kit_scene::hit::intersection(area, prompt_bar(input)).is_some()
-    {
+    if side != Side::YOU && kit_scene::hit::intersection(area, prompt_bar(input)).is_some() {
         let bar = prompt_bar(input);
         // On the desktop grid, the opponents who sit along the bottom edge have their row
         // under their life total, which can stand where the prompt bar's buttons (such as
