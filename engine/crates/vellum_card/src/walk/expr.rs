@@ -189,8 +189,8 @@ impl Condition {
             Condition::During {
                 turn: Some(players),
                 ..
-            } => players.walk(visit),
-            Condition::DrewInDrawStep(players)
+            }
+            | Condition::DrewInDrawStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
             | Condition::Holds(players, _)
