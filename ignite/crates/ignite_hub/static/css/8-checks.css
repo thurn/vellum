@@ -391,6 +391,24 @@
   text-align: right;
 }
 
+/* Long recording names differ only by the trailing seat and size. */
+.c-checks-price {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.c-checks-price .c-checks-flaky-name {
+  flex: 1 0 45%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 720px) {
+  .c-checks-price .c-checks-flaky-name {
+    flex-basis: 100%;
+  }
+}
+
 .c-checks-flaky-row .c-chart-strip {
   flex: 0 0 160px;
 }

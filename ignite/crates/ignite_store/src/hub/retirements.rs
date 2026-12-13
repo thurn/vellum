@@ -8,6 +8,9 @@ use ignite_core::time::Timestamp;
 use crate::hub::results::parse;
 use crate::{Result, StoreError};
 
+use ignite_core::protocol::hub::retired::{self, Page};
+use std::collections::{BTreeMap, BTreeSet};
+
 /// One audited check retirement.
 #[derive(Clone, Copy, Debug)]
 pub struct Retirement<'a> {
@@ -25,6 +28,20 @@ pub struct Retirement<'a> {
 
 /// Records an audited retirement in `check_retirements`.
 pub fn record(conn: &Connection, retirement: &Retirement<'_>) -> Result<()> {
+    if super::candidate_round::policy(conn)?.is_some_and(|p| p.family_shares) {
+        let check = retirement.check.to_owned();
+        let family = check.split_once(':').map_or("", |(f, _)| f);
+        save_identities(conn, &identities(conn, family, [&check])?)?;
+    }
+    record_with_identity(conn, retirement)
+}
+
+// Weekly tickets saved identities at filing. A batch of confirmed deletions
+// must not read the entire listing again for each individual check.
+fn record_with_identity(conn: &Connection, retirement: &Retirement<'_>) -> Result<()> {
+    if retirement.evidence == "verified-tip" {
+        confirm(conn, retirement.check)?;
+    }
     conn.execute(
         "INSERT INTO check_retirements
            (check_name, ticket, commit_sha, actor, machine, note, evidence, at)
@@ -182,4 +199,172 @@ pub fn unconfirmed(conn: &Connection) -> Result<Vec<Unconfirmed>> {
             },
         )
         .collect()
+}
+
+pub fn confirm(conn: &Connection, check: &str) -> Result<()> {
+    conn.execute(
+        "INSERT OR IGNORE INTO retired_names(check_name,original) VALUES(?1,?1)",
+        [check],
+    )?;
+    Ok(())
+}
+
+pub fn renamed(conn: &Connection, pairs: &[(String, String)]) -> Result<()> {
+    let mut save = conn.prepare(
+        "INSERT OR IGNORE INTO retired_names(check_name,original)
+      SELECT ?2,original FROM retired_names WHERE check_name=?1",
+    )?;
+    for (old, new) in pairs {
+        save.execute(params![old, new])?;
+    }
+    Ok(())
+}
+
+pub fn page(conn: &Connection, family: &str, after: &str, limit: usize) -> Result<Page> {
+    let mut page = Page::default();
+    if !super::candidate_round::policy(conn)?.is_some_and(|p| p.family_shares) {
+        return Ok(page);
+    }
+    let mut query = conn.prepare(
+        "SELECT n.check_name,i.identity FROM (
+        SELECT check_name,original FROM retired_names WHERE check_name>=?1
+          AND check_name<?2 AND check_name>?3 ORDER BY check_name LIMIT ?4
+        ) n LEFT JOIN retired_identity i ON i.check_name=n.original ORDER BY n.check_name",
+    )?;
+    let rows = query.query_map(
+        params![
+            format!("{family}:"),
+            format!("{family};"),
+            after,
+            i64::try_from(limit).unwrap_or(512) + 1
+        ],
+        |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
+    )?;
+    for row in rows {
+        let (name, identity) = row?;
+        if page.names.len() == limit && !page.names.contains(&name) {
+            page.next = page.names.last().cloned();
+            break;
+        }
+        page.names.insert(name);
+        page.signatures.extend(identity);
+    }
+    Ok(page)
+}
+
+#[derive(serde::Deserialize)]
+struct Listing {
+    checks: Vec<Item>,
+}
+
+#[derive(serde::Deserialize)]
+struct Item {
+    check: String,
+    #[serde(default)]
+    inputs: Vec<String>,
+    digest: Option<String>,
+    location: Option<String>,
+}
+
+type Identities = BTreeMap<String, Vec<String>>;
+
+/// Retrieve only the newest evidence that actually names a deletion
+/// target. A digest shared with a second case cannot identify a rename.
+pub fn identities<'a>(
+    conn: &Connection,
+    family: &str,
+    checks: impl IntoIterator<Item = &'a String>,
+) -> Result<Identities> {
+    let mut wanted: BTreeSet<_> = checks.into_iter().cloned().collect();
+    let mut found = BTreeMap::new();
+    let mut query =
+        conn.prepare("SELECT hash FROM listings WHERE family=?1 ORDER BY at DESC LIMIT ?2")?;
+    for hash in query.query_map(params![family, super::listings::KEPT], |r| {
+        r.get::<_, String>(0)
+    })? {
+        if wanted.is_empty() {
+            break;
+        }
+        let Some(text) = super::listings::get(conn, family, &hash?)? else {
+            continue;
+        };
+        let Ok(list) = serde_json::from_str::<Listing>(&text) else {
+            continue;
+        };
+        let mut owners = BTreeMap::<String, usize>::new();
+        let mut matches = Vec::new();
+        for item in list.checks {
+            let keys = retired::signatures(
+                item.location.as_deref(),
+                item.digest.as_deref(),
+                &item.inputs,
+            );
+            for key in &keys {
+                *owners.entry(key.clone()).or_default() += 1;
+            }
+            if wanted.remove(&item.check) {
+                matches.push((item.check, keys));
+            }
+        }
+        for (name, mut keys) in matches {
+            keys.retain(|k| owners.get(k) == Some(&1));
+            found.insert(name, keys);
+        }
+    }
+    Ok(found)
+}
+
+pub fn save_identities(conn: &Connection, identities: &Identities) -> Result<()> {
+    let mut insert =
+        conn.prepare("INSERT OR IGNORE INTO retired_identity(check_name,identity) VALUES(?1,?2)")?;
+    for (name, keys) in identities {
+        conn.execute(
+            "DELETE FROM retired_identity WHERE check_name=?1 AND NOT EXISTS(
+            SELECT 1 FROM retired_names WHERE original=?1)",
+            [name],
+        )?;
+        for key in keys {
+            insert.execute(params![name, key])?;
+        }
+    }
+    Ok(())
+}
+
+/// A weekly ticket has to land before a tip can establish a deletion.
+/// Ask about a bounded group on each round. Older clients know this
+/// confirmation protocol already.
+pub fn pending_batch(conn: &Connection) -> Result<Vec<(String, String, Timestamp)>> {
+    if !super::candidate_round::policy(conn)?.is_some_and(|p| p.family_shares) {
+        return Ok(vec![]);
+    }
+    let mut query = conn.prepare(
+        "SELECT b.check_name,b.ticket,t.closed_at FROM deletion_batch b
+        JOIN tickets t ON t.id=b.ticket WHERE b.settled IS NULL AND t.status='closed'
+            AND t.closed_at IS NOT NULL AND json_array_length(t.landed,'$.commits')>0
+        ORDER BY b.asked,t.closed_at,b.check_name LIMIT 512",
+    )?;
+    let rows = query.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, String>(2)?)))?;
+    rows.map(|row| {
+        let (check, ticket, time) = row?;
+        Ok((check, ticket, parse("closed at", &time)?))
+    })
+    .collect()
+}
+
+pub fn settle_batch(
+    conn: &Connection,
+    name: &str,
+    ticket: &str,
+    tip: &Commit,
+    listed: bool,
+    now: Timestamp,
+) -> Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    let status = if listed { "listed" } else { "absent" };
+    if tx.execute("UPDATE deletion_batch SET settled=?3 WHERE check_name=?1 AND ticket=?2 AND settled IS NULL",params![name,ticket,status])?>0 && !listed{
+        record_with_identity(&tx,&Retirement{check:name,ticket,commit:tip.as_str(),actor:"ignite-upkeep",machine:"hub",
+            note:"A verified tip confirmed the deletion from a weekly batch.",evidence:"verified-tip",at:now})?;
+    }
+    tx.commit()?;
+    Ok(())
 }

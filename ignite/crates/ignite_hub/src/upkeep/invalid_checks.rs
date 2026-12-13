@@ -124,6 +124,25 @@ struct RegressionClose {
     output: Option<String>,
 }
 
+#[path = "weekly.rs"]
+mod weekly;
+
+/// The committed policy controls both filing modes, including a rollback
+/// in the middle of a long-running upkeep process.
+pub(super) fn review(
+    conn: &mut Connection,
+    rules: &Rules,
+    now: Timestamp,
+) -> Result<RemedyOutcome> {
+    if let Some(policy) =
+        ignite_store::hub::candidate_round::policy(conn)?.filter(|p| p.family_shares)
+    {
+        weekly::file_due(conn, rules, &policy, now)
+    } else {
+        regressions(conn, rules, now)
+    }
+}
+
 /// Each newly recorded test-only close gets one decision, even if the check is switched back on
 /// or the original regression is reopened before the next pass.
 pub(super) fn regressions(

@@ -239,7 +239,7 @@ fn the_inventory_headline_counts_families_that_find_bugs_and_those_that_find_non
 }
 
 #[test]
-fn the_inventory_sorts_by_cost_by_default_and_by_the_column_named() {
+fn the_inventory_sorts_by_cpu_per_defect_by_default_and_respects_the_column_named() {
     let conn = hub::open_in_memory().unwrap();
     seed_inventory(&conn);
     let by = |sort: &[(&str, &str)]| {
@@ -247,7 +247,11 @@ fn the_inventory_sorts_by_cost_by_default_and_by_the_column_named() {
         query.extend_from_slice(sort);
         row_order(&text(&conn, "/checks/part/inventory", &query))
     };
-    assert_eq!(by(&[]), ["delta", "alpha", "bravo", "charlie", "echo"]);
+    assert_eq!(by(&[]), ["bravo", "delta", "alpha", "charlie", "echo"]);
+    assert_eq!(
+        by(&[("sort", "cost")]),
+        ["delta", "alpha", "bravo", "charlie", "echo"]
+    );
     assert_eq!(
         by(&[("sort", "bugs")]),
         ["alpha", "charlie", "delta", "bravo", "echo"]
@@ -271,17 +275,17 @@ fn the_value_scatter_has_one_point_per_family_with_its_cost_and_bugs() {
     seed_inventory(&conn);
     let part = text(&conn, "/checks/part/value", &[("days", "7")]);
     assert!(
-        part.contains("Cost against bugs caught, per family"),
+        part.contains("CPU including builds per unique product catch"),
         "{part}"
     );
     let chart = part.split("<details").next().unwrap();
     assert_eq!(
         titles(chart),
         [
-            "alpha: 40 core-h / week, 10 bugs caught, 2 checks",
             "bravo: 20 core-h / week, 0 bugs caught, 1 checks",
-            "charlie: 1.0 core-h / week, 2 bugs caught, 1 checks",
             "delta: 100 core-h / week, 1 bugs caught, 1 checks",
+            "alpha: 40 core-h / week, 10 bugs caught, 2 checks",
+            "charlie: 1.0 core-h / week, 2 bugs caught, 1 checks",
         ],
         "echo has no CPU and so no point"
     );
@@ -725,4 +729,27 @@ fn the_slow_section_counts_whole_tip_rounds_or_names_the_slowest_cost() {
         !page.contains("tip budget"),
         "the column is left out: {page}"
     );
+}
+
+#[test]
+fn a_shared_build_is_charged_once_and_two_checks_finding_one_bug_count_once() {
+    let conn = hub::open_in_memory().unwrap();
+    seed_inventory(&conn);
+    conn.execute_batch("INSERT INTO records(machine,verb,class,family,queued_s,wall_s,cpu_s,peak_mb,ignite,at,build_for)
+      VALUES('m','build','agent','product',0,1,360000,1,'x','2026-12-08T10:00:00.000Z','charlie'),
+            ('m','build','agent','alpha',0,1,3600000,1,'x','2026-12-08T10:00:00.000Z',NULL);
+      INSERT INTO gate_fix_outcomes(close_seq,check_name,ticket,at,outcome,source)
+      SELECT close_seq,'alpha:c1',ticket,at,outcome,'gate' FROM check_fix_outcomes
+      WHERE check_name='alpha:c0' AND outcome='product';").unwrap();
+    let page = text(&conn, "/checks/part/inventory", &[]);
+    assert_eq!(
+        row_order(&page),
+        ["bravo", "delta", "charlie", "alpha", "echo"]
+    );
+    let value = text(&conn, "/checks/part/value", &[]);
+    assert!(value.contains("alpha: 40 core-h / week, 10 bugs caught"));
+    assert!(value.contains("charlie: 101 core-h / week, 2 bugs caught"));
+    let slow = text(&conn, "/checks/part/slow", &[]);
+    assert!(slow.contains("CPU per unique product catch"));
+    assert!(slow.find("bravo:c0") < slow.find("charlie:c0"));
 }

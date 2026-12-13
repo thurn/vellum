@@ -65,6 +65,7 @@ impl Trees {
             bytes_freed,
             operation_id: None,
             build_reason: None,
+            build_for: None,
             disk: None,
             compile_units: Vec::new(),
         };

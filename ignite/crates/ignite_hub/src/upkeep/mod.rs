@@ -489,7 +489,7 @@ impl Upkeep {
             Err(error) => return steps.keep("review protection", Err(error)),
         };
         for result in [
-            invalid_checks::regressions(conn, &rules, now),
+            invalid_checks::review(conn, &rules, now),
             flaky::handle(conn, &rules, now),
         ] {
             steps.keep(

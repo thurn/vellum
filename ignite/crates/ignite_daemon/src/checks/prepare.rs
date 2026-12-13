@@ -4,6 +4,7 @@
 //! ([`on_threads`]); the landing gate lists in two rounds, so a fault found without building
 //! anything stops it before the families that need a product are listed.
 
+pub(super) mod retirement;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::panic::resume_unwind;
 use std::sync::Arc;
@@ -273,7 +274,7 @@ impl Checks {
                 let needs = w.family.list_needs.as_ref().unwrap_or(&w.family.needs);
                 w.kept.is_some() || needs.is_empty() || matches!(w.reuse, Some(Reuse::Whole(_)))
             });
-        let mut products: Vec<String> = Vec::new();
+        let mut products: Vec<(String, String)> = Vec::new();
         // A family listed for its changed packages alone builds only theirs when it is listed,
         // so its whole product is not built here.
         for w in building
@@ -281,8 +282,9 @@ impl Checks {
             .filter(|w| w.reuse.is_none() && w.scope.is_none())
         {
             for product in w.family.list_needs.as_ref().unwrap_or(&w.family.needs) {
-                if !products.contains(product) {
-                    products.push(product.clone());
+                if !products.iter().any(|(p, _)| p == product) {
+                    // One command buys the shared product. Charge its first requester.
+                    products.push((product.clone(), w.name.to_owned()));
                 }
             }
         }
@@ -328,18 +330,18 @@ impl Checks {
         ctx: &Context,
         tree: &OpenTree,
         free: Vec<FamilyWork>,
-        products: &[String],
+        products: &[(String, String)],
         options: &RunOptions,
         run: &mut CheckRun,
     ) -> Vec<Prepared> {
-        let who = super::execute::build_for(options, None);
         let jobs = products
             .iter()
             .map(Job::Build)
             .chain(free.into_iter().map(|w| Job::List(Box::new(w))))
             .collect();
         let found = on_threads(jobs, |job, own| match job {
-            Job::Build(product) => {
+            Job::Build((product, family)) => {
+                let who = super::execute::build_for(options, Some(family));
                 // A failure is recorded in `own`, which the gate reads as a fault.
                 let _ =
                     self.build_products(ctx, tree, std::slice::from_ref(product), &[], &who, own);
@@ -410,6 +412,9 @@ impl Checks {
             let keying = Stopwatch::start(ctx);
             (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, only);
             run.slow(ctx, format!("keying {name}"), keying);
+        }
+        if !retirement::allowed(ctx, self, name, &listing, options, run) {
+            return None;
         }
         let partial = tree.gate_paths.get(name).is_some();
         if !partial
@@ -669,7 +674,7 @@ struct FamilyWork<'a> {
 /// One piece of the landing gate's first round of listing: a product to build, or a family to
 /// list that builds nothing to be listed.
 enum Job<'a, 'p> {
-    Build(&'p String),
+    Build(&'p (String, String)),
     List(Box<FamilyWork<'a>>),
 }
 

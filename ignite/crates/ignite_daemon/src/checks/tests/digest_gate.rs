@@ -51,6 +51,7 @@ fn setup(os: Os) -> World {
     let base_kept = Kept {
         checks: vec![
             Listed {
+                location: None,
                 candidate_required: false,
                 check: name("ui:scene-a"),
                 package: None,
@@ -60,6 +61,7 @@ fn setup(os: Os) -> World {
                 refused: None,
             },
             Listed {
+                location: None,
                 candidate_required: false,
                 check: name("ui:scene-b"),
                 package: None,

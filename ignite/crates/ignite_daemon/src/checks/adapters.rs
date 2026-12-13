@@ -57,6 +57,9 @@ pub struct Listed {
     /// A stage-specific adapter may include more than one variant of a witness.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub candidate_required: bool,
+    /// Stable identity across a test rename, independent of result reuse.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<String>,
     /// Path patterns the check reads beyond its family's `inputs`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inputs: Vec<String>,
@@ -147,6 +150,8 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
         #[serde(default)]
         candidate_required: bool,
         #[serde(default)]
+        location: Option<String>,
+        #[serde(default)]
         inputs: Vec<String>,
         digest: Option<String>,
         /// The workspace package the check belongs to, for a family whose products build per
@@ -169,6 +174,7 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
         match serde_json::from_value::<Line>(value.clone()) {
             Ok(line) => listed.push(Listed {
                 check: line.check,
+                location: line.location,
                 candidate_required: line.candidate_required,
                 inputs: line.inputs,
                 digest: line.digest,
@@ -183,6 +189,7 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
         && let Ok(check) = CheckName::new(format!("{family}:listing"))
     {
         listed.push(Listed {
+            location: None,
             candidate_required: false,
             check,
             inputs: Vec::new(),
@@ -388,6 +395,7 @@ pub fn nextest_list(text: &str, family: &str) -> Option<Vec<Listed>> {
             }
             let check = CheckName::new(format!("{family}:{binary_id}::{test}")).ok()?;
             listed.push(Listed {
+                location: None,
                 candidate_required: false,
                 check,
                 inputs: Vec::new(),

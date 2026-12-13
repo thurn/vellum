@@ -78,6 +78,10 @@ pub trait CheckHistory: Send + Sync {
     /// `GET /checks/stats?family=`.
     fn stats(&self, family: &str) -> Result<CheckStatsReply>;
 
+    fn retired(&self, _family: &str) -> Result<ignite_core::protocol::hub::retired::Page> {
+        Ok(ignite_core::protocol::hub::retired::Page::default())
+    }
+
     fn stage_history(&self, _family: &str) -> Option<score::shares::StageHistory> {
         None
     }
@@ -222,6 +226,32 @@ pub(crate) fn encoded(text: &str) -> String {
         .collect()
 }
 
+pub(crate) fn read_retired(
+    family: &str,
+    mut get: impl FnMut(&str) -> Result<ignite_core::protocol::hub::retired::Page>,
+) -> Result<ignite_core::protocol::hub::retired::Page> {
+    let mut ledger = ignite_core::protocol::hub::retired::Page::default();
+    let mut after = String::new();
+    loop {
+        let page = get(&format!(
+            "/checks/stats?family={}&retired=1&after={}",
+            encoded(family),
+            encoded(&after)
+        ))?;
+        ledger.names.extend(page.names);
+        ledger.signatures.extend(page.signatures);
+        let Some(next) = page.next else {
+            return Ok(ledger);
+        };
+        if next <= after {
+            return Err(ignite_core::traits::Error::Io(
+                "retirement page repeated".into(),
+            ));
+        }
+        after = next;
+    }
+}
+
 impl CheckHistory for HubHistory {
     fn build_report(&self, family: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
         self.get(&format!(
@@ -229,6 +259,10 @@ impl CheckHistory for HubHistory {
             self.base,
             encoded(family)
         ))
+    }
+
+    fn retired(&self, family: &str) -> Result<ignite_core::protocol::hub::retired::Page> {
+        read_retired(family, |path| self.get(&format!("{}{path}", self.base)))
     }
 
     fn stage_history(&self, family: &str) -> Option<score::shares::StageHistory> {

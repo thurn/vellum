@@ -137,6 +137,7 @@ fn the_planner_records_each_cause_of_a_build() {
         let last = records.last().unwrap();
         assert_eq!(last.verb, "build");
         assert_eq!(last.build_reason.as_deref(), Some(reason));
+        assert_eq!(last.build_for.as_deref(), Some("unit"));
         if !matches!(verb, "audit" | "tip") {
             assert!(last.operation_id.is_some());
             assert_eq!(last.operation_id, records[0].operation_id);

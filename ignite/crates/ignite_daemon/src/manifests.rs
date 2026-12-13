@@ -366,6 +366,17 @@ impl DispatchManifest {
         let schedules = ignite_core::tipround::native::schedules(&landed, &manifest);
         for (name, declared) in &manifest.families {
             let family = &declared.family;
+            if landed.family_shares() {
+                if family.behavior_path {
+                    policy.behavior_paths.insert(name.clone());
+                }
+                policy.preserve_prefixes.extend(
+                    family
+                        .preserve_prefixes
+                        .iter()
+                        .map(|prefix| format!("{name}:{prefix}")),
+                );
+            }
             if landed.family_shares()
                 && !family.scheduled(&landed)
                 && family.kind == ignite_core::manifest::Kind::Regression

@@ -607,6 +607,9 @@ impl Checks {
                 if tree.gate_paths.get(name).is_none() {
                     self.note_listed(name, &listed);
                 }
+                if ctx.config.family_shares() && family.adapter == Adapter::Nextest {
+                    super::prepare::retirement::identify(tree, &mut listed);
+                }
                 if family.stage_history {
                     tree.signals.mark_witnesses(name, &mut listed);
                 }

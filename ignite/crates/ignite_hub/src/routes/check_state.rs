@@ -144,6 +144,7 @@ fn drop_renamed(
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|e| store_failure(&e.into()))?;
     let pairs = check_renames::renamed(&tx, &body.from, &body.to).map_err(|e| store_failure(&e))?;
+    ignite_store::hub::retirements::renamed(&tx, &pairs).map_err(|e| store_failure(&e))?;
     let dropped: Vec<String> = pairs.into_iter().map(|(old, _)| old).collect();
     let held = tickets::holding_checks(&tx, &dropped).map_err(|e| store_failure(&e))?;
     let mut ops = Vec::new();

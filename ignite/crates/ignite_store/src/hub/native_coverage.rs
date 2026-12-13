@@ -185,6 +185,12 @@ fn dispatch(
             {
                 return Err(StoreError::Rejected("inconsistent native coverage".into()));
             }
+            if let Some(failure) = failed {
+                conn.execute(
+                    "DELETE FROM nightly_streak WHERE check_name=?1",
+                    [failure.as_str()],
+                )?;
+            }
             row.measured = Some(now);
             row.attempt = 0;
             row.passed = *passed;
@@ -194,6 +200,9 @@ fn dispatch(
                 .map(ToString::to_string)
                 .or_else(|| incomplete.as_deref().map(|s| s.chars().take(512).collect()));
             if *total > 0 && passed == total && row.failure.is_none() {
+                if row.rotation {
+                    super::rotation::completed(conn, &row, *total, now)?;
+                }
                 row.verified = Some(target.clone());
                 row.passed_at = Some(now);
                 row.due = now.plus_seconds(f64::from(row.schedule.hours) * 3600.0);

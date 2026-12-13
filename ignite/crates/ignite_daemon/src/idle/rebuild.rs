@@ -375,6 +375,7 @@ impl Idle {
             bytes_freed: None,
             operation_id: None,
             build_reason: None,
+            build_for: None,
             disk: None,
             compile_units: units,
         }

@@ -58,6 +58,13 @@ pub struct Policy {
     pub native: BTreeMap<String, BTreeSet<Os>>,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub rotation: BTreeSet<String>,
+    /// Whether the reviewed gate policy enables weekly deletion batches.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub family_shares: bool,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub behavior_paths: BTreeSet<String>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub preserve_prefixes: BTreeSet<String>,
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub advisory_families: BTreeSet<String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -78,6 +85,9 @@ impl Policy {
             builds: BTreeSet::new(),
             native: BTreeMap::new(),
             rotation: BTreeSet::new(),
+            family_shares: config.family_shares(),
+            behavior_paths: BTreeSet::new(),
+            preserve_prefixes: BTreeSet::new(),
             advisory_families: BTreeSet::new(),
             matrix_minutes: BTreeMap::new(),
             protected: Some(config.rules.protected.iter().cloned().collect()),

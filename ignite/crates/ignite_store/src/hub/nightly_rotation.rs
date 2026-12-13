@@ -147,6 +147,37 @@ pub(crate) fn promoted(conn: &Connection, pin: &Commit, now: Timestamp) -> Resul
     Ok(())
 }
 
+/// Only an exact, complete assignment supplies evidence. A skipped day can
+/// delay a run. A longer gap cannot establish continuous rotation.
+pub(crate) fn completed(
+    conn: &Connection,
+    row: &Coverage,
+    total: u32,
+    now: Timestamp,
+) -> Result<()> {
+    let Some(target) = row.target.as_ref() else {
+        return Ok(());
+    };
+    conn.execute(
+        "INSERT INTO nightly_streak(check_name,first_pass,last_pass)
+        SELECT DISTINCT json_extract(k.value,'$.check'),?4,?4
+        FROM nightly_rotation r,json_each(r.keys_json) k
+        WHERE r.prefix=?1 AND r.family=?2 AND r.platform=?3 AND r.promoted_at IS NOT NULL
+          AND json_array_length(r.keys_json)=?5
+        ON CONFLICT(check_name) DO UPDATE SET
+            first_pass=CASE WHEN last_pass<?6 THEN ?4 ELSE first_pass END,last_pass=?4",
+        params![
+            target.as_str(),
+            row.schedule.family,
+            row.schedule.platform.as_str(),
+            now.to_string(),
+            total,
+            now.plus_seconds(-2. * 86400.).to_string()
+        ],
+    )?;
+    Ok(())
+}
+
 pub(crate) fn assign(conn: &Connection, row: &mut Coverage) -> Result<()> {
     let (prefix,json)=conn.query_row(
         "SELECT prefix,keys_json FROM nightly_rotation WHERE family=?1 AND platform=?2 AND promoted_at IS NOT NULL AND (?3 IS NULL OR prefix=?3) ORDER BY promoted_at DESC, rowid DESC LIMIT 1",
@@ -155,4 +186,46 @@ pub(crate) fn assign(conn: &Connection, row: &mut Coverage) -> Result<()> {
     row.target = Some(Commit::new(prefix).map_err(|e| StoreError::Invalid(e.to_string()))?);
     row.selected = decode(&json)?.into_iter().map(|k| k.check).collect();
     Ok(())
+}
+
+#[test]
+fn weekly_evidence_requires_real_contiguous_runs_and_resets_on_failure() {
+    use crate::hub::{check_run_days, open_in_memory};
+    let mut conn = open_in_memory().unwrap();
+    let start = Timestamp::EPOCH;
+    let mut row = Coverage::new(
+        Schedule {
+            family: "unit".into(),
+            platform: Os::Linux,
+            host: Some("host".into()),
+            hours: 24,
+            cloud: false,
+        },
+        start,
+    );
+    row.target = Some("aaaa".parse().unwrap());
+    conn.execute(
+        "INSERT INTO nightly_rotation VALUES('aaaa','unit','linux',?1,?2)",
+        params![r#"[{"check":"unit:new","hash":"abcd"}]"#, start.to_string()],
+    )
+    .unwrap();
+    let read = |conn: &Connection| -> Option<String> {
+        conn.query_row("SELECT min(first_pass) FROM nightly_streak", [], |r| {
+            r.get(0)
+        })
+        .unwrap()
+    };
+    completed(&conn, &row, 2, start).unwrap();
+    assert_eq!(read(&conn), None);
+    for day in 0..=60 {
+        completed(&conn, &row, 1, start.plus_seconds(f64::from(day) * 86400.)).unwrap();
+    }
+    assert_eq!(read(&conn), Some(start.to_string()));
+    let later = start.plus_seconds(64. * 86400.);
+    completed(&conn, &row, 1, later).unwrap();
+    assert_eq!(read(&conn), Some(later.to_string()));
+    let tx = conn.transaction().unwrap();
+    check_run_days::count(&tx, "unit:new", None, true, 1., later).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(read(&conn), None);
 }

@@ -59,6 +59,10 @@ pub(crate) fn count(
     cpu_s: f64,
     now: Timestamp,
 ) -> Result<()> {
+    if failed {
+        tx.prepare_cached("DELETE FROM nightly_streak WHERE check_name=?1")?
+            .execute([check])?;
+    }
     tx.prepare_cached(
         "INSERT INTO check_run_days (day, check_name, stage, runs, failures, cpu_s)
          VALUES (?1, ?2, ?3, 1, ?4, ?5)

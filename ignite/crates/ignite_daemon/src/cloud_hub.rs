@@ -669,6 +669,17 @@ impl Verb for CloudTellVerb {
 pub struct CloudHistory(pub std::sync::Arc<CloudHub>);
 
 impl crate::checks::sources::CheckHistory for CloudHistory {
+    fn stage_history(&self, family: &str) -> Option<ignite_core::score::shares::StageHistory> {
+        self.0
+            .get(&format!(
+                "/checks/stats?family={}&stage_history=1",
+                crate::checks::sources::encoded(family)
+            ))
+            .ok()
+    }
+    fn retired(&self, family: &str) -> Result<ignite_core::protocol::hub::retired::Page> {
+        crate::checks::sources::read_retired(family, |path| self.0.get(path))
+    }
     fn build_report(&self, _family: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
         Err(ignite_core::traits::Error::Io(
             "Build reports require the private hub listener".to_owned(),

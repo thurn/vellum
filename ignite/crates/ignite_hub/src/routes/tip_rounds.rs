@@ -480,6 +480,9 @@ mod shared_tests {
             advisory_families: std::collections::BTreeSet::new(),
             rotation: std::collections::BTreeSet::new(),
             matrix_minutes: std::collections::BTreeMap::new(),
+            family_shares: false,
+            behavior_paths: std::collections::BTreeSet::new(),
+            preserve_prefixes: std::collections::BTreeSet::new(),
             protected: None,
         };
         hub::candidate_round::publish(&conn, &policy).unwrap();

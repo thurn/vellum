@@ -60,6 +60,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
         "/checks/stats"
         | "/checks/builds"
         | "/checks/fix-outcomes"
+        | "/checks/deletions"
         | "/checks/replay"
         | "/regressions/open"
         | "/regressions/closed"
@@ -133,6 +134,7 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         "/flaky/batch" => record_flakes(conn, &body::<Vec<FlakyReport>>(request)?, now),
         "/checks/builds" => super::check_page::builds(conn, &request.query, now),
         "/checks/stats" => super::check_page::stats(conn, &request.query, now),
+        "/checks/deletions" => super::check_page::deletions(conn, &request.query),
         "/checks/replay" => super::check_page::replay(conn, &request.query, now),
         "/checks/fix-outcomes" => fixes(conn, &request.query, now),
         "/regressions/open" => super::check_page::open_regressions(conn),

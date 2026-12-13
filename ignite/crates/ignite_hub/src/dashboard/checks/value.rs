@@ -15,7 +15,7 @@ use crate::dashboard::data::ReadError;
 
 /// The section's fragment, served at `/checks/part/<section>`, for the days in `window`.
 pub fn part(conn: &Connection, window: Window, now: Timestamp) -> Result<String, ReadError> {
-    let rows = family_rows(conn, &window, now)?;
+    let rows = super::inventory::sorted(family_rows(conn, &window, now)?, "perbug");
     if rows.iter().all(|r| r.core_h_week <= 0.0) {
         return Ok(c::empty("No check CPU is recorded in this window."));
     }
@@ -48,18 +48,25 @@ pub fn part(conn: &Connection, window: Window, now: Timestamp) -> Result<String,
                 r.checks.to_string(),
                 number(r.core_h_week),
                 r.bugs.to_string(),
+                r.core_h_per_bug().map_or("–".to_owned(), number),
             ]
         })
         .collect();
     Ok(headline(
-        "Cost against bugs caught, per family",
+        "CPU including builds per unique product catch",
         "Up and to the left is cheap and useful. Down and to the right is where to cut.",
     ) + &card(
         "Families",
         "Each dot's area grows with its number of checks.",
         &chart,
     ) + &table(
-        &["Family", "Checks", "Core-h / week", "Bugs caught"],
+        &[
+            "Family",
+            "Checks",
+            "Core-h / week",
+            "Bugs caught",
+            "Core-h per catch",
+        ],
         &numbers,
     ))
 }

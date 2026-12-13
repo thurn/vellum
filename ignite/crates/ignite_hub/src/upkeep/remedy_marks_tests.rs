@@ -193,3 +193,288 @@ fn only_a_second_test_only_close_in_thirty_days_files_and_names_both() {
         assert!(body.contains(text), "{text} missing from {body}");
     }
 }
+
+fn enabled_weekly(conn: &Connection) -> ignite_core::tipround::shared::Policy {
+    use ignite_core::tipround::shared::Policy;
+    let mut policy = Policy {
+        family_shares: true,
+        rotation: ["unit".into()].into(),
+        behavior_paths: ["scenarios".into()].into(),
+        preserve_prefixes: ["unit:generated".into()].into(),
+        ..Policy::default()
+    };
+    policy.candidate.enabled = true;
+    hub::candidate_round::publish(conn, &policy).unwrap();
+    policy
+}
+
+fn weekly_evidence(conn: &mut Connection, now: Timestamp) {
+    for name in [
+        "unit:test",
+        "unit:product",
+        "unit:auto",
+        "unit:manual",
+        "unit:long",
+        "unit:short",
+        "unit:generated_case",
+        "other:moved",
+        "source:guard",
+    ] {
+        list_check(conn, name);
+    }
+    for name in [
+        "unit:test",
+        "unit:product",
+        "other:moved",
+        "unit:generated_case",
+        "source:guard",
+    ] {
+        add_close(conn, 1, name, now);
+        conn.execute(
+            "INSERT INTO gate_fix_outcomes(close_seq,check_name,ticket,at,outcome,source)
+            VALUES(2,?1,'REG02',?2,'test-only','gate')",
+            params![name, now.to_string()],
+        )
+        .unwrap();
+    }
+    conn.execute(
+        "INSERT INTO gate_fix_outcomes(close_seq,check_name,ticket,at,outcome,source)
+        VALUES(3,'unit:product','REG03',?1,'product','gate')",
+        [now.to_string()],
+    )
+    .unwrap();
+    for (check, actor) in [("unit:auto", "candidate"), ("unit:manual", "operator")] {
+        conn.execute(
+            "INSERT INTO check_state_changes(check_name,state,previous,actor,machine,note,at)
+            VALUES(?1,'off','on',?2,'host','failed',?3)",
+            params![check, actor, now.to_string()],
+        )
+        .unwrap();
+    }
+    for (check, days) in [("unit:long", 60.), ("unit:short", 59.)] {
+        conn.execute(
+            "INSERT INTO nightly_streak VALUES(?1,?2,?3)",
+            params![
+                check,
+                now.plus_seconds(-days * 86400.).to_string(),
+                now.to_string()
+            ],
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn weekly_combines_candidates_with_gate_and_nightly_evidence_once() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let now = start().now();
+    let mut policy = enabled_weekly(&conn);
+    let rules = Rules::default();
+    weekly_evidence(&mut conn, now);
+    let opened = invalid_checks::review(&mut conn, &rules, now).unwrap();
+    assert_eq!(opened.filed.len(), 2);
+    let mut tickets = Vec::new();
+    for filed in opened.filed {
+        let t = hub::tickets::load(&conn, &filed.ticket).unwrap().unwrap();
+        assert!(t.labels.iter().any(|l| l == "tier:light"));
+        tickets.push(t);
+    }
+    let unit = tickets
+        .iter()
+        .find(|t| t.body.contains("unit:test"))
+        .unwrap();
+    for name in ["unit:test", "unit:auto", "unit:long"] {
+        assert!(unit.body.contains(name));
+    }
+    for name in [
+        "unit:short",
+        "unit:product",
+        "unit:manual",
+        "unit:generated_case",
+        "source:guard",
+        "other:moved",
+    ] {
+        assert!(!unit.body.contains(name));
+    }
+    assert!(
+        invalid_checks::review(&mut conn, &rules, now.plus_seconds(6. * 86400.))
+            .unwrap()
+            .filed
+            .is_empty()
+    );
+    assert!(
+        invalid_checks::review(&mut conn, &rules, now.plus_seconds(7. * 86400.))
+            .unwrap()
+            .filed
+            .is_empty()
+    );
+    policy.family_shares = false;
+    hub::candidate_round::publish(&conn, &policy).unwrap();
+    assert!(
+        invalid_checks::review(&mut conn, &rules, now)
+            .unwrap()
+            .filed
+            .is_empty()
+    );
+}
+
+#[test]
+fn weekly_preserves_the_only_behavior_with_another_side_or_a_scoped_gate() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let now = start().now();
+    enabled_weekly(&conn);
+    for name in ["scenarios:one/draw/you", "scenarios:two/draw/you"] {
+        list_check(&mut conn, name);
+        add_close(&conn, 1, name, now);
+        add_close(&conn, 2, name, now);
+    }
+    for (name, stage) in [
+        ("scenarios:one/draw/them", "tipafter"),
+        ("scenarios:one/block/you", "gate"),
+        ("scenarios:two/block/you", "tipafter"),
+    ] {
+        list_check(&mut conn, name);
+        conn.execute(
+            "INSERT INTO check_run_days VALUES(?1,?2,?3,1,0,1.)",
+            params![now.day(), name, stage],
+        )
+        .unwrap();
+    }
+    let opened = invalid_checks::review(&mut conn, &Rules::default(), now).unwrap();
+    assert_eq!(opened.filed.len(), 1);
+    let t = hub::tickets::load(&conn, &opened.filed[0].ticket)
+        .unwrap()
+        .unwrap();
+    assert!(t.body.contains("scenarios:two/draw/you"));
+    assert!(!t.body.contains("scenarios:one/"));
+}
+
+#[test]
+fn the_ledger_requires_independent_confirmation_and_follows_a_rename() {
+    use hub::retirements::{self, Retirement};
+    let conn = hub::open_in_memory().unwrap();
+    let mut policy = enabled_weekly(&conn);
+    let now = start().now();
+    let old = "unit:old";
+    hub::listings::put(&conn,"unit","hash",r#"{"checks":[{"check":"unit:old","location":"identity"},{"check":"unit:other","digest":"shared"},{"check":"unit:different","digest":"shared"}]}"#,"machine",&now.to_string()).unwrap();
+    retirements::record(
+        &conn,
+        &Retirement {
+            check: old,
+            ticket: "AB123",
+            commit: "abcd",
+            actor: "operator",
+            machine: "host",
+            note: "Removed obsolete test",
+            evidence: retirements::CANDIDATE_LISTING,
+            at: now,
+        },
+    )
+    .unwrap();
+    let read = || retirements::page(&conn, "unit", "", 20).unwrap();
+    assert!(read().names.is_empty());
+    retirements::confirm(&conn, old).unwrap();
+    retirements::renamed(&conn, &[(old.into(), "unit:alias".into())]).unwrap();
+    let confirmed = read();
+    assert!(confirmed.names.contains("unit:alias"));
+    assert!(confirmed.signatures.contains("source:identity"));
+    assert_eq!(confirmed.signatures.len(), 1);
+    let first = retirements::page(&conn, "unit", "", 1).unwrap();
+    assert_eq!(first.next.as_deref(), Some("unit:alias"));
+    assert!(
+        retirements::page(&conn, "unit", "unit:alias", 1)
+            .unwrap()
+            .names
+            .contains(old)
+    );
+    policy.family_shares = false;
+    hub::candidate_round::publish(&conn, &policy).unwrap();
+    assert!(read().names.is_empty());
+}
+
+#[test]
+fn a_direct_retirement_also_protects_a_unique_identity() {
+    use hub::retirements::{self, Retirement};
+    let conn = hub::open_in_memory().unwrap();
+    enabled_weekly(&conn);
+    let now = start().now();
+    hub::listings::put(
+        &conn,
+        "unit",
+        "hash",
+        r#"{"checks":[{"check":"unit:old","location":"identity"}]}"#,
+        "machine",
+        &now.to_string(),
+    )
+    .unwrap();
+    retirements::record(
+        &conn,
+        &Retirement {
+            check: "unit:old",
+            ticket: "AB123",
+            commit: "abcd",
+            actor: "operator",
+            machine: "host",
+            note: "Verified absent",
+            evidence: "verified-tip",
+            at: now,
+        },
+    )
+    .unwrap();
+    let page = retirements::page(&conn, "unit", "", 20).unwrap();
+    assert!(page.names.contains("unit:old"));
+    assert!(page.signatures.contains("source:identity"));
+}
+
+#[test]
+fn a_closed_batch_waits_for_a_new_authoritative_tip_and_accepts_a_return() {
+    use ignite_core::protocol::hub::{TipState, TipVerified};
+    let mut conn = hub::open_in_memory().unwrap();
+    let now = start().now();
+    enabled_weekly(&conn);
+    for check in ["unit:deleted", "unit:returned"] {
+        list_check(&mut conn, check);
+        add_close(&conn, 1, check, now);
+        add_close(&conn, 2, check, now);
+    }
+    let batch = invalid_checks::review(&mut conn, &Rules::default(), now).unwrap();
+    let ticket = &batch.filed[0].ticket;
+    assert!(hub::retirements::pending_batch(&conn).unwrap().is_empty());
+    conn.execute(
+        "UPDATE tickets SET status='closed',closed_at=?2,landed=?3 WHERE id=?1",
+        params![ticket, now.to_string(), r#"{"commits":["beef"]}"#],
+    )
+    .unwrap();
+    let mut verified = TipVerified {
+        commit: "aaaa".parse().unwrap(),
+        machine: "host".parse().unwrap(),
+        state: TipState::Verified,
+        regression_passes: None,
+        regression_absences: Some(vec![
+            "unit:deleted".parse().unwrap(),
+            "unit:returned".parse().unwrap(),
+        ]),
+        regression_listed: Some(vec!["unit:returned".parse().unwrap()]),
+        failure: None,
+        failed_descendant: None,
+    };
+    for (time, sha) in [(-1., "aaaa"), (10., "bbbb")] {
+        conn.execute(
+            "INSERT INTO tips(commit_sha,seen,state) VALUES(?1,?2,'verified')",
+            params![sha, now.plus_seconds(time).to_string()],
+        )
+        .unwrap();
+    }
+    super::regressions::confirm_by_tip(&mut conn, &verified, now).unwrap();
+    assert_eq!(hub::retirements::pending_batch(&conn).unwrap().len(), 2);
+    verified.commit = "bbbb".parse().unwrap();
+    verified.failed_descendant = Some("cccc".parse().unwrap());
+    super::regressions::confirm_by_tip(&mut conn, &verified, now).unwrap();
+    assert_eq!(hub::retirements::pending_batch(&conn).unwrap().len(), 2);
+    verified.failed_descendant = None;
+    super::regressions::confirm_by_tip(&mut conn, &verified, now).unwrap();
+    assert!(hub::retirements::pending_batch(&conn).unwrap().is_empty());
+    let ledger = hub::retirements::page(&conn, "unit", "", 10).unwrap();
+    assert!(ledger.names.contains("unit:deleted"));
+    assert!(!ledger.names.contains("unit:returned"));
+}

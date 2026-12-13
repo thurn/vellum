@@ -92,6 +92,13 @@ impl Checks {
     ) -> Result<TipSet> {
         let (mut checks, mut tree) = self.open(ctx, tree)?;
         tree.signals.required.extend(witnesses.iter().cloned());
+        if ctx.config.family_shares() {
+            // A scoped adapter must know about pending deletions before it
+            // lists. Missing history cannot be evidence that a name is gone.
+            tree.signals
+                .required
+                .extend(ctx.hub.open_regressions()?.into_iter().map(|r| r.check));
+        }
         let mut scheduled = std::collections::BTreeSet::new();
         for check in witnesses {
             if let Some(declaration) = checks.settings.manifest.families.get_mut(check.family())
@@ -338,6 +345,13 @@ impl Checks {
                 },
                 reads: kept.reads,
             };
+            // A foreign or cached listing bypasses prepare_family. Check it
+            // against the same ledger before any result can be reused.
+            if ctx.config.family_shares()
+                && super::prepare::retirement::check(self, name, &listing.checks).is_err()
+            {
+                return None;
+            }
             let (keyed, broken, sources) =
                 self.key_listing(ctx, tree, (name, family), &listing, None);
             (sources.as_ref() == Some(&kept.sources)).then_some(Prepared {

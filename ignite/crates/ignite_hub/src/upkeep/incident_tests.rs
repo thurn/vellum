@@ -26,6 +26,9 @@ fn hub() -> Connection {
         advisory_families: std::collections::BTreeSet::new(),
         rotation: std::collections::BTreeSet::new(),
         matrix_minutes: std::collections::BTreeMap::new(),
+        family_shares: false,
+        behavior_paths: std::collections::BTreeSet::new(),
+        preserve_prefixes: std::collections::BTreeSet::new(),
         protected: Some(std::collections::BTreeSet::new()),
         auto_freeze: false,
     };

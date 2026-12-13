@@ -3,6 +3,15 @@
 //! protocol's types is the job of each table's module.
 
 crate::tables! {
+    NightlyStreak = "nightly_streak" {
+        check_name: String, first_pass: String, last_pass: String,
+    }
+    DeletionBatch = "deletion_batch" {
+        ticket: String, check_name: String,
+        reason: String, settled: Option<String>, asked: Option<String>,
+    }
+    RetiredName = "retired_names" { check_name: String, original: String, }
+    RetiredIdentity = "retired_identity" { check_name: String, identity: String, }
     PlatformWaiver = "platform_waivers" {
         id: i64,
         platform: String,
@@ -448,6 +457,8 @@ crate::tables! {
         operation_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         build_reason: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        build_for: Option<String>,
     }
 
     CompileUnit = "compile_units" {

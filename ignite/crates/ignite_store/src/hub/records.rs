@@ -61,6 +61,7 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
         disk,
         record.operation_id,
         record.build_reason,
+        record.build_for,
     ];
     let existing: Option<i64> = tx
         .query_row(
@@ -70,7 +71,7 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
                AND queued_s = ?9 AND wall_s = ?10 AND cpu_s = ?11 AND instructions IS ?12
                AND peak_mb = ?13 AND outcome IS ?14 AND commit_sha IS ?15 AND ignite = ?16
                AND bytes_freed IS ?17 AND disk IS ?18
-               AND operation_id IS ?19 AND build_reason IS ?20",
+               AND operation_id IS ?19 AND build_reason IS ?20 AND build_for IS ?21",
             values,
             |row| row.get(0),
         )
@@ -81,9 +82,9 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
     tx.execute(
         "INSERT INTO records (machine, at, verb, class, ticket, session, tree, family, queued_s,
                               wall_s, cpu_s, instructions, peak_mb, outcome, commit_sha, ignite,
-                              bytes_freed, disk, operation_id, build_reason)
+                              bytes_freed, disk, operation_id, build_reason, build_for)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17, ?18, ?19, ?20)",
+                 ?17, ?18, ?19, ?20, ?21)",
         values,
     )?;
     let id = tx.last_insert_rowid();
@@ -118,12 +119,21 @@ fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
 
 /// The records of one ticket, oldest first.
 pub fn of_ticket(conn: &Connection, ticket: &str) -> Result<Vec<Record>> {
-    let mut statement = conn.prepare(
+    let column = if conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('records') WHERE name='build_for')",
+        [],
+        |row| row.get::<_, bool>(0),
+    )? {
+        "build_for"
+    } else {
+        "NULL"
+    };
+    let mut statement = conn.prepare(&format!(
         "SELECT id, machine, ticket, session, tree, verb, class, family, queued_s, wall_s, cpu_s,
                 instructions, peak_mb, outcome, commit_sha, ignite, at, bytes_freed, disk,
-                operation_id, build_reason
+                operation_id, build_reason, {column}
          FROM records WHERE ticket = ?1 ORDER BY id",
-    )?;
+    ))?;
     let rows = statement
         .query_map([ticket], |row| {
             Ok((row.get::<_, i64>(0)?, RawRecord::read(row)?))
@@ -174,6 +184,7 @@ struct RawRecord {
     disk: Option<String>,
     operation_id: Option<String>,
     build_reason: Option<String>,
+    build_for: Option<String>,
 }
 
 impl RawRecord {
@@ -199,6 +210,7 @@ impl RawRecord {
             disk: row.get(18)?,
             operation_id: row.get(19)?,
             build_reason: row.get(20)?,
+            build_for: row.get(21)?,
         })
     }
 
@@ -223,6 +235,7 @@ impl RawRecord {
             bytes_freed: self.bytes_freed.and_then(|bytes| u64::try_from(bytes).ok()),
             operation_id: self.operation_id,
             build_reason: self.build_reason,
+            build_for: self.build_for,
             disk: self
                 .disk
                 .as_deref()
@@ -284,6 +297,7 @@ mod tests {
             bytes_freed: Some(42_000_000_000),
             operation_id: None,
             build_reason: None,
+            build_for: None,
             disk: Some(ignite_core::protocol::hub::DiskObservation::Progress {
                 min_free_bytes: Some(17_000_000_000),
             }),

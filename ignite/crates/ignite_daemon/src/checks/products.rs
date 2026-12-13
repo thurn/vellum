@@ -241,7 +241,7 @@ impl Checks {
             usage,
             "build",
             false,
-            Some(reason),
+            Some((reason, who.family.as_deref())),
             (who.class == Class::Tip).then_some(ignite_core::protocol::Outcome::Pass),
             compile_units,
         );

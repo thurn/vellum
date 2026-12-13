@@ -26,6 +26,12 @@ pub enum FlakyCommand {
         /// The ticket that holds the reports.
         ticket: String,
     },
+    /// Read a weekly deletion batch, starting after the given name if supplied.
+    Deletions {
+        ticket: String,
+        #[arg(long)]
+        after: Option<String>,
+    },
     /// Switch a check back on, such as after replacing what made it flaky.
     On {
         /// The check, such as `ui:hand-chooser`.
@@ -77,6 +83,32 @@ pub fn execute(hub: &Hub, command: &FlakyCommand) -> Result<Reply> {
             let reports: Vec<FlakyEvidence> =
                 serde_json::from_value(value.clone()).map_err(usage)?;
             return Ok(answer(value, evidence_text(&reports)));
+        }
+        FlakyCommand::Deletions { ticket, after } => {
+            let value = hub
+                .get(
+                    &["checks", "deletions"],
+                    &[
+                        ("ticket", ticket.clone()),
+                        ("after", after.clone().unwrap_or_default()),
+                    ],
+                )?
+                .json()?;
+            let checks: Vec<(String, String)> =
+                serde_json::from_value(value["checks"].clone()).map_err(usage)?;
+            let mut text = String::new();
+            for (name, reason) in &checks {
+                let _ = writeln!(text, "{name}  {reason}");
+            }
+            if value["more"] == true
+                && let Some((last, _)) = checks.last()
+            {
+                let _ = writeln!(
+                    text,
+                    "Next page with ignite flaky deletions {ticket} --after {last}"
+                );
+            }
+            return Ok(answer(value, text));
         }
         FlakyCommand::DropRenamed { from, to } => {
             let body = json!({ "from": from, "to": to });

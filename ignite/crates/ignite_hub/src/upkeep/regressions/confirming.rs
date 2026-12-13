@@ -68,8 +68,10 @@ pub fn confirm_by_tip(
             settled.listed.push(pending.check);
         } else if reports(&verified.regression_absences, &pending.check) {
             let note = format!("{CONFIRMED} at {}", verified.commit);
+            let tx = conn.unchecked_transaction()?;
+            retirements::confirm(&tx, &pending.check)?;
             check_state::switch(
-                conn,
+                &tx,
                 &Switch {
                     check: &pending.check,
                     state: CheckState::On,
@@ -80,7 +82,20 @@ pub fn confirm_by_tip(
                     at: now,
                 },
             )?;
+            tx.commit()?;
             settled.absent.push(pending.check);
+        }
+    }
+    for (name, ticket, closed) in retirements::pending_batch(conn)? {
+        let listed = reports(&verified.regression_listed, &name);
+        if seen > closed && !listed && !reports(&verified.regression_absences, &name) {
+            conn.execute(
+                "UPDATE deletion_batch SET asked=?3 WHERE check_name=?1 AND ticket=?2",
+                params![name, ticket, now.to_string()],
+            )?;
+        }
+        if seen > closed && (listed || reports(&verified.regression_absences, &name)) {
+            retirements::settle_batch(conn, &name, &ticket, &verified.commit, listed, now)?;
         }
     }
     Ok(settled)

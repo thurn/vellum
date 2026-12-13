@@ -336,6 +336,12 @@ pub struct Family {
     /// A structured harness fault may be advisory for this candidate family.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub harness_advisories: bool,
+    /// The check suffix starts with subject/case, followed by optional variants.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub behavior_path: bool,
+    /// Preserve generated behavioral coverage by its family-local name prefix.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub preserve_prefixes: Vec<String>,
     #[serde(skip)]
     pub stage_history: bool,
     /// What the family should cost, for reporting only: the gate and the tip round name a family

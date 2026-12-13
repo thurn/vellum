@@ -26,6 +26,12 @@ pub(super) fn stats(
             .map(|(_, value)| value.as_str())
     };
     let family = param("family").ok_or_else(|| failure(400, "missing the family parameter"))?;
+    if param("retired") == Some("1") {
+        return reply(512, |limit| {
+            retirements::page(conn, family, param("after").unwrap_or(""), limit)
+                .map_err(|e| store_failure(&e))
+        });
+    }
     if param("stage_history") == Some("1") {
         let signals = ignite_store::hub::check_run_days::stage_history(conn, family, now)
             .map_err(|e| store_failure(&e))?;
@@ -220,6 +226,20 @@ pub(super) fn open_regressions(conn: &Connection) -> Result<Response, Response> 
                 .map_err(|e| failure(500, &format!("ticket ID {:?}: {e}", pending.ticket)))?,
         });
     }
+    for (name, id, _) in retirements::pending_batch(conn).map_err(|e| store_failure(&e))? {
+        if !regressions.iter().any(|row| row.check.as_str() == name) {
+            regressions.push(OpenRegression {
+                off: false,
+                retiring: true,
+                check: name
+                    .parse()
+                    .map_err(|e| failure(500, &format!("check name {name:?}: {e}")))?,
+                ticket: id
+                    .parse()
+                    .map_err(|e| failure(500, &format!("ticket {id:?}: {e}")))?,
+            });
+        }
+    }
     Ok(Response::json(200, &json!(OpenRegressions { regressions })))
 }
 
@@ -244,9 +264,67 @@ pub(super) fn replay(
     Ok(Response::json(200, &json!(projection)))
 }
 
+/// Deletion proposals can cover a large matrix. The ticket carries the
+/// acceptance criteria and a sample. Pages retain the exact checklist.
+pub(super) fn deletions(
+    conn: &Connection,
+    query: &[(String, String)],
+) -> Result<Response, Response> {
+    let get = |key: &str| {
+        query
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    };
+    let ticket = get("ticket").ok_or_else(|| failure(400, "missing ticket"))?;
+    let after = get("after").unwrap_or_default();
+    reply(256, |size| {
+        let mut select=conn.prepare_cached("SELECT check_name,reason FROM deletion_batch WHERE ticket=?1 AND check_name>?2 ORDER BY check_name LIMIT ?3")
+            .map_err(|e|failure(500,&e.to_string()))?;
+        let mut rows = select
+            .query_map(
+                rusqlite::params![ticket, after, i64::try_from(size).unwrap_or(256) + 1],
+                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+            )
+            .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
+            .map_err(|e| failure(500, &e.to_string()))?;
+        let more = rows.len() > size;
+        rows.truncate(size);
+        Ok(json!({"checks":rows,"more":more}))
+    })
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn weekly_deletions_are_bounded_and_complete() {
+        let conn = ignite_store::hub::open_in_memory().unwrap();
+        for n in 0..257 {
+            conn.execute(
+                "INSERT INTO deletion_batch(ticket,check_name,reason) VALUES('AB123',?1,'weekly')",
+                [format!("unit:{n:03}")],
+            )
+            .unwrap();
+        }
+        let get = |after: &str| {
+            let page = deletions(
+                &conn,
+                &[
+                    ("ticket".into(), "AB123".into()),
+                    ("after".into(), after.into()),
+                ],
+            )
+            .unwrap();
+            serde_json::from_slice::<serde_json::Value>(&page.body).unwrap()
+        };
+        let first = get("");
+        assert_eq!(first["more"], true);
+        assert_eq!(first["checks"].as_array().unwrap().len(), 256);
+        let second = get(first["checks"][255][0].as_str().unwrap());
+        assert_eq!(second["more"], false);
+        assert_eq!(second["checks"], json!([["unit:256", "weekly"]]));
+    }
 
     #[test]
     fn check_pages_shrink_to_fit_the_serialized_response_limit() {

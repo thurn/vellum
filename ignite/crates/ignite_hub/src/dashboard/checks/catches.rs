@@ -2,7 +2,7 @@
 //! scrollable popover with each landing that fixed one of those bugs, the commit that fixed it
 //! and the commit that broke the checks, linked to GitHub.
 //!
-//! The count is one bug per check, so one landing that broke forty phone layouts counts forty.
+//! A single defect that broke forty phone layouts counts once for the family.
 //! The list groups those rows by the fixing landing, so a reader sees how many distinct fixes
 //! the count stands for and can open each one. The popover is the HTML `popover` attribute:
 //! the browser opens it from its button and closes it on Escape or a click outside, with no

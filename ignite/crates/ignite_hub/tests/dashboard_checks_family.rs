@@ -65,18 +65,18 @@ fn a_family_page_has_a_row_for_each_of_its_checks() {
     assert!(!page.contains("more</p>"), "{page}");
     let rows: Vec<&str> = page.split("<tr><td>").skip(1).collect();
     assert_eq!(rows.len(), 3, "{page}");
-    // Costliest first: 3, 2 and 1 core-hours over the week's 1 week.
+    // Both checks without a catch precede the one with a measured price.
     assert!(rows[0].starts_with("fam:c002</td>"), "{page}");
-    assert!(rows[2].starts_with("fam:c000</td>"), "{page}");
+    assert!(rows[1].starts_with("fam:c000</td>"), "{page}");
     assert!(rows[0].contains("</i></span>3.0</td>"), "{}", rows[0]);
     // c001: 2 core-hours, 2 bugs, 1 with no fix needed, 1 core-hour per bug.
-    assert!(rows[1].contains("2.0"), "{}", rows[1]);
-    assert!(rows[1].contains("c-tone-green\">1.0</span>"), "{}", rows[1]);
+    assert!(rows[2].contains("2.0"), "{}", rows[2]);
+    assert!(rows[2].contains("c-tone-green\">1.0</span>"), "{}", rows[2]);
     // c000 has the one flaky report.
     assert!(
-        rows[2].contains("<td class=\"c-num\">1</td>"),
+        rows[1].contains("<td class=\"c-num\">1</td>"),
         "{}",
-        rows[2]
+        rows[1]
     );
 }
 
@@ -266,8 +266,8 @@ fn a_family_count_on_the_checks_page_groups_its_bugs_by_fix() {
     seed_family(&conn, "fam", 4);
     seed_catches(&conn);
     let part = with_github(&conn, "/checks/part/inventory");
-    // Four bugs, from two landings; the one that fixed three checks names the first of them.
-    assert!(part.contains("4 bugs caught by fam, in 2 fixes"), "{part}");
+    // One defect broke three checks. The popover names the first and counts the other two.
+    assert!(part.contains("2 bugs caught by fam, in 2 fixes"), "{part}");
     assert!(
         part.contains("fam:c000 <span class=\"c-muted\">and 2 more</span>"),
         "{part}"

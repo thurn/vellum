@@ -85,6 +85,31 @@ fn row_of(check: &CheckStages, window: &Window) -> FamilyRow {
     }
 }
 
+fn outcomes(
+    conn: &Connection,
+    family: &str,
+    since: &str,
+    name: &str,
+) -> Result<HashMap<String, u64>, ReadError> {
+    let history = ignite_store::hub::fix_outcomes::history(conn)?;
+    let count = if name == "product" {
+        super::inventory::episode_count(history)
+    } else {
+        "COUNT(*)".into()
+    };
+    per_check(
+        conn,
+        &format!(
+            "SELECT o.check_name, {count} FROM {history} o
+                 JOIN checks c ON c.name = o.check_name
+                 WHERE c.family = ?1 AND o.at >= ?2 AND o.outcome = '{name}'
+                 GROUP BY o.check_name"
+        ),
+        family,
+        since,
+    )
+}
+
 /// The body of the page of `family`, for the days in `window`.
 pub fn part(
     conn: &Connection,
@@ -104,22 +129,8 @@ pub fn part(
         family,
         &since,
     )?;
-    let history = ignite_store::hub::fix_outcomes::history(conn)?;
-    let outcome = |name: &str| {
-        per_check(
-            conn,
-            &format!(
-                "SELECT o.check_name, COUNT(*) FROM {history} o
-                 JOIN checks c ON c.name = o.check_name
-                 WHERE c.family = ?1 AND o.at >= ?2 AND o.outcome = '{name}'
-                 GROUP BY o.check_name"
-            ),
-            family,
-            &since,
-        )
-    };
-    let bugs = outcome("product")?;
-    let none = outcome("none")?;
+    let bugs = outcomes(conn, family, &since, "product")?;
+    let none = outcomes(conn, family, &since, "none")?;
     let catches = catches::by(conn, Key::Check, Some(family), &since)?;
     // The median cost of one run, which orders checks that used no recorded CPU time.
     let mut select = conn.prepare_cached(
@@ -130,11 +141,19 @@ pub fn part(
         .query_map(params![family], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<Result<_, _>>()?;
 
+    let builds = super::inventory::build_costs(conn, &since)?
+        .get(family)
+        .copied()
+        .unwrap_or_default();
+    let runs = |check: &CheckStages| check.stages.iter().map(|s| s.runs).sum::<u64>() as f64;
+    let per_run = builds / checks.iter().map(runs).sum::<f64>().max(1.);
     let total = checks.len();
     let mut rows: Vec<FamilyRow> = checks
         .iter()
         .map(|check| {
             let mut row = row_of(check, &window);
+            row.core_h += per_run * runs(check) / 3600.;
+            row.core_h_week = row.core_h * 7. / f64::from(window.days);
             row.flaky = flaky.get(&check.check).copied().unwrap_or_default();
             row.bugs = bugs.get(&check.check).copied().unwrap_or_default();
             row.none = none.get(&check.check).copied().unwrap_or_default();
@@ -144,9 +163,13 @@ pub fn part(
     let median = |row: &FamilyRow| medians.get(&row.family).copied().unwrap_or_default();
     let by = |x: f64, y: f64| y.partial_cmp(&x).unwrap_or(Ordering::Equal);
     rows.sort_by(|a, b| {
-        by(a.core_h, b.core_h)
-            .then_with(|| by(median(a), median(b)))
-            .then_with(|| a.family.cmp(&b.family))
+        by(
+            a.core_h_per_bug().unwrap_or(f64::INFINITY),
+            b.core_h_per_bug().unwrap_or(f64::INFINITY),
+        )
+        .then_with(|| by(a.core_h, b.core_h))
+        .then_with(|| by(median(a), median(b)))
+        .then_with(|| a.family.cmp(&b.family))
     });
     rows.truncate(LISTED);
 
@@ -187,8 +210,10 @@ pub fn part(
         "{total} {} in this family",
         if total == 1 { "check" } else { "checks" }
     );
-    Ok(headline(&sentence, "The most costly checks come first.")
-        + &super::outcomes::panels(conn, Some(family), &window, now)?
+    Ok(headline(
+        &sentence,
+        "Each run shares the family’s measured builds equally. Checks without a catch come first, followed by CPU per unique product defect.",
+    ) + &super::outcomes::panels(conn, Some(family), &window, now)?
         + &format!(
             "<div class=\"c-table\"><table class=\"c-checks-table\"><thead><tr>{head}</tr></thead>\
              <tbody>{body}</tbody></table></div>{rest}"

@@ -68,7 +68,7 @@ impl Checks {
         usage: &Usage,
         verb: &str,
         ran_checks: bool,
-        build_reason: Option<&str>,
+        build: Option<(&str, Option<&str>)>,
         outcome: Option<Outcome>,
         compile_units: Vec<CompileUnit>,
     ) -> Option<RecordId> {
@@ -103,7 +103,8 @@ impl Checks {
             at: ctx.clock.now(),
             bytes_freed: None,
             operation_id,
-            build_reason: build_reason.map(str::to_owned),
+            build_reason: build.map(|(reason, _)| reason.to_owned()),
+            build_for: build.and_then(|(_, family)| family.map(str::to_owned)),
             disk: None,
             compile_units,
         };

@@ -34,6 +34,7 @@ impl ResultCache {
             operation_id: self
                 .operation_id(waited.work.ticket.as_ref(), waited.work.session.as_ref()),
             build_reason: None,
+            build_for: None,
             disk: None,
             compile_units: Vec::new(),
         };

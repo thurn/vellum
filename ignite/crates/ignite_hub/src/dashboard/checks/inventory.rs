@@ -23,7 +23,40 @@ use crate::dashboard::data::ReadError;
 use crate::dashboard::references::percent_encode;
 
 /// The `records` verbs that run checks, whose CPU a family's cost counts.
-const RUN_VERBS: &str = "('test', 'check', 'land')";
+const RUN_VERBS: &str = "('test','check','land','replay','tip','native','audit')";
+
+/// Count each defect once across checks, including a gate and a regression
+/// that report the same close. A later repair on a reopened ticket is new.
+pub(super) fn episode_count(history: &str) -> String {
+    format!(
+        "COUNT(DISTINCT CASE
+        WHEN nullif(o.first_bad,'') IS NOT NULL AND NOT EXISTS(
+            SELECT 1 FROM {history} p WHERE p.ticket=o.ticket AND p.close_seq<o.close_seq)
+        THEN 'commit-'||o.first_bad
+        ELSE 'close-'||o.ticket||'-'||o.close_seq END)"
+    )
+}
+
+/// Old records say which product was compiled but omit the requesting family.
+/// Neither a product with the same name nor an unrelated operation earns its cost.
+pub(super) fn build_costs(
+    conn: &Connection,
+    since: &str,
+) -> Result<HashMap<String, f64>, ReadError> {
+    if !conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('records') WHERE name='build_for')",
+        [],
+        |r| r.get::<_, bool>(0),
+    )? {
+        return Ok(HashMap::new());
+    }
+    per_family(
+        conn,
+        "SELECT build_for,SUM(cpu_s) FROM records
+        WHERE verb='build' AND at>=?1 AND build_for IS NOT NULL GROUP BY build_for",
+        since,
+    )
+}
 
 /// A family spending more core-hours a week than this and catching no bug is red.
 pub const COSTLY_CORE_H_WEEK: f64 = 5.0;
@@ -100,6 +133,7 @@ pub fn family_rows(
         ),
         &since,
     )?;
+    let builds = build_costs(conn, &since)?;
     let flaky: HashMap<String, i64> = per_family(
         conn,
         "SELECT c.family, COUNT(*) FROM flaky f JOIN checks c ON c.name = f.check_name
@@ -108,10 +142,15 @@ pub fn family_rows(
     )?;
     let history = ignite_store::hub::fix_outcomes::history(conn)?;
     let outcome = |name: &str| {
+        let count = if name == "product" {
+            super::inventory::episode_count(history)
+        } else {
+            "COUNT(*)".into()
+        };
         per_family::<i64>(
             conn,
             &format!(
-                "SELECT c.family, COUNT(*) FROM {history} o
+                "SELECT c.family, {count} FROM {history} o
                  JOIN checks c ON c.name = o.check_name
                  WHERE o.at >= ?1 AND o.outcome = '{name}' GROUP BY c.family"
             ),
@@ -142,7 +181,9 @@ pub fn family_rows(
                 None => &stages,
                 Some(month) => month.iter().find(|m| m.family == family).unwrap_or(&stages),
             };
-            let core_h = cpu.get(&family).copied().unwrap_or_default() / 3600.0;
+            let core_h = (cpu.get(&family).copied().unwrap_or_default()
+                + builds.get(&family).copied().unwrap_or_default())
+                / 3600.0;
             FamilyRow {
                 checks,
                 core_h,
@@ -169,15 +210,14 @@ const COLUMNS: [(&str, &str, bool); 7] = [
     ("none", "No fix needed", true),
 ];
 
-/// The sort key of the last column, which has no place in [`COLUMNS`] only because it sorts
-/// ascending: the cheapest bug first.
+/// A check with no product catch has no finite price per catch.
 const PER_BUG: &str = "perbug";
 
 /// The column the table sorts by when the address names none.
-const DEFAULT_SORT: &str = "cost";
+const DEFAULT_SORT: &str = PER_BUG;
 
 /// Orders `rows` by the column `sort` names; an unknown name sorts by cost. Ties go by family.
-fn sorted(mut rows: Vec<FamilyRow>, sort: &str) -> Vec<FamilyRow> {
+pub(super) fn sorted(mut rows: Vec<FamilyRow>, sort: &str) -> Vec<FamilyRow> {
     let by = |a: &FamilyRow, b: &FamilyRow| -> Ordering {
         let float = |x: f64, y: f64| y.partial_cmp(&x).unwrap_or(Ordering::Equal);
         match sort {
@@ -191,8 +231,11 @@ fn sorted(mut rows: Vec<FamilyRow>, sort: &str) -> Vec<FamilyRow> {
             "bugs" => b.bugs.cmp(&a.bugs),
             "none" => b.none.cmp(&a.none),
             PER_BUG => {
-                let key = |r: &FamilyRow| r.core_h_per_bug().unwrap_or(f64::INFINITY);
-                float(key(b), key(a))
+                let key = |r: &FamilyRow| {
+                    r.core_h_per_bug()
+                        .unwrap_or(if r.core_h > 0. { f64::INFINITY } else { -1. })
+                };
+                float(key(a), key(b)).then_with(|| float(a.core_h, b.core_h))
             }
             _ => float(a.core_h_week, b.core_h_week),
         }
@@ -391,8 +434,7 @@ pub fn part(conn: &Connection, window: Window, now: Timestamp) -> Result<String,
         .to_owned();
     let sentence =
         headline_text(&rows).unwrap_or_else(|| "No bugs were caught in this window".to_owned());
-    let lede =
-        "Bugs caught are fixes that changed product code. Fixes that needed none are shown apart.";
+    let lede = "CPU includes test runs, listings and builds with a known requester. Each product defect counts once per family. Families with no catch sort by total CPU first.";
     let keys = legend(&[
         ("Landing gate", "--where-land"),
         ("Before promotion", "--where-tip"),
