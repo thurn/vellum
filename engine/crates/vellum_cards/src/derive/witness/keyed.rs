@@ -38,14 +38,14 @@ const CARD_TO_DISCARD: Witness = Witness {
 /// web-slinging, and a card to discard for jump-start.
 pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let mut found: Vec<&'static Witness> = Vec::new();
-    let keywords = def
-        .faces
-        .iter()
-        .flat_map(|face| face.casting)
-        .filter_map(|option| match *option {
-            CastingOption::Keyed { keyword, .. } => Some(keyword),
-            _ => None,
-        });
+    let keywords =
+        def.faces
+            .iter()
+            .flat_map(|face| face.casting)
+            .filter_map(|option| match *option {
+                CastingOption::Keyed { keyword, .. } => Some(keyword),
+                _ => None,
+            });
     for keyword in keywords {
         let witness = match keyword {
             CostKeyword::Spectacle | CostKeyword::Surge => &DAMAGED_OPPONENT,

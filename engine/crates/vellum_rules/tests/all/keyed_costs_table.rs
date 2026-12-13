@@ -21,9 +21,9 @@ static SPECTACLE: CardDef = vellum_card::card(
         types: Types::SORCERY,
         cost: ManaCost::generic(4),
         casting: &[CastingOption::keyed(
-        CostKeyword::Spectacle,
-        ManaCost::generic(1),
-    )],
+            CostKeyword::Spectacle,
+            ManaCost::generic(1),
+        )],
         abilities: &[Ability::spell()],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -35,7 +35,10 @@ static SURGE: CardDef = vellum_card::card(
     &[Face {
         types: Types::SORCERY,
         cost: ManaCost::generic(4),
-        casting: &[CastingOption::keyed(CostKeyword::Surge, ManaCost::generic(1))],
+        casting: &[CastingOption::keyed(
+            CostKeyword::Surge,
+            ManaCost::generic(1),
+        )],
         abilities: &[Ability::spell()],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -48,9 +51,9 @@ static BOTH: CardDef = vellum_card::card(
         types: Types::SORCERY,
         cost: ManaCost::generic(4),
         casting: &[
-        CastingOption::keyed(CostKeyword::Spectacle, ManaCost::generic(1)),
-        CastingOption::keyed(CostKeyword::Surge, ManaCost::generic(1)),
-    ],
+            CastingOption::keyed(CostKeyword::Spectacle, ManaCost::generic(1)),
+            CastingOption::keyed(CostKeyword::Surge, ManaCost::generic(1)),
+        ],
         abilities: &[Ability::spell()],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -143,7 +146,6 @@ static NOTHING: CardDef = vellum_card::card(
     }],
 );
 
-
 /// "Counter target spell." for {0}.
 static COUNTER: CardDef = vellum_card::card(
     "Test Keyed Counter",
@@ -159,17 +161,7 @@ static COUNTER: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND,
-    &SPECTACLE,
-    &SURGE,
-    &BOTH,
-    &SLINGER,
-    &BEAR,
-    &JUMP,
-    &PING,
-    &HEAL,
-    &SELF_PING,
-    &NOTHING,
+    &LAND, &SPECTACLE, &SURGE, &BOTH, &SLINGER, &BEAR, &JUMP, &PING, &HEAL, &SELF_PING, &NOTHING,
     &COUNTER,
 ]);
 const DECK: &Decklist = &[
@@ -344,10 +336,16 @@ fn jump_start_keeps_sorcery_timing_and_is_not_offered_from_the_hand() {
     let mut g = game();
     let spell = g.give(g.me, JUMP.name, Zone::Hand);
     g.give(g.me, BEAR.name, Zone::Hand);
-    assert!(!offered(&mut g, spell, KEYED), "jump-start casts from a graveyard");
+    assert!(
+        !offered(&mut g, spell, KEYED),
+        "jump-start casts from a graveyard"
+    );
     let mut g = game();
     let spell = g.give(g.me, JUMP.name, Zone::Graveyard);
     g.give(g.me, BEAR.name, Zone::Hand);
     g.at(g.me, TurnStep::Upkeep);
-    assert!(!offered(&mut g, spell, KEYED), "a sorcery outside a main phase");
+    assert!(
+        !offered(&mut g, spell, KEYED),
+        "a sorcery outside a main phase"
+    );
 }

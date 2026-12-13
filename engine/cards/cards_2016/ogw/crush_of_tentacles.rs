@@ -13,10 +13,7 @@ use crate::prelude::*;
 use crate::tokens::OCTOPUS;
 
 pub static CARD: CardDef = Printed::CrushOfTentacles
-    .casting(&[CastingOption::keyed(
-        CostKeyword::Surge,
-        mana("{3}{U}{U}"),
-    )])
+    .casting(&[CastingOption::keyed(CostKeyword::Surge, mana("{3}{U}{U}"))])
     .abilities(&[Ability::spell().effect(&sequence(&[
         return_to_hand(permanents(Filter::Not(&Filter::Types(Types::LAND)))),
         if_then(

@@ -162,10 +162,9 @@ pub(super) fn casting_line(
         CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
         CastingOption::Aftermath => (true, "Aftermath".to_owned()),
         // Jump-start's line is the last of the text, and the other keyed ways' the first.
-        CastingOption::Keyed { keyword, cost } => (
-            !keyword.exiles_on_leave(),
-            keyed_line(keyword, cost),
-        ),
+        CastingOption::Keyed { keyword, cost } => {
+            (!keyword.exiles_on_leave(), keyed_line(keyword, cost))
+        }
     };
     (line.0 == first).then_some(line.1)
 }

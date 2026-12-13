@@ -60,14 +60,16 @@ def keyed(name: str) -> KeywordReader:
 def jump_start(value: object, build: Build) -> None:
     """Jump-start, a bare keyword: the face's own mana cost and a discard."""
     if value is not None:
-        raise Unsupported(f"keyword JumpStart: unexpected {value!r}", "keyword:JumpStart")
+        raise Unsupported(
+            f"keyword JumpStart: unexpected {value!r}", "keyword:JumpStart"
+        )
     build.description = "Jump-start"
     build.casting.append("CastingOption::keyed(CostKeyword::JumpStart, ManaCost::NONE)")
     return None
 
 
 def cast_variant_paid(node: Node, build: Build) -> str:
-    """"If its sneak cost was paid": the spell was cast for that keyword's cost."""
+    """ "If its sneak cost was paid": the spell was cast for that keyword's cost."""
     variant = node.take("variant")
     if not isinstance(variant, str) or variant not in PAID:
         raise Unsupported(

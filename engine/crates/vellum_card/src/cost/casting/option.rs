@@ -238,7 +238,10 @@ pub enum CastingOption {
     /// surge, web-slinging, sneak or jump-start. `cost` is its mana cost,
     /// [`ManaCost::NONE`] for jump-start, which pays the face's own mana cost; the table says
     /// the rest.
-    Keyed { keyword: CostKeyword, cost: ManaCost },
+    Keyed {
+        keyword: CostKeyword,
+        cost: ManaCost,
+    },
 }
 
 /// The part of a granted escape cost that is not mana ([`CastingOption::Escape`]): "exile
