@@ -385,8 +385,28 @@ pub fn report(found: &Replay, days: u32) -> Reply {
     reply
 }
 
+#[path = "replay_quality.rs"]
+mod quality;
+
 pub fn run(command: &GateCommand, dir: &Path) -> Reply {
-    let GateCommand::Replay { days, hub } = command;
+    let GateCommand::Replay {
+        days,
+        hub,
+        quality_floor,
+        replace,
+        with,
+    } = command;
+    if *quality_floor || replace.is_some() {
+        return quality::run(
+            dir,
+            *days,
+            hub.as_deref(),
+            replace.as_deref().zip(with.as_deref()),
+        );
+    }
+    let Some(hub) = hub else {
+        return Reply::text(Exit::Usage, "The threshold replay needs --hub PATH.");
+    };
     let now = SystemClock.now();
     let since = now.plus_seconds(-f64::from(*days) * 86_400.0);
     match load(dir, hub, since, now) {

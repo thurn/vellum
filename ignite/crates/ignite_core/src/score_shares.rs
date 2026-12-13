@@ -25,6 +25,12 @@ pub fn catches(records: &[ProductCatch], now: Timestamp) -> BTreeMap<&CheckName,
     counts
 }
 
+/// Both historical replay and live selection rank checks by the same
+/// prior and CPU estimate, including the share of discovery and startup.
+pub fn value(catches: u32, family_rate: f64, seconds: f64) -> f64 {
+    (f64::from(catches) + 20. * family_rate) / seconds
+}
+
 fn seconds(c: &GateCheck) -> f64 {
     let run = c
         .history
@@ -56,7 +62,7 @@ pub fn rank(
     for c in &mut *family {
         let seconds = seconds(c) + overhead;
         let n = counts.get(&c.check).copied().unwrap_or_default();
-        let value = (f64::from(n) + 20. * c.family_rate) / seconds;
+        let value = value(n, c.family_rate, seconds);
         if c.history.is_some() {
             known.push(value);
         }

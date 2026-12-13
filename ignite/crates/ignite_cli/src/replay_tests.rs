@@ -201,3 +201,150 @@ fn the_cap_costs_only_checks_the_change_could_affect() {
         found.chosen()
     );
 }
+
+mod quality_floor {
+    use super::super::quality::evaluate;
+    use ignite_core::{
+        config::Config, manifest::Manifest, protocol::client::Exit, time::Timestamp,
+    };
+    use ignite_store::hub::replay::{Control, Observation, Prior, Projection};
+
+    fn proposed() -> (Config, Manifest) {
+        let config = Config::parse(
+            "ignite.toml",
+            r#"
+[repository]
+remote="origin"
+master="master"
+staging="staging"
+trees="trees"
+checks="checks"
+[hub]
+url="http://127.0.0.1:0"
+project="test"
+[gate]
+threshold=0.01
+seconds=60
+[machine.local]
+os="linux"
+ticket_trees=1
+landing_trees=1
+"#,
+        )
+        .unwrap();
+        let families = [
+            ("gate", "gate"),
+            ("before", "candidate"),
+            ("late", "nightly"),
+        ]
+        .map(|(name, stage)| {
+            format!(
+                r#"
+[family.{name}]
+kind="regression"
+adapter="jsonl"
+platforms="any"
+list="list"
+run="run {{checks}}"
+inputs=["src"]
+stage="{stage}"
+cpu_minutes=1
+"#
+            )
+        })
+        .join("\n");
+        let manifest = Manifest::from_files(&[("checks.toml".into(), families)]).unwrap();
+        (config, manifest)
+    }
+
+    fn observed(i: usize, name: &str) -> Observation {
+        Observation {
+            episode: i.to_string(),
+            check: name.to_owned(),
+            control: Some(Control::Gate),
+            severe: false,
+            failed: Some(Timestamp::EPOCH),
+            prior: Some(Prior {
+                gate: true,
+                candidate: false,
+                through_seconds: Some(60.),
+            }),
+        }
+    }
+
+    #[test]
+    fn quality_floor_counts_defects_once_and_detects_one_missing_candidate() {
+        let (config, manifest) = proposed();
+        let mut evidence = Projection::default();
+        let run = |e: &Projection| evaluate(e, &config, &manifest, None);
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        evidence.rows = (0..20).map(|i| observed(i, "gate:slow")).collect();
+        evidence.rows[0].check = "before:fast".into();
+        evidence.rows.push(observed(1, "gate:also"));
+        let reply = run(&evidence);
+        assert_eq!(reply.exit, Exit::Success);
+        assert!(reply.text.contains("19/20"));
+        evidence.rows[2].check = "before:also".into();
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        evidence.rows[2] = observed(2, "gate:slow");
+        evidence.rows[0].check = "late:slow".into();
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        evidence.rows[0].control = Some(Control::Nightly);
+        evidence.rows[0].severe = true;
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        evidence.rows[0].severe = false;
+        let mut protected = config.clone();
+        protected.rules.protected.push("late".into());
+        assert_eq!(
+            evaluate(&evidence, &protected, &manifest, None).exit,
+            Exit::CheckFailed
+        );
+    }
+
+    #[test]
+    fn replacement_needs_an_independent_eligible_catch_for_each_failure() {
+        let (config, manifest) = proposed();
+        let run =
+            |e: &Projection| evaluate(e, &config, &manifest, Some(("gate:slow", "gate:fast")));
+        let mut evidence = Projection::default();
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        evidence.rows = vec![observed(1, "gate:slow"), observed(1, "gate:fast")];
+        assert_eq!(run(&evidence).exit, Exit::Success);
+        evidence.rows.push(observed(2, "gate:slow"));
+        assert!(run(&evidence).text.contains("Missed 2"));
+        evidence.rows.push(observed(2, "gate:fast"));
+        evidence.rows[2].failed = None;
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        evidence.rows[2] = observed(2, "gate:slow");
+        evidence.rows[3].prior.as_mut().unwrap().through_seconds = Some(61.);
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        evidence.rows[3].prior = None;
+        let reply = run(&evidence);
+        assert_eq!(reply.exit, Exit::CheckFailed);
+        assert!(reply.text.contains("no prior run"));
+        evidence.rows[3] = observed(2, "gate:fast");
+        evidence.truncated = true;
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+    }
+}
+
+#[test]
+fn replay_accepts_a_live_or_offline_quality_sample_and_requires_a_complete_replacement() {
+    use crate::args::Cli;
+    use clap::Parser;
+    let parse = |extra: &[&str]| {
+        Cli::try_parse_from(
+            ["ignite", "gate", "replay"]
+                .into_iter()
+                .chain(extra.iter().copied()),
+        )
+    };
+    assert!(parse(&["--quality-floor"]).is_ok());
+    assert!(parse(&["--quality-floor", "--hub", "snapshot.db"]).is_ok());
+    assert!(parse(&["--replace", "a:a", "--with", "a:b"]).is_ok());
+    assert!(parse(&["--replace", "a:a"]).is_err());
+    assert!(parse(&["--with", "a:b"]).is_err());
+    assert!(parse(&["--replace", "a:a", "--with", "a:b", "--quality-floor"]).is_err());
+    assert!(parse(&[]).is_err());
+    assert!(parse(&["--hub", "snapshot.db"]).is_ok());
+}

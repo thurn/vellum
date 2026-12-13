@@ -102,3 +102,18 @@ fn a_platform_asks_for_each_checks_newest_result_on_it() {
     );
     assert_eq!(newest("family=rust"), [None, None]);
 }
+
+#[test]
+fn replay_rejects_unbounded_windows_and_preserves_an_empty_sample() {
+    let hub = TestHub::start("replay-window");
+    for path in [
+        "/checks/replay",
+        "/checks/replay?days=0",
+        "/checks/replay?days=32",
+    ] {
+        assert_eq!(hub.send("GET", path, None, false).0, 400);
+    }
+    let (status, body) = hub.send("GET", "/checks/replay?days=14", None, false);
+    assert_eq!(status, 200);
+    assert_eq!(body, json!({"rows":[],"truncated":false}));
+}

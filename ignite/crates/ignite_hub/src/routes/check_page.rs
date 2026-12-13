@@ -223,6 +223,27 @@ pub(super) fn open_regressions(conn: &Connection) -> Result<Response, Response> 
     Ok(Response::json(200, &json!(OpenRegressions { regressions })))
 }
 
+/// The private CLI and a read-only snapshot use the same bounded projection.
+pub(super) fn replay(
+    conn: &Connection,
+    query: &[(String, String)],
+    now: ignite_core::time::Timestamp,
+) -> Result<Response, Response> {
+    let days = query
+        .iter()
+        .find(|(key, _)| key == "days")
+        .and_then(|(_, v)| v.parse::<u32>().ok())
+        .filter(|n| (1..=31).contains(n))
+        .ok_or_else(|| failure(400, "days must be from 1 to 31"))?;
+    let projection =
+        ignite_store::hub::replay::project(conn, now.plus_seconds(-f64::from(days) * 86400.), now)
+            .map_err(|e| store_failure(&e))?;
+    if serde_json::to_vec(&projection).map_or(true, |s| s.len() > CHECK_PAGE_BYTES) {
+        return Err(failure(413, "replay evidence exceeds one page"));
+    }
+    Ok(Response::json(200, &json!(projection)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -12,6 +12,7 @@ pub mod check_state;
 pub mod checks;
 pub mod cloud_launches;
 pub mod cloud_tokens;
+pub mod replay;
 pub use crate::compaction;
 pub mod audits;
 pub mod candidate_round;

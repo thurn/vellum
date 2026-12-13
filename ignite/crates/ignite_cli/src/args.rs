@@ -512,8 +512,17 @@ pub enum GateCommand {
         days: u32,
         /// The hub's database file, which holds the check records, results, regressions and
         /// landings. It is opened read-only.
-        #[arg(long)]
-        hub: PathBuf,
+        #[arg(long, required_unless_present_any=["quality_floor","replace"])]
+        hub: Option<PathBuf>,
+        /// Replay confirmed product defects under the proposed manifest placements.
+        #[arg(long, conflicts_with = "replace")]
+        quality_floor: bool,
+        /// List defects that would lose a check if this check were removed.
+        #[arg(long, requires = "with")]
+        replace: Option<String>,
+        /// A faster check that must have independently detected every such defect.
+        #[arg(long, requires = "replace")]
+        with: Option<String>,
     },
 }
 
