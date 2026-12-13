@@ -308,7 +308,9 @@ static ADELINE: CardDef = CardDef {
             Ability::static_ability(&LayerSpec {
                 affected: Objects::This,
                 condition: None,
-                modifications: &[vellum_card::phrases::power_is(&super::static_abilities::CREATURES)],
+                modifications: &[vellum_card::phrases::power_is(
+                    &super::static_abilities::CREATURES,
+                )],
             }),
             Ability::triggered(&Trigger::attack(Players::You))
                 .custom(custom_body::<HumanAttacking>()),

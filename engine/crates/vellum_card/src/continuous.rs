@@ -396,9 +396,7 @@ impl Modification {
 
     /// The power and toughness amounts of a modification that reads amounts: a definition
     /// gives one or both, a base power and toughness or a change by amounts both.
-    pub const fn pt_amounts(
-        self,
-    ) -> Option<(Option<&'static Amount>, Option<&'static Amount>)> {
+    pub const fn pt_amounts(self) -> Option<(Option<&'static Amount>, Option<&'static Amount>)> {
         match self {
             Modification::DefinePt { power, toughness } => Some((power, toughness)),
             Modification::SetBasePt(power, toughness)

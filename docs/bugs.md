@@ -7,14 +7,14 @@ similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
 - **A creature whose power or toughness is defined by devotion would have
-  panicked off the battlefield.** The layers could read "your devotion to
-  white" in layer 7a, so the card table admitted such a definition, but the
-  read for a card in a hand, graveyard or exile or on the stack
-  (`State::defined_pt` in `vellum_kernel/src/query/defined_power.rs`) still
-  treated devotion as an amount nothing admits and hit `unreachable!`. No card
-  had such an ability yet; Daxos, Blessed by the Sun would have crashed the game
-  the first time a player looked at it in hand. The off-battlefield read now
-  counts devotion as the layers do. Prevention: the test
+  panicked off the battlefield.** The layers could read "your devotion to white"
+  in layer 7a, so the card table admitted such a definition, but the read for a
+  card in a hand, graveyard or exile or on the stack (`State::defined_pt` in
+  `vellum_kernel/src/query/defined_power.rs`) still treated devotion as an
+  amount nothing admits and hit `unreachable!`. No card had such an ability yet;
+  Daxos, Blessed by the Sun would have crashed the game the first time a player
+  looked at it in hand. The off-battlefield read now counts devotion as the
+  layers do. Prevention: the test
   `in_a_hand_its_toughness_is_its_owners_devotion` in
   `vellum_rules/tests/all/defined_toughness.rs`. The two reads of a
   characteristic-defining amount are separate matches over `Amount`, so no type

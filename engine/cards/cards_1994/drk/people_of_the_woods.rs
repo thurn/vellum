@@ -34,7 +34,13 @@ pub mod scenarios {
             .battlefield(P0, &[RHINO, Card::StripMine])
             .battlefield(
                 P1,
-                &[WOODS, Card::Forest, Card::Forest, Card::Forest, Card::Forest],
+                &[
+                    WOODS,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
             )
             .actions(&[
                 THEM.pt(WOODS, 1, 4),

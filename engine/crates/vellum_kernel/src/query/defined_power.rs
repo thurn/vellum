@@ -411,9 +411,7 @@ fn depends_on_you(filter: Filter) -> bool {
 #[cfg(test)]
 mod tests {
     use vellum_card::definition::Shape;
-    use vellum_card::{
-        Ability, Amount, CardDef, Face, LayerSpec, Objects, Types, Zone,
-    };
+    use vellum_card::{Ability, Amount, CardDef, Face, LayerSpec, Objects, Types, Zone};
 
     use crate::format::Format;
     use crate::ids::Seat;

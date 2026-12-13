@@ -51,7 +51,8 @@ def definition(values: list[object], build: Build) -> str:
             )
         if side in sides:
             raise Unsupported(
-                f"characteristic-defining: two {kind}", f"characteristic-defining:{kind}"
+                f"characteristic-defining: two {kind}",
+                f"characteristic-defining:{kind}",
             )
         sides[side] = amount(node.take("value"), build)
         node.finish()
