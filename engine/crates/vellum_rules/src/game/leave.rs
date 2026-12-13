@@ -50,7 +50,7 @@ const OWNED: [Zone; 5] = [
 ///
 /// The engine has no question that asks a player to choose a player, so the controller's
 /// choice is fixed: the next player in turn order after `departed` who may make it. Without
-/// teams, every player but the controller is their opponent (CR 102.3), so a `departed` other
+/// teams, every player but the controller is their opponent (see CR 102.3), so a `departed` other
 /// than `controller` was an opponent, and the next opponent of the controller chooses, or the
 /// controller if no opponent is left. A `departed` controller's objects left with them (CR
 /// 800.4a), so that case falls back to the next player in turn order (CR 800.4h,
