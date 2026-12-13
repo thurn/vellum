@@ -403,4 +403,37 @@ pub(super) const UNREACHED: &[(&str, &str)] = &[
          generated scenario draws the card as the first of a turn; the card's hand-written \
          scenario casts it for {W}",
     ),
+    (
+        "Bastion Protector: ability 0 (Static)",
+        "it affects only commander creatures, and generated scenarios are two-player games \
+         without commanders; the card's hand-written scenarios play a three-seat Commander game \
+         and cast each commander from its command zone",
+    ),
+    (
+        "Hidden Dragonslayer: ability 0 (Triggered)",
+        "it triggers when a permanent is turned face up, and generated scenarios cast a card \
+         face down but never turn a permanent face up; the card's hand-written scenarios turn it face up for its megamorph cost",
+    ),
+    (
+        "Stratus Dancer: ability 0 (Triggered)",
+        "it triggers when a permanent is turned face up, and generated scenarios cast a card \
+         face down but never turn a permanent face up; the card's hand-written scenarios turn it face up for its megamorph cost",
+    ),
+    (
+        "Unyielding Gatekeeper: ability 0 (Triggered)",
+        "it triggers when a permanent is turned face up, and generated scenarios cast a card \
+         face down but never turn a permanent face up; the card's hand-written scenarios turn it face up for its disguise cost",
+    ),
+    (
+        "Mastery of the Unseen: ability 0 (Triggered)",
+        "it triggers when a permanent is turned face up, and generated scenarios cast a card \
+         face down but never turn a permanent face up; the card's hand-written scenarios turn a manifested creature face up",
+    ),
+    (
+        "Galvanizing Sawship: ability 1 (Static)",
+        "its 3+ station symbol needs three charge counters, and a generated scenario stations it \
+         once with a creature of less power, since a witness adds permanents beside the card \
+         and never counters on it; the card's hand-written scenarios station it with a 3-power \
+         creature",
+    ),
 ];
