@@ -39,7 +39,8 @@ PAID: dict[str, str] = {
 
 def keyed(name: str) -> KeywordReader:
     """The reader of the keyword `name`, whose payload is a mana `Cost`."""
-    keyword, oracle = KEYED[name]
+    keyword: str = KEYED[name][0]
+    oracle: str = KEYED[name][1]
 
     def read(value: object, build: Build) -> None:
         node = Node(value, f"keyword:{name}.cost")
