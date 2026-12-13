@@ -42,6 +42,7 @@ mod omni_aluren;
 mod omni_aluren_positions;
 mod outgrow;
 mod overlay;
+mod prove;
 mod random_discard;
 mod random_pick_replay;
 mod rollout;

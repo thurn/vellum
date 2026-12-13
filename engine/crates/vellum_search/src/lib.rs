@@ -22,6 +22,7 @@ mod opponents;
 mod overlay;
 pub mod pace;
 mod portable;
+pub mod prove;
 mod rollout;
 pub mod stop;
 pub mod threads;

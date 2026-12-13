@@ -1,0 +1,141 @@
+//! The win prover (`vellum_search::prove`) on Doomsday positions: a pile cracked this turn, a
+//! pile built now and cracked next turn, and a win that would need the order of a library the
+//! player has not seen, which it must not prove.
+
+use vellum_card_names::decks::LEGACY_DOOMSDAY;
+use vellum_cards::CARDS;
+use vellum_cards::names::*;
+use vellum_engine::{Counts, GameTable, Replay, Scratch, State, Step, next};
+use vellum_scenario::{P0, P1, Scenario};
+use vellum_search::prove::{Proof, ProveSettings, Prover, find};
+
+/// The rest of the Doomsday deck once `out` are taken from it.
+fn rest_of_deck(out: &[&str]) -> &'static [&'static str] {
+    let mut cards: Vec<&'static str> = LEGACY_DOOMSDAY
+        .iter()
+        .flat_map(|&(n, card)| std::iter::repeat_n(card, usize::from(n)))
+        .collect();
+    for card in out {
+        let i = cards.iter().position(|c| c == card).expect("in the deck");
+        cards.remove(i);
+    }
+    Box::leak(cards.into_boxed_slice())
+}
+
+/// The game of `scenario` at its first decision, which is seat 0's.
+fn at_first_decision(scenario: &Scenario) -> (GameTable, State, vellum_engine::Decision) {
+    let (t, mut s) = vellum_scenario::position(&CARDS, scenario).unwrap();
+    let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {
+        panic!("the game is over before it starts");
+    };
+    assert_eq!(d.decider, P0);
+    (t, s, d)
+}
+
+/// A Doomsday position: seat 0 with `battlefield` and `hand` and the rest of the deck as
+/// their library, seat 1 with two Islands.
+fn doomsday(
+    title: &'static str,
+    battlefield: &'static [&'static str],
+    hand: &'static [&'static str],
+) -> Scenario {
+    let mut out = battlefield.to_vec();
+    out.extend_from_slice(hand);
+    Scenario::new(title)
+        .battlefield(P0, battlefield)
+        .hand(P0, hand)
+        .library(P0, rest_of_deck(&out))
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND; 20])
+}
+
+/// The prover's answer from the scenario's first decision, and the work it counted.
+fn prove(
+    scenario: &Scenario,
+    settings: ProveSettings,
+) -> (Option<Proof<vellum_engine::Small>>, Counts) {
+    let (t, s, d) = at_first_decision(scenario);
+    let mut x = Scratch::new();
+    let proof = Prover::new(&t, P0, settings).prove(&s, &d, &mut x);
+    if let Some(proof) = &proof {
+        let first = proof.line.first().expect("a line from the decision asked");
+        assert!(
+            find(&d, first).is_some(),
+            "the first answer is among the candidates"
+        );
+    }
+    (proof, x.counts)
+}
+
+#[test]
+fn prover_cracks_a_pile_this_turn() {
+    let scenario = doomsday(
+        "Ritual, Doomsday, Oracle and two Street Wraith",
+        &[UNDERGROUND_SEA, ISLAND, SWAMP, UNDERGROUND_SEA],
+        &[
+            DARK_RITUAL,
+            DOOMSDAY,
+            THASSAS_ORACLE,
+            STREET_WRAITH,
+            STREET_WRAITH,
+        ],
+    );
+    let settings = ProveSettings {
+        turns: 0,
+        // Twice what the prover spends.
+        steps: 14_000,
+        max_depth: 40,
+    };
+    let (proof, counts) = prove(&scenario, settings);
+    let proof = proof.unwrap_or_else(|| panic!("no proof in {} steps", counts.decision_work()));
+    assert!(!proof.pile.is_empty(), "the line builds a pile");
+}
+
+#[test]
+fn prover_builds_a_pile_now_for_next_turn() {
+    let scenario = doomsday(
+        "Ritual into Doomsday with Brainstorm and a land in hand",
+        &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP],
+        &[DARK_RITUAL, DOOMSDAY, BRAINSTORM, ISLAND],
+    );
+    let settings = ProveSettings {
+        turns: 2,
+        // Twice what the prover spends.
+        steps: 3_500_000,
+        max_depth: 40,
+    };
+    let (proof, counts) = prove(&scenario, settings);
+    let proof = proof.unwrap_or_else(|| panic!("no proof in {} steps", counts.decision_work()));
+    assert!(!proof.pile.is_empty(), "the line builds a pile");
+}
+
+/// Brainstorm draws three cards, and Street Wraith cycles for one more, so Thassa's Oracle
+/// with a devotion of two wins over a library of up to four cards. Over three cards the line
+/// sees the whole library, which the decklist already says; over four it sees the top three,
+/// and a win from that depends on their order, which the player does not know.
+#[test]
+fn prover_never_proves_from_the_order_of_an_unknown_library() {
+    let position = |library: &'static [&'static str]| {
+        Scenario::new("Brainstorm into Oracle")
+            .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+            .hand(P0, &[BRAINSTORM, SWAMP, SWAMP])
+            .library(P0, library)
+            .battlefield(P1, &[ISLAND, ISLAND])
+            .library(P1, &[ISLAND; 20])
+    };
+    let settings = ProveSettings {
+        turns: 0,
+        steps: 2_000,
+        max_depth: 20,
+    };
+    let (whole, _) = prove(
+        &position(&[THASSAS_ORACLE, STREET_WRAITH, ISLAND]),
+        settings,
+    );
+    assert!(whole.is_some(), "seeing the whole library proves the win");
+    let (part, _) = prove(
+        &position(&[THASSAS_ORACLE, STREET_WRAITH, ISLAND, ISLAND]),
+        settings,
+    );
+    assert!(part.is_none(), "{part:?}");
+}

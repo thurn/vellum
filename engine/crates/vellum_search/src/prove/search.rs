@@ -1,0 +1,422 @@
+//! The search inside the prover: iterative deepening on the prover's own decisions, with the
+//! engine played forward between them.
+//!
+//! - **Shape.** Each round searches every line of at most `depth` own decisions with more
+//!   than one candidate tried, for `depth` from 1 to the settings' `max_depth`. Another
+//!   player's decision is answered with a pass, a no, a finish or a keep where one is offered,
+//!   else its first candidate. An own decision with one candidate is applied silently.
+//! - **Leaves.** A win for the prover's player proves the line. Any other end of the game, a
+//!   turn past the settings' `turns`, or a line that learns part of the player's library fails
+//!   it. A world that runs out of its layout's capacity, or a budget of steps spent, ends the
+//!   whole attempt unproven. At each own priority, a combo of the table that wins from there
+//!   ([`crate::combo::run`]) is a proven leaf, so a loop of many casts costs no depth.
+//! - **Knowledge.** Before each transition the search takes the player's library cards they
+//!   don't know. If some but not all of them are known after it, the line learned part of the
+//!   library's order, which the player's real game does not say, and it is cut.
+//! - **Transpositions.** A state (with the pile picks of the resolution under way) shown not
+//!   to win within some depth is not searched again at that depth or less, across rounds.
+//! - **No empty main-phase pass.** At the player's own priority in their first main phase with
+//!   an empty stack and no creature they control, passing only reaches the second main phase
+//!   with nothing changed, so it is not tried.
+//! - **Top-first piles.** A choice of objects for a search that offers library cards is a pile
+//!   pick. The first `free` picks of a resolution are tried freely, and each later pick takes
+//!   the least relevant candidate. A choice whose candidates are all picks of the resolution
+//!   (the order they go on top in) is answered in pick order, first pick on top. `free` grows
+//!   from 0 to the most picks a resolution has made: a pile card the line never reaches does
+//!   not change its outcome, and one it reaches is chosen freely at a larger `free`.
+//! - **Move ordering.** Candidates are tried in descending relevance of the card they name,
+//!   passing last. Ordering never removes a candidate.
+
+use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+use vellum_engine::card::{ComboDef, Purpose, Types};
+use vellum_engine::profile::Limits;
+use vellum_engine::{
+    Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Profile, Replay,
+    Scratch, Seat, StallReason, State, Step, TurnStep, Zone, ZoneKey, apply, next,
+};
+
+use super::{Planned, Proof, ProveSettings, relevance};
+
+/// One call's search: its budget, its transposition table and the proofs it has found.
+pub(super) struct Attempt<'a, 't, L: Layout> {
+    t: &'t GameTable,
+    me: Seat,
+    settings: ProveSettings,
+    combos: &'a [&'static ComboDef],
+    x: &'a mut Scratch<L>,
+    /// The last turn a line may reach.
+    last_turn: u16,
+    /// State keys shown not to win, to the largest depth they were searched to.
+    failed: HashMap<u64, u16>,
+    /// The pile picks along the line being searched, in the order picked.
+    picks: Vec<L::Slot>,
+    /// The most picks one resolution has made so far.
+    most_picks: usize,
+    /// The candidates to try at each level of the line, kept so that no node allocates.
+    orders: Vec<Vec<Choice>>,
+    /// The line's first answer, which with its pile tells proofs apart, and its index.
+    first: Option<Planned<L>>,
+    first_choice: Option<Choice>,
+    /// The proofs found, which a further proof must differ from.
+    found: Vec<Proof<L>>,
+    /// Whether a state's key includes the line's first answer, which it must once a proof
+    /// has been found: a state that fails under one first answer may win under another.
+    keyed_by_first: bool,
+}
+
+/// What a node's search found.
+enum Found<L: Layout> {
+    /// A win, by the line from here, last answer first.
+    Won(Vec<Planned<L>>),
+    No,
+    /// The budget ran out, or the world ran out of capacity: the attempt ends.
+    Abort,
+}
+
+/// What playing on from an answer reached.
+enum Leaf<L: Layout> {
+    Won,
+    Dead,
+    Abort,
+    Decide(Decision<L>),
+}
+
+/// Where a line is in a pile it is building.
+#[derive(Clone, Copy)]
+struct Ctx {
+    /// Where the picks of the resolution under way begin in [`Attempt::picks`].
+    open: usize,
+    /// How many picks of a resolution are chosen freely.
+    free: usize,
+}
+
+/// What a decision is to the pile rule.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Pick,
+    Arrange,
+    Other,
+}
+
+impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
+    pub(super) fn new(
+        t: &'t GameTable,
+        me: Seat,
+        settings: ProveSettings,
+        combos: &'a [&'static ComboDef],
+        x: &'a mut Scratch<L>,
+    ) -> Self {
+        Self {
+            t,
+            me,
+            settings,
+            combos,
+            x,
+            last_turn: 0,
+            failed: HashMap::new(),
+            picks: Vec::new(),
+            most_picks: 0,
+            orders: Vec::new(),
+            first: None,
+            first_choice: None,
+            found: Vec::new(),
+            keyed_by_first: false,
+        }
+    }
+
+    /// Up to `n` proofs from `d` in `world`, each differing from the others in its first
+    /// answer or its pile.
+    pub(super) fn run(mut self, world: &State<L>, d: &Decision<L>, n: usize) -> Vec<Proof<L>> {
+        let mut root = world.clone();
+        self.x.counts.copied();
+        // A line plays many more decisions in a turn than a search's profile allows.
+        root.set_profile(Profile {
+            limits: Limits::PLAYER,
+            ..root.profile()
+        });
+        self.last_turn = root.turn().number().saturating_add(self.settings.turns);
+        while self.found.len() < n {
+            match self.deepen(&root, d) {
+                Some(proof) => {
+                    self.found.push(proof);
+                    if !self.keyed_by_first {
+                        self.keyed_by_first = true;
+                        self.failed.clear();
+                    }
+                }
+                None => break,
+            }
+        }
+        self.found
+    }
+
+    /// The first proof not yet found, deepening for each number of free picks in turn.
+    fn deepen(&mut self, root: &State<L>, d: &Decision<L>) -> Option<Proof<L>> {
+        let mut free = 0;
+        loop {
+            for depth in 1..=self.settings.max_depth {
+                self.picks.clear();
+                self.first = None;
+                self.first_choice = None;
+                match self.search(root, d, depth, Ctx { open: 0, free }, 0) {
+                    Found::Won(mut line) => {
+                        line.reverse();
+                        return Some(Proof {
+                            line,
+                            pile: std::mem::take(&mut self.picks),
+                        });
+                    }
+                    Found::Abort => return None,
+                    Found::No => {}
+                }
+            }
+            if free >= self.most_picks {
+                return None;
+            }
+            free += 1;
+        }
+    }
+
+    fn search(
+        &mut self,
+        s: &State<L>,
+        d: &Decision<L>,
+        depth: u16,
+        ctx: Ctx,
+        level: usize,
+    ) -> Found<L> {
+        if self.orders.len() <= level {
+            self.orders.resize_with(level + 1, Vec::new);
+        }
+        let mut order = std::mem::take(&mut self.orders[level]);
+        let found = self.search_with(s, d, depth, ctx, level, &mut order);
+        self.orders[level] = order;
+        found
+    }
+
+    fn search_with(
+        &mut self,
+        s: &State<L>,
+        d: &Decision<L>,
+        depth: u16,
+        mut ctx: Ctx,
+        level: usize,
+        order: &mut Vec<Choice>,
+    ) -> Found<L> {
+        let role = self.role(s, d, ctx);
+        if role == Role::Other {
+            ctx.open = self.picks.len();
+        }
+        self.allowed(s, d, ctx, role, order);
+        let branches = order.len() > 1;
+        if branches && depth == 0 {
+            return Found::No;
+        }
+        let key = self.key(s, ctx, level);
+        if self.failed.get(&key).is_some_and(|&had| had >= depth) {
+            return Found::No;
+        }
+        if d.kind == DecisionKind::Priority && !self.combos.is_empty() {
+            let mut copy = s.clone();
+            self.x.counts.copied();
+            if crate::combo::run(self.t, &mut copy, d, self.combos, self.x)
+                && copy.outcome() == Some(Outcome::Win(self.me))
+                && !self.excluded()
+            {
+                return Found::Won(Vec::new());
+            }
+        }
+        let below = if branches { depth - 1 } else { depth };
+        for &c in order.iter() {
+            if self.spent() {
+                return Found::Abort;
+            }
+            if level == 0 {
+                self.first = Some(Planned::of(d, c));
+                self.first_choice = Some(c);
+            }
+            let picked = role == Role::Pick;
+            if picked {
+                self.picks.extend(d.candidates.object(c));
+                self.most_picks = self.most_picks.max(self.picks.len() - ctx.open);
+            }
+            let mut child = s.clone();
+            self.x.counts.copied();
+            let found = match self.advance(&mut child, c) {
+                Leaf::Won => Found::Won(Vec::new()),
+                Leaf::Dead => Found::No,
+                Leaf::Abort => Found::Abort,
+                Leaf::Decide(next) => self.search(&child, &next, below, ctx, level + 1),
+            };
+            match found {
+                Found::Won(mut line) => {
+                    line.push(Planned::of(d, c));
+                    return Found::Won(line);
+                }
+                Found::Abort => return Found::Abort,
+                Found::No => {}
+            }
+            if picked {
+                self.picks.pop();
+            }
+        }
+        self.failed.insert(key, depth);
+        Found::No
+    }
+
+    /// What `d` is to the pile rule: a pick of a card for the top of a library, the order of
+    /// the resolution's picks, or neither.
+    fn role(&self, s: &State<L>, d: &Decision<L>, ctx: Ctx) -> Role {
+        if d.kind != DecisionKind::ChooseObject {
+            return Role::Other;
+        }
+        let Candidates::Objects(offered) = d.candidates else {
+            return Role::Other;
+        };
+        let open = &self.picks[ctx.open..];
+        if !open.is_empty() && offered.all(|slot| open.contains(&slot)) {
+            return Role::Arrange;
+        }
+        if d.prompt.purpose == Purpose::Search
+            && offered.any(|slot| s.object(slot).zone() == Zone::Library)
+        {
+            return Role::Pick;
+        }
+        Role::Other
+    }
+
+    /// The candidates of `d` worth trying, in the order to try them, into `order`.
+    fn allowed(
+        &self,
+        s: &State<L>,
+        d: &Decision<L>,
+        ctx: Ctx,
+        role: Role,
+        order: &mut Vec<Choice>,
+    ) {
+        order.clear();
+        let all = (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)));
+        match role {
+            Role::Pick if self.picks.len() - ctx.open >= ctx.free => {
+                order.extend(all.min_by_key(|&c| self.relevance_of(s, d, c)));
+                return;
+            }
+            Role::Arrange => {
+                let open = &self.picks[ctx.open..];
+                order.extend(all.min_by_key(|&c| {
+                    let slot = d.candidates.object(c);
+                    open.iter().position(|&p| Some(p) == slot)
+                }));
+                return;
+            }
+            Role::Pick | Role::Other => {}
+        }
+        let skip_pass = d.kind == DecisionKind::Priority && self.idle_main(s);
+        order.extend(all.filter(|&c| !(skip_pass && d.candidates.option(c) == Some(Opt::Pass))));
+        order.sort_by_key(|&c| {
+            (
+                d.candidates.option(c) == Some(Opt::Pass),
+                std::cmp::Reverse(self.relevance_of(s, d, c)),
+            )
+        });
+    }
+
+    /// Whether `s` is in the player's own first main phase with an empty stack and no
+    /// creature they control: a pass from there reaches the second main phase unchanged.
+    fn idle_main(&self, s: &State<L>) -> bool {
+        s.turn().active() == self.me
+            && s.turn().step() == TurnStep::PrecombatMain
+            && s.stack().is_empty()
+            && !s.battlefield().iter().any(|&slot| {
+                s.controller(slot) == self.me && s.derived(slot).types.contains(Types::CREATURE)
+            })
+    }
+
+    /// The relevance of the card candidate `c` of `d` names, 0 where it names none.
+    fn relevance_of(&self, s: &State<L>, d: &Decision<L>, c: Choice) -> u8 {
+        let slot = (d.candidates.object(c))
+            .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)));
+        slot.map_or(0, |slot| relevance(self.t, s.definition(slot)))
+    }
+
+    /// The transposition key of `s` with the open picks of `ctx`: also its number of free
+    /// picks, which changes what the rest of a pile may be, and the line's first answer once
+    /// proofs must differ in it.
+    fn key(&self, s: &State<L>, ctx: Ctx, level: usize) -> u64 {
+        let mut h = DefaultHasher::new();
+        s.hash(&mut h);
+        self.picks[ctx.open..].hash(&mut h);
+        ctx.free.hash(&mut h);
+        if self.keyed_by_first && level > 0 {
+            self.first_choice.hash(&mut h);
+        }
+        h.finish()
+    }
+
+    /// Whether the steps spent pass the budget.
+    fn spent(&self) -> bool {
+        self.x.counts.decision_work() > self.settings.steps
+    }
+
+    /// Whether a win reached now repeats a proof already found: the same first answer and the
+    /// same pile.
+    fn excluded(&self) -> bool {
+        (self.found.iter()).any(|p| p.line.first() == self.first.as_ref() && p.pile == self.picks)
+    }
+
+    /// Applies `c` on `s` and plays on to the prover's next decision with more than one
+    /// candidate, answering every other player's.
+    fn advance(&mut self, s: &mut State<L>, c: Choice) -> Leaf<L> {
+        let mut c = c;
+        loop {
+            let library = s.zone(ZoneKey::Of(self.me, Zone::Library));
+            let unknown = library & !s.knowledge()[self.me.index()];
+            apply(s, self.t, self.x, &mut Replay, c);
+            let step = next(s, self.t, self.x, &mut Replay);
+            // Nobody reads the copy's events.
+            self.x.events.drain_tagged().for_each(drop);
+            if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) || self.spent() {
+                return Leaf::Abort;
+            }
+            let learned = unknown & s.knowledge()[self.me.index()];
+            if !learned.is_empty() && learned != unknown {
+                return Leaf::Dead;
+            }
+            match step {
+                Step::Over(Outcome::Win(winner)) if winner == self.me && !self.excluded() => {
+                    return Leaf::Won;
+                }
+                Step::Over(_) => return Leaf::Dead,
+                Step::Decide(d) => {
+                    if s.turn().number() > self.last_turn {
+                        return Leaf::Dead;
+                    }
+                    if d.decider == self.me && d.len() > 1 {
+                        return Leaf::Decide(d);
+                    }
+                    c = if d.decider == self.me {
+                        Choice(0)
+                    } else {
+                        passive(&d)
+                    };
+                }
+            }
+        }
+    }
+}
+
+/// Another player's answer: pass, decline, finish or keep where offered, else the first
+/// candidate.
+fn passive<L: Layout>(d: &Decision<L>) -> Choice {
+    (0..d.len())
+        .map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)))
+        .find(|&c| {
+            matches!(
+                d.candidates.option(c),
+                Some(Opt::Pass | Opt::No | Opt::Done | Opt::Keep)
+            )
+        })
+        .unwrap_or(Choice(0))
+}
