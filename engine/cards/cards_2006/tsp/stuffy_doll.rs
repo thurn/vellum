@@ -59,5 +59,33 @@ pub mod scenarios {
                 THEM.life(17),
                 ME.has(Zone::Battlefield, DOLL, 1),
             ]),
+        // Only damage dealt to Stuffy Doll itself triggers it.
+        Scenario::new("Lightning Bolt on another creature does not trigger Stuffy Doll")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[DOLL, Card::LightningBolt])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(DOLL),
+                Resolve,
+                ME.chooses_player(THEM),
+                ME.casts(Card::LightningBolt),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+                stack(0),
+                THEM.life(20),
+                ME.life(20),
+            ]),
     ];
 }

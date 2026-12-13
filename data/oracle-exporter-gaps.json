@@ -1438,5 +1438,149 @@
     "card": "Gathan Raiders",
     "scenario": "generated 4: cast back face and turn face up from hand",
     "gap": "Turning the face-down Raiders face up pays the morph cost \"Discard a card\" as a special action. Vellum asks which card to discard, but the harness does not script that discard for Forge's turn-face-up action, so Forge pays it without asking and the harness stops at Vellum's unanswered discard. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 5: activate ability 2 on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 6: activate ability 2 on the battlefield with a shield counter",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 7: deal damage to the source on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 8: deal damage to the source on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 9: deal damage to the source on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 10: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 11: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 12: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 13: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 14: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 15: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 16: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 17: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 18: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 19: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 20: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 21: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 22: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 23: attack into two blockers on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 24: face an opponent attack on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 25: face an opponent attack on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 26: face an opponent attack on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stuffy Doll",
+    "scenario": "generated 27: face an opponent attack on the battlefield",
+    "gap": "XMage asks Stuffy Doll's \"choose a player\" for a Stuffy Doll the scenario puts onto the battlefield at setup, which Vellum and Forge put there without a choice. XMage's test player cannot decline a choice of a player, so the exporter has no answer that leaves the permanent without a chosen player as Vellum's setup does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Stuffy Doll",
+    "scenario": "generated 25: face an opponent attack on the battlefield",
+    "gap": "the opponent declares no attackers on turn 4 and Forge skips the end of combat step of a combat with no attackers, so the harness never gets the priority there that the scenario waits for"
   }
 ]
