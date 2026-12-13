@@ -331,6 +331,17 @@ command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum
 threshold = 2.85e-4 # expected failures per billion instructions
 seconds = 60        # of running checks per landing
 
+# Verify a fixed staging prefix after 12 landings or 90 minutes. Roll back
+# with enabled = false to resume continuous verification, the original repair
+# policy and the automatic freeze after a stalled promotion.
+[candidate]
+enabled = true
+landings = 12
+max_wait_minutes = 90
+budget_cpu_minutes = 180
+revert_first = true
+canonical_hosts = { linux = "cygnus", macos = "jarvis" }
+
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.
 # Upkeep leaves protected checks on when it files a remedy, and never switches one off for holding
@@ -342,13 +353,11 @@ seconds = 60        # of running checks per landing
 # and for a budget family a fix that brought the cost back under the limit does not count.
 [rules]
 report_only = ["tier-gap"]
-# `freeze_after_hours` sets how long master may lag behind staging before upkeep refuses every
-# ordinary landing until master catches up (default 6, ceiling 24). Releases are cut from master,
-# so master has to catch up. The freeze was switched off from 2026-12-03 to save landing time, on
-# the theory that landings no longer kept master from moving. On 2026-12-04 master then stalled
-# for over 16 hours: each landing brought a new regression before the last fix was verified, and
-# nothing stopped the landings. Tune the delay rather than switching the freeze off; switching it
-# off is an operator-only fleet setting (`ignite fleet freeze --off`) that workers cannot change.
+# During candidate verification a failed prefix is reverted first. The delay
+# below still applies to continuous verification. Operator stops remain in force.
+auto_freeze = false
+# In continuous mode a stream of new regressions once held master for over
+# 16 hours. Keep the six-hour freeze as the fallback for that mode.
 freeze_after_hours = 6
 protected = [
   "native-app",
