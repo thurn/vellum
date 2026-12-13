@@ -20,7 +20,6 @@
 //! - `replay`: the file of the game in progress, which resumes it;
 //! - `ledger`: the record of finished games;
 //! - `deck`: a deck in the player's deck library;
-//! - `table`: a saved manual table;
 //! - `bug`: a bug report;
 //! - `settings`: the player's settings.
 

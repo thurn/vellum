@@ -10,7 +10,7 @@ core's crate boundaries, arrangement, layout profiles and checks.
 - Toolkit crates provide geometry, text, frames, widgets, layout, motion,
   effects, hit testing and probes. Give them plain values and opaque IDs.
 - Game crates adapt the protocol to the toolkit. They own table placement,
-  script playback, the HUD, the manual table and game probes.
+  script playback, the HUD and game probes.
 - App crates supply the other screens and assemble the client. The host supplies
   time, input and assets. The renderer consumes the finished frame.
 - `crates/vellum_desktop/` is the installed desktop host. It loads and swaps the
@@ -91,12 +91,12 @@ For a change in how something looks, open the picture from
 path and what you saw on the ticket.
 
 Use `just smoke` for windowless desktop startup and `just bundle` to package a
-desktop release. Use `just table-pair --headless` for a localhost manual table
-and `just client live` to inspect a running debug process. `just crash-check`
-uploads the release app's debug files, crashes it on purpose over a scratch
-home, waits up to three minutes for the event in the real Sentry project,
-requires its panic frame to be symbolicated, then resolves its issue; it needs
-`sentry-cli` and the `sentry_*` secrets and is run by hand, not by a check.
+desktop release. Use `just client live` to inspect a running debug process.
+`just crash-check` uploads the release app's debug files, crashes it on purpose
+over a scratch home, waits up to three minutes for the event in the real Sentry
+project, requires its panic frame to be symbolicated, then resolves its issue;
+it needs `sentry-cli` and the `sentry_*` secrets and is run by hand, not by a
+check.
 
 For phone host changes, `just ios-smoke` and `just android-smoke` replay a
 recording headlessly and save a screenshot and frame log under

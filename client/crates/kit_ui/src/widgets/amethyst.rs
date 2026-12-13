@@ -93,7 +93,7 @@ impl Card {
 
     /// A shorter header on small screens leaves space for four touch targets.
     #[must_use]
-    pub fn home(self, title: &str, actions: [Element; 4]) -> Element {
+    pub fn home<const N: usize>(self, title: &str, actions: [Element; N]) -> Element {
         let count = actions.len() as f32;
         let free = (self.height - count * size::AMETHYST_TARGET).max(0.0);
         let spaces = count + 1.0;

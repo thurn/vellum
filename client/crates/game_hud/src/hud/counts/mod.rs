@@ -92,13 +92,8 @@ struct Shown {
 pub struct CountFloats {
     shown: [Shown; floats::SIDES],
     /// Whether a life total no prompt can pick lets the pointer through to what lies under it:
-    /// on the game screen, where the phone's hand stands behind it, but not on the manual
-    /// table, whose commands act on the total under the pointer.
+    /// on the game screen, where the phone's hand stands behind it, but not on other screens.
     passes: bool,
-
-    /// Whether each player's unspent mana is shown: not on the manual table, whose own row of
-    /// mana and counters stands there (`manual::pools`).
-    pools: bool,
     /// How many characters each prepared life change has once formatted, so that a frame that
     /// places a change reads its width without formatting it again.
     change_widths: Vec<(i64, usize)>,
@@ -187,7 +182,6 @@ pub struct Prepare<'a, Coming> {
     pub targets: [bool; floats::SIDES],
     pub look: LifeLook,
     pub passes: bool,
-    pub pools: bool,
     pub words: &'a Words,
 }
 
@@ -199,7 +193,6 @@ where
 
     fn apply(self, state: &mut CountFloats) -> (bool, ()) {
         state.passes = self.passes;
-        state.pools = self.pools;
         state.prepare(
             self.layer,
             self.counts,
@@ -399,9 +392,7 @@ impl CountFloats {
                     values.lives.push(counts.life);
                     values.changes.push(counts.change);
                     values.pools.push(counts.pool);
-                    if self.pools
-                        && let Some(row) = &counts.counters
-                    {
+                    if let Some(row) = &counts.counters {
                         values.rows.push(Rc::clone(row));
                     }
                 }
@@ -510,13 +501,10 @@ impl CountFloats {
                 })
                 .find_map(|run| effects::text(run, now, tier, color::LIFE))
                 .unwrap_or_default();
-            let row = counts
-                .filter(|_| self.pools)
-                .and_then(|counts| counts.counters.as_deref());
+            let row = counts.and_then(|counts| counts.counters.as_deref());
             let mut want = Shown {
                 life: counts.map(|counts| (counts.life, target, passes, look)),
                 pool: counts
-                    .filter(|_| self.pools)
                     .map(|counts| counts.pool)
                     .filter(|pool| *pool != ManaPool::default())
                     .map(|pool| (pool, look.pool_max_width_bits())),

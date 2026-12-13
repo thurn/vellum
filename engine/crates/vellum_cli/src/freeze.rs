@@ -11,8 +11,7 @@
 //! the corpus holds saves of every age.
 //!
 //! `--replay FILE` freezes that replay file instead (a bug report's, a game played in the app)
-//! as `<date>-<its name>.json.gz`, once it replays exactly. `--table FILE` freezes a manual-table
-//! save and its ending in the `table-saves` directory beside `<dir>`.
+//! as `<date>-<its name>.json.gz`, once it replays exactly.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -27,8 +26,7 @@ use vellum_session::{Game, ReplayFile, Seat, SessionId, StartGame, Status, Stops
 
 use crate::Catalog;
 
-const USAGE: &str =
-    "usage: vellum_cli freeze-saves <dir> [[--games N] [--seed N] | --replay FILE | --table FILE]";
+const USAGE: &str = "usage: vellum_cli freeze-saves <dir> [[--games N] [--seed N] | --replay FILE]";
 
 /// The agents that play the games: cheap ones, which search nothing.
 const AGENTS: [&str; 2] = ["greedy", "random"];
@@ -41,11 +39,6 @@ pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
         return Err(USAGE.to_owned());
     };
     let dir = Path::new(dir);
-    if let [flag, path] = flags
-        && flag == "--table"
-    {
-        return freeze_table(&dir.with_file_name("table-saves"), Path::new(path));
-    }
     let (mut games, mut seed, mut replay) = (200, None, None);
     for pair in flags.chunks(2) {
         let [flag, value] = pair else {
@@ -97,22 +90,6 @@ fn freeze_replay(catalog: &'static Catalog, dir: &Path, path: &Path) -> Result<(
     let name = format!("{}-{stem}.json.gz", corpus::today());
     corpus::freeze(dir, &name, &file, ending)?;
     println!("froze {name}, which ends {ending}");
-    Ok(())
-}
-
-/// Freezes the original save bytes and the table reached by opening them.
-fn freeze_table(dir: &Path, path: &Path) -> Result<(), String> {
-    let failed = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
-    let bytes = std::fs::read(path).map_err(|e| failed(&e))?;
-    let (table, _) = vellum_table::save::open(bytes.as_slice()).map_err(|e| failed(&e))?;
-    let ending = serde_json::to_string(&table).map_err(|e| failed(&e))?;
-    let stem = path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| format!("{}: no file name", path.display()))?;
-    let name = format!("{}-{stem}", corpus::today());
-    corpus::table::freeze(dir, &name, &bytes, &ending)?;
-    println!("froze {name}.json.gz and {name}.end.json");
     Ok(())
 }
 

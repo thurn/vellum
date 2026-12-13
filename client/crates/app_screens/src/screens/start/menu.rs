@@ -2,7 +2,6 @@
 //! edits stay in their feature slots for the lifetime of the visit.
 
 use crate::screens::{Screen, tools::Tool};
-use game_manual::screens::table_entries::EntryMode;
 use vellum_messages::Msg;
 
 /// Details supplied by the running host. An unpackaged build may provide
@@ -17,8 +16,6 @@ pub struct Build {
 pub enum Page {
     Home,
     SinglePlayer,
-    Multiplayer,
-    TableForm(EntryMode),
     About,
     DeveloperTools,
     Tool(Tool),
@@ -41,9 +38,6 @@ impl Page {
         match self {
             Self::Home => Msg::screen_vellum(),
             Self::SinglePlayer => Msg::screen_single_player(),
-            Self::Multiplayer => Msg::screen_multiplayer(),
-            Self::TableForm(EntryMode::Host) => Msg::table_entry_host_table(),
-            Self::TableForm(EntryMode::Join) => Msg::table_entry_join_table(),
             Self::About => Msg::screen_about(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
             Self::Tool(tool) => tool.title(),

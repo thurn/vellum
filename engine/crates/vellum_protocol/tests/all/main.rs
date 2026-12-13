@@ -40,7 +40,7 @@ fn the_wire_hash_covers_additional_definitions() {
     assert_eq!(wire_hash(&[]), WIRE_HASH);
     assert_ne!(wire_hash(&["action"]), WIRE_HASH);
     assert_ne!(
-        wire_hash(&["action", "lobby"]),
+        wire_hash(&["action", "look"]),
         wire_hash(&["action", "log"])
     );
     assert_ne!(wire_hash(&["act", "ion"]), wire_hash(&["action"]));

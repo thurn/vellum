@@ -83,7 +83,6 @@ impl Client {
             self.dispatch(&toggle);
             return;
         }
-        self.close_table_menu();
         if self.features.start_dropdown_open() {
             self.update_start(&app_screens::screens::start::Message::CloseDropdown);
             self.show_screen();

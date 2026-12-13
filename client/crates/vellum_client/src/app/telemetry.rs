@@ -33,7 +33,7 @@
 //! with the replay attached and `shape` and `purpose` tags: "Vellum player delegated a decision"
 //! for each `Delegate` the player sends, and "Vellum decision looks stuck" once for a decision
 //! open 120 seconds of foreground time with 8 or more presses that did not close it.
-//! Unattended runs, manual tables and recordings start no telemetry.
+//! Unattended runs and recordings start no telemetry.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, PoisonError, Weak};
@@ -299,7 +299,6 @@ impl Hooks {
         let check = check::requested();
         if options.agent.is_some()
             || options.replay.is_some()
-            || options.table.is_some()
             || (options.window == Some(crate::options::Window::None) && check.is_none())
         {
             return Self::off();

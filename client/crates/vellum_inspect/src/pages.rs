@@ -11,7 +11,7 @@ use app_client::driver::{Duration, Page, RECORDINGS, Recording, TICK};
 use game_probe::story::{Body, Source};
 use kit_base::data::Data;
 use kit_base::data::profiles::{ProfileData, Profiles, SizeClass};
-use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhase, Size};
+use kit_ui::input::{Insets, Size};
 use vellum_protocol::Seat;
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::protocol::Side;
@@ -371,7 +371,6 @@ pub(crate) fn page_with_messages(
     story_catalog: Option<Arc<[Source]>>,
     locale: Locale,
 ) -> Result<Page, String> {
-    let compact = window.size_class == Some(kit_scene::SizeClass::Compact);
     let drive = Board::parse(name).map(Board::drive).unwrap_or_default();
     let delay = drive
         .rest_before_last
@@ -404,33 +403,6 @@ pub(crate) fn page_with_messages(
     if drive.pointer_over_hand {
         let moves = pointer_moves(page.frame());
         page.set_pointer_moves(moves);
-    }
-    // Desktop already shows the proposals. Replay the press on compact profiles so
-    // the ordinary interface checks see the open panel alongside the cards and stack.
-    if matches!(
-        name,
-        "screen/table-assists" | "story/game_manual/table-assists"
-    ) && compact
-    {
-        let locator = locale.translate_locator("button \"Show proposals\"");
-        let toggle = page.try_find(&locator).map_err(|error| error.to_string())?;
-        let rect = toggle.rect;
-        let position = [rect.x + rect.width / 2.0, rect.y + rect.height / 2.0].into();
-        let presses = [PointerPhase::Down, PointerPhase::Up].map(|phase| {
-            (
-                TICK.0,
-                Pointer {
-                    id: 0,
-                    kind: PointerKind::Mouse,
-                    phase,
-                    position,
-                    button: Button::Primary,
-                    wheel: [0.0; 2].into(),
-                    modifiers: Modifiers::default(),
-                },
-            )
-        });
-        page.set_pointer_moves(presses.to_vec());
     }
     if let Some((released, delay)) = delay {
         // The reply delay applies once every view but the last has been released.

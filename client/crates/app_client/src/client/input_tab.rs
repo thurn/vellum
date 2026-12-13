@@ -3,9 +3,8 @@
 //! restoring the defaults.
 
 use app_screens::screens::settings::{InputTabState, describe_binding};
-use game_manual::manual::bindings::{Bindings, binding_for};
-use game_manual::manual::commands;
-use kit_scene::rebinds::{BindingAction, Device, Rebinds};
+use kit_scene::binding::binding_for;
+use kit_scene::rebinds::{Device, Rebinds};
 use kit_ui::input::{Input as DeviceInput, Key, KeyCode, KeyPhase, PadButton, PadEvent};
 use vellum_messages::Msg;
 
@@ -186,12 +185,6 @@ impl Client {
                 .owner(&context, target.device, &binding, mac)
                 .filter(|owner| *owner != target.action)
                 .and_then(|owner| self.input_action_label(owner))
-        } else if let Some((_, command)) = commands::command(&target.action) {
-            let bindings = Bindings::from_input(&self.settings.input);
-            bindings
-                .owner(command.context(), target.device, &binding, mac)
-                .filter(|owner| *owner != target.action)
-                .and_then(|owner| self.input_action_label(owner))
         } else {
             self.features.input_tab.capture = None;
             self.show_screen();
@@ -232,11 +225,6 @@ impl Client {
             let displaced = rebinds.bind(&target.action, target.device, binding, mac);
             self.settings.input = rebinds.into_overrides();
             displaced
-        } else if let Some((_, command)) = commands::command(&target.action) {
-            let mut bindings = Bindings::from_input(&self.settings.input);
-            let displaced = bindings.bind_device(command, target.device, binding, mac);
-            self.settings.input = bindings.into_input();
-            displaced
         } else {
             return;
         };
@@ -263,6 +251,5 @@ impl Client {
             .iter()
             .find(|action| action.id == id)
             .map(|action| action.label.clone())
-            .or_else(|| commands::command(id).map(|(_, command)| command.label_text(self.words())))
     }
 }

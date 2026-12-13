@@ -43,16 +43,12 @@ fn a_panic_on_a_named_thread_is_in_the_journal_file_with_a_backtrace() {
 }
 
 #[test]
-fn agent_replay_and_table_runs_get_no_folders() {
+fn agent_and_replay_runs_get_no_folders() {
     let base = tempfile::tempdir().expect("a temporary folder");
     let file = base.path().join("saved.json");
     std::fs::write(&file, "{}").expect("the file is written");
     let file = file.to_str().expect("a UTF-8 path");
-    for arguments in [
-        &["--agent", "random"][..],
-        &["--replay", file],
-        &["--table", file],
-    ] {
+    for arguments in [&["--agent", "random"][..], &["--replay", file]] {
         assert!(folders_for(&options(arguments), stand_in_folders).is_none());
     }
 }

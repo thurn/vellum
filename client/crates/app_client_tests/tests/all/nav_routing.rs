@@ -11,7 +11,7 @@ use app_screens::screens::settings::Message as SettingsMessage;
 use kit_frame::frame::{Frame, Place, Role, StateBits};
 use kit_ui::element::Action;
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{Button, Key, KeyCode, KeyPhase, Modifiers, PointerPhase, TextChange};
+use kit_ui::input::{Key, KeyCode, KeyPhase, Modifiers, PointerPhase, TextChange};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{
     ButtonId, ButtonKind, Click, ClickRequest, Marked, Pile, PlaceName, PromptButton, Purpose,
@@ -22,7 +22,6 @@ use vellum_protocol::script::{Mark, Subject};
 use vellum_protocol::testing;
 
 use super::flat_layer::{centre, client, deciding, find, pointer, prompt};
-use super::manual::{client_at_table, middle, table_view};
 
 /// A millisecond, in the nanoseconds `Client::frame` takes.
 const MS: u64 = 1_000_000;
@@ -278,46 +277,6 @@ fn the_edited_field_and_the_catalog_keep_their_keys_until_escape() {
     // Escape leaves the field.
     press(&mut client, KeyCode::Escape);
     assert!(!field(&mut client, 5 * MS), "Escape leaves the field");
-}
-
-#[test]
-fn the_arrows_in_a_menu_stay_in_the_menu() {
-    let (mut client, frame) = client_at_table(&table_view());
-    let angel = middle(&frame, Role::Card, "Serra Angel");
-    client.handle(super::manual::pointer(
-        PointerPhase::Down,
-        angel,
-        Button::Secondary,
-    ));
-    let focused_row = |client: &mut Client, now| {
-        let frame = tick(client, now);
-        (frame.resolved.iter())
-            .find(|element| element.state.has(StateBits::FOCUSED))
-            .map(|element| (element.role, frame.name(element.name).to_owned()))
-    };
-    let (role, first) = focused_row(&mut client, MS).expect("the menu's first row is focused");
-    assert_eq!(role, Role::MenuItem);
-    let mut seen = vec![first];
-    for step in 0..6_u64 {
-        let code = if step % 3 == 2 {
-            KeyCode::ArrowUp
-        } else {
-            KeyCode::ArrowDown
-        };
-        press(&mut client, code);
-        let (role, name) = focused_row(&mut client, (2 + step) * MS)
-            .unwrap_or_else(|| panic!("{code:?} left the menu with nothing focused"));
-        assert_eq!(
-            role,
-            Role::MenuItem,
-            "{code:?} moved off the menu to {name:?}"
-        );
-        seen.push(name);
-    }
-    assert!(
-        seen.windows(2).any(|pair| pair[0] != pair[1]),
-        "the arrows move through the rows: {seen:?}"
-    );
 }
 
 /// A `Split` tray prompt over the sample table: the hand cards stay in hand (not in the tray)

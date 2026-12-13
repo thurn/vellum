@@ -16,7 +16,7 @@ const STORY: &str = concat!(
     "replay\n",
     r#"message {"kind":"response","command":"list_agents","value":["#,
     r#"{"name":"Cancel","title":"Keep or mulligan?","description":"Keep 7"},"#,
-    r#"{"name":"lapse","title":"Memory Lapse","description":"Undid: Drew a card"}]}"#,
+    r#"{"name":"lapse","title":"Memory Lapse","description":"Keep Library"}]}"#,
     "\n",
 );
 
@@ -45,7 +45,7 @@ fn recorded_english_becomes_message_ids_and_data_stays_text() {
     assert_eq!(agents[0].description, Msg::prompt_candidate_keep(7_i64));
     assert_eq!(
         agents[1].description,
-        Msg::table_log_undid(Msg::table_log_drew(Msg::table_log_a_card()))
+        Msg::prompt_candidate_keep(Msg::hud_library())
     );
     // A card's name matches no message, and a name is a `String` field, which refuses a
     // message even where its text is one ("Cancel").

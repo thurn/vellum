@@ -75,8 +75,6 @@ pub(super) struct Routes {
     router: Router<SceneTarget>,
     pub scrolling: ScrollGesture<super::scrolling::Target>,
     pub control: Control,
-    pub auto_tap: Option<vellum_protocol::protocol::TableObjectRef>,
-    pub auto_tap_marks: Vec<ObjectId>,
     action: Option<Action>,
     /// The row the keys scroll: the last one pressed, until another press or screen.
     pub row_focus: Option<Scroller>,
@@ -105,38 +103,27 @@ pub(super) struct PointerScene<'a> {
     open: bool,
     screen: Screen,
     sheet: bool,
-    manual_library: bool,
-    selection: &'a [ObjectId],
 }
 
 impl PointerScene<'_> {
     /// A finger can hold a card or a protected life orb to read its details.
-    fn touch_policy(
-        &self,
-        at: Vec2,
-        target: Option<SceneTarget>,
-        pinned: bool,
-        manual_hold: bool,
-    ) -> TouchPolicy {
+    fn touch_policy(&self, at: Vec2, target: Option<SceneTarget>, pinned: bool) -> TouchPolicy {
         let game = self.screen == Screen::Game;
-        let at_table = self.screen == Screen::Table;
         let game_card = game && target.is_some_and(|target| matches!(target.node, Node::Card(_)));
         let protected_orb = game
             && !self.sheet
             && target.is_none()
             && super::inspect::protected_orb_at(self.view, self.table, at).is_some();
         TouchPolicy {
-            double_tap: (game || at_table) && !self.sheet && target.is_none() && !protected_orb,
+            double_tap: game && !self.sheet && target.is_none() && !protected_orb,
             hold: if pinned {
                 TouchHold::None
             } else if game_card || protected_orb {
                 TouchHold::Quick
-            } else if manual_hold && !on_screen(target) {
-                TouchHold::Long
             } else {
                 TouchHold::None
             },
-            delayed_pickup: at_table,
+            delayed_pickup: false,
         }
     }
 
@@ -152,7 +139,7 @@ impl PointerScene<'_> {
             at,
             self.open,
             wheel,
-            |node| self.available(node, carried),
+            |node| available(node, carried),
             |node| {
                 tray_grid(node.id)
                     .and_then(|index| self.table.tray_viewport(index))
@@ -224,19 +211,6 @@ impl PointerScene<'_> {
             .position(|node| node.id == id && node.role == role)?;
         u32::try_from(at).ok()
     }
-
-    fn available(&self, node: &Resolved, carried: Option<ObjectId>) -> bool {
-        if node.state.has(StateBits::HELD) {
-            return false;
-        }
-        let Some(card) = carried.filter(|_| node.role == Role::Card) else {
-            return true;
-        };
-        let Ok(slot) = u16::try_from(node.id.0).map(ObjectId) else {
-            return true;
-        };
-        slot != card && !(self.selection.contains(&card) && self.selection.contains(&slot))
-    }
 }
 
 impl Client {
@@ -249,28 +223,11 @@ impl Client {
             open: self.features.layer_open,
             screen: self.features.screen,
             sheet: self.features.sheet.is_some(),
-            manual_library: self.at_table(),
-            selection: &self.features.table().selection,
         }
-    }
-
-    /// The manual keyboard commands use the same scene picking as pointer input.
-    pub(super) fn manual_target_at(&self, at: Vec2) -> game_manual::manual::Target {
-        let (target, hit, _) = self.pointer_scene().pick(at, None, None);
-        self.manual_viewer_target(target)
-            .unwrap_or_else(|| game_manual::manual::target_from_hit(&self.frame, hit))
     }
 
     pub(super) fn point(&mut self, pointer: Pointer) {
         let screen = self.features.screen;
-        let at_table = screen == Screen::Table;
-        let manual_hold = at_table
-            && self.features.sheet.is_none()
-            && self.features.menu().is_none()
-            && self
-                .show
-                .latest()
-                .is_some_and(|update| update.view.table.is_some());
         let pinned = self.features.inspector().pinned();
         let tuning = &self.show.table().data().pointer;
         let scene = PointerScene {
@@ -281,8 +238,6 @@ impl Client {
             open: self.features.layer_open,
             screen,
             sheet: self.features.sheet.is_some(),
-            manual_library: self.at_table(),
-            selection: &self.features.table().selection,
         };
         let mut flat = None;
         let routed = self
@@ -299,7 +254,7 @@ impl Client {
                     .then_some((pointer.wheel, tuning.wheel_notch_points));
                 let (target, index, screen_target) = scene.pick(pointer.position, wheel, carried);
                 flat = screen_target;
-                let policy = scene.touch_policy(pointer.position, target, pinned, manual_hold);
+                let policy = scene.touch_policy(pointer.position, target, pinned);
                 (target, index, policy)
             });
         if routed.cancelled {
@@ -375,10 +330,7 @@ impl Client {
         else {
             return;
         };
-        let handled = if self.features.screen == Screen::Table {
-            let target = self.manual_captured_target(source);
-            self.open_table_menu_at(at, target)
-        } else if self.features.screen == Screen::Game
+        let handled = if self.features.screen == Screen::Game
             && self.features.sheet.is_none()
             && let Some(Target {
                 node: Node::Card(slot),
@@ -442,16 +394,7 @@ impl Client {
             self.dismiss_menu();
             return;
         }
-        let table = self.features.sheet.is_none() && !self.table_frozen();
-        if table && self.manual_point(point) {
-            if pointer.phase == PointerPhase::Down {
-                self.suppress_press();
-            }
-            return;
-        }
-        if self.open_table_menu(point) {
-            return;
-        }
+        let table = self.features.sheet.is_none();
         if self.features.screen == Screen::Game
             && self.features.sheet.is_none()
             && pointer.phase == PointerPhase::Down
@@ -632,4 +575,18 @@ fn ends_gesture(pointer: &Pointer) -> bool {
         | PointerPhase::Magnify
         | PointerPhase::Rotate => false,
     }
+}
+
+/// Whether the pointer may land on `node`: not a held card, nor the card it carries.
+fn available(node: &Resolved, carried: Option<ObjectId>) -> bool {
+    if node.state.has(StateBits::HELD) {
+        return false;
+    }
+    let Some(card) = carried.filter(|_| node.role == Role::Card) else {
+        return true;
+    };
+    let Ok(slot) = u16::try_from(node.id.0).map(ObjectId) else {
+        return true;
+    };
+    slot != card
 }

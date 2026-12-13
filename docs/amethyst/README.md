@@ -58,7 +58,7 @@ sheet. It never quits Vellum.
 
 | Usable area                         | Card, rounded | What the player sees                                                           |
 | ----------------------------------- | ------------- | ------------------------------------------------------------------------------ |
-| 1600 × 900 desktop                  | 506 × 709     | The four actions fit with generous space around the wordmark.                  |
+| 1600 × 900 desktop                  | 506 × 709     | The three actions fit with generous space around the wordmark.                 |
 | 393 × 780 portrait, 16-point gutter | 361 × 505     | The same stack nearly fills the width. Table remains visible above and below.  |
 | 780 × 360 landscape, 8-point gutter | 246 × 344     | Shorter header, tighter gaps and a scrolling body keep the controls reachable. |
 
@@ -218,11 +218,11 @@ in contrast under a press in every mode.
 ### Main menu
 
 Place the wordmark above a tapered divider with a single four-point glint. Stack
-**Single Player**, **Multiplayer**, **Settings** and **About** in that order. At
-reference size each button is about 398 × 71 points, with a gap of about 24.
-Their labels share one axis. The first action receives initial keyboard or
-controller focus. The violet light in the main menu picture belongs to whichever
-action has focus or hover. It can move to any of the four.
+**Single Player**, **Settings** and **About** in that order. At reference size
+each button is about 398 × 71 points, with a gap of about 24. Their labels share
+one axis. The first action receives initial keyboard or controller focus. The
+violet light in the main menu picture belongs to whichever action has focus or
+hover. It can move to any of the three.
 
 ### Settings
 
@@ -319,7 +319,7 @@ a binding, show the key or button the player actually uses.
 - **Travel.** Up and Down visit the next enabled control in reading order. Left
   and Right reach the info button or the other binding cell in the row. Group
   jumps move between sections, including the header. Make Close and desktop Quit
-  reachable. Keep Quit out of the ordinary downward path through the four
+  reachable. Keep Quit out of the ordinary downward path through the three
   actions. Reveal the whole focused row before it can disappear behind a fade.
 - **Editing.** In a dropdown, Up and Down move the ring only. On a slider, Left
   and Right adjust by

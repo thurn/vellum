@@ -4,11 +4,10 @@
 use app_screens::screens::Sheet;
 use game_hud::hud::banner;
 use game_hud::hud::{counts, notices, piles};
-use game_manual::features::table::RefusalSound;
 use game_play::play::Show;
 use game_table::faces::CARD_BACK;
 use kit_base::geometry::plane::ScreenPlane;
-use kit_frame::frame::{ElementId, Frame, FrameBuilder, Wake};
+use kit_frame::frame::{ElementId, Frame, FrameBuilder, Sound, Wake};
 use kit_scene::Tree;
 use kit_ui::input::{FaceSize, Tier};
 use kit_ui::layout::{self, Layer};
@@ -32,13 +31,11 @@ impl Client {
         self.close_log_for_inspector();
         self.advance_prompt(table_now);
         self.settle_pickup();
-        self.table_frame(table_now);
         let seen_cards = self.seen_cards_mounted();
         self.show.cover_table(self.prompt_cover());
         let targets = self.features.prompts.targets(self.table_open());
-        let transitioning = self.tick_layer(now)
-            | self.shake_button(table_now)
-            | self.routes.scrolling.moving(now, &self.data().pointer);
+        let transitioning =
+            self.tick_layer(now) | self.routes.scrolling.moving(now, &self.data().pointer);
         self.show.advance_pointer(table_now);
         self.show.advance_slide(table_now);
         self.inspect(table_now);
@@ -47,10 +44,8 @@ impl Client {
         self.layer
             .visit_shows(|placement| self.show.update_show(placement));
         let visible = self.hud_shown();
-        // The guided start's opening and an open pile viewer cover the table's life totals and
-        // pile counts, not notices.
-        let counted = visible && !self.guided_start() && self.features.viewer().open().is_none();
-        let manual = self.features.screen == Screen::Table;
+        // An open pile viewer covers the table's life totals and pile counts, not notices.
+        let counted = visible && self.features.viewer().open().is_none();
         let card = self.data().card.size();
         // Tideglass Observatory is the third image in the shipped table array.
         // A session's own table always takes precedence over this menu background.
@@ -60,7 +55,10 @@ impl Client {
         // The flat layer is placed for the table's camera, so the frame takes it even when no
         // game view writes the table, as on the start screen (the "layer drawn" check).
         builder.camera(self.show.table().camera().view_projection);
-        builder.sounds(self.features.update_table(RefusalSound));
+        builder.sounds(std::mem::take(&mut self.features.refused).then(|| Sound {
+            id: game_play::sound::id("no"),
+            theirs: false,
+        }));
         let show_hands = self.features.sheet != Some(Sheet::Analytics);
         self.show
             .frame_with_floor(table_now, show_hands, floor, &mut builder);
@@ -69,9 +67,6 @@ impl Client {
         // Elements anchored to a card, an ability or a player stand where the table drew it.
         let table = self.show.table();
         table.write_hud_anchors(&mut builder, visible);
-        if manual {
-            table.write_drop_regions(&mut builder);
-        }
         self.layer
             .follow(|subject| game_hud::hud::anchors::spot_of(&builder, subject));
         update_hud_features(
@@ -106,7 +101,7 @@ impl Client {
             layer: &face_layers,
         };
         let plane = table.camera().screen_plane();
-        let orbs = visible && !manual;
+        let orbs = visible;
         let open = layer_open(&self.features, reporting);
         self.layer
             .write_with(&mut builder, &plane, open, Some(&layers), |builder| {
@@ -262,14 +257,12 @@ fn update_hud_features(
     // sees the opponent's life-change popup at its current-frame box rather than None or a
     // previous frame's position.
     Tree::solve_float_anchors(layer, builder);
-    let manual = features.screen == Screen::Table;
     features.banner(banner::Draw {
         layer,
         view: show.shown().map(|update| &update.view),
         latest: show.latest().map(|update| &update.view),
         now: table_now,
         visible,
-        allow_thinking: !manual,
         orb_scale: table.layout().play.life.orb_scale,
         tuning: table.data().hud,
         hangs_from: table.combat_banner_point(),
@@ -286,9 +279,7 @@ impl features::Features {
         builder: &mut FrameBuilder<'_>,
     ) {
         if let Some(menu) = &mut self.menu {
-            if (self.screen == menu.page.screen()
-                || self.screen == Screen::Lobby
-                || self.sheet == Some(Sheet::Analytics))
+            if (self.screen == menu.page.screen() || self.sheet == Some(Sheet::Analytics))
                 && !self.background.unfocused
                 && !self.background.suspended
                 && !reporting

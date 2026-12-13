@@ -379,7 +379,6 @@ fn column_log_panel_clears_the_shared_library_across_window_sizes() {
     for object in &mut view.objects {
         object.facing = Facing::Down;
         object.name = None;
-        object.zone_side = None;
     }
     view.players.you_mut().library.clear();
     view.players.at_mut(Side::OPPONENT).library.clear();
@@ -641,13 +640,6 @@ fn ai_thinking_indicator_shows_while_thinking_and_hides_otherwise() {
     // While the player is deciding, the indicator does not show.
     client.handle(deciding(prompt("Pay {1}{U}")));
     let frame = client.frame(1_000_000 + 900_000_000);
-    assert!(!has(frame, Role::Region, "Opponent thinking"));
-
-    // At a manual table (Status::Free), the indicator does not show.
-    let mut free = ViewBuilder::sample().update();
-    free.view.status = Status::Free;
-    client.handle(Input::Update(Box::new(free)));
-    let frame = client.frame(1_000_000 + 1_000_000_000);
     assert!(!has(frame, Role::Region, "Opponent thinking"));
 
     // On a compact layout, the indicator also shows while thinking and is scaled smaller.

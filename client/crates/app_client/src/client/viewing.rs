@@ -3,7 +3,7 @@
 use game_hud::{inspect::Viewed, screens::opening};
 use glam::Vec2;
 use vellum_protocol::prompt::{PartName, Purpose};
-use vellum_protocol::protocol::{Declaration, ObjectId, SessionId, Side, ZoneName};
+use vellum_protocol::protocol::{Declaration, SessionId, Side, ZoneName};
 use vellum_protocol::script::OwnStep;
 use vellum_protocol::{GameUpdate, PlayerView};
 
@@ -236,12 +236,6 @@ impl Client {
             }
         }
         self.features
-            .update_table(game_manual::features::table::Change::ResetViewer);
-        self.layer.set_field(
-            game_manual::manual::viewers::SEARCH,
-            kit_ui::widgets::FieldState::default(),
-        );
-        self.features
             .inspect(&game_hud::hud::inspector::Message::Pin(None));
         self.features.screen_cards.row_prompt = self.prompt_key();
         self.features.show_viewer(viewed, revealed);
@@ -353,13 +347,10 @@ impl Client {
                 timing(OwnStep::TrayLifts { sorted: false })
             };
         let moves = Moves { into, back, relaid };
-        // A pile's viewer covers the table, and so do the guided start's opening, the banner of a
-        // frozen table and a sheet that replaces the table (such as Settings), whose cards take no
-        // press and over which no arrow is drawn.
+        // A pile's viewer covers the table, and so does a sheet that replaces the table (such as
+        // Settings), whose cards take no press and over which no arrow is drawn.
         let covered = (self.features.viewer().open().is_some()
-            && matches!(self.features.screen, Screen::Game | Screen::Table))
-            || self.guided_start()
-            || self.table_frozen()
+            && self.features.screen == Screen::Game)
             || !self.table_shown();
         self.show
             .place_shows(&self.features.screen_cards.placements, moves, covered);
@@ -499,15 +490,6 @@ impl Client {
         game_hud::hud::steps::Inputs::shown(&self.screen_in().hud(), self.features.steps().open)
     }
 
-    /// Whether the open viewer shows the card in `slot` in one of its boxes.
-    pub(super) fn viewer_shows(&self, slot: ObjectId) -> bool {
-        self.features
-            .screen_cards
-            .placements
-            .iter()
-            .any(|shown| shown.object.0 == u32::from(slot.0))
-    }
-
     /// Whether the open prompt lists what it asks about over the table on a shade of its own
     /// (`prompts::covers_table`). The table then takes no press, and the piles' and the rows'
     /// counts, which would stand over its list and its pill, are hidden under the shade, as the
@@ -541,12 +523,7 @@ impl Client {
 }
 
 /// Maps a card or count to the pile whose action owns it.
-pub(super) fn pointer_pile(
-    place: FramePlace,
-    screen: Screen,
-    no_sheet: bool,
-    manual_library: bool,
-) -> Option<Viewed> {
+pub(super) fn pointer_pile(place: FramePlace, screen: Screen, no_sheet: bool) -> Option<Viewed> {
     let (side, zone) = match Place::in_frame(place) {
         Some(Place::Card {
             zone,
@@ -561,10 +538,6 @@ pub(super) fn pointer_pile(
             zone,
             ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile
         ),
-        Screen::Table => {
-            game_manual::manual::viewers::opens_on_press(zone)
-                || (manual_library && zone == ZoneName::Library)
-        }
         _ => false,
     };
     (opens && no_sheet).then_some(Viewed::Pile(side, zone))

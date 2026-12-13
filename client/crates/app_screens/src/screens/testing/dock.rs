@@ -5,7 +5,7 @@
 //! wrapping around, and `R` starts the current one again (`SHORTCUTS`).
 //!
 //! Arena has no such control: it is a debug control of the tools build, listed in UI
-//! Conventions under "Not seen in Arena", built from the lobby's deck picker's buttons and the
+//! Conventions under "Not seen in Arena", built from the start screen's buttons and the
 //! testing screen's list rows.
 
 use game_table::table::Window;

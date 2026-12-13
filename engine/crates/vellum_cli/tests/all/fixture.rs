@@ -1,4 +1,3 @@
-use std::path::Path;
 use vellum_session::ipc::FixtureMessage;
 use vellum_session::protocol::PlayerView;
 use vellum_session::{GameUpdate, Status};
@@ -112,9 +111,8 @@ fn a_recording_from_across_the_table_shows_the_same_updates() {
         let def: Definition = serde_json::from_value(json).unwrap();
         let seats = def.seats().unwrap();
         assert_eq!(seats.len(), 2);
-        let path = Path::new("unused");
-        let human = views(&record_from(&TEST, &def, path, seats[0]).unwrap());
-        let across = views(&record_from(&TEST, &def, path, seats[1]).unwrap());
+        let human = views(&record_from(&TEST, &def, seats[0]).unwrap());
+        let across = views(&record_from(&TEST, &def, seats[1]).unwrap());
         assert_eq!(human.len(), across.len(), "{}", def.name);
         for (mine, theirs) in human.iter().zip(&across) {
             assert_eq!(mine.turn.number, theirs.turn.number);

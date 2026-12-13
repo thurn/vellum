@@ -453,7 +453,6 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
         nth: 0,
         text: None,
         controller,
-        manual: None,
         targets: Vec::new(),
         x: 0,
         count: 1,
@@ -563,9 +562,7 @@ fn hand_poses(view: &PlayerView, side: Side, camera: &Camera) -> Vec<Pose> {
     let placement = place(view, &[], reference(), camera, &Scroll::default());
     view.objects
         .iter()
-        .filter(|object| {
-            object.zone == ZoneName::Hand && object.zone_side.unwrap_or(object.owner) == side
-        })
+        .filter(|object| object.zone == ZoneName::Hand && object.owner == side)
         .map(|object| placement.get(object.slot).expect("placed").pose)
         .collect()
 }

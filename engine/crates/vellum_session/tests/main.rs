@@ -82,9 +82,7 @@ mod revealed_hands;
 mod saves;
 mod script;
 mod script_build;
-mod script_manual;
 mod spree_and_special_actions;
-mod table_saves;
 mod write_failures;
 
 mod script_order;
@@ -103,7 +101,6 @@ mod stop_places;
 mod stopped_games;
 mod streaming;
 mod subgame;
-mod table_actions;
 mod undo;
 mod zone_picks;
 

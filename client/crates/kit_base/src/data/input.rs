@@ -11,9 +11,7 @@ use super::tuning::{fraction, positive_fraction, read};
 /// context, and a default may use the same key in two contexts. An action of `global` is given
 /// in every context where no action of that context has the same key or button. `start` and
 /// `testing` hold the keys of the start screen and of the testing screen and playground dock.
-pub const CONTEXTS: &[&str] = &[
-    "global", "game", "manual", "table", "sheet", "lobby", "start", "testing",
-];
+pub const CONTEXTS: &[&str] = &["global", "game", "sheet", "start", "testing"];
 
 /// The controller buttons a binding can name, by their position on the pad rather than the
 /// letter or symbol printed on them, so that one name means the same place on every brand of

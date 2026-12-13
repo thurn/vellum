@@ -22,12 +22,6 @@ pub const FAILURE: &str = "vellum-client-failure";
 /// payload is the handoff's JSON object.
 pub const HANDOFF: &str = "vellum-client-handoff";
 
-/// The event that a story holds to have a manual table refuse the other player's version
-/// (`Input::VersionMismatch`) and, optionally, the updater answer the check that starts
-/// (`Input::UpdateCheck`). Its payload is an object: `mismatch` is the message, and `check` is
-/// `"updating"` or `"current"`, or missing.
-pub const VERSION: &str = "vellum-client-version";
-
 /// The event that a story holds to tell the client about an update of the app once its screen
 /// is shown: the payload `"updating"` is `Input::Updating(true)`, and `{"updated": 412}` is
 /// `Input::Updated(412)`. `{"version": 7}` is `Input::Version(7)`, the number shown alone.

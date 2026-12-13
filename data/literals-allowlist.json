@@ -53,10 +53,6 @@
       "count": 3,
       "reason": "text that is data: names or recorded views passed through as final text"
     },
-    "client/crates/game_manual/src/manual/log.rs": {
-      "count": 1,
-      "reason": "text that is data: names or recorded views passed through as final text"
-    },
     "engine/crates/vellum_protocol/src/prompt/text.rs": {
       "count": 1,
       "reason": "text that is data: names or recorded views passed through as final text"
@@ -99,18 +95,6 @@
     },
     "engine/crates/vellum_session/src/protocol/progress.rs": {
       "count": 3,
-      "reason": "text that is data: names or recorded views passed through as final text"
-    },
-    "engine/crates/vellum_table/src/redact.rs": {
-      "count": 1,
-      "reason": "text that is data: names or recorded views passed through as final text"
-    },
-    "engine/crates/vellum_table_session/src/guest.rs": {
-      "count": 1,
-      "reason": "text that is data: names or recorded views passed through as final text"
-    },
-    "engine/crates/vellum_table_session/src/sessions.rs": {
-      "count": 1,
       "reason": "text that is data: names or recorded views passed through as final text"
     }
   }

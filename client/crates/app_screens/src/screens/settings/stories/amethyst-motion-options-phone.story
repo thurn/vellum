@@ -3,7 +3,6 @@ story table 780x360 phone
 message {"kind":"event","event":"vellum-client-open","payload":"amethyst"}
 action still
 action key ArrowDown
-action key ArrowDown
 action key Enter
 action still
 action key Tab

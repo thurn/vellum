@@ -45,8 +45,7 @@ impl Client {
                     })
                 });
         if blocked_pick {
-            self.features
-                .update_table(game_manual::features::table::Change::Refused);
+            self.features.refused = true;
             return true;
         }
         let Some(decision) = self.open_decision() else {
@@ -57,9 +56,7 @@ impl Client {
         };
         let message = Message::Refused(decision.id, refused.clone());
         self.features.inspect(&message);
-        // The manual table shares this refusal sound.
-        self.features
-            .update_table(game_manual::features::table::Change::Refused);
+        self.features.refused = true;
         true
     }
 

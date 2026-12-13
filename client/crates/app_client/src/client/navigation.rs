@@ -153,7 +153,7 @@ impl Client {
     /// [`Self::focus_targets`], written into `targets` using `listing`'s reusable buffers.
     pub fn focus_targets_into(&self, targets: &mut Vec<Target>, listing: &mut Listing) {
         let scope = Scope::of(&self.layer, self.features.layer_open);
-        let scene = focus_scene(&self.show, &self.features, self.at_table());
+        let scene = focus_scene(&self.show, &self.features);
         kit_scene::targets::focus_targets_into(
             &self.frame,
             scope,
@@ -190,7 +190,7 @@ impl Client {
         let free = index.and_then(|index| uncovered(&self.frame, index));
         let press = centre(free.unwrap_or(rect));
         let scope = Scope::of(&self.layer, self.features.layer_open);
-        let scene = focus_scene(&self.show, &self.features, self.at_table());
+        let scene = focus_scene(&self.show, &self.features);
         self.features.navigation.listed = None;
         let listed = (self
             .features
@@ -359,7 +359,7 @@ impl Client {
             return;
         }
         let open = self.features.layer_open;
-        let scene = focus_scene(&self.show, &self.features, self.at_table());
+        let scene = focus_scene(&self.show, &self.features);
         let nav = &mut self.features.navigation;
         nav.listed = None;
         let before = nav.focus;
@@ -429,7 +429,7 @@ impl Client {
     ) -> bool {
         let open = self.features.layer_open;
         let scope = Scope::of(&self.layer, open);
-        let scene = focus_scene(&self.show, &self.features, self.at_table());
+        let scene = focus_scene(&self.show, &self.features);
         let nav = &mut self.features.navigation;
         // The list may be from an older frame.
         nav.listed = None;
@@ -498,19 +498,16 @@ impl Client {
 }
 
 /// The table as the list of focus targets reads it, borrowing only the client's show, so that
-/// the focus state can change while it is held. `manual_library` is whether the client is at a
-/// manual table (`Client::at_table`), where a press on the library opens it.
+/// the focus state can change while it is held.
 fn focus_scene<'a>(
     show: &'a game_play::play::Show,
     features: &super::features::Features,
-    manual_library: bool,
 ) -> TableScene<'a> {
     TableScene {
         table: show.table(),
         view: show.shown().map(|update| &update.view),
         screen: features.screen,
         sheet: features.sheet.is_some(),
-        manual_library,
     }
 }
 

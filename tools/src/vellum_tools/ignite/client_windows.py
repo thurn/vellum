@@ -89,7 +89,6 @@ _CLIENT_DATA_INPUTS: list[str] = [
     "data/design-tokens.json",
     "data/fonts.json",
     "data/save-breaks.json",
-    "data/table-commands.json",
     "data/ui-conventions.json",
     "docs/sample-decks/**",
 ]

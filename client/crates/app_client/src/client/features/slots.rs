@@ -26,10 +26,6 @@ use game_hud::prompts::{self, bar::PromptBar};
 use game_hud::screens::game_over::GameOver;
 use kit_scene::{Feature, FeatureSlot};
 
-use super::manual::{
-    AskPrompt, CommandList, ContextMenu, LobbyScreen, OrderTray, ProposalPanel, TableLog,
-    TableScreen, TokenSearch,
-};
 use super::prompt::Prompt;
 
 /// A feature that owns a typed [`FeatureSlot`] inside [`Slots`].
@@ -98,15 +94,6 @@ feature_slots! {
         steps: StepRow,
         full_control: FullControl,
         viewer: Viewer,
-        table: TableScreen,
-        lobby: LobbyScreen,
-        menu: ContextMenu,
-        palette: CommandList,
-        ask: AskPrompt,
-        tokens: TokenSearch,
-        order: OrderTray,
-        table_log: TableLog,
-        proposals: ProposalPanel,
     }
     prompts {
         prompt_bar: PromptBar,

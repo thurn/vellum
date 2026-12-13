@@ -56,21 +56,17 @@
       "level": "game",
       "order": 13
     },
-    "game_manual": {
+    "game_probe": {
       "level": "game",
       "order": 14
     },
-    "game_probe": {
-      "level": "game",
-      "order": 15
-    },
     "app_screens": {
       "level": "app",
-      "order": 16
+      "order": 15
     },
     "app_client": {
       "level": "app",
-      "order": 17
+      "order": 16
     }
   },
   "guide_allowances": {

@@ -8,7 +8,7 @@ use std::thread;
 
 use vellum_cards::CARDS;
 use vellum_session::corpus::{self, ENDINGS, Ending, Failure, Level, Outcome};
-use vellum_session::migrate::{self, Break, SaveKind};
+use vellum_session::migrate::{self, Break};
 use vellum_session::perturb::{self, Perturbation};
 use vellum_session::replay::Entry;
 use vellum_session::save::Act;
@@ -31,11 +31,7 @@ fn saves() -> Vec<String> {
 }
 
 fn replay_breaks() -> Vec<Break> {
-    migrate::breaks()
-        .unwrap()
-        .into_iter()
-        .filter(|entry| entry.kind == SaveKind::Replay)
-        .collect()
+    migrate::breaks().unwrap()
 }
 
 /// Each save of the corpus frozen in format `since` or later that fails its check while `p`
@@ -277,7 +273,6 @@ fn a_listed_save_is_held_to_its_entry() {
     let (name, file, ending) = smallest();
     let (at, broken) = impossible(&file, file.log.len() / 2);
     let listed = |entry| Break {
-        kind: SaveKind::Replay,
         save: name.clone(),
         entry,
         reason: "a test".to_owned(),

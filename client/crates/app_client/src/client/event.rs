@@ -1,8 +1,6 @@
 //! Events the host hands to the client.
 
-use vellum_messages::Msg;
 use vellum_protocol::card_records::CardRecords;
-use vellum_protocol::ipc::LobbyUpdate;
 use vellum_protocol::{AgentView, GameUpdate, SessionId};
 
 use std::sync::Arc;
@@ -29,29 +27,17 @@ pub enum Input {
     Device(kit_ui::input::Input),
     /// The session's answer to a `SessionCommand`.
     Reply(Reply),
-    /// The manual table's lobby changed (`TableEvent::Lobby`): its new state, or no lobby once
-    /// the table's game has started. Boxed because it is far larger than most inputs.
-    Lobby(Box<LobbyUpdate>),
-    /// The linked table reported a failure (`TableEvent::Error`): the other player has a
-    /// different version of Vellum, or the connection ended with a reason.
-    TableError(Msg),
-    /// The linked table refused the other player because the two builds speak different
-    /// versions of the table protocol (`TableEvent::VersionMismatch`): the message to show.
-    VersionMismatch(String),
-    /// What the app's updater found after a version mismatch, which only a build that can
-    /// update itself sends.
-    UpdateCheck(super::retry::UpdateCheck),
     /// Whether an update of the app is on its way: the updater is downloading a newer version, or
-    /// has one ready that the app is about to switch to. The start screen and the lobby show a
-    /// turning spinner with "Updating" in their corner while it is. Only a build that can update
+    /// has one ready that the app is about to switch to. The start screen shows a turning
+    /// spinner with "Updating" in their corner while it is. Only a build that can update
     /// itself sends it.
     Updating(bool),
     /// The app has just switched to a newer version of itself, whose release number (the update
-    /// manifest's serial) is this. The start screen and the lobby say so for ten seconds.
+    /// manifest's serial) is this. The start screen says so for ten seconds.
     Updated(u64),
     /// The release number (the update manifest's serial) of the version that is running, which
-    /// only a build that can update itself sends. The start screen and the lobby show it as "v412"
-    /// in their corner while no update notice does.
+    /// only a build that can update itself sends. The start screen shows it as "v412"
+    /// in its corner while no update notice does.
     Version(u64),
     /// The player's saved settings, which the host hands over at startup.
     Settings(Settings),

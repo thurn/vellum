@@ -24,23 +24,16 @@ heavy command.
   `docs/engine-architecture.md` §16 says where a rule no module implements yet
   belongs. `just citations coverage` lists the rules no module declares.
 - `crates/vellum_protocol` owns the shared views, scripts and IPC definitions,
-  including the manual table commands in `src/ipc/table.rs`.
+  and the commands between the client and the session.
   `crates/vellum_card_records` supplies shared printing and art records.
-- `crates/vellum_table` owns manual state, actions, permissions, assists and
-  saves. `crates/vellum_table_session` projects each seat's view and script and
-  runs solo, hosted and joined tables. Run their tests with
-  `just test-rust -p vellum_table -p vellum_table_session`.
 - `crates/vellum_messages` generates message IDs and typed `Msg` constructors
-  from `data/words/en-US/`. The engine session, manual table and protocol send
-  `Msg` values and arguments; they do not format player-facing text.
+  from `data/words/en-US/`. The engine session and protocol send `Msg` values
+  and arguments; they do not format player-facing text.
 - `crates/vellum_words` is the formatter: it turns a `vellum_messages::Msg` into
   text from the Fluent files in `data/words/`, and does each locale's sorting,
   case, numbers, lists and possessives with ICU4X data for the six shipped
   locales, generated into its `data/icu` by the command in `src/locale.rs`. It
   is the only crate that depends on Fluent or ICU4X.
-- `crates/vellum_link` supplies the handshake and in-memory and loopback TCP
-  links. `crates/vellum_link_iroh` supplies the optional internet transport. The
-  `iroh` check family runs its tests over loopback with the relay disabled.
 - Each card is one file, `engine/cards/<crate>/<set>/<card>.rs`, placed by the
   set it was first printed in. `just card path <name>` prints the path. Card
   crates depend only on the shared vocabulary crate.
@@ -215,9 +208,7 @@ Each of these checks explains itself when it fails.
 
 Use the [client workspace guide](../client/AGENTS.md) for native client tests
 and packaging or launching the app. `ignite test native-app:` checks desktop
-startup, while `native-ios:` and `native-android:` build the phone packages. Use
-`just table-pair --headless` to reproduce a localhost session without opening
-windows.
+startup, while `native-ios:` and `native-android:` build the phone packages.
 
 ## Benchmarks
 

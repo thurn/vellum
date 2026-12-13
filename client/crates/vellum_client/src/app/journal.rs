@@ -27,9 +27,9 @@ pub fn open_player_dirs(dirs: &Dirs) {
 }
 
 /// The folders a run of `options` keeps its data in: the ones `find` gives for a game the
-/// player plays, and none for a game an agent plays or a resumed replay or table.
+/// player plays, and none for a game an agent plays or a resumed replay.
 pub fn folders_for(options: &Options, find: impl FnOnce() -> Option<Dirs>) -> Option<Dirs> {
-    if options.agent.is_some() || options.replay.is_some() || options.table.is_some() {
+    if options.agent.is_some() || options.replay.is_some() {
         return None;
     }
     find()

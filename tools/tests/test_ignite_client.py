@@ -383,18 +383,15 @@ def test_an_agents_fixture_reads_its_whole_deck_and_a_fuzz_deck_every_card() -> 
             "decks": ["legacy-jeskai-control", "legacy-jeskai-control"],
         },
         {"name": "fuzzed", "decks": ["fuzz:3", "legacy-jeskai-control"]},
-        {"name": "table-opening", "table": {"deck": "small.txt"}},
         {"name": "game-over", "board": "game-over"},
     ]
     decks = {
         "legacy-jeskai-control": "Deck\n4 Counterspell\n",
-        "small.txt": "2 Island\n",
     }
     found = adapter.fixture_decks(defined, decks, files)
     assert found == {
         "opening-play": {"engine/cards/a/lea/counterspell.rs"},
         "fuzzed": set(files),
-        "table-opening": {"engine/cards/a/lea/island.rs"},
     }
     cards = adapter.recording_cards({"opening-play": set()}, {}, found)
     assert cards == {"opening-play": ["engine/cards/a/lea/counterspell.rs"]}

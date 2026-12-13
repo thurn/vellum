@@ -121,8 +121,7 @@ impl Client {
             && !self.layer.menu_open()
             && self.features.sheet.is_none()
             && let Some(KeyResponse::Action(action)) = self
-                .feature_shortcut("table-lobby", key)
-                .or_else(|| self.feature_shortcut("start", key))
+                .feature_shortcut("start", key)
                 .or_else(|| self.declared_shortcut(key, Reach::App))
         {
             self.begin_menu_press(source, None, action);
@@ -208,9 +207,7 @@ impl Client {
         } else if phase == NavPhase::Down
             && self.features.sheet.is_none()
             && !self.layer.menu_open()
-            && let Some(action) = self
-                .pad_app_action(button.name())
-                .or_else(|| self.pad_manual_command(button.name()))
+            && let Some(action) = self.pad_app_action(button.name())
         {
             self.begin_menu_press(source, None, action);
         }
@@ -399,14 +396,7 @@ impl Client {
         let next = if jump {
             Some(group_start(stops, index, forward))
         } else {
-            // The lobby pins its primary action below the scroll viewport.
-            // Keep it next in reading order while the header remains a separate group.
-            let lobby = self.features.screen == app_screens::screens::Screen::Lobby;
             let other_row = |stop: &&FocusStop| {
-                if lobby {
-                    return stop.id != stops[0].id
-                        && (from.area.is_some() != stop.area.is_some() || !same_row(&from, stop));
-                }
                 !self.settings_help(stop)
                     && stop.area.map(|(id, _)| id) == from.area.map(|(id, _)| id)
                     && !same_row(&from, stop)

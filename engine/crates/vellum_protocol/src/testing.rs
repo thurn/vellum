@@ -5,8 +5,8 @@ use vellum_messages::Msg;
 use crate::GameUpdate;
 use crate::prompt::{PartName, PromptButton, PromptView, Purpose, ShapeBody};
 use crate::protocol::{
-    AssistsView, CardType, LinkState, ManualOrders, ObjectId, ObjectView, PlayerState, PlayerView,
-    PowerToughness, SessionId, Side, StackItem, TablePhase, TableView, ZoneName,
+    CardType, ObjectId, ObjectView, PlayerState, PlayerView, PowerToughness, SessionId, Side,
+    StackItem, ZoneName,
 };
 use crate::script::{Act, Curve, Reset, Room, Script, Step, StepTiming};
 
@@ -231,102 +231,6 @@ pub fn timing(duration: f64) -> StepTiming {
         profile: 0,
         effects: Vec::new(),
     }
-}
-
-/// What a solo manual table adds to `view` for the viewer at seat 0: every assist off, the
-/// first main phase, the order of each side's hand and exile as `view`'s objects stand, and a
-/// reference to each object, named for its slot, in the zone it lies in, so that every card
-/// can be acted on.
-///
-/// # Panics
-///
-/// Never: the view and references are built from values a table view holds.
-#[must_use]
-pub fn table(view: &PlayerView) -> TableView {
-    let seat = |side: Side| u8::from(side == Side::OPPONENT);
-    let mut orders = ManualOrders::default();
-    for object in &view.objects {
-        let piles = match object.owner {
-            Side::YOU => &mut orders.you,
-            Side::OPPONENT => &mut orders.opponent,
-            _ => unreachable!("two seats"),
-        };
-        match object.zone {
-            ZoneName::Hand => piles.hand.push(object.slot),
-            ZoneName::Exile => piles.exile.push(object.slot),
-            _ => {}
-        }
-    }
-    let object_actions = (view.objects.iter())
-        .map(|object| {
-            let owner = seat(object.owner);
-            let zone = match object.zone {
-                ZoneName::Library => serde_json::json!({ "library": owner }),
-                ZoneName::Hand => serde_json::json!({ "hand": owner }),
-                ZoneName::Graveyard => serde_json::json!({ "graveyard": owner }),
-                ZoneName::Exile => serde_json::json!({ "exile": owner }),
-                ZoneName::Stack => serde_json::json!("stack"),
-                _ => serde_json::json!("battlefield"),
-            };
-            serde_json::from_value(serde_json::json!({
-                "subject": { "kind": "object", "slot": object.slot.0 },
-                "reference": { "view": "hand-built", "handle": object.slot.0 },
-                "zone": zone,
-            }))
-            .expect("a hand-built object action")
-        })
-        .collect();
-    TableView {
-        ai: None,
-        log: Vec::new(),
-        proposals: Vec::new(),
-        labels: Vec::new(),
-        assists: AssistsView::default(),
-        phase: TablePhase::FirstMain,
-        seats: 1,
-        seat: Some(0),
-        orders,
-        acting: Vec::new(),
-        object_actions,
-        auto_tap: std::collections::BTreeMap::new(),
-        card_commands: std::collections::BTreeMap::new(),
-        top_revealed: false,
-        top_known: false,
-        manual_stats: Vec::new(),
-        last_draw: None,
-        deck_tokens: Vec::new(),
-        prompt: None,
-        choosing_first: false,
-        arrows: Vec::new(),
-        link: LinkState::Alone,
-        peer_name: None,
-        proposal_marks: None,
-    }
-}
-
-/// A solo table's lobby built by hand, with the 40-card sample deck loaded if `loaded`, and the
-/// turn upkeep assist on.
-///
-/// # Panics
-///
-/// Never: the lobby is built from values a lobby holds.
-#[must_use]
-pub fn lobby(loaded: bool) -> crate::ipc::LobbyUpdate {
-    let (main, side) = if loaded { (40, 8) } else { (0, 0) };
-    serde_json::from_value(serde_json::json!({
-        "view": {
-            "you": 0,
-            "seats": [{
-                "seat": 0, "name": "You", "loaded": loaded, "mainCount": main,
-                "sideCount": side, "ready": false, "wins": 0,
-            }],
-            "main": [], "side": [], "unknown": [],
-            "assists": ["turn_upkeep"],
-            "settings": { "startingLife": 20, "startingHandSize": 7, "first": null },
-            "gameNumber": 1, "lastWinner": null, "invite": null, "canStart": loaded,
-        }
-    }))
-    .expect("a hand-built lobby")
 }
 
 #[cfg(test)]

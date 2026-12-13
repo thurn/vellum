@@ -838,7 +838,7 @@ fn views_agree<L: Layout>(
                 decision: Some(d.insert(open_decision(s, t))),
             },
             Status::Playing => Moment::Playing,
-            Status::Free => unreachable!("engine games do not emit manual table views"),
+            Status::Idle => unreachable!("engine games never leave a board idle"),
             // The end shows what the human knows by then; the game is over.
             Status::Over { .. } | Status::Stopped => return None,
         };

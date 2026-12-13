@@ -49,8 +49,6 @@ zip = { version = "8.6", default-features = false, features = ["deflate-flate2-z
 # Enables the embedded card store for tests; the library itself leaves the feature off so
 # desktop library builds can load `card-store.tsv` from their version folder.
 vellum_card_store = { path = "../vellum_card_store" }
-# Exercises manual table actions through the shared table schema.
-vellum_table = { path = "../vellum_table" }
 # Opens repository files and records each read, so Ignite reruns the tests when one changes.
 vellum_test_files = { path = "../vellum_test_files" }
 # Every shared dependency with the whole workspace's features, so that a build of this

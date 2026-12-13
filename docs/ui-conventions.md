@@ -69,9 +69,9 @@ or removes an entry; nothing else does.
     gold and blue comets chase each other around a tilted ellipse. In Baseline,
     a bright arc runs around a faint ring once every 0.8 seconds. The indicator
     hides as soon as the opponent acts. It shows while the AI decides whether to
-    keep its opening hand. It does not show during a combat step banner, while
-    the player is deciding, or at a manual table. Arena has no AI opponent and
-    shows only a disabled "Opponent's Turn" button.
+    keep its opening hand. It does not show during a combat step banner or while
+    the player is deciding. Arena has no AI opponent and shows only a disabled
+    "Opponent's Turn" button.
 10. **Combat glow without spikes.** From the beginning of combat to its end, the
     active player's turn glow on their life orb keeps its own outline: in
     Enhanced its rim brightens, and a band of light runs round it once every two
@@ -1076,13 +1076,12 @@ restore the old behavior.
   replaced by a second one (IT6nwh6HtYk 30:26.0, T83EnnSBzLA 5:22.0).
 - **Stun counters.** A stun counter is a grey disc down the permanent's right
   edge with a snowflake before its count, named "Stun Counter" in the inspector.
-  A tapped permanent with a stun counter also wears the lock in its top corner,
-  the manual table's mark for a permanent that does not untap, until the
-  counters are gone. The stunned permanent is tapped and carries a round counter
-  badge with its count at the upper right; blue chains are wrapped across it
-  while it stays tapped. Hovering it names "Stun Counter: If a permanent with a
-  stun counter would become untapped, remove one from it instead." (5UHzpVvUkfI
-  27:56.0, 5UHzpVvUkfI 28:08.0, 0VsYGs88NXA 31:14.0).
+  A tapped permanent with a stun counter also wears the lock in its top corner
+  until the counters are gone. The stunned permanent is tapped and carries a
+  round counter badge with its count at the upper right; blue chains are wrapped
+  across it while it stays tapped. Hovering it names "Stun Counter: If a
+  permanent with a stun counter would become untapped, remove one from it
+  instead." (5UHzpVvUkfI 27:56.0, 5UHzpVvUkfI 28:08.0, 0VsYGs88NXA 31:14.0).
 - **Summoning sickness on the battlefield.** From the moment a summoning-sick
   creature lands on the battlefield, a slate-blue effect orbits over its art.
   Enhanced draws two tapered strokes of mist. Baseline draws a softly shaded
@@ -1366,122 +1365,8 @@ restore the old behavior.
   takes cards from several zones at once with no event to say why, the cards
   leave zone by zone, and a new game's cards come to their zones the same way.
   The cards of one zone move together, and the next zone's begin 0.3 s later.
-- **Ability menus on a manual table.** With Ability menus on, a permanent's
-  context menu lists its ability costs and the start of each ability under
-  Assists. −X opens the number prompt. Choosing an ability places a marker on
-  the stack. The marker shows the source card and the ability text on hover and
-  resolves with a click.
-- **Assist label.** State nudges put clickable tags on the affected cards and
-  life total. Click a tag to apply its suggested action.
 - **Chrome.** Round icon buttons; the log toggle top left; the bug button above
   undo with no gap kept for a missing button (by-kib, by-8g4).
-- **Command list.** The manual table's command list shows what it acts on and
-  filters commands by label as you type. Results are grouped by what they act on
-  and show their shortcuts. Up and Down move between results, Return runs the
-  selected command, Option+Return captures a new shortcut. The list reports when
-  another command loses the key. On desktop, the Table group of the Input tab in
-  Settings shows the current shortcuts. Escape closes the list, and Shortcuts in
-  the settings menu offers Reset shortcuts. On a phone, the search button opens
-  the list full screen with a Close button and without key hints. Typed table
-  prompts open at the top so the keyboard leaves the field visible.
-- **Context menu.** The manual table's context menu names the card or pile and
-  whose it is. It lists commands as plain labeled rows with key hints, check
-  marks for active switches and at most one submenu level. A command that needs
-  a number opens a prompt when chosen. On a phone, a long press opens a bottom
-  sheet with the full card above the actions. A short hold before moving starts
-  a drag. Dropping on the lower half of a library puts the card on the bottom.
-  Draw arrow waits for a tap on the destination. Submenus replace the rows and
-  offer Back. Select opens a bar with the count, Actions and Done while taps
-  toggle cards. Play face down is available on the card, and Bottom card makes
-  the next drag from that pile take its bottom card.
-- **Creating tokens on a manual table.** The token chooser uses the command list
-  layout and offers the selected card's tokens first. Typing searches the card
-  store by name. Custom token opens a form for the token's name, type line,
-  colors, power, toughness and note. Shift while choosing a token creates it
-  face down.
-- **Guided manual table start.** The step banner shows each player's die in the
-  roll for first and shows another round on a tie. The winner, the named player
-  or the previous game's loser gets Play or Draw on the opening screen. Both
-  seats see their own opening hands and can Keep or Mulligan at the same time.
-  They can confirm bottom cards or choose Done with none selected. The table
-  moves to the first untap after both seats finish.
-- **Library drop halves.** While a dragged card is over a library, the pile
-  shows Top and Bottom. The half under the pointer lights up. Dropping multiple
-  cards opens the ordering tray before the cards are moved.
-- **Lobby.** Host a table, Join a table and Solo table open a manual table
-  lobby. Phones can join or play solo. Each player chooses a deck, can change
-  its sideboard and sets their own assists. The host shares an invite code. Both
-  players see the connection, deck counts and match score. The host sets
-  starting life, starting hand size and who plays first, and can start when both
-  decks are loaded and the guest is ready. The gear menu opens the lobby as
-  read-only information and lets either player record a result or confirm a
-  concession. Both players return to the lobby with their decks ready for
-  sideboarding. Play against AI opens a local two-seat lobby. Choose opponent
-  deck offers the same saved lists as the player’s deck picker. During the game,
-  the manual table’s Next and arrow controls let the player confirm attackers
-  and block the AI before automatic combat damage.
-- **Manual counters and untap flags.** Named counters use the existing counter
-  badges with shortened names. Add counter offers six common names above the
-  text field. Player counters appear beside the mana pool. A permanent marked as
-  skipping untap shows a lock in its corner.
-- **Manual table announcements.** The stage uses its existing step banner for a
-  manual shuffle, roll, phase, turn, rewind or game start. It reads Shuffled,
-  Rolled 4 (d6), Heads, the phase name, the active player's name followed by 's
-  turn, Rewound to 41, or Game 2. The banner fades on the stage's clock.
-- **Manual table connection.** A dropped connection freezes input on both seats
-  under the existing step banner, which names the other player. The guest
-  redials automatically and the returning view appears at once. A table that the
-  other player left offers Lobby. Multiplayer offers Resume table for saved
-  hosted tables and for the last table the guest joined. Quitting keeps the
-  guest’s join available, and leaving the table clears it. Join failures appear
-  on the join form, and a version mismatch appears for both players. After a
-  version mismatch, a player whose app finds a newer version sees Updating
-  Vellum… where the error would be, and the app restarts on the new version and
-  opens the same table again; if neither player's app finds one, the version
-  message stays.
-- **Manual table library flows.** When Library flows is on, the player's library
-  menu offers Scry and Surveil under Assists. These and Look at top cards ask
-  for a count, then open the shared sorting tray. A known card's Assists menu
-  offers the library instructions on its visible face with the printed count.
-  The other player sees the lifted cards and their destinations. A hidden card's
-  identity stays private unless the other player already knew it or the card
-  goes to a public zone.
-- **Manual table log.** The log shows numbered entries with their actors.
-  Rewinding strikes the entries after the chosen line. Cmd+Z and the undo button
-  undo the viewer's latest action. Cmd+Shift+D undoes the viewer's latest draw.
-  When later entries block an undo, the log opens and highlights them. Either
-  player can undo a batch from its line or rewind from any line.
-- **Manual table pile viewers.** The existing pile browser can be searched,
-  grouped by card type, and sorted by name or mana value. The other player sees
-  how many cards are lifted from a library during a look. Closing a full library
-  search offers Shuffle and Don't shuffle, with Shuffle highlighted.
-- **Manual table prompts.** Numbers, text and power/toughness are entered in the
-  lower-right action dock. The field starts selected, and numeric entries have a
-  step down and a step up. A sign changes the current value where one exists.
-  The button says what it will do, such as Draw 3. Return confirms and Escape
-  cancels.
-- **Manual table prompts.** A guided choice on the manual table uses the same
-  sorting tray or list as an engine game. The seat answering it sees the cards
-  or choices. Across the table a library sort lifts only a packet of cards,
-  which returns when the tray closes.
-- **Manual table turn controls.** The step track lights the current step beside
-  the active player's life total. Clicking an icon sets the phase. Clicking the
-  lit Untap or Draw icon on your turn also performs that action. Cleanup selects
-  End step. The Next button names the following phase and advances to it,
-  wrapping to Untap. The Next turn command passes the turn.
-- **Manual table: a click acts.** Click to tap or untap a permanent, play a
-  card, resolve a stack entry, draw from the library, or open a graveyard or
-  exile viewer. Shift-click plays face down. Click a life total to edit it in
-  the number prompt. Click a mana symbol or a player counter to add one, or
-  right-click to remove one. On phones, the mana total beside the life orb opens
-  a sheet. Tap a symbol or counter to add one, or its minus button to remove
-  one. The press shows immediately. A refused action shakes what was clicked.
-- **Manual table: drawing and removing arrows.** Right-drag from a card to a
-  card or life total to draw an arrow. A selected source draws an arrow from
-  each selected card. A hand card plays first. A command that asks for a target
-  starts the same aim and a click chooses the target. Escape cancels the aim.
-  Right-click a drawn arrow to remove it, or use Cmd+R to remove all the arrows
-  you drew.
 - **Nothing overlaps.** The hand, the stack and their indicators never cover a
   control or each other. No layer of a library, graveyard or exile pile covers a
   card in play, for either seat, however long a row grows. The opponent's piles
@@ -1492,16 +1377,6 @@ restore the old behavior.
   the examples, the one played now selected, with Back last. Choosing one ends
   the game and starts it. On the desktop \] and \[ start the next and the
   previous example, wrapping around, and R starts the current one again.
-- **Proposal panel.** Turn upkeep and combat show the suggested changes with one
-  checkbox per line and a mark on each affected card. Apply commits the checked
-  lines as one undoable batch. The panel shares the log column on desktop and
-  has its own strip on the phone.
-- **Quitting from a manual table.** On the desktop, the Quit shortcut asks
-  whether to leave the table and quit Vellum. Cancel keeps the table open.
-- **Selection rectangle.** On a manual table, dragging from empty felt selects
-  the cards the rectangle touches. Selected cards wear the gold selection mark.
-  A summary beside the selected permanents gives their count, total power and
-  total toughness.
 - **Suggestions are sensible.** The suggested untap targets and the auto-pay
   sources are the ones a player would pick (by-svq, by-ufmq).
 - **The opponent's choice of top or bottom.** When the opponent puts a card on
@@ -1512,13 +1387,13 @@ restore the old behavior.
   (iRr-GeSF0lI 1:01:07.5) (by-6dw5).
 - **Undo.** Every answer can be undone, across turns and prompts, the cast and
   its payment together (by-2ml, by-96t, by-pwe).
-- **Updating the app.** The Amethyst menu and lobby reserve a line inside the
-  card for the spinner and "Updating". About shows the running version. A
-  failure takes priority over the update line. The original Start and lobby show
-  the spinner in the bottom right corner on desktop and in a separate band on
-  the phone. The app switches versions when Start has no sheet, game or
-  connected table. It then shows "Updated to v412" with the new release number
-  for ten seconds. Matches and sheets never show update notices.
+- **Updating the app.** The Amethyst menu reserves a line inside the card for
+  the spinner and "Updating". About shows the running version. A failure takes
+  priority over the update line. The original Start shows the spinner in the
+  bottom right corner on desktop and in a separate band on the phone. The app
+  switches versions when Start has no sheet or game. It then shows "Updated to
+  v412" with the new release number for ten seconds. Matches and sheets never
+  show update notices.
 - **Why a click is refused.** An illegal click shows its reason at the permanent
   that forbids it (by-l2ez).
 
@@ -1680,8 +1555,8 @@ recordings do not show them.
   controller's row. Seen only before and after its move (0VsYGs88NXA 27:39.5,
   gIhJjyoJ0_M 53:21.5).
 - **A permanent's chosen value.** A value chosen as a permanent entered (a
-  color, a creature type, a card name) shows on the permanent on one line, as a
-  manual card's note does. Its inspection panel says "Chosen:" and the value.
+  color, a creature type, a card name) shows on the permanent on one line. Its
+  inspection panel says "Chosen:" and the value.
 - **A player leaving a game of more than two.** Arena has no game of more than
   two players. When a player leaves, each object they own fades out where it
   lies, as a token does when it ceases to exist, and their avatar takes the
@@ -1706,8 +1581,6 @@ recordings do not show them.
   renowned. No recording shows renown.
 - **A resolved effect's script cue.** An affect step identifies the permanent
   and the resolving spell or ability. The cue itself takes no time.
-- **A saved table that cannot be read.** In Multiplayer, the row explains why
-  the table cannot be read in place of the Resume table button.
 - **A spell that ends the turn.** When a resolving spell ends the turn, play
   goes on to the cleanup step with no banner of its own: the turn is cut short
   as any turn ends, and the spell goes to its owner's pile (a shared-deck game's
@@ -1822,12 +1695,6 @@ recordings do not show them.
   creatures attacking you or your planeswalkers, so only those are marked.
   Opponents who block declare one after another in turn order, each with the
   two-player block's motion.
-- **Auto Tap on a manual table.** When Auto Tap is on, holding a single spell
-  from your hand over your battlefield or the stack gives its payment sources
-  the suggested mark. The casting player sees these marks until the spell is
-  released, the drag is canceled, or the pointer leaves the cast area. On
-  release the spell flies to the stack and both players see the selected sources
-  tap and send their mana into it.
 - **Banding.** When an attacker can start or join a band, the choice uses the
   existing option buttons. Attacking bands carry no extra mark on the table.
   Assign Damage uses the number control to assign a share to each creature in
@@ -1869,11 +1736,8 @@ recordings do not show them.
   as a scry's top and bottom, Return on the focused card picks it up and it
   lifts as a dragged card does. Left and right carry it to the end of another
   pile that is not closed, Return drops it there as letting go of a drag does,
-  and Escape puts it back. A change to the prompt puts it back too. On the
-  manual table, Return on a holdable card picks it up the same way, moves carry
-  it among the zones the table lets it land in, Return drops it there, and
-  Escape puts it back. On a card in your hand on the game screen, Return plays
-  it as a click does.
+  and Escape puts it back. A change to the prompt puts it back too. On a card in
+  your hand on the game screen, Return plays it as a click does.
 - **Casting free by a rule.** A spell cast without paying its mana cost because
   a rule allows it, as Omniscience does for the spells in its controller's hand,
   is cast from the same click as any other: the click on the card casts it, and
@@ -2128,8 +1992,6 @@ recordings do not show them.
   key chord or controller button and stores the override, warns before taking
   over a binding already used in the same context, and offers Reset to restore
   defaults. Arena has a few keyboard shortcuts and no controller support.
-- **Inspecting a face-down manual card.** The table shows a card back. Pointing
-  at the card opens a face preview only if the viewer knows the card's identity.
 - **Inspired upkeep trigger.** An inspired trigger goes on the stack at the
   start of the upkeep, after the untap step, with the usual trigger
   presentation; the revealed card is shown with the existing reveal motion
@@ -2188,8 +2050,6 @@ recordings do not show them.
   "Over or Under?" with OVER and UNDER. The recordings show only the opponent
   mutating, never the choice. A card under a merged permanent is in the merged
   zone and is not drawn on the table.
-- **Notes on manual cards.** A card shows its table note on one line, with an
-  ellipsis when it runs out of room. Its inspection panel shows the full note.
 - **Opponents on a phone in a game of more than two.** The bottom half of the
   table is your board and the top half one opponent's. A strip of badges above
   it holds one badge per opponent in turn order, with their life, their hand

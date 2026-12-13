@@ -28,9 +28,9 @@ SOCKET: re.Pattern[str] = re.compile(r"vellum-client-(\d+)\.sock")
 # What a release binary must not contain: the format string of the socket's file name,
 # `vellum-client-{pid}.sock` (live.rs). The compiler stores it as the text `vellum-client-`, a few bytes
 # that describe the argument, and the text `.sock`, so `.sock` must follow within 16 bytes.
-# Other names that start with `vellum-client-` are not sockets: the manual table's temporary folder
-# `vellum-client-tables`, and the object files and compilation unit that the debug info names,
-# `deps/vellum-client-<16 hex digits>.<crate>...` and `vellum-client-<16 hex digits>`.
+# Other names that start with `vellum-client-` are not sockets: the object files and compilation
+# unit that the debug info names, `deps/vellum-client-<16 hex digits>.<crate>...` and
+# `vellum-client-<16 hex digits>`.
 SOCKET_NAME: re.Pattern[bytes] = re.compile(rb"vellum-client-.{0,16}?\.sock", re.DOTALL)
 
 

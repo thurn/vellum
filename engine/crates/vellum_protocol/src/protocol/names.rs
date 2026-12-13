@@ -59,7 +59,7 @@ mirror! {
     Declaration from MulliganStatus { Undeclared, WillMulligan, Kept, WillFreeMulligan }
 }
 
-/// A zone on the wire. Only manual tables show the sideboard during play.
+/// A zone on the wire.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ZoneName {
@@ -268,4 +268,31 @@ mod tests {
             "2 \u{2212}1/\u{2212}1 Counters"
         );
     }
+}
+
+/// A counter with a rules-defined name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NamedCounter<N = i32> {
+    pub name: String,
+    pub count: N,
+}
+
+/// A zone belonging to a player, relative to the viewer. In a shared-deck game a library or
+/// graveyard `side` names the player who acts (who shuffles, looks or scries), and the zone is
+/// the shared one ([`PlayerView::shared`](crate::protocol::PlayerView::shared)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZoneRef {
+    pub side: super::Side,
+    pub zone: ZoneName,
+}
+
+/// A battlefield row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RowName {
+    Creatures,
+    Others,
+    Lands,
 }

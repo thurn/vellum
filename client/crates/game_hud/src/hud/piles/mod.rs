@@ -351,7 +351,7 @@ fn exiled(view: &PlayerView, side: Option<Side>) -> impl Iterator<Item = &Object
     let find = |slot: ObjectId| view.objects.iter().find(|host| host.slot == slot);
     view.objects.iter().filter(move |object| {
         object.zone == ZoneName::Exile
-            && side.is_none_or(|side| object.zone_side.unwrap_or(object.owner) == side)
+            && side.is_none_or(|side| object.owner == side)
             && host_slot(object, find).is_none()
     })
 }

@@ -1,6 +1,6 @@
 //! One source of where the pointer is, for everything that reads the pointer's position to
 //! decide what is hovered: the enlarged card, the hand card that lifts, aim arrows, the payment
-//! suggestion and the manual table's keys that act on the hovered card. While the keyboard
+//! suggestion. While the keyboard
 //! focus highlight shows, that position is the focused thing's press point (`Focus::press`);
 //! otherwise it is the mouse. Confirm and Inspect act on the focused thing as a click and a
 //! secondary click on it do.

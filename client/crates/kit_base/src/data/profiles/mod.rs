@@ -402,31 +402,6 @@ pub struct FontScaleWindow {
     pub percent: u32,
 }
 
-/// Dimensions of manual table controls that replace rows in a compact layout.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct ManualControls {
-    #[serde(deserialize_with = "positive")]
-    pub menu_preview_width: f32,
-    #[serde(deserialize_with = "nonnegative")]
-    pub label_overlap: f32,
-    #[serde(deserialize_with = "nonnegative")]
-    pub pool_right: f32,
-    #[serde(deserialize_with = "positive")]
-    pub pool_width: f32,
-    #[serde(deserialize_with = "positive")]
-    pub pool_done_width: f32,
-    /// Whether the labels of state nudges stand over the permanents they are about. A table as
-    /// dense as a phone held sideways has no room for a row of touch-sized buttons above a card
-    /// without covering the card above it, so there they are left out.
-    #[serde(default = "shown")]
-    pub card_labels: bool,
-}
-
-fn shown() -> bool {
-    true
-}
-
 /// The most players a game can seat, and so the most a profile's `seats` may say.
 pub const MOST_SEATS: u8 = 6;
 
@@ -460,7 +435,6 @@ pub struct ProfileData {
     /// Tuning for screens that use a scrolling column.
     pub screen: Option<ScreenMetrics>,
     pub gallery_arrangement: GalleryArrangement,
-    pub manual: Option<ManualControls>,
     pub settings_quick_action_min_width: Option<f32>,
     test_matrix: Matrix,
     /// Width, height, scale and font-scale percent tested as font-scale variants.
@@ -653,17 +627,10 @@ impl ProfileData {
             SlotName::BugHint
             | SlotName::BugSheet
             | SlotName::BugTools
-            | SlotName::ManualLog
-            | SlotName::ManualMenu
-            | SlotName::ManualNext
-            | SlotName::ManualPool
-            | SlotName::ManualProposals
             | SlotName::ScreenColumn
             | SlotName::ScreenDock => compact,
             SlotName::DivideEdge
             | SlotName::DivideSide
-            | SlotName::ManualProposalsPanel
-            | SlotName::ManualProposalsShort
             | SlotName::PromptCatalog
             // `PhaseIcon`: where the phase icon stands as a button of its own, outside the
             // middle band.
@@ -685,7 +652,6 @@ impl ProfileData {
             | SlotName::PromptDock
             | SlotName::PromptStacked => floating_prompt,
             SlotName::Log
-            | SlotName::ManualConnection
             | SlotName::Opening
             | SlotName::PlayerOpponent
             | SlotName::PlayerYou
@@ -725,9 +691,6 @@ impl ProfileData {
             if required(name) && !self.slots.contains_key(&name) {
                 return Err(format!("missing slots.{name}"));
             }
-        }
-        if self.slots.contains_key(&SlotName::ManualMenu) && self.manual.is_none() {
-            return Err("slots.manual.menu requires manual controls".to_owned());
         }
         if compact && self.screen.is_none() {
             return Err("missing screen metrics".to_owned());

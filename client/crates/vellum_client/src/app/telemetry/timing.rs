@@ -184,7 +184,7 @@ impl Timing {
                 self.ensure_match_running(now, telemetry, may_save);
                 self.prompt = None;
             }
-            Status::Over { .. } | Status::Stopped | Status::Free => {
+            Status::Over { .. } | Status::Stopped | Status::Idle => {
                 self.stop_match(now, telemetry, may_save);
                 self.prompt = None;
             }

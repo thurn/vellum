@@ -16,8 +16,7 @@ use serde_json::{Map, Value, json};
 
 use super::Client;
 
-/// The screens a handoff can reopen. The game comes back from the session, which resumes it,
-/// and the manual table's lobby and table need the lobby's session, so those are left to it.
+/// The screens a handoff can reopen. The game comes back from the session, which resumes it.
 const REOPENED: [Screen; 3] = [Screen::Start, Screen::Gallery, Screen::Testing];
 
 impl Client {
@@ -45,7 +44,6 @@ impl Client {
         if let Some(menu) = self.menu_handoff() {
             handoff.insert("menu".to_owned(), menu);
         }
-        self.handoff_table(&mut handoff);
         Value::Object(handoff)
     }
 
@@ -56,13 +54,10 @@ impl Client {
         let Some(handoff) = handoff.as_object() else {
             return;
         };
-        // A late library handoff cannot displace an actual game or
-        // reissue an invite while the session already owns a table.
+        // A late library handoff cannot displace an actual game.
         if self.features.resuming()
             || self.game_in_progress()
-            || self.table_connected()
             || (self.screen() == Screen::Game && self.views != 0)
-            || matches!(self.screen(), Screen::Table | Screen::Lobby)
         {
             return;
         }
@@ -89,7 +84,6 @@ impl Client {
         let configured = self.features.start_form() != defaults
             || self.features.handoff_focus.as_deref() == Some(start::SEED);
         self.restore_menu(handoff, configured);
-        self.reopen_table(handoff);
         self.show_screen();
     }
 

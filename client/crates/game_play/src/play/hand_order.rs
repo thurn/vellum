@@ -61,12 +61,8 @@ impl HandOrder {
     /// when it leaves a hand and puts it last when it comes back. The cards that arrive in one
     /// view come last, in the order its script moves them into a hand, and those it does not
     /// move in slot order. Only the hand cards change places in `view.objects`, among the
-    /// indexes they held. A manual table's view keeps its own order, which the players set.
+    /// indexes they held.
     pub(super) fn arrange(&mut self, view: &mut PlayerView) {
-        if view.table.is_some() {
-            self.turns.clear();
-            return;
-        }
         self.in_hand.clear();
         self.in_hand.extend(
             (view.objects.iter().enumerate())

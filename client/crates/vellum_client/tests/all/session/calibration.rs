@@ -175,17 +175,12 @@ fn an_agent_run_skips_the_search() {
 }
 
 #[test]
-fn replay_and_table_runs_skip_the_search() {
+fn replay_runs_skip_the_search() {
     let directory = tempfile::tempdir().unwrap();
     let replay = directory.path().join("replay.json");
-    let table = directory.path().join("table.jsonl");
     let dirs = dirs(directory.path());
-    let replay_dirs = dirs.clone();
     assert_skips(None, move |inbox| {
-        Live::new(Some(replay_dirs), inbox).resuming(replay)
-    });
-    assert_skips(None, move |inbox| {
-        Live::new(Some(dirs), inbox).resuming_table(table)
+        Live::new(Some(dirs), inbox).resuming(replay)
     });
 }
 

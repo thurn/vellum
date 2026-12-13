@@ -19,7 +19,6 @@ mod furniture;
 mod gate;
 mod hud;
 mod log;
-mod manual_table;
 mod map;
 mod menu_journeys;
 mod motion_recordings;

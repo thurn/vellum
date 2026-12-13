@@ -145,10 +145,6 @@ impl Words {
         let words = shown(line, english);
         lines(&mut self.text, &words, style, &self.widths.log).collect()
     }
-
-    pub(super) fn manual_log(&mut self, words: &str) -> Vec<usize> {
-        lines(&mut self.text, words, type_style::LOG, &self.widths.log).collect()
-    }
 }
 
 fn lines<'a>(

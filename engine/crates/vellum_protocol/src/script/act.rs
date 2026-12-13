@@ -7,7 +7,7 @@ use super::{Arrow, Mark, Span, Subject, Verb};
 use crate::protocol::ObjectId;
 use crate::protocol::{
     CardHandling, Counter, LossReason, Mana, ManaPool, NamedCounter, ObjectView, PlayerDesignation,
-    Side, StackItem, Step as TurnStep, TablePhase, Why, ZoneName, ZoneRef,
+    Side, StackItem, Step as TurnStep, Why, ZoneName, ZoneRef,
 };
 
 /// A verb with what it is applied to. An `object` is always the object's whole record once
@@ -62,7 +62,7 @@ pub enum Act {
     Emerge {
         id: u32,
         item: StackItem,
-        /// Bottom-first stack position on a manual table.
+        /// Bottom-first stack position, when the ability is not placed on top.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         at: Option<u16>,
     },
@@ -371,16 +371,6 @@ pub enum Notice {
     /// "Rolled 14 on a d20": a die a player rolled for a spell's or ability's effect, as
     /// that spell or ability resolves.
     DieRoll { player: Side, sides: u8, result: u8 },
-    /// A manual roll. Outcomes are zero-based, with zero meaning heads on a two-sided roll.
-    Roll { sides: u32, outcomes: Vec<u32> },
-    /// A manual shuffle. A separate `set` carries the library's new order.
-    Shuffle,
-    /// A manual rewind to the numbered log entry.
-    Rewind { to: u32 },
-    /// The phase selected on a manual table.
-    Phase { phase: TablePhase },
-    /// A manual turn began, with the active player's display name.
-    TableTurn { name: String },
     /// The table has started this game of the match.
     Game { number: u32 },
 }

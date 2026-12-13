@@ -51,13 +51,7 @@ impl super::Client {
         let scale = table.layout().play.life.orb_scale;
         let half_width = orb::ART[2] * scale / 2.0;
         let half_height = orb::ART[3] * scale / 2.0;
-        let left = if self.features.screen == Screen::Table {
-            profile.data().manual.map_or(half_width, |manual| {
-                half_width.max(manual.pool_right + manual.pool_width)
-            })
-        } else {
-            half_width
-        };
+        let left = half_width;
         layout.register_viewer_controls(Rect {
             x: life.x - left,
             y: life.y - half_height,
@@ -70,23 +64,6 @@ impl super::Client {
             .answerable_prompt()
             .and_then(Piles::of);
         project(&mut layout, &update.view, latest, camera, 0, tray);
-        if self.features.screen == Screen::Table
-            && let Some(shown) = self
-                .show
-                .shown()
-                .filter(|shown| !std::ptr::eq(*shown, update))
-        {
-            // Controls move when a view arrives, while the board can still be showing
-            // the previous hand and battlefield. Give both sets of cards clearance.
-            project(
-                &mut layout,
-                &shown.view,
-                table.objects(),
-                camera,
-                SHOWN_BOARD_IDS,
-                None,
-            );
-        }
         if self.features.screen == Screen::Game {
             let life = table.life_centre(Side::YOU);
             let scale = table.layout().play.life.orb_scale;
@@ -125,7 +102,7 @@ fn project(
             ZoneName::Battlefield if object.table_side() == Side::YOU => Group::YourRows,
             ZoneName::Battlefield => Group::TheirRows,
             ZoneName::Stack => Group::Stack,
-            ZoneName::Hand if object.zone_side.unwrap_or(object.owner) == Side::YOU => Group::Hand,
+            ZoneName::Hand if object.owner == Side::YOU => Group::Hand,
             // Only the viewer's own hand row bounds the dock. The opponent's playable graveyard
             // cards lie in the opponent's hand row at the top of the table.
             _ if game_table::table::in_hand_fan(object)

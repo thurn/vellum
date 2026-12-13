@@ -104,9 +104,7 @@ fn fullscreen_resolution_survives_resize_and_library_restart() {
         };
         clock.until("Single Player reopens", || shows(app, "Advanced"));
         clock.press(KeyCode::Escape, 0);
-        clock.until("Back returns to the main menu", || {
-            shows(app, "Multiplayer")
-        });
+        clock.until("Back returns to the main menu", || shows(app, "Settings"));
         vellum_client_close(app);
     }
 }

@@ -296,7 +296,7 @@ A ticket from claim to landing looks like this:
 
 ```text
 $ ignite start TQ44S.9.48
-ticket   TQ44S.9.48  Vellum 3D manual table: counter names, untap lock
+ticket   TQ44S.9.48  Vellum 3D: counter names, untap lock
 tree     /Users/dthurn/vellum/.worktrees/tree-07  at green 8c1f2ab
 title    ⚒️ [TQ44S.9.48] Counter names, untap lock
 files    rust/vellum3d/crates/vellum_scene/src/table/badges.rs  (+4, below)
@@ -1614,15 +1614,15 @@ workspace instead of the subset, because almost every subset of Vellum's
 workspace enables different features.
 
 A product's `exclude` names packages its whole-workspace build leaves out:
-`exclude = ["vellum_link_iroh"]` makes `{packages}` stand for
-`--workspace --exclude vellum_link_iroh` when no packages are named, and the
+`exclude = ["some_package"]` makes `{packages}` stand for
+`--workspace --exclude some_package` when no packages are named, and the
 comparison uses the same set. Every Cargo command that selects the same packages
 then builds with the same features. On 2026-11-19 the `rust-tests` build took
-the whole workspace while the `rust` family's `list` and `run` left
-`vellum_link_iroh` out, which gave 18 dependencies other features. Each listing
-then compiled the whole workspace a second time, unreported: about 1,000 s of
-one landing's 1,160 s. A command without `{packages}` builds the same thing for
-any caller, so Ignite compares no features for it.
+the whole workspace while the `rust` family's `list` and `run` left one optional
+package out, which gave 18 dependencies other features. Each listing then
+compiled the whole workspace a second time, unreported: about 1,000 s of one
+landing's 1,160 s. A command without `{packages}` builds the same thing for any
+caller, so Ignite compares no features for it.
 
 Every compiler process runs through Ignite as Cargo's `RUSTC_WRAPPER`, which
 records each unit's cost and whether it was rebuilt.

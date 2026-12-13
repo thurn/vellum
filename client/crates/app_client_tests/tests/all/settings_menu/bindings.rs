@@ -117,18 +117,3 @@ fn controller_capture_ignores_navigation_and_releases_on_disconnect() {
         Some("select")
     );
 }
-
-#[test]
-fn a_table_command_uses_the_same_cell_and_its_own_context() {
-    let mut page = page();
-    input(&mut page);
-    for _ in 0..3 {
-        page.nav(Nav::Down);
-    }
-    focused(&mut page, "Table");
-    page.nav(Nav::Confirm);
-    page.still();
-    page.find("button \"Draw (Keyboard)\"");
-    page.find("button \"Draw (Controller)\"");
-    assert!(page.try_find("button \"Move up (Keyboard)\"").is_err());
-}

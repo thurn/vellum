@@ -26,7 +26,6 @@ vellum_words = { workspace = true, features = ["pseudo"] }
 # workspace's build (client_workspace_hack).
 client_workspace_hack.workspace = true
 game_hud.workspace = true
-game_manual.workspace = true
 game_play = { workspace = true, features = ["driver"] }
 game_probe = { workspace = true, features = ["stories"] }
 game_table.workspace = true

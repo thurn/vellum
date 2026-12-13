@@ -66,7 +66,7 @@ fn keys_and_buttons_give_their_default_actions() {
     };
     let back_tab = press(KeyCode::Tab, shift);
     assert_eq!(
-        rebinds.action_for_key("manual", &back_tab, false),
+        rebinds.action_for_key("game", &back_tab, false),
         Some("previous_group")
     );
     assert_eq!(rebinds.action_for_button("game", "east"), Some("cancel"));
@@ -164,15 +164,12 @@ fn an_unknown_id_survives_a_round_trip() {
 fn a_context_action_wins_over_a_global_one_on_the_same_key() {
     let mut input = shipped();
     let mut own = input.actions[0].clone();
-    own.id = "manual_up".to_owned();
-    own.context = "manual".to_owned();
+    own.id = "sheet_up".to_owned();
+    own.context = "sheet".to_owned();
     input.actions.push(own);
     assert_eq!(validate(&input), Ok(()));
     let rebinds = Rebinds::new(&input.actions);
     let up = press(KeyCode::ArrowUp, Modifiers::default());
-    assert_eq!(
-        rebinds.action_for_key("manual", &up, true),
-        Some("manual_up")
-    );
+    assert_eq!(rebinds.action_for_key("sheet", &up, true), Some("sheet_up"));
     assert_eq!(rebinds.action_for_key("game", &up, true), Some("move_up"));
 }

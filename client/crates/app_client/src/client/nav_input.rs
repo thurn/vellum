@@ -23,12 +23,11 @@
 //! - Primary (Space) always presses the orange button, whatever is focused.
 //! - Cancel (Escape) closes what is open, in this order: an object picked up by a press goes
 //!   back, the text field being edited (which takes every other key) is left, the bug report
-//!   closes, the enlarged card closes, the open sheet or menu closes, the manual table's pending
-//!   selection or command target clears, the decline button of the prompt a card opened is
+//!   closes, the enlarged card closes, the open sheet or menu closes, the decline button of the prompt a card opened is
 //!   pressed, and then the focus highlight hides. When none of those applies, Escape goes on to
 //!   what it did before.
 //! - Next and previous group (Tab and Shift+Tab) and the numbered groups walk the groups of
-//!   targets on the game screen and the manual table when no sheet or menu is open. Inside a
+//!   targets on the game screen when no sheet or menu is open. Inside a
 //!   sheet or menu, on every other screen, and where all the targets are in one group, Tab
 //!   walks the controls in tree order as before.
 //!
@@ -45,13 +44,10 @@
 
 use app_screens::screens::Screen;
 use game_hud::hud::inspector::Message as InspectorMessage;
-use game_manual::features::{lobby, table};
-use game_manual::manual::bindings::{Bindings, LOBBY, TABLE};
-use game_manual::manual::{commands, link};
 use kit_frame::frame::{Place, Wake};
 use kit_scene::focus_search::{self, Direction};
 use kit_scene::input::KeyResponse;
-use kit_scene::rebinds::{Device, Rebinds};
+use kit_scene::rebinds::Rebinds;
 use kit_scene::targets::Scope;
 use kit_ui::element::Action;
 use kit_ui::input::{
@@ -90,16 +86,6 @@ impl Client {
             self.dispatch(&action);
             return;
         }
-        if let DeviceInput::Pad(PadEvent::Down(button)) = event
-            && self.pad_table_action(button.name())
-        {
-            self.features.navigation.carried = Some(event);
-            return;
-        }
-        let pad_down = match event {
-            DeviceInput::Pad(PadEvent::Down(button)) => Some(button),
-            _ => None,
-        };
         let nav = match event {
             DeviceInput::Nav(NavEvent { action, phase }) => {
                 (phase != NavPhase::Up).then_some(action)
@@ -113,15 +99,8 @@ impl Client {
         };
         self.features.navigation.carried = Some(event);
         if let Some(nav) = nav
-            && let Some(response) = self.nav_action(nav).or_else(|| self.nav_fallback(nav))
-        {
-            if let KeyResponse::Action(action) = response {
-                self.dispatch(&action);
-            }
-            return;
-        }
-        if let Some(button) = pad_down
-            && let Some(action) = self.pad_manual_command(button.name())
+            && let Some(KeyResponse::Action(action)) =
+                self.nav_action(nav).or_else(|| self.nav_fallback(nav))
         {
             self.dispatch(&action);
         }
@@ -140,61 +119,15 @@ impl Client {
             return None;
         }
         let first = key.phase == KeyPhase::Down;
-        let action = {
+        let nav = {
             let rebinds = self.rebinds();
-            key_action(rebinds.action_for_key(self.nav_context(), &key, self.mac())?)?
+            nav_of(rebinds.action_for_key(self.nav_context(), &key, self.mac())?)?
         };
-        match action {
-            KeyAction::ToggleSelection => {
-                (first && self.toggle_selection_focused()).then_some(KeyResponse::Handled)
-            }
-            KeyAction::ContextMenu => {
-                (first && self.open_context_menu_focused()).then_some(KeyResponse::Handled)
-            }
-            KeyAction::Nav(nav) => {
-                // Only a move repeats while its key is held.
-                if !first && !is_move(nav) {
-                    return None;
-                }
-                self.nav_action(nav)
-            }
+        // Only a move repeats while its key is held.
+        if !first && !is_move(nav) {
+            return None;
         }
-    }
-
-    /// A manual-table action bound to controller `button`, acted on if one applies now.
-    fn pad_table_action(&mut self, button: &str) -> bool {
-        let action = {
-            let rebinds = self.rebinds();
-            rebinds
-                .action_for_button(self.nav_context(), button)
-                .and_then(key_action)
-        };
-        match action {
-            Some(KeyAction::ToggleSelection) => self.toggle_selection_focused(),
-            Some(KeyAction::ContextMenu) => self.open_context_menu_focused(),
-            _ => false,
-        }
-    }
-
-    /// A manual table or lobby command bound to controller `button`, if one applies on the
-    /// current screen after navigation has had first refusal.
-    pub(super) fn pad_manual_command(&self, button: &str) -> Option<Action> {
-        let bindings = Bindings::from_input(&self.settings.input);
-        if self.screen_shown(Screen::Table) {
-            let frozen = (self.show.latest()).is_some_and(|update| link::frozen(&update.view));
-            if frozen || self.features.menu().is_some() || self.features.overlay_open() {
-                return None;
-            }
-            let id = bindings.owner(TABLE, Device::Controller, button, false)?;
-            let (index, _) = commands::command(id)?;
-            return Some(Action::new(table::Message::Shortcut(index, false)));
-        }
-        if self.screen_shown(Screen::Lobby) {
-            let id = bindings.owner(LOBBY, Device::Controller, button, false)?;
-            let message = self.lobby_shortcut(id)?;
-            return Some(Action::new(message));
-        }
-        None
+        self.nav_action(nav)
     }
 
     /// The player's bindings over the defaults of the input table.
@@ -215,8 +148,6 @@ impl Client {
             Screen::Testing => "testing",
             Screen::Game if self.features.dock_over(self.session) => "testing",
             Screen::Game => "game",
-            Screen::Table => "manual",
-            Screen::Lobby => "lobby",
         }
     }
 
@@ -352,10 +283,10 @@ impl Client {
         }
     }
 
-    /// Whether the group actions walk the groups of targets: on the game screen and the manual
-    /// table, with no sheet or menu open.
+    /// Whether the group actions walk the groups of targets: on the game screen, with no sheet or
+    /// menu open.
     fn walks_groups(&self) -> bool {
-        (self.screen_shown(Screen::Game) || self.screen_shown(Screen::Table))
+        self.screen_shown(Screen::Game)
             && self.features.sheet.is_none()
             && Scope::of(&self.layer, self.features.layer_open) == Scope::Screen
     }
@@ -407,20 +338,9 @@ impl Client {
             if self.features.sheet.is_some() || self.features.start_dealing() {
                 return Some(KeyResponse::Handled);
             }
-            if self.features.screen == Screen::Lobby {
-                let back = if self.features.lobby().lobby.page == lobby::Page::Overview {
-                    lobby::Message::ConfirmLeave
-                } else {
-                    lobby::Message::Back
-                };
-                return Some(KeyResponse::Action(Action::new(back)));
-            }
             return Some(KeyResponse::Action(Action::new(Message::Menu(
                 MenuAction::Back,
             ))));
-        }
-        if self.table_escape() {
-            return Some(KeyResponse::Handled);
         }
         if let Some(button) = self.prompt_cancel_button() {
             self.click(Click::Button { button });
@@ -450,21 +370,6 @@ impl Client {
                     && button.label == prompt.words.cancel
             })
             .map(|button| button.id)
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum KeyAction {
-    Nav(Nav),
-    ToggleSelection,
-    ContextMenu,
-}
-
-fn key_action(id: &str) -> Option<KeyAction> {
-    match id {
-        "toggle_selection" => Some(KeyAction::ToggleSelection),
-        "context_menu" => Some(KeyAction::ContextMenu),
-        _ => nav_of(id).map(KeyAction::Nav),
     }
 }
 

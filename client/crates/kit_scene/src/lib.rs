@@ -1,5 +1,6 @@
 //! The one tree: nodes, relations, the solve order, paint order, hit testing, input routing, the `Feature` trait.
 
+pub mod binding;
 pub mod browser;
 mod feature;
 pub mod focus_search;

@@ -1,144 +1,7 @@
-//! The manual table and lobby shortcuts, kept with the other input overrides in settings.
-//! The defaults and aliases come from `data/table-commands.json`.
+//! The binding a key press makes, as the Settings sheet's Input tab writes it when the player
+//! rebinds an action to a key.
 
-use std::collections::BTreeMap;
-
-use super::commands::{COMMANDS, Command, Scope};
-use kit_scene::rebinds::{BindingAction, Device, Overrides, Rebinds};
-use kit_ui::element::Chord;
 use kit_ui::input::{Key, KeyCode};
-
-/// The input context for manual table commands.
-pub const TABLE: &str = "table";
-/// The input context for manual lobby commands.
-pub const LOBBY: &str = "lobby";
-
-impl BindingAction for Command {
-    fn id(&self) -> &str {
-        self.id
-    }
-
-    fn context(&self) -> &str {
-        match self.scope {
-            Scope::Table => TABLE,
-            Scope::Lobby => LOBBY,
-        }
-    }
-
-    fn default_binding(&self, device: Device) -> Option<&str> {
-        match device {
-            Device::Keyboard => self.key.map(|key| key.mac),
-            Device::Controller => None,
-        }
-    }
-
-    fn key_aliases(&self) -> impl Iterator<Item = &str> {
-        self.key_aliases.iter().map(|key| key.mac)
-    }
-}
-
-/// Reads and edits manual shortcuts over the shared input overrides.
-#[derive(Clone, Debug)]
-pub struct Bindings<'a>(Rebinds<'a, Command>);
-
-impl Bindings<'static> {
-    /// The default manual shortcuts.
-    #[must_use]
-    pub fn new() -> Self {
-        Self(Rebinds::new(COMMANDS))
-    }
-}
-
-impl Default for Bindings<'static> {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<'a> Bindings<'a> {
-    /// Uses the player's input overrides.
-    #[must_use]
-    pub fn from_input(input: &'a Overrides) -> Self {
-        Self(Rebinds::borrow(COMMANDS, input))
-    }
-
-    /// Moves old manual shortcuts into the shared keyboard map. As in older versions,
-    /// unreadable keys and unknown commands are dropped. The new map wins if both are present.
-    pub fn migrate_legacy(input: &mut Overrides, overrides: BTreeMap<String, Option<String>>) {
-        for (id, binding) in overrides {
-            let usable = binding.as_deref().is_none_or(|binding| {
-                Chord::parse(binding, true).is_some() || Chord::parse(binding, false).is_some()
-            });
-            if usable && COMMANDS.iter().any(|command| command.id == id) {
-                input.keyboard.entry(id).or_insert(binding);
-            }
-        }
-    }
-
-    /// The binding a menu row or the command list shows for `command`.
-    #[must_use]
-    pub fn get(&self, command: &Command, mac: bool) -> Option<&str> {
-        match self.0.overrides().keyboard.get(command.id) {
-            Some(binding) => binding.as_deref(),
-            None => command.key.map(|key| if mac { key.mac } else { key.other }),
-        }
-    }
-
-    /// The binding `command` has on `device`: the player's override, or else its default.
-    #[must_use]
-    pub fn binding(&self, command: &Command, device: Device, mac: bool) -> Option<&str> {
-        match device {
-            Device::Keyboard => self.get(command, mac),
-            Device::Controller => self.0.binding(command.id, Device::Controller),
-        }
-    }
-
-    /// Every key that gives `command`, including its aliases when it is on its defaults.
-    pub fn keys(&self, command: &Command) -> impl Iterator<Item = &str> {
-        self.0.keys(command.id)
-    }
-
-    /// The command of `context` that `input` on `device` gives, if any.
-    #[must_use]
-    pub fn owner(&self, context: &str, device: Device, input: &str, mac: bool) -> Option<&str> {
-        self.0.owner(context, device, input, mac)
-    }
-
-    /// The first table command that answers this chord.
-    #[must_use]
-    pub fn table_owner(&self, chord: Chord, mac: bool) -> Option<&str> {
-        self.0.key_owner(TABLE, chord, mac)
-    }
-
-    /// Binds the key to the command and returns the id of the command that lost it, if any.
-    pub fn bind(&mut self, command: &Command, binding: &str, mac: bool) -> Option<String> {
-        self.bind_device(command, Device::Keyboard, binding, mac)
-    }
-
-    /// Binds `binding` on `device` to `command` and returns the id of the command that lost it, if
-    /// any.
-    pub fn bind_device(
-        &mut self,
-        command: &Command,
-        device: Device,
-        binding: &str,
-        mac: bool,
-    ) -> Option<String> {
-        self.0.bind(command.id, device, binding, mac)
-    }
-
-    /// Restores the keyboard shortcuts for manual commands, including the lobby.
-    pub fn reset(&mut self) {
-        self.0.reset_context(TABLE, Device::Keyboard);
-        self.0.reset_context(LOBBY, Device::Keyboard);
-    }
-
-    /// Takes the updated input overrides for settings to keep.
-    #[must_use]
-    pub fn into_input(self) -> Overrides {
-        self.0.into_overrides()
-    }
-}
 
 /// The binding a press of `key` makes, written for the Mac if `mac` as the web writes one
 /// (`bindingFor`): the modifiers held, in the order Cmd (Meta elsewhere), Ctrl, Option (Alt),
@@ -262,7 +125,7 @@ fn key_name(code: KeyCode, mac: bool) -> Option<&'static str> {
     })
 }
 
-/// The names of the punctuation, Insert and keypad keys that the manual table does not bind but a
+/// The names of the punctuation, Insert and keypad keys that no default binding uses but a
 /// player's own bindings can.
 fn extra_key_name(code: KeyCode) -> Option<&'static str> {
     use KeyCode::{

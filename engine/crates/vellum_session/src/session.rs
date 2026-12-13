@@ -697,8 +697,8 @@ fn view_kind(view: &PlayerView) -> &'static str {
     match view.status {
         Status::Deciding { .. } => "deciding",
         Status::Thinking => "thinking",
+        Status::Idle => "idle",
         Status::Playing => "playing",
-        Status::Free => "free",
         Status::Stopped => "stopped",
         Status::Over { .. } => "over",
     }

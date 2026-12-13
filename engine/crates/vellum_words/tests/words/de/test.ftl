@@ -5,7 +5,7 @@ prompt-discard-cards =
         [one] Wirf eine Karte ab.
        *[other] Wirf { $count } Karten ab.
     }
-table-rewound = Zurück zu Eintrag { NUMBER($entry) }
+hud-notices-game = Spiel { NUMBER($number) }
 log-plays-first = { LIST($player, $cause, $most) } beginnen
-error-save-joined-table = Speichern fehlgeschlagen: { $cause }
+error-cause = Speichern fehlgeschlagen: { $cause }
 hud-library = Bibliothek

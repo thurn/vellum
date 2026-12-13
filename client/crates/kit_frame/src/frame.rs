@@ -315,7 +315,7 @@ pub const CLIPS: usize = 16;
 /// The most objects the engine's largest board holds, and so the most cards a frame draws.
 pub const OBJECTS: usize = 1024;
 /// The most records one card writes: the card, its soft edge, its contact shadow and a mark, and
-/// its badges (a plaque and its digits, the manual table's lock and a named counter with a
+/// its badges (a plaque and its digits, the lock and a named counter with a
 /// six-letter name).
 pub const RECORDS_PER_OBJECT: usize = 18;
 /// The most records the flat layer writes: the glyphs and panels of a prompt, a card browser and
@@ -380,7 +380,6 @@ pub struct Frame {
     pub anchors: Vec<Anchored>,
     /// The boxes of layout nodes that paint nothing, such as an empty row's container.
     anchor_nodes: Vec<(ElementId, Rect)>,
-    drop_regions: Vec<picking::DropRegion>,
     /// Every resolved element's name, end to end.
     pub names: String,
     /// In drawing order.
@@ -499,7 +498,6 @@ impl Frame {
             shows: Vec::with_capacity(elements),
             anchors: Vec::with_capacity(elements),
             anchor_nodes: Vec::with_capacity(elements.max(32)),
-            drop_regions: Vec::with_capacity(8),
             names: String::with_capacity(name_bytes),
             draws: Vec::with_capacity(draws),
             menu_faces: Vec::with_capacity(elements.min(LAYER_ELEMENTS)),

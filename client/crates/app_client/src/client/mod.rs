@@ -22,9 +22,7 @@ pub use features::internal_tests as feature_tests;
 mod handoff;
 mod hold;
 mod menu;
-mod retry;
 pub use features::{FeatureInfo, composed_features, registered_features};
-pub use retry::UpdateCheck;
 
 use kit_ui::input::{Button, Input as DeviceInput, Key, KeyCode, KeyPhase, Pointer, PointerPhase};
 use std::collections::VecDeque;
@@ -53,9 +51,6 @@ mod input;
 mod input_tab;
 mod inspect;
 mod item_pickup;
-mod lobby;
-mod manual;
-mod manual_overlays;
 mod motion;
 mod nav_input;
 mod navigation;
@@ -220,8 +215,6 @@ impl Client {
             }
             Input::Failure(failure) => self.show_failure(failure),
             Input::Update(update) => self.take_game_update(update),
-            Input::Reply(Reply::CardSearch(text, hits)) => self.take_token_hits(text, hits),
-            Input::Reply(Reply::TableAct(reply)) => self.take_table_reply(reply),
             Input::Reply(Reply::Click(reply)) => self.take_click_reply(reply),
             Input::Reply(Reply::DecisionAction {
                 decision,
@@ -231,19 +224,9 @@ impl Client {
                     self.show_screen();
                 }
             }
-            Input::Lobby(update) => self.take_lobby(*update),
-            Input::Reply(Reply::TableLobby(lobby)) => self.take_lobby_reply(lobby),
-            Input::Reply(reply @ (Reply::TableOpen(_) | Reply::TableSaved(_))) => {
-                self.take_entry_reply(reply);
-            }
-            Input::TableError(reason) => self.table_error(&reason),
-            Input::VersionMismatch(reason) => self.version_mismatch(reason),
-            Input::UpdateCheck(check) => self.update_check(check),
             Input::Updating(updating) => self.set_updating(updating),
             Input::Updated(serial) => self.set_updated(serial),
             Input::Version(serial) => self.set_version(serial),
-            Input::Reply(Reply::DeckList(saved)) => self.take_saved_decks(saved),
-            Input::Reply(Reply::DeckImport(imported)) => self.take_imported_deck(imported),
             Input::Reply(Reply::PlaygroundFound(text, card)) => {
                 self.update_testing(&testing::Message::Found { text, card });
                 self.show_screen();
@@ -412,7 +395,8 @@ impl Client {
         }
         self.views += 1;
         self.show.faces_mut().sync_view(&update.view);
-        self.take_session(&update);
+        // The update keeps the session it came from, which stop and concede commands name.
+        self.session = Some(update.session);
         if self.features.screen == Screen::Game && self.features.sheet.is_none() {
             // Reconciled buttons can keep their IDs when a new decision repeats their labels.
             let next = match &update.view.status {
@@ -480,9 +464,9 @@ impl Client {
     }
 
     /// Whether the hud's floats (the life totals, pools, pile counts and notices) show: on the
-    /// game screen and the manual table, including under the bug report (`table_shown`).
+    /// game screen, including under the bug report (`table_shown`).
     fn hud_shown(&self) -> bool {
-        matches!(self.features.screen, Screen::Game | Screen::Table) && self.table_shown()
+        self.features.screen == Screen::Game && self.table_shown()
     }
 
     /// Whether each frame records how its flat-layer elements look and the words of each line

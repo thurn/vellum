@@ -69,7 +69,7 @@ VELLUM_API uint32_t vellum_crash_monitor(const char *socket) {
 
 VELLUM_API const char *vellum_build_info(void) {
     return "{\"commit\":\"" STUB_COMMIT "\","
-           "\"save_format\":1,\"table_format\":1,\"settings_version\":1}";
+           "\"save_format\":1,\"settings_version\":1}";
 }
 
 VELLUM_API uint32_t vellum_threads_running(void) {

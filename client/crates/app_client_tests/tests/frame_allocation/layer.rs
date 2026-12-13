@@ -69,7 +69,6 @@ pub(super) fn menu_frames_allocate_nothing() {
         measure(&mut page, "Home");
         // Interrupt the downward spring before it settles, then open Settings.
         page.nav(Nav::Down);
-        page.nav(Nav::Down);
         page.pad(PadEvent::Down(PadButton::South));
         page.step(Duration::from_millis(16));
         measure(&mut page, "press");

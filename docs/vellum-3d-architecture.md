@@ -112,7 +112,6 @@ listed above it in its own level and on crates of a lower level.
 | `game_table`  | game    | Each zone as a container, for each profile: rows, hands, the stack, piles, trays, badges                                | `table/`                                                                                 |
 | `game_play`   | game    | Scripts compiled to tracks, verbs, beats, life and mana floats, notices, sound cues, arrows and marks                   | `play/`, `verbs/`, `beat.rs`, `notice.rs`, `sound.rs`, `light/`, `art/`, parts of `hud/` |
 | `game_hud`    | game    | The game screen's features: prompts, life totals, the log, the inspector, the pile viewer, the opening hand, the result | `hud/`, `prompts/`, `inspect/`, `navigation.rs`, parts of `screens/`                     |
-| `game_manual` | game    | The manual table and its lobby                                                                                          | `manual/`, parts of `screens/`                                                           |
 | `game_probe`  | game    | Game elements in recordings, table and feature stories, checks that read scripts                                        | `driver/element.rs`, `agent/steps.rs`, `testing.rs`, `probe.rs`                          |
 | `app_screens` | app     | The screens with no game: start, settings, bug report, the story browser, testing                                       | `screens/` and the settings sheet's controls                                             |
 | `app_client`  | app     | `Client`: the feature registry, routing, session commands and the test driver that runs the client                      | `client/`, `command.rs`, `settings.rs`, parts of `driver/`                               |
@@ -136,11 +135,11 @@ Rules, each held by the `levels` check from `data/client/levels.json`:
 ## Localization
 
 `vellum_messages` generates message IDs, argument names and typed `Msg`
-constructors from `data/words/en-US/*.ftl`. The engine and manual table send
-message values and arguments in the protocol; card names and other data remain
-text. `vellum_words` formats messages with Fluent and supplies locale-aware
-sorting, case, numbers and lists through ICU4X. English is compiled in; a folder
-loaded at run time falls back to English for each missing message.
+constructors from `data/words/en-US/*.ftl`. The engine sends message values and
+arguments in the protocol; card names and other data remain text. `vellum_words`
+formats messages with Fluent and supplies locale-aware sorting, case, numbers
+and lists through ICU4X. English is compiled in; a folder loaded at run time
+falls back to English for each missing message.
 
 The inspector and interface tests have two pseudo-locales: `doubled` expands
 text to expose layout constraints, and `japanese` substitutes Japanese
@@ -203,8 +202,8 @@ Two policies that features used to apply case by case belong to the tree:
   therefore above every card at rest without its verb saying so.
 - **Hit testing and input.** One hit test walks the tree in reverse paint order.
   Pointer, touch and key input reach a node through one router, and the node's
-  feature receives a message. The game, the manual table and touch no longer
-  have routes of their own.
+  feature receives a message. The game and touch no longer have routes of their
+  own.
 
 The interface checks gain one rule, **relations hold**: on every frame an
 anchored node is within its tolerance of its target, and a keep-clear node
@@ -559,20 +558,20 @@ for, because they draw nothing.
 
 ## Where a thing goes
 
-| To add                            | Add                                                   | In                                         |
-| --------------------------------- | ----------------------------------------------------- | ------------------------------------------ |
-| A screen, overlay or HUD piece    | A feature directory and a line of the registry        | `game_hud`, `game_manual` or `app_screens` |
-| A prompt shape                    | A feature under the prompts, and its `ShapeBody` arm  | `game_hud`                                 |
-| A verb                            | One file, and its entry in `data/ui-conventions.json` | `game_play`                                |
-| An effect                         | A data entry and a story                              | `data/client/effects/`                     |
-| A new way to arrange cards        | A policy of the solver, with stories                  | `kit_space`                                |
-| A zone, or a zone's new behavior  | A container declaration                               | `game_table`                               |
-| A window class                    | A profile                                             | `data/client/profiles/`, `game_table`      |
-| A widget                          | One function returning an element, with stories       | `kit_ui`                                   |
-| A way to draw                     | A paint capability or a primitive, with stories       | `kit_ui`, `kit_fx`, `vellum_render`        |
-| A tuning value                    | A key of a data file                                  | `data/client/`                             |
-| A test of a state no game reaches | A story                                               | Beside what it shows                       |
-| A test of a card's moment         | A scenario in the card's file                         | `rust/cards/`                              |
+| To add                            | Add                                                   | In                                    |
+| --------------------------------- | ----------------------------------------------------- | ------------------------------------- |
+| A screen, overlay or HUD piece    | A feature directory and a line of the registry        | `game_hud` or `app_screens`           |
+| A prompt shape                    | A feature under the prompts, and its `ShapeBody` arm  | `game_hud`                            |
+| A verb                            | One file, and its entry in `data/ui-conventions.json` | `game_play`                           |
+| An effect                         | A data entry and a story                              | `data/client/effects/`                |
+| A new way to arrange cards        | A policy of the solver, with stories                  | `kit_space`                           |
+| A zone, or a zone's new behavior  | A container declaration                               | `game_table`                          |
+| A window class                    | A profile                                             | `data/client/profiles/`, `game_table` |
+| A widget                          | One function returning an element, with stories       | `kit_ui`                              |
+| A way to draw                     | A paint capability or a primitive, with stories       | `kit_ui`, `kit_fx`, `vellum_render`   |
+| A tuning value                    | A key of a data file                                  | `data/client/`                        |
+| A test of a state no game reaches | A story                                               | Beside what it shows                  |
+| A test of a card's moment         | A scenario in the card's file                         | `rust/cards/`                         |
 
 `just b3d new` writes each of these, and `just b3d map` shows the ones that
 exist.

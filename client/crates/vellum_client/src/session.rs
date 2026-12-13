@@ -8,8 +8,7 @@
 //! When a game starts or resumes, the thread gives the client the card store's records for both
 //! decklists, both sideboards and the tokens their cards make (`Input::Cards`), from which the
 //! client lists the match's faces for the host's asset workers to prepare (docs/vellum-3d.md,
-//! "Preparation"). A manual table gives the records of each deck loaded at it and of each card
-//! its views show (`crate::cards`).
+//! "Preparation").
 //!
 //! The thread puts itself in the default scheduling class before it starts or resumes a game.
 //! The game's thread and the search threads are started from it and inherit that class, so the
@@ -34,24 +33,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
-use vellum_protocol::prompt::MsgText;
 
 use app_client::command::{Reply, SessionCommand, SessionError};
 use app_client::{Failure, Input};
-use game_manual::manual::tokens;
 use vellum_host::{Class, Handle, Inbox, spawn_named};
 use vellum_protocol::AgentView;
-use vellum_protocol::ipc::{
-    LobbyChange, Platform, TableHostRequest, TableHostSettings, TableJoinRequest,
-    TableLobbyRequest, TableResumeRequest,
-};
 use vellum_session::ai::AgentMove;
 use vellum_session::bugs::PlaygroundExample;
 use vellum_session::{GameUpdate, Prepared, SessionId, Sessions, StartGame};
 use vellum_shell::Dirs;
-use vellum_table_session::TableEvent;
-use vellum_table_session::connections::TableConnections;
-use vellum_table_session::decks::{self, Decks};
 
 use crate::bugs::Job;
 use crate::cards::CardFeed;
@@ -78,7 +68,7 @@ pub trait Session {
     ///
     /// When the report cannot be written, with the reason the client shows.
     fn save_bug(&mut self, job: Job) -> Result<(), String> {
-        job.write(None, None)
+        job.write(None)
     }
 
     /// Called once on the session thread after the last command, when the frame thread has
@@ -207,12 +197,6 @@ enum Work {
 /// The real session. Its views go to the host's inbox as they are emitted.
 pub struct Live {
     sessions: Sessions,
-    /// The manual table, which numbers its sessions in the same sequence as `sessions` and
-    /// sends its views to the same inbox, as the web app's `table_*` commands share one.
-    tables: TableConnections,
-    /// The deck library, in the folder the web app keeps its decks in (`decks` in the data
-    /// folder), so that a deck saved in one app is offered in the other.
-    decks: Decks,
     /// The host's inbox, which `begin` sends the agents to.
     inbox: Inbox,
     /// The pending or running startup search, when this launch can calibrate.
@@ -222,16 +206,14 @@ pub struct Live {
     played_by: Option<(StartGame, Option<String>)>,
     /// The replay file `--replay` asked to resume in place of the newest game.
     resume: Option<PathBuf>,
-    /// The solo manual table save `--table` asked to reopen in place of the newest game.
-    resume_table: Option<PathBuf>,
     /// The agents `--offer` puts before the session's own on the start screen, whose games are
     /// played against the first agent offered.
     offered: Vec<AgentView>,
-    /// The card records last given to the client, which the manual table's views add to.
+    /// The card records last given to the client, which a playground example's views add to.
     cards: CardFeed,
     /// Whether the game in progress is a card's playground example, whose views give the
-    /// client the records of the cards they show, as the manual table's do: a prepared game
-    /// has no decklist to give them from.
+    /// client the records of the cards they show: a prepared game has no decklist to give them
+    /// from.
     by_view: Arc<AtomicBool>,
     /// The playground example played now and the session it was started in, which a bug
     /// report saved during its game names.
@@ -240,9 +222,7 @@ pub struct Live {
 
 impl Live {
     /// Sessions that keep their replays and ledger in the data folder of `dirs`, the web app's,
-    /// or keep none without it, and send every view to `inbox`. The manual table keeps its
-    /// saves, settings and deck library in the same folder, or in the system's temporary folder
-    /// without it.
+    /// or keep none without it, and send every view to `inbox`.
     #[must_use]
     pub fn new(dirs: Option<Dirs>, inbox: Inbox) -> Self {
         Self::showing(dirs, inbox, Some)
@@ -269,11 +249,6 @@ impl Live {
             }
             views.send(Input::Update(Box::new(update)));
         };
-        let data = dirs.as_ref().map_or_else(
-            || std::env::temp_dir().join("vellum-client-tables"),
-            |dirs| dirs.data.clone(),
-        );
-        let decks = Decks::new(data.join("decks"));
         let (stops, moves, started) = (inbox.clone(), inbox.clone(), inbox.clone());
         let sessions = match dirs {
             Some(dirs) => vellum_shell::sessions(&vellum_cards::CARDS, &dirs, emit),
@@ -305,41 +280,12 @@ impl Live {
                 resumed,
             });
         });
-        let table_views = inbox.clone();
-        let table_cards = cards.clone();
-        let events = inbox.clone();
-        // The table's link state is not sent on its own: each of the table's views carries it,
-        // and the client reads it there (`manual::link`).
-        let tables = TableConnections::new(
-            sessions.session_ids(),
-            data,
-            move |update: vellum_protocol::GameUpdate| {
-                // The records first, so that the view's cards show their faces once prepared.
-                table_cards.view(&update.view);
-                table_views.send(Input::Update(Box::new(update)));
-            },
-            move |event| match event {
-                TableEvent::Lobby(update) => {
-                    events.send(Input::Lobby(Box::new(update)));
-                }
-                TableEvent::Error(reason) => {
-                    events.send(Input::TableError(reason));
-                }
-                TableEvent::VersionMismatch(reason) => {
-                    events.send(Input::VersionMismatch(reason));
-                }
-                TableEvent::Link(_) => {}
-            },
-        );
         Self {
             sessions,
-            tables,
-            decks,
             inbox,
             calibration,
             played_by: None,
             resume: None,
-            resume_table: None,
             offered: Vec::new(),
             cards,
             by_view,
@@ -380,13 +326,6 @@ impl Live {
     #[must_use]
     pub fn resuming(mut self, path: PathBuf) -> Self {
         self.resume = Some(path);
-        self
-    }
-
-    /// The same sessions, which reopen the local manual table in `path` on `begin`.
-    #[must_use]
-    pub fn resuming_table(mut self, path: PathBuf) -> Self {
-        self.resume_table = Some(path);
         self
     }
 
@@ -502,12 +441,6 @@ impl Live {
         self.by_view.store(true, Ordering::Relaxed);
         (self.sessions.start_prepared(prepared)).map_err(|error| error.to_string())
     }
-
-    /// Gives the client the records of a deck loaded at the manual table, before the table's
-    /// views show its cards.
-    fn give_deck(&self, main: &[(String, u16)], side: &[(String, u16)]) {
-        (self.cards).names(main.iter().chain(side).map(|(name, _)| name.as_str()));
-    }
 }
 
 /// One search of the opponent's: how long its decision took in milliseconds, search and all,
@@ -568,36 +501,19 @@ impl Session for Live {
             if let Err(error) = self.sessions.resume_replay(path) {
                 eprintln!("vellum: {} does not resume: {error}", path.display());
             }
-        } else if let Some(path) = &self.resume_table {
-            if let Err(error) = self.tables.resume_local_file(path) {
-                eprintln!(
-                    "vellum: {} does not reopen: {}",
-                    path.display(),
-                    MsgText(&error.reason)
-                );
-            } else if let Some(report) = self.tables.current_report() {
-                for deck in &report.decks {
-                    self.give_deck(&deck.main, &deck.side);
-                }
-            }
         } else {
             let restored = vellum_shell::resume_latest(&self.sessions);
             moved_aside = restored.moved_aside > 0;
             resumed = restored.session.is_some();
         }
         self.give_cards();
-        // The Multiplayer page requests the directory when it opens.
         let mut agents = self.offered.clone();
         agents.extend(vellum_session::agents());
         self.inbox.send(Input::Agents(agents));
         if moved_aside {
             self.inbox.send(Input::Failure(Failure::SaveNotRestored));
         }
-        if resumed
-            || self.played_by.is_some()
-            || self.resume.is_some()
-            || self.resume_table.is_some()
-        {
+        if resumed || self.played_by.is_some() || self.resume.is_some() {
             self.calibration = None;
         }
     }
@@ -641,60 +557,6 @@ impl Session for Live {
                 Reply::Done(sessions.set_stops(session, stops))
             }
             SessionCommand::Concede(session) => Reply::Done(sessions.concede(session)),
-            SessionCommand::TableSolo(request) => {
-                self.give_deck(&request.deck.main, &request.deck.side);
-                Reply::TableSolo(self.tables.solo(request))
-            }
-            SessionCommand::TableAct(action) => Reply::TableAct(self.tables.act(action)),
-            SessionCommand::TableAnswer(answer) => Reply::TableAct(self.tables.answer(answer)),
-            SessionCommand::TableLeave => {
-                Reply::TableLeave(self.tables.leave().map_err(|error| error.reason))
-            }
-            SessionCommand::TableHost { name, link } => {
-                let request = TableHostRequest {
-                    link,
-                    settings: TableHostSettings {
-                        name,
-                        starting_life: None,
-                        starting_hand_size: None,
-                    },
-                };
-                let hosted = self.tables.host(Platform::current(), request);
-                Reply::TableOpen(hosted.map(|_| ()).map_err(|error| error.reason))
-            }
-            SessionCommand::TableJoin { invite, name } => {
-                let joined = self.tables.join(TableJoinRequest { invite, name });
-                Reply::TableOpen(joined.map(|_| ()).map_err(|error| error.reason))
-            }
-            SessionCommand::TableResume(id) => {
-                let resumed = self
-                    .tables
-                    .resume(Platform::current(), &TableResumeRequest { id });
-                Reply::TableOpen(resumed.map(|_| ()).map_err(|error| error.reason))
-            }
-            SessionCommand::TableSaved => Reply::TableSaved(
-                (self.tables.saved(Platform::current())).map_err(|error| error.reason),
-            ),
-            SessionCommand::TableLobby(change) => {
-                match &change {
-                    LobbyChange::LoadDeck { main, side } => self.give_deck(main, side),
-                    LobbyChange::Sideboard {
-                        into_main,
-                        into_side,
-                    } => self.give_deck(into_main, into_side),
-                    _ => {}
-                }
-                let lobby = self.tables.lobby(TableLobbyRequest { change });
-                Reply::TableLobby(lobby.map(|lobby| lobby.map(Box::new)))
-            }
-            SessionCommand::CardSearch(text) => {
-                let hits = vellum_table_session::decks::search(&tokens::request(text.clone()));
-                Reply::CardSearch(text, hits)
-            }
-            SessionCommand::DeckList => Reply::DeckList(decks::list(&self.decks)),
-            SessionCommand::DeckImport(request) => {
-                Reply::DeckImport(decks::import(&self.decks, request))
-            }
             SessionCommand::PlaygroundFind(text) => {
                 Reply::PlaygroundFound(text.clone(), playground::find(&text))
             }
@@ -715,25 +577,16 @@ impl Session for Live {
             }
             _ => job,
         };
-        let manual = self.tables.current_report().filter(|report| {
-            latest.is_none()
-                || report
-                    .update
-                    .as_ref()
-                    .is_some_and(|u| Some(u.session) == latest)
-        });
-        job.write(Some(&self.sessions), manual)
+        job.write(Some(&self.sessions))
     }
 
-    /// Shuts the manual table down so that it can be resumed, as the web app does on quit.
     /// With `--agent`, prints what the opponent's searches did (`search_report`), over the
     /// latest of its decisions the session keeps (200).
-    /// Closes the manual table, stops every game and waits for its thread, and waits for the
+    /// Stops every game and waits for its thread, and waits for the
     /// bug reports being filed: the session thread ends only once no game or report it started
     /// still runs. A conceded game still saves its result first.
     fn end(&mut self) {
         self.calibration = None;
-        self.tables.shutdown();
         self.sessions.close();
         // Only locally built desktop apps with `developer-filing` have a local filing queue.
         #[cfg(all(
@@ -757,9 +610,6 @@ impl Session for Live {
         );
     }
 }
-
-#[cfg(test)]
-mod tests;
 
 /// The reply to a command on the open decision `decision`, which the client may retry.
 fn decided(decision: vellum_protocol::DecisionId, result: Result<(), SessionError>) -> Reply {
