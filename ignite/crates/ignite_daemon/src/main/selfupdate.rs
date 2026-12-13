@@ -746,10 +746,16 @@ impl SelfUpdate {
         }
     }
 
-    /// The stored executable of the hub's version, built now if it is not stored, or `None`
-    /// while this daemon already runs `master`'s tip and the hub has yet to catch up.
+    /// The executable of the hub's version, unless the hub is catching up. A landing can
+    /// keep the hub on an older build across several releases. Following it back then
+    /// interrupts work twice, once here and again when the new release finishes building.
     fn hub_executable(&self, own: &Commit, hub: &Commit) -> Result<Option<PathBuf>> {
-        if self.git.tip(&self.master)? == *own {
+        let release = self.git.tip(&self.master)?;
+        if release == *own
+            || (hub != &release
+                && self.git.is_ancestor(hub, own).unwrap_or(false)
+                && self.git.is_ancestor(own, &release).unwrap_or(false))
+        {
             return Ok(None);
         }
         Ok(self.stage(hub))

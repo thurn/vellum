@@ -473,3 +473,35 @@ fn a_tip_code_release_restarts_in_the_ordinary_window() {
     let reason = this_run(&home).reason.unwrap();
     assert!(!reason.contains("tip verification"), "{reason}");
 }
+
+#[test]
+fn a_lagging_hub_cannot_restart_a_daemon_back_between_two_releases() {
+    let (mut update, git, restart) = daemon(NEWER);
+    update.own = Some(commit(NEW));
+    git.set_changed(&commit(NEW), &commit(NEWER), &[DAEMON_FILE]);
+    git.set_changed(&commit(NEW), &commit(OLD), &[DAEMON_FILE]);
+    for _ in 0..2 {
+        update.after_heartbeat(Some(OLD), IDLE);
+        settle(&update);
+    }
+    assert!(restart.started().is_empty());
+    assert!(!update.store.has(&commit(OLD)));
+    update.after_master_moved().unwrap();
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEWER))]);
+}
+
+#[test]
+fn a_rollback_or_an_unrelated_hub_can_still_change_the_running_version() {
+    for (first, second) in [(OLD, NEW), (NEW, NEWER)] {
+        let (mut update, git, restart) = daemon(NEWER);
+        update.own = Some(commit(NEW));
+        git.set_not_ancestor(&commit(first), &commit(second));
+        git.set_changed(&commit(NEW), &commit(OLD), &[DAEMON_FILE]);
+        update.after_heartbeat(Some(OLD), IDLE);
+        settle(&update);
+        update.after_heartbeat(Some(OLD), IDLE);
+        assert_eq!(restart.started(), [update.store.path(&commit(OLD))]);
+    }
+}
