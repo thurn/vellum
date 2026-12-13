@@ -1,5 +1,6 @@
 //! Alternatives that read as one phrase rather than a list of nouns: "with power or toughness 2
-//! or less", "with a basic land type" and "a green or white creature".
+//! or less", "with a basic land type", "a green or white creature" and "an attacking or
+//! blocking creature".
 
 use super::{Ctx, Noun};
 use crate::BasicLandTypes;
@@ -30,6 +31,10 @@ impl Ctx {
             && !self.words.changes_subtypes()
         {
             noun.suffix("with a basic land type".to_owned());
+            return true;
+        }
+        if let Some(roles) = super::combat::alternatives(filters) {
+            noun.adjectives.push(roles.to_owned());
             return true;
         }
         // "A green or white creature": alternative colors are one adjective, in the order the

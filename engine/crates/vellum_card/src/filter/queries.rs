@@ -48,6 +48,8 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -108,6 +110,8 @@ impl Filter {
             | Filter::Owned(_)
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -160,6 +164,8 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -202,6 +208,8 @@ impl Filter {
             | Filter::Owned(_)
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -262,6 +270,8 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
@@ -302,6 +312,8 @@ impl Filter {
             | Filter::Colored
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)

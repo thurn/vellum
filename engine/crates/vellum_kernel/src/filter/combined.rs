@@ -83,6 +83,8 @@ pub(super) fn combined<L: Layout>(
         | Filter::Owned(_)
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
@@ -141,6 +143,8 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Owned(_)
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)

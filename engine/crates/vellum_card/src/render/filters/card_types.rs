@@ -54,6 +54,8 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::ToughnessAtMost(_)
         | Filter::EnteredThisTurn
         | Filter::PowerAtLeast(_) => None,

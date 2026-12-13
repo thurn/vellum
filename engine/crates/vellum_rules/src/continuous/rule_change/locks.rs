@@ -300,6 +300,8 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking
-        | Filter::Unblocked => false,
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked => false,
     }
 }

@@ -22,6 +22,8 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)

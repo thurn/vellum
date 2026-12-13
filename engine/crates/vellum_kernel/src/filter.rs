@@ -159,6 +159,12 @@ impl Evaluate for Filter {
             // blocking, blocked, and/or unblocked creature."
             Filter::Attacking => o.is_attacking(),
             Filter::Unblocked => unblocked(s, o),
+            // See CR 509.1g: a creature declared as a blocker "remains a blocking creature
+            // until it's removed from combat or the combat phase ends".
+            Filter::Blocking => o.is_blocking(),
+            // See CR 509.1h: "A creature remains blocked even if all the creatures blocking it
+            // are removed from combat."
+            Filter::Blocked => o.is_blocked(),
             Filter::AttackedThisTurn => s.tracked(crate::trackers::Tracker::AttackedThisTurn, slot),
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
             Filter::WithCounter(kind) => !crate::layout::Number::is_zero(s.counters_of(slot, kind)),
@@ -331,6 +337,8 @@ fn matches_printed(
         Filter::AnyOf(fs) => fs.iter().any(passes),
         Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
@@ -441,6 +449,8 @@ fn direct_mana_value_is(filter: &Filter) -> usize {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
