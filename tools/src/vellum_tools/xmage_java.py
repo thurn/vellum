@@ -590,9 +590,6 @@ def battlefield_card(
         name, "color", "creature type", "basic land type", "card type"
     ):
         lines.append(f'setChoice({who}, "[choice_skip]");')
-    elif cards.chooses_as_it_enters(name, "player", "opponent"):
-        # XMage's `ChoosePlayerEffect` and `ChooseOpponentEffect` ask for a player target.
-        lines.append(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
     elif cards.enters_as_copy(name):
         # The scenario starts with the printed card already on the battlefield.
         lines.append(f"setChoice({who}, false);")
