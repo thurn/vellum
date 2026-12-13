@@ -73,3 +73,68 @@ fn a_local_witness_never_waives_the_foreign_listing_of_the_same_family() {
     assert_eq!(set.checks, [peer]);
     assert!(set.deferred.is_empty());
 }
+
+#[test]
+fn native_schedules_keep_eligible_cross_builds_and_drop_only_unassigned_deferred_hosts() {
+    use ignite_core::{manifest::Manifest, tipround::native::schedules};
+    let mut config = World::new().ctx("m-1").config;
+    let mut mac = config.machine.remove("windows").unwrap();
+    mac.os = Some(Os::Macos);
+    config.machine.insert("mac".to_owned(), mac);
+    config.machine.get_mut("local").unwrap().os = Some(Os::Linux);
+    config.candidate.enabled = true;
+    config.gate.zero_extra_builds = true;
+    let mut declarations = String::new();
+    for (name, platforms, deferred) in [
+        ("cross", "{ any_of=['linux','macos'] }", "['linux']"),
+        ("integration", "['linux']", "['linux']"),
+        ("smoke", "['linux']", "['linux']"),
+        ("bundle", "['linux']", "['linux']"),
+        ("swap", "['linux']", "['linux']"),
+        ("mobile", "['macos']", "[]"),
+        ("package", "['macos']", "[]"),
+        (
+            "portable",
+            "['macos','windows','linux']",
+            "['windows','linux']",
+        ),
+    ] {
+        use std::fmt::Write;
+        writeln!(
+            declarations,
+            r#"
+[family.{name}]
+kind="regression"
+adapter="jsonl"
+platforms={platforms}
+defer_platforms={deferred}
+native_tier="scheduled"
+schedule_hours=6
+list="list"
+run="run {{checks}}"
+inputs=["src"]
+"#
+        )
+        .unwrap();
+    }
+    let manifest = Manifest::from_files(&[("checks/test.toml".into(), declarations)]).unwrap();
+    let jobs = schedules(&config, &manifest);
+    assert_eq!(jobs.len(), 9);
+    assert_eq!(
+        jobs.iter()
+            .filter(|s| s.host.as_deref() == Some("local"))
+            .count(),
+        6
+    );
+    assert_eq!(
+        jobs.iter()
+            .filter(|s| s.host.as_deref() == Some("mac"))
+            .count(),
+        3
+    );
+    assert_eq!(jobs.iter().filter(|s| s.family == "portable").count(), 2);
+    assert!(
+        jobs.iter()
+            .any(|s| s.family == "cross" && s.platform == Os::Linux)
+    );
+}

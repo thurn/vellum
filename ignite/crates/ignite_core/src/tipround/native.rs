@@ -126,6 +126,11 @@ pub fn schedules(
                     })
                 })
                 .cloned();
+            // A deferred cross-build still runs at home. A deferred OS with
+            // no eligible machine has no job, but a required OS stays visible.
+            if host.is_none() && family.defer_platforms.contains(&platform) {
+                continue;
+            }
             schedules.push(Schedule {
                 family: name.clone(),
                 platform,
