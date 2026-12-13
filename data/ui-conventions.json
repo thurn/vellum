@@ -3585,6 +3585,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A renowned creature",
+      "rule": "A creature that has become renowned wears a \"Renowned\" label at the foot of its card, drawn like the label of a copy, until it leaves the battlefield. It appears when the creature becomes renowned. No recording shows renown."
+    },
+    {
+      "kind": "not-seen",
       "name": "A resolved effect's script cue",
       "rule": "An affect step identifies the permanent and the resolving spell or ability. The cue itself takes no time."
     },
@@ -3729,6 +3734,16 @@
     },
     {
       "kind": "not-seen",
+      "name": "Bloodthirst",
+      "rule": "A creature that enters with +1/+1 counters because of bloodthirst shows them in the counter badge, as any creature that enters with counters does. No recording shows bloodthirst."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Bolster",
+      "rule": "Bolster puts its counters on the creature with the least toughness; a tie is the existing pick prompt, and the counters show in the counter badge. No recording shows bolster."
+    },
+    {
+      "kind": "not-seen",
       "name": "Cards a look returns",
       "rule": "Cards a look puts back into a library fly straight to it. The opponent's look at the top of their library that is not a scry lifts nothing: while they choose, their library lies as it was; each card it takes drops from the library into the table, deepest half way, and rises into their hand; the rest are never seen to move (Arena's Stock Up, 3sEoP_s4DQE 46:04.0, 0VsYGs88NXA 1:13:06.3, WCknTZNbraE 1:22:28.2). Your own look's cards put back are not filmed.",
       "reports": [
@@ -3842,6 +3857,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Clash",
+      "rule": "Both revealed top cards use the existing reveal motion, and each player's choice to keep theirs on top or put it on the bottom is the existing top-or-bottom prompt. No recording shows clash."
+    },
+    {
+      "kind": "not-seen",
       "name": "Colourblind indicators",
       "rule": "Colourblind indicators are off by default so the default look matches Arena. When on, the table switches to a colourblind-safe palette that uses blue where the default uses green for a friendly target and orange where it uses red for an opposing target. A target arrow from you is a solid line and one from the opponent is dashed with a double-chevron head; a targeted card's outline matches its arrow, solid for your target and dashed for the opponent's. A selected card or life orb has two concentric outlines, while a creature that can attack and a card that can be played each have one outline. The number on a +1/+1 counter's disc has a plus sign and the number on a -1/-1 counter's disc a minus sign. On a creature's power/toughness plaque, a raised number has a bar above it and a lowered or damaged number has a bar below it."
     },
@@ -3854,6 +3874,11 @@
       "kind": "not-seen",
       "name": "Commander format and opponent count in Single Player",
       "rule": "Single Player offers Constructed and Commander. Commander lists the available decks in one dropdown. The Opponents buttons let you choose one to five opponents, with three selected by default. Start seats you and that many AI players, each playing another Commander deck. Arena has no free-for-all multiplayer, so the recordings show no such controls."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Commander keywords",
+      "rule": "Partner, partner with, choose a Background, Doctor's companion and friends forever are text only. No recording shows them in play."
     },
     {
       "kind": "not-seen",
@@ -3946,8 +3971,23 @@
     },
     {
       "kind": "not-seen",
+      "name": "Devour",
+      "rule": "Devour's choice is the existing multi-select sacrifice prompt (any number, ended by Submit 0), titled \"Sacrifice any number of creatures\". The devourer enters with its counters in the counter badge. No recording shows devour."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Encore",
+      "rule": "Encore is offered from the graveyard as any graveyard ability is. The copies arrive as tokens, attack with the token and attack motion, and are sacrificed at the end step. No recording shows encore."
+    },
+    {
+      "kind": "not-seen",
       "name": "Exiling a red or black permanent",
       "rule": "Celestial Purge uses the standard battlefield targeting prompt. Only eligible red and black permanents can be picked. Both players see the target move to exile on resolution."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Exploit",
+      "rule": "Exploit asks the same sacrifice prompt for at most one creature, titled \"Sacrifice a creature?\". \"When this creature exploits a creature\" is the existing trigger presentation. No recording shows exploit."
     },
     {
       "kind": "not-seen",
@@ -3981,6 +4021,11 @@
       "kind": "not-seen",
       "name": "FPS monitor",
       "rule": "Settings can show a read-only panel at the top left of the native client. It reports current FPS, the lowest frame rate implied by a frame gap in the last minute, the app’s target, the display link’s rate when available, and the graphics tier being drawn, Enhanced or Baseline, in the settings sheet’s words. When the renderer cannot draw Enhanced, Settings disables the choice and shows \"Enhanced unavailable\"."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Gift",
+      "rule": "A gift is offered as kicker is, in the \"Cast With\" chooser under the caption \"Gift\". A promised gift shows on the spell and the permanent with the paid-cost badge, as a kicked one does. No recording shows gift."
     },
     {
       "kind": "not-seen",
@@ -4060,6 +4105,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Learn",
+      "rule": "Learn opens the chooser a modal spell's modes use, titled \"Learn\" over \"Lesson\", \"Discard, draw\" and \"Nothing\". Lesson opens the browser of cards outside the game that a wish uses. No recording shows learn."
+    },
+    {
+      "kind": "not-seen",
       "name": "Looking at the table during a prompt on a phone",
       "rule": "The browser toggle sits beside the menu in the opponent's strip, with a 40-point touch target. The desktop recordings do not show where the phone puts it or how a browser's existing picks look on the exposed table. Vellum keeps the picks in the browser."
     },
@@ -4080,6 +4130,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Mentor",
+      "rule": "Mentor's trigger asks the existing target prompt over attacking creatures with lesser power. No recording shows mentor."
+    },
+    {
+      "kind": "not-seen",
       "name": "Miracle",
       "rule": "The first card a player draws in a turn, if it has miracle, is held up in the tray as it is drawn, over the yes-or-no \"Reveal for miracle?\" answered \"Take Action\" or \"Decline\". On yes it is revealed to both seats, as \"The Revealed Cards between reveals\" shows a revealed card, and its trigger goes on the stack. As the trigger resolves, \"Cast that card?\" shows the card as the ways chooser does, with \"Cast With\" over \"Miracle\" and its cost, and \"Decline\" in the bar. On no it joins the hand as any drawn card does, and the opponent sees an ordinary draw."
     },
@@ -4097,6 +4152,11 @@
       "kind": "not-seen",
       "name": "Opponents on a phone in a game of more than two",
       "rule": "The bottom half of the table is your board and the top half one opponent's. A strip of badges above it holds one badge per opponent in turn order, with their life, their hand size and the commander damage they have dealt you. The shown opponent's badge is highlighted, and the active player's has a gold ring. Tapping a badge, or swiping across the top half, shows another opponent. The top half moves by itself to an opponent who begins their turn, attacks you, or puts a spell or ability that targets you or your permanents on the stack. It stays put while you answer a prompt, and for the rest of a turn in which you chose an opponent yourself. An arrow to a card of an opponent not shown ends at their badge, and a badge is a player target."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Party and coven",
+      "rule": "Party and coven are text only. Coven's ability word is rendered as Landfall's is. No recording shows either."
     },
     {
       "kind": "not-seen",
@@ -4171,6 +4231,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Populate",
+      "rule": "Populate picks a creature token to copy with the existing target prompt, and the copy arrives as any token does. No recording shows populate."
+    },
+    {
+      "kind": "not-seen",
       "name": "Proliferate",
       "rule": "Proliferate is a pick of players and permanents with counters, built from the multi-pick that sacrifice and discard use: the players' avatars and the permanents with counters are highlighted, titled \"Proliferate\" over \"Choose players and permanents\", with Submit and the number picked or Submit 0. Each chosen holder's counters grow with the counter motion, battlefield first, then seats."
     },
@@ -4232,6 +4297,16 @@
       "kind": "not-seen",
       "name": "Shield counters",
       "rule": "A shield counter is a grey disc down the permanent's right edge, placed like a stun counter, with a shield before its count. Damage it prevents uses the prevention motion, and the counter leaving uses the counter-removed motion. No recording has one."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Soulbond",
+      "rule": "The pairing is the existing single-pick prompt titled \"Pair with a creature?\", answered by a creature or Decline. Each creature of a pair wears a \"Paired\" label at the foot of its card while the pair holds, and hovering either outlines the other as hovering a card outlines it. The label leaves when the pair ends. No recording shows soulbond."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Soulshift",
+      "rule": "Soulshift's trigger asks the existing may-return pick over Spirit cards in the graveyard. No recording shows soulshift."
     },
     {
       "kind": "not-seen",
@@ -4337,6 +4412,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Vanishing and time counters",
+      "rule": "The time counters of a permanent with vanishing are the counter badge, as fade counters are. The upkeep removal and the sacrifice when the last counter goes are the existing trigger and sacrifice motion. No recording shows vanishing."
+    },
+    {
+      "kind": "not-seen",
       "name": "Ways to cast with a keyword Arena's recordings do not show",
       "rule": "Disturb, retrace, blitz, foretell, madness, multikicker, buyback, entwine and casualty each open the way chooser (\"Choose options.\" over the options, or \"Choose One\" where they are alternatives) with the option captioned \"Cast With\" and the keyword's name, in the shape Arena shows for bestow, emerge and bargain. The sacrifice that casualty asks reads \"Sacrifice a creature with power 1 or greater.\" on the pattern of bargain's \"Sacrifice an artifact, enchantment, or token.\", and a retrace cast asks \"Discard a land card.\" as Arena does after Six. No recording shows a cast with these keywords chosen from the chooser."
     },
@@ -4348,7 +4428,7 @@
     {
       "kind": "not-seen",
       "name": "Words: prompts the recordings lack",
-      "rule": "Each is composed from the nearest prompt Arena shows. One other card to exile as a cost: \"Exile another card.\" For a return-to-hand cost, \"Return a permanent you control to its owner's hand.\", \"Return {what} you control to their owners' hands.\", and \"Return {most:words} permanents you control to their owners' hands.\" use the Island prompt's wording. The subtitle for several distinct modes: \"{most} options remaining\". A discard to hand size: \"Discard {most} cards.\" A mulligan of more than one card: \"Return {most} Cards\". Manifest dread: \"Manifest one of them.\" Looked-at cards put on top of or on the bottom of a library, where Arena says the cards go into your library whichever end they go to: \"Put {most:words} of them on top of your library.\", \"Put {most:words} of them on the bottom of your library.\" A wish's choice from outside the game: \"Choose a Card\". A venture into a room that leads to more than one: \"Choose a room\", each option a room's name and text. Learn's actions, in the chooser a modal spell's modes use: \"Learn\" over \"Lesson\", \"Discard, draw\" and \"Nothing\". Prompts that entries of their own describe: \"Choose which enters first.\", \"Choose the bottom card.\", \"Choose an effect to apply.\", \"Choose Companion\", \"Put cards on the bottom.\", and \"Over or Under?\" answered \"OVER\" or \"UNDER\". Cards put back from a hand: \"Put a card on top.\", \"Put {most:words} cards on top.\" A card with miracle, the first its owner drew this turn: \"Reveal for miracle?\", A commander its owner may put into the command zone: \"Put {card} into the command zone?\" and, where its name is unknown, \"Put your commander into the command zone?\", and the caption over its cast, \"Miracle\". The caption over a flashback cast: \"Flashback\". A process its player may repeat: \"Repeat?\", answered \"Repeat\" or \"Stop\". A fateseal: \"Top of Library\", answered \"BOTTOM\" or \"TOP\" as a scry's piles are named. A card that goes on top or bottom with no asker to name: \"Top or Bottom?\". Looked-at cards sent to a graveyard or the battlefield: \"Put {most:words} of them into your graveyard.\", \"Put {most:words} of them onto the battlefield.\" One card a filter names, looked at and sent somewhere Arena's recordings do not show: \"Put {what} into your hand.\", \"Put {what} into your hand?\", \"Exile {what}.\", \"Put {what} on top of your library.\", \"Put {what} on the bottom of your library.\", \"Put {what} on top of your library?\", \"Put {what} on the bottom of your library?\", \"Put {what} into your graveyard.\", \"Put {what} into your graveyard?\", \"Put {what} onto the battlefield.\" A look at a graveyard that may return a card, where the filter has no words: \"Return a card to your hand?\" An optional move of a card anywhere but to exile: \"Put that card into your hand{from}?\", \"Put that card into your graveyard{from}?\", \"Put that card onto the battlefield{from}?\", \"Put that card on top of your library{from}?\", \"Put that card on the bottom of your library{from}?\", \"Move that card{from}?\". A cost of no mana: \"Pay {0}.\" A companion: \"Put {name} into your hand\". Optional energy: \"Pay {cost}.\" with \"Pay {cost}\" and \"Decline\". Mana and life paid together so that an effect does not happen, as a ward of both asks: \"Pay {cost} and {count} life?\" answered Auto Pay or Decline. Life paid so that an effect does not happen, as cumulative upkeep asks: the land's question with Decline for its no, \"Pay {count} life?\" answered \"Pay {count} Life\". Where the no puts the card the question is about on an end of its library, as Sylvan Library's does, the no says so as the land's \"Enters Tapped\" does: \"Put on Top\", \"Put on Bottom\". The opening choices: \"Play or draw?\", answered Play or Draw, and \"Keep or mulligan?\" over Arena's own buttons. Catalogs: \"Choose Creature Type\", \"Choose Word to Replace\", \"Choose New Word\". A defeated Siege's offer to cast its back face: \"Cast it transformed without paying its mana cost?\". Waterbend: \"Tap permanents to Waterbend\". Convoke: \"Tap creatures to Convoke\". Improvise: \"Tap artifacts to Improvise\". An artifact sacrificed for its mana while improvising: \"Sacrifice: Add {mana}.\". An exile cost counted by card types: \"Choose Cards\" over \"Card types {have}/{need}\". A sacrifice whose filter has no name: \"Sacrifice a permanent.\", \"Sacrifice {most} permanents.\", and, where it may be declined, \"Sacrifice a permanent?\" Exploit's pick of at most one creature: \"Sacrifice a creature?\", and devour's picks: \"Sacrifice any number of creatures\", \"Sacrifice any number of artifacts\", \"Sacrifice any number of permanents\", each ended by Submit 0. Fabricate's answers under Arena's \"Fabricate {most}\": \"+1/+1 Counter\" or \"Servo\", and for more than one, \"+1/+1 Counters\" or \"Servos\". What a declared creature is aimed at: \"Choose attack target\", \"Choose what to block\". Piles of a split: \"Hand\", \"Exile\", \"Battlefield\". The pass button's captions for where Arena shows none: \"To Untap\", \"To Upkeep\", \"To Main 1\", \"To Main 2\", \"To Cleanup\", \"Nothing to play\" under a halt \"To Opponent's Turn\" under the player's own End Turn, \"To My Turn\" under their own End Turn before an extra turn of theirs, and \"Pass\" over \"To Opponent's Turn\" before an opponent's extra turn. The own-target warning (exception 7) asks Arena's question less its end, \"Do you want to target {name}?\", and a spell picked on the stack reads \"Target {name}\", or the warning's question where it is the player's own.",
+      "rule": "Each is composed from the nearest prompt Arena shows. One other card to exile as a cost: \"Exile another card.\" For a return-to-hand cost, \"Return a permanent you control to its owner's hand.\", \"Return {what} you control to their owners' hands.\", and \"Return {most:words} permanents you control to their owners' hands.\" use the Island prompt's wording. The subtitle for several distinct modes: \"{most} options remaining\". A discard to hand size: \"Discard {most} cards.\" A mulligan of more than one card: \"Return {most} Cards\". Manifest dread: \"Manifest one of them.\" Looked-at cards put on top of or on the bottom of a library, where Arena says the cards go into your library whichever end they go to: \"Put {most:words} of them on top of your library.\", \"Put {most:words} of them on the bottom of your library.\" A wish's choice from outside the game: \"Choose a Card\". A venture into a room that leads to more than one: \"Choose a room\", each option a room's name and text. Soulbond's pairing: \"Pair with a creature?\", answered by a creature or Decline. A gift offered as kicker is, under the caption \"Gift\". Learn's actions, in the chooser a modal spell's modes use: \"Learn\" over \"Lesson\", \"Discard, draw\" and \"Nothing\". Prompts that entries of their own describe: \"Choose which enters first.\", \"Choose the bottom card.\", \"Choose an effect to apply.\", \"Choose Companion\", \"Put cards on the bottom.\", and \"Over or Under?\" answered \"OVER\" or \"UNDER\". Cards put back from a hand: \"Put a card on top.\", \"Put {most:words} cards on top.\" A card with miracle, the first its owner drew this turn: \"Reveal for miracle?\", A commander its owner may put into the command zone: \"Put {card} into the command zone?\" and, where its name is unknown, \"Put your commander into the command zone?\", and the caption over its cast, \"Miracle\". The caption over a flashback cast: \"Flashback\". A process its player may repeat: \"Repeat?\", answered \"Repeat\" or \"Stop\". A fateseal: \"Top of Library\", answered \"BOTTOM\" or \"TOP\" as a scry's piles are named. A card that goes on top or bottom with no asker to name: \"Top or Bottom?\". Looked-at cards sent to a graveyard or the battlefield: \"Put {most:words} of them into your graveyard.\", \"Put {most:words} of them onto the battlefield.\" One card a filter names, looked at and sent somewhere Arena's recordings do not show: \"Put {what} into your hand.\", \"Put {what} into your hand?\", \"Exile {what}.\", \"Put {what} on top of your library.\", \"Put {what} on the bottom of your library.\", \"Put {what} on top of your library?\", \"Put {what} on the bottom of your library?\", \"Put {what} into your graveyard.\", \"Put {what} into your graveyard?\", \"Put {what} onto the battlefield.\" A look at a graveyard that may return a card, where the filter has no words: \"Return a card to your hand?\" An optional move of a card anywhere but to exile: \"Put that card into your hand{from}?\", \"Put that card into your graveyard{from}?\", \"Put that card onto the battlefield{from}?\", \"Put that card on top of your library{from}?\", \"Put that card on the bottom of your library{from}?\", \"Move that card{from}?\". A cost of no mana: \"Pay {0}.\" A companion: \"Put {name} into your hand\". Optional energy: \"Pay {cost}.\" with \"Pay {cost}\" and \"Decline\". Mana and life paid together so that an effect does not happen, as a ward of both asks: \"Pay {cost} and {count} life?\" answered Auto Pay or Decline. Life paid so that an effect does not happen, as cumulative upkeep asks: the land's question with Decline for its no, \"Pay {count} life?\" answered \"Pay {count} Life\". Where the no puts the card the question is about on an end of its library, as Sylvan Library's does, the no says so as the land's \"Enters Tapped\" does: \"Put on Top\", \"Put on Bottom\". The opening choices: \"Play or draw?\", answered Play or Draw, and \"Keep or mulligan?\" over Arena's own buttons. Catalogs: \"Choose Creature Type\", \"Choose Word to Replace\", \"Choose New Word\". A defeated Siege's offer to cast its back face: \"Cast it transformed without paying its mana cost?\". Waterbend: \"Tap permanents to Waterbend\". Convoke: \"Tap creatures to Convoke\". Improvise: \"Tap artifacts to Improvise\". An artifact sacrificed for its mana while improvising: \"Sacrifice: Add {mana}.\". An exile cost counted by card types: \"Choose Cards\" over \"Card types {have}/{need}\". A sacrifice whose filter has no name: \"Sacrifice a permanent.\", \"Sacrifice {most} permanents.\", and, where it may be declined, \"Sacrifice a permanent?\" Exploit's pick of at most one creature: \"Sacrifice a creature?\", and devour's picks: \"Sacrifice any number of creatures\", \"Sacrifice any number of artifacts\", \"Sacrifice any number of permanents\", each ended by Submit 0. Fabricate's answers under Arena's \"Fabricate {most}\": \"+1/+1 Counter\" or \"Servo\", and for more than one, \"+1/+1 Counters\" or \"Servos\". What a declared creature is aimed at: \"Choose attack target\", \"Choose what to block\". Piles of a split: \"Hand\", \"Exile\", \"Battlefield\". The pass button's captions for where Arena shows none: \"To Untap\", \"To Upkeep\", \"To Main 1\", \"To Main 2\", \"To Cleanup\", \"Nothing to play\" under a halt \"To Opponent's Turn\" under the player's own End Turn, \"To My Turn\" under their own End Turn before an extra turn of theirs, and \"Pass\" over \"To Opponent's Turn\" before an opponent's extra turn. The own-target warning (exception 7) asks Arena's question less its end, \"Do you want to target {name}?\", and a spell picked on the stack reads \"Target {name}\", or the warning's question where it is the player's own.",
       "arena": {
         "does": "Only the opponent's manifest dread, fateseal and put-back are seen, and games begin with the first player chosen.",
         "evidence": [

@@ -63,6 +63,9 @@ pub(super) struct Tags {
     protector: [String; 2],
     /// "Copy", once some view holds a copy.
     copy: Option<Line>,
+    /// "Renowned" and "Paired", once some view holds a permanent with that status.
+    renowned: Option<Line>,
+    paired: Option<Line>,
     /// "Plotted" and "Foretold", once some view holds an exiled card with that status.
     plotted: Option<Line>,
     foretold: Option<Line>,
@@ -124,6 +127,22 @@ impl Tags {
                 wanted.want(&line.block, scale);
                 self.lines.insert(said.to_owned(), line);
             }
+            for (shown, slot, msg) in [
+                (object.renowned, &mut self.renowned, Msg::hud_control_renowned()),
+                (
+                    object.paired_with.is_some(),
+                    &mut self.paired,
+                    Msg::hud_control_paired(),
+                ),
+            ] {
+                if shown && slot.is_none() {
+                    let block = text
+                        .unscaled_block(&words.format(&msg), copy_style(tuning))
+                        .clone();
+                    wanted.want(&block, scale);
+                    *slot = Some(whole(block));
+                }
+            }
             if object.really.is_some() && self.copy.is_none() {
                 let label = words.format(&Msg::hud_control_copy());
                 let block = text.unscaled_block(&label, copy_style(tuning)).clone();
@@ -137,6 +156,8 @@ impl Tags {
     pub fn want(&self, wanted: &mut Glyphs, scale: f32) {
         let lines = (self.lines.values())
             .chain(&self.copy)
+            .chain(&self.renowned)
+            .chain(&self.paired)
             .chain(&self.plotted)
             .chain(&self.foretold)
             .map(|line| &line.block);
@@ -156,6 +177,14 @@ impl Tags {
     /// The copy label's line, if `object` is a copy and the label is shaped.
     pub fn copy(&self, object: &ObjectView) -> Option<&Line> {
         object.really.as_ref().and(self.copy.as_ref())
+    }
+
+    /// The labels of `object`'s statuses on the battlefield, "Renowned" then "Paired", for those
+    /// it has and whose lines are shaped.
+    pub fn statuses(&self, object: &ObjectView) -> impl Iterator<Item = &Line> {
+        let renowned = self.renowned.as_ref().filter(|_| object.renowned);
+        let paired = self.paired.as_ref().filter(|_| object.paired_with.is_some());
+        renowned.into_iter().chain(paired)
     }
 
     /// The label of an exiled card that is plotted or foretold, if it is shaped.

@@ -483,7 +483,9 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         named_badges,
         object.keywords.len(),
         object.saga_chapters,
-        object.class_level()
+        object.class_level(),
+        object.renowned,
+        object.paired_with.is_some()
     ])
 }
 

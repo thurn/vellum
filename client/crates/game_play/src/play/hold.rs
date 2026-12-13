@@ -72,6 +72,7 @@ impl Show {
                 |slot| self.table.in_box(slot),
                 |slot| self.table.hoverable(slot),
             ),
+            |slot| self.table.objects().partner(slot),
             (now, self.table.camera()),
             &self.table.data().pointer,
         );

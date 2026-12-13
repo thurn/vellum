@@ -578,6 +578,11 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         named_counters: Vec::new(),
         doesnt_untap: on_battlefield && o.is_tapped() && stunned(obs, slot),
         skips_next_untap: on_battlefield && skips_next_untap(t, obs, slot),
+        renowned: on_battlefield && obs.shown().marks(slot).contains(ObjectMarks::RENOWNED),
+        paired_with: on_battlefield
+            .then(|| obs.shown().paired_with(slot))
+            .flatten()
+            .map(|partner| ObjectId(partner.num())),
         hidden_pick: owner == Side::YOU && obs.hidden_picks().contains(slot),
         private: private(obs, slot, owner),
         castable_from_graveyard: false,

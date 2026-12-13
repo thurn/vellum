@@ -101,6 +101,7 @@ impl Table {
                     copies: item.count(),
                     overlapped: false,
                     view_index: 0,
+                    partner: None,
                 };
                 (object, (motion.view, item))
             }

@@ -516,6 +516,76 @@
       "recording": "rampaging-ferocidon/ferocidons-controller-cant-gain-life-either",
       "at": "end",
       "shows": "region \"Opponent's can't gain life\""
+    },
+    "Vanishing and time counters": {
+      "recording": "keldon-marauders/generated-62-to-upkeep-of-turn-4-on-the-battlefield-with-filter-partners",
+      "at": "end",
+      "shows": "card \"Keldon Marauders\" battlefield.yours.creatures"
+    },
+    "Bloodthirst": {
+      "recording": "stormblood-berserker/cast-after-combat-damage-to-the-opponent-enters-as-a-33",
+      "at": "end",
+      "shows": "card \"Stormblood Berserker\" battlefield.yours.creatures"
+    },
+    "Devour": {
+      "recording": "mycoloth/devouring-two-creatures-makes-a-saproling-for-each-counter-0",
+      "at": "prompt:1",
+      "shows": "text \"Sacrifice any number of creatures\""
+    },
+    "Exploit": {
+      "recording": "sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-ask-2",
+      "at": "prompt:1",
+      "shows": "text \"Sacrifice a creature?\""
+    },
+    "Mentor": {
+      "recording": "legion-warboss/s-goblin-attacks-and-is-mentored",
+      "at": "end",
+      "shows": "card \"Legion Warboss\" battlefield.yours.creatures"
+    },
+    "A renowned creature": {
+      "recording": "topan-freeblade/becomes-renowned-once-and-not-again",
+      "at": "end",
+      "shows": "card \"Topan Freeblade\" battlefield.yours.creatures"
+    },
+    "Soulbond": {
+      "recording": "wolfir-silverheart/pairs-as-it-enters-is-unpaired-when-its-partner-leaves-and-pairs-again",
+      "at": "end",
+      "shows": "card \"Wolfir Silverheart\" battlefield.yours.creatures"
+    },
+    "Soulshift": {
+      "recording": "venerable-kumo/soulshift-4-returns-the-spirit-of-mana-value-4-not-the-one-of-5",
+      "at": "end",
+      "shows": "card \"Venerable Kumo\" graveyard.yours"
+    },
+    "Populate": {
+      "recording": "vitu-ghazi-guildmage/makes-a-centaur-and-populates-it",
+      "at": "end",
+      "shows": "card \"Vitu-Ghazi Guildmage\" battlefield.yours.creatures"
+    },
+    "Bolster": {
+      "recording": "sandsteppe-scavenger/bolster-puts-the-counters-on-the-tied-creature-its-controller-chooses-0",
+      "at": "prompt:1",
+      "shows": "a pick of the tied creatures"
+    },
+    "Clash": {
+      "recording": "whirlpool-whelm/a-won-clash-puts-the-creature-on-top-of-its-library-ask-2",
+      "at": "prompt:1",
+      "shows": "the top-or-bottom prompt"
+    },
+    "Learn": {
+      "recording": "sparring-regimen/learn-reveals-a-lesson-from-the-sideboard-ask-2",
+      "at": "prompt:1",
+      "shows": "text \"Learn\""
+    },
+    "Gift": {
+      "recording": "scrapshooter/with-the-gift-promised-gives-a-card-and-destroys-an-artifact",
+      "at": "end",
+      "shows": "card \"Scrapshooter\" battlefield.yours.creatures"
+    },
+    "Encore": {
+      "recording": "trove-tracker/encore-makes-a-hasty-copy-that-attacks-and-is-sacrificed-at-the-end-step",
+      "at": "end",
+      "shows": "the encore copy attacking"
     }
   }
 }

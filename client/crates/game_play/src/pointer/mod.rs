@@ -573,6 +573,7 @@ pub(crate) fn update(
         impl Fn(usize) -> bool,
         impl Fn(usize) -> bool,
     ),
+    partner: impl Fn(usize) -> Option<usize>,
     (now, camera): (u64, &Camera),
     tuning: &PointerTuning,
 ) -> bool {
@@ -584,6 +585,7 @@ pub(crate) fn update(
         pointer,
         frame,
         (rest, in_tray, in_box, hoverable),
+        partner,
         (now, camera),
         tuning,
     );
@@ -654,6 +656,7 @@ fn hover_under(
         impl Fn(usize) -> bool,
         impl Fn(usize) -> bool,
     ),
+    partner: impl Fn(usize) -> Option<usize>,
     (now, camera): (u64, &Camera),
     tuning: &PointerTuning,
 ) {
@@ -722,6 +725,13 @@ fn hover_under(
     } else {
         Some(Rise::Hand)
     };
+    // A creature paired by soulbond lights its partner with the hover outline: they are related
+    // cards, and the pair is only seen by finding the other.
+    if let Some(partner) = partner(slot)
+        && let Some(index) = card(frame, partner)
+    {
+        frame.resolved[index].state.0 |= StateBits::HOVERED;
+    }
     pointer.hover(Some(slot), rise, now, tuning);
 }
 

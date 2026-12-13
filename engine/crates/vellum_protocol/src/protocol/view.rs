@@ -524,6 +524,20 @@ pub struct ObjectView {
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub skips_next_untap: bool,
+    /// On the battlefield: the creature is renowned ([CR 702.112b]): "Once a permanent becomes
+    /// renowned, it stays renowned until it leaves the battlefield." Renowned is a status, not
+    /// a designation Arena badges, so the table labels it.
+    ///
+    /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub renowned: bool,
+    /// On the battlefield: the creature it is paired with by soulbond ([CR 702.95e]), while the
+    /// pair holds: "A paired creature becomes unpaired if" either leaves the battlefield, stops
+    /// being a creature or changes controller. Each creature of a pair names the other.
+    ///
+    /// [CR 702.95e]: https://yawgatog.com/resources/magic-rules/#R70295e
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paired_with: Option<ObjectId>,
     /// In the viewer's own hand: the viewer picked it in a hidden pick of the resolution that
     /// is paused, which moves the picked cards once every player has picked ([CR 101.4a]).
     /// The card remains in the hand; never set for an opponent's card, so the other seat cannot

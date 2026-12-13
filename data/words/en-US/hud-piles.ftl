@@ -36,6 +36,14 @@ hud-control-text-changed = Text changed
 # Composed: the label a copy of a permanent wears.
 hud-control-copy = Copy
 
+# Composed: the label a renowned creature wears at the foot of its card, in the style of "Copy".
+# Renown is not in the recordings; Arena's own word for the status is "Renowned".
+hud-control-renowned = Renowned
+
+# Composed: the label a creature paired by soulbond wears at the foot of its card, in the style of
+# "Copy". Soulbond is not in the recordings.
+hud-control-paired = Paired
+
 # Composed: the label a battle wears when the player who protects it is not an opponent of its
 # controller, which no two-player game with Sieges shows: "Protected by you" cut to half.
 hud-control-protector-you = You protect

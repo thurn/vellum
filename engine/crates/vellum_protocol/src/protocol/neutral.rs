@@ -141,6 +141,8 @@ impl ObjectView {
             named_counters: Vec::new(),
             doesnt_untap: false,
             skips_next_untap: false,
+            renowned: false,
+            paired_with: None,
             hidden_pick: false,
             private: false,
             castable_from_graveyard: false,

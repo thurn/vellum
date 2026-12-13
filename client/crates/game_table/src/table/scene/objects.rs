@@ -45,6 +45,15 @@ impl Objects {
         Some(bounds.fold(first, |(low, high), (a, b)| (low.min(a), high.max(b))))
     }
 
+    /// The slot of the creature the card in `slot` is paired with by soulbond, if it is paired
+    /// and the partner has a place on the table.
+    #[must_use]
+    pub fn partner(&self, slot: usize) -> Option<usize> {
+        let partner = usize::from(self.cards.get(slot)?.as_ref()?.partner?);
+        self.cards.get(partner)?.as_ref()?;
+        Some(partner)
+    }
+
     /// The table container of a card, including when a screen box shows it.
     #[must_use]
     pub fn card_place(&self, slot: usize) -> Option<Place> {
@@ -80,6 +89,7 @@ impl Table {
                     copies: rest.copies,
                     overlapped: false,
                     view_index: u32::try_from(index).expect("a stack holds fewer than 2^32 items"),
+                    partner: None,
                 },
             ));
         }
@@ -114,6 +124,7 @@ impl Table {
                 copies: rest.copies,
                 overlapped: rest.overlapped,
                 view_index: u32::try_from(index).expect("a view holds fewer than 2^32 objects"),
+                partner: object.paired_with.map(|partner| partner.0),
             });
         }
         objects

@@ -51,6 +51,8 @@ pub(super) struct SceneObject {
     overlapped: bool,
     /// Its index in the view's `objects`, for its name; for an ability, in the view's `stack`.
     view_index: u32,
+    /// The slot of the creature it is paired with by soulbond (`ObjectView::paired_with`).
+    partner: Option<u16>,
 }
 
 /// The table's scene at rest for one view.
