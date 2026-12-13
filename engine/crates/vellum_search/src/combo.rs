@@ -19,16 +19,14 @@
 
 use std::cell::Cell;
 
-use vellum_engine::card::{
-    Ability, ComboDef, ComboOutcome, ComboPick, ComboStep, Place, Purpose,
-};
+use vellum_engine::card::{Ability, ComboDef, ComboOutcome, ComboPick, ComboStep, Place, Purpose};
 use vellum_engine::chance::Chance;
 use vellum_engine::profile::Limits;
 use vellum_engine::state::StackEntry;
 use vellum_engine::{
-    Choice, Counts, Decision, DecisionKind, GameTable, Large, Layout, Opt, Outcome, Profile, Relayout,
-    Replay, Scratch, Seat, StallReason, State, Step, StepPosition, UnsignedNumber, Zone, ZoneKey,
-    apply, next_in_step,
+    Choice, Counts, Decision, DecisionKind, GameTable, Large, Layout, Opt, Outcome, Profile,
+    Relayout, Replay, Scratch, Seat, StallReason, State, Step, StepPosition, UnsignedNumber, Zone,
+    ZoneKey, apply, next_in_step,
 };
 
 /// The most iterations a combo that runs until the game ends plays, in its trial run and in
@@ -556,9 +554,8 @@ fn rule_with<L: Layout>(
         return defuse(t, s, d, combos, x);
     }
     if d.len() <= MOST_TRIED
-        && (combos.iter()).any(|combo| {
-            at_hand(t, s, d.player, combo) && !ready(t, s, d.player, combo)
-        })
+        && (combos.iter())
+            .any(|combo| at_hand(t, s, d.player, combo) && !ready(t, s, d.player, combo))
         && let Some(c) = choices(d).find(|&c| winning_after(t, s, d, c, combos, x))
     {
         return Some(c);
