@@ -646,7 +646,7 @@ pub fn chosen_cost_being_paid<L: Layout>(
 }
 
 /// Whether the caster is choosing the permanent to sacrifice for the spell's emerge cost.
-/// [CR 702.119c](https://yawgatog.com/resources/magic-rules/#R702119c): "You choose which
+/// See CR 702.119c, "You choose which
 /// permanent to sacrifice as you choose to pay a spell's emerge cost (see rule 601.2b), and you
 /// sacrifice that permanent as you pay the total cost (see rule 601.2h)."
 pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>) -> bool {
