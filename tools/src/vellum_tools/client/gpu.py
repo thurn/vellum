@@ -6,7 +6,9 @@ limits under `materials` in `data/client/gates.json`. It needs no GPU.
 The `fragments` example draws each board's ranked frames on a software Vulkan driver in
 `vellum3d-bench`. The gate requires two runs to agree, then checks each tier's fragment budget
 in `data/client/budgets.json`. The measurement is in screens (fragments across all render
-passes divided by the render target's pixels). Enhanced draw calls also have a budget.
+passes divided by the render target's pixels). Enhanced draw calls also have a budget: one
+shared by every board, under `enhanced.draw_calls`, unless a board has its own
+`enhanced_draw_calls`.
 """
 
 from __future__ import annotations
@@ -115,13 +117,21 @@ def fragment_failures(
     return failed
 
 
-def draw_call_failures(boards: list[BoardCount], limit: float | None) -> list[str]:
-    """One line for each board with a ranked frame that takes more than `limit` draw calls
-    in the Enhanced tier."""
-    if limit is None:
-        return ["no budget under enhanced.draw_calls"]
+def draw_call_failures(
+    boards: list[BoardCount],
+    budgets: dict[str, dict[str, gate.Budget]],
+    shared: float | None,
+) -> list[str]:
+    """One line for each board with a ranked frame that takes more draw calls in the Enhanced
+    tier than its own `enhanced_draw_calls` budget allows or, for a board without one, than
+    `shared`, the limit under `enhanced.draw_calls`."""
     lines: list[str] = []
     for board in boards:
+        own = budgets.get(board.name, {}).get("enhanced_draw_calls")
+        limit = own["max"] if own else shared
+        if limit is None:
+            lines.append(f"{board.name}: no budget under enhanced.draw_calls")
+            continue
         worst = max(board.frames, key=lambda f: (f.draw_calls, -f.frame))
         if worst.draw_calls > limit:
             lines.append(
@@ -266,7 +276,7 @@ def run_gpu(names: list[str], budgets: gate.Budgets, *, json_output: bool) -> in
         if tier == "enhanced":
             draw_calls = budgets["enhanced"].get("draw_calls")
             lines += draw_call_failures(
-                boards, draw_calls["max"] if draw_calls else None
+                boards, budgets["boards"], draw_calls["max"] if draw_calls else None
             )
     if json_output:
         print(json.dumps({"boards": measurements, "materials": materials}))

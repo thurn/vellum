@@ -138,7 +138,63 @@ fn on_record(v: VertexIn, kept: f32) -> vec2<f32> {
         let long = max(length(vec3<f32>(v.row0.x, v.row1.x, v.row2.x)), 1e-6);
         p.x += p.y * mix(slants.x, slants.y, v.position.x + 0.5) * across / long;
     }
+    if ((v.layer_material.y & 255u) == BOX_SHADOW && v.layer_material.x == 0u) {
+        p = shadow_strip(v.position, v.rect, v.params);
+    }
     return p;
+}
+
+// How far, in logical points, a row or column must lie inside an element's border box for its
+// outer box shadow to be cut away there (`shade_box_shadow`) on any display: the shader cuts it
+// where the box's edge is half a pixel away, and a point is at least half a pixel.
+const SHADOW_INSIDE: f32 = 2.0;
+
+// The vertex `position` of an outer box shadow's quad moved onto the part of the quad that can
+// show. CSS draws an outer shadow only outside the element's border box, so where the box covers
+// the quad from side to side, the rows it covers shade nothing: a turn banner's one-point lines
+// above and below its band would otherwise shade the whole band twice. When the box covers the
+// quad's width and one of its ends, the quad keeps only the rows past the box, and likewise for
+// columns. The rows kept reach `SHADOW_INSIDE` and the corner radius into the box, so every
+// pixel the shader would shade is kept. A pixel on a side the box and the quad share is not kept:
+// there the shadow lies under the box as much as the pixel does, so CSS draws none of it.
+fn shadow_strip(position: vec2<f32>, shape: vec4<u32>, params: vec4<f32>) -> vec2<f32> {
+    let size = params.xy * 0.5;
+    let half = max(size + vec2<f32>(fixed_points(shape.z)), vec2<f32>(0.0)) + vec2<f32>(3.0 * params.w);
+    // Points first the quad's middle, down the screen as `shade_box_shadow` measures them.
+    let offset = vec2<f32>(fixed_points(shape.x), fixed_points(shape.y));
+    let inside = min(params.z, min(size.x, size.y)) + SHADOW_INSIDE;
+    let low = -offset - size;
+    let high = -offset + size;
+    var first = -half;
+    var last = half;
+    let cut_low = low + vec2<f32>(inside);
+    let cut_high = high - vec2<f32>(inside);
+    let covers = low <= -half + vec2<f32>(1e-3) & high >= half - vec2<f32>(1e-3);
+    if (covers.x) {
+        if (low.y <= first.y + 1e-3) {
+            first.y = clamp(cut_high.y, first.y, last.y);
+        } else if (high.y >= last.y - 1e-3) {
+            last.y = clamp(cut_low.y, first.y, last.y);
+        }
+    }
+    if (covers.y) {
+        if (low.x <= first.x + 1e-3) {
+            first.x = clamp(cut_high.x, first.x, last.x);
+        } else if (high.x >= last.x - 1e-3) {
+            last.x = clamp(cut_low.x, first.x, last.x);
+        }
+    }
+    // Back last the mesh's square, whose y runs up the screen.
+    let along = mix(first, last, vec2<f32>(position.x + 0.5, 0.5 - position.y));
+    let quad = max(2.0 * half, vec2<f32>(1e-4));
+    return vec2<f32>(along.x / quad.x, -along.y / quad.y);
+}
+
+// Where the vertex at `local` (`on_record`) falls on its record's mesh, from 0 to 1: the mesh's
+// own coordinates, but those of the part of a box shadow's quad that `shadow_strip` keeps.
+fn on_mesh(v: VertexIn, local: vec2<f32>) -> vec2<f32> {
+    let strip = (v.layer_material.y & 255u) == BOX_SHADOW && v.layer_material.x == 0u;
+    return select(v.uv, vec2<f32>(local.x + 0.5, 0.5 - local.y), strip);
 }
 
 // `clip`, a vertex of a quad narrowed by `kept` (`taper`) where it lies, scaled so that its
@@ -196,7 +252,8 @@ fn picture_uv(uv: vec2<f32>, material: u32, params: vec4<f32>, back: bool) -> ve
 @vertex
 fn vs(v: VertexIn) -> VertexOut {
     let kept = taper(v);
-    let position = world(v, on_record(v, kept));
+    let local = on_record(v, kept);
+    let position = world(v, local);
     var clip = u.view_projection * vec4<f32>(position, 1.0);
     if (v.edge > 0.0) {
         // The outer ring of the edge strip: one physical pixel outward on screen, along the
@@ -212,7 +269,7 @@ fn vs(v: VertexIn) -> VertexOut {
     var out: VertexOut;
     out.clip = select(narrowed(clip, kept), OUTSIDE, dropped(v));
     out.material = v.layer_material.y & 255u;
-    out.mesh_uv = v.uv;
+    out.mesh_uv = on_mesh(v, local);
     out.tint = v.tint;
     out.params = v.params;
     out.edge = v.edge;

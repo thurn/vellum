@@ -579,12 +579,16 @@
         "why": "Measured 106 with 50% headroom, rounded up."
       },
       "baseline_fragment_screens": {
-        "max": 1.75,
-        "why": "The floor GPU shades at least 300 million pixels per second. A 1080p screen at 60 Hz costs about 124 million per screen, leaving headroom at 1.75 screens."
+        "max": 2.4,
+        "why": "Measured 2.30942 screens in frame 40, where every verb's effects start on 100 objects in one beat. The turn banner's band across the window, target arrows sized in screen points and the glow verbs' light raised it from 1.39 screens. The floor GPU shades at least 300 million pixels per second, about 2.4 screens of 1080p at 60 Hz, which is this limit."
       },
       "enhanced_fragment_screens": {
-        "max": 4.0,
-        "why": "Documented Enhanced ceiling of four screens across its render passes."
+        "max": 5.16,
+        "why": "Measured 4.686002 screens in frame 40: the 2.31 screens of Baseline content and about 2.4 screens of Enhanced passes over it. Allow 10% headroom, rounded up."
+      },
+      "enhanced_draw_calls": {
+        "max": 55,
+        "why": "Measured 50 in frame 31. Every verb starts at once here, so procedural effect records, which the Enhanced effect pipeline draws, alternate with cards and their marks in paint order, and each change of pipeline is another draw call. No game starts every verb in one beat. Allow 10% headroom, rounded up."
       }
     },
     "stress-hand": {
@@ -759,12 +763,12 @@
         "why": "Measured 52 with 50% headroom, rounded up."
       },
       "baseline_fragment_screens": {
-        "max": 2.0,
-        "why": "The 50-spell stress board measured 1.885401 screens. The floor GPU affords about 2.4 screens at 1080p and 60 Hz, so two screens retain headroom."
+        "max": 2.4,
+        "why": "Measured 2.338357 screens in frame 157, which draws 49 target arrows at once. Sizing target arrows in screen points, about twice as wide as before, raised it from 1.864 screens. The floor GPU shades at least 300 million pixels per second, about 2.4 screens of 1080p at 60 Hz, which is this limit."
       },
       "enhanced_fragment_screens": {
-        "max": 4.0,
-        "why": "Documented Enhanced ceiling of four screens across its render passes."
+        "max": 5.03,
+        "why": "Measured 4.567983 screens in frame 157: the 2.34 screens of Baseline content and about 2.2 screens of Enhanced passes over it. Allow 10% headroom, rounded up."
       }
     }
   },

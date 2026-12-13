@@ -60,7 +60,8 @@ struct LitOut {
 @vertex
 fn vs_lit(v: VertexIn) -> LitOut {
     let kept = taper(v);
-    let position = world(v, on_record(v, kept));
+    let local = on_record(v, kept);
+    let position = world(v, local);
     var clip = u.view_projection * vec4<f32>(position, 1.0);
     if (v.edge > 0.0) {
         // The outer ring of the edge strip, as `vs` places it.
@@ -75,7 +76,7 @@ fn vs_lit(v: VertexIn) -> LitOut {
     var out: LitOut;
     out.clip = select(narrowed(clip, kept), OUTSIDE, dropped(v));
     out.material = v.layer_material.y & 255u;
-    out.mesh_uv = v.uv;
+    out.mesh_uv = on_mesh(v, local);
     out.tint = v.tint;
     out.params = v.params;
     out.edge = v.edge;

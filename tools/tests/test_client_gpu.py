@@ -89,15 +89,27 @@ def test_an_enhanced_board_uses_its_own_fragment_budget() -> None:
 
 def test_an_enhanced_frame_over_32_draw_calls_fails() -> None:
     assert (
-        gpu.draw_call_failures(gpu.parse_boards(tiered([1000], "enhanced", 32)), 32)
+        gpu.draw_call_failures(gpu.parse_boards(tiered([1000], "enhanced", 32)), {}, 32)
         == []
     )
     [line] = gpu.draw_call_failures(
-        gpu.parse_boards(tiered([1000], "enhanced", 33)), 32
+        gpu.parse_boards(tiered([1000], "enhanced", 33)), {}, 32
     )
     assert line == (
         "stress-255 frame 30 (500 ms, flight) in enhanced: 33 draw calls, over the budget 32"
     )
+
+
+def test_a_board_with_its_own_draw_call_budget_is_held_to_it() -> None:
+    own: dict[str, dict[str, gate.Budget]] = {
+        "stress-255": {"enhanced_draw_calls": {"max": 40, "why": "test"}}
+    }
+    boards = gpu.parse_boards(tiered([1000], "enhanced", 40))
+    assert gpu.draw_call_failures(boards, own, 32) == []
+    [line] = gpu.draw_call_failures(
+        gpu.parse_boards(tiered([1000], "enhanced", 41)), own, 32
+    )
+    assert line.endswith("41 draw calls, over the budget 40")
 
 
 def test_each_tier_is_read_from_its_two_runs() -> None:
