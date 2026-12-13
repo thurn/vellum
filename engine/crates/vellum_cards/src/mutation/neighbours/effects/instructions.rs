@@ -15,6 +15,7 @@ mod damage;
 mod faces;
 mod flow;
 mod keyword;
+mod mana;
 mod modify;
 mod phases;
 mod sacrifice;
@@ -538,49 +539,10 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        Effect::AddManaOfKind {
-            player,
-            kind,
-            amount,
-        } => {
-            for (name, amount) in amounts(amount) {
-                add(
-                    Kind::Amount,
-                    name,
-                    Effect::AddManaOfKind {
-                        player,
-                        kind,
-                        amount,
-                    },
-                );
-            }
-        }
-        Effect::AddManaUntilEndOfCombat {
-            player,
-            color,
-            amount,
-        } => {
-            for (name, amount) in amounts(amount) {
-                let changed = Effect::AddManaUntilEndOfCombat {
-                    player,
-                    color,
-                    amount,
-                };
-                add(Kind::Amount, name, changed);
-            }
-        }
-        Effect::AddManaOfOneColor { player, amount } => {
-            for (name, amount) in amounts(amount) {
-                let changed = Effect::AddManaOfOneColor { player, amount };
-                add(Kind::Amount, name, changed);
-            }
-        }
-        Effect::AddManaInAnyCombination { player, amount } => {
-            for (name, amount) in amounts(amount) {
-                let changed = Effect::AddManaInAnyCombination { player, amount };
-                add(Kind::Amount, name, changed);
-            }
-        }
+        Effect::AddManaOfKind { .. }
+        | Effect::AddManaUntilEndOfCombat { .. }
+        | Effect::AddManaOfOneColor { .. }
+        | Effect::AddManaInAnyCombination { .. } => mana::amount(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ChangeText { .. } => modify::change_text(effect, &mut add),
         Effect::ExchangeControl(first, second) => {
