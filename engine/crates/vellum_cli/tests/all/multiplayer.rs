@@ -66,7 +66,7 @@ fn the_champion_keeps_to_its_work_in_a_four_seat_game() {
     let mut watch = Watch {
         max_turns: Some(2),
         decisions: Some(Box::new(log.clone())),
-        progress: false,
+        on_turn: None,
     };
     play_watched(&t, 1, &names, Budget::DEFAULT, false, None, &mut watch).unwrap();
     let text = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();

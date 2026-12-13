@@ -12,9 +12,10 @@ use vellum_card_names::decks::COMMANDER_DECKS;
 use vellum_engine::Outcome;
 use vellum_search::Budget;
 
-use super::game_seed;
+use super::running::Running;
+use super::{game_seed, play_reporting};
 use crate::Catalog;
-use crate::game::{self, Played, play};
+use crate::game::{self, Played};
 
 /// One agent's results over a pod tournament's games.
 #[derive(Debug, Default, Serialize)]
@@ -78,7 +79,7 @@ pub fn run(
         ..budget
     };
     let next = AtomicUsize::new(0);
-    let results: Mutex<Vec<(u32, Played)>> = Mutex::new(Vec::new());
+    let running: Running<(u32, Played)> = Running::new(games as usize);
     let failure: Mutex<Option<String>> = Mutex::new(None);
     let workers = crate::workers::cores();
     thread::scope(|scope| {
@@ -93,8 +94,10 @@ pub fn run(
                     let names: Vec<&str> = (0..seats)
                         .map(|seat| agents[entrant_in(seat, g, seats)].as_str())
                         .collect();
-                    match play(&t, game_seed(seed, 0, g), &names, budget, check, None) {
-                        Ok(played) => super::record(&results, (g, played), games as usize),
+                    let job = g as usize;
+                    let game = game_seed(seed, 0, g);
+                    match play_reporting(&t, game, &names, budget, check, &running, job) {
+                        Ok(played) => running.finish((g, played)),
                         Err(e) => {
                             failure.lock().unwrap().get_or_insert(e);
                             next.store(games as usize, Ordering::Relaxed);
@@ -123,7 +126,7 @@ pub fn run(
             .collect(),
     };
     let mut turns = 0u64;
-    for (g, played) in results.into_inner().unwrap() {
+    for (g, played) in running.into_results() {
         out.games += 1;
         turns += u64::from(played.turns);
         match played.outcome {

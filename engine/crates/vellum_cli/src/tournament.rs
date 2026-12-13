@@ -17,9 +17,11 @@ use vellum_engine::{Format, GameTable, Outcome, Seat, StallReason};
 use vellum_search::Budget;
 
 use crate::Catalog;
-use crate::game::{self, Played, play};
+use crate::game::{self, Played};
+use running::Running;
 
 pub mod pod;
+mod running;
 
 /// One pairing's results, from its first agent's side.
 #[derive(Debug, Default, Serialize)]
@@ -125,20 +127,19 @@ pub fn run(
         .flat_map(|p| (0..games).map(move |g| (p, g)))
         .collect();
     let next = AtomicUsize::new(0);
-    let results: Mutex<Vec<(usize, u32, Played)>> = Mutex::new(Vec::with_capacity(jobs.len()));
+    let running: Running<(usize, u32, Played)> = Running::new(jobs.len());
     let failure: Mutex<Option<String>> = Mutex::new(None);
     let workers = crate::workers::cores();
     thread::scope(|scope| {
         for _ in 0..workers {
             crate::workers::spawn(scope, || {
-                while let Some(&(p, g)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                loop {
+                    let job = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(&(p, g)) = jobs.get(job) else { break };
                     let (a, b) = pairs[p];
                     // Seats alternate: `a` takes the first seat in even games.
-                    let names = if g % 2 == 0 {
-                        [agents[a].as_str(), agents[b].as_str()]
-                    } else {
-                        [agents[b].as_str(), agents[a].as_str()]
-                    };
+                    let names =
+                        if g % 2 == 0 { [a, b] } else { [b, a] }.map(|i| agents[i].as_str());
                     let on = if paired { g / 2 } else { g };
                     let game = game_seed(seed, p, on);
                     let dealt = dealt(catalog, cards.as_deref(), named_table.is_some(), game);
@@ -146,8 +147,8 @@ pub fn run(
                         .as_ref()
                         .or(named_table.as_ref())
                         .expect("a table for the game");
-                    match play(t, game, &names, budget, check, None) {
-                        Ok(played) => record(&results, (p, g, played), jobs.len()),
+                    match play_reporting(t, game, &names, budget, check, &running, job) {
+                        Ok(played) => running.finish((p, g, played)),
                         Err(e) => {
                             failure.lock().unwrap().get_or_insert(e);
                             next.store(jobs.len(), Ordering::Relaxed);
@@ -172,7 +173,7 @@ pub fn run(
     let mut decisions = vec![0u64; pairs.len()];
     // `a`'s score on each seed of each pairing, in half points, and the games it counts.
     let mut seeds: BTreeMap<(usize, u32), (u32, u32)> = BTreeMap::new();
-    for (p, g, played) in results.into_inner().unwrap() {
+    for (p, g, played) in running.into_results() {
         let tally = &mut tallies[p];
         tally.games += 1;
         turns[p] += u64::from(played.turns);
@@ -356,13 +357,25 @@ pub fn table(r: &Results) -> String {
     out
 }
 
-/// Adds a finished game to `results` and reports how many of `games` have finished.
-pub(crate) fn record<T>(results: &Mutex<Vec<T>>, game: T, games: usize) {
-    let mut results = results.lock().unwrap();
-    results.push(game);
-    let line = format!("game {} of {games}", results.len());
-    drop(results);
-    crate::progress::report(&line);
+/// Plays game `seed` as [`game::play`] does, as the tournament's game `job`, reporting each of its
+/// turns to `running`.
+fn play_reporting<T>(
+    t: &GameTable,
+    seed: u64,
+    names: &[&str],
+    budget: Budget,
+    check: bool,
+    running: &Running<T>,
+    job: usize,
+) -> Result<Played, String> {
+    let on_turn = |turn: u16, _decisions: u32| running.turn(job, turn);
+    let mut watch = game::Watch {
+        on_turn: Some(&on_turn),
+        ..game::Watch::default()
+    };
+    let played = game::play_watched(t, seed, names, budget, check, None, &mut watch);
+    running.end(job);
+    played
 }
 
 #[cfg(test)]

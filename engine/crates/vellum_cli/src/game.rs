@@ -259,7 +259,7 @@ pub use vellum_search::parse_work;
 /// What the caller of [`play_watched`] asks of a game besides playing it: a turn to stop at,
 /// and a record of every decision, to find where a slow game spends its time.
 #[derive(Default)]
-pub struct Watch {
+pub struct Watch<'a> {
     /// The last turn played: the game stops when a later turn starts, with the outcome
     /// `Stalled(Turns)`.
     pub max_turns: Option<u16>,
@@ -268,9 +268,10 @@ pub struct Watch {
     /// to choose, the engine steps its search spent (blank for an agent that answered without
     /// searching), the number of legal actions it chose among and the kind of decision.
     pub decisions: Option<Box<dyn std::io::Write>>,
-    /// Whether to report each new turn as the run's progress ([`crate::progress`]), so a game
-    /// of hours under `ignite run --hang-limit` is not taken for a stuck one.
-    pub progress: bool,
+    /// Called with the turn number and the decisions made so far when each new turn starts, so
+    /// a game of hours under `ignite run --hang-limit` can report its progress
+    /// ([`crate::progress`]) and is not taken for a stuck one.
+    pub on_turn: Option<&'a dyn Fn(u16, u32)>,
 }
 
 /// Plays game `seed` to its end, under the smart stops, searching agents with `budget`. With
@@ -304,7 +305,7 @@ pub fn play_watched(
     budget: Budget,
     check: bool,
     transcript: Option<&mut Transcript>,
-    watch: &mut Watch,
+    watch: &mut Watch<'_>,
 ) -> Result<Played, String> {
     let mut agents = agents(t, names, seed, budget)?;
     if let Ok(s) = State::<Small>::deal(t, seed, Profile::SMART) {
@@ -323,7 +324,7 @@ fn play_in<L: Layout>(
     agents: &mut [Box<dyn GameAgent + Send>],
     check: bool,
     mut transcript: Option<&mut Transcript>,
-    watch: &mut Watch,
+    watch: &mut Watch<'_>,
 ) -> Result<Played, String>
 where
     dyn GameAgent + Send: Agent<L>,
@@ -353,9 +354,11 @@ where
             }
             Step::Decide(d) => {
                 decisions += 1;
-                if watch.progress && s.turn().number() != reported {
+                if s.turn().number() != reported {
                     reported = s.turn().number();
-                    crate::progress::report(&format!("turn {reported}, decision {decisions}"));
+                    if let Some(on_turn) = watch.on_turn {
+                        on_turn(reported, decisions);
+                    }
                 }
                 if check {
                     violation(&s, &format!("at decision {decisions}"))?;

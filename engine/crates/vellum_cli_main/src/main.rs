@@ -405,7 +405,9 @@ fn play_commander(f: &Flags) -> Result<(), String> {
     let mut watch = game::Watch {
         max_turns: f.max_turns,
         decisions,
-        progress: true,
+        on_turn: Some(&|turn, decisions| {
+            vellum_cli::progress::report(&format!("turn {turn}, decision {decisions}"));
+        }),
     };
     let started = std::time::Instant::now();
     let played = game::play_watched(
