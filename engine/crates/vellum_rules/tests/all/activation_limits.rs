@@ -132,16 +132,23 @@ static ONCE_A: CardDef = card(
             .once_each_turn()])],
 );
 
-/// "{0}: You gain 2 life. Activate only once each turn.", on a creature.
+/// "{0}: You gain 2 life. Activate only once each turn.", on a creature with "Mutate {1}", so
+/// the game has merged permanents.
 static ONCE_B: CardDef = card(
     "Test Once B",
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::CREATURE)
         .power_toughness(3, 3)
-        .abilities(&[Ability::activated(Cost::NONE)
-            .effect(&gain_life(you(), 2))
-            .once_each_turn()])],
+        .abilities(&[
+            Ability::activated(Cost::NONE)
+                .effect(&gain_life(you(), 2))
+                .once_each_turn(),
+            Ability::spell()
+                .target(&TargetSpec::permanent(Filter::Types(Types::CREATURE)))
+                .effect(&Effect::Mutate(target())),
+        ])
+        .casting(&[CastingOption::mutate(mana("{1}"), 1)])],
 );
 
 static CARDS: CardTable = CardTable::new(&[
