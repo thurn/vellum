@@ -14,6 +14,7 @@ fixed in the same session. Newest first.
   `day_night::entry_and_transformation_each_fire_only_the_matching_pair` puts
   all three kinds of trigger on both faces and checks the life gained on entry
   and on transformation.
+
 - **A choice asked of an opponent who had left the game went to the object's
   controller.** In a game of four, P0's creature attacked P3 with a trigger
   saying "defending player chooses a creature you control". P3 conceded with the
