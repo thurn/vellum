@@ -1,0 +1,312 @@
+{
+  "Daxos, Blessed by the Sun": {
+    "abilities": [],
+    "brawl_commander": true,
+    "card_type": {
+      "core_types": [
+        "Enchantment",
+        "Creature"
+      ],
+      "subtypes": [
+        "Demigod"
+      ],
+      "supertypes": [
+        "Legendary"
+      ]
+    },
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 0,
+      "shards": [
+        "White",
+        "White"
+      ],
+      "type": "Cost"
+    },
+    "name": "Daxos, Blessed by the Sun",
+    "non_ability_text": null,
+    "oracle_text": "Daxos's toughness is equal to your devotion to white. (Each {W} in the mana costs of permanents you control counts toward your devotion to white.)\nWhenever another creature you control enters or dies, you gain 1 life.",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "printings": [
+      "MUL",
+      "PLST",
+      "PMEI",
+      "PRM",
+      "THB"
+    ],
+    "replacements": [],
+    "rulings": [
+      {
+        "date": "2020-01-24",
+        "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to Daxos may become lethal if your devotion to white decreases during that turn."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Colorless and generic mana symbols ({C}, {0}, {1}, {2}, {X}, and so on) in mana costs of permanents you control don't count toward your devotion to any color."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Hybrid mana symbols, monocolored hybrid mana symbols, and Phyrexian mana symbols do count toward your devotion to their color(s)."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If an activated ability or triggered ability has an effect that depends on your devotion to a color, you count the number of mana symbols of that color among the mana costs of permanents you control as the ability resolves. The permanent with that ability will be counted if it's still on the battlefield at that time."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If another creature you control enters the battlefield at the same time as Daxos, you gain 1 life for that creature. Similarly, if another creature you control dies at the same time as Daxos, you gain 1 life for that creature. However, in the unusual case that Daxos dies at the same time that another creature enters the battlefield or vice versa, you won't gain 1 life for that creature."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "If you put an Aura on an opponent's permanent, you still control the Aura, and mana symbols in its mana cost count towards your devotion."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "Mana symbols in the text boxes of permanents you control don't count toward your devotion to any color."
+      },
+      {
+        "date": "2020-01-24",
+        "text": "The ability that defines Daxos's toughness works in all zones, not just the battlefield."
+      },
+      {
+        "date": "2023-04-14",
+        "text": "If you control a battle and an opponent is its protector, you still control the battle, and mana symbols in its mana cost count toward your devotion."
+      }
+    ],
+    "scryfall_oracle_id": "9d3c7c96-056f-408e-a834-fa45a430d3d4",
+    "static_abilities": [
+      {
+        "active_zones": [],
+        "affected": {
+          "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": true,
+        "condition": null,
+        "description": "~'s toughness is equal to your devotion to white.",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+          {
+            "type": "SetDynamicToughness",
+            "value": {
+              "qty": {
+                "colors": [
+                  "White"
+                ],
+                "type": "Devotion"
+              },
+              "type": "Ref"
+            }
+          }
+        ]
+      }
+    ],
+    "toughness": {
+      "type": "Variable",
+      "value": "*"
+    },
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "Whenever another creature you control enters, you gain 1 life.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "player": "controller",
+            "type": "GainLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            }
+          ],
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ]
+        },
+        "valid_source": null,
+        "valid_target": null
+      },
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "Whenever another creature you control dies, you gain 1 life.",
+        "destination": "Graveyard",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "player": "controller",
+            "type": "GainLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sorcery_speed": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": "Battlefield",
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            }
+          ],
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ]
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "People of the Woods": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human"
+      ],
+      "supertypes": []
+    },
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 0,
+      "shards": [
+        "Green",
+        "Green"
+      ],
+      "type": "Cost"
+    },
+    "name": "People of the Woods",
+    "non_ability_text": null,
+    "oracle_text": "People of the Woods's toughness is equal to the number of Forests you control.",
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "printings": [
+      "DRK"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "66e7a760-2b2f-4af9-983c-300c657beaaf",
+    "static_abilities": [
+      {
+        "active_zones": [],
+        "affected": {
+          "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": true,
+        "condition": null,
+        "description": "~'s toughness is equal to the number of Forests you control.",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+          {
+            "type": "SetDynamicToughness",
+            "value": {
+              "qty": {
+                "filter": {
+                  "controller": "You",
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    {
+                      "Subtype": "Forest"
+                    }
+                  ]
+                },
+                "type": "ObjectCount"
+              },
+              "type": "Ref"
+            }
+          }
+        ]
+      }
+    ],
+    "toughness": {
+      "type": "Variable",
+      "value": "*"
+    },
+    "triggers": []
+  }
+}

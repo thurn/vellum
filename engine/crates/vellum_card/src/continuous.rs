@@ -120,17 +120,20 @@ pub enum Modification {
     /// Layer 6: "has [ability]": the ability at this index of the effect source's front
     /// face's [`Face::grants`], such as the crew ability Swift Reconfiguration grants.
     Grant(GrantIx),
-    /// "Power is equal to [amount]". As a static ability of the permanent itself with no
-    /// condition it is characteristic-defining
-    /// ([CR 604.3](https://yawgatog.com/resources/magic-rules/#R6043)) and applies in layer
-    /// 7a, the amount read as the layer applies and not once
-    /// ([CR 613.4a](https://yawgatog.com/resources/magic-rules/#R6134a)): "Effects from
+    /// "[This]'s power is equal to [amount]", "its toughness is equal to [amount]", or both: a
+    /// characteristic-defining ability
+    /// ([CR 604.3](https://yawgatog.com/resources/magic-rules/#R6043)) of the permanent itself
+    /// with no condition, applied in layer 7a, each amount read as the layer applies and not
+    /// once ([CR 613.4a](https://yawgatog.com/resources/magic-rules/#R6134a)): "Effects from
     /// characteristic-defining abilities that define power and/or toughness are applied."
-    SetPower(&'static Amount),
-    /// "Power is equal to [amount] and toughness is equal to [amount]": a characteristic-defining
-    /// ability of the permanent itself that defines both, applied in layer 7a as
-    /// [`Modification::SetPower`] is.
-    SetPt(&'static Amount, &'static Amount),
+    /// Tarmogoyf defines both, Adeline, Resplendent Cathar its power, and People of the Woods
+    /// and Daxos, Blessed by the Sun their toughness. At least one side is given; the other
+    /// keeps the printed number. Build it with [`crate::phrases::power_is`],
+    /// [`crate::phrases::toughness_is`] or [`crate::phrases::pt_are`].
+    DefinePt {
+        power: Option<&'static Amount>,
+        toughness: Option<&'static Amount>,
+    },
     /// Layer 7c: "gets +X/+Y".
     ModifyPt(i8, i8),
     /// Layer 7c: "gets +1/+1 for each [object]", "gets -X/-X", or "+N/+N" of any amount, each
@@ -141,7 +144,7 @@ pub enum Modification {
     /// [`PtSigns::Minus`]. An amount is never negative ([CR 107.1b]): "If a calculation that
     /// would determine the result of an effect yields a negative number, zero is used
     /// instead". So the sign is the only way to lower. A static ability's
-    /// amounts are read for each permanent as the layer applies, as [`Modification::SetPt`]'s
+    /// amounts are read for each permanent as the layer applies, as [`Modification::DefinePt`]'s
     /// are, so the Construct token's "+1/+1 for each artifact you control" grows and shrinks
     /// as artifacts arrive and leave. A resolving spell or ability settles them as its effect
     /// begins ([CR 608.2h]), as Karn, Scion of Urza's -2 ability does for its Construct.
@@ -338,8 +341,7 @@ impl Modification {
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::Grant(_)
-            | Modification::SetPower(_)
-            | Modification::SetPt(..)
+            | Modification::DefinePt { .. }
             | Modification::ModifyPt(..)
             | Modification::ModifyPtBy { .. }
             | Modification::LoseAllAbilities
@@ -376,8 +378,7 @@ impl Modification {
             | Modification::SetSubtypeWord(_)
             | Modification::SetLandTypeWords(_)
             | Modification::Grant(_)
-            | Modification::SetPower(_)
-            | Modification::SetPt(..)
+            | Modification::DefinePt { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseAbility(_)
             | Modification::SetColorWords(_)
@@ -393,15 +394,17 @@ impl Modification {
         }
     }
 
-    /// The amounts of a power or power and toughness setting.
-    pub const fn pt_amounts(self) -> Option<(&'static Amount, Option<&'static Amount>)> {
+    /// The power and toughness amounts of a modification that reads amounts: a definition
+    /// gives one or both, a base power and toughness or a change by amounts both.
+    pub const fn pt_amounts(
+        self,
+    ) -> Option<(Option<&'static Amount>, Option<&'static Amount>)> {
         match self {
-            Modification::SetPower(power) => Some((power, None)),
-            Modification::SetPt(power, toughness)
-            | Modification::SetBasePt(power, toughness)
+            Modification::DefinePt { power, toughness } => Some((power, toughness)),
+            Modification::SetBasePt(power, toughness)
             | Modification::ModifyPtBy {
                 power, toughness, ..
-            } => Some((power, Some(toughness))),
+            } => Some((Some(power), Some(toughness))),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)

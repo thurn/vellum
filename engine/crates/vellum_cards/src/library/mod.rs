@@ -314,6 +314,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("continuous", names::GLORIOUS_ANTHEM, continuous::ANTHEM),
     (
         "continuous",
+        names::PEOPLE_OF_THE_WOODS,
+        continuous::DEFINED_TOUGHNESS,
+    ),
+    (
+        "continuous",
         names::CURSED_TOTEM,
         continuous::ACTIVATION_LOCK,
     ),

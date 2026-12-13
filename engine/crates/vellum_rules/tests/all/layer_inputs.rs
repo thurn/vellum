@@ -37,7 +37,7 @@ static GOYF: CardDef = CardDef {
         abilities: &[Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::SetPt(
+            modifications: &[vellum_card::phrases::pt_are(
                 &CARD_TYPES,
                 &Amount::Plus(1, &CARD_TYPES),
             )],
@@ -86,7 +86,7 @@ static SCOPED_POWER: CardDef = CardDef {
         abilities: &[Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::SetPower(&OWN_TYPES)],
+            modifications: &[vellum_card::phrases::power_is(&OWN_TYPES)],
         })],
         has_mana_cost: true,
         ..Face::EMPTY

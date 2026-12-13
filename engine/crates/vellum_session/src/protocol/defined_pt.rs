@@ -24,12 +24,13 @@ fn of<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> Optio
     }
     name(t, obs, slot)?;
     let face = t.def(obs.card(slot)?).face(o.face());
-    // Only a face with an ability that sets its power or both numbers, as the card table
-    // admits one ("power is equal to ..."), has numbers other than the ones it prints.
+    // Only a face with an ability that defines its power, its toughness or both, as the card
+    // table admits one ("power is equal to ...", "toughness is equal to ..."), has numbers
+    // other than the ones it prints.
     let defines = face.abilities.iter().any(|ability| {
         ability.layer().is_some_and(|spec| {
             (spec.modifications.iter()).any(|m| {
-                matches!(m, Modification::SetPower(_) | Modification::SetPt(..))
+                matches!(m, Modification::DefinePt { .. })
                     || (spec.is_off_battlefield_self_static()
                         && matches!(m, Modification::SetBasePt(..)))
             })

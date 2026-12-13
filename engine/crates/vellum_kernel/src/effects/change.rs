@@ -113,6 +113,11 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 4: "is [supertypes] in addition to its other types"
     /// ([`Modification::AddSupertypes`]).
     AddSupertypes(vellum_card::Supertypes),
+    /// Layer 7a: "toughness is equal to [amount]", the number a characteristic-defining
+    /// ability defines for the toughness alone, read as the layer applies, as People of the
+    /// Woods's and Daxos, Blessed by the Sun's. Last, for the same reason as
+    /// [`LayerChange::SetSubtype`].
+    DefinedToughness(L::Pt),
 }
 
 impl<L: Layout> LayerChange<L> {
@@ -163,8 +168,7 @@ impl<L: Layout> LayerChange<L> {
                 LayerChange::AddProtection(chosen())
             }
             // Read as the layers apply: an amount or a lending static ability.
-            Modification::SetPower(_)
-            | Modification::SetPt(..)
+            Modification::DefinePt { .. }
             | Modification::SetBasePt(..)
             | Modification::ModifyPtBy { .. }
             | Modification::Lend(_) => {
@@ -213,7 +217,9 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::Lend { .. }
             | LayerChange::LoseAllAbilities
             | LayerChange::LoseAbility(_) => Layer::Ability,
-            LayerChange::DefinedPower(_) | LayerChange::DefinedPt(..) => Layer::PtDefining,
+            LayerChange::DefinedPower(_)
+            | LayerChange::DefinedToughness(_)
+            | LayerChange::DefinedPt(..) => Layer::PtDefining,
             LayerChange::SetBasePt(..) => Layer::PtSetting,
             LayerChange::ModifyPt(..) => Layer::PtModifying,
             LayerChange::SwitchPt => Layer::PtSwitching,
@@ -227,6 +233,9 @@ impl<L: Layout> LayerChange<L> {
     pub(crate) fn fits<M: Layout>(self) -> Result<(), Misfit> {
         match self {
             LayerChange::DefinedPower(p) => fits_number::<M::Pt>("effect power", p.to_i64()),
+            LayerChange::DefinedToughness(t) => {
+                fits_number::<M::Pt>("effect toughness", t.to_i64())
+            }
             LayerChange::SetBasePt(p, t)
             | LayerChange::ModifyPt(p, t)
             | LayerChange::DefinedPt(p, t) => {
@@ -275,6 +284,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::LoseAllAbilities => LayerChange::LoseAllAbilities,
             LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
             LayerChange::DefinedPower(p) => LayerChange::DefinedPower(number(p)),
+            LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),
             LayerChange::SetBasePt(p, t) => LayerChange::SetBasePt(number(p), number(t)),
             LayerChange::ModifyPt(p, t) => LayerChange::ModifyPt(number(p), number(t)),
             LayerChange::SwitchPt => LayerChange::SwitchPt,
@@ -387,6 +397,7 @@ impl<L: Layout> LayerChange<L> {
                 Characteristics::REMOVES_ABILITIES
             }
             LayerChange::DefinedPower(_)
+            | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..)
             | LayerChange::SetBasePt(..)
             | LayerChange::ModifyPt(..)
@@ -402,7 +413,7 @@ impl<L: Layout> LayerChange<L> {
 #[inline]
 pub fn read_layer(modification: Modification) -> Layer {
     match modification {
-        Modification::SetPower(_) | Modification::SetPt(..) => Layer::PtDefining,
+        Modification::DefinePt { .. } => Layer::PtDefining,
         Modification::ModifyPtBy { .. } => Layer::PtModifying,
         Modification::Control
         | Modification::AddTypes(_)

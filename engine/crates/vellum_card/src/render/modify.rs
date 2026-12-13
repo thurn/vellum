@@ -297,8 +297,7 @@ impl Ctx {
                 | Modification::SetLandTypeWords(_)
                 | Modification::AddKeywords(_)
                 | Modification::Grant(_)
-                | Modification::SetPower(_)
-                | Modification::SetPt(..)
+                | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
@@ -358,8 +357,7 @@ impl Ctx {
                 | Modification::SetLandTypeWords(_)
                 | Modification::AddKeywords(_)
                 | Modification::Grant(_)
-                | Modification::SetPower(_)
-                | Modification::SetPt(..)
+                | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
@@ -404,20 +402,15 @@ impl Ctx {
                     format!("control of {}", c.objects(objects))
                 }));
             }
-            Modification::SetPower(amount) => {
-                return Said::Clause(format!(
-                    "{} power becomes {}",
-                    possessive(who),
-                    self.amount(*amount)
-                ));
-            }
-            Modification::SetPt(power, toughness) => {
-                return Said::Clause(format!(
-                    "{} power becomes {} and its toughness becomes {}",
-                    possessive(who),
-                    self.amount(*power),
-                    self.amount(*toughness)
-                ));
+            Modification::DefinePt { power, toughness } => {
+                let mut sides = Vec::new();
+                if let Some(power) = power {
+                    sides.push(format!("power becomes {}", self.amount(*power)));
+                }
+                if let Some(toughness) = toughness {
+                    sides.push(format!("toughness becomes {}", self.amount(*toughness)));
+                }
+                return Said::Clause(format!("{} {}", possessive(who), sides.join(" and its ")));
             }
             Modification::SwitchPt => {
                 return Said::Clause(format!("switch {} power and toughness", possessive(who)));

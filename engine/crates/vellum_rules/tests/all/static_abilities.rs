@@ -52,8 +52,8 @@ const fn creature(abilities: &'static [Ability]) -> Face {
 }
 
 /// A static ability of the permanent itself, with no condition, that sets its power:
-/// `sets` is that one modification, [`Modification::SetPower`].
-const fn power_is(sets: &'static [Modification]) -> LayerSpec {
+/// `sets` is that one modification, a [`Modification::DefinePt`] of the power.
+const fn its_own(sets: &'static [Modification]) -> LayerSpec {
     LayerSpec {
         affected: Objects::This,
         condition: None,
@@ -65,8 +65,8 @@ const fn power_is(sets: &'static [Modification]) -> LayerSpec {
 static SMITH: CardDef = CardDef {
     name: "Test Smith",
     shape: vellum_card::definition::Shape::Single,
-    faces: &[creature(&[Ability::static_ability(&power_is(&[
-        Modification::SetPower(&Amount::Times(2, &ARTIFACTS)),
+    faces: &[creature(&[Ability::static_ability(&its_own(&[
+        vellum_card::phrases::power_is(&Amount::Times(2, &ARTIFACTS)),
     ]))])],
     tokens: &[],
 };
@@ -78,7 +78,7 @@ static MANTLE: CardDef = CardDef {
     shape: vellum_card::definition::Shape::Single,
     faces: &[creature(&[Ability::static_ability(&LayerSpec {
         affected: Objects::AttachedTo,
-        ..power_is(&[Modification::SetPower(&ARTIFACTS)])
+        ..its_own(&[vellum_card::phrases::power_is(&ARTIFACTS)])
     })])],
     tokens: &[],
 };
@@ -88,8 +88,8 @@ static MANTLE: CardDef = CardDef {
 static SCHOLAR: CardDef = CardDef {
     name: "Test Scholar",
     shape: vellum_card::definition::Shape::Single,
-    faces: &[creature(&[Ability::static_ability(&power_is(&[
-        Modification::SetPower(&Amount::Count(&Objects::All {
+    faces: &[creature(&[Ability::static_ability(&its_own(&[
+        vellum_card::phrases::power_is(&Amount::Count(&Objects::All {
             zone: Zone::Hand,
             filter: Filter::Whose(&Players::You),
         })),
@@ -108,7 +108,7 @@ static REFORGE: CardDef = CardDef {
             draw(you(), 1),
             modify(
                 target(),
-                &[Modification::SetPower(&ARTIFACTS)],
+                &[vellum_card::phrases::power_is(&ARTIFACTS)],
                 Duration::EndOfTurn,
             ),
         ]))],
@@ -596,7 +596,7 @@ static BECOMES_AN_ARTIFACT: Ability = Ability::static_ability(&LayerSpec {
 /// "This creature's power is equal to the number of artifacts you control": an ability to
 /// grant whose amount the layers read as they apply.
 static COUNTS_ARTIFACTS: Ability =
-    Ability::static_ability(&power_is(&[Modification::SetPower(&ARTIFACTS)]));
+    Ability::static_ability(&its_own(&[vellum_card::phrases::power_is(&ARTIFACTS)]));
 
 /// "Has [the face's first grant]".
 static GRANT_FIRST: [Modification; 1] = [Modification::grant(0)];

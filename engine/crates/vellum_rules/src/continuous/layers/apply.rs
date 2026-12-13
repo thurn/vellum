@@ -238,6 +238,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseAbility(_)
         | LayerChange::DefinedPower(_)
+        | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
@@ -292,10 +293,22 @@ fn read<L: Layout>(
         <L::Pt as vellum_kernel::Number>::try_from_usize(value).ok_or(Full::here())
     };
     Ok(match spec.modifications[usize::from(part)] {
-        Modification::SetPower(power) => LayerChange::DefinedPower(number(power)?),
-        Modification::SetPt(power, toughness) => {
-            LayerChange::DefinedPt(number(power)?, number(toughness)?)
-        }
+        Modification::DefinePt {
+            power: Some(power),
+            toughness: None,
+        } => LayerChange::DefinedPower(number(power)?),
+        Modification::DefinePt {
+            power: None,
+            toughness: Some(toughness),
+        } => LayerChange::DefinedToughness(number(toughness)?),
+        Modification::DefinePt {
+            power: Some(power),
+            toughness: Some(toughness),
+        } => LayerChange::DefinedPt(number(power)?, number(toughness)?),
+        Modification::DefinePt {
+            power: None,
+            toughness: None,
+        } => unreachable!("the definition check refuses a definition of neither number"),
         Modification::SetBasePt(power, toughness) => {
             LayerChange::SetBasePt(number(power)?, number(toughness)?)
         }
@@ -378,6 +391,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
         | LayerChange::DefinedPower(_)
+        | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
@@ -502,6 +516,8 @@ fn modify<L: Layout>(
         // CR 613.4a: "Layer 7a: Effects from characteristic-defining abilities that define
         // power and/or toughness are applied."
         LayerChange::DefinedPower(power) => d.power = power,
+        // The same for a definition of the toughness alone: the power keeps its value.
+        LayerChange::DefinedToughness(toughness) => d.toughness = toughness,
         // The same in layer 7a, and CR 613.4b: "Layer 7b: Effects that set power and/or
         // toughness to a specific number or value are applied."
         LayerChange::DefinedPt(power, toughness) | LayerChange::SetBasePt(power, toughness) => {

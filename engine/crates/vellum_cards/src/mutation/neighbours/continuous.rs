@@ -220,22 +220,30 @@ fn modifications_of(modification: Modification) -> Neighbours<Modification> {
                 add(M::ModifyPt(p, t));
             }
         }
-        M::SetPower(p) => {
-            for (_, p) in operands::amounts(*p) {
-                add(M::SetPower(leak(p)));
+        M::DefinePt { power, toughness } => {
+            if let Some(p) = power {
+                for (_, p) in operands::amounts(*p) {
+                    add(M::DefinePt {
+                        power: Some(leak(p)),
+                        toughness,
+                    });
+                }
+            }
+            if let Some(t) = toughness {
+                for (_, t) in operands::amounts(*t) {
+                    add(M::DefinePt {
+                        power,
+                        toughness: Some(leak(t)),
+                    });
+                }
             }
         }
-        M::SetPt(p, t) | M::SetBasePt(p, t) => {
-            let build = if matches!(modification, M::SetPt(_, _)) {
-                M::SetPt
-            } else {
-                M::SetBasePt
-            };
+        M::SetBasePt(p, t) => {
             for (_, p) in operands::amounts(*p) {
-                add(build(leak(p), t));
+                add(M::SetBasePt(leak(p), t));
             }
             for (_, t) in operands::amounts(*t) {
-                add(build(p, leak(t)));
+                add(M::SetBasePt(p, leak(t)));
             }
         }
         _ => {}

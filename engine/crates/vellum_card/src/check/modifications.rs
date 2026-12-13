@@ -132,8 +132,7 @@ impl Scope<'_> {
                 | Modification::SetLandTypeWords(_)
                 | Modification::AddKeywords(_)
                 | Modification::Grant(_)
-                | Modification::SetPower(_)
-                | Modification::SetPt(..)
+                | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
@@ -158,8 +157,23 @@ impl Scope<'_> {
             Modification::Grant(grant) if grant.index() >= self.face.grants.len() => {
                 Err(Malformed::Grant)
             }
-            Modification::SetPower(amount) => self.amount(amount),
-            Modification::SetPt(power, toughness)
+            // A definition of neither number does nothing.
+            Modification::DefinePt {
+                power: None,
+                toughness: None,
+            } => Err(Malformed::NoModification),
+            Modification::DefinePt {
+                power: Some(amount),
+                toughness: None,
+            }
+            | Modification::DefinePt {
+                power: None,
+                toughness: Some(amount),
+            } => self.amount(amount),
+            Modification::DefinePt {
+                power: Some(power),
+                toughness: Some(toughness),
+            }
             | Modification::SetBasePt(power, toughness)
             | Modification::ModifyPtBy {
                 power, toughness, ..

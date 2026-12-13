@@ -183,7 +183,7 @@ pub fn defines_pt(ability: &Ability) -> bool {
     ability.layer().is_some_and(|spec| {
         spec.modifications
             .iter()
-            .any(|m| matches!(m, Modification::SetPower(_) | Modification::SetPt(..)))
+            .any(|m| matches!(m, Modification::DefinePt { .. }))
     })
 }
 
