@@ -171,7 +171,6 @@ pub fn player_view<L: Layout>(
         stack.push(stack_item(t, obs, entry));
     }
     finish_objects(t, obs, &mut objects);
-    let status = status_view(t, obs, moment, stops);
     let handling = match moment {
         Moment::Thinking {
             decision: Some(d), ..
@@ -179,7 +178,7 @@ pub fn player_view<L: Layout>(
         _ => None,
     };
     PlayerView {
-        status,
+        status: status_view(t, obs, moment, stops),
         handling,
         shared,
         pending_attackers: pending_attackers(moment),

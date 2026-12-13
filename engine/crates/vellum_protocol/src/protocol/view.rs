@@ -7,10 +7,9 @@ use vellum_messages::Msg;
 use crate::card_records::PrintingIx;
 
 use super::{
-    CardType, CommanderDamage, CompanionView, Counter, DayNight, DecisionView, Declaration,
-    DungeonView, FaceName, GameEvent, Keyword, LossReason, ManaPool, ManualAbility, NamedCounter,
-    OutcomeView, PlayerDesignation, Players, RowName, Side, Step, StopsSetting, TableView,
-    ZoneName,
+    CardType, CommanderDamage, CompanionView, Counter, DecisionView, Declaration, DungeonView,
+    FaceName, GameEvent, Keyword, LossReason, ManaPool, ManualAbility, NamedCounter, OutcomeView,
+    PlayerDesignation, Players, RowName, Side, Step, StopsSetting, TableView, ZoneName,
 };
 
 mod battle;
@@ -69,7 +68,7 @@ pub struct PlayerView {
     pub turn: TurnView,
     /// Day or night (CR 732.1), once a card has made it either.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub day_night: Option<DayNight>,
+    pub day_night: Option<super::DayNight>,
     pub players: Players,
     /// The library and graveyard both players share, in a shared-deck game; none otherwise.
     /// In a shared game both players' [`PlayerState::library`] and [`PlayerState::graveyard`]
@@ -305,10 +304,10 @@ pub struct PlayerState {
     pub graveyard: Vec<ObjectId>,
     /// The emblems' names.
     pub emblems: Vec<String>,
-    /// How many times the Ring has tempted the player, 1 to 4 (CR 701.54c), or 0 if never.
+    /// How many times the Ring has tempted the player, 0 to 4 (CR 701.54c).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub ring_level: u8,
-    /// The player's speed, 1 to 4 (CR 702.179), or 0 when they have none.
+    /// The player's speed (CR 702.179): 0 for none, else 1 to 4.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub speed: u8,
     /// Public counters on the player, named by the rules or by the manual table.
