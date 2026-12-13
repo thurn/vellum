@@ -61,9 +61,9 @@ pub(super) fn outcome_text(outcome: &OutcomeView) -> String {
     match outcome {
         OutcomeView::Win { winner, reason, by } => {
             let who = match *winner {
-                Side::YOU => "You won",
-                Side::OPPONENT => "Opponent won",
-                _ => unreachable!("two seats"),
+                Side::YOU => "You won".to_owned(),
+                Side::OPPONENT => "Opponent won".to_owned(),
+                side => format!("Opponent {} won", side.index()),
             };
             let why = match reason {
                 LossReason::Life => "life",

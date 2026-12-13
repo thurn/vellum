@@ -1662,6 +1662,15 @@ recordings do not show them.
 - **A permanent's chosen value.** A value chosen as a permanent entered (a
   color, a creature type, a card name) shows on the permanent on one line, as a
   manual card's note does. Its inspection panel says "Chosen:" and the value.
+- **A player leaving a game of more than two.** Arena has no game of more than
+  two players. When a player leaves, each object they own fades out where it
+  lies, as a token does when it ceases to exist, and their avatar takes the
+  defeat glow. Their region stays in place, so the table does not reflow. On the
+  phone their badge greys out. When the viewer leaves while other players
+  remain, the game-over screen shows "Defeat" with "Keep watching" and "Leave".
+  "Keep watching" returns to the table without prompts while the other players'
+  turns play on, and "Leave" concedes the session. When the game ends, the
+  ordinary game-over screen names the winner.
 - **A player who can't gain life.** A player who can't gain life shows a
   designation badge by the life total, the same badge shape as the monarch's;
   its hover text reads 'Can't gain life'.

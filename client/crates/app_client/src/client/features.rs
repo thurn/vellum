@@ -671,8 +671,14 @@ impl Mounted for GameOver {
         Some(features.slot::<Self>().view(inputs))
     }
 
-    fn command(_: &mut Client, command: Self::Command) {
-        match command {}
+    fn command(client: &mut Client, command: Self::Command) {
+        match command {
+            game_over::Command::Leave => {
+                if let Some(session) = client.session {
+                    client.commands.push_back(SessionCommand::Concede(session));
+                }
+            }
+        }
     }
 
     fn request(client: &mut Client, _: Self::Request) -> bool {

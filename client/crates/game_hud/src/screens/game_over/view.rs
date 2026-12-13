@@ -77,6 +77,14 @@ fn reason(outcome: &OutcomeView) -> Option<Msg> {
 pub(super) fn game_over(state: &State, input: &Inputs) -> Element {
     let outcome = input.outcome.as_ref();
     let words = &input.words.0;
+    if input.left {
+        // The viewer lost a game that goes on: the table is theirs again once they choose to
+        // keep watching.
+        if state.watching {
+            return holder();
+        }
+        return left_screen(input);
+    }
     let title = result_title(outcome);
     if state.aside {
         let back =
@@ -94,6 +102,26 @@ pub(super) fn game_over(state: &State, input: &Inputs) -> Element {
         // The web's dialog takes every press over the table, so the scrim does too.
         .child(backdrop(input.window.size).passes(false))
         .child(result(input, outcome))
+        .child(dock(input, buttons));
+    screen.style.filter = DIMMED.to_vec();
+    screen.style.backdrop = true;
+    screen.anchor = Some(Anchor::Point(Vec2::ZERO, Vec2::ZERO));
+    screen
+}
+
+/// The defeat of a viewer who has left a game of more than two, with "Keep watching" over
+/// "Leave" in the dock.
+fn left_screen(input: &Inputs) -> Element {
+    let words = &input.words.0;
+    let buttons = vec![
+        primary(&words.format(&Msg::hud_game_over_keep_watching())).on_press(Message::Watch),
+        button(&words.format(&Msg::hud_game_over_leave())).on_press(Message::Leave),
+    ];
+    let mut screen = holder()
+        .name("game over screen")
+        .modal()
+        .child(backdrop(input.window.size).passes(false))
+        .child(result(input, None))
         .child(dock(input, buttons));
     screen.style.filter = DIMMED.to_vec();
     screen.style.backdrop = true;
@@ -121,7 +149,11 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
         ..REASON
     };
     let words = &input.words.0;
-    let title = words.format(&result_title(outcome));
+    let title = words.format(&if input.left {
+        Msg::hud_game_over_defeat()
+    } else {
+        result_title(outcome)
+    });
     let mut heading = text(&title)
         .style(title_style)
         .color(color::GOLD)

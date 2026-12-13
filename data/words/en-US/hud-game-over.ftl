@@ -36,3 +36,7 @@ hud-game-over-back = Back to { $title }
 hud-game-over-view-battlefield = View Battlefield
 # Composed: the button that opens the start screen.
 hud-game-over-new-game = New Game
+# Composed: the button of a viewer who has left a game of more than two, which returns to the table to watch it end.
+hud-game-over-keep-watching = Keep watching
+# Composed: the button that ends the session of a game the viewer has left.
+hud-game-over-leave = Leave
