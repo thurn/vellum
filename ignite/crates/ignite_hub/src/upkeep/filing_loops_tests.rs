@@ -229,8 +229,15 @@ fn verify(conn: &mut Connection, clock: &FakeClock, check: &str, session: &str) 
         released: true,
         person: false,
     };
-    let id = file_report(conn, UPKEEP, &filing, clock.now()).unwrap().ticket;
-    as_session(conn, session, vec![Operation::Claim { id: id.clone() }], clock.now());
+    let id = file_report(conn, UPKEEP, &filing, clock.now())
+        .unwrap()
+        .ticket;
+    as_session(
+        conn,
+        session,
+        vec![Operation::Claim { id: id.clone() }],
+        clock.now(),
+    );
     clock.advance(300.0);
     conn.execute(
         "INSERT INTO records (machine, ticket, verb, class, family, queued_s, wall_s,

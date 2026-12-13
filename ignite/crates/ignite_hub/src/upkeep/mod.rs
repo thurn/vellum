@@ -661,8 +661,13 @@ fn lapse_and_release(
     );
     steps.keep(
         "offline::release_claims",
-        offline::release_claims_checking(conn, now, staging.as_deref_mut(), &mut report.landed_claims)
-            .map(|released| report.released_claims = released),
+        offline::release_claims_checking(
+            conn,
+            now,
+            staging.as_deref_mut(),
+            &mut report.landed_claims,
+        )
+        .map(|released| report.released_claims = released),
     );
     steps.keep(
         "verifications::close_superseded",
