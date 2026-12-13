@@ -70,3 +70,24 @@ def test_a_failed_name_generation_fails_every_named_check(
     assert [(r.outcome, r.message) for r in results] == [
         ("fail", "corpus-names: exit 1")
     ]
+
+
+def test_broken_card_and_fixture_references_fail_before_recording(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools.ignite import client, client_validation
+
+    root = tree(tmp_path)
+    data = root / "data/client"
+    (data / "fixtures.json").write_text('{"fixtures":[{"name":"opening-hand"}]}')
+    monkeypatch.setattr(refs.paths, "DATA", data)
+    assert refs.static_problems(root) == []
+    (data / "corpus.txt").write_text("unknown/cast\nalpha/\nunknown-fixture\n")
+    expected = [
+        refs.pack.corpus_error(n, name)
+        for n, name in enumerate(["unknown/cast", "alpha/", "unknown-fixture"], 1)
+    ]
+    assert client.SOURCE_RULES["corpus-references"](root) == expected
+    results = client_validation.run(tmp_path, ["client-validation:corpus"])
+    assert len(results) == 1 and results[0].outcome == "fail"
+    assert results[0].message == "\n".join(expected)

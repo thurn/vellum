@@ -12,13 +12,13 @@
 # The native build and replay checks run on macOS and Windows. The Windows
 # replay workload took over an hour per tip candidate without finding a
 # Windows-only defect, so those regression families defer Windows coverage
-# until after master moves. Windows compile and validation checks still
-# participate in tip verification.
+# until after master moves. The cross-build follows the schedule below
+# while native scheduling is active. Validation still runs at the tip.
 # The pure source checks run on any platform.
 #
 # A family lists every system it can run on, and `defer_platforms` says only where tip
-# verification may run it after `master` moves. A landing gate runs a family on the landing
-# machine whenever that machine's system is listed, and its own pass is enough. A family that
+# verification may run it after `master` moves. A gate can run a required check
+# on a listed system. Its own pass is enough. A family that
 # needs one system's host (an Apple SDK, the iOS Simulator, a Windows-only tool) names the files
 # that need it in `dispatch_paths`, so that only those files tie a ticket to that system.
 # `ignite manifest lint` fails a family that ties its ordinary inputs to macOS or Linux alone.
@@ -81,10 +81,80 @@ inputs = [
 ]
 outputs = ["target", "client/target"]
 
+# Check the client library against changes to the shared interfaces. This
+# Cargo product shares the workspace writer and has its own input fingerprint.
+[product.client-boundary]
+compiles = true
+dir = "client"
+build = "cargo check --locked -p vellum_client --no-default-features"
+inputs = [
+  ".cargo/config.toml",
+  "Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "client/.cargo/config.toml",
+  "crate-lib:vellum_client",
+  "data/client/*.json",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/effects/**",
+  "data/client/profiles/**",
+  "data/design-tokens.json",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/set-groups.json",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "data/audio/manifest.json",
+  "data/audio/loops.json",
+  "docs/sample-decks/**",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/system.py",
+]
+outputs = ["target"]
+
+[family.client-boundary]
+kind = "regression"
+zero_extra_builds_only = true
+zero_extra_builds_always_when = [
+  "engine/crates/vellum_protocol/**",
+  "engine/crates/vellum_messages/**",
+]
+adapter = "jsonl"
+platforms = "any"
+builds = true
+needs = ["python-env", "client-boundary"]
+list_needs = ["python-env"]
+list_inputs = ["tools/src/vellum_tools/ignite/client.py"]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-boundary list"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-boundary run {checks}"
+inputs = [
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/cache_prune.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/client/__init__.py",
+  "tools/src/vellum_tools/client/crate_levels.py",
+  "tools/src/vellum_tools/client/gate.py",
+  "tools/src/vellum_tools/client/pack.py",
+  "tools/src/vellum_tools/client/paths.py",
+  "tools/src/vellum_tools/client/purity.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/system.py",
+  "tools/src/vellum_tools/workspace.py",
+  "tools/src/vellum_tools/ignite/client.py",
+  "engine/crates/vellum_protocol/**",
+  "engine/crates/vellum_messages/**",
+]
+
 # The test binaries of the client packages named, in the `test` profile. With no packages named,
 # as when the whole family is listed or a subset would change shared features, it builds the whole
 # workspace's test binaries. Its shared dependencies resolve with the same features through
-# `client_workspace_hack`, and its libraries share `client/target` with `[product.client]`.
+# `client_workspace_hack`, and its libraries share the root `target` with `[product.client]`.
 [product.client-tests]
 compiles = true
 dir = "client"
@@ -110,9 +180,9 @@ inputs = [
 outputs = ["target", "client/target"]
 
 # Clippy's pass over the client workspace in its own target directory, `client/target/clippy`.
-# Cargo holds one lock on a target directory for the whole of a command, and clippy's check units
-# are not the ones `[product.client]` or `[product.client-tests]` make, so in `client/target` the
-# two would share no work and only wait on each other. Lints are capped at warnings so Cargo keeps
+# Clippy's check units differ from the units `client` and `client-tests` build.
+# Keeping them separate avoids waiting for Cargo's lock on the root `target`.
+# Lints are capped at warnings so Cargo keeps
 # every unit's result and `[family.client-clippy]` replays them (`CLIPPY` in
 # `tools/src/vellum_tools/ignite/client.py`).
 [product.client-clippy]
@@ -193,6 +263,20 @@ outputs = ["client/target/windows-build"]
 
 # rustfmt over each package of the workspace, one check per package, hashed over its directory.
 [family.client-format]
+# Cargo metadata supplies the member names and directories.
+list_inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "rust-toolchain.toml",
+  "Cargo.toml",
+  "Cargo.lock",
+  "client/crates/*/Cargo.toml",
+  "engine/crates/*/Cargo.toml",
+  "engine/cards/*/Cargo.toml",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/workspace.py",
+]
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -246,16 +330,29 @@ inputs = [
 # it. Lints are capped at warnings so that cargo keeps every unit's result and a later run
 # replays them (`CLIPPY` in tools/src/vellum_tools/ignite/client.py).
 #
-# It is in the always set only for a change to The client's own files, its toolchain or this
+# It is in the always set only for a change to the client's own files, its toolchain or this
 # family's commands. Its run checks the game's crates once more in its own target directory, so
 # on every change to the game it cost about 1,900 billion instructions, four times the gate's
 # whole budget: four minutes of a one-card change's landing. It never failed after a change
-# that touched only the game's crates. Such a change can break it only through the API the client
-# calls, which the `client` build of the scored the client families also compiles; otherwise it is
-# scored, and tip verification runs it.
-# Windows is deferred because no fleet machine runs Windows, and Linux because cygnus, the only
-# Linux fleet machine, is not yet trusted to hold `master` back.
+# that touched only the game's crates. The client build also checks the API
+# that it calls. The candidate checks Clippy on macOS. Linux
+# and Windows coverage can finish after master moves.
 [family.client-clippy]
+# Cargo metadata supplies the member names and directories.
+list_inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "rust-toolchain.toml",
+  "Cargo.toml",
+  "Cargo.lock",
+  "client/crates/*/Cargo.toml",
+  "engine/crates/*/Cargo.toml",
+  "engine/cards/*/Cargo.toml",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/workspace.py",
+]
+native_tier = "candidate"
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 5 s
@@ -351,17 +448,20 @@ inputs = [
 # a Windows-only compile or link error that `cargo check` would not. It does not run anything on
 # Windows. Without `cargo-xwin` or the SDK it fails with a message that names `just
 # windows-setup`.
-# Runs on Linux or macOS. Tip verification runs it on cygnus only (`defer_platforms`), and a Mac
-# runs it only for a ticket that edits its `dispatch_paths`, because the Macs are not yet trusted
-# to hold `master` back for it.
+# Linux and macOS can cross-build. With candidate verification and
+# `zero_extra_builds` enabled, the six-hour job tests a fixed master revision.
+# A ticket repairing a regression or a recent catch can still require a named
+# check in the gate. An edit on its own does not run the scheduled suite there.
 [family.client-windows-build]
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = { any_of = ["linux", "macos"] }
 defer_platforms = ["linux"]
-# A worker needs this family only when its ticket edits the cross-build itself. Tip verification
-# runs it on cygnus for every other change to its inputs. Dispatch requires a family deferred on
-# every platform it lists only through `dispatch_paths`, so without this list no ticket would.
+# These edits require a worker that can cross-build. Turning off either
+# switch restores the gate for those edits and tip coverage on cygnus for
+# other changes to the inputs.
 dispatch_paths = [
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
@@ -370,7 +470,7 @@ needs = ["python-env", "client-windows-build"]
 # `list` only prints the single check name; it does not need the Windows build.
 list_needs = ["python-env"]
 always = true
-# A build check: a failure means the code does not type-check, so `green` does not move.
+# In the original tip policy a failed build holds back `green`.
 builds = true
 single_batch = true
 always_when = [
@@ -428,13 +528,15 @@ inputs = [
 # it. On 2026-12-11 an import made unconditional for a phone-only function stayed after that
 # function was reverted. It was unused on the phones, and the workspace denies warnings, so every
 # iOS and Android build failed. `native-ios` and `native-android` would have caught it, but they
-# cost about 2,000 billion instructions each, twice the gate's budget, so the gate leaves them
-# to tip verification. This family costs seconds on a warm tree: a cold one took 2 min 15 s for
+# cost about 2,000 billion instructions each, twice the gate's budget. The native builds
+# run on a schedule or under the original tip policy. This family costs seconds on a
+# warm tree. A cold one took 2 min 15 s for
 # both targets, and an edit to `vellum_client` rechecks only that crate.
 # Only macOS lists it: iOS's build scripts compile C++ with Apple's toolchain, and the Android
 # check needs the NDK, which the Macs have. A Mac without the NDK reports the Android check as
 # `cannot-run`. A client change landed on Linux leaves the family to tip verification on a Mac.
 [family.client-phone-clippy]
+compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos"]
@@ -502,6 +604,11 @@ inputs = [
 # ("Shader library compile failed (Error code 3)", from SPIRV-Cross's `spvUnsafeArray` constant
 # array) and wgpu lost the device. That is Wine on macOS, not the product.
 [family.client-windows-test]
+compiles_in_adapter = true
+# Test a fixed master revision every six hours when candidate verification
+# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
@@ -612,8 +719,26 @@ inputs = [
 # The inspector validates the checkout's tuning files, and the recordings pack shows which
 # corpus names the recorder found. Both use the shared build so a cold Cargo build
 # cannot hold up the source checks.
-# Linux: passed in the spike; deferred like Windows until a Linux verifier exists.
+# Linux and Windows are eligible for local runs and deferred verification.
 [family.client-validation]
+# Listing the two check names does not open the inspector or recorder.
+list_needs = ["python-env"]
+list_inputs = [
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_validation.py",
+  "tools/src/vellum_tools/client/pack.py",
+]
+# The source adapter checks card and fixture references without compiling.
+# Tuning and the generated pack remain mandatory for their own edits.
+zero_extra_builds_always_when = [
+  "client/**",
+  "data/client/**",
+  "tools/src/vellum_tools/client/**",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/client_validation.py",
+  "tools/src/vellum_tools/ignite/recording_references.py",
+  "ignite/checks/client.toml",
+]
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -628,6 +753,8 @@ inputs = [
   "tools/src/vellum_tools/client/paths.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
+  "tools/src/vellum_tools/ignite/recording_references.py",
+  "tools/src/vellum_tools/ignite/script.py",
   "tools/src/vellum_tools/ignite/client_windows.py",
   "tools/src/vellum_tools/windows_cross.py",
   "tools/src/vellum_tools/ignite/rust.py",
@@ -652,7 +779,7 @@ inputs = [
 # card edits only invalidate and rebuild the client packages that actually depend on them. As for
 # the `rust` family (rust.toml), Ignite appends the filterset of the tests to run and reads their
 # outcomes from the libtest JSON.
-# Linux: passed in the spike; deferred like Windows until a Linux verifier exists.
+# Linux and Windows are eligible for local runs and deferred verification.
 [family.client-test]
 kind = "regression"
 adapter = "nextest"
@@ -1258,7 +1385,7 @@ inputs = [
 ]
 
 # Sweep all card recordings and report interface faults or signatures missing from the corpus.
-# Linux: passed in the spike; deferred like Windows until a Linux verifier exists.
+# Linux and Windows are eligible for local runs and deferred verification.
 [family.client-corpus]
 # The landing gate checks the corpus and fixtures. The full sweep runs on idle cores.
 kind = "exploration"
@@ -1325,7 +1452,7 @@ inputs = [
 # draw load and allocations to the limits under `boards.<board>` in data/client/budgets.json,
 # in Baseline and Enhanced, using the registered native verifier's calibration.
 # Idle work samples the boards together. Intentional layout changes can move blended area.
-# Linux: passed in the spike; deferred like Windows until a Linux verifier exists.
+# Linux and Windows are eligible for local runs and deferred verification.
 [family.client-gate]
 kind = "exploration"
 adapter = "jsonl"
@@ -1407,6 +1534,7 @@ inputs = [
 # does: cygnus has its own profile in `frame-calibration.json`, measured on the host with its
 # Ubuntu 24.04 tools. Linux is deferred like cygnus's other Linux families.
 [family.client-frame-counts]
+compiles_in_adapter = true
 kind = "regression"
 # Never chosen by score in a landing gate, and run by tip verification after `master` moves, for
 # the reasons given on `counts` in rest.toml: it waits on the same single `bench-vm`. Its one
@@ -1499,6 +1627,7 @@ inputs = [
 # counted under Callgrind on the frame counts' calibrated guest (`client/startup.py`). A family of
 # its own because it reads the whole app, `vellum_client`, which the frame counts do not.
 [family.client-startup-counts]
+compiles_in_adapter = true
 kind = "regression"
 # Never chosen by score in a landing gate, and run by tip verification after `master` moves, for
 # the reasons given on `counts` in rest.toml: it waits on the same single `bench-vm` and caught no
@@ -1610,6 +1739,7 @@ inputs = [
 # Frame work trends across verified commits, using the same boards as the native frame gate.
 # Linux samples it with the native profile registered for cygnus's verifier.
 [family.client-frame-trend]
+compiles_in_adapter = true
 # Idle work samples verified commits and reports increases without holding a landing.
 kind = "exploration"
 # The Python adapter emits one JSONL result for each sampled commit.

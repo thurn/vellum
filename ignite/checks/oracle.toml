@@ -189,6 +189,9 @@ inputs = [
 # Random scenarios from seeds nobody has played: `next` reserves a batch of new seeds on this
 # machine and yields the scenarios they make.
 [family.oracle-generated]
+# The exploration list is empty. Only next and run need the engine.
+list_needs = ["python-env"]
+list_inputs = ["tools/src/vellum_tools/ignite/oracle.py"]
 kind = "exploration"
 adapter = "jsonl"
 platforms = "any"

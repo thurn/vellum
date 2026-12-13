@@ -10,6 +10,8 @@ outputs = ["tools/.venv"]
 # Formatting: one check per project, since black cannot check a part of one.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.black]
+# Project names and the input patterns for each check are constants.
+list_inputs = ["tools/src/vellum_tools/ignite/python.py"]
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -33,6 +35,8 @@ inputs = [
 # deferred because no fleet machine runs Windows, and Linux because cygnus, the only Linux
 # fleet machine, is not yet trusted to hold `master` back.
 [family.pyre]
+# Project names and the input patterns for each check are constants.
+list_inputs = ["tools/src/vellum_tools/ignite/python.py"]
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]

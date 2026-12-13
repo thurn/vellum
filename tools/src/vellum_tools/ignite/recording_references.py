@@ -8,7 +8,9 @@ that card's check.
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -45,6 +47,32 @@ def listing(root: Path) -> list[Listed]:
             else:
                 checks[check] = used_files(root, card, files)
     return [Listed(check, inputs) for check, inputs in sorted(checks.items())]
+
+
+def static_problems(root: Path) -> list[str]:
+    """Catch missing cards and fixtures without compiling or playing a recording.
+
+    The recorder also derives moments from game decisions. Only the generated
+    pack can decide whether a well-formed moment still occurs on a real card.
+    """
+    data = root / "data/client"
+    try:
+        lines = (data / "corpus.txt").read_text(encoding="utf-8").splitlines()
+        definitions = json.loads((data / "fixtures.json").read_text(encoding="utf-8"))
+        fixtures = {row["name"] for row in definitions["fixtures"]}
+        cards = card_files(root)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [f"Cannot read corpus references: {error}"]
+    errors: list[str] = []
+    for number, name in enumerate(lines, 1):
+        card, sep, moment = name.partition("/")
+        if not sep:
+            valid = name in fixtures
+        else:
+            valid = card in cards and re.fullmatch(r"[a-z0-9-]+", moment) is not None
+        if not valid:
+            errors.append(pack.corpus_error(number, name))
+    return errors
 
 
 def generated_names(root: Path, lines: Sequence[str]) -> set[str]:

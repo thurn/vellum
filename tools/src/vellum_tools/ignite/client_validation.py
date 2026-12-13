@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ..client import pack, paths
 from ..system import exe
-from . import Listed, Result
+from . import Listed, Result, recording_references
 from .rust import asked
 
 FAMILY = "client-validation"
@@ -44,9 +44,9 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
             if name == "tuning":
                 found = tuning_problems(debug)
             elif name == "corpus":
-                found = pack.check_corpus(
-                    paths.DATA, pack.record(exe(debug / "record"))
-                )
+                found = recording_references.static_problems(
+                    paths.DATA.parent.parent
+                ) or pack.check_corpus(paths.DATA, pack.record(exe(debug / "record")))
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:

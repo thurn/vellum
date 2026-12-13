@@ -171,18 +171,18 @@ def test_every_in_scope_family_can_run_on_cygnus() -> None:
     assert gaps == []
 
 
-def test_scenario_edits_require_recording_references_on_linux() -> None:
+def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
     name = "recording-references"
     manifest = REPO / "ignite/checks/recording-references.toml"
     family = tomllib.loads(manifest.read_text())["family"][name]
     config = tomllib.loads((REPO / "ignite.toml").read_text())
     assert family["platforms"] == "any"
-    assert family["always"]
+    assert not family.get("always", False)
     assert name in config["machine"]["cygnus"]["families"]
     assert name not in config["pool"]["cloud"]["skips"]
     assert set(family["needs"]) == {"engine-bins", "python-env"}
     assert family["list_needs"] == ["python-env"]
-    paths = [pattern(path) for path in family["always_when"]]
+    paths = [pattern(path) for path in family["legacy_always_when"]]
     for changed in (
         "engine/cards/cards_2018/dom/damping_sphere.rs",
         "engine/crates/vellum_cards/src/library/costs.rs",
@@ -328,3 +328,123 @@ def test_native_checks_track_production_crates_and_host_build_inputs() -> None:
         pattern(value).match("data/audio/assets/music/game-0.m4a")
         for value in families["native-ios"]["inputs"]
     )
+
+
+def test_the_lightweight_client_check_is_a_cargo_product_for_only_the_public_interfaces() -> (
+    None
+):
+    checks = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
+    boundary = checks["family"]["client-boundary"]
+    build = checks["product"]["client-boundary"]
+    assert boundary["zero_extra_builds_only"] and boundary["builds"]
+    assert boundary["needs"] == ["python-env", "client-boundary"]
+    assert boundary["list_needs"] == ["python-env"]
+    assert build["dir"] == "client" and build["compiles"]
+    assert (
+        build["build"] == "cargo check --locked -p vellum_client --no-default-features"
+    )
+    assert "crate-lib:vellum_client" in build["inputs"]
+    protocol = {"vellum_protocol", "vellum_messages"}
+    assert set(boundary["zero_extra_builds_always_when"]) == {
+        f"engine/crates/{name}/**" for name in protocol
+    }
+    native = checks["family"]["client-validation"]
+    assert native["always"] and native["list_needs"] == ["python-env"]
+    for crate in protocol | {"vellum_rules"}:
+        path = f"engine/crates/{crate}/src/lib.rs"
+        assert not any(
+            pattern(glob).fullmatch(path)
+            for glob in native["zero_extra_builds_always_when"]
+        )
+    assert any(
+        pattern(glob).fullmatch("data/client/corpus.txt")
+        for glob in native["zero_extra_builds_always_when"]
+    )
+
+
+def test_warm_python_does_not_make_a_compiling_adapter_free() -> None:
+    families = {
+        name: declaration
+        for path in (REPO / "ignite/checks").glob("*.toml")
+        for name, declaration in tomllib.loads(path.read_text())
+        .get("family", {})
+        .items()
+    }
+    for name, family in families.items():
+        native = "vellum_tools.ignite.native_app" in family.get("run", "")
+        if native or name in {
+            "doctests",
+            "allocations",
+            "client-phone-clippy",
+            "client-windows-test",
+            "client-frame-counts",
+            "client-startup-counts",
+            "client-frame-trend",
+            "counts",
+            "ignite-clippy",
+        }:
+            assert family["compiles_in_adapter"], name
+    lint = families["ignite-clippy"]
+    assert lint["always"]
+    triggers = lint["zero_extra_builds_always_when"]
+    for path in (
+        "ignite/crates/ignite_core/src/lib.rs",
+        "tools/src/vellum_tools/ignite/rest.py",
+    ):
+        assert any(pattern(glob).fullmatch(path) for glob in triggers)
+    assert not any(
+        pattern(glob).fullmatch("engine/crates/vellum_rules/src/lib.rs")
+        for glob in triggers
+    )
+
+
+def test_the_candidate_smokes_remain_separate_from_the_six_hour_matrices() -> None:
+    families = {
+        name: declaration
+        for manifest in ("client", "script", "oracle", "rust", "python")
+        for name, declaration in tomllib.loads(
+            (REPO / f"ignite/checks/{manifest}.toml").read_text()
+        )["family"].items()
+    }
+    for name in ("client-clippy", "native-app"):
+        assert families[name]["native_tier"] == "candidate"
+    for name, declaration in families.items():
+        if name.startswith("client-windows-") or name in {
+            "native-ios",
+            "native-android",
+            "native-package",
+        }:
+            assert declaration["native_tier"] == "scheduled"
+            assert declaration["schedule_hours"] == 6
+    for name in ("oracle", "script", "rust", "client-test", "pytest"):
+        assert "list_inputs" not in families[name]
+    for name in (
+        "native-app",
+        "client-validation",
+        "rust-format",
+        "black",
+        "pyre",
+        "oracle-generated",
+    ):
+        assert families[name]["list_inputs"]
+
+
+def test_boundary_enrollment_becomes_required_at_activation(tmp_path: Path) -> None:
+    checks = tmp_path / "ignite/checks"
+    checks.mkdir(parents=True)
+    for path in (REPO / "ignite/checks").glob("*.toml"):
+        (checks / path.name).write_bytes(path.read_bytes())
+    text = (REPO / "ignite.toml").read_text()
+    text = re.sub(r"(?m)^zero_extra_builds\s*=.*$", "", text)
+    text = re.sub(r'"client-boundary"\s*,\s*', "", text)
+    text = text.replace("[gate]", "[gate]\nzero_extra_builds = true", 1)
+    config = tmp_path / "ignite.toml"
+    config.write_text(text)
+    _, gaps = cygnus_inventory(tmp_path)
+    assert gaps == ["client-boundary: missing linux enrollment"]
+    text = text.replace(
+        '"client-clippy", "client-validation"',
+        '"client-boundary", "client-clippy", "client-validation"',
+    )
+    config.write_text(text)
+    assert not cygnus_inventory(tmp_path)[1]

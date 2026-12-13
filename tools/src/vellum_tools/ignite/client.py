@@ -652,6 +652,9 @@ def _windows():  # type: ignore[no-untyped-def]
 SOURCE_RULES: dict[str, Callable[[Path], list[str]]] = {
     **purity.SOURCE_RULES,
     "recording-inputs": recording_inputs,
+    "corpus-references": lambda repo: _validation().recording_references.static_problems(
+        repo
+    ),
     "lockfile": lambda repo: _validation().lockfile_problems(repo),
 }
 
@@ -668,6 +671,13 @@ SOURCE_INPUTS: dict[str, list[str]] = {
         "rust-toolchain.toml",
     ],
     "recording-inputs": ["ignite/checks/client.toml"],
+    "corpus-references": [
+        "engine/cards/*/*/*.rs",
+        "data/client/corpus.txt",
+        "data/client/fixtures.json",
+        "tools/src/vellum_tools/ignite/recording_references.py",
+        "tools/src/vellum_tools/ignite/script.py",
+    ],
 }
 
 LISTS: dict[str, Callable[[], list[Listed]]] = {
@@ -683,6 +693,7 @@ LISTS: dict[str, Callable[[], list[Listed]]] = {
         Listed(f"client-source:{name}", SOURCE_INPUTS[name]) for name in SOURCE_RULES
     ],
     "client-validation": lambda: _validation().checks(),
+    "client-boundary": lambda: [Listed("client-boundary:typecheck")],
     INTERFACE_FAMILY: interface_list,
     FRAME_LIMITS_FAMILY: frame_limits_list,
     "client-gate": gate_list,
@@ -698,6 +709,10 @@ RUNS: dict[str, Callable[[list[str]], list[Result]]] = {
     "client-windows-test": lambda c: _windows().run_tests(WORKSPACE, c),
     "client-source": source_run,
     "client-validation": lambda c: _validation().run(DEBUG, c),
+    # A failed Cargo check fails the required product before this adapter runs.
+    "client-boundary": lambda checks: [
+        Result(name, "pass") for name in checks if name == "client-boundary:typecheck"
+    ],
     INTERFACE_FAMILY: interface_run,
     FRAME_LIMITS_FAMILY: frame_limits_run,
     "client-gate": gate_run,

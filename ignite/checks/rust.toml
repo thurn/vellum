@@ -75,7 +75,9 @@ vellum_cli = ["docs/incidents/**", "data/blunders.json", "data/blunders/**", "do
 
 # The doctests of each package whose library has any, which cargo-nextest does not run. They
 # are where a `compile_fail` block holds that one index type cannot pass for another.
+# Rustdoc compiles each example separately. A warm interpreter cannot certify it.
 [family.doctests]
+compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -108,6 +110,7 @@ inputs = [
 # made a landing that changed one Python module these checks hash wait 40 minutes for a cold
 # build of the workspace's tests in its tree, only to list two checks.
 [family.allocations]
+compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -161,6 +164,20 @@ inputs = [
 # rustfmt over each package's Rust files, the card files included, which no crate root reaches.
 # One check per package, hashed over the package's directory alone.
 [family.rust-format]
+# Cargo metadata supplies the member names and directories.
+list_inputs = [
+  ".cargo/config.toml",
+  "client/.cargo/config.toml",
+  "rust-toolchain.toml",
+  "Cargo.toml",
+  "Cargo.lock",
+  "client/crates/*/Cargo.toml",
+  "engine/crates/*/Cargo.toml",
+  "engine/cards/*/Cargo.toml",
+  "tools/src/vellum_tools/ignite/client.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/workspace.py",
+]
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

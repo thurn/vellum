@@ -1,5 +1,10 @@
 [
   {
+    "label": "The gate reuses unchanged check listings and checks recording references without building the native client for ordinary engine edits.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Cloud reviewers file blocking follow-ups with their review links in one request, avoiding a fleet claim to add the links",
     "metric": "bead.agent-minutes",
     "expect": "down"

@@ -31,6 +31,7 @@
 # deferred like cygnus's other Linux families until tip rounds on cygnus have passed it, and
 # Windows because no machine runs it.
 [family.counts]
+compiles_in_adapter = true
 kind = "regression"
 # Checks of this family are never chosen by score in a landing gate, and tip verification runs
 # them after `master` moves. They wait on the machine's single `bench-vm`, so a landing and a tip
@@ -370,6 +371,16 @@ inputs = [
 ]
 
 [family.ignite-clippy]
+# Keep the lint mandatory when its workspace or adapter changes. In an
+# unrelated cold tree Python being current does not make Clippy current.
+zero_extra_builds_always_when = [
+  "ignite/**",
+  "ignite.toml",
+  ".cargo/config.toml",
+  "rust-toolchain.toml",
+  "tools/src/vellum_tools/ignite/rest.py",
+]
+compiles_in_adapter = true
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "linux"]

@@ -409,6 +409,28 @@ def run_script(names: Sequence[str], root: Path, results: Path) -> None:
         append(results, lines)
 
 
+def edited_cards(root: Path, encoded: str) -> list[str]:
+    """Resolve the gate's edited modules just as the build does, including split cards."""
+    from .. import card_files as registry, card_store
+
+    paths = json.loads(encoded)
+    if not isinstance(paths, list) or any(
+        not isinstance(p, str) or not registry.FILE.fullmatch(p) for p in paths
+    ):
+        raise ValueError("IGNITE_GATE_PATHS must list card paths")
+    if not paths:
+        return []
+    cards: list[str] = []
+    with card_store.Store(root / "data/card-store.tsv") as store:
+        for path in dict.fromkeys(paths):
+            file = root / path
+            name = registry.name_of(file, store)
+            if not name or not file.is_file():
+                raise ValueError(f"cannot identify the edited card {path}")
+            cards.append(slug(name))
+    return cards
+
+
 def main(argv: Sequence[str]) -> int:
     root = Path.cwd()
     if len(argv) < 2 or argv[0] not in ("list", "run") or argv[1] != "script":
@@ -416,6 +438,15 @@ def main(argv: Sequence[str]) -> int:
         return 1
     verb, rest = argv[0], list(argv[2:])
     if verb == "list":
+        if (selected := os.environ.get("IGNITE_GATE_PATHS")) is not None:
+            if rest:
+                raise ValueError("pass card names or IGNITE_GATE_PATHS separately")
+            # An empty argument list asks specs-check to play every moment.
+            cards = edited_cards(root, selected)
+            if cards:
+                for check, digest in moments(root, cards).items():
+                    print(json.dumps({"check": f"script:{check}", "digest": digest}))
+            return 0
         for line in script_checks(root, rest):
             print(json.dumps(line))
         return 0

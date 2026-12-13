@@ -52,6 +52,13 @@ def cygnus_inventory(root: Path) -> tuple[set[str], list[str]]:
         name
         for name, family in families.items()
         if name not in RETIRED and runs_on(family["platforms"], os)
+        # A declaration can land before the matching enrollment and activation.
+        # Count an early enrollment, and require it once the gate is active.
+        and (
+            not family.get("zero_extra_builds_only")
+            or config["gate"].get("zero_extra_builds")
+            or name in enabled
+        )
     }
     gaps = [f"{name}: missing {os} enrollment" for name in sorted(expected - enabled)]
     gaps.extend(

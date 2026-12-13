@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import android_sdk, paths
+from vellum_tools import android_sdk, card_store, paths
 from vellum_tools.ignite import native_app
 from vellum_tools.ignite import script as adapter
 
@@ -332,6 +332,42 @@ def test_every_card_and_fixture_is_listed_without_a_card(repo: Path) -> None:
     assert "script:beta/start/theirs" in names
     assert "script:fixtures/opening/yours" in names
     assert "script:fixtures/second/theirs" in names
+
+
+def test_only_live_edited_modules_play_in_a_scoped_gate(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(repo)
+    paths = [
+        "engine/cards/cards_1/set/alpha.rs",
+        "engine/cards/cards_1/set/fire_ice.rs",
+    ]
+    (repo / paths[1]).write_text(card("Fire", "{1}{R}"))
+    card_store.write(
+        repo / "data/card-store.tsv",
+        [
+            card_store.line("card", name, {"name": name, "first_set": "set"})
+            for name in ("Alpha", "Fire // Ice", "Beta")
+        ],
+    )
+    monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps(paths))
+    assert adapter.main(["list", "script"]) == 0
+    actual = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert actual == adapter.script_checks(repo, ["Alpha", "Fire // Ice"])
+    monkeypatch.setenv("IGNITE_GATE_PATHS", "[]")
+    assert adapter.main(["list", "script"]) == 0
+    assert capsys.readouterr().out == ""
+    for invalid in (
+        "null",
+        '["../alpha.rs"]',
+        '["engine/cards/cards_1/set/missing.rs"]',
+    ):
+        monkeypatch.setenv("IGNITE_GATE_PATHS", invalid)
+        with pytest.raises(ValueError):
+            adapter.main(["list", "script"])
+    monkeypatch.delenv("IGNITE_GATE_PATHS")
+    assert adapter.main(["list", "script"]) == 0
+    assert "script:fixtures/" in capsys.readouterr().out
 
 
 def test_an_unknown_card_is_an_error(repo: Path) -> None:

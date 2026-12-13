@@ -36,6 +36,9 @@
 # every card file and the two data files `engine-bins` does not read, as their own inputs.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.script]
+# In a gate that forbids extra builds, play only edited cards when the listing
+# products are current. A candidate and a rollback still list every moment.
+gate_list_paths = ["engine/cards/*/*/*.rs"]
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days
 # to 2026-12-09, the hub's records of this family's commands in each landing had a median of 31 s
@@ -89,6 +92,10 @@ digest_inputs = [
 ]
 inputs = [
   "tools/src/vellum_tools/ignite/script.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/paths.py",
 ]
 # Every input a check prints of its own: a fixture check's definitions, card files and the two
 # data files `engine-bins` does not read (`fixture_checks` in the adapter). Moment checks print
@@ -110,7 +117,12 @@ check_inputs = [
 # On Linux the desktop host runs headlessly on Vulkan, as `just client` does: cygnus passed it.
 # Windows is deferred because no fleet machine runs Windows, and Linux like cygnus's other
 # Linux families.
+# Smoke tests and packaging can invoke a compiler even when Python is current.
 [family.native-app]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
+native_tier = "candidate"
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -185,6 +197,13 @@ inputs = [
 # Linux only, and deferred like the other Linux families, because cygnus is the only Linux
 # fleet machine.
 [family.client-windows-smoke]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
+# Test a fixed master revision every six hours when candidate verification
+# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
@@ -257,6 +276,9 @@ inputs = [
 # Windows is deferred because no fleet machine runs Windows, and Linux like cygnus's other
 # Linux families.
 [family.native-swap]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
@@ -355,6 +377,13 @@ inputs = [
 # needs `hdiutil`, the bundle would have to travel from a Mac and back for the run step, and
 # packing and signing take seconds against the build's minutes, so the Mac would save nothing.
 [family.native-package]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
+# Test a fixed master revision every six hours when candidate verification
+# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos"]
@@ -436,6 +465,13 @@ inputs = [
 # ("Shader library compile failed (Error code 3)", from SPIRV-Cross's `spvUnsafeArray` constant
 # array) and wgpu lost the device. That is Wine on macOS, not the product.
 [family.client-windows-package]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
+# Test a fixed master revision every six hours when candidate verification
+# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
@@ -515,6 +551,13 @@ inputs = [
 # the first and marks the second bad. Linux only and deferred, as `client-windows-package` is,
 # because cygnus is the only Linux fleet machine with the Windows cross-build tools and Wine.
 [family.client-windows-swap]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
+# Test a fixed master revision every six hours when candidate verification
+# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = ["linux"]
@@ -597,6 +640,13 @@ inputs = [
 # Build the unsigned arm64 Simulator app with Xcode and check for its executable.
 # Not on Linux: it needs a host that Linux cannot provide (iOS needs macOS).
 [family.native-ios]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
+# Test a fixed master revision every six hours when candidate verification
+# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos"]
@@ -669,6 +719,13 @@ inputs = [
 # On Linux `just mobile-setup` installs the SDK and NDK from Google's archives. Windows is
 # deferred because no fleet machine runs Windows, and Linux like cygnus's other Linux families.
 [family.native-android]
+compiles_in_adapter = true
+# The list is the fixed name in the adapter's CHECKS table.
+list_inputs = ["tools/src/vellum_tools/ignite/native_app.py"]
+# Test a fixed master revision every six hours when candidate verification
+# and `zero_extra_builds` are active. Otherwise the original input rules apply.
+native_tier = "scheduled"
+schedule_hours = 6
 kind = "regression"
 adapter = "jsonl"
 platforms = ["macos", "windows", "linux"]
