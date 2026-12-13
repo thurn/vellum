@@ -348,7 +348,11 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
         return
     if kind == "YesNo" and (
-        (purpose == "unless-pays" and exporter.cards.unless_sacrifices(resolving))
+        (
+            # Whether to sacrifice is asked as a sacrifice; whether to pay, as a payment.
+            purpose in ("unless-pays", "sacrifice")
+            and exporter.cards.unless_sacrifices(resolving)
+        )
         or (
             purpose == "discard"
             and exporter.cards.discards_to_prevent_life_loss(resolving)

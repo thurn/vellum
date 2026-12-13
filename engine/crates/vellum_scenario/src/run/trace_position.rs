@@ -220,6 +220,8 @@ impl<L: Layout> Runner<L> {
         match step {
             Step::Decide(d)
                 if d.prompt.purpose == Purpose::UnlessPays
+                    // "Unless a player sacrifices a creature" asks whether to, as a sacrifice.
+                    || (d.kind == DecisionKind::YesNo && d.prompt.purpose == Purpose::Sacrifice)
                     || (d.prompt.purpose == Purpose::Discard
                         && d.prompt.part == vellum_card::Part::Instead) =>
             {
