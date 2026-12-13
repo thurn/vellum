@@ -44,8 +44,9 @@ pub mod triggers;
 pub mod turn;
 pub mod zones;
 
-/// Every entry's scenarios: the library module, the card that has the effect, and the
-/// scenarios, which the oracles play as that card's.
+/// The entries' scenarios: the library module, the card that has the effect, and the
+/// scenarios, which the oracles play as that card's. Keyword entries are in
+/// [`keywords::SCENARIOS`], and [`by_card`] reads both lists.
 pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     (
         "eldrazi_aggro",
@@ -429,202 +430,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("library", names::JACE_THE_MIND_SCULPTOR, library::PUT_BACK),
     ("library", names::SUBTLETY, library::TOP_OR_BOTTOM),
     ("library", names::AUGUR_OF_AUTUMN, library::LIBRARY_TOP),
-    (
-        "keywords::banding",
-        names::BENALISH_HERO,
-        keywords::banding::HERO_SCENARIOS,
-    ),
-    (
-        "keywords::banding",
-        names::BENALISH_INFANTRY,
-        keywords::banding::INFANTRY_SCENARIOS,
-    ),
-    (
-        "keywords::deathtouch",
-        names::TYPHOID_RATS,
-        keywords::deathtouch::SCENARIOS,
-    ),
-    (
-        "keywords::defender",
-        keywords::defender::PLANT,
-        keywords::defender::SCENARIOS,
-    ),
-    (
-        "keywords::encore",
-        names::TROVE_TRACKER,
-        keywords::encore::SCENARIOS,
-    ),
-    (
-        "keywords::gift",
-        names::SCRAPSHOOTER,
-        keywords::gift::SCENARIOS,
-    ),
-    (
-        "keywords::devoid",
-        keywords::devoid::VESTIGE,
-        keywords::devoid::SCENARIOS,
-    ),
-    (
-        "keywords::damage_counters",
-        keywords::damage_counters::ELF,
-        keywords::damage_counters::INFECT_SCENARIOS,
-    ),
-    (
-        "keywords::damage_counters",
-        keywords::damage_counters::RAM_GANG,
-        keywords::damage_counters::WITHER_SCENARIOS,
-    ),
-    (
-        "keywords::evasion",
-        keywords::evasion::FLYER,
-        keywords::evasion::SCENARIOS,
-    ),
-    (
-        "keywords::evasion",
-        keywords::evasion::FEAR,
-        keywords::evasion::FEAR_SCENARIOS,
-    ),
-    (
-        "keywords::evasion",
-        keywords::evasion::INTIMIDATE,
-        keywords::evasion::INTIMIDATE_SCENARIOS,
-    ),
-    (
-        "keywords::evasion",
-        keywords::evasion::SKULK,
-        keywords::evasion::SKULK_SCENARIOS,
-    ),
-    (
-        "keywords::evasion",
-        keywords::evasion::HORSEMANSHIP,
-        keywords::evasion::HORSEMANSHIP_SCENARIOS,
-    ),
-    (
-        "keywords::exalted",
-        keywords::exalted::HIERARCH,
-        keywords::exalted::SCENARIOS,
-    ),
-    (
-        "keywords::firebending",
-        keywords::firebending::SAGES,
-        keywords::firebending::SCENARIOS,
-    ),
-    (
-        "keywords::flanking",
-        keywords::flanking::CAVALRY,
-        keywords::flanking::SCENARIOS,
-    ),
-    (
-        "keywords::split_second",
-        names::KROSAN_GRIP,
-        keywords::split_second::SCENARIOS,
-    ),
-    (
-        "keywords::exert",
-        names::GLORYBRINGER,
-        keywords::exert::SCENARIOS,
-    ),
-    (
-        "keywords::hideaway",
-        keywords::hideaway::SHELLDOCK,
-        keywords::hideaway::SCENARIOS,
-    ),
-    (
-        "keywords::flashback",
-        names::SNAPCASTER_MAGE,
-        keywords::flashback::INSTANT_RESPONSE,
-    ),
-    (
-        "keywords::flashback",
-        names::SNAPCASTER_MAGE,
-        keywords::flashback::SCENARIOS,
-    ),
-    (
-        "keywords::hexproof",
-        keywords::hexproof::KNIGHT,
-        keywords::hexproof::SCENARIOS,
-    ),
-    (
-        "keywords::ward",
-        keywords::ward::KAPPA,
-        keywords::ward::SCENARIOS,
-    ),
     ("retarget", retarget::MISDIRECTION, retarget::SCENARIOS),
-    (
-        "keywords::indestructible",
-        keywords::indestructible::INDESTRUCTIBLE,
-        keywords::indestructible::SCENARIOS,
-    ),
-    (
-        "keywords::landwalk",
-        keywords::landwalk::LANDWALKER,
-        keywords::landwalk::SCENARIOS,
-    ),
-    (
-        "keywords::lifelink",
-        keywords::lifelink::LIFELINKER,
-        keywords::lifelink::SCENARIOS,
-    ),
-    (
-        "keywords::ascend",
-        names::SECRETS_OF_THE_GOLDEN_CITY,
-        keywords::ascend::SCENARIOS,
-    ),
-    (
-        "keywords::boast",
-        names::DUSKWIELDER,
-        keywords::boast::SCENARIOS,
-    ),
-    (
-        "keywords::reconfigure",
-        keywords::reconfigure::SASH,
-        keywords::reconfigure::SCENARIOS,
-    ),
-    (
-        "keywords::undying",
-        keywords::undying::MESSENGER,
-        keywords::undying::SCENARIOS,
-    ),
-    (
-        "keywords::ascend",
-        names::SNUBHORN_SENTRY,
-        keywords::ascend::PERMANENT_SCENARIOS,
-    ),
-    (
-        "keywords::shroud",
-        names::HUMBLE_BUDOKA,
-        keywords::shroud::SCENARIOS,
-    ),
-    (
-        "keywords::trample",
-        keywords::trample::TRAMPLER,
-        keywords::trample::SCENARIOS,
-    ),
-    (
-        "keywords::fabricate",
-        keywords::fabricate::APPRENTICE,
-        keywords::fabricate::SCENARIOS,
-    ),
-    (
-        "keywords::evolve",
-        keywords::evolve::EXPERIMENT,
-        keywords::evolve::SCENARIOS,
-    ),
-    (
-        "keywords::soulbond",
-        keywords::soulbond::SILVERHEART,
-        keywords::soulbond::SCENARIOS,
-    ),
-    (
-        "keywords::vanishing",
-        keywords::vanishing::MARAUDERS,
-        keywords::vanishing::SCENARIOS,
-    ),
-    (
-        "keywords::flashback",
-        names::SNAPCASTER_MAGE,
-        keywords::flashback::RETURN_TO_HAND,
-    ),
     ("linked", names::CURRENCY_CONVERTER, linked::SCENARIOS),
     ("mana", names::MANA_DRAIN, mana::SCENARIOS),
     ("mana", names::DEATHRITE_SHAMAN, mana::ONE_COLOR_MANA),
@@ -800,5 +606,6 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
 pub fn by_card() -> impl Iterator<Item = (&'static str, &'static [Scenario])> {
     SCENARIOS
         .iter()
+        .chain(keywords::SCENARIOS)
         .map(|&(_, card, scenarios)| (card, scenarios))
 }

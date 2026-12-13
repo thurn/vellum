@@ -1,5 +1,9 @@
 //! Keyword abilities ([CR 702](https://yawgatog.com/resources/magic-rules/#R702)).
 
+use vellum_scenario::Scenario;
+
+use crate::names;
+
 pub mod ascend;
 pub mod banding;
 pub mod boast;
@@ -30,3 +34,139 @@ pub mod trample;
 pub mod undying;
 pub mod vanishing;
 pub mod ward;
+
+/// The keyword entries of the library's scenarios ([`super::SCENARIOS`]), listed here so that
+/// list stays short: the library module, the card that has the effect, and the scenarios.
+pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
+    (
+        "keywords::banding",
+        names::BENALISH_HERO,
+        banding::HERO_SCENARIOS,
+    ),
+    (
+        "keywords::banding",
+        names::BENALISH_INFANTRY,
+        banding::INFANTRY_SCENARIOS,
+    ),
+    (
+        "keywords::deathtouch",
+        names::TYPHOID_RATS,
+        deathtouch::SCENARIOS,
+    ),
+    ("keywords::defender", defender::PLANT, defender::SCENARIOS),
+    ("keywords::encore", names::TROVE_TRACKER, encore::SCENARIOS),
+    ("keywords::gift", names::SCRAPSHOOTER, gift::SCENARIOS),
+    ("keywords::devoid", devoid::VESTIGE, devoid::SCENARIOS),
+    (
+        "keywords::damage_counters",
+        damage_counters::ELF,
+        damage_counters::INFECT_SCENARIOS,
+    ),
+    (
+        "keywords::damage_counters",
+        damage_counters::RAM_GANG,
+        damage_counters::WITHER_SCENARIOS,
+    ),
+    ("keywords::evasion", evasion::FLYER, evasion::SCENARIOS),
+    ("keywords::evasion", evasion::FEAR, evasion::FEAR_SCENARIOS),
+    (
+        "keywords::evasion",
+        evasion::INTIMIDATE,
+        evasion::INTIMIDATE_SCENARIOS,
+    ),
+    (
+        "keywords::evasion",
+        evasion::SKULK,
+        evasion::SKULK_SCENARIOS,
+    ),
+    (
+        "keywords::evasion",
+        evasion::HORSEMANSHIP,
+        evasion::HORSEMANSHIP_SCENARIOS,
+    ),
+    ("keywords::exalted", exalted::HIERARCH, exalted::SCENARIOS),
+    (
+        "keywords::firebending",
+        firebending::SAGES,
+        firebending::SCENARIOS,
+    ),
+    ("keywords::flanking", flanking::CAVALRY, flanking::SCENARIOS),
+    (
+        "keywords::split_second",
+        names::KROSAN_GRIP,
+        split_second::SCENARIOS,
+    ),
+    ("keywords::exert", names::GLORYBRINGER, exert::SCENARIOS),
+    (
+        "keywords::hideaway",
+        hideaway::SHELLDOCK,
+        hideaway::SCENARIOS,
+    ),
+    (
+        "keywords::flashback",
+        names::SNAPCASTER_MAGE,
+        flashback::INSTANT_RESPONSE,
+    ),
+    (
+        "keywords::flashback",
+        names::SNAPCASTER_MAGE,
+        flashback::SCENARIOS,
+    ),
+    ("keywords::hexproof", hexproof::KNIGHT, hexproof::SCENARIOS),
+    ("keywords::ward", ward::KAPPA, ward::SCENARIOS),
+    (
+        "keywords::indestructible",
+        indestructible::INDESTRUCTIBLE,
+        indestructible::SCENARIOS,
+    ),
+    (
+        "keywords::landwalk",
+        landwalk::LANDWALKER,
+        landwalk::SCENARIOS,
+    ),
+    (
+        "keywords::lifelink",
+        lifelink::LIFELINKER,
+        lifelink::SCENARIOS,
+    ),
+    (
+        "keywords::ascend",
+        names::SECRETS_OF_THE_GOLDEN_CITY,
+        ascend::SCENARIOS,
+    ),
+    ("keywords::boast", names::DUSKWIELDER, boast::SCENARIOS),
+    (
+        "keywords::reconfigure",
+        reconfigure::SASH,
+        reconfigure::SCENARIOS,
+    ),
+    ("keywords::undying", undying::MESSENGER, undying::SCENARIOS),
+    (
+        "keywords::ascend",
+        names::SNUBHORN_SENTRY,
+        ascend::PERMANENT_SCENARIOS,
+    ),
+    ("keywords::shroud", names::HUMBLE_BUDOKA, shroud::SCENARIOS),
+    ("keywords::trample", trample::TRAMPLER, trample::SCENARIOS),
+    (
+        "keywords::fabricate",
+        fabricate::APPRENTICE,
+        fabricate::SCENARIOS,
+    ),
+    ("keywords::evolve", evolve::EXPERIMENT, evolve::SCENARIOS),
+    (
+        "keywords::soulbond",
+        soulbond::SILVERHEART,
+        soulbond::SCENARIOS,
+    ),
+    (
+        "keywords::vanishing",
+        vanishing::MARAUDERS,
+        vanishing::SCENARIOS,
+    ),
+    (
+        "keywords::flashback",
+        names::SNAPCASTER_MAGE,
+        flashback::RETURN_TO_HAND,
+    ),
+];
