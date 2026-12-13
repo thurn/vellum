@@ -252,3 +252,85 @@ fn the_battlefield_target_ribbon_meets_the_spearhead() {
         assert!(found_tip, "{layout:?}: the ribbon stops short of the tip");
     }
 }
+
+/// The Doomsday report's "Order Cards" prompt, opened at the report's last view from the seat
+/// and window it was filed from.
+fn doomsday_order(story: &str, size: Size) -> Box<app_client::driver::Page> {
+    let Ok(Scene::Recording(mut page)) = Scene::open(
+        &format!("story/game_table/{story}"),
+        Side::YOU,
+        None,
+        size,
+        2.0,
+    ) else {
+        panic!("{story} plays as a recording");
+    };
+    page.seek(&"end".parse().expect("the end moment"))
+        .expect("the order prompt rests");
+    page
+}
+
+/// The engine that the Doomsday report came from sent its "Order Cards" prompt with the one
+/// pile to order empty. The client laid a box out for one card with nothing in it, and wrote
+/// "Bottom" and "Top" touching under it. Every generic check passed that frame: the box and
+/// the words were on screen, apart and placed where the layout put them. Only the prompt says
+/// that a box with no card in it holds nothing, so this test asserts it: an order with no
+/// cards shows its words and its Done button alone.
+#[test]
+fn an_order_with_no_cards_holds_up_no_box() {
+    let window = Size {
+        width: 1728.0,
+        height: 1117.0,
+    };
+    let mut page = doomsday_order("doomsday-order-empty-pile", window);
+    let tree = page.tree();
+    assert!(page.try_find("button \"Done\"").is_ok(), "{tree}");
+    for absent in ["region \"Top\"", "text \"Bottom\"", "text \"Top\""] {
+        assert!(page.try_find(absent).is_err(), "{absent} is drawn:\n{tree}");
+    }
+}
+
+/// The same report replayed on the current engine (`just client app --replay`): the prompt
+/// holds up exactly the five cards Doomsday kept, in one box, with "Bottom" under its left end
+/// and "Top" under its right.
+#[test]
+fn doomsdays_order_holds_up_its_five_cards_between_bottom_and_top() {
+    use kit_frame::frame::Role;
+
+    let window = Size {
+        width: 1600.0,
+        height: 900.0,
+    };
+    let mut page = doomsday_order("doomsday-order-five", window);
+    let tree = page.tree();
+    let row = page.find("region \"Top\"").rect();
+    let (bottom, top) = (
+        page.find("text \"Bottom\"").rect(),
+        page.find("text \"Top\"").rect(),
+    );
+    assert!(bottom.x + bottom.width < top.x, "{tree}");
+    assert!(bottom.y >= row.y + row.height, "{tree}");
+    let frame = page.frame();
+    let mut held: Vec<(f32, String)> = (frame.resolved.iter())
+        .filter_map(|card| {
+            let centre = (card.corners[0] + card.corners[3]) / 2.0;
+            let inside = (row.x..=row.x + row.width).contains(&centre.x)
+                && (row.y..=row.y + row.height).contains(&centre.y);
+            (card.role == Role::Card && card.place.label() == "library.yours" && inside)
+                .then(|| (centre.x, frame.name(card.name).to_owned()))
+        })
+        .collect();
+    held.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let held: Vec<String> = held.into_iter().map(|(_, name)| name).collect();
+    assert_eq!(
+        held,
+        [
+            "Lotus Petal",
+            "Thassa's Oracle",
+            "Flow State",
+            "Street Wraith",
+            "Lotus Petal"
+        ],
+        "{tree}"
+    );
+}

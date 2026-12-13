@@ -112,11 +112,20 @@ impl<'a> Piles<'a> {
     /// The cards `prompt` holds up: a pick's non-empty tray, a split's two piles, or the cards
     /// a yes or no or a choice among answers is about, unless the choice is among the ways to
     /// use a card, which shows the card once a way instead (`super::mode`). None for any other
-    /// prompt, which picks what it asks about where it lies, or for one the table does not show
-    /// (`super::on_table`).
+    /// prompt, which picks what it asks about where it lies, for one the table does not show
+    /// (`super::on_table`), or for a split whose piles hold no card.
     #[must_use]
     pub fn of(prompt: &'a PromptView) -> Option<Self> {
         if !on_table(prompt) {
+            return None;
+        }
+        // A split whose piles hold no card holds nothing up. A session that could not find the
+        // cards it asked about has sent one: an "Order Cards" prompt with its one pile empty,
+        // whose box was laid out for one card and drew nothing in it, with "Bottom" and "Top"
+        // crammed together under it. Such a prompt shows its words and button alone.
+        if let ShapeBody::Split { piles } = &prompt.body
+            && piles.iter().all(|pile| pile.cards.is_empty())
+        {
             return None;
         }
         let one = |cards: &'a [ObjectId], kind| Self {
