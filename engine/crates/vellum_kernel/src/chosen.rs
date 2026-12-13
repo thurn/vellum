@@ -32,8 +32,8 @@ use crate::table::GameTable;
 pub const ANOTHER: u8 = u8::MAX;
 
 /// The basic land types in the order a choice of one offers them, the order of the mana each
-/// one's intrinsic ability makes ([`vellum_card::BasicLandTypes`]), by name. See
-/// [CR 205.3i]: "Of that list, Forest, Island, Mountain, Plains, and Swamp are the basic land
+/// one's intrinsic ability makes ([`vellum_card::BasicLandTypes`]), by name (see
+/// [CR 205.3i]): "Of that list, Forest, Island, Mountain, Plains, and Swamp are the basic land
 /// types."
 ///
 /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
