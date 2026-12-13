@@ -64,7 +64,12 @@ pub(super) fn lines(
             badge(row, now)
         ));
     }
-    if total > 0 || missing > 0 {
+    if total == 0 && missing == 0 {
+        lines.push(
+            "<strong>24h Rolling Matrix Coverage</strong> · no scheduled matrices configured"
+                .to_owned(),
+        );
+    } else {
         let pct = if total == 0 {
             "unmeasured".to_owned()
         } else {
@@ -104,8 +109,8 @@ fn badge(row: &Coverage, now: Timestamp) -> String {
     };
     let status = if row.repair(now) {
         " · host repair overdue, offline platforms require an operator waiver"
-    } else if row.reserve(now) {
-        " · one core reserved"
+    } else if row.reserve(now) && !row.schedule.cloud && row.schedule.host.is_some() {
+        " · one core reserved for the next attempt"
     } else {
         ""
     };

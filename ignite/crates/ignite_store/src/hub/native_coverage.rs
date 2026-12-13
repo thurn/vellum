@@ -134,7 +134,13 @@ fn dispatch(
                     conn.query_row("SELECT (random() & 9223372036854775807) | 1", [], |r| {
                         r.get(0)
                     })?;
-                row.next_try = now.plus_seconds(1800.0);
+                // The cloud dispatcher owns its job for the nightly window.
+                // An ordinary daemon lease only has to span its retry interval.
+                row.next_try = now.plus_seconds(if row.schedule.cloud {
+                    9.0 * 3600.0
+                } else {
+                    1800.0
+                });
                 save(conn, &row)?;
                 reply.job = Some(row);
             }
@@ -380,11 +386,17 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+        let advanced = Commit::new("cccc").unwrap();
+        assert!(
+            claim_cloud(&tx, "ios", &advanced, now(7201.0))
+                .unwrap()
+                .is_none()
+        );
         tx.commit().unwrap();
         let result = report(&leased, 2);
-        assert!(apply(&mut conn, &host, &result, now(3.0)).is_err());
-        report_cloud(&conn, &result, now(3.0)).unwrap();
-        assert!(report_cloud(&conn, &result, now(4.0)).is_err());
+        assert!(apply(&mut conn, &host, &result, now(7202.0)).is_err());
+        report_cloud(&conn, &result, now(7202.0)).unwrap();
+        assert!(report_cloud(&conn, &result, now(7203.0)).is_err());
         assert_eq!(active(&conn).unwrap()[0].verified, Some(target));
     }
 }

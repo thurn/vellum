@@ -481,6 +481,11 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
         platform: Os::Macos,
     };
     let at = now.plus_seconds(-600.0);
+    candidate_round::publish_schedules(&conn, &policy, &[schedule("a-smoke", 6)], at).unwrap();
+    let before = page(&conn, "/");
+    assert!(
+        before.contains("24h Rolling Matrix Coverage</strong> · no scheduled matrices configured")
+    );
     candidate_round::publish_schedules(
         &conn,
         &policy,
@@ -488,6 +493,9 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
         at,
     )
     .unwrap();
+    let pending = page(&conn, "/");
+    assert!(pending.contains("24h Rolling Matrix Coverage</strong> · unmeasured"));
+    assert!(!pending.contains("Rolling Matrix Coverage</strong> · 100"));
     let machine = MachineId::new("m-j").unwrap();
     let target = ignite_core::ids::Commit::new("aaaa777").unwrap();
     for passed in [4, 3] {
