@@ -1990,21 +1990,10 @@ recordings do not show them.
   any remaining cost. The player selects eligible creatures and the last
   required pick completes payment. The prompt has no Auto Pay button because the
   spell cannot be paid with mana.
-<<<<<<< HEAD
 - **Devour.** Devour's choice is the existing multi-select sacrifice prompt (any
   number, ended by Submit 0), titled "Sacrifice any number of creatures". The
   devourer enters with its counters in the counter badge. No recording shows
   devour.
-- **Encore.** Encore is offered from the graveyard as any graveyard ability is.
-  The copies arrive as tokens, attack with the token and attack motion, and are
-  sacrificed at the end step. No recording shows encore.
-- **Evasion and flanking keyword lines.** Inspecting a battlefield permanent
-  with fear, intimidate, skulk, horsemanship or flanking, its own or granted,
-  shows a line with the rule's words, built like the shadow line. Blockers that
-  can't block an attacker are not offered for it, as with any ineligible
-  blocker. Flanking's trigger plate is labelled "Flanking" alone.
-||||||| parent of 6a18401c25 (feat: ward line on face-down cards, costs on turn-up)
-=======
 - **Disguised and cloaked permanents.** Disguised and cloaked permanents are
   face-down cards with a ward {2} badge: the existing face-down card, with the
   line "Ward {2}" near its top for both players, and no name or text. The
@@ -2015,7 +2004,14 @@ recordings do not show them.
   route's cost (the morph, megamorph or disguise cost) on its button. A
   megamorph counter is put on with the +1/+1 counter motion as the card turns
   face up. No recording has a disguised, cloaked or megamorph permanent.
->>>>>>> 6a18401c25 (feat: ward line on face-down cards, costs on turn-up)
+- **Encore.** Encore is offered from the graveyard as any graveyard ability is.
+  The copies arrive as tokens, attack with the token and attack motion, and are
+  sacrificed at the end step. No recording shows encore.
+- **Evasion and flanking keyword lines.** Inspecting a battlefield permanent
+  with fear, intimidate, skulk, horsemanship or flanking, its own or granted,
+  shows a line with the rule's words, built like the shadow line. Blockers that
+  can't block an attacker are not offered for it, as with any ineligible
+  blocker. Flanking's trigger plate is labelled "Flanking" alone.
 - **Exiling a red or black permanent.** Celestial Purge uses the standard
   battlefield targeting prompt. Only eligible red and black permanents can be
   picked. Both players see the target move to exile on resolution.

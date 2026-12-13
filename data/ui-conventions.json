@@ -3993,6 +3993,9 @@
     },
     {
       "kind": "not-seen",
+      "name": "Devour",
+      "rule": "Devour's choice is the existing multi-select sacrifice prompt (any number, ended by Submit 0), titled \"Sacrifice any number of creatures\". The devourer enters with its counters in the counter badge. No recording shows devour."
+    },
     {
       "kind": "not-seen",
       "name": "Disguised and cloaked permanents",
