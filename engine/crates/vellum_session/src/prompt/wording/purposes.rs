@@ -234,10 +234,14 @@ impl Holes<'_> {
                 auto: Msg::prompt_auto_pay(),
                 ..Said::default()
             },
-            // Saddle's cost is crew's, in the same words (see CR 702.171a).
-            Purpose::Crew | Purpose::Saddle => Said {
+            Purpose::Crew => Said {
                 auto: Msg::prompt_auto_pay(),
                 ..Said::picks(Msg::prompt_crew_title(count))
+            },
+            // Arena titles the saddle payment "Saddle 3" (`3sEoP_s4DQE` 54:08.0); the pick is crew's.
+            Purpose::Saddle => Said {
+                auto: Msg::prompt_auto_pay(),
+                ..Said::picks(Msg::prompt_saddle_title(count))
             },
             Purpose::Station => Said::picks(Msg::prompt_station_title()),
             Purpose::Waterbend => Said {

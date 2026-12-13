@@ -111,15 +111,18 @@ prompt-dungeon-option-range = { $name } ({ $fewest }–{ $most } rooms)
 prompt-room =
     .title = Choose a room
 
-# Composed: as the Phyrexian cost's "Select Cost", which of a cost's alternatives to pay.
+# Arena: 0VsYGs88NXA 40:00.5, 4NAmeM3Eoj4 32:52.0 ("Choose One" over "Click an option below to
+# select it.", the options of Lion Sash's two halves and of Arena of Glory's exert cost).
 prompt-cost-choice =
-    .title = Select Cost
+    .title = Choose One
+    .subtitle = Click an option below to select it.
 # Composed: an option of `prompt-cost-choice`, the alternative's cost as Oracle text writes it.
 prompt-cost-choice-option = { $cost }
 
-# Composed: the creature that gets a blight's -1/-1 counters.
+# Composed: no recording shows a blight. The title is the keyword and its number, as Arena
+# titles a fabricate choice (`HZqIS7wFshc` 9:03.5); the pick is the existing single-creature pick.
 prompt-blight =
-    .title = Choose a creature to blight.
+    .title = Blight { $count }
 
 # Composed: the recordings show no learn. Its actions are a modal spell's modes, each cut to half
 # the words of the action: reveal a Lesson card, discard a card to draw one, or do nothing.
@@ -470,11 +473,12 @@ prompt-madness =
     .title = Cast { $card } for its madness cost?
     .unnamed = Cast for its madness cost?
 
-# Composed: a placeholder until the exert prompt takes Arena's wording. `$card` is the
-# attacker's name.
+# Arena: 3sEoP_s4DQE 26:19.0, 42:17.5, 5UHzpVvUkfI 26:53.5: clicking an exert creature in
+# "Choose attackers." offers "Attack" and "Exert" with Cancel. `$card` is the attacker's name.
 prompt-exert =
-    .title = Exert { $card }?
-    .unnamed = Exert this creature?
+    .title = Choose attackers.
+    .yes = Exert
+    .no = Attack
 
 # Composed: a placeholder until the command zone's interface takes Arena's Brawl wording.
 # `$card` is the commander's name.
