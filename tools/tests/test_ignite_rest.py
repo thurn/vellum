@@ -38,7 +38,6 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         "fuzz",
         "exhaust",
         "scale",
-        "iroh",
         "ignite",
         "ignite-platform",
         "ignite-lint",
@@ -51,7 +50,6 @@ def test_the_manifest_declares_the_families_and_products() -> None:
         "exhaust-tests",
         "ignite-tests",
         "ignite-platform-tests",
-        "iroh-tests",
     }
     for name, family in declared["family"].items():
         assert family["inputs"], name
@@ -74,7 +72,6 @@ def test_the_manifest_declares_the_families_and_products() -> None:
     assert built_tests == {
         args[args.index("--test") + 1] for args, _ in adapter.FUZZ_TARGETS.values()
     }
-    assert declared["family"]["iroh"]["adapter"] == "nextest"
     # The release branch waits on the `ignite` family (ignite.toml's `release_family`), so it
     # must hold Ignite's tests, and they must reuse the `ignite-tests` build.
     ignite = declared["family"]["ignite"]

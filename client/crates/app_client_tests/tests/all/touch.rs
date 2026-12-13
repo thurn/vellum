@@ -1,7 +1,7 @@
 //! A touch screen (the phone's gestures in docs/ui-conventions.md, "The phone"), driven through
 //! `Client::handle` on an explicit clock: a tap uses a card the prompt can use and shows any
 //! other whole, a finger held still shows its card whole, a hand card can be carried off at
-//! once while a manual-table card waits for the finger to rest, a drag scrolls a row instead of
+//! once, a drag scrolls a row instead of
 //! touching a card, a second finger cancels the first only if it lands with it, and a double
 //! tap on bare felt or with two fingers opens the bug report, even when the host drew no frame
 //! for a while before it.
@@ -23,7 +23,7 @@ use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::prompt::{ButtonId, Click, ClickRequest, Marked};
 use vellum_protocol::protocol::{CardType, ObjectId, Side, Status, ZoneName};
 use vellum_protocol::script::{Mark, Subject};
-use vellum_protocol::testing::{ScriptBuilder, ViewBuilder, table};
+use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 use super::flat_layer::{centre, deciding, find, prompt};
 
@@ -461,35 +461,6 @@ fn cancelling_a_held_card_does_not_play_it_or_steal_the_next_tap() {
     let again = on(client.frame(416 * MS), "Counterspell");
     tap(&mut client, 1, again);
     assert_eq!(clicks(&mut client), vec![Click::On { on: object(slot) }]);
-}
-
-#[test]
-fn on_the_manual_table_a_finger_rests_before_it_picks_a_card_up() {
-    let mut builder = ViewBuilder::sample();
-    builder.script(ScriptBuilder::reset().build());
-    let mut update = builder.update();
-    update.view.table = Some(table(&update.view));
-    let mut client = client(update);
-    let frame = client.frame(16 * MS).clone();
-    let angel = on(&frame, "Serra Angel");
-    let held = |frame: &Frame| {
-        let (index, _) = card(frame, "Serra Angel");
-        frame.resolved[index as usize].state.has(StateBits::HELD)
-    };
-    client.handle(finger(1, PointerPhase::Down, angel));
-    client.handle(finger(1, PointerPhase::Move, angel + Vec2::new(30.0, 0.0)));
-    let early = client.frame(32 * MS).clone();
-    assert!(!held(&early), "picked up before the finger rested");
-    client.handle(finger(1, PointerPhase::Up, angel + Vec2::new(30.0, 0.0)));
-    client.frame(400 * MS);
-
-    client.handle(finger(1, PointerPhase::Down, angel));
-    client.frame(416 * MS);
-    let rested = client.frame(566 * MS).clone();
-    assert!(!held(&rested), "a finger at rest holds nothing");
-    client.handle(finger(1, PointerPhase::Move, angel + Vec2::new(30.0, 0.0)));
-    let carried = client.frame(582 * MS).clone();
-    assert!(held(&carried), "not picked up after the finger rested");
 }
 
 #[test]

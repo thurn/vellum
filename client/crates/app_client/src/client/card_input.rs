@@ -1,4 +1,4 @@
-//! Routes prompt clicks and delivers released table cards to the manual table, prompt or inspector.
+//! Routes prompt clicks and delivers released table cards to the prompt or inspector.
 
 use glam::Vec2;
 use vellum_protocol::prompt::{ButtonId, Click, Purpose, ShapeBody};
@@ -13,7 +13,6 @@ use app_screens::screens::Screen;
 use game_hud::hud::inspector::Message as Inspect;
 use game_hud::inspect::Viewed;
 use game_hud::prompts;
-use game_manual::features::table::Change;
 use game_play::pointer::rows::scroller_of;
 use game_table::table::Place;
 use game_table::table::Scroller;
@@ -126,9 +125,6 @@ impl Client {
             if let Some(arrange) = arrange {
                 self.arrange_card(point, slot, arrange);
             } else if pointer.phase == PointerPhase::Move {
-                if self.features.screen == Screen::Table {
-                    self.follow_landing(point);
-                }
                 self.sync_prompt_carry();
             } else {
                 self.release_card_motion(Some(pointer.position));
@@ -211,10 +207,6 @@ impl Client {
     pub(super) fn release_card_motion(&mut self, at: Option<Vec2>) {
         self.show.release_card(at);
         self.sync_prompt_carry();
-        if self.features.table().landing.is_some() {
-            self.features.update_table(Change::Landing(None));
-            self.show_screen();
-        }
     }
 
     pub(super) fn sync_prompt_carry(&mut self) {
@@ -254,9 +246,6 @@ impl Client {
             };
             let arrange = in_tray.then(|| self.arrange_from(slot)).flatten();
             self.routes.control = Control::Card(hold, arrange);
-            if self.features.screen == Screen::Table {
-                self.routes.auto_tap = self.table_payment(slot).cloned();
-            }
         } else if matches!(self.routes.control, Control::Card(_, None))
             && point.drag.is_none()
             && let Some(Target {
@@ -277,7 +266,6 @@ impl Client {
             node: Node::Pile(pile),
             ..
         }) = point.released_by(|target| target.node)
-            && !self.table_library_clicked(pile)
             && !self.browser_pile_clicked(pile)
         {
             self.dispatch(&Action::new(game_hud::hud::viewer::Message::Open(pile)));
@@ -312,9 +300,7 @@ impl Client {
     fn drop_card(&mut self, slot: usize, point: &ScenePoint) {
         let at = point.pointer.position;
         let table = self.show.table();
-        if self.features.screen == Screen::Table {
-            self.table_drop(slot, point);
-        } else if table.in_tray(slot) {
+        if table.in_tray(slot) {
             self.drop_held(slot, at);
         } else if let Some(rest) = self.show.pose(slot, self.now) {
             // The game accepts a carried hand card on the table above the fan even when
@@ -330,13 +316,11 @@ impl Client {
         }
     }
 
-    /// A press that picked nothing up on the card in `slot`: with Cmd held on the
-    /// manual table it adds the card to the selection or takes it out, on a card the open
+    /// A press that picked nothing up on the card in `slot`: on a card the open
     /// decision refuses it says why (`refuse_click`), and otherwise it clicks the open prompt on
     /// the card.
     pub(super) fn card_clicked(&mut self, slot: usize) {
         if let Ok(slot) = u16::try_from(slot)
-            && !self.table_click(ObjectId(slot))
             && !self.refuse_click(ObjectId(slot))
         {
             let on = Subject::Object {
@@ -347,7 +331,7 @@ impl Client {
     }
 
     /// A finger's tap on the card in `slot`: a click if the open prompt can use the card or the
-    /// manual table is shown, the refusal if the open decision refuses it, and otherwise the
+    /// screen is not the game, the refusal if the open decision refuses it, and otherwise the
     /// card shown whole.
     pub(super) fn card_tapped(&mut self, slot: usize) {
         if self.features.screen != Screen::Game || self.usable(slot) {
@@ -390,9 +374,6 @@ impl Client {
     /// prompt marks, once the prompt is drawn, in the viewer's hand or held up in a tray of two
     /// piles. This is the web interface's `#lifts` in `ui/src/stage/prompt.ts`.
     pub(super) fn holdable(&self, slot: usize, place: FramePlace) -> bool {
-        if let Some(holdable) = self.table_holdable(slot, place) {
-            return holdable;
-        }
         let Some(prompt) = self
             .features
             .prompts

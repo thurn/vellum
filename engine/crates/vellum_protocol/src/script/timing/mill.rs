@@ -10,7 +10,7 @@ pub(super) fn library(act: &Act) -> Option<Side> {
             why: Why::Mill,
             object,
             ..
-        } if object.zone == ZoneName::Graveyard => Some(object.zone_side.unwrap_or(object.owner)),
+        } if object.zone == ZoneName::Graveyard => Some(object.owner),
         _ => None,
     }
 }

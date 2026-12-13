@@ -163,7 +163,6 @@ digest_inputs = [
   "engine/**",
   "data/card-store.tsv",
   "data/catalogs.json",
-  "data/table-commands.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
   "data/words/**",

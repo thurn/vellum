@@ -21,9 +21,7 @@
       "shows": "arrow \"hostile-target\""
     },
     "Lands and desktop creatures unstacked until seven": {
-      "recording": "table-crowded",
-      "at": "end",
-      "shows": "card \"Island\" battlefield.yours.lands interactive pile(3)"
+      "open": "No recording in the pack ends with seven or more lands of one player. The story game_table/land-stack-count shows the piles."
     },
     "Linked exile under its host": {
       "recording": "exiled-beneath",

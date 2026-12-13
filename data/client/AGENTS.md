@@ -18,10 +18,10 @@ profiles.
   and runtime for the native and Callgrind frame gates. See
   [Frame calibrations](../../docs/vellum-3d.md#frame-calibrations).
 - `levels.json` records the client-core levels and dependency order.
-- `fixtures.json` defines the games, scripted boards and manual tables played by
-  the native recorder and the shared script checks. The optional
-  `client_end_presses` map tells the headless client to press a named control
-  after a recording settles, from the first seat's view.
+- `fixtures.json` defines the games and scripted boards played by the native
+  recorder and the shared script checks. The optional `client_end_presses` map
+  tells the headless client to press a named control after a recording settles,
+  from the first seat's view.
 - `corpus.txt` lists the first recording by name for each distinct signature and
   every fixture. `just client corpus --update` writes it. The
   [game probe guide](../../client/crates/game_probe/AGENTS.md) defines the

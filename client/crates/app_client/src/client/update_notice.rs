@@ -1,4 +1,4 @@
-//! The menu and the lobby reserve a line inside the card for an update.
+//! The menu reserves a line inside the card for an update.
 //! The original Start layout uses a corner float on desktop and a separate
 //! band on phones. A sheet or a match hides the notice. Only About keeps
 //! the installed version visible in the menu after the ten-second message.
@@ -99,7 +99,7 @@ impl Client {
     /// does, so it never keeps a story or a test from coming to rest.
     pub(super) fn place_update_notice(&mut self, now: u64) {
         let in_card = self.notice_card();
-        let on_screen = (in_card || matches!(self.features.screen, Screen::Start | Screen::Lobby))
+        let on_screen = (in_card || self.features.screen == Screen::Start)
             && self.features.sheet.is_none()
             && !(in_card && self.features.failure.is_some());
         let show_version = !self.compact() && !in_card;

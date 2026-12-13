@@ -48,12 +48,10 @@ fn migrated_replays_are_listed_and_draw_the_same_frames_under_both_names() {
         "stress-255",
         "stress-hand",
         "stress-stack",
-        "screen/table",
         "screen/testing",
         "screen/gallery",
     ] {
         let (crate_name, name) = match legacy {
-            "screen/table" => ("game_manual", "table"),
             "screen/testing" => ("app_screens", "testing"),
             "screen/gallery" => ("app_screens", "gallery"),
             board => ("game_table", board),

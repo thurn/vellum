@@ -72,7 +72,6 @@ fn trigger(source: Option<u16>, name: &str, targets: Vec<TargetRef>) -> StackIte
         nth: 0,
         text: None,
         controller: Side::OPPONENT,
-        manual: None,
         targets,
         x: 0,
         count: 1,

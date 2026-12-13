@@ -15,7 +15,7 @@
 //! - The banner also stands down while a notice banner (`floats::BANNER`), such as a spell's
 //!   title, has a line of text in its place, so that the two never draw text over each other.
 //! - The thinking indicator beneath the opponent's orb lies in the banner's space, so it hides
-//!   while the banner is up and at a manual table. The prepared float
+//!   while the banner is up. The prepared float
 //!   supplies the Baseline spinner. Enhanced draws orbiting comets at the same anchor.
 
 use crate::art::spinner;
@@ -134,7 +134,6 @@ pub struct Draw<'a> {
     pub latest: Option<&'a PlayerView>,
     pub now: u64,
     pub visible: bool,
-    pub allow_thinking: bool,
     pub orb_scale: f32,
     pub tuning: Hud,
     /// The point the banner hangs from (`Table::combat_banner_point`), in logical points.
@@ -151,7 +150,6 @@ impl StateUpdate<Banner> for Draw<'_> {
             self.latest,
             self.now,
             self.visible,
-            self.allow_thinking,
             self.orb_scale,
             self.tuning,
             self.hangs_from,
@@ -261,7 +259,6 @@ impl Banner {
         latest: Option<&PlayerView>,
         now: u64,
         visible: bool,
-        allow_thinking: bool,
         orb_scale: f32,
         tuning: Hud,
         hangs_from: Vec2,
@@ -314,7 +311,6 @@ impl Banner {
             );
         }
         let thinking = visible
-            && allow_thinking
             && !up
             && view.is_some_and(|view| matches!(view.status, Status::Thinking))
             && latest.is_some_and(|view| matches!(view.status, Status::Thinking));

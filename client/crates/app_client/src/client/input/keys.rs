@@ -59,7 +59,6 @@ impl Client {
     fn focused_key(&mut self, key: Key) -> Option<KeyResponse<Action>> {
         if self.input_tab_key(key)
             || self.bug_key(key)
-            || (self.features.sheet.is_none() && self.table_overlay_key(key))
             || (self.features.sheet.is_none() && self.catalog_key(key))
             || (self.layer.edited_id().is_some() && self.field_key(key))
         {

@@ -243,7 +243,6 @@ pub fn ability(source: ObjectId) -> StackItem {
         nth: 0,
         text: None,
         controller: Side::YOU,
-        manual: None,
         targets: Vec::new(),
         x: 0,
         count: 1,

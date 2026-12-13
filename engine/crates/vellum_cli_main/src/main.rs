@@ -35,8 +35,8 @@
 //!   champion's decisions and re-searches where they differ ([`screen`], `just screen`).
 //! - The budget flags `--iterations N` and `--trees K` set a searching agent's iterations
 //!   per decision and how many independent trees share them (`vellum_search::Budget`).
-//! - `vellum_cli record-fixture <definitions.json> <out-dir> [name...]` plays the seeded games,
-//!   boards and manual tables in a definitions file such as `data/client/fixtures.json`.
+//! - `vellum_cli record-fixture <definitions.json> <out-dir> [name...]` plays the seeded games
+//!   and boards in a definitions file such as `data/client/fixtures.json`.
 //!   It writes a stream of recorded session messages to `<out-dir>/<name>.json`.
 //! - `vellum_cli eval-fit [--games N] [--seed N]` fits the board evaluation's weights on
 //!   seeded games and prints them ([`evalfit`]).
@@ -47,8 +47,7 @@
 //!   file and writes its transcript; `--agent recorded` or another agent adds its search at
 //!   each of the opponent's decisions ([`review`]).
 //! - `vellum_cli freeze-saves <dir>` adds seeded games or a single `--replay FILE` to the
-//!   frozen replay corpus. `--table FILE` adds a manual-table save to the adjacent table corpus
-//!   ([`freeze`]).
+//!   frozen replay corpus ([`freeze`]).
 //! - `vellum_cli specs-check [--digests] [card...]` lists
 //!   each generated moment and the candidates generation skipped, with `--digests` a digest
 //!   of what each moment played from each seat;
@@ -103,7 +102,7 @@ const USAGE: &str = "usage:
   vellum_cli specs-script <card> [moment]
   vellum_cli blunder-hunt [--hours 6] [--out DIR] [--seed N] [--inspect CASE.json]
   vellum_cli review <replay.json> [--agent NAME] [--turn N] [--out FILE]
-  vellum_cli freeze-saves <dir> [[--games N] [--seed N] | --replay FILE | --table FILE]
+  vellum_cli freeze-saves <dir> [[--games N] [--seed N] | --replay FILE]
   vellum_cli anchor-replay <run-dir> <entrant> [--examples N] [--recheck N] [--guarded]
   vellum_cli agreement <run-dir> <entrant> [--positions N] [--budget B]";
 

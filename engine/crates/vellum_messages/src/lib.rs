@@ -1,5 +1,5 @@
-//! Which message to show a player, without its wording. The engine session, the manual table
-//! and the protocol say what to show with a `Msg`; only the client's formatter turns one into
+//! Which message to show a player, without its wording. The engine session and the protocol
+//! say what to show with a `Msg`; only the client's formatter turns one into
 //! text, from the Fluent files in `data/words/`.
 //!
 //! The build script generates `MessageId` (one value per message and per attribute of a

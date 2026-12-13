@@ -538,7 +538,6 @@ def test_the_listing_names_every_command_once_and_includes_the_phone_commands() 
         "mobile-setup",
         "mobile-check",
         "mobile-bugs",
-        "table-pair",
     ):
         assert name in names
 
@@ -560,7 +559,6 @@ def test_native_phone_commands_have_help(command: str) -> None:
         ("bundle", "release"),
         ("smoke", "smoke"),
         ("crash-check", "crash-check"),
-        ("table-pair", "table-pair"),
         ("mobile-setup", "mobile-setup"),
         ("ios", "ios"),
         ("ios-smoke", "ios-smoke"),

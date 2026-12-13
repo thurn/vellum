@@ -44,7 +44,6 @@ impl Client {
         if let Some(change) = edited.change {
             self.note_tool_edit();
             self.feature_field_changed(change);
-            self.follow_table_query();
             self.show_screen();
         }
         if edited.took && self.layer.editing_multiline() {

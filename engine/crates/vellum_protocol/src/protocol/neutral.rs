@@ -3,15 +3,16 @@
 use crate::script::Script;
 
 use super::{
-    Declaration, FaceName, Facing, ManaPool, ManualAbility, ObjectId, ObjectView, PlayerState,
-    PlayerView, Players, Side, StackItem, Status, Step, StepSet, StopsSetting, TurnView, ZoneName,
+    Declaration, Facing, ManaPool, ObjectId, ObjectView, PlayerState, PlayerView, Players, Side,
+    StackItem, Status, Step, StepSet, StopsSetting, TurnView, ZoneName,
 };
 
 impl PlayerView {
-    /// An empty view for a live manual table. The caller supplies the public player states.
+    /// An empty board with no game behind it (`Status::Idle`): what test views and the graphics
+    /// probe build on. The caller supplies the public player states.
     pub fn neutral(you: PlayerState, opponent: PlayerState) -> Self {
         Self {
-            status: Status::Free,
+            status: Status::Idle,
             handling: None,
             pending_attackers: None,
             day_night: None,
@@ -42,7 +43,6 @@ impl PlayerView {
             events: Vec::new(),
             undone: false,
             script: None,
-            table: None,
         }
     }
 }
@@ -103,7 +103,6 @@ impl ObjectView {
             slot,
             zone,
             owner,
-            zone_side: None,
             controller,
             name: None,
             printing: None,
@@ -139,9 +138,6 @@ impl ObjectView {
             custom_colors: None,
             token_printing: None,
             combat: None,
-            note: None,
-            pinned: None,
-            face: FaceName::Front,
             named_counters: Vec::new(),
             doesnt_untap: false,
             skips_next_untap: false,
@@ -172,22 +168,7 @@ impl Script {
     }
 }
 
-/// What the viewer knows of a manual marker's source when it was placed.
-pub struct MarkerPreview {
-    pub name: String,
-    pub face: FaceName,
-    pub text: String,
-}
-
 impl StackItem {
-    /// The stable number assigned by a manual table, if this is one of its markers.
-    pub fn marker_id(&self) -> Option<u32> {
-        match self {
-            Self::Ability { manual, .. } => manual.map(|marker| marker.id),
-            Self::Spell { .. } => None,
-        }
-    }
-
     /// A spell on the stack with no rules-engine casting choices.
     pub fn spell(slot: ObjectId) -> Self {
         Self::Spell {
@@ -195,38 +176,6 @@ impl StackItem {
             targets: Vec::new(),
             x: 0,
             paid: Vec::new(),
-            count: 1,
-        }
-    }
-
-    /// A manual marker. The adapter supplies an origin while the source is on the
-    /// table and a captured name, face, and text only when the viewer knows them.
-    pub fn ability(
-        id: u32,
-        source: Option<ObjectId>,
-        preview: Option<MarkerPreview>,
-        controller: Side,
-    ) -> Self {
-        let (name, face, text) = match preview {
-            Some(MarkerPreview { name, face, text }) => (name, Some(face), text),
-            None => (String::new(), None, String::new()),
-        };
-        Self::Ability {
-            source: source.filter(|_| face.is_some()),
-            ability: 0,
-            granted: false,
-            name,
-            triggered: false,
-            taps_to_pay: None,
-            chapter: None,
-            crew: None,
-            cycling: false,
-            nth: 0,
-            text: Some(text),
-            controller,
-            manual: Some(ManualAbility { id, face }),
-            targets: Vec::new(),
-            x: 0,
             count: 1,
         }
     }

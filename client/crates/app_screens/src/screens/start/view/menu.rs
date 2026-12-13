@@ -42,7 +42,6 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
                 &title,
                 [
                     link(Page::SinglePlayer),
-                    link(Page::Multiplayer),
                     card.action(&words.format(&Msg::screen_settings()))
                         .on_press(SettingsMessage::Open),
                     link(Page::About),
@@ -56,8 +55,6 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
             };
         }
         Page::SinglePlayer => setup(card, state, input),
-        Page::Multiplayer => super::multiplayer::tables(card, input),
-        Page::TableForm(mode) => super::multiplayer::form(card, input, mode),
         Page::About => about::view(card, input, link(Page::DeveloperTools)),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };

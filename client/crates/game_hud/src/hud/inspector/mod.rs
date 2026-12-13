@@ -393,13 +393,13 @@ impl Inspector {
 
     /// The card the inspector shows now, from the last frame: the card a finger asked to see
     /// (`Inspector::pinned`), or else the hovered card, at rest and not held, on the game screen
-    /// or the manual table's with no sheet open, when it is one the web interface's `Controls`
+    /// with no sheet open, when it is one the web interface's `Controls`
     /// inspects. A card in the viewer's hand rises in the fan to be read instead, unless it is
     /// face down or its click was just refused; a finger, which raises no card, sees it whole. A
     /// card in an opponent's command zone, at the end of their hand row, is read whole. An
     /// exiled card in the fan can show a permission tip beside its raised face. A
-    /// face-down card shows its face only to a viewer who knows it, whose view names it (UI
-    /// Conventions, "Inspecting a face-down manual card"): one with no name has no face to find.
+    /// face-down card shows its face only to a viewer who knows it, whose view names it: one
+    /// with no name has no face to find.
     fn inspected_now(
         &self,
         frame: &Frame,

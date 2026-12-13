@@ -166,12 +166,12 @@ fn the_card_keeps_its_selection_while_a_failure_takes_precedence_over_an_update(
     page.still();
     let update = page.find("region \"update notice\"").rect();
     assert!(update.y + update.height <= menu.y + menu.height);
-    assert_eq!(page.client_mut().handoff()["focus"], "Multiplayer");
+    assert_eq!(page.client_mut().handoff()["focus"], "Settings");
     page.give_input(Input::Failure(Failure::SaveNotRestored));
     page.still();
     page.find("text \"A saved game could not be restored.\"");
     assert!(!reads(page.frame(), "Updating"));
-    assert_eq!(page.client_mut().handoff()["focus"], "Multiplayer");
+    assert_eq!(page.client_mut().handoff()["focus"], "Settings");
     page.press("button \"Close\"");
     page.still();
     assert!(reads(page.frame(), "Updating"));

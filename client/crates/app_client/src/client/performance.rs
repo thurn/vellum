@@ -120,7 +120,7 @@ impl Client {
         let safe = self.window.safe_area;
         let top = if compact { space::S } else { GEAR_INSET };
         let mut point = Vec2::new(safe.left + GEAR_INSET, safe.top + top);
-        if matches!(self.features.screen, Screen::Game | Screen::Table)
+        if self.features.screen == Screen::Game
             && let Some(log) = self.show.table().profile().slot(SlotName::LogToggle)
         {
             // Keep the log control visible in the same corner.

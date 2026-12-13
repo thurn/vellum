@@ -45,7 +45,7 @@ fn scenarios(state: &State, input: &Inputs, card: Card, body: Element) -> Elemen
     const PAGE: usize = 64;
     let words = &input.words;
     let mut field = input.filter.clone();
-    field.placeholder = words.format(&Msg::table_viewer_search());
+    field.placeholder = words.format(&Msg::screen_search());
     let query = words.lower(&state.filter);
     let mut matches = state
         .recordings

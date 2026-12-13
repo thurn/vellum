@@ -75,7 +75,7 @@ fn fields_it_does_not_know_are_ignored() {
         "screen": "start",
         "start": form(&json!({"deck": "forgetful-fish", "effort": 40, "fair": false, "opponentDeck": "dimir-hogaak", "seed": "7", "colour": 3})),
         "music": {"track": "menu", "variant": 1, "position_ms": 5000},
-        "lobby": {"invite": "vellum://table"},
+        "retired": {"invite": "vellum://link"},
     });
     let handoff = handed(client(), &set).handoff();
     assert_eq!(

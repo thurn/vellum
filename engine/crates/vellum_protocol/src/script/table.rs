@@ -9,8 +9,8 @@ use serde::Serialize;
 use super::{Act, Fact, Step, Subject, Tally};
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    ManaPool, ManualPiles, NamedCounter, ObjectView, PlayerState, PlayerView, SHARED_PILE_SIDE,
-    Side, StackItem, Step as TurnStep, ZoneName,
+    ManaPool, NamedCounter, ObjectView, PlayerState, PlayerView, SHARED_PILE_SIDE, Side, StackItem,
+    Step as TurnStep, ZoneName,
 };
 
 /// What a seat's screen shows of the game.
@@ -56,8 +56,6 @@ pub struct Piles {
     /// The player's cards in the command zone.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub command: Vec<ObjectId>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    manual: Option<ManualPiles>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -99,7 +97,6 @@ impl Table {
             library: Vec::new(),
             graveyard: Vec::new(),
             command: Vec::new(),
-            manual: None,
         };
         Table {
             objects: BTreeMap::new(),
@@ -118,7 +115,7 @@ impl Table {
 }
 
 impl Piles {
-    fn of(player: &PlayerState, manual: Option<&ManualPiles>) -> Piles {
+    fn of(player: &PlayerState) -> Piles {
         Piles {
             life: player.life,
             mana: player.mana,
@@ -126,7 +123,6 @@ impl Piles {
             library: player.library.clone(),
             graveyard: player.graveyard.clone(),
             command: player.command.clone(),
-            manual: manual.cloned(),
         }
     }
 }
@@ -143,7 +139,7 @@ impl Entry {
 }
 
 impl Table {
-    /// The table of `view`, with numbers for its manual markers. The stack is the view's with two
+    /// The table of `view`. The stack is the view's with two
     /// differences, so that a spell is on the stack exactly while its card is, for both seats.
     /// On top is the spell or ability whose resolution asks the viewer, which a view leaves
     /// out of its list ([`crate::protocol::DecisionView::resolving`]) and keeps there while
@@ -156,7 +152,7 @@ impl Table {
 
     /// [`Table::of`], its abilities numbered as `names` says: the name of each entry of the
     /// view's stack, bottom first, and then of the spell or ability whose resolution asks the
-    /// viewer ([`super::Heard::stack`]). Manual markers carry their number in the view.
+    /// viewer ([`super::Heard::stack`]).
     /// An engine ability `names` has no number for stays unnumbered.
     pub fn named(view: &PlayerView, names: &[Subject]) -> Table {
         let objects: BTreeMap<ObjectId, ObjectView> =
@@ -172,13 +168,12 @@ impl Table {
             })
             .map(|(at, item)| Entry {
                 item: item.clone(),
-                id: item.marker_id().or_else(|| match (item, names.get(at)) {
+                id: match (item, names.get(at)) {
                     (StackItem::Ability { .. }, Some(&Subject::Ability { id })) => Some(id),
                     _ => None,
-                }),
+                },
             })
             .collect();
-        let manual = view.table.as_ref().map(|table| &table.orders);
         let shared = view.shared.as_ref().map(|shared| Piles {
             life: 0,
             mana: ManaPool::default(),
@@ -186,24 +181,15 @@ impl Table {
             library: shared.library.clone(),
             graveyard: shared.graveyard.clone(),
             command: Vec::new(),
-            manual: None,
         });
         Table {
             objects,
             battlefield: view.battlefield.clone(),
             stack,
-            // The manual table is a game of two, and keeps a pile order for each of its seats.
             players: view
                 .players
                 .sides()
-                .map(|(side, player)| {
-                    let orders = manual.and_then(|orders| match side {
-                        Side::YOU => Some(&orders.you),
-                        Side::OPPONENT => Some(&orders.opponent),
-                        _ => None,
-                    });
-                    Piles::of(player, orders)
-                })
+                .map(|(_, player)| Piles::of(player))
                 .collect(),
             shared,
             turn: Turn {
@@ -215,8 +201,7 @@ impl Table {
         }
     }
 
-    /// Whether two tables show the same game. Engine ability numbers are local to their
-    /// scripts. Manual marker numbers are part of their stack items.
+    /// Whether two tables show the same game. Ability numbers are local to their scripts.
     pub fn shows(&self, other: &Table) -> bool {
         self.objects == other.objects
             && self.battlefield == other.battlefield
@@ -280,15 +265,14 @@ impl Table {
         &mut self.players[player.index()]
     }
 
-    /// The order of `zone` on `side`. Hand, exile and sideboard have an explicit
-    /// order on manual tables. The stack has its own list of spells and abilities.
+    /// The order of `zone` on `side`. The stack has its own list of spells and abilities.
     pub fn order(&self, zone: ZoneName, side: Side) -> Option<&Vec<ObjectId>> {
         match zone {
             ZoneName::Battlefield => Some(&self.battlefield),
             ZoneName::Library => Some(&self.piles(side).library),
             ZoneName::Graveyard => Some(&self.piles(side).graveyard),
             ZoneName::Command => Some(&self.player(side).command),
-            _ => self.player(side).manual.as_ref()?.order(zone),
+            _ => None,
         }
     }
 
@@ -298,7 +282,7 @@ impl Table {
             ZoneName::Library => Some(&mut self.piles_mut(side).library),
             ZoneName::Graveyard => Some(&mut self.piles_mut(side).graveyard),
             ZoneName::Command => Some(&mut self.player_mut(side).command),
-            _ => self.player_mut(side).manual.as_mut()?.order_mut(zone),
+            _ => None,
         }
     }
 
@@ -347,11 +331,6 @@ impl Table {
                 (subject, _) => Err(format!("{subject} cannot vanish so")),
             },
             Act::Emerge { id, item, at } => {
-                if let Some(marker) = item.marker_id()
-                    && marker != *id
-                {
-                    return Err(format!("emerge names marker a{marker} as a{id}"));
-                }
                 self.place_stack(item, Some(*id), *at)?;
                 Ok(())
             }
@@ -465,11 +444,8 @@ impl Table {
         note: &mut dyn FnMut(ObjectId),
     ) -> Result<(), String> {
         let slot = object.slot;
-        let side = object.zone_side.unwrap_or(object.owner);
-        let was = self
-            .objects
-            .get(&slot)
-            .map(|o| (o.zone, o.zone_side.unwrap_or(o.owner)));
+        let side = object.owner;
+        let was = self.objects.get(&slot).map(|o| (o.zone, o.owner));
         let moved = was.is_none_or(|(zone, _)| zone != object.zone);
         let changed_pile = was.is_some_and(|(zone, old_side)| {
             zone == object.zone
@@ -549,12 +525,7 @@ impl Table {
             .objects
             .remove(&slot)
             .ok_or_else(|| format!("no object is in #{slot}"))?;
-        self.leave(
-            slot,
-            object.zone,
-            object.zone_side.unwrap_or(object.owner),
-            true,
-        );
+        self.leave(slot, object.zone, object.owner, true);
         Ok(())
     }
 }

@@ -68,7 +68,7 @@ pub fn main(catalog: &'static Catalog, fixtures: &Path, filters: &[String]) -> R
         .collect();
     moments(&chosen, &filters, &mut checks);
     let definitions = fixture::definitions(fixtures)?;
-    let recorded = recordings(catalog, &definitions, fixtures, &filters, &mut checks);
+    let recorded = recordings(catalog, &definitions, &filters, &mut checks);
     if let Some(dir) = dump {
         dump_moments(catalog, dir, &chosen, &filters)?;
         for (name, text) in recorded {
@@ -142,7 +142,6 @@ pub fn moments(chosen: &[&specs::Spec], filters: &[&str], checks: &mut BTreeMap<
 fn recordings(
     catalog: &'static Catalog,
     definitions: &[Definition],
-    source: &Path,
     filters: &[&str],
     checks: &mut BTreeMap<String, Check>,
 ) -> Vec<(String, String)> {
@@ -169,7 +168,7 @@ fn recordings(
             scope.spawn(|| {
                 while let Some((id, def)) = chosen.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let started = Instant::now();
-                    let recorded = fixture::record(catalog, def, source);
+                    let recorded = fixture::record(catalog, def);
                     let seconds = started.elapsed().as_secs_f64();
                     let scripts = recorded.as_deref().ok().map(scripts);
                     let mut done = done

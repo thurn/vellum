@@ -134,7 +134,7 @@ fn a_notice_pill_and_a_banner_have_different_signatures() {
     );
     let mut banner = pill.clone();
     banner.view.script.as_mut().unwrap().beats[0][0].act = Act::Announce {
-        notice: Notice::Shuffle,
+        notice: Notice::Game { number: 2 },
     };
     assert_ne!(signature(&pill), signature(&banner));
 }

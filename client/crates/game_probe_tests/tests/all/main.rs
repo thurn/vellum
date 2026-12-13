@@ -7,7 +7,6 @@ mod test_draw_snapshot;
 
 mod agent;
 mod badges;
-mod badges_manual;
 #[path = "../common/mod.rs"]
 mod common;
 mod crowded_stack;

@@ -15,7 +15,6 @@ const HINT: &str = "text \"Drag to select\"";
 fn menu_settings() -> Page {
     let mut page = home();
     page.nav(Nav::Down);
-    page.nav(Nav::Down);
     page.nav(Nav::Confirm);
     page.still();
     page.find("text \"Auto Tap\"");

@@ -13,7 +13,7 @@ workspace = true
 # `Serialize` and `Deserialize` for `Msg` and `Arg`, which the protocol crate turns on.
 serde = ["dep:serde"]
 
-# No other dependencies: the engine session, the manual table and the protocol all name messages,
+# No other dependencies: the engine session and the protocol both name messages,
 # and the build script reads the Fluent files with its own scanner rather than a build dependency.
 [dependencies]
 serde = { version = "1.0.229", optional = true }

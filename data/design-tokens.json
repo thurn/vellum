@@ -552,7 +552,7 @@
         "size": 38,
         "line_height": 1.158,
         "letter_spacing": 0.06,
-        "note": "The start and lobby panels' title: `.start-title`, bold 38 points in the serif face (Tinos) with 0.06 em of letter spacing. It sets no line height, so the line is Tinos's normal one, 44 points tall at this size."
+        "note": "The start panel's title: `.start-title`, bold 38 points in the serif face (Tinos) with 0.06 em of letter spacing. It sets no line height, so the line is Tinos's normal one, 44 points tall at this size."
       },
       "SCREEN_BODY": {
         "font": "OpenSans",
@@ -616,40 +616,6 @@
         "weight": 400,
         "size": 24,
         "line_height": 1.3
-      },
-      "LOBBY_HEADING": {
-        "font": "Serif",
-        "weight": 600,
-        "size": 20,
-        "line_height": 1.25
-      },
-      "LOBBY_DECK": {
-        "font": "Serif",
-        "weight": 700,
-        "size": 20,
-        "line_height": 1.15,
-        "note": "The desktop lobby's deck heading: `.lobby-panel h2`, bold 20-point serif on a 23-point line."
-      },
-      "LOBBY_COUNTS": {
-        "font": "Serif",
-        "weight": 400,
-        "size": 16,
-        "line_height": 1.125,
-        "note": "The desktop lobby's deck counts under its heading: 16-point serif on an 18-point line."
-      },
-      "LOBBY_LABEL": {
-        "font": "OpenSans",
-        "weight": 600,
-        "size": 15,
-        "line_height": 1.3333,
-        "note": "The desktop lobby's legends and labels: `.lobby-section legend, .lobby-panel label`, semibold 15-point sans on a 20-point line."
-      },
-      "LOBBY_SETTING": {
-        "font": "OpenSans",
-        "weight": 400,
-        "size": 16,
-        "line_height": 1.375,
-        "note": "A desktop game setting field's words: 16-point sans on a 22-point line."
       },
       "OPENING_TITLE": {
         "font": "Serif",
@@ -1605,84 +1571,8 @@
       "GAME_OVER_CARD_GAP": {
         "value": 22
       },
-      "LOBBY_NUMBER_WIDTH": {
-        "value": 90
-      },
-      "LOBBY_DECKLIST_HEIGHT": {
-        "value": 121.5
-      },
       "SCREEN_MARGIN": {
         "value": 24
-      },
-      "LOBBY_ROW_GAP": {
-        "value": 8
-      },
-      "LOBBY_GAP": {
-        "value": 12
-      },
-      "LOBBY_PANEL_WIDTH": {
-        "value": 780,
-        "note": "The desktop lobby panel's width: `.start-panel.lobby-panel`'s `width` in `ui/src/table/lobby/lobby.css`."
-      },
-      "LOBBY_PANEL_GAP": {
-        "value": 14,
-        "note": "The space between the desktop lobby panel's sections: `.start-panel.lobby-panel`'s `gap`."
-      },
-      "LOBBY_SECTION_PADDING": {
-        "value": 12,
-        "note": "A desktop lobby section's padding: `.lobby-section`'s `padding`."
-      },
-      "LOBBY_SECTION_BORDER": {
-        "value": 1,
-        "note": "The width of a desktop lobby section's border: `.lobby-section`'s `border`."
-      },
-      "LOBBY_SECTION_RADIUS": {
-        "value": 8,
-        "note": "The radius of a desktop lobby section's corners: `.lobby-section`'s `border-radius`."
-      },
-      "LOBBY_SECTION_GAP": {
-        "value": 8,
-        "note": "The space between a desktop lobby section's rows, and between the deck's buttons and the game settings: `section.lobby-section`'s and `.lobby-actions`' `gap`."
-      },
-      "LOBBY_LEGEND_PADDING": {
-        "value": 2,
-        "note": "The space on either side of a section's legend: the browser's own `padding-inline` for `legend`."
-      },
-      "LOBBY_SWITCH_GAP": {
-        "value": 10,
-        "note": "The space between the assists' switches, across and down: `.lobby-assists`' `gap`."
-      },
-      "LOBBY_SWITCH_BOX": {
-        "value": 12,
-        "note": "The side of an assist's checkbox, as the browser draws `.lobby-assists input`."
-      },
-      "LOBBY_SWITCH_LABEL_GAP": {
-        "value": 8,
-        "note": "The space between an assist's checkbox and its label: `.lobby-assists label`'s `gap`."
-      },
-      "LOBBY_LABEL_GAP": {
-        "value": 4,
-        "note": "The space between a game setting's label and its field: the `gap` of `.lobby-panel label:has(input)`."
-      },
-      "LOBBY_SETTING_WIDTH": {
-        "value": 91.5,
-        "note": "The width of a desktop game setting's number field: `.lobby-panel input[type=\"number\"]`'s `10ch`, at 16 points."
-      },
-      "LOBBY_SETTING_HEIGHT": {
-        "value": 38,
-        "note": "The height of a desktop game setting's field: a 22-point line, `padding: 7px 10px` and a 1-point border."
-      },
-      "LOBBY_SETTING_PADDING_Y": {
-        "value": 7,
-        "note": "A desktop game setting field's padding above and below its text."
-      },
-      "LOBBY_SETTING_PADDING_X": {
-        "value": 10,
-        "note": "A desktop game setting field's padding on either side of its text."
-      },
-      "LOBBY_FIRST_WIDTH": {
-        "value": 51,
-        "note": "The width of the desktop lobby's 'First' box, as the web lays out its `select`."
       },
       "FPS_MONITOR_WIDTH": {
         "value": 176,
@@ -1931,45 +1821,17 @@
         "value": "rgb(242 236 225 / 22%)",
         "note": "The unfilled part of a slider's track, behind the `--gold` fill the web's `accent-color` gives a range input (`.sound-level input` in `ui/src/screens/styles/settings.css`)."
       },
-      "SWEEP": {
-        "value": "rgb(255 205 96 / 14%)",
-        "note": "The wash inside the rectangle a sweep over the manual table draws: `.selection-rectangle`'s `background` in `ui/src/table/selection.css`."
-      },
       "START_PANEL": {
         "value": "rgb(41 35 31)",
-        "note": "The start and lobby panels' face: `.start-panel`'s `background: #29231f` in `ui/src/screens/styles/start-panel.css`."
+        "note": "The start panel's face: `.start-panel`'s `background: #29231f` in `ui/src/screens/styles/start-panel.css`."
       },
       "START_PANEL_BORDER": {
         "value": "rgb(138 115 90)",
-        "note": "The start and lobby panels' border: `.start-panel`'s `border: 1.5px solid #8a735a`."
+        "note": "The start panel's border: `.start-panel`'s `border: 1.5px solid #8a735a`."
       },
       "START_PANEL_BORDER_TOP": {
         "value": "rgb(233 200 138)",
-        "note": "The start and lobby panels' lighter top edge: `.start-panel`'s `border-top-color: #e9c88a`."
-      },
-      "SWEEP_RIM": {
-        "value": "rgb(255 205 96 / 90%)",
-        "note": "The line round a sweep's rectangle: `.selection-rectangle`'s `border`."
-      },
-      "SELECTION_SUMMARY": {
-        "value": "#231b17",
-        "note": "The panel of the summary over the selected permanents on the manual table: `.selection-summary`'s `background` in `ui/src/table/selection.css`."
-      },
-      "SELECTION_SUMMARY_RIM": {
-        "value": "rgb(255 205 96 / 55%)",
-        "note": "The line round the selection summary: `.selection-summary`'s `border`."
-      },
-      "SELECTION_SUMMARY_INK": {
-        "value": "#f6e9d7",
-        "note": "The selection summary's text: `.selection-summary`'s `color`."
-      },
-      "DROP_HALF": {
-        "value": "rgb(19 16 13 / 88%)",
-        "note": "A half of a library's drop outline not under the pointer: `.table-library-half`'s `background` in `ui/src/table/drag.css`."
-      },
-      "DROP_HALF_INK": {
-        "value": "#19130d",
-        "note": "The label of the half of a library's drop outline under the pointer: `.table-library-half[data-over]`'s `color`."
+        "note": "The start panel's lighter top edge: `.start-panel`'s `border-top-color: #e9c88a`."
       },
       "MENU_ACTIVE": {
         "value": "#3e3322",
@@ -2447,7 +2309,7 @@
       },
       "START_PANEL": {
         "value": "inset 0 0 0 1px rgb(14 11 10 / 55%), 0 6px 18px rgb(0 0 0 / 40%)",
-        "note": "The start and lobby panels: `.start-panel`'s `box-shadow`, a dark ring inside the border and a shadow under the panel."
+        "note": "The start panel: `.start-panel`'s `box-shadow`, a dark ring inside the border and a shadow under the panel."
       },
       "BANNER_TITLE": {
         "value": "0 1px 1px rgb(0 0 0 / 85%), 0 2px 5px rgb(0 0 0 / 50%)",

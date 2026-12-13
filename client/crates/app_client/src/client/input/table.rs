@@ -23,15 +23,13 @@ pub(in crate::client) struct TableScene<'a> {
     pub screen: Screen,
     /// Whether a sheet is open over the screen.
     pub sheet: bool,
-    /// Whether a press on the library opens it, as at a manual table.
-    pub manual_library: bool,
 }
 
 impl TableScene<'_> {
     /// The viewer of the battlefield row a card at `place` stands in, when that row is
     /// collapsed into one pile: every card of the pile shares the one target that opens it.
     fn collapsed_row(&self, place: Place) -> Option<Viewed> {
-        if self.sheet || !matches!(self.screen, Screen::Game | Screen::Table) {
+        if self.sheet || self.screen != Screen::Game {
             return None;
         }
         let Some(TablePlace::Card {
@@ -67,12 +65,7 @@ impl TableScene<'_> {
     /// The node a press on the table element `element` reaches.
     pub(in crate::client) fn table_node(&self, element: &Resolved) -> Node {
         // The top card and its pile share an input target.
-        let pile = super::super::viewing::pointer_pile(
-            element.place,
-            self.screen,
-            !self.sheet,
-            self.manual_library,
-        );
+        let pile = super::super::viewing::pointer_pile(element.place, self.screen, !self.sheet);
         match (element.role, pile) {
             (Role::Card, _) if let Some(row) = self.collapsed_row(element.place) => Node::Pile(row),
             (Role::Card, _) if let Some(group) = self.attachment_group(element) => {
@@ -171,7 +164,6 @@ impl PointerScene<'_> {
             view: self.view,
             screen: self.screen,
             sheet: self.sheet,
-            manual_library: self.manual_library,
         }
     }
 }

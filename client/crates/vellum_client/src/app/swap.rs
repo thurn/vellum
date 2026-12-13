@@ -7,13 +7,6 @@
 //! The library handoff keeps the player's draft and place on the menu.
 //! The updater wakes the app when a download starts, ends or becomes ready.
 //!
-//! A manual table refused for a version mismatch (`Input::VersionMismatch`) also starts a check:
-//! the watch asks the updater to poll now. If the updater downloads a newer version, the watch
-//! tells the client it is updating (`UpdateCheck::Updating`) and requests the swap as soon as no
-//! table is connected, on the start screen or in the table's lobby. If the poll finds nothing
-//! newer, or does not finish within [`MISMATCH_CHECK_NS`], it tells the client so
-//! (`UpdateCheck::Current`) and the version message stays.
-//!
 //! Idle checks, once every [`IDLE_INTERVAL_NS`] while the start screen sits with no user input,
 //! tell the updater to install a newer desktop host it has ready (`UpdateSource::install_host`),
 //! which takes effect at the next launch, and the watch counts the installs that failed for
@@ -22,7 +15,7 @@
 use std::path::PathBuf;
 
 use app_client::command::Request;
-use app_client::{Client, Input, Screen, UpdateCheck};
+use app_client::{Client, Input, Screen};
 use kit_frame::frame::Wake;
 use kit_ui::input::Input as DeviceInput;
 use vellum_session::protocol::Status;
@@ -34,15 +27,6 @@ pub const IDLE_INTERVAL_NS: u64 = 10_000_000_000;
 /// The handoff key that holds the release number of the library that wrote it.
 pub const HANDOFF_SERIAL: &str = "serial";
 
-/// How long after a version mismatch the watch waits for the updater's poll to finish when it
-/// is not downloading a newer version: a minute, in nanoseconds. An update host that does not
-/// answer leaves the version message showing after this.
-pub const MISMATCH_CHECK_NS: u64 = 60_000_000_000;
-
-/// How often the watch looks at the updater while a version mismatch's check runs: a second,
-/// in nanoseconds.
-const MISMATCH_POLL_NS: u64 = 1_000_000_000;
-
 /// Where [`SwapWatch`] asks which downloaded version is ready and reports whether a game is in
 /// progress.
 pub trait UpdateSource: Send {
@@ -51,14 +35,6 @@ pub trait UpdateSource: Send {
 
     /// Tells the updater whether a game is in progress so downloads throttle during play.
     fn set_playing(&self, _playing: bool) {}
-
-    /// Asks the updater to poll now rather than at its next interval.
-    fn check_now(&self) {}
-
-    /// How many polls have finished, whatever their outcome.
-    fn polls(&self) -> u64 {
-        0
-    }
 
     /// Whether the updater is downloading a newer version now.
     fn fetching(&self) -> bool {
@@ -88,14 +64,6 @@ impl UpdateSource for vellum_update::Signals {
         vellum_update::Signals::set_playing(self, playing);
     }
 
-    fn check_now(&self) {
-        vellum_update::Signals::check_now(self);
-    }
-
-    fn polls(&self) -> u64 {
-        vellum_update::Signals::polls(self)
-    }
-
     fn fetching(&self) -> bool {
         vellum_update::Signals::fetching(self)
     }
@@ -118,16 +86,6 @@ impl UpdateSource for vellum_update::Signals {
 enum Told {
     Idle,
     Updating,
-}
-
-/// The check a version mismatch started.
-struct Mismatch {
-    /// The updater's poll count when the check was asked for.
-    polls: u64,
-    /// Host clock (ns) of the first frame after the mismatch.
-    since: Option<u64>,
-    /// Whether the client has been told that the app is updating.
-    announced: bool,
 }
 
 /// Decides when the library may ask the host to swap to a downloaded version.
@@ -155,9 +113,8 @@ pub struct SwapWatch {
     requested: Option<String>,
     /// Whether `Request::Quit` has been seen or is pending; once set, no swap is ever requested.
     quit: bool,
-    /// The updater check that a manual table's version mismatch started, until it ends.
-    mismatch: Option<Mismatch>,
-    /// What the client is to be told about that check, returned by [`Self::take_inputs`].
+    /// What the client is to be told about an update on its way, returned by
+    /// [`Self::take_inputs`].
     inputs: Vec<Input>,
     /// The updater's count of failed host installs that [`Self::take_host_failures`] has seen.
     host_failures: u64,
@@ -192,7 +149,6 @@ impl SwapWatch {
             pending: None,
             requested: None,
             quit: false,
-            mismatch: None,
             inputs: Vec::new(),
             host_failures: 0,
             told: Told::Idle,
@@ -229,14 +185,6 @@ impl SwapWatch {
         {
             self.seen_game = true;
         }
-        if matches!(input, Input::VersionMismatch(_)) && self.mismatch.is_none() && !self.quit {
-            self.mismatch = Some(Mismatch {
-                polls: self.source.polls(),
-                since: None,
-                announced: false,
-            });
-            self.source.check_now();
-        }
     }
 
     /// Notes a client request; `Request::Quit` permanently suppresses swapping.
@@ -272,11 +220,6 @@ impl SwapWatch {
         };
         self.last_input = Some(last_input);
         self.tell_updating();
-
-        if self.mismatch.is_some() {
-            self.follow_mismatch(client, clock);
-            return;
-        }
 
         let screen = client.screen();
         let match_ended =
@@ -341,44 +284,9 @@ impl SwapWatch {
         u32::try_from(new).unwrap_or(u32::MAX)
     }
 
-    /// What the client is to be told about a version mismatch's check, once.
+    /// What the client is to be told about an update on its way, once.
     pub fn take_inputs(&mut self) -> Vec<Input> {
         std::mem::take(&mut self.inputs)
-    }
-
-    /// Follows the check a version mismatch started, on a frame at host clock `clock` (ns). A
-    /// newer version that is ready is requested once no table is connected, on the start screen
-    /// or in the table's lobby. Until then the watch looks at the updater every
-    /// [`MISMATCH_POLL_NS`].
-    fn follow_mismatch(&mut self, client: &Client, clock: u64) {
-        let ready = self.newer();
-        let updating = ready.is_some() || self.source.fetching();
-        let polls = self.source.polls();
-        let Some(mismatch) = &mut self.mismatch else {
-            return;
-        };
-        let since = *mismatch.since.get_or_insert(clock);
-        let finished = polls > mismatch.polls;
-        if updating && !mismatch.announced {
-            mismatch.announced = true;
-            self.inputs.push(Input::UpdateCheck(UpdateCheck::Updating));
-        }
-        let safe =
-            matches!(client.screen(), Screen::Start | Screen::Lobby) && client.ready_for_swap();
-        if let Some(commit) = ready {
-            if safe {
-                self.mismatch = None;
-                self.queue(commit, "version mismatch");
-                self.next_wake = Wake::Never;
-                return;
-            }
-        } else if !updating && (finished || clock >= since.saturating_add(MISMATCH_CHECK_NS)) {
-            self.mismatch = None;
-            self.inputs.push(Input::UpdateCheck(UpdateCheck::Current));
-            self.next_wake = Wake::Never;
-            return;
-        }
-        self.next_wake = Wake::At(clock.saturating_add(MISMATCH_POLL_NS));
     }
 
     /// The `Request::SwapLibrary` queued for the host, once.
@@ -406,8 +314,8 @@ impl SwapWatch {
     }
 
     /// Queues the swap to `commit` and logs it with `why`, the moment that allowed it: the first
-    /// safe frame on the start screen, or a version mismatch at a manual table. With the
-    /// updater's own lines, the log then shows how long a ready version waited for its swap.
+    /// safe frame on the start screen. With the updater's own lines, the log then shows how long
+    /// a ready version waited for its swap.
     fn queue(&mut self, commit: String, why: &str) {
         vellum_session::journal::info(
             "update",

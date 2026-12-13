@@ -19,8 +19,8 @@ screen-vellum = Vellum
 # Composed: the game setup page.
 screen-single-player = Single Player
 
-# Composed: the manual table directory.
-screen-multiplayer = Multiplayer
+# Composed: the placeholder of a search field.
+screen-search = Search
 
 # Composed: the accessible name and tooltip for the desktop exit button.
 screen-quit-game = Quit Game
@@ -234,9 +234,6 @@ screen-gallery = Gallery
 screen-testing = Testing
 
 # Composed.
-screen-host-a-table = Host a table
-
-# Composed.
 screen-next-example = Next example
 
 # Composed.
@@ -286,9 +283,6 @@ screen-return-to-game = Return to Game
 
 # Composed.
 screen-fair-deal = Fair deal
-
-# Composed.
-screen-deck = Deck
 
 # Composed: the label of the format choice.
 screen-format = Format
@@ -412,11 +406,7 @@ screen-input-global = Global
 # Composed.
 screen-input-game = Game
 # Composed.
-screen-input-manual = Manual table
-# Composed.
 screen-input-sheet = Sheets
-# Composed.
-screen-input-lobby = Lobby
 # Composed.
 screen-input-start = Start screen
 # Composed.
@@ -440,14 +430,14 @@ screen-pad-right = D-pad right
 screen-pad-left-stick = Left stick
 screen-pad-right-stick = Right stick
 
-# Composed: beside a turning spinner in the corner of the start screen and the lobby while the app
+# Composed: beside a turning spinner in the corner of the start screen while the app
 # downloads a newer version of itself.
 screen-updating = Updating
 
-# Composed: in the corner of the start screen and the lobby for ten seconds after the app switched
+# Composed: in the corner of the start screen for ten seconds after the app switched
 # to a newer version of itself; the release number of that version.
 screen-updated = Updated to v{ $serial }
 
-# Composed: in the corner of the start screen and the lobby whenever no update notice shows there;
+# Composed: in the corner of the start screen whenever no update notice shows there;
 # the release number of the version that is running.
 screen-version = v{ $serial }

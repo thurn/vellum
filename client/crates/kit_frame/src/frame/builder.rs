@@ -30,7 +30,6 @@ impl<'a> FrameBuilder<'a> {
         frame.shows.clear();
         frame.anchors.clear();
         frame.anchor_nodes.clear();
-        frame.drop_regions.clear();
         frame.names.clear();
         frame.draws.clear();
         frame.menu_faces.clear();

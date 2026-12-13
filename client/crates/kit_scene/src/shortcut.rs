@@ -35,12 +35,6 @@ pub enum Keys {
     /// One binding, written as the web interface writes one for the Mac, such as
     /// `Cmd+Shift+B` (`Chord::parse` reads `Cmd` as Control elsewhere).
     Binding(&'static str),
-    /// The keys of the app's command with this id, which a player may bind to other keys: its
-    /// own key and aliases, or the player's binding.
-    Command(&'static str),
-    /// Every command of the app's group of commands with this name, each on its keys as
-    /// `Command` finds them.
-    Commands(&'static str),
     /// The keys of the row of `data/client/input.json` with this id, as the player's bindings
     /// have them (`Rebinds::keys`): its default key and aliases until the player rebinds it,
     /// and then only the key they chose.
@@ -78,17 +72,6 @@ impl Shortcut {
         }
     }
 
-    /// The keys of the command `id`, which does what the message `label` says while its feature
-    /// is shown.
-    #[must_use]
-    pub const fn command_said(id: &'static str, label: MessageId) -> Self {
-        Self {
-            keys: Keys::Command(id),
-            label: Label::Message(label),
-            reach: Reach::Shown,
-        }
-    }
-
     /// The keys of the input row `id`, which does what the message `label` says while its
     /// feature is shown.
     #[must_use]
@@ -110,37 +93,6 @@ impl Shortcut {
         }
     }
 
-    /// The keys of the command `id`, which does `label` while its feature is shown.
-    #[must_use]
-    pub const fn command(id: &'static str, label: &'static str) -> Self {
-        Self {
-            keys: Keys::Command(id),
-            label: Label::Text(label),
-            reach: Reach::Shown,
-        }
-    }
-
-    /// Every command of the group `name`, each on its own keys, while the feature is shown.
-    #[must_use]
-    pub const fn commands(name: &'static str, label: &'static str) -> Self {
-        Self {
-            keys: Keys::Commands(name),
-            label: Label::Text(label),
-            reach: Reach::Shown,
-        }
-    }
-
-    /// Every command of the group `name`, each on its own keys, while the feature is shown.
-    /// The message `label` names the group's row.
-    #[must_use]
-    pub const fn commands_said(name: &'static str, label: MessageId) -> Self {
-        Self {
-            keys: Keys::Commands(name),
-            label: Label::Message(label),
-            reach: Reach::Shown,
-        }
-    }
-
     /// The same shortcut, answered on every screen (`Reach::App`).
     #[must_use]
     pub const fn on_every_screen(self) -> Self {
@@ -151,19 +103,19 @@ impl Shortcut {
     }
 
     /// Whether `chord` presses this shortcut's binding on the Mac if `mac`. Always `false` for
-    /// command and action keys, which the app looks up in its lists.
+    /// action keys, which the app looks up in its list.
     #[must_use]
     pub fn pressed_by(&self, chord: Chord, mac: bool) -> bool {
         match self.keys {
             Keys::Binding(binding) => Chord::parse(binding, mac) == Some(chord),
-            Keys::Command(_) | Keys::Commands(_) | Keys::Action(_) => false,
+            Keys::Action(_) => false,
         }
     }
 
     /// The words a menu row or tooltip shows for this shortcut's binding on the Mac if `mac`,
     /// such as `Shift+Cmd+B` (`element::describe`). For an input row it is the key the player's
     /// `rebinds` give the row now, so a menu row follows a rebound key; empty for a row with no
-    /// key, and for command keys, whose binding the app's list of commands holds.
+    /// key.
     #[must_use]
     pub fn describe(
         &self,
@@ -177,15 +129,13 @@ impl Shortcut {
                 .keys(id)
                 .next()
                 .map_or_else(String::new, |key| describe(key, mac, say)),
-            Keys::Command(_) | Keys::Commands(_) => String::new(),
         }
     }
 }
 
 /// A key that pressed a declared shortcut: the shortcut's index in its feature's list, the key
 /// with its modifiers, which platform's bindings it was read by, and whether it is the key's
-/// first press rather than a repeat the host sends while it is held. For `Keys::Commands` the
-/// feature looks the chord up among its commands itself.
+/// first press rather than a repeat the host sends while it is held.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pressed {
     pub index: usize,

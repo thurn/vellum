@@ -13,7 +13,7 @@ fn is_data_file(name: &str) -> bool {
     let ext = Path::new(name).extension().and_then(|e| e.to_str());
     matches!(
         (name.split_once('/'), ext),
-        (Some(("decks" | "replays", _)), Some("json")) | (Some(("tables", _)), Some("jsonl"))
+        (Some(("replays", _)), Some("json"))
     )
 }
 
@@ -31,18 +31,11 @@ fn freezing_an_install_writes_every_kind_of_file_and_records_its_formats() {
 
     assert!(files.contains_key("settings.json"), "the settings");
     assert!(files.contains_key("games.jsonl"), "the games ledger");
-    assert_eq!(in_folder("decks/").len(), 2, "two decks");
     let replays = in_folder("replays/");
     assert_eq!(
         replays.len(),
         3,
         "a finished, a conceded and an unfinished game"
-    );
-    let tables = in_folder("tables/");
-    assert!(
-        !tables.is_empty(),
-        "the manual table's save: {:?}",
-        files.keys()
     );
     let unexpected: Vec<&String> = files.keys().filter(|name| !is_data_file(name)).collect();
     assert!(

@@ -37,7 +37,7 @@ impl Client {
         } else {
             self.hovered_slot()
         };
-        let visible = matches!(self.features.screen, Screen::Game | Screen::Table)
+        let visible = self.features.screen == Screen::Game
             && (self.features.sheet.is_none() || self.bug_open())
             && !self.features.game_log_open();
         let decision = self.open_decision().map(|decision| decision.id);
@@ -53,7 +53,7 @@ impl Client {
                 .held_protection
                 .filter(|&side| has_protection(shown, side))
                 .or_else(|| protected_orb_at(shown, table, self.table_mouse()?))
-                .filter(|_| visible && !self.features.opening.shown && !self.at_table())
+                .filter(|_| visible && !self.features.opening.shown)
         } else {
             None
         };

@@ -325,7 +325,6 @@ pub(super) fn source(
     #[cfg(not(feature = "tools"))]
     let _ = options;
     let resume = options.replay.clone();
-    let resume_table = options.table.clone();
     // A resumed replay or table, like a game an agent plays, keeps no replay or ledger.
     let data = journal::folders_for(options, || dirs.cloned().or_else(saved::data_dirs));
     journal::report_write_failures(inbox.clone());
@@ -352,9 +351,6 @@ pub(super) fn source(
                     .uploading(replays.clone());
                 if let Some(path) = resume.clone() {
                     live = live.resuming(path);
-                }
-                if let Some(path) = resume_table.clone() {
-                    live = live.resuming_table(path);
                 }
                 if calibrate {
                     live = live.calibrating(

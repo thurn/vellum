@@ -471,19 +471,11 @@ impl Display for Notice {
                 write!(f, "coin {} {result} by #{source}", wire(player))
             }
             Notice::RingTempts { player } => write!(f, "ring tempts {}", wire(player)),
-            Notice::Roll {
-                sides,
-                ref outcomes,
-            } => write!(f, "roll d{sides} {outcomes:?}"),
             Notice::DieRoll {
                 player,
                 sides,
                 result,
             } => write!(f, "rolled {} {result} on d{sides}", wire(player)),
-            Notice::Shuffle => f.write_str("shuffle"),
-            Notice::Rewind { to } => write!(f, "rewind {to}"),
-            Notice::Phase { phase } => write!(f, "phase {}", wire(phase)),
-            Notice::TableTurn { ref name } => write!(f, "turn {name}"),
             Notice::Game { number } => write!(f, "game {number}"),
         }
     }
@@ -507,15 +499,6 @@ impl Display for Handled {
                 Ok(())
             }
             CardHandling::Hand { side } => write!(f, "{} hand", wire(side)),
-            CardHandling::Pile {
-                side,
-                pile,
-                count,
-                bottom,
-            } => {
-                let end = if bottom { "bottom" } else { "top" };
-                write!(f, "{} {} {end} {count}", wire(side), wire(pile))
-            }
         }
     }
 }

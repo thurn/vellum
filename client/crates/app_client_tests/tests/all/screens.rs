@@ -12,10 +12,7 @@ use kit_frame::frame::StateBits;
 use kit_probe::agent::{self, Rule, TreeOptions};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Insets, Size};
-use vellum_protocol::ipc::{
-    CONCEDE, ConcedeRequest, FixtureMessage, LIST_AGENTS, START_GAME, TABLE_HOST,
-    TABLE_LOBBY_COMMAND, TableHostReply, TableHostRequest, TableHostSettings, TableLink,
-};
+use vellum_protocol::ipc::{CONCEDE, ConcedeRequest, FixtureMessage, LIST_AGENTS, START_GAME};
 use vellum_protocol::protocol::{LossReason, OutcomeView, Side, Status};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 use vellum_protocol::{AgentView, SessionError, SessionId, StartRequest};
@@ -109,9 +106,7 @@ fn open_tools(page: &mut Page) {
 /// How many answers to commands the client has been given so far.
 fn replies(page: &Page) -> usize {
     (page.inputs().iter())
-        .filter(
-            |input| matches!(input, Input::Reply(reply) if !matches!(reply, Reply::TableSaved(_))),
-        )
+        .filter(|input| matches!(input, Input::Reply(_)))
         .count()
 }
 
@@ -327,49 +322,6 @@ fn fresh_games_default_to_fair_and_can_opt_out_for_either_deck() {
             page.still();
             assert_eq!(replies(&page), 1, "start for {deck}, fair={fair}");
         }
-    }
-}
-
-#[test]
-fn the_host_form_defaults_to_internet_and_can_send_a_local_request() {
-    for link in [TableLink::Iroh, TableLink::Local] {
-        let mut page = page(vec![
-            FixtureMessage::response(LIST_AGENTS, &agents()),
-            FixtureMessage::asked(
-                TABLE_HOST,
-                &TableHostRequest {
-                    link,
-                    settings: TableHostSettings {
-                        name: "Host".into(),
-                        starting_life: None,
-                        starting_hand_size: None,
-                    },
-                },
-                &TableHostReply {
-                    invite: String::new(),
-                },
-            ),
-            FixtureMessage::response(TABLE_LOBBY_COMMAND, &()),
-        ]);
-        page.press("button \"Multiplayer\"");
-        page.still();
-        page.press("button \"Host a table\"");
-        page.still();
-        page.type_text("field \"table name\"", "Host");
-        page.check();
-        let local = "toggle \"Local only\"";
-        assert!(!page.find(local).states().has(StateBits::SELECTED));
-        if link == TableLink::Local {
-            page.press(local);
-            assert!(page.find(local).states().has(StateBits::SELECTED));
-        }
-        page.press("button \"Host\"");
-        page.still();
-        assert!(
-            page.inputs()
-                .iter()
-                .any(|input| matches!(input, Input::Reply(Reply::TableOpen(Ok(())))))
-        );
     }
 }
 
@@ -596,7 +548,7 @@ fn the_first_view_after_the_agents_shows_the_game() {
 }
 
 // A single frame cannot tell whether Confirm also triggered the old
-// start binding or whether the host received a table directory request.
+// start binding.
 #[test]
 fn the_first_confirm_after_launch_only_opens_setup() {
     let mut page = no_game("random");
@@ -614,12 +566,6 @@ fn the_first_confirm_after_launch_only_opens_setup() {
         "single-player"
     );
     assert_eq!(replies(&page), 0);
-    assert!(
-        !page
-            .inputs()
-            .iter()
-            .any(|input| matches!(input, Input::Reply(Reply::TableSaved(_))))
-    );
     page.key(kit_ui::input::KeyCode::Escape);
     page.still();
     assert_eq!(page.client_mut().handoff()["menu"]["route"], "home");
@@ -636,7 +582,7 @@ fn the_menu_restores_nested_openers_and_keeps_the_form_draft() {
     use kit_ui::input::Nav;
 
     let mut page = no_game("random");
-    for name in ["Single Player", "Multiplayer", "Settings", "About"] {
+    for name in ["Single Player", "Settings", "About"] {
         page.find(&format!("button \"{name}\""));
     }
     page.nav(Nav::Cancel);

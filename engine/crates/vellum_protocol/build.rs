@@ -1,4 +1,4 @@
-//! Fingerprint the Rust definitions of the JSON messages exchanged by table peers.
+//! Fingerprint the Rust definitions of the JSON messages that the engine session and its clients exchange.
 
 #[path = "src/wire_fingerprint.rs"]
 mod wire_fingerprint;
@@ -8,21 +8,15 @@ use std::path::{Path, PathBuf};
 
 use vellum_card_build::catalogs::Catalogs;
 
-// The envelope's Value payloads are TableRequest, GameUpdate and LobbyUpdate. Include
+// The envelope's Value payload is GameUpdate. Include
 // the modules that define their fields and the custom serializers and macros they
 // use. Add new sources here when a wire type starts depending on another module.
 const WIRE_SOURCES: &[&str] = &[
     "../vellum_card/src/counter.rs",
     "../vellum_card/src/ids.rs",
     "../vellum_card/src/prompt.rs",
-    "../vellum_link/src/wire/envelope.rs",
     "../vellum_messages/src/json.rs",
     "../vellum_messages/src/lib.rs",
-    "../vellum_table/src/action.rs",
-    "../vellum_table/src/lib.rs",
-    "../vellum_table/src/payment.rs",
-    "../vellum_table/src/state.rs",
-    "src/ipc/table.rs",
     "src/lib.rs",
     "src/prompt/view.rs",
     "src/protocol",
@@ -35,7 +29,7 @@ const WIRE_SOURCES: &[&str] = &[
 ];
 
 // Map the Rust fingerprint of the transition schema to its published wire hash.
-// Keep both values fixed so future schema edits produce a different handshake.
+// Keep both values fixed so future schema edits produce a different fingerprint.
 const TRANSITION_RUST_HASH: u64 = 0x97f4_8d8d_a5ee_5e77;
 const TRANSITION_WIRE_HASH: u64 = 0xb130_5f31_dfe9_4584;
 

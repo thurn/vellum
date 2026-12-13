@@ -59,11 +59,8 @@ fn the_client_adds_arguments_at_format_time() {
 #[test]
 fn a_nested_message_is_formatted_first() {
     let words = Words::english();
-    let message = Msg::error_save_joined_table(Msg::hud_library());
-    assert_eq!(
-        words.format(&message),
-        "Could not save the joined table: Library"
-    );
+    let message = Msg::error_io("deck.json", Msg::hud_library());
+    assert_eq!(words.format(&message), "deck.json: Library");
 }
 
 #[test]

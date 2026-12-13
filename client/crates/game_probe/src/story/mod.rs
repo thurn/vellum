@@ -541,16 +541,11 @@ impl SettingsStory {
                         .ok_or("scale takes a positive number")?,
                 );
             }
-            "screen"
-                if matches!(
-                    value,
-                    "start" | "game" | "lobby" | "table" | "gallery" | "testing"
-                ) =>
-            {
+            "screen" if matches!(value, "start" | "game" | "gallery" | "testing") => {
                 self.screen = Some(value.to_owned());
             }
             "screen" => {
-                return Err("screen takes start, game, lobby, table, gallery or testing".to_owned());
+                return Err("screen takes start, game, gallery or testing".to_owned());
             }
             "tab" if matches!(value, "gameplay" | "graphics" | "audio" | "input") => {
                 self.tab = Some(value.to_owned());

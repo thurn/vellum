@@ -108,10 +108,7 @@ impl Measure {
         let sideboards = [Side::YOU, Side::OPPONENT].map(|side| {
             view.objects
                 .iter()
-                .filter(|object| {
-                    object.zone == ZoneName::Sideboard
-                        && object.zone_side.unwrap_or(object.owner) == side
-                })
+                .filter(|object| object.zone == ZoneName::Sideboard && object.owner == side)
                 .map(|object| object_shape(object, &mut self.words))
                 .collect::<Vec<_>>()
         });
@@ -123,10 +120,6 @@ impl Measure {
                 let name = object.name.as_deref()?;
                 let mut lines = vec![
                     Some(self.words.inspector(name)),
-                    object
-                        .note
-                        .as_deref()
-                        .map(|note| self.words.inspector(note)),
                     object
                         .chosen
                         .as_ref()
@@ -160,19 +153,6 @@ impl Measure {
             .iter()
             .map(|entry| self.words.log(&entry.line, &self.english))
             .collect();
-        let manual_log: Vec<_> = view
-            .table
-            .iter()
-            .flat_map(|table| &table.log)
-            .map(|line| {
-                json!([
-                    line.struck,
-                    line.undoable,
-                    self.words.manual_log(&line.by),
-                    self.words.manual_log(&self.english.format(&line.text))
-                ])
-            })
-            .collect();
         let players = [Side::YOU, Side::OPPONENT]
             .map(|side| player_shape(view.players.at(side), incoming(view, side), &mut self.words));
         json!([
@@ -189,7 +169,6 @@ impl Measure {
             players,
             inspector,
             log_lines,
-            manual_log,
             view.script
                 .as_ref()
                 .map(|script| script_shape(script, &mut self.words)),
@@ -217,7 +196,7 @@ impl Measure {
                 ])
             }
             Status::Thinking => json!("thinking"),
-            Status::Free => json!("free"),
+            Status::Idle => json!("idle"),
             Status::Playing => json!("playing"),
             Status::Stopped => json!("stopped"),
             Status::Over { .. } => json!("over"),
@@ -451,7 +430,6 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
             .chosen
             .as_deref()
             .is_some_and(|name| !name.is_empty()),
-        object.note.as_deref().is_some_and(|note| !note.is_empty()),
         object.owner != object.controller,
         object.pt.is_some(),
         object.controller == Side::OPPONENT,
@@ -467,7 +445,6 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
     json!([
         bits,
         object.facing,
-        object.face,
         combat,
         object.pt.map(|pt| {
             (
@@ -546,7 +523,6 @@ fn stack_item(item: &StackItem) -> Value {
             source,
             targets,
             x,
-            manual,
             chapter,
             ..
         } => json!([
@@ -556,7 +532,6 @@ fn stack_item(item: &StackItem) -> Value {
             source.is_some(),
             targets.len(),
             *x > 0,
-            manual.is_some(),
             chapter
         ]),
     }
@@ -588,13 +563,8 @@ fn notice_shape(notice: &Notice) -> Value {
         Notice::TopOrBottom { player, top } => json!(["topOrBottom", player, top]),
         Notice::Chosen { player, value } => json!(["chosen", player, value]),
         Notice::Coin { player, won, .. } => json!(["coin", player, won]),
-        Notice::Roll { sides, outcomes } => json!(["roll", sides, outcomes.len()]),
         Notice::DieRoll { player, sides, .. } => json!(["dieRoll", player, sides]),
         Notice::RingTempts { player } => json!(["ringTempts", player]),
-        Notice::Shuffle => json!("shuffle"),
-        Notice::Rewind { .. } => json!("rewind"),
-        Notice::Phase { phase } => json!(["phase", phase]),
-        Notice::TableTurn { .. } => json!("tableTurn"),
         Notice::Game { .. } => json!("game"),
     }
 }

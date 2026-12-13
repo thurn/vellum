@@ -16,18 +16,11 @@
 //! Confirm sets it there with the `Click::Drop` that a drag let go there sends
 //! (`Client::drop_in_order`). Order prompts' items are picked up in `super::item_pickup`.
 //!
-//! On the manual table, Confirm on a card the table lets the player drag (`Client::table_holdable`)
-//! picks it up the same way: moves go among the zones `game_manual::manual::drop::available`
-//! allows, outlining the landing zone as a drag does, Confirm drops it through
-//! `Client::table_drop_to`, and Cancel puts it back.
-//!
 //! A hand card on the game screen that a drag would carry above the fan is left to Confirm's
 //! click, which plays it as a click does.
 
 use app_screens::screens::Screen;
 use game_hud::prompts;
-use game_manual::features::table::Change;
-use game_manual::manual::drop;
 use glam::Vec2;
 use kit_frame::frame::Wake;
 use kit_scene::focus_search::Direction;
@@ -64,24 +57,12 @@ enum PickupKind {
         from: usize,
         to: usize,
     },
-    /// A card of the manual table, carried to a drop zone (`game_manual::manual::drop`).
-    Table {
-        /// The index in `Client::table_drop_places` it is currently over, if moved onto one.
-        over: Option<usize>,
-        /// The destination it is currently over, if any.
-        landing: Option<drop::Destination>,
-    },
 }
 
 impl Pickup {
     /// Whether the card is being reordered within an order tray's row.
     pub(super) fn in_row(&self) -> bool {
         matches!(self.kind, PickupKind::Order { .. })
-    }
-
-    /// Whether the card was picked up on the manual table.
-    pub(super) fn is_table(&self) -> bool {
-        matches!(self.kind, PickupKind::Table { .. })
     }
 }
 
@@ -106,34 +87,8 @@ impl Client {
     }
 
     /// Confirm on the table object whose press point is `at`: picks it up if it is a card the
-    /// open prompt lets the player carry between its piles, or a holdable card on the manual table.
-    /// Returns whether it did.
+    /// open prompt lets the player carry between its piles. Returns whether it did.
     pub(super) fn pick_up(&mut self, at: Vec2) -> bool {
-        if self.at_table() && !self.table_frozen() {
-            let (target, _, _) = self.pointer_scene().pick(at, None, None);
-            let Some(Target {
-                node: Node::Card(slot),
-                container: Some(place),
-            }) = target
-            else {
-                return false;
-            };
-            if self.table_holdable(slot, place) != Some(true) {
-                return false;
-            }
-            self.end_control();
-            self.routes.auto_tap = self.table_payment(slot).cloned();
-            self.routes.control = Control::Held(Pickup {
-                slot,
-                at,
-                kind: PickupKind::Table {
-                    over: None,
-                    landing: None,
-                },
-            });
-            self.carry_to(slot, at);
-            return true;
-        }
         if self.features.screen != Screen::Game
             || self.features.sheet.is_some()
             || self.features.prompts.waiting_for_reply()
@@ -219,34 +174,6 @@ impl Client {
                     self.carry_to(pickup.slot, place);
                 }
             }
-            PickupKind::Table { over, .. } => {
-                let next = (self.table_drop_places(pickup.slot).into_iter().enumerate())
-                    .filter(|&(index, _)| Some(index) != over)
-                    .filter_map(|(index, (place, dest))| {
-                        let offset = place - pickup.at;
-                        let along = offset.dot(unit);
-                        (along > 1.0).then(|| {
-                            (
-                                along + 2.0 * (offset - unit * along).length(),
-                                index,
-                                place,
-                                dest,
-                            )
-                        })
-                    })
-                    .min_by(|a, b| a.0.total_cmp(&b.0));
-                if let Some((_, index, place, dest)) = next {
-                    pickup.at = place;
-                    pickup.kind = PickupKind::Table {
-                        over: Some(index),
-                        landing: Some(dest),
-                    };
-                    self.routes.control = Control::Held(pickup);
-                    self.carry_to(pickup.slot, place);
-                    self.features.update_table(Change::Landing(Some(dest)));
-                    self.show_screen();
-                }
-            }
         }
         true
     }
@@ -267,17 +194,6 @@ impl Client {
                 self.release_card_motion(Some(pickup.at));
                 self.drop_held(pickup.slot, pickup.at);
             }
-            PickupKind::Table { landing, .. } => {
-                if let Some(dest) = landing {
-                    self.release_card_motion(Some(pickup.at));
-                    self.table_drop_to(pickup.slot, pickup.at, dest);
-                } else {
-                    self.routes.auto_tap = None;
-                    self.release_card_motion(None);
-                    self.features.update_table(Change::Landing(None));
-                    self.show_screen();
-                }
-            }
         }
         self.wake = Wake::Now;
         true
@@ -294,15 +210,14 @@ impl Client {
         true
     }
 
-    /// Puts back a card or order item picked up in a prompt that has since changed, or on a manual
-    /// table that is no longer active, before a frame is drawn.
+    /// Puts back a card or order item picked up in a prompt that has since changed, before a
+    /// frame is drawn.
     pub(super) fn settle_pickup(&mut self) {
         if let Some(pickup) = self.pickup() {
             let stale = match pickup.kind {
                 PickupKind::Split { version, .. } | PickupKind::Order { version, .. } => {
                     self.prompt_version() != Some(version)
                 }
-                PickupKind::Table { .. } => !self.at_table() || self.table_frozen(),
             };
             if stale {
                 self.put_back();
@@ -312,7 +227,7 @@ impl Client {
     }
 
     /// Draws the card in `slot` carried at `at`, as a drag does on each move. A drag within an
-    /// order tray's row or on the manual table leaves the prompt's view alone, and so does this.
+    /// order tray's row leaves the prompt's view alone, and so does this.
     fn carry_to(&mut self, slot: usize, at: Vec2) {
         let table_now = self.features.bug().table_time(self.now);
         self.show.carry_card(slot, at, table_now);

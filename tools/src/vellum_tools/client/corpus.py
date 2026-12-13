@@ -34,7 +34,6 @@ SHARED = (
     "data/set-groups.json",
     "data/design-tokens.json",
     "data/catalogs.json",
-    "data/table-commands.json",
     "data/words",
     "data/save-breaks.json",
     "data/ui-conventions.json",

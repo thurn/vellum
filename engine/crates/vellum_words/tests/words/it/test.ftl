@@ -5,7 +5,7 @@ prompt-discard-cards =
         [one] Scarta una carta.
        *[other] Scarta { $count } carte.
     }
-table-rewound = Tornato alla voce { NUMBER($entry) }
+hud-notices-game = Partita { NUMBER($number) }
 log-plays-first = { LIST($player, $cause, $most) } iniziano
-error-save-joined-table = Impossibile salvare: { $cause }
+error-cause = Impossibile salvare: { $cause }
 hud-library = Grimorio

@@ -104,7 +104,6 @@ fn opening_hand_game_log_stays_reachable_and_clear_of_cards() {
                 if object.zone == ZoneName::Library {
                     object.facing = Facing::Down;
                     object.name = None;
-                    object.zone_side = None;
                 }
             }
             update.view.players.you_mut().library.clear();
@@ -156,7 +155,6 @@ fn targeting_prompt_game_log_passes_overlap_and_reachability() {
         if object.zone == ZoneName::Library {
             object.facing = Facing::Down;
             object.name = None;
-            object.zone_side = None;
         }
     }
     update.view.players.you_mut().library.clear();
@@ -246,7 +244,6 @@ fn shared_library_hover_while_log_open_hides_pile_count() {
         if object.zone == ZoneName::Library {
             object.facing = Facing::Down;
             object.name = None;
-            object.zone_side = None;
         }
     }
     update.view.players.you_mut().library.clear();
@@ -304,7 +301,6 @@ fn shared_metamorphose_yes_no_message(prompt_text: &str) -> FixtureMessage {
         if object.zone == ZoneName::Library {
             object.facing = Facing::Down;
             object.name = None;
-            object.zone_side = None;
         }
     }
     update.view.players.you_mut().library.clear();

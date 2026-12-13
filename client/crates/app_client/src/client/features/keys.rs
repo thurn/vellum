@@ -9,18 +9,14 @@
 use app_screens::screens::bug_report::{self, BugStage};
 use app_screens::screens::{Screen, Sheet, start};
 use game_hud::prompts::bar;
-use game_manual::features::{lobby, table};
-use game_manual::manual::commands::COMMANDS;
-use game_manual::manual::link;
 use kit_scene::input::KeyResponse;
-use kit_scene::rebinds::{Overrides, Rebinds};
+use kit_scene::rebinds::Rebinds;
 use kit_scene::{Keys, Pressed, Reach, Shortcut};
 use kit_ui::element::{Action, Chord};
 use kit_ui::input::{Key, KeyPhase};
 use vellum_messages::MessageId;
 
 use super::{Client, REGISTRY, TestingScreen};
-use game_manual::manual::bindings::Bindings;
 
 /// What a press of one of a feature's declared shortcuts sends: an action, the key taken with
 /// nothing sent, or `None` where the shortcut does nothing now, which leaves the key to the
@@ -33,8 +29,7 @@ pub(super) fn none(_: &mut Client, _: Pressed) -> Option<KeyResponse<Action>> {
 }
 
 /// The `bug_report` row (Cmd+B and Ctrl+B, and the Shift forms) opens the bug report on every
-/// screen, the manual table included, where moving cards to the bottom of the library uses
-/// Cmd+Option+B. The `save_report` row (Cmd+Return) saves the report.
+/// screen. The `save_report` row (Cmd+Return) saves the report.
 pub(super) const BUG_REPORT_KEYS: [Shortcut; 2] = [
     Shortcut::action_said("bug_report", MessageId::ScreenReportBug).on_every_screen(),
     Shortcut::action_said("save_report", MessageId::ScreenShortcutSaveReport),
@@ -172,50 +167,6 @@ impl Client {
     }
 }
 
-/// The manual table's keys: the Cancel row (Escape) clears the selection, and the keys of every table command
-/// of `data/table-commands.json` (`table::shortcut`).
-pub(super) const TABLE: [Shortcut; 2] = [
-    Shortcut::action_said("cancel", MessageId::ScreenShortcutClearSelection),
-    Shortcut::commands_said("table", MessageId::ScreenShortcutTableCommand),
-];
-
-pub(super) fn table(client: &mut Client, pressed: Pressed) -> Option<KeyResponse<Action>> {
-    if pressed.index == 0 {
-        return (pressed.first && client.table_escape()).then_some(KeyResponse::Handled);
-    }
-    // A frozen table answers no key of its own (`manual::link`).
-    let frozen = (client.show.latest()).is_some_and(|update| link::frozen(&update.view));
-    if !client.screen_shown(Screen::Table) || frozen {
-        return None;
-    }
-    let message = table::shortcut(
-        &Bindings::from_input(&client.settings.input),
-        pressed.chord,
-        pressed.mac,
-    )?;
-    // While a context menu or an overlay is open, its keys move through its rows. Table
-    // commands take each key once even when the host sends repeats.
-    if client.features.menu().is_some() || client.features.overlay_open() {
-        return None;
-    }
-    Some(if pressed.first {
-        KeyResponse::Action(Action::new(message))
-    } else {
-        KeyResponse::Handled
-    })
-}
-
-pub(super) fn lobby(client: &mut Client, pressed: Pressed) -> Option<KeyResponse<Action>> {
-    if !client.screen_shown(Screen::Lobby) {
-        return None;
-    }
-    let Keys::Command(id) = lobby::SHORTCUTS.get(pressed.index)?.keys else {
-        return None;
-    };
-    let message = client.lobby_shortcut(id)?;
-    Some(KeyResponse::Action(Action::new(message)))
-}
-
 pub(super) fn start(client: &mut Client, pressed: Pressed) -> Option<KeyResponse<Action>> {
     let screen = client.features.screen;
     if !client.screen_shown(screen) {
@@ -231,7 +182,6 @@ pub(super) fn start(client: &mut Client, pressed: Pressed) -> Option<KeyResponse
             .state_of::<TestingScreen>()
             .recordings
             .is_empty(),
-        in_column: client.show.table().profile().screen_column().is_some(),
     };
     start::shortcut_press(pressed.index, input).map(KeyResponse::Action)
 }
@@ -290,13 +240,7 @@ impl Client {
                 mac,
                 first,
             };
-            let hit = asked(shortcut)
-                && presses(
-                    &self.rebinds(),
-                    &self.settings.input,
-                    shortcut.keys,
-                    pressed,
-                );
+            let hit = asked(shortcut) && presses(&self.rebinds(), shortcut.keys, pressed);
             if hit && let Some(response) = on_key(self, pressed) {
                 return Some(response);
             }
@@ -317,24 +261,14 @@ impl Client {
     }
 }
 
-/// Whether the key of `pressed` presses `keys`: a binding's chord, one of the keys of an input
-/// row in the player's `rebinds`, or one of the keys of a command in their manual bindings. Every
-/// key may press a group of commands, which the feature looks up among its commands.
-fn presses(rebinds: &Rebinds<'_>, input: &Overrides, keys: Keys, pressed: Pressed) -> bool {
+/// Whether the key of `pressed` presses `keys`: a binding's chord, or one of the keys of an
+/// input row in the player's `rebinds`.
+fn presses(rebinds: &Rebinds<'_>, keys: Keys, pressed: Pressed) -> bool {
     let chord = Some(pressed.chord);
     match keys {
         Keys::Binding(binding) => Chord::parse(binding, pressed.mac) == chord,
         Keys::Action(id) => rebinds
             .keys(id)
             .any(|key| Chord::parse(key, pressed.mac) == chord),
-        Keys::Command(id) => COMMANDS
-            .iter()
-            .find(|command| command.id == id)
-            .is_some_and(|command| {
-                Bindings::from_input(input)
-                    .keys(command)
-                    .any(|key| Chord::parse(key, pressed.mac) == chord)
-            }),
-        Keys::Commands(_) => true,
     }
 }

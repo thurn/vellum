@@ -28,17 +28,11 @@ impl Client {
     pub(in crate::client) fn end_control(&mut self) {
         self.routes.held_protection = None;
         self.routes.action = None;
-        self.routes.auto_tap = None;
         match std::mem::take(&mut self.routes.control) {
             Control::Order(carry) if carry.lifted => self.put_item_down(),
             Control::Held(pickup) => {
                 if pickup.in_row() {
                     self.preview_order(None);
-                }
-                if pickup.is_table() && self.features.table().landing.is_some() {
-                    self.features
-                        .update_table(game_manual::features::table::Change::Landing(None));
-                    self.show_screen();
                 }
                 self.release_card_motion(None);
             }
@@ -73,11 +67,6 @@ impl Client {
     pub(in crate::client) fn cancel_interaction(&mut self) {
         self.routes.scrolling.cancel();
         self.cancel_gesture();
-        if self.features.table().sweep.is_some() {
-            self.features
-                .update_table(game_manual::features::table::Change::Sweep(None));
-            self.show_screen();
-        }
         self.layer.point_at(None, None);
         self.layer.hover_target(None, None);
     }

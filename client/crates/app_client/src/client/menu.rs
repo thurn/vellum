@@ -1,4 +1,4 @@
-//! Navigation inside Start and the connected lobby. The retained layout supplies the full focus order,
+//! Navigation inside Start. The retained layout supplies the full focus order,
 //! including rows which scroll out of the frame. The page, its sheet and a
 //! dropdown each have their own return position.
 
@@ -7,8 +7,6 @@ mod input;
 
 use app_screens::screens::start::menu::{BODY, MenuAction, Page};
 use app_screens::screens::{Screen, tools::Tool};
-use game_manual::features::lobby::{self, EntryMessage, Message as LobbyMessage};
-use game_manual::screens::table_entries::EntryMode;
 use glam::Vec2;
 use kit_frame::frame::{ElementId, Role};
 use kit_ui::element::Action;
@@ -19,8 +17,6 @@ use super::Client;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Location {
     Start(Page),
-    Connecting,
-    Lobby(lobby::Page),
 }
 
 pub(super) struct Menu {
@@ -32,8 +28,6 @@ pub(super) struct Menu {
     arriving: Option<Position>,
     reset_focus: bool,
     covered: Option<Position>,
-    lobby_history: Vec<(lobby::Page, Position)>,
-    report: Option<Position>,
     popup: Option<Position>,
     stops: Vec<FocusStop>,
     press: Option<input::Press>,
@@ -62,15 +56,6 @@ impl Menu {
         self.page = page;
         self.arriving = Some(position);
         true
-    }
-
-    /// On success Leave returns to Multiplayer. A refusal instead uncovers
-    /// the same fields and submit button that opened the lobby.
-    pub(super) fn table_opened(&mut self) {
-        if matches!(self.page, Page::TableForm(_)) {
-            self.covered = None;
-            self.back();
-        }
     }
 
     fn position(&self, layer: &Layer) -> Position {
@@ -168,8 +153,6 @@ impl Client {
             arriving: Some(Position::default()),
             reset_focus: false,
             covered: None,
-            lobby_history: Vec::new(),
-            report: None,
             popup: None,
             stops: Vec::new(),
             press: None,
@@ -187,13 +170,12 @@ impl Client {
         let page = match self.features.screen {
             Screen::Start if self.game_in_progress() => Page::SinglePlayer,
             Screen::Start => Page::Home,
-            Screen::Lobby => Page::Multiplayer,
             Screen::Gallery => Page::Tool(Tool::Stories),
             Screen::Testing => Page::Tool(Tool::Scenarios),
             Screen::Game if self.features.sheet == Some(app_screens::screens::Sheet::Analytics) => {
                 Page::SinglePlayer
             }
-            Screen::Game | Screen::Table => return,
+            Screen::Game => return,
         };
         self.begin_menu(page);
     }
@@ -215,12 +197,12 @@ impl Client {
             Screen::Start => self.begin_menu(Page::Home),
             Screen::Gallery => self.begin_menu(Page::Tool(Tool::Stories)),
             Screen::Testing => self.begin_menu(Page::Tool(Tool::Scenarios)),
-            _ => self.prepare_menu(),
+            Screen::Game => self.prepare_menu(),
         }
     }
 
     /// The start page contributes to the identity of the displayed screen.
-    /// A game, table or tool can cover the menu without taking its presentation.
+    /// A game or tool can cover the menu without taking its presentation.
     pub(super) fn menu_page(&self) -> Option<Page> {
         self.features
             .menu
@@ -233,17 +215,6 @@ impl Client {
     }
 
     pub(super) fn menu_location(&self) -> Option<Location> {
-        if self.features.screen == Screen::Lobby && self.features.menu.is_some() {
-            return Some(
-                if self.features.lobby_view.is_some()
-                    || self.features.lobby().lobby.page == lobby::Page::ConfirmLeave
-                {
-                    Location::Lobby(self.features.lobby().lobby.shown())
-                } else {
-                    Location::Connecting
-                },
-            );
-        }
         self.menu_page().map(Location::Start)
     }
 
@@ -261,10 +232,7 @@ impl Client {
             return false;
         }
         if action == MenuAction::Preview {
-            if self.game_in_progress()
-                || self.table_connected()
-                || matches!(self.features.screen, Screen::Lobby | Screen::Table)
-            {
+            if self.game_in_progress() {
                 return false;
             }
             self.features.screen = Screen::Start;
@@ -294,10 +262,7 @@ impl Client {
                 if !tool
                     && !matches!(
                         (parent, page),
-                        (
-                            Page::Home,
-                            Page::SinglePlayer | Page::Multiplayer | Page::About
-                        ) | (Page::Multiplayer, Page::TableForm(_))
+                        (Page::Home, Page::SinglePlayer | Page::About)
                             | (Page::About, Page::DeveloperTools)
                     )
                 {
@@ -316,13 +281,6 @@ impl Client {
         }
         menu.editing_tool = None;
         self.features.screen = menu.page.screen();
-        let entry = match (parent, menu.page) {
-            (_, Page::TableForm(EntryMode::Host)) => EntryMessage::Host,
-            (_, Page::TableForm(EntryMode::Join)) => EntryMessage::Join,
-            (Page::TableForm(_) | Page::Multiplayer, _) => EntryMessage::CancelEntry,
-            _ => return true,
-        };
-        self.update_lobby(&LobbyMessage::Entry(entry));
         true
     }
 
@@ -349,31 +307,6 @@ impl Client {
                 return None;
             }
             return Some(old);
-        }
-        if self.features.screen != Screen::Lobby {
-            menu.lobby_history.clear();
-            menu.report = None;
-            return None;
-        }
-        if sheet.is_none() && self.features.sheet.is_some() {
-            menu.report = Some(old);
-            return None;
-        }
-        if sheet.is_some() && self.features.sheet.is_none() {
-            return menu.report.take();
-        }
-        if previous == next {
-            return Some(old);
-        }
-        if let (Some(Location::Lobby(from)), Some(Location::Lobby(to))) = (previous, next) {
-            if let Some(index) = menu.lobby_history.iter().rposition(|(page, _)| *page == to) {
-                let (_, position) = menu.lobby_history.remove(index);
-                menu.lobby_history.truncate(index);
-                return Some(position);
-            }
-            if to != lobby::Page::Overview {
-                menu.lobby_history.push((from, old));
-            }
         }
         None
     }

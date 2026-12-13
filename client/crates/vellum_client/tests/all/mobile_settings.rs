@@ -193,7 +193,7 @@ fn play_and_press(dir: &Path, points: &[Vec2]) {
             woke.recv_timeout(Duration::from_secs(120))
                 .expect("the session's messages wake the host");
         }
-        for entry in ["Single Player", "Multiplayer", "Settings", "About"] {
+        for entry in ["Single Player", "Settings", "About"] {
             assert!(
                 shows(app, entry),
                 "the phone starts on the main menu with {entry}"

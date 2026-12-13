@@ -111,8 +111,8 @@ enum Job<'a> {
 
 impl Recorder for Cli {
     /// Every selected fixture and card spec moment, from both seats, on as many threads as
-    /// Ignite grants. A fixture that has one viewer (a manual table,
-    /// or a board with a prop, which stands only in its human's view) is recorded from that
+    /// Ignite grants. A fixture that has one viewer (a board with
+    /// a prop, which stands only in its human's view) is recorded from that
     /// seat alone ([`fixture::Definition::seats`]).
     fn record(&self, write: &(dyn Fn(Recorded) -> io::Result<()> + Sync)) -> io::Result<()> {
         self.record_except(&NoCopies, write)
@@ -200,7 +200,7 @@ impl Recorder for Cli {
         let next = AtomicUsize::new(0);
         vellum_inspect::runner::spread(jobs.len(), &next, || {
             while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                if let Err(error) = write(record(&CATALOG, job, &source)) {
+                if let Err(error) = write(record(&CATALOG, job)) {
                     next.store(jobs.len(), Ordering::Relaxed);
                     write_error
                         .lock()
@@ -217,12 +217,12 @@ impl Recorder for Cli {
     }
 }
 
-fn record(catalog: &'static Catalog, job: &Job, source: &std::path::Path) -> Recorded {
+fn record(catalog: &'static Catalog, job: &Job) -> Recorded {
     match job {
         Job::Fixture(def, seat) => Recorded {
             name: def.name().to_owned(),
             seat: *seat,
-            messages: fixture::record_from(catalog, def, source, *seat)
+            messages: fixture::record_from(catalog, def, *seat)
                 .map(|messages| with_card_records(catalog, messages))
                 .map_err(|why| format!("fixture {}: {why}", def.name())),
         },
@@ -261,7 +261,7 @@ pub mod reads {
     //! decks every card of both decks, since an agent's choices depend on cards it cannot see. A
     //! spec moment also reads its own card's file. A recording is never copied when what it read
     //! cannot be told: it failed, it names a card whose module cannot be spelled, it plays a fuzz
-    //! deck (which can hold any card) or a manual table's deck.
+    //! deck (which can hold any card).
 
     use std::collections::{BTreeSet, HashMap};
     use std::path::Path;

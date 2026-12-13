@@ -1,17 +1,12 @@
 //! The client's idle and safe-swap accessors (`Client::screen`, `Client::sheet_open`,
-//! `Client::game_in_progress`, `Client::table_connected`) across start, game, lobby and
-//! manual-table screens.
+//! `Client::game_in_progress`) across the start and game screens.
 
 use app_client::{Client, Config, Input, Screen};
-use glam::Vec2;
-use kit_frame::frame::Role;
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{
-    Button, Insets, Key, KeyCode, KeyPhase, Modifiers, Pointer, PointerKind, PointerPhase, Size,
-};
+use kit_ui::input::{Insets, Key, KeyCode, KeyPhase, Modifiers, Size};
 use vellum_protocol::GameUpdate;
-use vellum_protocol::protocol::{LinkState, LossReason, OutcomeView, Side, Status};
-use vellum_protocol::testing::{ScriptBuilder, ViewBuilder, lobby, table};
+use vellum_protocol::protocol::{LossReason, OutcomeView, Side, Status};
+use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 /// A client on macOS in a 1600 by 900 window, initialized on the start screen.
 fn client_on_start() -> Client {
@@ -47,19 +42,6 @@ fn game_view(status: Status) -> GameUpdate {
     }
 }
 
-fn table_update(link: LinkState) -> GameUpdate {
-    let mut builder = ViewBuilder::sample();
-    builder.script(ScriptBuilder::reset().build());
-    let mut view = builder.build();
-    let mut shown = table(&view);
-    shown.link = link;
-    view.table = Some(shown);
-    GameUpdate {
-        session: vellum_protocol::SessionId(2),
-        view,
-    }
-}
-
 fn key(client: &mut Client, code: KeyCode, command: bool) {
     for phase in [KeyPhase::Down, KeyPhase::Up] {
         client.handle(Input::Device(DeviceInput::Key(Key {
@@ -73,25 +55,6 @@ fn key(client: &mut Client, code: KeyCode, command: bool) {
     }
 }
 
-fn click(client: &mut Client, now: u64, role: Role, name: &str) {
-    let frame = client.frame(now).clone();
-    let element = (frame.resolved.iter())
-        .find(|element| element.role == role && frame.name(element.name) == name)
-        .unwrap_or_else(|| panic!("no {role:?} named {name:?}"));
-    let at = element.corners.iter().copied().sum::<Vec2>() / 4.0;
-    for phase in [PointerPhase::Down, PointerPhase::Up] {
-        client.handle(Input::Device(DeviceInput::Pointer(Pointer {
-            id: 0,
-            kind: PointerKind::Mouse,
-            phase,
-            position: at,
-            button: Button::Primary,
-            wheel: Vec2::ZERO,
-            modifiers: Modifiers::default(),
-        })));
-    }
-}
-
 #[test]
 fn accessors_report_start_screen_and_sheets() {
     let mut client = client_on_start();
@@ -99,7 +62,6 @@ fn accessors_report_start_screen_and_sheets() {
     assert_eq!(client.screen(), Screen::Start);
     assert!(!client.sheet_open());
     assert!(!client.game_in_progress());
-    assert!(!client.table_connected());
 
     // Opening the bug report sheet sets `sheet_open` without leaving the start screen.
     key(&mut client, KeyCode::B, true);
@@ -122,7 +84,6 @@ fn accessors_report_game_in_progress_and_game_over() {
     assert_eq!(client.screen(), Screen::Game);
     assert!(!client.sheet_open());
     assert!(client.game_in_progress());
-    assert!(!client.table_connected());
 
     client.handle(Input::Update(Box::new(game_view(Status::Over {
         outcome: OutcomeView::Win {
@@ -134,45 +95,6 @@ fn accessors_report_game_in_progress_and_game_over() {
     client.frame(1_000_000);
     assert_eq!(client.screen(), Screen::Game);
     assert!(!client.game_in_progress());
-    assert!(!client.table_connected());
-}
-
-#[test]
-fn accessors_report_lobby_and_connected_table() {
-    let mut client = client_on_start();
-    client.handle(Input::Update(Box::new(table_update(
-        LinkState::Connected {
-            direct: true,
-            round_trip_ms: None,
-        },
-    ))));
-    client.frame(0);
-    assert_eq!(client.screen(), Screen::Table);
-    assert!(!client.game_in_progress());
-    assert!(client.table_connected());
-    client.apply_handoff(&serde_json::json!({"screen":"start","menu":{"route":"about"}}));
-    assert_eq!(client.screen(), Screen::Table);
-
-    // Moving to the manual table's lobby changes the screen to `Screen::Lobby`.
-    client.handle(Input::Lobby(Box::new(lobby(true))));
-    client.frame(1_000_000);
-    assert_eq!(client.screen(), Screen::Lobby);
-    assert!(!client.game_in_progress());
-
-    // Leaving the lobby returns to the start screen and clears `table_connected`.
-    click(&mut client, 2_000_000, Role::Button, "Leave table");
-    assert!(client.table_connected());
-    client.frame(3_000_000);
-    click(&mut client, 300_000_000, Role::Button, "Leave table");
-    client.frame(301_000_000);
-    assert_eq!(client.screen(), Screen::Start);
-    assert!(!client.table_connected());
-
-    // A table whose peer left is not connected.
-    client.handle(Input::Update(Box::new(table_update(LinkState::Left))));
-    client.frame(302_000_000);
-    assert_eq!(client.screen(), Screen::Table);
-    assert!(!client.table_connected());
 }
 
 #[test]

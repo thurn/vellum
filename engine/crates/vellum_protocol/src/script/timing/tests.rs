@@ -64,7 +64,6 @@ fn ability(triggered: bool) -> StackItem {
         nth: 0,
         text: None,
         controller: Side::YOU,
-        manual: None,
         targets: Vec::new(),
         x: 0,
         count: 1,
@@ -174,8 +173,7 @@ fn each_case_of_the_data_is_found_on_one_act() {
             x: 0,
             count: 1,
             controller: Side::YOU,
-            manual: None,
-        },
+            },
         id: Some(1),
     });
     let (you, them) = (Side::YOU, Side::OPPONENT);
@@ -1029,7 +1027,6 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
             nth: 0,
             text: Some("Storm".to_owned()),
             controller: Side::YOU,
-            manual: None,
             targets: vec![],
             x: 0,
             count: 1,

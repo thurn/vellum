@@ -25,8 +25,6 @@ use crate::protocol::OutcomeView;
 use crate::replay::Entry;
 use crate::{Game, PlayerView, ReplayFile, SessionError, SessionId, Status, journal};
 
-pub mod table;
-
 /// The file beside the saves that records how each ended.
 pub const ENDINGS: &str = "endings.json";
 

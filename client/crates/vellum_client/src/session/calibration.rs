@@ -63,10 +63,6 @@ impl Live {
             SessionCommand::Start(_)
                 | SessionCommand::Resume
                 | SessionCommand::PlaygroundStart { .. }
-                | SessionCommand::TableSolo(_)
-                | SessionCommand::TableHost { .. }
-                | SessionCommand::TableJoin { .. }
-                | SessionCommand::TableResume(_)
         ) {
             self.calibration = None;
         }

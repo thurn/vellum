@@ -2,8 +2,7 @@
 //! [`crate::boards`] its script plays, played through the app's [`Sessions`] with an agent
 //! standing in for the human seat, recorded as the messages the app would have sent the UI up
 //! to a named stopping condition, and through the clicks the definition then makes on the
-//! human's prompts ([`clicks`]). A manual table instead starts from a sample deck and
-//! plays a fixed list of actions through the solo session.
+//! human's prompts ([`clicks`]).
 
 mod begin;
 mod board;
@@ -11,7 +10,6 @@ pub mod clicks;
 mod condition;
 mod prop;
 mod reseed;
-mod table;
 mod until;
 mod view_predicates;
 
@@ -54,7 +52,6 @@ pub struct Definition {
     /// The board the game starts from, by its name in [`crate::boards::BOARDS`], in place of
     /// a seeded deal.
     board: Option<String>,
-    table: Option<table::Definition>,
     /// The agent playing each seat of a seeded game. The stopping condition's seat is the
     /// human's. A board's own actions play it.
     agents: Option<[String; 2]>,
@@ -94,18 +91,15 @@ impl Definition {
 
     /// The seat its recording is seen from: its human's.
     pub fn seat(&self) -> Result<Seat, String> {
-        if self.table.is_some() {
-            return Ok(Seat::P0);
-        }
         Ok(Until::parse(self.stop()?)?.seat())
     }
 
     /// The seats its recording can be seen from: its human's, and for a game with no prop the
-    /// seat across the table too ([`record_from`]). A manual table has one viewer, and a prop
-    /// stands only in its human's view.
+    /// seat across the table too ([`record_from`]). A prop stands only in its
+    /// human's view.
     pub fn seats(&self) -> Result<Vec<Seat>, String> {
         let seat = self.seat()?;
-        if self.table.is_some() || self.prop.is_some() {
+        if self.prop.is_some() {
             return Ok(vec![seat]);
         }
         // The view across the table is a two-seat idea: a board of more seats is seen from its
@@ -154,7 +148,7 @@ pub fn record_all(
             continue;
         }
         let mut messages =
-            record(catalog, def, definitions).map_err(|e| format!("fixture {}: {e}", def.name))?;
+            record(catalog, def).map_err(|e| format!("fixture {}: {e}", def.name))?;
         messages.insert(
             0,
             vellum_session::card_records::fixture_message(&messages, catalog.cards),
@@ -198,27 +192,7 @@ impl Stop {
 }
 
 /// The messages of `def`'s recording, or why it could not be made.
-pub fn record(
-    catalog: &'static Catalog,
-    def: &Definition,
-    source: &Path,
-) -> Result<Vec<FixtureMessage>, String> {
-    if let Some(table) = &def.table {
-        if def.seed.is_some()
-            || def.decks.is_some()
-            || def.board.is_some()
-            || def.agents.is_some()
-            || def.stops.is_some()
-            || def.until.is_some()
-            || !def.conditions.is_empty()
-            || def.after != 0
-            || !def.clicks.is_empty()
-            || def.prop.is_some()
-        {
-            return Err("a table fixture cannot have game fixture options".to_owned());
-        }
-        return table::record(table, source);
-    }
+pub fn record(catalog: &'static Catalog, def: &Definition) -> Result<Vec<FixtureMessage>, String> {
     record_game(catalog, def, false)
 }
 
@@ -229,11 +203,10 @@ pub fn record(
 pub fn record_from(
     catalog: &'static Catalog,
     def: &Definition,
-    source: &Path,
     seat: Seat,
 ) -> Result<Vec<FixtureMessage>, String> {
     if seat == def.seat()? {
-        return record(catalog, def, source);
+        return record(catalog, def);
     }
     if !def.seats()?.contains(&seat) {
         return Err(format!("it is not seen from seat {}", seat.index()));

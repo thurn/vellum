@@ -136,11 +136,6 @@ RUN_TARGET: Path = (
 )
 
 
-# The package every Rust build leaves out: a cold build of its iroh dependency is slow, so it
-# has a check family of its own (`iroh` in ignite/checks/rest.toml).
-NIGHTLY_PACKAGE = "vellum_link_iroh"
-
-
 # The CLI and scenario binaries select `vellum_workspace_hack` to match the dependency features
 # of the Rust test builds (`workspace.BUILD_SCOPE`). Selecting `vellum_card_build` as well, or leaving it out, gives the same
 # units only while the engine's `test` profile leaves `lto` at its default (the root `Cargo.toml` says why).
@@ -165,7 +160,7 @@ CLI_SCOPE: list[str] = [
 # directory. In the old fast check on 2026-11-14 and 15, 69 of 176 rust:clippy runs were killed at
 # the 180 s limit while waiting on that lock. Built over [`CLI_SCOPE`] in the `test` profile,
 # whichever of the two runs second compiles nothing the first did: after edits to vellum_kernel
-# and vellum_table and the tests step's build, this command only linked the CLI, in 2 s. The
+# and vellum_session and the tests step's build, this command only linked the CLI, in 2 s. The
 # binaries land in target/debug. tools/tests/test_cli_build.py keeps the features the same.
 CLI_BUILD: list[str] = [
     "cargo",
@@ -176,7 +171,7 @@ CLI_BUILD: list[str] = [
     "test",
     *CLI_SCOPE,
     # With the libraries named too, Cargo hashes them as `cargo test` does; with `--bin` alone,
-    # vellum_kernel, vellum_table, vellum_rules and vellum_engine still compiled a second time.
+    # vellum_kernel, vellum_session, vellum_rules and vellum_engine still compiled a second time.
     "--lib",
     "--bin",
     "vellum_cli",

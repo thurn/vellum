@@ -18,11 +18,11 @@ struct Expected {
     locale: &'static str,
     /// `prompt-discard-cards` with 0, 1 and 2.
     discards: [&'static str; 3],
-    /// `table-rewound` with 1234567 written by `NUMBER`.
+    /// `hud-notices-game` with 1234567 written by `NUMBER`.
     number: &'static str,
     /// `log-plays-first` with the three names `Ana`, `Ben` and `Cy`, written by `LIST`.
     list: &'static str,
-    /// `error-save-joined-table` with the nested message `hud-library`.
+    /// `error-cause` with the nested message `hud-library`.
     nested: &'static str,
     /// `SORT_INPUT` sorted.
     sorted: [&'static str; 8],
@@ -37,7 +37,7 @@ const EXPECTED: [Expected; 6] = [
     Expected {
         locale: "en-US",
         discards: ["Discard 0 cards.", "Discard a card.", "Discard 2 cards."],
-        number: "Rewound to entry 1,234,567",
+        number: "Game 1,234,567",
         list: "Ana, Ben and Cy play first",
         nested: "Could not save: Library",
         sorted: [
@@ -51,7 +51,7 @@ const EXPECTED: [Expected; 6] = [
             "カードを1枚捨てる。",
             "カードを2枚捨てる。",
         ],
-        number: "項目1,234,567に戻した",
+        number: "第1,234,567ゲーム",
         list: "Ana、Ben、Cyが先攻",
         nested: "保存できませんでした：ライブラリー",
         sorted: [
@@ -66,7 +66,7 @@ const EXPECTED: [Expected; 6] = [
             "Défaussez 1 carte.",
             "Défaussez 2 cartes.",
         ],
-        number: "Retour à l’entrée 1\u{202f}234\u{202f}567",
+        number: "Partie 1\u{202f}234\u{202f}567",
         list: "Ana, Ben et Cy commencent",
         nested: "Impossible d’enregistrer : Bibliothèque",
         sorted: [
@@ -76,7 +76,7 @@ const EXPECTED: [Expected; 6] = [
     Expected {
         locale: "it",
         discards: ["Scarta 0 carte.", "Scarta una carta.", "Scarta 2 carte."],
-        number: "Tornato alla voce 1.234.567",
+        number: "Partita 1.234.567",
         list: "Ana, Ben e Cy iniziano",
         nested: "Impossibile salvare: Grimorio",
         sorted: [
@@ -90,7 +90,7 @@ const EXPECTED: [Expected; 6] = [
             "Wirf eine Karte ab.",
             "Wirf 2 Karten ab.",
         ],
-        number: "Zurück zu Eintrag 1.234.567",
+        number: "Spiel 1.234.567",
         list: "Ana, Ben und Cy beginnen",
         nested: "Speichern fehlgeschlagen: Bibliothek",
         sorted: [
@@ -104,7 +104,7 @@ const EXPECTED: [Expected; 6] = [
             "Descarta una carta.",
             "Descarta 2 cartas.",
         ],
-        number: "Vuelta a la entrada 1.234.567",
+        number: "Partida 1.234.567",
         list: "Empiezan Ana, Ben y Cy",
         nested: "No se pudo guardar: Biblioteca",
         // Spanish sorts `ñ` as its own letter after `n`.
@@ -127,7 +127,7 @@ fn each_locale_formats_by_its_own_rules() {
             );
         }
         assert_eq!(
-            words.format(&Msg::table_rewound(1_234_567)),
+            words.format(&Msg::hud_notices_game(1_234_567)),
             expected.number,
             "{locale}: number"
         );
@@ -140,7 +140,7 @@ fn each_locale_formats_by_its_own_rules() {
         );
         assert_eq!(list, expected.list, "{locale}: list");
         assert_eq!(
-            words.format(&Msg::error_save_joined_table(Msg::hud_library())),
+            words.format(&Msg::error_cause(Msg::hud_library())),
             expected.nested,
             "{locale}: nested message"
         );

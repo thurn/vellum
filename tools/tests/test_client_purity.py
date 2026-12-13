@@ -23,7 +23,6 @@ SCENE_CRATES = (
     "game_table",
     "game_play",
     "game_hud",
-    "game_manual",
     "game_probe",
     "app_screens",
     "app_client",
@@ -212,8 +211,6 @@ def test_only_the_app_and_the_recorder_depend_on_the_engine(tmp_path: Path) -> N
         "game_play/src/hud/counts.rs",
         "game_hud/src/prompts/bar.rs",
         "game_hud/src/screens/game.rs",
-        "game_manual/src/manual/lobby.rs",
-        "game_manual/src/screens/table.rs",
     ),
 )
 def test_elements_take_their_sizes_from_tokens(tmp_path: Path, source: str) -> None:

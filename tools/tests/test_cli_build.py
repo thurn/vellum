@@ -55,9 +55,9 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
     product = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())[
         "product"
     ]["rust-tests"]
-    scope = workspace.side_scope(paths.ENGINE, exclude=tuple(product["exclude"]))
+    assert "exclude" not in product
     assert product["dir"] == "engine"
-    assert scope == workspace.BUILD_SCOPE
+    assert workspace.BUILD_SCOPE == workspace.side_scope(paths.ENGINE)
     profile = tomllib.loads(paths.MANIFEST.read_text())["profile"]["test"]
     # Optimized, as the client's shared build compiles them (tools/tests/test_shared_units.py).
     assert profile["opt-level"] == 1

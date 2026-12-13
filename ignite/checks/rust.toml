@@ -9,16 +9,14 @@
 # adapter for every `jsonl` family here is tools/src/vellum_tools/ignite/rust.py.
 #
 # `{packages}` in a product's build stands for `-p <package>` for each package whose checks
-# will run. The package vellum_link_iroh is left to another family: the cold build of its iroh
-# dependency alone outlasts a check.
+# will run.
 #
 # Inputs outside the crates' own directories: the workspace's manifest (lints, profiles,
 # dependency versions), and the files crates embed or their tests read at run time, which
 # `crate-closure` cannot see: the card store and set groups (vellum_card_store, vellum_card_build),
-# the table commands (vellum_table), save breaks and UI conventions (vellum_session,
-# vellum_protocol), and sample decks (vellum_cli). The protocol build also fingerprints the wire
-# envelope in vellum_link, which is outside its Cargo dependency closure. The `jsonl` families
-# and the products list those inputs where their builds read them. For the `rust` family,
+# save breaks and UI conventions (vellum_session, vellum_protocol), and sample decks
+# (vellum_cli). The `jsonl` families and the products list those inputs where their builds
+# read them. For the `rust` family,
 # Ignite observes build inputs (`include_str!`, `include_bytes!` and build scripts'
 # `rerun-if-changed`) from Cargo's dep-info files and test reads through `vellum_test_files`.
 # It hashes both into the tests of every package that depends on them
@@ -43,7 +41,7 @@
 # itself is the one JSON line cargo-nextest prints, which the other lines do not disturb.
 #
 # `{packages}` selects packages as in the `rust-tests` build: the packages of the tests a run
-# runs, or the whole workspace less that product's `exclude`. cargo-nextest compiles every test
+# runs, or the whole engine side of the workspace. cargo-nextest compiles every test
 # binary of the packages it selects before it lists or runs, so on 2026-11-19 `ignite test fork`
 # after a one-line change to a card file recompiled 35 crates (33 s alone, 77 s beside the other
 # builds) to run one test in vellum_cards. `ignite test` now lists this family for the packages
@@ -87,12 +85,10 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust doctest
 # The package manifests decide which packages `list` looks at.
 inputs = [
   "Cargo.toml",
-  "engine/crates/vellum_link/src/wire/envelope.rs",
   "engine/crates/*/Cargo.toml",
   "engine/cards/*/Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
-  "data/table-commands.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
   "data/words/**",
@@ -123,7 +119,6 @@ inputs = [
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
-  "data/table-commands.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
   "data/words/**",
@@ -203,7 +198,6 @@ inputs = [
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
-  "data/table-commands.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
   "data/words/**",
@@ -238,9 +232,8 @@ inputs = [
 
 # The test binaries of the packages named, in the `test` profile. With no packages named, as
 # when a family is listed or a subset would change shared features, it builds the whole
-# workspace less vellum_link_iroh (`exclude`), matching the CLI and scenario products.
-# Building the transport is slow on a cold tree, so it has a separate test product.
-# Its shared dependencies resolve with the same features through vellum_workspace_hack.
+# workspace, matching the CLI and scenario products. Its shared dependencies resolve with the
+# same features through vellum_workspace_hack.
 # The engine is part of the repository's one workspace, so Ignite selects the packages under
 # `dir` and leaves out the client's. Cargo writes the binaries to `engine/target` and every
 # compiled unit to `target`, the build directory the client's builds share
@@ -249,7 +242,6 @@ inputs = [
 # the others' cores.
 [product.rust-tests]
 build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
-exclude = ["vellum_link_iroh"]
 dir = "engine"
 inputs = [
   "engine/.cargo/config.toml",
@@ -257,13 +249,11 @@ inputs = [
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
-  "data/table-commands.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
-  "engine/crates/vellum_link/src/wire/envelope.rs",
 ]
 outputs = ["target", "engine/target"]
 
@@ -289,7 +279,6 @@ inputs = [
   "data/catalogs.json",
   "data/deck-printings.csv",
   # Clippy checks all targets. The table command test embeds its registry.
-  "data/table-commands.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
   # The message generator reads the English Fluent files. Rust tests read sample decks at runtime.
@@ -334,6 +323,5 @@ inputs = [
   "data/ui-conventions.json",
   "data/words/**",
   "data/set-groups.json",
-  "engine/crates/vellum_link/src/wire/envelope.rs",
 ]
 outputs = ["target", "engine/target"]

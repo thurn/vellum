@@ -185,8 +185,7 @@ def test_client_test_profile_keeps_hot_crates_optimized_and_upper_crates_unoptim
     assert test_packages["*"] == {"opt-level": 1, "debug": 0}
     for name in ("vellum_card_build", "vellum_card_store", "serde_json"):
         assert test_packages[name] == {"opt-level": 1, "debug": 0}, name
-    for name in ("vellum_search", "vellum_table_session"):
-        assert test_packages[name]["codegen-units"] == 16, name
+    assert test_packages["vellum_search"]["codegen-units"] == 16
     for hot in ("app_client", "vellum_inspect"):
         assert profiles["dev"]["package"][hot]["opt-level"] == 2, hot
     upper = profiles["test"]["package"]

@@ -147,7 +147,6 @@ impl Client {
             targets: self.features.prompts.targets(true),
             look: counts::LifeLook::from_profile(self.show.table().profile()),
             passes: self.features.screen == Screen::Game,
-            pools: self.features.screen != Screen::Table,
             words: &self.words,
         });
     }

@@ -1,7 +1,7 @@
 //! Every frozen data folder (`tests/folders/`, added to by `just freeze-install`) still opens
 //! with this build: the settings read back as frozen, the unfinished game resumes to its next
-//! decision, the finished games replay exactly, the games ledger reads, every deck loads and the
-//! manual table's save opens. A failure names the folder, the file and the error.
+//! decision, the finished games replay exactly and the games ledger reads. A failure names the
+//! folder, the file and the error.
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,6 @@ use vellum_client::freeze_install;
 use vellum_client::settings;
 use vellum_session::protocol::Status;
 use vellum_session::{Game, ReplayFile, SessionId};
-use vellum_table_session::decks::{self, Decks};
 
 const SESSION: SessionId = SessionId(0);
 
@@ -47,7 +46,6 @@ fn newest_frozen_folder_covers_current_formats() {
             u32::from(current.replay),
             u32::from(frozen.replay),
         ),
-        ("table", current.table, frozen.table),
         ("settings", current.settings, frozen.settings),
     ] {
         assert!(
@@ -201,29 +199,6 @@ fn check_ledger(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn check_decks(dir: &Path) -> Result<(), String> {
-    let saved =
-        decks::list(&Decks::new(dir.join("decks"))).map_err(|e| format!("decks/: {e:?}"))?;
-    if saved.is_empty() {
-        return Err("decks/: no decks".to_owned());
-    }
-    Ok(())
-}
-
-fn check_tables(dir: &Path) -> Result<(), String> {
-    let saves = listing(dir, "tables", "jsonl")?;
-    if saves.is_empty() {
-        return Err("tables/: no table save".to_owned());
-    }
-    for path in saves {
-        let name = format!("tables/{}", path.file_name().unwrap().to_string_lossy());
-        let file = std::fs::File::open(&path).map_err(|e| format!("{name}: {e}"))?;
-        vellum_table::save::open(std::io::BufReader::new(file))
-            .map_err(|e| format!("{name}: {e:?}"))?;
-    }
-    Ok(())
-}
-
 #[test]
 fn every_frozen_folder_still_opens() {
     let names = folders();
@@ -238,9 +213,7 @@ fn every_frozen_folder_still_opens() {
                     "replays/: {over} finished and {open} unfinished games, wanted both"
                 ));
             }
-            check_ledger(&dir)?;
-            check_decks(&dir)?;
-            check_tables(&dir)
+            check_ledger(&dir)
         });
         if let Err(e) = opened {
             failures.push(format!("{name}: {e}"));

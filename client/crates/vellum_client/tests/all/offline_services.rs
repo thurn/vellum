@@ -1,7 +1,7 @@
 //! Every network client in `vellum_net::CLIENTS`, driven through its real connection code against a
 //! loopback port that nothing listens on, must give up and report the failure instead of hanging.
 //!
-//! The headless tools app starts no table relay or updater and turns telemetry off, so a seeded
+//! The headless tools app starts no updater and turns telemetry off, so a seeded
 //! game cannot show what these clients do when their service is down. Each client is driven here
 //! instead, at the entry point that owns its connection, with short limits.
 
@@ -9,7 +9,6 @@ use std::net::{Ipv4Addr, TcpListener};
 use std::time::Duration;
 
 use vellum_art::{ArtCache, ArtError, Origins};
-use vellum_link_iroh::{Identity, IrohHost, RelayChoice};
 use vellum_net::Limits;
 use vellum_telemetry::{Consent, Headers, Kind, Options, Senders, Telemetry, Urls};
 use vellum_update::fetch::{Http, Request, Ureq};
@@ -27,7 +26,6 @@ type Adapter = fn(port: u16);
 /// the registry stays a list of names and limits that every crate can import.
 const ADAPTERS: &[(&str, Adapter)] = &[
     ("images", images),
-    ("table-relay", table_relay),
     ("updates", updates),
     ("telemetry", telemetry),
 ];
@@ -59,8 +57,7 @@ fn registered_services_report_connection_failure() {
 }
 
 /// Removes the proxy variables that `ureq` reads when it builds an agent, so that a request to a
-/// loopback address goes to that address and not to a proxy elsewhere. The table relay's client
-/// reads no proxy settings.
+/// loopback address goes to that address and not to a proxy elsewhere.
 fn keep_requests_on_loopback() {
     for name in [
         "ALL_PROXY",
@@ -102,22 +99,6 @@ fn images(port: u16) {
     assert!(
         matches!(answer, Err(ArtError::Download(_))),
         "images: {answer:?}"
-    );
-}
-
-/// A host opening its table at a custom relay on the closed port. The endpoint binds only on
-/// loopback, so nothing but the relay address is dialled.
-fn table_relay(port: u16) {
-    let dir = tempfile::tempdir().unwrap();
-    let identity = Identity::open(dir.path().join("host")).unwrap();
-    let relay = RelayChoice::LoopbackUrl(format!("http://127.0.0.1:{port}"));
-    let Err(error) = IrohHost::open_within(identity, relay, TEST_LIMITS) else {
-        panic!("table-relay: the host opened without its relay");
-    };
-    assert_eq!(
-        error.to_string(),
-        "Vellum could not reach its relay.",
-        "table-relay"
     );
 }
 

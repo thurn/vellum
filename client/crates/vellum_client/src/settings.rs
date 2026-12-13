@@ -16,7 +16,6 @@ use app_client::settings::{
     FontScale, FpsLimit, Graphics, Locale, Overrides, ReduceMotion, RenderScale, Settings,
     WindowMode, WindowSize,
 };
-use game_manual::manual::bindings::Bindings;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use vellum_session::protocol::StopsSetting;
@@ -285,34 +284,13 @@ pub fn migrate(mut value: Value) -> Result<Value, String> {
             .as_u64()
             .ok_or_else(|| format!("the version {version} is not a number"))?,
     };
-    if let Some(bindings) = object.remove("bindings") {
-        migrate_bindings(object, bindings)?;
-    }
+    // Older files keep shortcut overrides under `bindings`. Every one of them was for a
+    // command the app no longer has, so they are dropped.
+    object.remove("bindings");
     if version < u64::from(VERSION) {
         object.insert("version".to_owned(), Value::from(VERSION));
     }
     Ok(value)
-}
-
-/// Moves the legacy shortcuts into the keyboard map while keeping the rest of `input`.
-fn migrate_bindings(object: &mut Map<String, Value>, bindings: Value) -> Result<(), String> {
-    let bindings = serde_json::from_value(bindings).map_err(|error| error.to_string())?;
-    let input = object
-        .entry("input")
-        .or_insert_with(|| Value::Object(Map::new()))
-        .as_object_mut()
-        .ok_or_else(|| "input is not an object".to_owned())?;
-    let keyboard = input
-        .entry("keyboard")
-        .or_insert_with(|| Value::Object(Map::new()));
-    let mut overrides = Overrides {
-        keyboard: serde_json::from_value(std::mem::take(keyboard))
-            .map_err(|error| error.to_string())?,
-        controller: BTreeMap::new(),
-    };
-    Bindings::migrate_legacy(&mut overrides, bindings);
-    *keyboard = serde_json::to_value(overrides.keyboard).map_err(|error| error.to_string())?;
-    Ok(())
 }
 
 /// What `load` found in the data folder.

@@ -28,13 +28,7 @@ fn scene_literals_have_a_glyph() {
     // Opening the folder through the helper makes its whole tree an input of this test;
     // `sources` then walks it.
     let root = vellum_test_files::root().unwrap();
-    for crate_name in [
-        "app_screens",
-        "game_hud",
-        "game_manual",
-        "game_play",
-        "kit_ui",
-    ] {
+    for crate_name in ["app_screens", "game_hud", "game_play", "kit_ui"] {
         let directory = format!("client/crates/{crate_name}/src");
         vellum_test_files::read_dir(&directory).unwrap();
         sources(&root.join(directory), &mut files);

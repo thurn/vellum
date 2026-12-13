@@ -1,11 +1,9 @@
 //! The start screen, where a person sets the AI's effort and starts a game, as the web
 //! interface's `StartScreen` (`ui/src/screens/StartScreen.tsx`, `start-panel.css`) laid it out:
 //! one panel in the middle of the window with the deck dropdowns, the effort slider, the seed, the
-//! fair-deal box and the buttons, the manual tables' entries (`table_entries`) and the export of
-//! bug reports, and the sound button in the corner.
+//! fair-deal box and the buttons and the export of bug reports, and the sound button in the corner.
 
 mod menu;
-mod multiplayer;
 
 use vellum_messages::Msg;
 use vellum_protocol::SessionId;
@@ -115,12 +113,6 @@ pub(super) fn start(state: &State, input: &Inputs) -> Element {
         .child(seed_row)
         .child(fair_box(words, state.fair))
         .child(buttons)
-        .children(game_manual::screens::table_entries::entries(
-            input.entries,
-            input.fields,
-            None,
-            input.words,
-        ))
         .child(export)
         .child(export_tip);
     let mut panel = panel;
@@ -174,7 +166,7 @@ impl Chosen {
 /// The start screen on a phone, as the web's `.phone-start-screen` laid it out: one column
 /// over the safe area with the decks and the sound button at its top and the effort slider
 /// under them, then at its foot the seed, the fair-deal box, the start buttons one above the
-/// other, the solo table and the export of bug reports. There is no title, as on the web's
+/// other and the export of bug reports. There is no title, as on the web's
 /// phone. When the window is too short for all of it (the system keyboard is up), the whole
 /// column scrolls, so every action stays in reach.
 fn start_column(state: &State, input: &Inputs, layout: ScreenColumn) -> Element {
@@ -237,12 +229,6 @@ fn start_column(state: &State, input: &Inputs, layout: ScreenColumn) -> Element 
         .child(fair)
         .child(layout.action(start))
         .children(back.map(|back| layout.action(back)))
-        .children(game_manual::screens::table_entries::entries(
-            input.entries,
-            input.fields,
-            Some(layout),
-            input.words,
-        ))
         .child(layout.action(export));
     // The start screen can cover a game in progress. Keep the background fixed behind the
     // scrolling controls so their labels remain legible over the table.

@@ -301,8 +301,8 @@ fn check_runs_every_tick_and_closes_with_one_line() {
 
 #[test]
 fn an_explicit_shipped_layout_also_controls_placement_at_a_conflicting_size() {
-    let mut automatic = table_page(&["--size", "800x600"]);
-    let mut explicit = table_page(&["--layout", "phone", "--size", "800x600"]);
+    let mut automatic = recording_page(&["--size", "800x600"]);
+    let mut explicit = recording_page(&["--layout", "phone", "--size", "800x600"]);
     let profile = explicit.data().profiles.for_size(explicit.size());
     assert_eq!(profile.name, "phone");
     assert!((profile.checks.target_points - 40.0).abs() < f32::EPSILON);
@@ -318,17 +318,17 @@ fn an_explicit_shipped_layout_also_controls_placement_at_a_conflicting_size() {
 
 #[test]
 fn a_compact_size_alone_uses_the_same_insets_and_checks_as_its_matrix_window() {
-    let sized = check_json(&["screen/table-left", "--size", "375x647"]);
-    let matrix = check_json(&["client:screen/table-left/you/375x647"]);
+    let sized = check_json(&[RECORDING, "--size", "375x647"]);
+    let matrix = check_json(&["client:verbs-zones/you/375x647"]);
     assert_eq!(sized["faults"], matrix["faults"]);
-    let mut automatic = table_page(&["--size", "375x647"]);
-    let mut inset = table_page(&["--layout", "phone", "--size", "375x647"]);
+    let mut automatic = recording_page(&["--size", "375x647"]);
+    let mut inset = recording_page(&["--layout", "phone", "--size", "375x647"]);
     assert_eq!(automatic.tree(), inset.tree());
 }
 
 #[test]
 fn a_preview_fault_reopens_the_preview_at_the_checked_scale() {
-    let usual = check_json(&["screen/table-left", "--profile", "landscape"]);
+    let usual = check_json(&[RECORDING, "--profile", "landscape"]);
     assert!(
         usual["command"]
             .as_str()
@@ -336,10 +336,10 @@ fn a_preview_fault_reopens_the_preview_at_the_checked_scale() {
             .contains("--profile landscape --size 852x393"),
         "{usual}"
     );
-    // The usual window fits the connection notice. A shorter window overlaps the notice
-    // with the life totals and lets this test exercise the command printed for a fault.
+    // The usual window fits the table. A shorter window overlaps text and lets this test
+    // exercise the command printed for a fault.
     let checked = check_json(&[
-        "screen/table-left",
+        RECORDING,
         "--layout",
         "desktop",
         "--profile",
@@ -362,8 +362,8 @@ fn a_preview_fault_reopens_the_preview_at_the_checked_scale() {
     ok(&show.split_whitespace().skip(2).collect::<Vec<_>>());
 }
 
-fn table_page(args: &[&str]) -> app_client::driver::Page {
-    let args = std::iter::once("screen/table-left")
+fn recording_page(args: &[&str]) -> app_client::driver::Page {
+    let args = std::iter::once(RECORDING)
         .chain(args.iter().copied())
         .map(str::to_owned)
         .collect::<Vec<_>>();
@@ -377,7 +377,7 @@ fn table_page(args: &[&str]) -> app_client::driver::Page {
     )
     .unwrap();
     let Scene::Recording(page) = vellum_inspect::cli::open(&options).unwrap() else {
-        panic!("the table screen must open as a recording");
+        panic!("the recording must open as a recording");
     };
     *page
 }

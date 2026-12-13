@@ -1,11 +1,11 @@
 //! A permanent's badges move and turn with its face. Power, toughness and loyalty sit at
 //! the lower right, and a landscape battle's defense in the middle of its foot. Class levels and counters run down the right edge. A pile shows its count
-//! at the top. A manual permanent can have a lock and rows of named counters.
+//! at the top. A permanent can also have a lock and rows of named counters.
 //!
 //! `data/client/badges.json` sizes the badges in ems, each a tenth of the card's width.
 //! `Badges::shape` prepares the digits and signs. `Badges::shape_names` prepares counter names
 //! as views introduce them. The frame places their glyphs without allocating. See `tags`
-//! for a permanent's note, chosen value and copy label.
+//! for a permanent's chosen value and copy label.
 
 pub mod discs;
 mod named;
@@ -79,7 +79,7 @@ impl BadgeSizes {
 
 /// The records a permanent's badges may write: every record a card may write besides itself,
 /// its soft edge, its contact shadow and a mark (`RECORDS_PER_OBJECT`). That is a plaque of
-/// single-digit power and toughness (a panel and three glyphs), the manual table's lock (a
+/// single-digit power and toughness (a panel and three glyphs), the lock (a
 /// panel and its icon) and a named counter of six letters and a single-digit count (a panel and
 /// seven glyphs), or the plaque, the lock and four single-digit counter badges.
 const BUDGET: usize = RECORDS_PER_OBJECT - 4;

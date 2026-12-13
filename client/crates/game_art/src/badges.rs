@@ -355,8 +355,7 @@ pub enum Mark {
 
 /// The count of each kind of counter on `object` but the loyalty or defense its plaque shows, and the
 /// color its number is drawn in: the bright stat colors for +1/+1 and -1/-1 counters, and the
-/// disc's pale ink for every other kind. The manual table's named counters have a row of their
-/// own.
+/// disc's pale ink for every other kind. Named counters have a row of their own.
 ///
 /// A planeswalker that is also a creature, as Kaito, Bane of Nightmares is on his controller's
 /// turn, has power and toughness on its plaque, so its loyalty comes first among the discs: MTG

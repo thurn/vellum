@@ -124,8 +124,6 @@ pub(super) fn features() -> Vec<Entry> {
                 .map(|shortcut| {
                     let keys = match shortcut.keys {
                         Keys::Binding(binding) => binding.to_owned(),
-                        Keys::Command(id) => format!("command {id}"),
-                        Keys::Commands(group) => format!("commands {group}"),
                         Keys::Action(id) => format!("input {id}"),
                     };
                     let label = shortcut

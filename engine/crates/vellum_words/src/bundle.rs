@@ -21,10 +21,6 @@ pub(crate) const ENGLISH: &[(&str, &str)] = &[
         include_str!("../../../../data/words/en-US/errors-session.ftl"),
     ),
     (
-        "errors-table.ftl",
-        include_str!("../../../../data/words/en-US/errors-table.ftl"),
-    ),
-    (
         "errors.ftl",
         include_str!("../../../../data/words/en-US/errors.ftl"),
     ),
@@ -113,48 +109,12 @@ pub(crate) const ENGLISH: &[(&str, &str)] = &[
         include_str!("../../../../data/words/en-US/screens-keys.ftl"),
     ),
     (
-        "screens-lobby.ftl",
-        include_str!("../../../../data/words/en-US/screens-lobby.ftl"),
-    ),
-    (
         "screens-remaining.ftl",
         include_str!("../../../../data/words/en-US/screens-remaining.ftl"),
     ),
     (
         "screens.ftl",
         include_str!("../../../../data/words/en-US/screens.ftl"),
-    ),
-    (
-        "table-assists.ftl",
-        include_str!("../../../../data/words/en-US/table-assists.ftl"),
-    ),
-    (
-        "table-commands.ftl",
-        include_str!("../../../../data/words/en-US/table-commands.ftl"),
-    ),
-    (
-        "table-labels.ftl",
-        include_str!("../../../../data/words/en-US/table-labels.ftl"),
-    ),
-    (
-        "table-log.ftl",
-        include_str!("../../../../data/words/en-US/table-log.ftl"),
-    ),
-    (
-        "table-menus.ftl",
-        include_str!("../../../../data/words/en-US/table-menus.ftl"),
-    ),
-    (
-        "table-remaining.ftl",
-        include_str!("../../../../data/words/en-US/table-remaining.ftl"),
-    ),
-    (
-        "table-screens.ftl",
-        include_str!("../../../../data/words/en-US/table-screens.ftl"),
-    ),
-    (
-        "table.ftl",
-        include_str!("../../../../data/words/en-US/table.ftl"),
     ),
 ];
 

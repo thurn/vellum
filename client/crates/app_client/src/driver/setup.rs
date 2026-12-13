@@ -211,21 +211,15 @@ impl Page {
         if let Some(handoff) = self.recording.handoff() {
             self.client.apply_handoff(handoff);
         }
-        for lobby in self.recording.lobbies() {
-            self.give(Input::Lobby(Box::new(lobby)));
-        }
         self.release();
         // After the first views, as the live app sends them once it has resumed a game, so
         // that a recording of a game stays on the game screen and one with no views shows the
-        // start screen. Saved tables are requested when Multiplayer opens.
+        // start screen.
         if let Ok(Some(agents)) = self.recording.agents() {
             self.give(Input::Agents(agents));
         }
         for failure in self.recording.failures() {
             self.give(Input::Failure(failure));
-        }
-        for input in self.recording.version_checks() {
-            self.give(input);
         }
         for input in self.recording.updates() {
             self.give(input);

@@ -4,7 +4,7 @@ prompt-discard-cards =
     { $count ->
        *[other] カードを{ $count }枚捨てる。
     }
-table-rewound = 項目{ NUMBER($entry) }に戻した
+hud-notices-game = 第{ NUMBER($number) }ゲーム
 log-plays-first = { LIST($player, $cause, $most) }が先攻
-error-save-joined-table = 保存できませんでした：{ $cause }
+error-cause = 保存できませんでした：{ $cause }
 hud-library = ライブラリー

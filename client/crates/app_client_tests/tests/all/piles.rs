@@ -418,9 +418,7 @@ fn shared_view(
         if object.slot == hidden {
             object.facing = Facing::Down;
             object.name = None;
-            object.zone_side = None;
         } else if object.slot == top {
-            object.zone_side = None;
             if known_top {
                 object.facing = Facing::Up;
                 object.name = Some("Dandan".to_owned());
@@ -429,14 +427,10 @@ fn shared_view(
                 object.name = None;
             }
         } else if object.slot == gy_plain {
-            object.zone_side = None;
         } else if object.slot == gy_cast {
-            object.zone_side = None;
             object.castable_from_graveyard = true;
         } else if object.slot == exiled_plain {
-            object.zone_side = None;
         } else if object.slot == exiled_tucked {
-            object.zone_side = None;
             object.exiled_by = Some(host);
         }
     }

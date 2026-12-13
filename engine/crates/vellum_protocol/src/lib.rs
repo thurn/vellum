@@ -1,8 +1,8 @@
 //! The wire types Vellum's interfaces read: the [`PlayerView`](protocol::PlayerView) protocol,
 //! the scripts that animate one view into the next ([`script`]), prompts ([`prompt`]) and the
 //! app's IPC names and messages ([`ipc`]). It also supplies the session ID allocator and
-//! the wire fingerprint used to check link compatibility. Engine sessions, manual tables and
-//! clients such as the client all use the same protocol.
+//! the wire fingerprint of the protocol's Rust definitions. The engine session and clients such as
+//! the client use the same protocol.
 
 pub mod card_records;
 pub mod ipc;
@@ -28,7 +28,7 @@ pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, St
 pub use session_ids::SessionIds;
 pub use vellum_card::Seat;
 
-/// The lowercase hexadecimal fingerprint of the Rust table protocol and link envelopes.
+/// The lowercase hexadecimal fingerprint of the Rust definitions of the protocol's wire types.
 pub const WIRE_HASH: &str = env!("VELLUM_WIRE_HASH");
 
 /// The wire fingerprint extended with additional definitions in order.
