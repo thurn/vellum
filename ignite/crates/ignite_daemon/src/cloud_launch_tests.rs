@@ -314,6 +314,7 @@ impl Rig {
             since: at(claimed_after.unwrap_or(0.0)),
             last_post: post.map(at),
             last_progress: None,
+            executable_commit: None,
         }];
     }
 

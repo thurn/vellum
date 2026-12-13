@@ -22,7 +22,7 @@
 
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 
-use ignite_core::ids::{CloudSessionId, TicketId};
+use ignite_core::ids::{CloudSessionId, Commit, TicketId};
 use ignite_core::protocol::cloud::{CloudRoutine, RequestUsage, TokenScope, routine_setting};
 use ignite_core::time::Timestamp;
 
@@ -338,6 +338,19 @@ fn add_bytes(
     Ok(changed > 0)
 }
 
+/// Retains the executable version reported on a claim for the private fleet view.
+pub fn record_executable(
+    conn: &Connection,
+    grant: &Grant,
+    executable: Option<&Commit>,
+) -> Result<()> {
+    conn.execute(
+        "UPDATE cloud_tokens SET executable_commit=?2 WHERE hash=?1 AND scope='work'",
+        params![grant.hash, executable.map(Commit::as_str)],
+    )?;
+    Ok(())
+}
+
 /// Records that an attached `ignite` command running `verb` in `grant`'s session reported
 /// progress at `now`, on the work token itself, so the report can only describe the token's own
 /// session and ticket. Only the latest report is kept. Returns false for a token that is not a
@@ -346,12 +359,18 @@ pub fn record_progress(
     conn: &Connection,
     grant: &Grant,
     verb: &str,
+    executable: Option<&Commit>,
     now: Timestamp,
 ) -> Result<bool> {
     let changed = conn.execute(
-        "UPDATE cloud_tokens SET progress_at = ?2, progress_verb = ?3
+        "UPDATE cloud_tokens SET progress_at = ?2, progress_verb = ?3, executable_commit=?4
           WHERE hash = ?1 AND scope = 'work'",
-        params![grant.hash, now.to_string(), verb],
+        params![
+            grant.hash,
+            now.to_string(),
+            verb,
+            executable.map(Commit::as_str)
+        ],
     )?;
     Ok(changed > 0)
 }

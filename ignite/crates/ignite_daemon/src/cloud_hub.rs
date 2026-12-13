@@ -53,6 +53,10 @@ const CLAIM_TRIES: u32 = 5;
 /// counted or pushed anything ([`CloudFailure::retryable`]). No other failure sends it again.
 const BUNDLE_TRIES: u32 = 3;
 
+fn executable_commit() -> Option<ignite_core::ids::Commit> {
+    crate::update::ExecutableStore::version_of(&std::env::current_exe().ok()?)
+}
+
 /// The hub of a cloud session.
 pub struct CloudHub {
     session: CloudSessionFile,
@@ -208,6 +212,7 @@ impl CloudHub {
     /// no retry: the next report follows within minutes.
     pub fn report_progress(&self, verb: &str) -> Result<()> {
         let progress = CloudProgress {
+            executable_commit: executable_commit(),
             verb: verb.to_owned(),
         };
         let _: serde::de::IgnoredAny = self.post("/progress", &progress)?;
@@ -390,6 +395,7 @@ impl Hub for CloudHub {
     fn claim(&self, claim: &Claim) -> Result<TicketBrief> {
         self.own(&claim.ticket)?;
         self.claim_ticket(&CloudClaim {
+            executable_commit: executable_commit(),
             tree: claim.tree.clone(),
         })
     }
@@ -404,6 +410,17 @@ impl Hub for CloudHub {
     fn emergency_in_force(&self) -> Result<Option<ignite_core::protocol::emergency::Emergency>> {
         let reply: ignite_core::protocol::emergency::EmergencyReply = self.get("/emergency")?;
         Ok(reply.emergency)
+    }
+
+    fn candidate_round(
+        &self,
+        command: &ignite_core::tipround::shared::Command,
+    ) -> Result<ignite_core::tipround::shared::Reply> {
+        if matches!(command, ignite_core::tipround::shared::Command::Recovery) {
+            self.get("/candidate/recovery")
+        } else {
+            Err(local_only("verify a candidate"))
+        }
     }
 
     fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply> {
@@ -548,6 +565,7 @@ impl TicketDesk for CloudHub {
             Target::Ticket { id, .. } => {
                 self.own(id)?;
                 self.claim_ticket(&CloudClaim {
+                    executable_commit: executable_commit(),
                     tree: claim.tree.clone(),
                 })
             }
@@ -563,7 +581,10 @@ impl TicketDesk for CloudHub {
             .ticket
             .tree
             .ok_or_else(|| Error::NotFound(format!("{ticket} is held in no tree")))?;
-        self.claim_ticket(&CloudClaim { tree })
+        self.claim_ticket(&CloudClaim {
+            executable_commit: executable_commit(),
+            tree,
+        })
     }
 
     /// The hub records the ref its own machine pushed the session's last bundle to as the saved

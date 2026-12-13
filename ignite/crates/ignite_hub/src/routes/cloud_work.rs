@@ -520,7 +520,14 @@ pub(super) fn claim(conn: &mut Connection, grant: &Grant, body: &[u8], now: Time
     let Ok(claim) = serde_json::from_slice::<CloudClaim>(body) else {
         return failure(400, "the body must name a tree");
     };
-    claim_for_cloud(conn, &worker(grant), claim.tree, now)
+    let reply = claim_for_cloud(conn, &worker(grant), claim.tree, now);
+    if reply.status == 200
+        && let Err(error) =
+            cloud_tokens::record_executable(conn, grant, claim.executable_commit.as_ref())
+    {
+        eprintln!("ignite could not record the cloud executable version. {error}");
+    }
+    reply
 }
 
 /// `POST /cloud/v1/landed`: records the landing of the token's ticket.
@@ -607,7 +614,13 @@ pub(super) fn progress(conn: &Connection, grant: &Grant, body: &[u8], now: Times
             "the verb must be a short name of letters, digits and -",
         );
     }
-    match cloud_tokens::record_progress(conn, grant, &progress.verb, now) {
+    match cloud_tokens::record_progress(
+        conn,
+        grant,
+        &progress.verb,
+        progress.executable_commit.as_ref(),
+        now,
+    ) {
         Ok(true) => Response::json(200, &json!({})),
         Ok(false) => failure(403, "only a work token reports progress"),
         Err(error) if error.is_busy() => Response::busy(&error),

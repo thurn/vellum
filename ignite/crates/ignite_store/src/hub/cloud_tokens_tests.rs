@@ -278,9 +278,9 @@ fn progress_is_kept_on_the_work_token_only_and_the_latest_replaces_the_last() {
     let report = verify(&conn, &tokens.report_token, at(61))
         .unwrap()
         .unwrap();
-    assert!(!record_progress(&conn, &report, "check", at(62)).unwrap());
-    assert!(record_progress(&conn, &work, "check", at(70)).unwrap());
-    assert!(record_progress(&conn, &work, "land", at(80)).unwrap());
+    assert!(!record_progress(&conn, &report, "check", None, at(62)).unwrap());
+    assert!(record_progress(&conn, &work, "check", None, at(70)).unwrap());
+    assert!(record_progress(&conn, &work, "land", None, at(80)).unwrap());
     let kept: (Option<String>, Option<String>) = conn
         .query_row(
             "SELECT max(progress_at), max(progress_verb) FROM cloud_tokens WHERE ticket = 'T1'",

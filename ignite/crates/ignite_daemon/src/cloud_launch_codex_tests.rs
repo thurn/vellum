@@ -218,6 +218,7 @@ impl Rig {
             since: Timestamp::from_millis(START).plus_seconds(30.0),
             last_post: Some(Timestamp::from_millis(START).plus_seconds(60.0)),
             last_progress: None,
+            executable_commit: None,
         }];
     }
 }

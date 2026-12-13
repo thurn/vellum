@@ -617,6 +617,7 @@ crate::tables! {
         bundle_bytes: i64,
         progress_at: Option<String>,
         progress_verb: Option<String>,
+        executable_commit: Option<String>,
     }
 
     /// One model request's token use, reported by a cloud session.

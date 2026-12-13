@@ -538,6 +538,7 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
             since: since(&expires, lifetime, launched.as_deref())?,
             last_post: None,
             last_progress: None,
+            executable_commit: None,
         });
     }
     let mut claimed = conn.prepare_cached(
@@ -547,7 +548,11 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 t.tree IS NOT NULL,
                 (SELECT max(c.progress_at) FROM cloud_tokens c
                  WHERE c.scope = 'work' AND c.ticket = t.id
-                   AND c.session = substr(t.machine, length(?1) + 1))
+                   AND c.session = substr(t.machine, length(?1) + 1)),
+                (SELECT c.executable_commit FROM cloud_tokens c
+                 WHERE c.scope = 'work' AND c.ticket = t.id
+                   AND c.session = substr(t.machine, length(?1) + 1)
+                 ORDER BY c.created_at DESC LIMIT 1)
          FROM tickets t
          WHERE t.status = 'in_progress' AND t.machine LIKE ?1 || '%' AND t.claimed_at IS NOT NULL",
     )?;
@@ -560,10 +565,11 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, bool>(4)?,
                 row.get::<_, Option<String>>(5)?,
+                row.get::<_, Option<String>>(6)?,
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    for (ticket, machine, claimed_at, last_post, started, progress) in claimed {
+    for (ticket, machine, claimed_at, last_post, started, progress, version) in claimed {
         let session = machine.strip_prefix(CLOUD_MACHINE_PREFIX);
         let provider = session
             .and_then(|id| CloudSessionId::new(id).ok())
@@ -574,6 +580,7 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
             session: session.filter(|_| started).map(str::to_owned),
             since: stamp(&claimed_at)?,
             last_post: last_post.as_deref().map(stamp).transpose()?,
+            executable_commit: version.and_then(|v| ignite_core::ids::Commit::new(v).ok()),
             last_progress: progress.as_deref().map(stamp).transpose()?,
         });
     }

@@ -128,6 +128,10 @@ fn routes_match_only_their_method_and_shape() {
         assert_eq!(scope("POST", path), Some(Some(TokenScope::Work)), "{path}");
     }
     assert_eq!(
+        scope("GET", "/cloud/v1/candidate/recovery"),
+        Some(Some(TokenScope::Work))
+    );
+    assert_eq!(
         scope("GET", "/cloud/v1/emergency"),
         Some(Some(TokenScope::Work))
     );
@@ -196,4 +200,16 @@ fn session_ids_have_the_launch_turns_shape() {
     assert_eq!(old.provider, CloudProvider::Claude);
     assert_eq!(serde_json::to_string(&old).unwrap(), r#"{"ticket":"T.1"}"#);
     assert_eq!(routine_setting("haiku"), "cloud.routines.haiku");
+}
+
+#[test]
+fn older_cloud_clients_report_no_executable_commit() {
+    let claim: CloudClaim = serde_json::from_str(r#"{"tree":"tree-07"}"#).unwrap();
+    assert_eq!(claim.executable_commit, None);
+    let progress: CloudProgress = serde_json::from_str(r#"{"verb":"land"}"#).unwrap();
+    assert_eq!(progress.executable_commit, None);
+    round_trip(&CloudProgress {
+        executable_commit: Some(Commit::new("a".repeat(40)).unwrap()),
+        ..progress
+    });
 }

@@ -28,7 +28,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ids::{CloudSessionId, Handle, TicketId, TreeId};
+use crate::ids::{CloudSessionId, Commit, Handle, TicketId, TreeId};
 use crate::protocol::cli::TranscriptLine;
 use crate::time::Timestamp;
 
@@ -136,6 +136,8 @@ cloud_routes! {
     Records => ("POST", "/records", Some(TokenScope::Work)),
     // The emergency in force as an `EmergencyReply`, read by cloud landings before they push.
     Emergency => ("GET", "/emergency", Some(TokenScope::Work)),
+    // The current input restrictions only. Cloud sessions never join or select a candidate.
+    CandidateRecovery => ("GET", "/candidate/recovery", Some(TokenScope::Work)),
     // A `CloudProgress` from an attached long verb of the session, answered with `{}`. The hub
     // keeps the latest on the work token, so it describes only the token's session and ticket.
     Progress => ("POST", "/progress", Some(TokenScope::Work)),
@@ -297,6 +299,9 @@ pub struct CloudComment {
 /// machine and session come from the token.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CloudClaim {
+    /// The session's self-reported executable version. Only for display in fleet status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub executable_commit: Option<Commit>,
     pub tree: TreeId,
 }
 
@@ -305,6 +310,9 @@ pub struct CloudClaim {
 /// while it runs; the hub stamps it with its own clock.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CloudProgress {
+    /// The session's self-reported executable version. Only for display in fleet status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub executable_commit: Option<Commit>,
     /// The verb, at most [`MAX_PROGRESS_VERB_BYTES`] of ASCII letters, digits and `-`.
     pub verb: String,
 }
@@ -694,6 +702,9 @@ pub struct WaitingCloudLaunch {
 /// it launches.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OpenCloudSession {
+    /// The session's self-reported executable version. Only for display in fleet status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub executable_commit: Option<Commit>,
     pub ticket: TicketId,
     /// The cloud service running this session; defaults to Claude for older payloads.
     #[serde(default, skip_serializing_if = "CloudProvider::is_claude")]

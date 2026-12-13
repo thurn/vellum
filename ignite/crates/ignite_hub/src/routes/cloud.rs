@@ -194,6 +194,16 @@ pub fn handle(
         CloudRouteKind::BaselineFailure => {
             cloud_report::baseline_failure(conn, grant, call.body, files.target, now)
         }
+        CloudRouteKind::CandidateRecovery => {
+            match ignite_store::hub::candidate_round::apply(
+                conn,
+                &ignite_core::tipround::shared::Command::Recovery,
+                now,
+            ) {
+                Ok(status) => Response::json(200, &json!(status)),
+                Err(e) => failure(500, &e.to_string()),
+            }
+        }
         CloudRouteKind::Emergency => super::emergency_now::reply(conn, now),
         CloudRouteKind::LookupResults => {
             let Ok(request) = serde_json::from_slice(call.body) else {
