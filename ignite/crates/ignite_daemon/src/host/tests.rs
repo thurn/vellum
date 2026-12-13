@@ -677,6 +677,18 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
         }
     }
     assert_eq!(send(&daemon.registry, &build).unwrap(), BuildReply::Current);
+    for count_crates in [Some(Vec::new()), Some(vec!["app".into()])] {
+        let changed = Build {
+            count_crates,
+            ..build.clone()
+        };
+        assert!(send(&daemon.registry, &changed).is_err());
+    }
+    let other = Build {
+        product: "lint".into(),
+        ..build.clone()
+    };
+    assert!(send(&daemon.registry, &other).is_err());
     assert_eq!(daemon.builds.requests().len(), 1);
 
     let commit = Commit::new("87631b5").unwrap();

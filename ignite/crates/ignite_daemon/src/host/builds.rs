@@ -24,20 +24,36 @@ use crate::handles::lock;
 use crate::server::Context;
 use crate::steps::waited::BUILDING_PREFIX;
 
+// A delayed retry may reuse only its own result. The request ID covers
+// polling, while the full request identifies the tree, product and scope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Order {
+    Build(Build),
+    Express(ExpressBuild),
+}
+pub(super) type Completed = (Order, Result<BuildReply>);
+
 impl Host {
     pub(super) fn build(self: &Arc<Self>, ctx: &Context, call: Build) -> Result<BuildReply> {
         let handle = call.handle.clone();
         let id = call.request_id.clone();
         let what = format!("{BUILDING_PREFIX}{} in {}", call.product, call.tree);
-        self.build_call(ctx, &handle, &id, what, move |builds| {
-            if let Some(crates) = call.count_crates {
-                return Ok(builds.counted(&call.tree, &call.product, &crates)?.into());
-            }
-            let who = BuildFor::from(call.who);
-            Ok(builds
-                .ensure_for(&call.tree, &call.product, &call.packages, &who)
-                .into())
-        })
+        self.build_call(
+            ctx,
+            &handle,
+            &id,
+            what,
+            &Order::Build(call.clone()),
+            move |builds| {
+                if let Some(crates) = call.count_crates {
+                    return Ok(builds.counted(&call.tree, &call.product, &crates)?.into());
+                }
+                let who = BuildFor::from(call.who);
+                Ok(builds
+                    .ensure_for(&call.tree, &call.product, &call.packages, &who)
+                    .into())
+            },
+        )
     }
 
     pub(super) fn express_build(
@@ -52,6 +68,7 @@ impl Host {
             &handle,
             &id,
             "preparing express build outputs".to_owned(),
+            &Order::Express(call.clone()),
             move |builds| {
                 builds.express_build(&call.tree, &call.output, call.stage)?;
                 Ok(BuildReply::Current)
@@ -80,6 +97,7 @@ impl Host {
         handle: &ignite_core::ids::Handle,
         id: &RequestId,
         what: String,
+        order: &Order,
         work: impl FnOnce(&dyn Builds) -> Result<BuildReply> + Send + 'static,
     ) -> Result<BuildReply> {
         if id.handle() != handle {
@@ -87,10 +105,14 @@ impl Host {
                 "request {id} is not one of {handle}"
             )));
         }
-        let pending = self.pending_build(ctx, handle, id, work)?;
-        pending
-            .wait(self.timing.block)
-            .unwrap_or(Ok(BuildReply::Waiting { what }))
+        let pending = self.pending_build(ctx, handle, id, order.clone(), work)?;
+        match pending.wait(self.timing.block) {
+            Some((original, reply)) if &original == order => reply,
+            Some(_) => Err(Error::Invalid(format!(
+                "request {id} already names a different build"
+            ))),
+            None => Ok(BuildReply::Waiting { what }),
+        }
     }
 
     fn pending_build(
@@ -98,8 +120,9 @@ impl Host {
         ctx: &Context,
         handle: &ignite_core::ids::Handle,
         id: &RequestId,
+        order: Order,
         work: impl FnOnce(&dyn Builds) -> Result<BuildReply> + Send + 'static,
-    ) -> Result<Arc<Pending<Result<BuildReply>>>> {
+    ) -> Result<Arc<Pending<Completed>>> {
         let mut built = lock(&self.built);
         built.retain(|_, pending| !pending.stale());
         if let Some(pending) = built.get(id) {
@@ -113,7 +136,7 @@ impl Host {
         let thread = format!("ignite-host-build-{id}");
         let spawned = std::thread::Builder::new().name(thread).spawn(move || {
             let _entered = activity.enter();
-            settled.settle(work(builds.as_ref()));
+            settled.settle((order, work(builds.as_ref())));
         });
         if let Err(error) = spawned {
             built.remove(id);

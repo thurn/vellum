@@ -252,7 +252,7 @@ struct State {
 /// Everything a build of one request needs, worked out before any lock is taken.
 struct Plan {
     /// Private baseline and post-edit builds never publish ordinary product verdicts.
-    count_crates: Option<Vec<String>>,
+    measurement: Option<rejoin::Measurement>,
     request: Request,
     product: Product,
     path: PathBuf,
@@ -375,7 +375,7 @@ impl BuildManager {
         let args = command(&product.build, &packages, &exclude);
         let hash = hash_of(&ids, &[args.join(" ")]);
         Ok(Plan {
-            count_crates: None,
+            measurement: None,
             request: Request {
                 tree: tree.clone(),
                 product: name.to_owned(),
@@ -581,8 +581,8 @@ impl BuildManager {
                 cargo_home.to_string_lossy().into_owned(),
             ));
         }
-        if let Some(crates) = &plan.count_crates {
-            env.push((crate::wrap::COUNT_ENV.into(), crates.join(",")));
+        if let Some(scope) = &plan.measurement {
+            env.push((crate::wrap::COUNT_ENV.into(), scope.crates.join(",")));
         }
         env.push(rejoin::BuildKey::of(plan).variable());
         let trees = self
@@ -637,15 +637,9 @@ impl Builds for BuildManager {
         let mut plan = self.plan(tree, product, &[])?;
         crate::trees::wait_until_seeded(&plan.path).map_err(Error::Io)?;
         // A concurrent ordinary build cannot serve as a count or join a measurement.
-        plan.hash = hash_of(
-            &[],
-            &[
-                "cachegrind".to_owned(),
-                plan.hash.to_string(),
-                crates.join(","),
-            ],
-        );
-        plan.count_crates = Some(crates.to_owned());
+        let scope = rejoin::Measurement::new(plan.hash, crates);
+        plan.hash = scope.hash();
+        plan.measurement = Some(scope);
         Ok(self.build(&plan, true))
     }
 

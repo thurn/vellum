@@ -63,7 +63,7 @@ use std::time::Duration;
 use rusqlite::Connection;
 
 use ignite_core::ids::{Commit, Handle, TreeId};
-use ignite_core::protocol::host::{BuildReply, Hello, MAX_BLOCK_S, RequestId, RunReply};
+use ignite_core::protocol::host::{Hello, MAX_BLOCK_S, RequestId, RunReply};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Builds, Clock, CommandSpec, Result};
 
@@ -199,7 +199,7 @@ pub struct Host {
     /// commands.
     handed_back: Mutex<HashSet<Handle>>,
     runs: Mutex<HashMap<RequestId, Arc<Pending<RunReply>>>>,
-    built: Mutex<HashMap<RequestId, Arc<Pending<Result<BuildReply>>>>>,
+    built: Mutex<HashMap<RequestId, Arc<Pending<builds::Completed>>>>,
     /// The cores granted to each verb process by `host-borrow-cores` and not yet returned.
     borrowed: Mutex<HashMap<Handle, Vec<u64>>>,
 }

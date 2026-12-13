@@ -161,7 +161,7 @@ impl Idle {
     /// Measures the edit `name` at the verified commit and stores the count. `None` when every
     /// landing tree is busy.
     pub(super) fn rebuild(&self, ctx: &Context, name: &str) -> Result<Option<RebuildCount>> {
-        self.undo_unfinished()?;
+        self.undo_unfinished(ctx)?;
         if !counts_instructions(self.settings.os) {
             return Err(Error::Invalid(format!(
                 "{} cannot count instructions, so a rebuild count measured here would be wrong; \
@@ -192,7 +192,7 @@ impl Idle {
                 state.rebuild_tried.remove(name);
             })?;
         }
-        let units = measured?;
+        let units: Vec<_> = measured?.into_iter().flat_map(|(_, units)| units).collect();
         released?;
         let Some(count) = RebuildCount::from_units(name, commit, self.clock.now(), &units) else {
             return Err(Error::Io(format!(
@@ -223,7 +223,7 @@ impl Idle {
         tree: &TreeId,
         path: &Path,
         selected: Option<&[String]>,
-    ) -> Result<Vec<CompileUnit>> {
+    ) -> Result<Vec<(String, Vec<CompileUnit>)>> {
         let build = |product: &str, edited: bool| match selected {
             None => Ok(ctx.builds.ensure(tree, product, &[])),
             Some(crates) => ctx
@@ -246,6 +246,11 @@ impl Idle {
                 tree: tree.clone(),
                 file: file.clone(),
                 original: original.clone(),
+                products: if selected.is_some() {
+                    edit.products.clone()
+                } else {
+                    Vec::new()
+                },
             });
         })?;
         let applied = fs::write(&file, format!("{original}{}", edit.append));
@@ -256,10 +261,15 @@ impl Idle {
             let mut units = Vec::new();
             for product in &edit.products {
                 match build(product, true)? {
+                    BuildResult::Current if selected.is_some() => {
+                        return Err(Error::Io(format!(
+                            "{product} skipped its counted compilation"
+                        )));
+                    }
                     BuildResult::Current => {}
                     BuildResult::Built {
                         units: compiled, ..
-                    } => units.extend(compiled),
+                    } => units.push((product.clone(), compiled)),
                     BuildResult::Failed { output, .. } => {
                         return Err(build_failure(
                             &format!("{product} failed to build after the edit"),
@@ -270,25 +280,13 @@ impl Idle {
             }
             Ok(units)
         })();
-        self.restore()?;
-        // A private build keeps the original product verdicts, so put the
-        // artifacts back as well as the source before the tree returns.
-        if selected.is_some() {
-            for product in &edit.products {
-                if let BuildResult::Failed { output, .. } = build(product, false)? {
-                    return Err(build_failure(
-                        &format!("restoring {product} failed"),
-                        &output,
-                    ));
-                }
-            }
-        }
+        self.restore(ctx)?;
         measured
     }
 
     /// Writes back the file of an edit that a stop left applied, and frees its tree.
-    pub(super) fn undo_unfinished(&self) -> Result<()> {
-        if let Some(tree) = self.restore()? {
+    pub(super) fn undo_unfinished(&self, ctx: &Context) -> Result<()> {
+        if let Some(tree) = self.restore(ctx)? {
             // The lease may not have outlived the stop.
             let _ = self.host.release(&tree, None);
         }
@@ -297,12 +295,37 @@ impl Idle {
 
     /// Writes back the saved contents of an applied edit, if one is saved, and returns its
     /// tree.
-    fn restore(&self) -> Result<Option<TreeId>> {
+    fn restore(&self, ctx: &Context) -> Result<Option<TreeId>> {
         let Some(journal) = self.state().journal.clone() else {
             return Ok(None);
         };
         fs::write(&journal.file, &journal.original)?;
+        // A private invocation cannot publish ordinary verdicts, so restore
+        // every output even if one product fails. A crash leaves the journal
+        // intact until all attempts have finished.
+        let mut problem = None;
+        for product in &journal.products {
+            let result = ctx
+                .builds
+                .counted(&journal.tree, product, &[])
+                .and_then(|built| {
+                    if let BuildResult::Failed { output, .. } = built {
+                        Err(build_failure(
+                            &format!("restoring {product} failed"),
+                            &output,
+                        ))
+                    } else {
+                        Ok(())
+                    }
+                });
+            if let Err(error) = result {
+                problem.get_or_insert(error);
+            }
+        }
         self.update(|state| state.journal = None)?;
+        if let Some(error) = problem {
+            return Err(error);
+        }
         Ok(Some(journal.tree))
     }
 

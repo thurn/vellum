@@ -109,6 +109,10 @@ pub(super) struct Journal {
     pub tree: TreeId,
     pub file: PathBuf,
     pub original: String,
+    /// Private products must be rebuilt after restoring the source, even
+    /// if a restart interrupted the first restoration attempt.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub products: Vec<String>,
 }
 
 impl State {

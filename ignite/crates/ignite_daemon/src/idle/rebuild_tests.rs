@@ -207,3 +207,75 @@ fn the_software_counter_is_explicit_and_requires_a_local_commit() {
     assert!(f.host.leased.lock().unwrap().is_empty());
     assert!(f.compiler.measured.lock().unwrap().is_empty());
 }
+
+#[test]
+fn scoped_rebuild_proves_every_product_and_restores_a_skipped_one() {
+    let mut f = Fixture::new();
+    f.ctx.config.rebuild[0].products.push("tests".into());
+    let verb = RebuildVerb {
+        idle: Arc::new(f.idle_on(Os::Linux)),
+    };
+    let before = f.tree_file("src/core.rs");
+    let run = || {
+        verb.run(
+            &f.ctx,
+            &request(
+                "rebuild",
+                &["core-body", "--count-crates", "core", "--at", "bbbbbbb"],
+            ),
+        )
+    };
+    let report = run();
+    assert_eq!(report.exit, Exit::Success, "{}", report.text);
+    assert!(
+        report
+            .text
+            .contains("product build  33000000000 Ir  2 matched units")
+    );
+    assert!(
+        report
+            .text
+            .contains("product tests  33000000000 Ir  2 matched units")
+    );
+    assert_eq!(report.text.matches("unit core  30000000000 Ir").count(), 2);
+    assert!(report.text.contains("total  66000000000"));
+    *f.compiler.skip_product.lock().unwrap() = Some("tests".into());
+    let report = run();
+    assert_ne!(report.exit, Exit::Success);
+    assert!(report.text.contains("tests skipped"));
+    assert!(!report.text.contains("total  "));
+    assert_eq!(f.tree_file("src/core.rs"), before);
+    let artifacts = f.compiler.artifacts.lock().unwrap();
+    assert_eq!(artifacts.len(), 2);
+    assert!(artifacts.values().all(|source| *source == before));
+    assert!(verb.idle.state().counts.is_empty());
+}
+
+#[test]
+fn a_restart_during_a_private_edit_restores_all_artifacts_before_releasing_the_tree() {
+    let mut f = Fixture::new();
+    f.ctx.config.rebuild[0].products.push("tests".into());
+    let idle = Arc::new(f.idle_on(Os::Linux));
+    let before = f.tree_file("src/core.rs");
+    f.compiler.stop.store(true, Ordering::SeqCst);
+    let crashed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        RebuildVerb { idle }.run(
+            &f.ctx,
+            &request(
+                "rebuild",
+                &["core-body", "--count-crates", "core", "--at", "bbbbbbb"],
+            ),
+        )
+    }));
+    assert!(crashed.is_err());
+    assert_ne!(f.tree_file("src/core.rs"), before);
+    f.compiler.stop.store(false, Ordering::SeqCst);
+    let restarted = f.idle_on(Os::Linux);
+    restarted.undo_unfinished(&f.ctx).unwrap();
+    assert_eq!(f.tree_file("src/core.rs"), before);
+    let artifacts = f.compiler.artifacts.lock().unwrap();
+    assert_eq!(artifacts.len(), 2);
+    assert!(artifacts.values().all(|source| *source == before));
+    assert_eq!(f.host.released.lock().unwrap().len(), 1);
+    assert!(restarted.state().journal.is_none());
+}

@@ -26,6 +26,32 @@ use crate::supervise::{Run, SpecFile};
 /// [`BuildKey`].
 pub const BUILD_KEY_ENV: &str = "IGNITE_BUILD_KEY";
 
+/// A missing scope is an ordinary build. An empty list is a private
+/// warm-up or restoration. Only a nonempty list asks for measurements.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct Measurement {
+    input: InputHash,
+    pub(super) crates: Vec<String>,
+}
+impl Measurement {
+    pub(super) fn new(input: InputHash, crates: &[String]) -> Self {
+        Self {
+            input,
+            crates: crates.to_owned(),
+        }
+    }
+    pub(super) fn hash(&self) -> InputHash {
+        super::hash_of(
+            &[],
+            &[
+                "cachegrind".to_owned(),
+                self.input.to_string(),
+                self.crates.join(","),
+            ],
+        )
+    }
+}
+
 /// Which build a build command makes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct BuildKey {
@@ -34,6 +60,8 @@ pub(super) struct BuildKey {
     /// Sorted; empty for the whole workspace.
     pub packages: Vec<String>,
     pub hash: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    measurement: Option<Measurement>,
     /// The directories in the tree the build writes.
     pub outputs: Vec<String>,
 }
@@ -45,6 +73,7 @@ impl BuildKey {
             product: plan.request.product.clone(),
             packages: plan.request.packages.clone(),
             hash: plan.hash.to_string(),
+            measurement: plan.measurement.clone(),
             outputs: plan.product.outputs.clone(),
         }
     }
@@ -53,6 +82,23 @@ impl BuildKey {
     pub(super) fn variable(&self) -> (String, String) {
         let json = serde_json::to_string(self).unwrap_or_default();
         (BUILD_KEY_ENV.to_owned(), json)
+    }
+
+    fn private(&self, spec: &SpecFile) -> bool {
+        self.measurement.is_some() || spec.env.iter().any(|(k, _)| k == crate::wrap::COUNT_ENV)
+    }
+
+    fn consistent(&self, spec: &SpecFile) -> bool {
+        let Some(scope) = &self.measurement else {
+            return !self.private(spec);
+        };
+        scope.hash().as_str() == self.hash
+            && spec
+                .env
+                .iter()
+                .filter(|(k, _)| k == crate::wrap::COUNT_ENV)
+                .map(|(_, v)| v)
+                .eq([&scope.crates.join(",")])
     }
 
     fn request(&self) -> Option<(Request, InputHash)> {
@@ -81,6 +127,41 @@ fn build_of(run: &Run) -> Option<(SpecFile, BuildKey, Option<PathBuf>)> {
 }
 
 impl BuildManager {
+    /// Ordinary build telemetry tolerates damaged lines. A counter cannot
+    /// drop even one compiler invocation from an otherwise valid total.
+    pub(super) fn measurement_outcome(
+        &self,
+        product: &str,
+        run: ignite_core::traits::RunResult,
+        units: &std::path::Path,
+    ) -> ignite_core::traits::BuildResult {
+        if run.exit != Some(0) {
+            return Self::outcome(run, units, false).0;
+        }
+        let contents = std::fs::read_to_string(units);
+        let _ = std::fs::remove_file(units);
+        match contents.and_then(|text| {
+            text.lines()
+                .map(|line| serde_json::from_str(line).map_err(io::Error::other))
+                .collect()
+        }) {
+            Ok(units) => ignite_core::traits::BuildResult::Built {
+                usage: run.usage,
+                units,
+            },
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                ignite_core::traits::BuildResult::Built {
+                    usage: run.usage,
+                    units: vec![],
+                }
+            }
+            Err(error) => self.failure(
+                product,
+                &format!("cannot verify compiler units for {product}. {error}"),
+            ),
+        }
+    }
+
     /// Makes each build run in `runs` (the unfinished runs a previous daemon left) a running
     /// build again, and returns how many it made. Runs inside `reset_trees` are skipped: the
     /// restarted daemon ends them, since their tree is reset under them.
@@ -93,9 +174,19 @@ impl BuildManager {
             if reset_trees.iter().any(|tree| spec.cwd.starts_with(tree)) {
                 continue;
             }
-            let Some((request, hash)) = key.request() else {
+            let Some((request, mut hash)) = key.request() else {
                 continue;
             };
+            let private = key.private(&spec);
+            let consistent = key.consistent(&spec);
+            if !consistent {
+                // Keep the output directories reserved until even a malformed
+                // or legacy private command completes. No caller joins it.
+                hash = super::hash_of(
+                    &[],
+                    &["unverified scope".into(), run.dir().display().to_string()],
+                );
+            }
             let owner = format!(
                 "supervised run {}",
                 run.dir().file_name().unwrap_or_default().to_string_lossy()
@@ -133,12 +224,14 @@ impl BuildManager {
                 let tree = request.tree.clone();
                 let guard = FlightGuard::new(&manager, request, hash, flight);
                 let ended = run.wait();
-                if spec
-                    .env
-                    .iter()
-                    .any(|(key, _)| key == crate::wrap::COUNT_ENV)
-                {
-                    let (result, _) = BuildManager::outcome(ended, &units, false);
+                if private {
+                    let result = if !consistent || command_lock.is_err() {
+                        let _ = std::fs::remove_file(&units);
+                        manager
+                            .failure(&key.product, "could not verify the interrupted measurement")
+                    } else {
+                        manager.measurement_outcome(&key.product, ended, &units)
+                    };
                     guard.finish_measurement(&result);
                     return;
                 }

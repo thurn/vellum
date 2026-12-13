@@ -66,7 +66,7 @@ pub(super) fn run(idle: &Idle, ctx: &Context, flags: &[&str]) -> Result<Reply> {
         .ok_or_else(|| Error::NotFound(format!("no rebuild edit is named {name}")))?;
     let commit = idle.host.counting_commit(sha)?;
     let _work = idle.work()?;
-    idle.undo_unfinished()?;
+    idle.undo_unfinished(ctx)?;
     let (tree, path) = idle.host.lease(&commit)?.ok_or_else(|| {
         Error::Conflict(
             "no landing tree is free beside the one kept for landings; try again".into(),
@@ -74,9 +74,39 @@ pub(super) fn run(idle: &Idle, ctx: &Context, flags: &[&str]) -> Result<Reply> {
     })?;
     let measured = idle.measure(ctx, edit, &tree, &path, Some(&crates));
     let released = idle.host.release(&tree, None);
-    let counts = totals(&crates, &measured?)?;
+    let products = measured?;
     released?;
     let mut text = format!("{name} at {commit}  Cachegrind instruction references (Ir)\n");
+    let mut counts = BTreeMap::new();
+    if products.is_empty() {
+        return Err(Error::Io("no product was measured".into()));
+    }
+    for (product, units) in &products {
+        let measured = totals(&crates, units)
+            .map_err(|e| Error::Io(format!("{product} could not be measured. {e}")))?;
+        let matched: Vec<_> = units
+            .iter()
+            .filter(|u| measured.contains_key(&u.crate_name))
+            .collect();
+        let sum = measured.values().copied().try_fold(0, add)?;
+        let _ = writeln!(
+            text,
+            "product {product}  {sum} Ir  {} matched units",
+            matched.len()
+        );
+        for unit in matched {
+            let _ = writeln!(
+                text,
+                "  unit {}  {:.0} Ir",
+                unit.crate_name,
+                unit.instructions.unwrap_or_default()
+            );
+        }
+        for (name, value) in measured {
+            let accumulated = counts.entry(name).or_insert(0);
+            *accumulated = add(*accumulated, value)?;
+        }
+    }
     let mut total = 0_u64;
     for (name, count) in counts {
         let _ = writeln!(text, "  {name}  {count}");

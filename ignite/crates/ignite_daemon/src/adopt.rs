@@ -56,6 +56,18 @@ pub const TREE_COMMIT_VARIABLE: &str = "IGNITE_TREE_COMMIT";
 /// How often an adopted run's wait looks whether its caller wants it ended.
 const CANCEL_POLL: Duration = Duration::from_millis(250);
 
+/// The build manager alone rejoins a Cargo supervisor. Its input hash
+/// distinguishes edits on the same commit, and its scope separates a
+/// warm-up from a counted compilation of exactly the same command.
+fn managed(env: &[(String, String)]) -> bool {
+    env.iter().any(|(key, _)| {
+        matches!(
+            key.as_str(),
+            crate::build::BUILD_KEY_ENV | crate::wrap::COUNT_ENV
+        )
+    })
+}
+
 /// A command a previous daemon started for a handle, which a run of the same verb can take over.
 pub struct Previous {
     pub handle: Handle,
@@ -82,6 +94,9 @@ impl Previous {
     /// The command `run` holds, if a handled verb started it.
     pub fn of_run(run: &Run) -> Option<Previous> {
         let spec = spec_of(run)?;
+        if managed(&spec.env) {
+            return None;
+        }
         let handle = spec
             .env
             .iter()
@@ -170,7 +185,17 @@ impl AdoptingLauncher {
         launcher: Arc<SupervisedLauncher>,
         reset_trees: &[PathBuf],
     ) -> AdoptingLauncher {
-        let runs = end_runs_in(launcher.unfinished(), reset_trees);
+        let runs = launcher.unfinished();
+        Self::over_runs(launcher, reset_trees, &runs)
+    }
+
+    /// Inspect the same snapshot that the restarted build manager rejoins.
+    pub(crate) fn over_runs(
+        launcher: Arc<SupervisedLauncher>,
+        reset_trees: &[PathBuf],
+        unfinished: &[Run],
+    ) -> AdoptingLauncher {
+        let runs = end_runs_in(unfinished.to_vec(), reset_trees);
         let previous = runs.iter().filter_map(Previous::of_run).collect();
         AdoptingLauncher::new(launcher, previous)
     }
@@ -218,12 +243,15 @@ impl AdoptingLauncher {
     /// other run takes it as well. One that started at another commit than `at`, the checkout's
     /// `HEAD` now, is taken out too but ended, and `None` is returned so the command starts again.
     fn take(&self, handle: &Handle, spec: &CommandSpec, at: Option<&Commit>) -> Option<Previous> {
+        if managed(&spec.env) {
+            return None;
+        }
         let run = {
             let mut previous = self.lock();
             let runs = previous.get_mut(handle)?;
-            let found = runs
-                .iter()
-                .position(|run| run.args == spec.args && same_dir(&run.cwd, &spec.cwd))?;
+            let found = runs.iter().position(|run| {
+                !managed(&run.env) && run.args == spec.args && same_dir(&run.cwd, &spec.cwd)
+            })?;
             let run = runs.remove(found);
             if runs.is_empty() {
                 previous.remove(handle);

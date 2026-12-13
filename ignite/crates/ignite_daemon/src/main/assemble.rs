@@ -200,12 +200,12 @@ pub fn machinery(base: &Base, setup: TreeSetup) -> Result<Machinery> {
     // left being prebuilt or reset, and landing trees whose owner will not run again. A landing
     // tree whose landing runs again is kept with its commands.
     let reset = crate::trees::reset_at_start(&base.open()?)?;
-    // Read before the adopting launcher ends the runs in trees that are reset; the build
-    // manager skips those runs itself.
+    // Both owners inspect the same snapshot before resetting any trees.
     let unfinished = supervised.unfinished();
-    let adopting = Arc::new(AdoptingLauncher::over_supervised(
+    let adopting = Arc::new(AdoptingLauncher::over_runs(
         supervised.clone(),
         &reset,
+        &unfinished,
     ));
     let launcher: Arc<dyn Launcher> = adopting.clone();
     let builds = Arc::new(

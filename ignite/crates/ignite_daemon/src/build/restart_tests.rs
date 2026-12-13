@@ -129,8 +129,16 @@ fn forgetting_a_tree_clears_its_recorded_builds() {
 /// The run directory of a build command that the previous daemon behind `first` started and
 /// that still runs, with the file whose lock its supervisor holds until the test drops it.
 fn left_running(first: &Fixture) -> (PathBuf, PathBuf, File) {
+    left_running_scoped(first, None)
+}
+
+fn left_running_scoped(first: &Fixture, scope: Option<&[String]>) -> (PathBuf, PathBuf, File) {
     // The spec of a build command as the previous daemon started it.
-    first.manager.ensure(&tree(), "tests", &names(&["b"]));
+    if let Some(names) = scope {
+        first.manager.counted(&tree(), "tests", names).unwrap();
+    } else {
+        first.manager.ensure(&tree(), "tests", &names(&["b"]));
+    }
     let started = first
         .launcher
         .with(|s| s.runs.last().cloned())
@@ -140,7 +148,7 @@ fn left_running(first: &Fixture) -> (PathBuf, PathBuf, File) {
     let runs = first.dir.join("runs");
     let run = runs.join("00000000000000000001-1-0");
     fs::create_dir_all(&run).unwrap();
-    let spec = SpecFile {
+    let mut spec = SpecFile {
         args: started.args.clone(),
         tree_path: None,
         cwd: started.cwd.clone(),
@@ -151,6 +159,8 @@ fn left_running(first: &Fixture) -> (PathBuf, PathBuf, File) {
         hang_limit_s: None,
         grant: None,
     };
+    spec.env
+        .push((crate::adopt::HANDLE_VARIABLE.into(), "R-42".into()));
     fs::write(run.join("spec.json"), serde_json::to_vec(&spec).unwrap()).unwrap();
     let supervisor = File::create(run.join("lock")).unwrap();
     supervisor.lock().unwrap();
@@ -286,4 +296,79 @@ fn a_copied_build_is_held_at_inputs_no_request_matches() {
         hash("tree-01"),
         "no request's inputs match the copy's"
     );
+}
+
+#[test]
+fn restart_rejoins_only_the_matching_build_scope_and_never_publishes_a_private_result() {
+    for (initial, requested) in [
+        ("", "app"),
+        ("app", "app"),
+        ("app", ""),
+        ("app", "core"),
+        ("app", "ordinary"),
+        ("app", "edited"),
+        ("app", "other-product"),
+    ] {
+        let first = fixture(&format!("measurement-{initial}-{requested}"), false);
+        let scope = |name: &str| {
+            if name.is_empty() {
+                vec![]
+            } else {
+                vec![name.to_owned()]
+            }
+        };
+        let (runs, run, supervisor) = left_running_scoped(&first, Some(&scope(initial)));
+        let db = first.dir.join("restarted.db");
+        let again = restarted(&first, &db);
+        let launcher = Arc::new(SupervisedLauncher::new(Path::new("ignite"), runs));
+        let unfinished = launcher.unfinished();
+        if requested == "edited" {
+            first.git.set_object("a", oid('2'));
+        }
+        let generic = crate::adopt::AdoptingLauncher::over_runs(launcher, &[], &unfinished);
+        assert_eq!(generic.waiting(), 0);
+        assert_eq!(again.manager.rejoin(unfinished, &[]), 1);
+        let spec: SpecFile =
+            serde_json::from_slice(&fs::read(run.join("spec.json")).unwrap()).unwrap();
+        let units = &spec.env.iter().find(|(k, _)| k == UNITS_ENV).unwrap().1;
+        let unit = CompileUnit {
+            crate_name: "app".into(),
+            mode: crate::wrap::COUNT_MODE.into(),
+            instructions: Some(41.),
+            cpu_s: 1.,
+            rebuilt: true,
+            hash_changed: None,
+        };
+        if !initial.is_empty() {
+            fs::write(units, serde_json::to_vec(&unit).unwrap()).unwrap();
+        }
+        let request = {
+            let manager = Arc::clone(&again.manager);
+            thread::spawn(move || {
+                if requested == "other-product" {
+                    manager
+                        .counted(&tree(), "tests-less-b", &scope("app"))
+                        .unwrap()
+                } else if requested == "edited" {
+                    manager.counted(&tree(), "tests", &scope("app")).unwrap()
+                } else if requested == "ordinary" {
+                    manager.ensure(&tree(), "tests", &[])
+                } else {
+                    manager
+                        .counted(&tree(), "tests", &scope(requested))
+                        .unwrap()
+                }
+            })
+        };
+        let joins = initial == requested;
+        until_waiting(&again.manager, if joins { (1, 0) } else { (0, 1) });
+        finish(&run, supervisor, Some(0));
+        let BuildResult::Built { units, .. } = request.join().unwrap() else {
+            panic!("expected a completed build")
+        };
+        assert_eq!(again.launcher.builds().len(), usize::from(!joins));
+        assert_eq!(units, if joins { vec![unit] } else { Vec::new() });
+        assert!(run.join("collected").exists());
+        assert_eq!(rows(&db).len(), usize::from(requested == "ordinary"));
+    }
 }

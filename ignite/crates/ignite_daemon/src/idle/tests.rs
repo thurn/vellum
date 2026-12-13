@@ -187,6 +187,8 @@ impl Launcher for Seeds {
 struct Compiler {
     measured: Mutex<Vec<Vec<String>>>,
     lose_count: AtomicBool,
+    skip_product: Mutex<Option<String>>,
+    artifacts: Mutex<std::collections::BTreeMap<String, String>>,
     dir: PathBuf,
     stop: AtomicBool,
     /// Every build fails, as a broken commit makes it.
@@ -196,6 +198,14 @@ struct Compiler {
 impl Builds for Compiler {
     fn counted(&self, tree: &TreeId, product: &str, crates: &[String]) -> Result<BuildResult> {
         self.measured.lock().unwrap().push(crates.to_owned());
+        let source = fs::read_to_string(self.dir.join("src/core.rs")).unwrap();
+        self.artifacts
+            .lock()
+            .unwrap()
+            .insert(product.into(), source);
+        if !crates.is_empty() && self.skip_product.lock().unwrap().as_deref() == Some(product) {
+            return Ok(BuildResult::Current);
+        }
         let mut result = self.ensure(tree, product, &[]);
         if let BuildResult::Built { units, .. } = &mut result {
             assert!(!crates.is_empty());

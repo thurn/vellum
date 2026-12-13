@@ -366,3 +366,27 @@ fn a_handle_runs_until_it_finishes_and_an_unknown_one_never_runs() {
     assert!(!handles.is_running(&land));
     assert!(!handles.is_running(&handle("L-99999")));
 }
+
+#[test]
+fn a_build_cannot_take_a_previous_command_even_with_the_same_handle_directory_and_arguments() {
+    for tag in [crate::build::BUILD_KEY_ENV, crate::wrap::COUNT_ENV] {
+        let inner = Arc::new(FakeLauncher::default());
+        inner.script(&["cargo"], result(0, "/runs/new/output.log"));
+        let waits = Arc::new(AtomicUsize::new(0));
+        let mut previous = previous("R-4", &["cargo"], 2, &waits);
+        previous.env.push((tag.into(), String::new()));
+        let launcher = AdoptingLauncher::new(inner.clone(), vec![previous]);
+        for scope in [None, Some(""), Some("app")] {
+            let mut request = spec(&["cargo"]);
+            if let Some(scope) = scope {
+                request.env.push((tag.into(), scope.to_owned()));
+            }
+            assert_eq!(
+                as_handle(Some("R-4"), || launcher.run(&request)).exit,
+                Some(0)
+            );
+        }
+        assert_eq!(waits.load(Ordering::SeqCst), 0);
+        assert_eq!(inner.runs().len(), 3);
+    }
+}
