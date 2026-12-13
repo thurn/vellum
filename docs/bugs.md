@@ -69,11 +69,11 @@ fixed in the same session. Newest first.
   with an exhaust creature card in a graveyard) could pay with it every time,
   because `mana/limits.rs` recorded and read the use of an exhaust mana ability
   only for an own ability. Separately, the use memos of "Activate only once each
-  turn", exhaust and power-up were keyed by the ability's index on its face, so a
-  merged permanent's top card and the card under it, each with a limited ability
-  at the same index, shared one limit. The memos now hold an `AbilityKey`, the
-  ability's kind and index, built from its `ObjectAbility` on the mana and
-  non-mana paths alike. The guards are
+  turn", exhaust and power-up were keyed by the ability's index on its face, so
+  a merged permanent's top card and the card under it, each with a limited
+  ability at the same index, shared one limit. The memos now hold an
+  `AbilityKey`, the ability's kind and index, built from its `ObjectAbility` on
+  the mana and non-mana paths alike. The guards are
   `activation_limits::a_lent_exhaust_mana_ability_pays_once`,
   `activation_limits::a_merged_permanent_uses_each_cards_once_each_turn_ability_once`,
   and the type: a use memo cannot be written from a bare index any more.
