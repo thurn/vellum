@@ -29,7 +29,7 @@ fn a_recent_nightly_failure_outranks_a_full_family_share_but_still_costs_cpu() {
     use ignite_core::tipround::shared::Policy;
     use ignite_store::hub::candidate_round;
 
-    for limit in [180, 1] {
+    for (limit, exact) in [(180, false), (1, false), (180, true)] {
         let world = World::new();
         let tip = commit("bbbb001");
         world.land(&tip);
@@ -43,9 +43,16 @@ fn a_recent_nightly_failure_outranks_a_full_family_share_but_still_costs_cpu() {
         policy.protected = Some(std::collections::BTreeSet::new());
         candidate_round::publish(&db.lock().unwrap(), &policy).unwrap();
         assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
-        let mut witness = check("small-other-seat", 'a');
-        witness.kind = TipCheckKind::Witness;
-        let first = check("popular", 'b');
+        let mut listed = crate::checks::tests::candidate_recordings();
+        let witness = listed.remove(listed.iter().position(TipCheck::witness).unwrap());
+        let first = listed.pop().unwrap();
+        // A different digest in the cache never discharges this candidate's obligation.
+        let key = if exact {
+            witness.key.clone()
+        } else {
+            check("small-other-seat", 'f').key
+        };
+        world.store(&key, Outcome::Pass, "m-2");
         let costs = [(&first, 10.), (&witness, 0.)]
             .into_iter()
             .map(|(c, value)| {
@@ -64,7 +71,13 @@ fn a_recent_nightly_failure_outranks_a_full_family_share_but_still_costs_cpu() {
         });
         world.work.set_checks(&tip, vec![first, witness.clone()]);
         let outcome = verifier.verify(&ctx, &tip).unwrap();
-        if limit == 180 {
+        if exact {
+            assert_eq!(outcome, TipOutcome::Verified);
+            let runs = world.work.runs();
+            assert!(runs.iter().flat_map(|r| &r.2).all(|c| c != &witness.check));
+            let budget = world.hub.tip_rounds().pop().unwrap().budget.unwrap();
+            assert_eq!((budget.forced, budget.after, budget.within), (0, 0, 1));
+        } else if limit == 180 {
             assert_eq!(outcome, TipOutcome::Verified);
             assert_eq!(world.work.runs()[0].2, [witness.check]);
             let budget = world.hub.tip_rounds().pop().unwrap().budget.unwrap();

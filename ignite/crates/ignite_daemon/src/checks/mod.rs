@@ -83,7 +83,7 @@ pub(crate) mod verbs;
 mod why_record;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 #[cfg(test)]
 pub(crate) use tests::tip_test_runner;
 

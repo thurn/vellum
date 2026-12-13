@@ -524,3 +524,40 @@ fn only_two_explicit_harness_failures_can_be_advisory_and_neither_is_cached() {
         }
     }
 }
+
+/// The candidate list itself can require a variant that has no failure history.
+pub(crate) fn candidate_recordings() -> Vec<crate::tip::TipCheck> {
+    let history = FakeHistory::default();
+    *history.signals.lock().unwrap() = Some(ignite_core::score::shares::StageHistory::default());
+    let mut world = world(
+        &TREE_MANIFEST.replace("--tree", "--{stage}"),
+        &["src/a.py"],
+        history,
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    world.hub.set_open_regressions(vec![]);
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:popular"}
+{"check":"unit:small-other-seat","candidate_required":true}"#
+        .into();
+    let read = || {
+        world
+            .checks
+            .regression_checks(&world.ctx, &tree())
+            .unwrap()
+            .checks
+    };
+    let first = read();
+    let cached = read();
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+    assert_eq!(first.len(), 2);
+    assert_eq!(cached.len(), 2);
+    for newly_listed in first {
+        let item = cached.iter().find(|c| c.key == newly_listed.key).unwrap();
+        assert_eq!(item.witness(), newly_listed.witness());
+        assert_eq!(item.witness(), item.check == name("unit:small-other-seat"));
+    }
+    cached
+}

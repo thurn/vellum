@@ -29,6 +29,7 @@ mod script_launcher;
 mod stage;
 mod tip_families;
 mod tree_manifest;
+pub(crate) use tree_manifest::candidate_recordings;
 mod unmeasured;
 mod verdict_store;
 mod verdicts;
