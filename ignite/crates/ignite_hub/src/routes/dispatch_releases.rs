@@ -130,8 +130,8 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
     if awaiting_tip && release.hold.is_some() {
         return Err(failure(400, "--hold-until cannot be used with --await-tip"));
     }
-    let held =
-        freeze_holds::begin(&tx, &ticket, release.hold.as_ref(), now).map_err(|e| failure(400, &e))?;
+    let held = freeze_holds::begin(&tx, &ticket, release.hold.as_ref(), now)
+        .map_err(|e| failure(400, &e))?;
     freeze::release_recovery(&tx, &ticket.id, awaiting_tip, now).map_err(|error| match error {
         StoreError::Rejected(reason) => failure(409, &reason),
         other => store_failure(&other),

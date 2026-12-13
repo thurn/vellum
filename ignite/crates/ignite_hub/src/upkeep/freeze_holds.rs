@@ -78,10 +78,19 @@ impl Held {
     /// What the release's comment says about the hold.
     pub fn describe(held: Option<&Self>, asked: Option<&ReleaseHold>) -> Option<String> {
         match (held, asked) {
-            (Some(Held { on: Until::Freeze, .. }), _) => {
-                Some("Held until the landings freeze ends.".to_owned())
-            }
-            (Some(Held { on: Until::Ticket(blocker), until }), _) => Some(format!(
+            (
+                Some(Held {
+                    on: Until::Freeze, ..
+                }),
+                _,
+            ) => Some("Held until the landings freeze ends.".to_owned()),
+            (
+                Some(Held {
+                    on: Until::Ticket(blocker),
+                    until,
+                }),
+                _,
+            ) => Some(format!(
                 "Held until {blocker} closes, or until {until} if it is still open then."
             )),
             (Some(Held { until, .. }), _) => Some(format!("Held until {until}.")),
@@ -265,6 +274,9 @@ pub fn metadata(ticket: &Ticket, held: Option<&Held>) -> (Vec<(String, Value)>, 
         .filter(|key| ticket.metadata.contains_key(*key))
         .map(str::to_owned)
         .collect();
-    let mark = mark.map(|(key, value)| (key.to_owned(), value)).into_iter().collect();
+    let mark = mark
+        .map(|(key, value)| (key.to_owned(), value))
+        .into_iter()
+        .collect();
     (mark, unmark)
 }

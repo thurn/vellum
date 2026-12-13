@@ -1515,10 +1515,10 @@ work lost at release has to be done again from nothing.
   after a day if it is still open, so a blocker nobody works on does not hide
   the held ticket for ever. With no emergency in force, `--hold-until freeze`
   holds nothing, nor does `--hold-until <ticket>` naming a closed ticket, and
-  the release's comment says so. A held release is not counted toward holding the ticket back
-  for a justiciar. Neither is a release from a machine or provider that the
-  ticket's `machine:` or `provider:` pin excludes, since dispatch sent the
-  ticket to the wrong worker.
+  the release's comment says so. A held release is not counted toward holding
+  the ticket back for a justiciar. Neither is a release from a machine or
+  provider that the ticket's `machine:` or `provider:` pin excludes, since
+  dispatch sent the ticket to the wrong worker.
 - A ticket that waits on another ticket's work is released with a dependency on
   that ticket, never held while its session watches `staging`. It is handed out
   again when the other ticket closes.

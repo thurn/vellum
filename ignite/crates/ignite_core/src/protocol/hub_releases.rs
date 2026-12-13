@@ -77,9 +77,11 @@ impl ReleaseHold {
             Err(error) if text.contains(':') => Err(format!(
                 "--hold-until takes `freeze`, an RFC 3339 time or a ticket ID: {error}"
             )),
-            Err(_) => TicketId::new(text).map(ReleaseHold::Ticket).map_err(|error| {
-                format!("--hold-until takes `freeze`, an RFC 3339 time or a ticket ID: {error}")
-            }),
+            Err(_) => TicketId::new(text)
+                .map(ReleaseHold::Ticket)
+                .map_err(|error| {
+                    format!("--hold-until takes `freeze`, an RFC 3339 time or a ticket ID: {error}")
+                }),
         }
     }
 }
