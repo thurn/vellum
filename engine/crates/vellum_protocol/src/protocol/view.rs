@@ -524,10 +524,7 @@ pub struct ObjectView {
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub skips_next_untap: bool,
-    /// On the battlefield: the creature is renowned ([CR 702.112b]): "Once a permanent becomes
-    /// renowned, it stays renowned until it leaves the battlefield."
-    ///
-    /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
+    /// On the battlefield: the creature is renowned ([CR 702.112b](https://yawgatog.com/resources/magic-rules/#R702112b)).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub renowned: bool,
     /// On the battlefield: the creature it is paired with by soulbond ([CR 702.95e]), while the
