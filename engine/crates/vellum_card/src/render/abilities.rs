@@ -201,6 +201,9 @@ impl Ctx {
         if names_the_steps_player(ability) {
             lead = lead.replacen("each ", "each player's ", 1);
         }
+        if ability.limit() == crate::Limit::FirstTimeEachTurn {
+            lead.push_str(" for the first time each turn");
+        }
         let lead = self.trigger_condition(lead, ability);
         // A state trigger about the object names it, so its instructions say "it": "When
         // Dark Depths has no ice counters on it, sacrifice it." An intervening paid-cost
@@ -216,6 +219,15 @@ impl Ctx {
             // "Whenever this creature is dealt damage, it deals that much damage to any target."
             || (matches!(trigger.subject, Subject::This)
                 && matches!(trigger.event, TriggerEvent::IsDealtDamage { .. }))
+            // "Whenever this creature becomes the target of a spell or ability you control for
+            // the first time each turn, put a +1/+1 counter on it."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(
+                    trigger.event,
+                    TriggerEvent::BecomesTarget
+                        | TriggerEvent::BecomesTargetOfSpell
+                        | TriggerEvent::BecomesTargetOfSpellOrAbility
+                ))
             // "Whenever this creature blocks, it gets +1/+1 until end of turn."
             || (matches!(trigger.subject, Subject::This)
                 && matches!(trigger.event, TriggerEvent::Blocks))
@@ -550,7 +562,7 @@ fn limit_keyword(limit: crate::Limit) -> &'static str {
         crate::Limit::Boast => "Boast — ",
         crate::Limit::Exhaust => "Exhaust — ",
         crate::Limit::PowerUp => "Power-up — ",
-        crate::Limit::None | crate::Limit::OnceEachTurn => "",
+        crate::Limit::None | crate::Limit::OnceEachTurn | crate::Limit::FirstTimeEachTurn => "",
     }
 }
 

@@ -101,6 +101,7 @@ mod face_down;
 mod fight;
 mod finality;
 mod firebending;
+mod first_time_triggers;
 mod flashback;
 mod floating_triggers;
 mod free_play;

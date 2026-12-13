@@ -36,7 +36,8 @@ pub fn gain<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) ->
 }
 
 /// Checks whether another rule prevents the gain, then records any gain before triggers read it.
-/// CR 119.9: "If a player gains 0 life, no life gain event has occurred".
+/// CR 119.9: "If a player gains 0 life, no life gain event has occurred". The triggers see
+/// whether it is the player's first gain this turn, which the record says before this one.
 #[cold]
 #[inline(never)]
 fn gain_with_rules<L: Layout>(
@@ -44,15 +45,36 @@ fn gain_with_rules<L: Layout>(
     player: Seat,
     amount: L::Life,
 ) -> Result<(), Full> {
-    if !rule_change::life_can_rise(game.state, game.table, player) {
+    gain_events(game, player, amount, L::Count::ONE)
+}
+
+/// Gains `amount` life for `player` as `events` life gain events, in a game with life gain
+/// rules ([`gain_with_rules`]) or a token stack's lifelink ([`gain_apart`]).
+#[cold]
+#[inline(never)]
+fn gain_events<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+    events: L::Count,
+) -> Result<(), Full> {
+    let rules = game.table.can(Capability::LifeGainRules);
+    if rules && !rule_change::life_can_rise(game.state, game.table, player) {
         return Ok(());
     }
     let e = game.state.gain_life(player, amount)?;
-    if amount > L::Life::ZERO {
+    let first = rules && !game.state.turn_flagged(TurnFlag::LifeGained, player);
+    if rules && amount > L::Life::ZERO {
         game.state
             .flag_turn(game.table, TurnFlag::LifeGained, player);
     }
-    game.settle(e)
+    let matched = MatchedEvent::LifeGained {
+        player,
+        amount,
+        events,
+        first,
+    };
+    crate::replacement::event::settle_as(game.state, game.table, game.sink, e, &matched)
 }
 
 /// `player` gains `amount` life in all as `events` separate life gain events of equal size at
@@ -71,21 +93,7 @@ pub(crate) fn gain_apart<L: Layout>(
     amount: L::Life,
     events: L::Count,
 ) -> Result<(), Full> {
-    let rules = game.table.can(Capability::LifeGainRules);
-    if rules && !rule_change::life_can_rise(game.state, game.table, player) {
-        return Ok(());
-    }
-    let e = game.state.gain_life(player, amount)?;
-    if rules && amount > L::Life::ZERO {
-        game.state
-            .flag_turn(game.table, TurnFlag::LifeGained, player);
-    }
-    let matched = MatchedEvent::LifeGained {
-        player,
-        amount,
-        events,
-    };
-    crate::replacement::event::settle_as(game.state, game.table, game.sink, e, &matched)
+    gain_events(game, player, amount, events)
 }
 
 /// A player loses life (CR 119.3), or nothing happens if their life total can't change

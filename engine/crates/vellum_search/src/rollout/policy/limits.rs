@@ -38,7 +38,11 @@ impl<L: Layout> Policy<'_, L> {
             {
                 Some(FULL_POWER_UP)
             }
-            Limit::None | Limit::OnceEachTurn | Limit::Exhaust | Limit::PowerUp => None,
+            Limit::None
+            | Limit::OnceEachTurn
+            | Limit::FirstTimeEachTurn
+            | Limit::Exhaust
+            | Limit::PowerUp => None,
         }
     }
 }

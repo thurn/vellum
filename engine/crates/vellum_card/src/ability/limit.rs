@@ -2,6 +2,7 @@
 //! keywords boast, exhaust and power-up.
 
 use super::{Ability, AbilityKind};
+use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 /// How often an activated ability may be activated, beyond its timing. The restriction
 /// stays with the object if its controller changes ([CR 602.5b]): "If an activated ability
@@ -23,6 +24,10 @@ pub enum Limit {
     /// Power-up ([`Ability::power_up`]): only once for this object, and it costs less the turn
     /// the object entered.
     PowerUp,
+    /// Of a triggered ability, "for the first time each turn" said after its trigger event
+    /// ([`Ability::first_time_each_turn`]): Heartfire Hero's, Seedglaive Mentor's and Attended
+    /// Healer's.
+    FirstTimeEachTurn,
 }
 
 impl Limit {
@@ -33,7 +38,7 @@ impl Limit {
             Limit::Boast => Some("Boast"),
             Limit::Exhaust => Some("Exhaust"),
             Limit::PowerUp => Some("PowerUp"),
-            Limit::None | Limit::OnceEachTurn => None,
+            Limit::None | Limit::OnceEachTurn | Limit::FirstTimeEachTurn => None,
         }
     }
 
@@ -67,6 +72,25 @@ impl Ability {
     pub const fn triggers_once_each_turn(self) -> Ability {
         assert!(matches!(self.kind, AbilityKind::Triggered));
         self.limited(Limit::OnceEachTurn)
+    }
+
+    /// "[Trigger event] for the first time each turn", as Heartfire Hero's "Whenever this
+    /// creature becomes the target of a spell or ability you control for the first time each
+    /// turn", Seedglaive Mentor's, and Attended Healer's "Whenever you gain life for the first
+    /// time each turn". No rule defines the phrase. For an event that happens to the ability's
+    /// own object ([`Subject::This`]), the first such event this turn that the object has
+    /// with the ability triggers it, and a new object is a new one (see CR 400.7). For a
+    /// player's life gain or loss, it triggers only on that player's first gain or loss of
+    /// the turn, even one before the ability's object was on the battlefield, as Attended
+    /// Healer's ruling says. [`Trigger::takes_first_time`] says which triggers may have it.
+    ///
+    /// # Panics
+    ///
+    /// If this is not a triggered ability.
+    #[must_use]
+    pub const fn first_time_each_turn(self) -> Ability {
+        assert!(matches!(self.kind, AbilityKind::Triggered));
+        self.limited(Limit::FirstTimeEachTurn)
     }
 
     /// Boast ([CR 702.142a]): "'Boast — [Cost]: [Effect]' means '[Cost]: [Effect]. Activate
@@ -135,5 +159,24 @@ impl Ability {
     #[inline]
     pub const fn limit(&self) -> Limit {
         self.limit
+    }
+}
+
+impl Trigger {
+    /// Whether "for the first time each turn" ([`Ability::first_time_each_turn`]) can be said
+    /// of this trigger: an event that happens to the ability's own object
+    /// ([`Subject::This`]), as becoming the target, attacking or having counters put on it, or
+    /// a player gaining or losing life. Its "first time" is then something the game records:
+    /// a mark on the object, or the life its player gained or lost this turn. A delayed or
+    /// batched trigger is not one.
+    pub const fn takes_first_time(&self) -> bool {
+        if self.delayed || self.batched {
+            return false;
+        }
+        matches!(self.subject, Subject::This)
+            || matches!(
+                self.event,
+                TriggerEvent::GainsLife | TriggerEvent::LosesLife
+            )
     }
 }

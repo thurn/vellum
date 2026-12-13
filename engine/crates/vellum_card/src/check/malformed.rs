@@ -86,6 +86,10 @@ pub enum Malformed {
     /// A batched trigger must listen for a supported zone change with a plural subject, or for
     /// counters put.
     BatchedTrigger,
+    /// "For the first time each turn" ([`crate::Ability::first_time_each_turn`]) on a trigger
+    /// that is not about the ability's own object or a player's life gain or loss
+    /// ([`crate::Trigger::takes_first_time`]).
+    FirstTime,
     /// [`Amount::Carried`] or [`Objects::Carried`] in an ability that is not a delayed
     /// triggered ability: no effect made it, so it carries nothing.
     Carried,
@@ -308,6 +312,9 @@ impl Malformed {
             }
             Malformed::BatchedTrigger => {
                 "a batched trigger needs a filtered subject and a supported zone-change event"
+            }
+            Malformed::FirstTime => {
+                "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"
             }
             Malformed::TriggeredOn => {
                 "`Objects::TriggeredOn` needs a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"

@@ -1,16 +1,20 @@
 //! Trigger shapes supported by the rules engine.
 
-use crate::ability::Ability;
+use crate::ability::{Ability, Limit};
 use crate::trigger::{Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 
-/// A simultaneous zone-change trigger needs a subject that can describe several objects. A
+/// "For the first time each turn" needs a trigger whose first time the game records
+/// ([`crate::Trigger::takes_first_time`]). A simultaneous zone-change trigger needs a subject that can describe several objects. A
 /// counters-put trigger's "one or more" is about the counters, so any subject may have it.
 pub(super) const fn check(ability: &Ability) -> Checked {
     let Some(trigger) = ability.trigger() else {
         return Ok(());
     };
+    if matches!(ability.limit(), Limit::FirstTimeEachTurn) && !trigger.takes_first_time() {
+        return Err(Malformed::FirstTime);
+    }
     if let TriggerEvent::CountersPut(_) = trigger.event {
         return if trigger.batched && trigger.delayed {
             Err(Malformed::BatchedTrigger)

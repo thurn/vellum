@@ -147,10 +147,13 @@ pub enum MatchedEvent<L: Layout> {
     /// `player` gained `amount` life ([`Event::LifeGain`]): from [`Event::matched_secondary`],
     /// as one life gain event, and from the rules for the lifelink of a token stack, as
     /// `events` separate life gain events of equal size that happened at once (see CR 702.15e).
+    /// `first` says the player had gained no life earlier this turn, for "whenever you gain
+    /// life for the first time each turn": only the rules, which keep that, set it.
     LifeGained {
         player: Seat,
         amount: L::Life,
         events: L::Count,
+        first: bool,
     },
     /// `player` lost `amount` life: from [`Event::matched_secondary`] for an
     /// [`Event::LifeLoss`], and from the rules for life lost to damage.
@@ -417,6 +420,7 @@ impl<L: Layout> Event<L> {
                 player,
                 amount,
                 events: L::Count::ONE,
+                first: false,
             },
             Event::LifeLoss { player, amount } => MatchedEvent::LifeLost { player, amount },
             Event::CountersAdded {

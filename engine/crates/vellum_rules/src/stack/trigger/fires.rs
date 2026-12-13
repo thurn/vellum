@@ -494,6 +494,37 @@ pub(super) fn first_this_turn<L: Layout>(
     Ok(true)
 }
 
+/// Whether a triggered ability that says "for the first time each turn"
+/// ([`crate::card::Ability::first_time_each_turn`]) triggers on `e`, an event that matched its
+/// whole trigger. For a player's life gain or loss, it is that player's first this turn: the
+/// gain says so, and a loss is the first when all the life the player lost this turn is the
+/// life this loss took, which the count already holds. Combat damage is one loss for each
+/// player in each damage step. Attended Healer's ruling: "An ability that triggers whenever
+/// you gain life 'for the first time each turn' won't trigger if you gain life during a turn
+/// before the permanent with that ability is on the battlefield, even if you gain life again
+/// later in the turn."
+///
+/// For an event that happens to the ability's own object, its first is the first since the
+/// turn began that the object had the ability, which the object records as an activated
+/// ability's "Activate only once each turn" does, and the turn clears. The record is written
+/// before any intervening "if" is checked, so a first time whose condition is false still uses
+/// it up. No rule defines the phrase.
+#[cold]
+#[inline(never)]
+pub(super) fn first_time<L: Layout>(
+    s: &mut State<L>,
+    of: &AbilityRef<L, TriggeredAbility>,
+    e: &MatchedEvent<L>,
+) -> Result<bool, Full> {
+    if let MatchedEvent::LifeGained { first, .. } = *e {
+        return Ok(first);
+    }
+    if let MatchedEvent::LifeLost { player, amount } = *e {
+        return Ok(s.counted(crate::state::Count::LifeLost, player).to_i64() == amount.to_i64());
+    }
+    first_this_turn(s, of)
+}
+
 /// Reads the source spell's paid costs for the intervening condition (see [CR 603.4]).
 /// The trigger retains the costs in case the spell leaves the stack before the trigger
 /// resolves (see [CR 608.2h]): "the effect uses the object's last known information."

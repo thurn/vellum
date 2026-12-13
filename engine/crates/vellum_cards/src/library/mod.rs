@@ -24,6 +24,7 @@ pub mod dungeons;
 mod eldrazi_aggro;
 mod elves;
 pub mod emblems;
+pub mod first_time;
 pub mod keywords;
 #[expect(
     clippy::module_inception,
@@ -389,6 +390,8 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("life", names::RAMPAGING_FEROCIDON, life::CANT_GAIN_LIFE),
     ("life", names::AJANIS_PRIDEMATE, life::GAINS_LIFE),
     ("life", names::EXQUISITE_BLOOD, life::LOSES_LIFE),
+    ("first_time", first_time::MENTOR, first_time::VALIANT),
+    ("first_time", first_time::HEALER, first_time::LIFE),
     (
         "devotion",
         names::PURPHOROS_GOD_OF_THE_FORGE,

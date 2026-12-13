@@ -121,7 +121,7 @@ impl Ctx {
                 "(Activate each power-up ability only once. Reduce the cost by its mana cost if \
                  it entered this turn.)"
             }
-            Limit::None | Limit::OnceEachTurn => return,
+            Limit::None | Limit::OnceEachTurn | Limit::FirstTimeEachTurn => return,
         };
         // An ability rendered on its own, not from its place on a face, has its reminder.
         let first = self.face.is_none_or(|face| {

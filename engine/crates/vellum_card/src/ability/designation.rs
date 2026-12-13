@@ -45,6 +45,10 @@ pub enum Designation {
     /// The max speed ability word ([`Ability::max_speed`]), rendered "Max speed — [text]":
     /// the object has the ability only while its controller's speed is 4 (see CR 702.178a).
     MaxSpeed,
+    /// The valiant ability word (see CR 207.2c), rendered "Valiant — [text]", on "whenever
+    /// this creature becomes the target of a spell or ability you control for the first time
+    /// each turn" ([`Ability::first_time_each_turn`]): Heartfire Hero, Seedglaive Mentor.
+    Valiant,
     /// A Siege's intrinsic triggered ability ([`Ability::siege`]), whose printed line is only
     /// reminder text, so it renders nothing.
     Siege,
@@ -206,6 +210,21 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Magecraft,
+            ..self
+        }
+    }
+
+    /// Marks a triggered ability with the valiant ability word (see CR 207.2c).
+    ///
+    /// # Panics
+    ///
+    /// If this is not a triggered ability or already has a designation.
+    #[must_use]
+    pub const fn valiant(self) -> Self {
+        assert!(matches!(self.kind, AbilityKind::Triggered));
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Valiant,
             ..self
         }
     }

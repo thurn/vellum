@@ -396,6 +396,13 @@ pub(super) fn fire_through<L: Layout>(
             pending.info.amount = per;
         }
         let a = ability(t, &of);
+        // "For the first time each turn", decided before the intervening "if", and triggering
+        // once however many occurrences the event holds.
+        let first = t.can(Capability::AbilityUsedThisTurn)
+            && a.limit() == crate::card::Limit::FirstTimeEachTurn;
+        if first && !fires::first_time(s, &of, e)? {
+            return Ok(());
+        }
         if crate::interpret::condition_holds_through(s, t, &pending, a, words) {
             // "This ability triggers only once each turn": once it has triggered this turn, no
             // later event and no further occurrence in this one triggers it.
@@ -409,6 +416,8 @@ pub(super) fn fire_through<L: Layout>(
                         return Ok(());
                     }
                     batch = times::once_each_turn(s, of.source, batch);
+                } else if first {
+                    batch = times::once_each_turn(s, of.source, batch);
                 }
                 pending.batch = batch;
                 if let Some(words) = words {
@@ -420,6 +429,8 @@ pub(super) fn fire_through<L: Layout>(
                 let mut times = times(s, trigger, e);
                 if once && times != 0 {
                     times = u8::from(fires::first_this_turn(s, &of)?);
+                } else if first {
+                    times = times.min(1);
                 }
                 if let Some(words) = words
                     && times != 0

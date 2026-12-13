@@ -12,7 +12,7 @@
 
 use vellum_card::{
     Ability, AbilityIx, AbilityKind, CardDef, CopyChange, DamageTaker, Face, FaceIx, Filter,
-    Governed, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
+    Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
 use crate::event::{EventKind, Listens};
@@ -63,6 +63,9 @@ pub enum Unmatched {
     CastNumber,
     /// It works in a zone the engine matches no ability in ([`AWAY`]): a library or a hand.
     Zone,
+    /// It says "for the first time each turn" of an event whose first time the engine does
+    /// not record ([`Trigger::takes_first_time`]).
+    FirstTime,
 }
 
 /// What a kind of event is about, as the engine matches it.
@@ -353,6 +356,7 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
             let Some(trigger) = ability.trigger() else {
                 continue;
             };
+            first_time(ability, trigger)?;
             if let Some(kind) = listens_to(trigger, ability.zones())? {
                 // An "enters or transforms into" ability is indexed under entries, and the
                 // game must also produce the transform events it is matched against.
@@ -399,12 +403,23 @@ pub(crate) fn given(def: &CardDef) -> Result<Listens, Unmatched> {
             if !given_by_exception(face, i) {
                 continue;
             }
+            first_time(ability, trigger)?;
             if let Some(kind) = listens_to(trigger, ability.zones())? {
                 kinds |= Listens::event(kind);
             }
         }
     }
     Ok(kinds)
+}
+
+/// Refuses "for the first time each turn" on a trigger the engine keeps no first time for.
+fn first_time(ability: &Ability, trigger: &Trigger) -> Result<(), Unmatched> {
+    let refused = ability.limit() == Limit::FirstTimeEachTurn && !trigger.takes_first_time();
+    if refused {
+        Err(Unmatched::FirstTime)
+    } else {
+        Ok(())
+    }
 }
 
 /// Whether the engine finds `ability` wherever it says it works (see [CR 113.6b]): "An ability

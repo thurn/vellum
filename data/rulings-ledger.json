@@ -704,6 +704,40 @@
       ]
     }
   ],
+  "Attended Healer": [
+    {
+      "published_at": "2020-09-25",
+      "hash": "ab087bd2ec2d",
+      "covered": "Two lifelinkers give Ajani's Pridemate two counters"
+    },
+    {
+      "published_at": "2020-09-25",
+      "hash": "b1bc10a43450",
+      "scenario": [
+        "Life gained before Attended Healer enters was the first time that turn"
+      ]
+    },
+    {
+      "published_at": "2020-09-25",
+      "hash": "77ec87fadf2a",
+      "untestable": "Vellum plays only two-player games, so there is no Two-Headed Giant team life total"
+    },
+    {
+      "published_at": "2020-09-25",
+      "hash": "5427088b8fd9",
+      "covered": "A double-blocked lifelinker gives Ajani's Pridemate one counter"
+    },
+    {
+      "published_at": "2020-09-25",
+      "hash": "03b0f38179bb",
+      "covered": "Two lifelinkers give Ajani's Pridemate two counters"
+    },
+    {
+      "published_at": "2020-09-25",
+      "hash": "ee1e24df3cea",
+      "covered": "Keywords::LIFELINK"
+    }
+  ],
   "Augur il-Vec": [
     {
       "published_at": "2021-03-19",
@@ -9843,6 +9877,29 @@
     }
   ],
   "Seasoned Cryomancer": [],
+  "Seedglaive Mentor": [
+    {
+      "published_at": "2024-07-26",
+      "hash": "65e5bcb0c58a",
+      "scenario": [
+        "Redirect moves your Giant Growth onto Seedglaive Mentor, a first time"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "e95f335ca261",
+      "scenario": [
+        "Giant Growth twice on Seedglaive Mentor in one turn gives one counter"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "87b1c5f8a9bb",
+      "scenario": [
+        "Fork's copy of Giant Growth targeting Seedglaive Mentor is a first time"
+      ]
+    }
+  ],
   "Shahrazad": [
     {
       "published_at": "2004-10-04",
@@ -12957,7 +13014,9 @@
     {
       "published_at": "2014-11-24",
       "hash": "62a6f7439a80",
-      "scenario": ["At the beginning of its controller's end step, it manifests the top card"]
+      "scenario": [
+        "At the beginning of its controller's end step, it manifests the top card"
+      ]
     },
     {
       "published_at": "2014-11-24",
@@ -12982,7 +13041,9 @@
     {
       "published_at": "2014-11-24",
       "hash": "c39518184309",
-      "scenario": ["A creature that enters after the ability resolves does not gain the trigger"]
+      "scenario": [
+        "A creature that enters after the ability resolves does not gain the trigger"
+      ]
     },
     {
       "published_at": "2014-11-24",

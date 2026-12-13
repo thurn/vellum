@@ -565,6 +565,8 @@ impl Ctx {
                 }
                 if trigger.whose == Players::EachOpponent {
                     verb.push_str(" an opponent controls");
+                } else if trigger.whose == Players::You {
+                    verb.push_str(" you control");
                 }
                 verb
             }

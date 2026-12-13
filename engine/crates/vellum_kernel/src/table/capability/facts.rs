@@ -22,7 +22,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.limit() != Limit::None
         || ability.kind() == AbilityKind::Activated && ability.condition().is_some()
     {
-        found |= limit_facts(ability.limit());
+        found |= limit_facts(
+            ability.limit(),
+            ability.trigger().map(|trigger| trigger.event),
+        );
     }
     if ability.trigger().is_some_and(|trigger| trigger.batched) {
         found |= Capability::BatchedZoneTriggers.bit();
@@ -79,12 +82,19 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
 
 /// What an activation limit, or an activated ability's "Activate only if", reads: the
 /// abilities used, and for boast whether its creature attacked, for power-up whether its
-/// permanent entered this turn and the cost it reduces.
+/// permanent entered this turn and the cost it reduces. "For the first time each turn" on a
+/// trigger `event` of a player's life reads whether that player gained life this turn, or how
+/// much they lost.
 #[cold]
 #[inline(never)]
-fn limit_facts(limit: Limit) -> Capabilities {
+fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
     let used = Capability::AbilityUsedThisTurn.bit();
     match limit {
+        Limit::FirstTimeEachTurn => match event {
+            Some(TriggerEvent::GainsLife) => used | Capability::LifeGained.bit(),
+            Some(TriggerEvent::LosesLife) => used | Capability::LifeLost.bit(),
+            _ => used,
+        },
         Limit::Boast => used | Capability::AttackedThisTurn.bit(),
         Limit::PowerUp => {
             used | Capability::AbilityCostReduction.bit() | Capability::EnteredThisTurn.bit()
