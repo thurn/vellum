@@ -281,7 +281,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         title.to_owned()
     } else {
         // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
-        let lowered = title.to_lowercase();
+        let lowered = input.words.lower(title);
         let owned = if matches!(shows, Shows::Designation(PlayerDesignation::CantGainLife)) {
             lowered.as_str()
         } else {

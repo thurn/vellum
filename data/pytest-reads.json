@@ -86,6 +86,9 @@
     "tools/src/vellum_tools/disk_usage.py": [
       "tools/src/vellum_tools/disk_usage_apfs.cc"
     ],
+    "tools/src/vellum_tools/dungeon_rooms.py": [
+      "data/dungeon-rooms.json"
+    ],
     "tools/src/vellum_tools/fonts.py": [
       "data/fonts.json"
     ],
