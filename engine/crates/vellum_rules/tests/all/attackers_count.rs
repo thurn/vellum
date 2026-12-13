@@ -44,13 +44,7 @@ macro_rules! creature_card {
 
 /// Boros Elite's shape: "Battalion — Whenever this creature and at least two other creatures
 /// attack, this creature gets +2/+2 until end of turn."
-static ELITE: CardDef = creature_card!(
-    "Test Elite",
-    1,
-    1,
-    &[battalion(&PUMP)],
-    &[],
-);
+static ELITE: CardDef = creature_card!("Test Elite", 1, 1, &[battalion(&PUMP)], &[],);
 static PUMP: Effect = modify(this(), &[Modification::ModifyPt(2, 2)], Duration::EndOfTurn);
 
 /// Armasaur Guide's shape, with a life gain for the counter: "Whenever you attack with three or
@@ -109,9 +103,8 @@ static SOLDIERS: Effect = create_attacking_tokens(Players::You, &SOLDIER, 2, def
 static SOLDIER: CardDef = creature_card!("Test Soldier", 1, 1, &[], &[]);
 static BEAR: CardDef = creature_card!("Test Bear", 2, 2, &[], &[]);
 
-static CARDS: CardTable = CardTable::new(&[
-    &LAND, &ELITE, &GUIDE, &LENS, &REBEL, &HERO, &SOLDIER, &BEAR,
-]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &ELITE, &GUIDE, &LENS, &REBEL, &HERO, &SOLDIER, &BEAR]);
 
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -146,13 +139,12 @@ fn lens_enters(g: &mut Game) -> (Slot, Slot) {
     continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
     assert_eq!(g.s.triggers().len(), 1, "For Mirrodin! triggers");
     g.resolve(None);
-    let rebel = g
-        .s
-        .battlefield()
-        .iter()
-        .copied()
-        .find(|&slot| g.s.definition_name(&g.t, slot) == REBEL.name)
-        .expect("a Rebel was created");
+    let rebel =
+        g.s.battlefield()
+            .iter()
+            .copied()
+            .find(|&slot| g.s.definition_name(&g.t, slot) == REBEL.name)
+            .expect("a Rebel was created");
     assert_eq!(g.s.object(lens).attached_to(), Some(rebel));
     (lens, rebel)
 }
@@ -290,7 +282,11 @@ fn an_equipment_moved_before_attacks_follows_its_new_host() {
     g.s.board().set_sick(rebel, false);
     let bears = [g.put(me, BEAR.name), g.put(me, BEAR.name)];
     g.s.board().attach(lens, bears[0]);
-    assert_eq!(g.attack(&[rebel, bears[1]]), 0, "the Rebel is no longer equipped");
+    assert_eq!(
+        g.attack(&[rebel, bears[1]]),
+        0,
+        "the Rebel is no longer equipped"
+    );
 
     let mut g = game();
     let (lens, rebel) = lens_enters(&mut g);

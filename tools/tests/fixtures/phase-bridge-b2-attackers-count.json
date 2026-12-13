@@ -1,0 +1,424 @@
+{
+  "Glimmer Lens": {
+    "name": "Glimmer Lens",
+    "oracle_text": "For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)\nWhenever equipped creature and at least one other creature attack, draw a card.\nEquip {1}{W}",
+    "keywords": [
+      {
+        "Equip": {
+          "type": "Cost",
+          "shards": [
+            "White"
+          ],
+          "generic": 1
+        }
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "Attacks",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "AttachedTo"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever equipped creature and at least one other creature attack, draw a card.",
+        "constraint": null,
+        "condition": {
+          "type": "MinCoAttackers",
+          "minimum": 1
+        },
+        "batched": false
+      }
+    ]
+  },
+  "Boros Elite": {
+    "name": "Boros Elite",
+    "oracle_text": "Battalion — Whenever this creature and at least two other creatures attack, this creature gets +2/+2 until end of turn.",
+    "keywords": [],
+    "triggers": [
+      {
+        "mode": "Attacks",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Pump",
+            "power": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever this creature and at least two other creatures attack, this creature gets +2/+2 until end of turn.",
+        "constraint": null,
+        "condition": {
+          "type": "MinCoAttackers",
+          "minimum": 2
+        },
+        "batched": false
+      }
+    ]
+  },
+  "Armasaur Guide": {
+    "name": "Armasaur Guide",
+    "oracle_text": "Vigilance (Attacking doesn't cause this creature to tap.)\nWhenever you attack with three or more creatures, put a +1/+1 counter on target creature you control.",
+    "keywords": [
+      "Vigilance"
+    ],
+    "triggers": [
+      {
+        "mode": "YouAttack",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "You",
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": []
+        },
+        "valid_source": null,
+        "description": "Whenever you attack with three or more creatures, put a +1/+1 counter on target creature you control.",
+        "constraint": null,
+        "condition": {
+          "type": "AttackersDeclaredMin",
+          "scope": "You",
+          "minimum": 3
+        },
+        "batched": true
+      }
+    ]
+  },
+  "Argent Dais": {
+    "name": "Argent Dais",
+    "oracle_text": "This artifact enters with two oil counters on it.\nWhenever two or more creatures attack, put an oil counter on this artifact.\n{2}, {T}, Remove two oil counters from this artifact: Exile another target nonland permanent. Its controller draws two cards.",
+    "keywords": [],
+    "triggers": [
+      {
+        "mode": "YouAttack",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "oil",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": []
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever two or more creatures attack, put an oil counter on this artifact.",
+        "constraint": null,
+        "condition": {
+          "type": "MinCoAttackers",
+          "minimum": 1
+        },
+        "batched": true
+      }
+    ]
+  },
+  "Horn of the Mark": {
+    "name": "Horn of the Mark",
+    "oracle_text": "Whenever two or more creatures you control attack a player, look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "keywords": [],
+    "triggers": [
+      {
+        "mode": "YouAttack",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Dig",
+            "count": {
+              "type": "Fixed",
+              "value": 5
+            },
+            "destination": "Hand",
+            "keep_count": 1,
+            "up_to": true,
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "rest_destination": "Library",
+            "reveal": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": null,
+        "description": "Whenever two or more creatures you control attack a player, look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+        "constraint": null,
+        "condition": {
+          "type": "MinCoAttackers",
+          "minimum": 1
+        },
+        "batched": true
+      }
+    ]
+  },
+  "Arthur, Marigold Knight": {
+    "name": "Arthur, Marigold Knight",
+    "oracle_text": "Haste\nWhenever Arthur and at least one other creature attack, look at the top six cards of your library. You may put a creature card from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in a random order. Return that creature to its owner's hand at end of combat.",
+    "keywords": [
+      "Haste"
+    ],
+    "triggers": [
+      {
+        "mode": "Attacks",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Dig",
+            "count": {
+              "type": "Fixed",
+              "value": 6
+            },
+            "destination": "Battlefield",
+            "keep_count": 1,
+            "up_to": true,
+            "filter": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "rest_destination": "Library",
+            "reveal": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "CreateDelayedTrigger",
+              "condition": {
+                "type": "AtNextPhase",
+                "phase": "EndCombat"
+              },
+              "effect": {
+                "kind": "Spell",
+                "effect": {
+                  "type": "Bounce",
+                  "target": {
+                    "type": "ParentTarget"
+                  },
+                  "destination": null
+                },
+                "cost": null,
+                "sub_ability": null,
+                "duration": null,
+                "description": null,
+                "target_prompt": null,
+                "sorcery_speed": false,
+                "condition": null,
+                "optional_targeting": false,
+                "optional": false,
+                "forward_result": false
+              },
+              "uses_tracked_set": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever Arthur and at least one other creature attack, look at the top six cards of your library. You may put a creature card from among them onto the battlefield tapped and attacking. Put the rest on the bottom of your library in a random order. Return that creature to its owner's hand at end of combat.",
+        "constraint": null,
+        "condition": {
+          "type": "MinCoAttackers",
+          "minimum": 1
+        },
+        "batched": false
+      }
+    ]
+  }
+}
