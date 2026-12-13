@@ -61,9 +61,7 @@ def test_provisioning_installs_packages_as_root_without_sudo(
     stubs.mkdir()
     log = tmp_path / "apt.log"
     (stubs / "dpkg").write_text("#!/bin/sh\nexit 1\n")
-    (stubs / "apt-get").write_text(
-        f'#!/bin/sh\necho "$DEBIAN_FRONTEND $*" >> {log}\n'
-    )
+    (stubs / "apt-get").write_text(f'#!/bin/sh\necho "$DEBIAN_FRONTEND $*" >> {log}\n')
     for stub in stubs.iterdir():
         stub.chmod(0o755)
     runner = "id() { echo 0; }\n" + script
