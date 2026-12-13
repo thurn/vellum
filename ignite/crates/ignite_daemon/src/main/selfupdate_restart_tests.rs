@@ -505,3 +505,109 @@ fn a_rollback_or_an_unrelated_hub_can_still_change_the_running_version() {
         assert_eq!(restart.started(), [update.store.path(&commit(OLD))]);
     }
 }
+
+#[test]
+fn a_daemon_on_another_version_than_the_hub_restarts_into_the_hubs_at_once() {
+    let (update, _git, restart) = daemon(NEW);
+
+    // Commands may run; the restart does not wait for them. The hub's version is built on a
+    // thread of its own, and the heartbeat after it ends restarts into it.
+    update.after_heartbeat(Some(NEW), IDLE);
+    settle(&update);
+    update.after_heartbeat(Some(NEW), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
+}
+
+#[test]
+fn a_daemon_on_the_hubs_version_stays() {
+    let (update, _git, restart) = daemon(OLD);
+    update.after_heartbeat(Some(OLD), IDLE);
+    // A hub that has not answered yet changes nothing.
+    update.after_heartbeat(None, IDLE);
+    assert!(restart.started().is_empty());
+}
+
+#[test]
+fn a_daemon_already_on_masters_tip_waits_for_the_hub_to_catch_up() {
+    // This daemon runs `OLD`, which is `master`'s tip; the hub still reports an older commit.
+    let (update, _git, restart) = daemon(OLD);
+    update.after_heartbeat(Some(NEW), IDLE);
+    assert!(restart.started().is_empty());
+}
+
+/// The hub still runs a hand-pushed fix. Its landed copy NEW has a different
+/// parent, followed by NEWER on the release branch.
+fn rebased_repair() -> (SelfUpdate, Arc<FakeGit>, FakeRestart) {
+    let (mut update, git, restart) = daemon(NEWER);
+    update.own = Some(commit(NEW));
+    for version in [NEW, NEWER] {
+        git.set_not_ancestor(&commit(OLD), &commit(version));
+        git.set_not_ancestor(&commit(version), &commit(OLD));
+        git.set_holds(&commit(version), &commit(OLD));
+    }
+    git.set_changed(&commit(NEW), &commit(NEWER), &[DAEMON_FILE]);
+    git.set_changed(&commit(NEW), &commit(OLD), &[DAEMON_FILE]);
+    (update, git, restart)
+}
+
+#[test]
+fn a_hand_pushed_hub_does_not_undo_the_landed_repair_or_its_successor() {
+    let (update, _, restart) = rebased_repair();
+    for _ in 0..3 {
+        update.after_heartbeat(Some(OLD), IDLE);
+        settle(&update);
+    }
+    assert!(!update.store.has(&commit(OLD)));
+    assert!(restart.started().is_empty());
+    assert_eq!(update.source_proofs.lock().unwrap().len(), 1);
+    update.after_master_moved().unwrap();
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEWER))]);
+}
+
+#[test]
+fn an_explicit_branch_rollback_beats_ready_and_cached_rebased_copies() {
+    let (update, git, restart) = rebased_repair();
+    update.after_heartbeat(Some(OLD), IDLE);
+    update.after_master_moved().unwrap();
+    settle(&update);
+    git.set_tip("master", commit(OLD));
+    update.after_heartbeat(Some(OLD), IDLE);
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(OLD))]);
+}
+
+#[test]
+fn a_newer_hub_cannot_be_ignored_just_because_its_source_matches() {
+    let (update, git, restart) = daemon(NEWER);
+    git.set_not_ancestor(&commit(NEW), &commit(OLD));
+    git.set_holds(&commit(OLD), &commit(NEW));
+    update.after_heartbeat(Some(NEW), IDLE);
+    settle(&update);
+    update.after_heartbeat(Some(NEW), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
+}
+
+#[test]
+fn a_rollback_to_the_running_release_invalidates_a_ready_copy() {
+    let (update, git, restart) = rebased_repair();
+    update.after_master_moved().unwrap();
+    settle(&update);
+    git.set_tip("master", commit(NEW));
+    update.after_heartbeat(Some(NEW), IDLE);
+    update.after_heartbeat(None, IDLE);
+    assert!(restart.started().is_empty());
+}
+
+#[test]
+fn a_rebased_running_release_must_still_belong_to_the_active_branch() {
+    let (update, git, restart) = rebased_repair();
+    git.set_not_ancestor(&commit(NEW), &commit(NEWER));
+    git.set_not_ancestor(&commit(NEWER), &commit(NEW));
+    update.after_heartbeat(Some(OLD), IDLE);
+    settle(&update);
+    update.after_heartbeat(Some(OLD), IDLE);
+    assert_eq!(restart.started(), [update.store.path(&commit(OLD))]);
+}

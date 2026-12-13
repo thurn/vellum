@@ -298,6 +298,7 @@ fn self_update(
         drain: std::sync::OnceLock::new(),
         adopted: Mutex::default(),
         release_seen: Mutex::default(),
+        source_proofs: Mutex::default(),
         window: Mutex::new(restart_window::RestartWindow::new(base.config.self_update)),
         checkout: Arc::new(selfupdate::RepositoryCheckout {
             trees: trees.clone(),

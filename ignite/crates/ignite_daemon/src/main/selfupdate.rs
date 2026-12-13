@@ -189,6 +189,8 @@ pub struct SelfUpdate {
     /// The release branch's tip as this checkout last knew it, when [`SelfUpdate::poll_release`]
     /// last looked.
     pub release_seen: Mutex<Option<Commit>>,
+    /// Recent successful source comparisons, keyed by both immutable commits.
+    pub source_proofs: Mutex<std::collections::VecDeque<(Commit, Commit)>>,
     /// The last commit an express landing named as its release candidate (see `prebuild`).
     pub candidate_seen: Mutex<Option<Commit>>,
     /// The release tip last reported as not containing this daemon's commit.
@@ -563,14 +565,9 @@ impl SelfUpdate {
             .filter(|hub| !self.store.is_rejected(hub))
             .filter(|hub| hub != own);
         let executable = match hub {
-            None => match self.ready().clone() {
+            None => match self.current_ready(own) {
                 None => return,
                 Some(executable) => executable,
-            },
-            // A ready release that contains the hub's version supersedes it.
-            Some(hub) if self.ready_contains(&hub) => match self.ready().clone() {
-                Some(executable) => executable,
-                None => return,
             },
             Some(hub) => match self.hub_executable(own, &hub) {
                 Ok(Some(executable)) => {
@@ -630,17 +627,6 @@ impl SelfUpdate {
         // retry it every few seconds; the next move of `master` prepares it again.
         *self.ready() = None;
         self.window().clear();
-    }
-
-    /// Whether the ready build is of a release other than `hub` that contains it.
-    fn ready_contains(&self, hub: &Commit) -> bool {
-        let ready = self
-            .ready()
-            .as_deref()
-            .and_then(ExecutableStore::version_of);
-        ready.is_some_and(|ready| {
-            ready != *hub && self.git.is_ancestor(hub, &ready).unwrap_or(false)
-        })
     }
 
     /// The files of the daemon's code that differ between `own` and `target`, or `None` when
@@ -744,21 +730,6 @@ impl SelfUpdate {
         if let Some(drain) = drain {
             drain.undrain();
         }
-    }
-
-    /// The executable of the hub's version, unless the hub is catching up. A landing can
-    /// keep the hub on an older build across several releases. Following it back then
-    /// interrupts work twice, once here and again when the new release finishes building.
-    fn hub_executable(&self, own: &Commit, hub: &Commit) -> Result<Option<PathBuf>> {
-        let release = self.git.tip(&self.master)?;
-        if release == *own
-            || (hub != &release
-                && self.git.is_ancestor(hub, own).unwrap_or(false)
-                && self.git.is_ancestor(own, &release).unwrap_or(false))
-        {
-            return Ok(None);
-        }
-        Ok(self.stage(hub))
     }
 }
 

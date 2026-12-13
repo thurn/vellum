@@ -142,6 +142,7 @@ fn daemon(master: &str) -> (SelfUpdate, Arc<FakeGit>, FakeRestart) {
         drain: std::sync::OnceLock::new(),
         adopted: Mutex::default(),
         release_seen: Mutex::default(),
+        source_proofs: Mutex::default(),
         window: Mutex::new(RestartWindow::new(WINDOW)),
         checkout: Arc::new(checkout::UpToDate),
     };
@@ -209,27 +210,6 @@ fn hub_machine_daemon(
     update.hub_service = service.clone();
     update.clock = clock.clone();
     (update, git, restart, service, clock)
-}
-
-#[test]
-fn a_daemon_on_another_version_than_the_hub_restarts_into_the_hubs_at_once() {
-    let (update, _git, restart) = daemon(NEW);
-
-    // Commands may run; the restart does not wait for them. The hub's version is built on a
-    // thread of its own, and the heartbeat after it ends restarts into it.
-    update.after_heartbeat(Some(NEW), IDLE);
-    settle(&update);
-    update.after_heartbeat(Some(NEW), IDLE);
-    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
-}
-
-#[test]
-fn a_daemon_on_the_hubs_version_stays() {
-    let (update, _git, restart) = daemon(OLD);
-    update.after_heartbeat(Some(OLD), IDLE);
-    // A hub that has not answered yet changes nothing.
-    update.after_heartbeat(None, IDLE);
-    assert!(restart.started().is_empty());
 }
 
 #[test]
@@ -379,14 +359,6 @@ fn master_moving_without_ignite_changes_keeps_the_executable() {
     update.after_heartbeat(Some(OLD), IDLE);
     assert!(restart.started().is_empty());
     assert!(!update.store.has(&commit(NEW)));
-}
-
-#[test]
-fn a_daemon_already_on_masters_tip_waits_for_the_hub_to_catch_up() {
-    // This daemon runs `OLD`, which is `master`'s tip; the hub still reports an older commit.
-    let (update, _git, restart) = daemon(OLD);
-    update.after_heartbeat(Some(NEW), IDLE);
-    assert!(restart.started().is_empty());
 }
 
 #[test]

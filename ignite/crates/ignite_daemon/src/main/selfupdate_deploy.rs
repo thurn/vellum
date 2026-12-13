@@ -1,6 +1,8 @@
 //! What the self-update shows in `ignite status` and waits for in `ignite wait
 //! deploy-<commit>` (see [`crate::deploy`]): [`SelfUpdate`]'s [`DeployState`].
 
+use std::path::PathBuf;
+use std::sync::PoisonError;
 use std::sync::atomic::Ordering;
 
 use ignite_core::ids::Commit;
@@ -76,12 +78,7 @@ impl DeployState for SelfUpdate {
     /// daemon still running a hand-pushed commit does once the release is its rebased copy,
     /// runs the release too.
     fn reached(&self, version: &Commit, target: &Commit) -> bool {
-        version == target
-            || self.git.is_ancestor(target, version).unwrap_or(false)
-            || self
-                .git
-                .holds_changes(version, target, SOURCE)
-                .unwrap_or(false)
+        self.contains_source(version, target)
     }
 
     fn rejection(&self, commit: &Commit) -> Option<String> {
@@ -93,5 +90,90 @@ impl DeployState for SelfUpdate {
                 .rejection(commit)
                 .unwrap_or_else(|| format!("{commit} is listed in bin/rejected")),
         )
+    }
+}
+
+impl SelfUpdate {
+    /// A repair can reach the release ref before its rebased copy lands. Use the same
+    /// source comparison as the updater. Keep a few successful proofs so a lagging hub
+    /// does not cause a history walk on each heartbeat. A missing object can arrive later.
+    fn contains_source(&self, version: &Commit, target: &Commit) -> bool {
+        if version == target || self.git.is_ancestor(target, version).unwrap_or(false) {
+            return true;
+        }
+        self.equivalent_source(version, target)
+    }
+
+    fn equivalent_source(&self, version: &Commit, target: &Commit) -> bool {
+        let pair = (version.clone(), target.clone());
+        let proofs = || {
+            self.source_proofs
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+        };
+        if proofs().contains(&pair) {
+            return true;
+        }
+        if !self
+            .git
+            .holds_changes(version, target, SOURCE)
+            .unwrap_or(false)
+        {
+            return false;
+        }
+        let mut recent = proofs();
+        recent.push_front(pair);
+        recent.truncate(8);
+        true
+    }
+
+    /// A real advance by the hub or a rollback of the branch takes precedence even
+    /// when the two commits happen to have identical source trees.
+    fn supersedes(&self, later: &Commit, earlier: &Commit) -> bool {
+        self.git.is_ancestor(earlier, later).unwrap_or(false)
+            || (!self.git.is_ancestor(later, earlier).unwrap_or(true)
+                && self.equivalent_source(later, earlier))
+    }
+
+    /// When the hub is silent or reports our own version, a previous build can
+    /// still be ready after the branch moved back. Check the local tracking ref
+    /// without adding a remote fetch to the ordinary heartbeat.
+    pub(super) fn current_ready(&self, own: &Commit) -> Option<PathBuf> {
+        let ready = self.ready().clone()?;
+        let target = ExecutableStore::version_of(&ready)?;
+        if self.store.is_rejected(&target) {
+            return None;
+        }
+        let release = self.git.known_tip(&self.master).ok()?;
+        (target == release || (release != *own && self.supersedes(&release, &target)))
+            .then_some(ready)
+    }
+
+    /// Follow only a ready or running version that contains the hub's changes and
+    /// belongs to the current release history. Re-read the branch for each decision.
+    pub(super) fn hub_executable(&self, own: &Commit, hub: &Commit) -> Result<Option<PathBuf>> {
+        let release = self.git.tip(&self.master)?;
+        if hub == &release {
+            // An operator can move the branch back while a later build is ready.
+            // Otherwise collect_build would immediately prepare that stale build again.
+            self.window().saw(hub, self.clock.now());
+        } else {
+            let current = |version: &Commit| {
+                (version == &release || self.supersedes(&release, version))
+                    && self.supersedes(version, hub)
+            };
+            let ready = self.ready().clone();
+            if let Some(version) = ready.as_deref().and_then(ExecutableStore::version_of)
+                && &version != hub
+                && !self.store.is_rejected(&version)
+                && current(&version)
+            {
+                return Ok(ready);
+            }
+            if current(own) {
+                return Ok(None);
+            }
+        }
+        Ok(self.stage(hub))
     }
 }
