@@ -454,7 +454,9 @@ impl<L: Layout> TurnSearch<'_, L> {
             .choose_within(&world, d, limit);
         }
         let obs = observe(&line.state, self.table, &mut self.scratch, d.decider);
-        Some(self.policy.choose(self.table, obs, d))
+        let c = self.policy.choose(self.table, obs, d);
+        self.policy.charge_combos(&mut self.scratch);
+        Some(c)
     }
 
     fn propose(

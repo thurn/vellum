@@ -194,6 +194,25 @@ impl RolloutPolicy {
         !self.combos.is_empty() && crate::combo::run(t, s, d, &self.combos, x)
     }
 
+    /// Adds the engine work the combo rule's trials did for this thread's answers since the
+    /// last charge to `x`'s counts: the policy answers without a scratch, so a search charges
+    /// it after asking ([`crate::combo::charge`]).
+    #[inline]
+    pub(crate) fn charge_combos<L: Layout>(&self, x: &mut Scratch<L>) {
+        if !self.combos.is_empty() {
+            crate::combo::charge(x);
+        }
+    }
+
+    /// Forgets the combo rule's work that nobody charged, such as an answer given outside a
+    /// search, so a rollout starting now pays only for its own ([`crate::combo::forget_work`]).
+    #[inline]
+    pub(crate) fn forget_combo_work(&self) {
+        if !self.combos.is_empty() {
+            crate::combo::forget_work();
+        }
+    }
+
     pub(super) fn appraises_walkers(&self) -> bool {
         self.rules.walker
     }
@@ -315,6 +334,14 @@ impl RolloutPolicy {
     ) -> Choice {
         if d.decider != d.player && !matches!(pick, Pick::Scores(_)) {
             return self.worst(t, obs, d, expert);
+        }
+        // The combo rule plays trial runs on the state the observation shows, which a scoring
+        // pick masks, so only a pick that plays answers by it.
+        if !self.combos.is_empty()
+            && !matches!(pick, Pick::Scores(_))
+            && let Some(c) = crate::combo::rule(t, obs.shown(), d, &self.combos)
+        {
+            return pick.fixed(d, c);
         }
         let p = self.view(t, obs, d.player, expert);
         if t.can_any([

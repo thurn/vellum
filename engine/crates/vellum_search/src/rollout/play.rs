@@ -167,6 +167,7 @@ fn play_within<L: Layout>(
     turn: u16,
     work_limit: u64,
 ) -> Option<RolloutEnd> {
+    inline.policy.forget_combo_work();
     // A playthrough's turn count can saturate even when its current game is young.
     // An unbounded turn horizon still leaves the rollout's work limit in force.
     loop {
@@ -182,6 +183,7 @@ fn play_within<L: Layout>(
                 let c = inline.choose(Observation::new(s, d.decider), &d);
                 // An inline answer does not need a transactional copy.
                 apply_decided(s, t, x, inline, &d, c);
+                inline.policy.charge_combos(x);
             }
         }
     }
@@ -252,6 +254,9 @@ fn play_out<A: Answers<L>, L: Layout>(
     combos: &[&'static vellum_engine::card::ComboDef],
     mut choose: impl FnMut(&mut A, Observation<'_, L>, &Decision<L>) -> Choice,
 ) -> Option<Outcome> {
+    if !combos.is_empty() {
+        crate::combo::forget_work();
+    }
     loop {
         match next(s, t, x, answers) {
             Step::Over(outcome) => return Some(outcome),
@@ -268,6 +273,9 @@ fn play_out<A: Answers<L>, L: Layout>(
             Step::Decide(d) => {
                 let c = choose(answers, Observation::new(s, d.decider), &d);
                 apply_decided(s, t, x, answers, &d, c);
+                if !combos.is_empty() {
+                    crate::combo::charge(x);
+                }
             }
         }
     }
