@@ -13,10 +13,12 @@ struct Lit {
     eye: vec4<f32>,
     // The direction toward the fill light times its strength, and the sheen's power in w.
     fill: vec4<f32>,
-    // Shadow darkness, dial scale (zero disables the observatory), half height and floor z.
+    // Shadow darkness, model scale (zero disables the observatory), half height and floor z.
     shade: vec4<f32>,
     flash: vec4<f32>,
     flash_color: vec4<f32>,
+    // Distances to the left and right sights and the signed x of the crescent.
+    sights: vec4<f32>,
 };
 
 @group(1) @binding(0) var<uniform> lit: Lit;
@@ -27,11 +29,14 @@ struct Lit {
 // Project the dome opening along the key onto both paper and slate. Sampling
 // this broad light at the card vertices keeps fine detail off the printed face.
 fn moonlight(point: vec3<f32>) -> f32 {
-    let p = (point.xy - point.z * lit.key.xy / max(lit.key.z, 0.0001)) / lit.shade.y;
-    let shaft = p.x + p.y * 0.64;
-    let rim = length(p - vec2<f32>(-80.0, 110.0));
-    let arch = smoothstep(0.0, 45.0, abs(rim - 350.0));
-    return (0.45 + 0.55 * arch) * (0.5 + 0.5 * smoothstep(0.0, 90.0, abs(shaft + 210.0)));
+    let at = point.xy - (point.z-lit.shade.w) * lit.key.xy / max(lit.key.z, 0.0001);
+    let dome = (at / vec2<f32>(lit.shade.y*515.0, lit.shade.z) + vec2<f32>(0,0.68))
+        / vec2<f32>(1.3,1.49);
+    let r = length(dome);
+    let frame = smoothstep(0.018,0.062,abs(r-1.0));
+    let rib = smoothstep(0.065,0.38,abs(sin(atan2(dome.x,dome.y)*15.0)));
+    let roof = mix(1.0,0.14+0.86*rib,smoothstep(0.78,1.02,r));
+    return (0.12+0.88*frame)*roof;
 }
 
 struct LitOut {

@@ -4,7 +4,7 @@
 //! Cards on the table and cards held by the pointer cast shadows of their true shape onto the
 //! table and cards below them. Both tiers use the same directional key light. Enhanced draws
 //! the cards into a depth map from the light's point of view, using an orthographic projection
-//! fitted to the visible table. In the observatory the dials also cast into this map. Sprites never cast.
+//! fitted to the visible table. In the observatory the sights also cast into this map. Sprites never cast.
 //!
 //! The map's size and depth biases are `enhanced.shadow_map` in `data/client/lighting.json`.
 //! How dark its shadows are is `shadow.darkness`, the contact shadows' opacity too, which
@@ -298,14 +298,12 @@ fn pipeline(
 /// along the key light, which lies toward `key`, fitted across the light to the slab of table between the heights in
 /// `SLAB` that the camera sees, and along it from that slab's lowest point up to the highest
 /// point of the camera's frustum, so that every card the camera sees can cast into the map.
-pub(crate) fn light_view_projection(frame: &Frame, key: Vec3, recessed: bool) -> Mat4 {
+pub(crate) fn light_view_projection(frame: &Frame, key: Vec3) -> Mat4 {
     let view = look_to_mat4(Vec3::ZERO, -key, Vec3::Y);
     let (corners, top) = frustum(frame.view_projection);
     let mut low = Vec3::splat(f32::INFINITY);
     let mut high = Vec3::splat(f32::NEG_INFINITY);
-    // Include the bottoms of both wells, 27 mm below the cloth.
-    let heights = if recessed { [-32.0, SLAB[1]] } else { SLAB };
-    for point in slab(&corners, heights) {
+    for point in slab(&corners, SLAB) {
         let seen = view.transform_point3(point);
         // The highest caster that could shade this point lies up the light from it, at `top`.
         let caster = view.transform_point3(point + key * ((top - point.z).max(0.0) / key.z));

@@ -3,7 +3,7 @@
 mod model;
 
 use kit_base::data::lighting::ShadowMap;
-use kit_frame::frame::{Band, Frame, Material, sprites};
+use kit_frame::frame::{Band, Frame, Material, Vfx, sprites};
 use wgpu::util::DeviceExt;
 
 use super::{DEPTH, SAMPLES, SHADER, Shadow};
@@ -19,7 +19,7 @@ pub(super) fn floor(frame: &Frame) -> Option<f32> {
         .map(|draw| draw.model[11])
 }
 
-// Keep the dials near opposite edges as the fitted camera changes. Its horizontal
+// Keep the sights near opposite edges as the fitted camera changes. Its horizontal
 // and vertical axes project separately. At the origin clip.w is the eye distance.
 pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f32; 4] {
     let Some(z) = floor else {
@@ -29,6 +29,37 @@ pub(super) fn placement(frame: &Frame, floor: Option<f32>, darkness: f32) -> [f3
     let width = (m.w_axis.w / m.x_axis.x).abs();
     let height = (m.w_axis.w / m.y_axis.y).abs();
     [darkness, width / 515.0, height, z]
+}
+
+// X positions in the model, whose half width at the meridian is 515.
+// Allow for the inboard lip and the shoulders that taper away from the
+// lens. In particular, a shared library can occupy the entire left margin.
+pub(super) fn sights(frame: &Frame, scale: f32) -> [f32; 4] {
+    let mut ends = [484.0_f32; 2];
+    let half = frame.card * (0.5 / scale);
+    for draw in &frame.draws[..frame.opaque as usize] {
+        if draw.material != Material::Card as u8 {
+            continue;
+        }
+        let m = draw.model;
+        let near = m[7].abs() / scale - half.x * m[4].abs() - half.y * m[5].abs();
+        if near < 100.0 {
+            let far = m[3].abs() / scale + half.x * m[0].abs() + half.y * m[1].abs();
+            let side = usize::from(m[3] > 0.0);
+            let clearance = 26.0 - (near - 32.0).max(0.0) * 0.8;
+            ends[side] = ends[side].max(far + clearance);
+        }
+    }
+    // Use the existing ambient loop so the projection pauses with replays
+    // and remains still under reduced motion.
+    let marks = frame.bands[Band::TableMarks as usize] as usize;
+    let raised = frame.bands[Band::RaisedMarks as usize] as usize;
+    let seconds = frame.draws[marks..raised]
+        .iter()
+        .find(|d| d.is_vfx() && d.uv[0] == Vfx::Ambient as u16)
+        .map_or(0.0, |d| d.params[0]);
+    let moon = -350.0 + 15.0 * (seconds * std::f32::consts::TAU / 100.0).sin();
+    [ends[0], ends[1], moon, 0.0]
 }
 
 // Only the brightest burst or orb lights the scenery. The source follows
@@ -110,7 +141,7 @@ impl Scene {
                     buffers: &[Some(wgpu::VertexBufferLayout {
                         array_stride: size_of::<model::Vertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x3],
+                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2],
                     })],
                 },
                 fragment: (!caster).then_some(wgpu::FragmentState {

@@ -1,17 +1,16 @@
-
-// Static instrument positions are relative to each dial's centre. Both passes
-// use the same placement, even when a card moves across the edge of a well.
+// Both the shadow and camera passes use the same fitted model.
 struct Instrument {
     @location(0) p: vec3<f32>,
     @location(1) n: vec3<f32>,
-    @location(2) surface: vec3<f32>,
+    @location(2) surface: vec2<f32>,
 };
 
 fn observatory_position(v: Instrument) -> vec3<f32> {
-    let axis = v.surface.y;
-    let level = select(-0.26, 0.63, axis < 0.0);
-    let origin = vec3<f32>(axis * lit.shade.y, level * lit.shade.z, lit.shade.w);
-    return origin + v.p * v.surface.z * vec3<f32>(lit.shade.yy, min(1.0,lit.shade.y));
+    let side = v.surface.y;
+    let offset = select(lit.sights.x, lit.sights.y, side > 0.0);
+    let x = select(v.p.x, side * (offset + v.p.x), side != 0.0);
+    return vec3<f32>(x * lit.shade.y, v.p.y * lit.shade.y,
+        lit.shade.w + v.p.z * min(1.0,lit.shade.y));
 }
 
 @vertex
@@ -23,8 +22,7 @@ struct SurfacePoint {
     @builtin(position) clip: vec4<f32>,
     @location(0) point: vec3<f32>,
     @location(1) normal: vec3<f32>,
-    @location(2) local: vec2<f32>,
-    @location(3) @interpolate(flat) kind: u32,
+    @location(2) @interpolate(flat) kind: u32,
 };
 
 @vertex
@@ -34,8 +32,7 @@ fn instrument_vertex(v: Instrument) -> SurfacePoint {
     let clip = u.view_projection * vec4<f32>(out.point,1.0);
     let shake = vec2<f32>(u.shake.x, -u.shake.y) * 2.0 / u.target_size;
     out.clip = vec4<f32>(clip.xy + shake * clip.w, clip.zw);
-    out.normal = v.n / vec3<f32>(lit.shade.yy, min(1.0,lit.shade.y));
-    out.local = v.p.xy;
+    out.normal = vec3<f32>(v.n.x * v.surface.y, v.n.yz) / vec3<f32>(lit.shade.yy, min(1.0,lit.shade.y));
     out.kind = u32(v.surface.x);
     return out;
 }
@@ -54,19 +51,35 @@ fn grain_noise(p: vec2<f32>) -> f32 {
         mix(grain_hash(cell+vec2<f32>(0,1)),grain_hash(cell+1.0),t.x),t.y);
 }
 
-// A polished lip, two engraved circles and small gold star points surround
-// each opening. Use table coordinates for the slate across the centre seam.
-fn inlay(p: vec2<f32>, radius: f32, wear: f32) -> f32 {
-    let angle = atan2(p.y, p.x);
-    let zone = 1.0 - smoothstep(184.0, 188.0, radius);
-    let scale = abs(fract(angle * 19.09859 + 0.5) - 0.5);
-    let ticks = (1.0-smoothstep(0.025,0.10,scale)) * (1.0-smoothstep(2.0,3.0,abs(radius-161.0)));
-    let rim = min(abs(radius-155.0), abs(radius-166.0));
-    let orbit = abs(length(p - vec2<f32>(-12, 26)) - 192.0);
-    let phase = fract(angle * 3.81972 + 0.5) - 0.5;
-    let star = abs(phase)*46.0 + abs(radius-176.0)*0.56;
-    let lines = 1.0 - smoothstep(0.1,1.0,min(rim,orbit));
-    return (0.2 + 0.65 * wear) * max(lines,zone * max(ticks,1.0-smoothstep(1.2,2.4,star)));
+// A hairline of flush brass. Only the graduated ends catch much light.
+fn meridian(p: vec2<f32>, pixel: f32) -> f32 {
+    let x = abs(p.x);
+    let y = abs(p.y);
+    let fade = smoothstep(200.0,430.0,x);
+    let wire = (0.15+0.69*fade)*(1.0-smoothstep(0.0,pixel+0.36,y));
+    let step = round((x-408.0)/6.0);
+    let major = abs(step-4.0*round(step*0.25)) < 0.5;
+    let d = abs(x-408.0-step*6.0);
+    let tick = (1.0-smoothstep(0.0,pixel+0.48,d)) *
+        (1.0-smoothstep(0.0,pixel,y-select(2.3,4.9,major)));
+    return max(wire,select(0.0,tick,step>=0.0 && step<=8.0));
+}
+
+// A partially eclipsed disc projected through the roof. Modulate the
+// irradiance on the stone so the grain and occluding cards remain visible.
+fn eclipse(p: vec2<f32>, pixel: f32) -> vec3<f32> {
+    let q = p - vec2<f32>(lit.sights.z,0.0);
+    let edge = length(q)-19.0;
+    let shade = length(q-vec2<f32>(8.7,3.2))-18.3;
+    let distance = max(edge,-shade);
+    let core = 1.0-smoothstep(-pixel,pixel+0.8,distance);
+    let fringe = exp(-abs(edge)*0.41)*smoothstep(-5.0,1.0,shade);
+    let halo = exp(-length(q)*0.038);
+    let width = 3.5 + max(q.y,0.0)*0.054;
+    let beam = (q.x+0.52*q.y+8.0)/width;
+    let shaft = (exp(-beam*beam)+0.21*exp(-0.12*beam*beam))*smoothstep(-6.0,20.0,q.y);
+    return vec3<f32>(72.0,53.0,33.0)*core + vec3<f32>(0.14,3.2,4.1)*fringe
+        + vec3<f32>(3.8,4.6,4.5)*halo + vec3<f32>(4.25,4.10,3.36)*shaft;
 }
 
 // Cook-Torrance with GGX distribution, correlated Smith visibility and
@@ -88,17 +101,18 @@ fn polished(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, rough: f32, f0: vec3<f32>)
 fn instrument_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     let world_pos = input.point;
     let p = world_pos.xy / lit.shade.y;
-    let radius = length(input.local);
+    let pixel = max(0.25, fwidth(p.x));
+    let inlay = meridian(p,pixel);
     let light_space = lit.light_view_projection * vec4<f32>(world_pos, 1.0);
     let shadow = lit_by_key(light_space);
     let visible = clamp((shadow-1.0)/max(lit.shade.x,0.001)+1.0,0.0,1.0);
     let l = normalize(lit.key.xyz);
     let v = normalize(lit.eye.xyz-world_pos);
-    let grain = vec2<f32>(p.x+p.y*0.71,p.y-p.x*0.3);
+    let grain = vec2<f32>(p.x+p.y*0.71,p.y-p.x*0.47);
     let cloud = grain_noise(grain*0.012);
-    let stratum = grain_noise(grain * vec2<f32>(0.018,0.067)+cloud*3.0);
-    let vein = grain_noise(grain * vec2<f32>(0.053,0.24)+stratum*2.8);
-    let grit = grain_noise(grain*0.54);
+    let stratum = grain_noise(grain * vec2<f32>(0.014,0.114)+cloud*3.0);
+    let vein = grain_noise(grain * vec2<f32>(0.082,0.31)+stratum*2.8);
+    let grit = grain_noise(grain*vec2<f32>(0.51,1.46));
     let speck = grain_hash(floor(p*1.7));
     let wear = 0.46*cloud+0.30*vein+0.24*grit;
     var n = normalize(input.normal);
@@ -110,10 +124,13 @@ fn instrument_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     var ink = 0.0;
     if (stone) {
         rough = 0.73 + 0.15*(vein-0.5);
-        base = vec3<f32>(0.041,0.049,0.075) * (0.38+0.67*wear+0.18*speck+0.32*stratum);
+        base = vec3<f32>(0.022,0.038,0.071) * (0.04+0.59*wear+0.62*speck+0.40*stratum);
         let fissure = 1.0 - smoothstep(0.002,0.024,abs(vein+cloud*0.65-0.79));
-        base *= 1.0 - 0.22*fissure;
-        ink = inlay(input.local,radius,wear);
+        let fault = stratum+cloud*0.55+0.077*grit;
+        let seam = 1.0 - smoothstep(0.0,0.042,abs(fault-0.84));
+        let flake = 1.0 - smoothstep(0.0,0.035,abs(fault-0.88));
+        base *= 1.0 - 0.25*fissure - 0.25*seam + 0.32*flake;
+        ink = inlay;
     } else if (input.kind == 2u) {
         base = vec3<f32>(0.17,0.069,0.024);
         rough = 0.55;
@@ -126,17 +143,17 @@ fn instrument_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     } else if (input.kind == 5u) {
         base = vec3<f32>(0.76,0.465,0.18);
         rough = 0.35;
-    } else if (input.kind == 6u) {
-        base = vec3<f32>(0.38,0.414,0.43);
     }
-    let depth = (lit.shade.w-world_pos.z)/min(lit.shade.y,1.0);
-    let ao = clamp(1.0-0.029*depth,0.21,1.0);
+    let offset = select(lit.sights.x,lit.sights.y,p.x>0.0);
+    let gap = max(0.0,offset-abs(p.x)-12.0+max(0.0,abs(p.y)-16.0)*0.88);
+    let ao = select(0.56+0.44*smoothstep(0.0,16.0,world_pos.z/lit.shade.y),
+        0.98-0.73*exp(-gap/7.0),stone);
     let ageing = smoothstep(0.55,0.85,wear) * select(0.0,0.78,metal);
     base = mix(base,vec3<f32>(0.034,0.101,0.093),ageing);
     let amount = select(ink,1.0-ageing,metal);
-    base = mix(base,vec3<f32>(0.53,0.29,0.103),ink);
-    n = normalize(n+vec3<f32>(grit-0.5,vein-0.5,0.0)*select(0.044,0.18,stone));
-    let f0 = mix(vec3<f32>(0.04),base,amount);
+    base = mix(base,vec3<f32>(0.64,0.35,0.12),ink);
+    n = normalize(n+vec3<f32>(grit-0.5,vein-0.5,0.0)*select(0.034,0.27,stone));
+    let f0 = mix(vec3<f32>(select(0.04,0.026,stone)),base,amount);
     let diffuse_color = base * (1.0-amount);
     let reflected = reflect(-v,n);
     let window = pow(max(0.0,dot(reflected,normalize(vec3<f32>(-0.56,0.35,0.76)))),6.0/rough);
@@ -146,17 +163,32 @@ fn instrument_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     let ambient = (diffuse_color*vec3<f32>(0.24,0.29,0.40) + f0*environment)*ao;
     let direct = (diffuse_color+polished(n,v,l,rough,f0)*1.45)*max(0.0,dot(n,l));
     let aperture = moonlight(world_pos);
-    let pool = exp(-pow(abs(p.x+0.68*p.y+294.0)/99.0,2.0));
-    let spill = exp(-abs(radius-148.0)*0.019);
-    let moon = vec3<f32>(0.64,0.72,0.85)+pool*vec3<f32>(0.19,0.53,0.86);
+    let top = world_pos.y / lit.shade.z;
+    let skylight = 0.68+1.2*smoothstep(-0.06,0.85,top);
+    let moon = vec3<f32>(0.66,0.79,1.0)*skylight;
     var color = ambient + direct*moon*visible*aperture;
-    color += diffuse_color*vec3<f32>(0.17,0.46,0.95)*spill*ao;
-    if (glass) {
-        let rim = pow(1.0-clamp(dot(n,v),0.0,1.0),2.0);
-        color += vec3<f32>(0.045,0.64,1.26)*(rim+0.8*window)*ao;
+    if (stone) {
+        let tint = vec3<f32>(0.36,0.44,0.56);
+        let opening = smoothstep(0.16,0.86,top);
+        color *= mix(tint+0.10*opening,vec3<f32>(1.0),ink);
+        let light = eclipse(p,pixel);
+        color += base * light * visible * (1.0-ink);
+        color += vec3<f32>(0.003,0.061,0.10)*exp(-length(vec2<f32>(gap,p.y))/12.0)*visible;
+        color += vec3<f32>(0.46,0.25,0.064)*ink*visible*smoothstep(275.0,450.0,abs(p.x));
+    } else if (glass) {
+        // An image of the bright roof slit in the curved lens, with a
+        // concentration of transmitted light along the opposite edge.
+        let uv = vec2<f32>(n.x*sign(p.x)*0.6+n.z*0.8,n.y);
+        let rim = length(uv);
+        let focus = max(0.0,-uv.y)*smoothstep(0.19,0.54,rim);
+        let glint = length((uv-vec2<f32>(0.21,0.22))*vec2<f32>(1.0,1.65));
+        color *= 0.41;
+        color += vec3<f32>(0.01,0.49,0.66)*(0.025+2.9*focus+0.46*rim*rim);
+        color += vec3<f32>(0.79,1.0,1.0)*exp(-glint*glint*59.0)*3.0;
+    } else if (metal) {
+        color += base * (0.06 + 0.24 * max(0.0,n.z));
     }
-    // Treat the glow as a small area source. Limit the near-field intensity
-    // so a burst on the floor never whites out the playing surface.
+    // Bound the intensity so a nearby burst cannot white out the slate.
     if (lit.flash.w > 0.0) {
         let to_flash = lit.flash.xyz + vec3<f32>(0.0,0.0,26.0) - world_pos;
         let distance2 = dot(to_flash,to_flash);
@@ -167,6 +199,6 @@ fn instrument_fragment(input: SurfacePoint) -> @location(0) vec4<f32> {
     }
     // Keep the edges dark and compress bright metal highlights before
     // returning to the display-encoded color that the card pass composites.
-    color *= 0.82-0.29*smoothstep(310.0,600.0,length(p));
+    color *= 0.87-0.43*smoothstep(390.0,630.0,length(vec2<f32>(p.x,top*340.0)));
     return vec4<f32>(pow(color/(1.0+color),vec3<f32>(1.0/2.2)),1.0);
 }

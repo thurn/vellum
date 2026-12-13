@@ -67,6 +67,7 @@ pub(crate) struct Lit {
     shade: [f32; 4],
     /// A flash on the table, in table coordinates and linear RGB.
     flash: [[f32; 4]; 2],
+    sights: [f32; 4],
 }
 
 impl Lit {
@@ -77,21 +78,22 @@ impl Lit {
             .observatory
             .as_ref()
             .and_then(|_| observatory::floor(frame));
+        let shade = observatory::placement(frame, floor, tuning.shadow.darkness);
         let lights = light::lights(frame, tuning);
         let key = tuning.shadow.toward_light();
         Self {
-            light_view_projection: shadow::light_view_projection(frame, key, floor.is_some())
-                .to_cols_array(),
+            light_view_projection: shadow::light_view_projection(frame, key).to_cols_array(),
             key: lights.key.to_array(),
             eye: lights.eye.to_array(),
             fill: lights.fill.to_array(),
-            shade: observatory::placement(frame, floor, tuning.shadow.darkness),
+            shade,
+            sights: floor.map_or([0.0; 4], |_| observatory::sights(frame, shade[1])),
             flash: floor.map_or([[0.0; 4]; 2], |_| observatory::flash(frame)),
         }
     }
 }
 
-const _: () = assert!(LIT == 160);
+const _: () = assert!(LIT == 176);
 
 /// The four-sample color and depth targets of the main pass, and their size.
 struct Targets {

@@ -301,19 +301,37 @@ fn observatory_receives_card_shadows_and_leaves_baseline_unchanged() {
     assert!(darkening(shaded, open) > 0.1, "{shaded:?} over {open:?}");
     assert_eq!(held.at(130, 130), empty.at(130, 130));
 
-    // The left lens lies under this card. It must be visible in the empty
-    // scene, and a resting card must cover it completely.
-    let resting = small_card(Vec3::new(-94.0, 63.0, 0.0));
+    // The raised card intercepts the light that forms the crescent.
+    let moon = Vec2::new(-70.5, 0.5);
+    let blocker = small_card((moon - shadow).extend(20.0));
+    let eclipse = draw(&mut renderer, Tier::Enhanced, &[blocker, floor]);
+    let lit = empty.at(29, 99);
+    let dark = eclipse.at(29, 99);
+    assert!(lit[2] > 145 && dark[2] < 100, "{lit:?} to {dark:?}");
+
+    // A shared pile can occupy the whole left margin. Check both the
+    // face and the slate beside it, where the bezel would otherwise rise.
+    let resting = small_card(Vec3::new(-94.0, -7.0, 0.0));
     let covered = draw(&mut renderer, Tier::Enhanced, &[resting, floor]);
     let paper = draw(&mut renderer, Tier::Enhanced, &[resting]);
-    let lens = empty.at(6, 37);
+    let lens = empty.at(6, 102);
     assert!(lens[2] > lens[0], "{lens:?}");
-    assert_ne!(covered.at(6, 37), lens);
     assert!(super::enhanced::within(
-        covered.at(6, 37),
-        paper.at(6, 37),
+        covered.at(6, 107),
+        paper.at(6, 107),
         18
     ));
+    // The top of the bezel is only a few pixels wide at this resolution.
+    let brightest = |picture: &Picture| {
+        (93..99)
+            .flat_map(|y| (1..11).map(move |x| picture.at(x, y)[0]))
+            .max()
+            .unwrap()
+    };
+    let bezel = brightest(&empty);
+    let slate = brightest(&covered);
+    assert!(bezel > slate.saturating_add(30), "{bezel} to {slate}");
+    assert_eq!(empty.at(194, 98), covered.at(194, 98));
 }
 
 // The four-millimetre sprite and its bloom cannot reach the sample on the
@@ -335,8 +353,8 @@ fn a_flash_lights_the_slate_outside_its_sprite() {
             0.0,
         ),
     );
-    let before = draw(&mut renderer, Tier::Enhanced, &[floor]).at(135, 100);
-    let during = draw(&mut renderer, Tier::Enhanced, &[floor, burst]).at(135, 100);
+    let before = draw(&mut renderer, Tier::Enhanced, &[floor]).at(130, 117);
+    let during = draw(&mut renderer, Tier::Enhanced, &[floor, burst]).at(130, 117);
     assert!(during[0] > before[0] + 5, "{before:?} became {during:?}");
     assert_eq!(&before[1..], &during[1..]);
 }

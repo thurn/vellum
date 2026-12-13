@@ -353,7 +353,7 @@ impl Renderer {
         self.render_view(frame, kept, &target.view, size, None)
     }
 
-    /// Opt into the recessed instruments and moonlit slate for Enhanced gameplay frames.
+    /// Opt into the optical sights and moonlit slate for Enhanced gameplay frames.
     pub fn enable_observatory(&mut self) {
         if let Some(tier) = &mut self.enhanced {
             tier.enable_observatory(&self.device, &self.layout);
