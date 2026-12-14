@@ -143,6 +143,71 @@ impl<L: Layout> Asking<L> {
         self.record.as_mut_slice().get_mut(position)
     }
 
+    /// The next entry, for a pick whose card the run then shows to every player, as a discard
+    /// does: `(entry, true)` for the slot an earlier run recorded the pick took
+    /// ([`Asking::note_pick`], [`Asking::settle_pick`]), `(entry, false)` for an answer still
+    /// given as an index into the question's candidates.
+    ///
+    /// Such a pick is recorded as a slot because which cards in a hand are interchangeable, and
+    /// so how many answers its question has, depends on cards the other players don't know. A
+    /// state determinized for one of them can give the question other candidates, where an
+    /// index would name another card or none, and can ask it where the first run took the only
+    /// candidate without asking, or the other way round, so that every later answer would be
+    /// read for the wrong question.
+    pub fn recorded_pick(&mut self) -> Option<(L::Index, bool)> {
+        let position = self.used;
+        let &entry = self.record.as_slice().get(position)?;
+        self.used += 1;
+        let slot = u32::try_from(position)
+            .ok()
+            .and_then(|i| self.random.checked_shr(i))
+            .is_some_and(|bits| bits & 1 != 0);
+        if slot {
+            self.mark_slot(position);
+        }
+        Some((entry, slot))
+    }
+
+    /// Replaces the entry [`Asking::recorded_pick`] just read with `slot`, the
+    /// [`crate::state::hidden_pick_answer`] of the card the pick took, which every later run reads
+    /// back. The record marks it as an outcome, not an answer to a question, and as a slot that
+    /// follows its card when the layout widens.
+    pub fn settle_pick(&mut self, slot: L::Index) -> Result<(), Full> {
+        let position = self.used.checked_sub(1).ok_or(Full::here())?;
+        let bit = u32::try_from(position)
+            .ok()
+            .and_then(|i| 1u32.checked_shl(i))
+            .ok_or(Full::here())?;
+        *self
+            .record
+            .as_mut_slice()
+            .get_mut(position)
+            .ok_or(Full::here())? = slot;
+        self.random |= bit;
+        self.mark_slot(position);
+        Ok(())
+    }
+
+    /// Records `slot`, the [`crate::state::hidden_pick_answer`] of the card a pick took without
+    /// asking, past the record's end as [`Asking::note_random`] records an outcome, so that a
+    /// later run reads it back whether or not its own question would be asked.
+    pub fn note_pick(&mut self, slot: L::Index) -> Result<(), Full> {
+        if !self.open || self.used != self.record.len() {
+            return Ok(());
+        }
+        let position = self.used;
+        self.note_random(slot)?;
+        self.mark_slot(position);
+        Ok(())
+    }
+
+    /// Marks the entry at `position` as a slot for the next pause.
+    fn mark_slot(&mut self, position: usize) {
+        if position < u32::BITS as usize {
+            self.random_slots |= 1 << position;
+        }
+    }
+
     /// The random pick entries of the run that just ended.
     pub fn random_slots(&self) -> u32 {
         self.random_slots

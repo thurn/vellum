@@ -544,3 +544,77 @@ fn a_melded_permanent_put_into_a_library_is_arranged_unseen() {
     kept(&t, &s, Seat::P0, library[3]);
     varies(&t, &s, Seat::P1, &library[2..4]);
 }
+
+/// Tomb of Annihilation's Veils of Fear ("Each player loses 2 life unless they discard a
+/// card") asks player 1 after player 0 discarded. Player 1 knows the Plains player 0
+/// discarded, not the card beside it, so the worlds dealt from their view put other cards
+/// there. Which of player 0's cards are interchangeable then differs from world to world, and
+/// every world must still replay player 0's discard of the same card and reach player 1's
+/// question. A discard recorded as an index into its candidates named another card, or none,
+/// in such a world, and a Commander game's search panicked there.
+#[test]
+fn a_discard_before_another_players_question_replays_in_every_world() {
+    use vellum_engine::{Choice, Replay, Scratch, Step, apply, next};
+    use vellum_scenario_types::{ME, Resolve, THEM};
+
+    const ACERERAK: &str = names::ACERERAK_THE_ARCHLICH;
+    const VEILS: Scenario = Scenario::new("Player 0 discards a Plains to Veils of Fear")
+        .battlefield(P0, &[names::SWAMP; 6])
+        .hand(P0, &[ACERERAK, names::ISLAND, names::PLAINS])
+        .library(
+            P0,
+            &[names::PLAINS, names::ISLAND, names::PLAINS, names::ISLAND],
+        )
+        .hand(P1, &[names::ISLAND])
+        .library(P1, &[names::ISLAND; 2])
+        .actions(&[
+            ME.casts(ACERERAK),
+            Resolve,
+            Resolve,
+            ME.answers(
+                DecisionKind::Mode,
+                Pick::Named {
+                    name: names::TOMB_OF_ANNIHILATION,
+                },
+            ),
+            Resolve,
+            ME.casts(ACERERAK),
+            Resolve,
+            Resolve,
+            ME.answers(
+                DecisionKind::Mode,
+                Pick::Named {
+                    name: "Veils of Fear",
+                },
+            ),
+            Resolve,
+            ME.yes(),
+            ME.picks(names::PLAINS),
+            THEM.no(),
+        ]);
+    let (t, s) = at_last_action(&VEILS);
+    let question = |s: &mut State| match next(s, &t, &mut Scratch::new(), &mut Replay) {
+        Step::Decide(d) => d,
+        Step::Over(o) => panic!("the game ended: {o:?}"),
+    };
+    // Player 1 declines, and the resolution ends: the cards player 0 then has in the graveyard.
+    let discarded = |s: &mut State| {
+        apply(s, &t, &mut Scratch::new(), &mut Replay, Choice(1));
+        let _ = question(s);
+        slots(s, Seat::P0, Zone::Graveyard)
+    };
+    let mut real = s;
+    let asked = question(&mut real);
+    assert_eq!((asked.player, asked.kind), (Seat::P1, DecisionKind::YesNo));
+    let expected = discarded(&mut real.clone());
+    assert_eq!(expected.len(), 1);
+    assert_eq!(s.definition_name(&t, expected[0]), names::PLAINS);
+    let island = slot_of(&t, &s, Seat::P0, Zone::Hand, names::ISLAND);
+    let mut redealt = 0;
+    for (seed, mut world) in worlds(&t, &s, Seat::P1).into_iter().enumerate() {
+        redealt += usize::from(world.card_behind(island) != s.card_behind(island));
+        assert_eq!(question(&mut world), asked, "world {seed}");
+        assert_eq!(discarded(&mut world), expected, "world {seed}");
+    }
+    assert!(redealt > 0, "every world kept player 0's Island");
+}

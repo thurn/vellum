@@ -23,6 +23,25 @@ fixed in the same session. Newest first.
   catches this class only for the cards on its boards, so each new kind of
   outlet or fodder belongs there.
 
+- **A search panicked replaying a discard made before another player's
+  question.** In a four-seat Commander game, Tomb of Annihilation's Veils of
+  Fear ("Each player loses 2 life unless they discard a card") paused at a later
+  player's question after an earlier player had discarded. The paused resolution
+  recorded the discard as an index into the question's candidates, in which
+  copies of a card that only their owner knows count as one. The search deals
+  the cards a player doesn't know anew, so in its world the discarding player's
+  hand had fewer distinct cards, the index named no card, and `pick_prepared`
+  panicked with "an answer among the objects". In other worlds it named another
+  card, or the first world answered the pick silently and another asked it, so
+  every later answer was read for the wrong question. A discard's pick is now
+  recorded as the slot it took, whether it was asked or not
+  (`choices::pick_shown`, `Asking::recorded_pick`). Prevention: the test
+  `a_discard_before_another_players_question_replays_in_every_world` in
+  `vellum_cards/src/tests/knowledge.rs` replays the resolution in the worlds the
+  next player's search deals. Other picks from a hand that pause before another
+  player's question, such as an optional discard (`may_pick`), still record an
+  index, so the class is guarded only where such a test exists.
+
 - **A creature whose power or toughness is defined by devotion would have
   panicked off the battlefield.** The layers could read "your devotion to white"
   in layer 7a, so the card table admitted such a definition, but the read for a

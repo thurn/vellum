@@ -90,7 +90,7 @@ fn discard_of<L: Layout>(
         return Ok(None);
     }
     let prompt = Prompt::new(Purpose::Discard).most(left);
-    let slot = choices::pick(game, resolution, player, cards, prompt)?;
+    let slot = choices::pick_shown(game, resolution, player, cards, prompt)?;
     discard_picked(game, slot)?;
     Ok(Some(slot))
 }

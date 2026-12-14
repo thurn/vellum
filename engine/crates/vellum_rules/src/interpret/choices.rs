@@ -14,6 +14,7 @@
 //! | --- | --- | --- |
 //! | [`Shape::YesNo`] | [`yes_no`] | The yes or no. Also the one that opens another shape's run ([`Part::Whether`], [`Part::Instead`]). |
 //! | [`Shape::Pick`] | [`pick`] | One object, where one must be taken. |
+//! | | [`pick_shown`] | One card of a hand, which every player then sees, as a discard's. |
 //! | | [`retarget`] | A copy's target: the one it has, or a new one. |
 //! | | [`pick_or_end`] | One more object, or the end of the picks. |
 //! | | [`search_pick`] | A card to find, a card to cast, or the end of the search. |
@@ -77,12 +78,13 @@ use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Shape, Stop};
-use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::resolution::{Resolution, picked};
+use crate::state::{hidden_pick_answer, hidden_pick_of};
 
 /// Asks `player` to take one of `opts`, as a question of `kind`.
 fn option<L: Layout>(
@@ -325,6 +327,59 @@ pub(crate) fn pick_prepared<L: Layout>(
     let d = Decision::objects(player, DecisionKind::ChooseObject, candidates, prompt).about(about);
     let c = resolution.answer(game, &d)?;
     let chosen = d.candidates.object(c).expect("an answer among the objects");
+    Ok(crate::zones::tokens::stack::split_one(game.state, chosen)?)
+}
+
+/// [`pick`] for a card of `player`'s hand that every player sees once it is taken, as the card
+/// they discard does. Hands are hidden zones
+/// (see [CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Library and hand are
+/// hidden zones, even if all the cards in one such zone happen to be revealed." So which of the
+/// cards are interchangeable, and how many answers the question has, depends on cards the other
+/// players don't know, and a state determinized for one of them may give it other candidates.
+///
+/// The record holds the slot taken instead of an index ([`vellum_kernel::asking`]'s
+/// `recorded_pick`), whether the question was asked or answered silently with its only
+/// candidate, so a later run in such a state takes the same card and reads the record's later
+/// answers for their own questions. An answer still given as an index, in the same state as
+/// the question, is turned into the slot the first time a run reads it.
+pub(crate) fn pick_shown<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    candidates: Bitboard<L::Slot>,
+    prompt: Prompt,
+) -> Result<L::Slot, Stop> {
+    debug_assert!(
+        prompt.shape() == Shape::Pick && prompt.part == Part::Pick,
+        "{prompt:?} is not answered with an object"
+    );
+    if game.state.outcome().is_some() {
+        return Err(Stop::Pause);
+    }
+    let collapsed = crate::engine::collapse(game.state, candidates);
+    let d = Decision::objects(player, DecisionKind::ChooseObject, collapsed, prompt);
+    let first = || d.candidates.object(Choice(0)).expect("a candidate");
+    let slot_of = |slot: L::Slot| hidden_pick_answer::<L>(Some(slot));
+    // An answer an earlier run recorded: the slot taken, or an index given in this state,
+    // which becomes the slot. A state dealt otherwise may not have the slot's card in the hand;
+    // the first candidate then takes its place in the record, so later runs agree.
+    let chosen = if let Some((entry, settled)) = game.sink.asking.recorded_pick() {
+        let recorded = if settled {
+            hidden_pick_of::<L>(entry).filter(|&slot| candidates.contains(slot))
+        } else {
+            d.candidates.object(Choice(entry.into()))
+        };
+        let slot = recorded.unwrap_or_else(first);
+        if !settled || recorded.is_none() {
+            game.sink.asking.settle_pick(slot_of(slot))?;
+        }
+        slot
+    } else {
+        let c = resolution.answer(game, &d)?;
+        let slot = d.candidates.object(c).expect("an answer among the objects");
+        game.sink.asking.note_pick(slot_of(slot))?;
+        slot
+    };
     Ok(crate::zones::tokens::stack::split_one(game.state, chosen)?)
 }
 
