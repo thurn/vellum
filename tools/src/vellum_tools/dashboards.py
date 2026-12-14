@@ -1,15 +1,25 @@
-"""`vl dashboards`: creates and updates the PostHog dashboard and insights that
+"""`vl dashboards`: creates and updates the PostHog dashboard, insights and alerts that
 `data/telemetry/posthog-insights.json` defines.
 
 `sync` finds the dashboard and each insight by exact name among those tagged `vellum-managed`,
 creates what is missing, updates what differs, attaches every insight to the dashboard, and never
-deletes anything, so a second run writes nothing. `check` validates the file offline.
+deletes anything, so a second run writes nothing. The file's `alerts` list names each alert's
+insight by its exact name. `check` validates the file offline.
 
 PostHog's API (checked against its OpenAPI schema): insights are at
 `/api/projects/<id>/insights/` and dashboards at `/api/projects/<id>/dashboards/`; both lists take
 `limit` and `offset`, and the insights list takes `tags` as a JSON array. An insight's `query` is
 stored verbatim, and its (deprecated but still writable) `dashboards` field is a list of dashboard
 ids. A personal API key goes in `Authorization: Bearer`.
+
+Alerts are at `/api/projects/<id>/alerts/` (the key needs the `alert:read` and `alert:write`
+scopes, and `user:read` for `/api/users/@me/`, which gives the id to subscribe). Their list takes
+`limit`, `offset` and `insight_id`, and their ids are UUIDs. A request body takes `name`,
+`insight` (an insight id), `subscribed_users` (user ids), `threshold`
+(`{"configuration": {"type": "absolute", "bounds": {"upper": n}}}`), `condition`
+(`{"type": "absolute_value"}`), `config` (`TrendsAlertConfig`: `series_index` and
+`check_ongoing_interval`), `calculation_interval` (`daily` and others) and `enabled`. A response
+returns `insight` and `subscribed_users` as full objects, so `sync` compares their ids.
 """
 
 from __future__ import annotations
@@ -29,6 +39,10 @@ TAG = "vellum-managed"
 DEFAULT_APP_HOST = "https://us.posthog.com"
 DEFINITION = Path("data/telemetry/posthog-insights.json")
 PAGE = 100
+# PostHog's `calculation_interval` values.
+ALERT_INTERVALS: frozenset[str] = frozenset(
+    {"real_time", "every_15_minutes", "hourly", "daily", "weekly", "monthly"}
+)
 # The events the client sends, in snake_case (the epic's event table).
 EVENTS: frozenset[str] = frozenset(
     {
@@ -92,6 +106,21 @@ def problems(definition: dict[str, Any]) -> list[str]:
             out.append(f"{name}: unknown event {event}")
     if not seen:
         out.append("no insights")
+    alert_names: set[str] = set()
+    for i, alert in enumerate(definition.get("alerts", [])):
+        name = alert.get("name")
+        if not name:
+            out.append(f"alert {i} has no name")
+            continue
+        if name in alert_names:
+            out.append(f"duplicate alert name: {name}")
+        alert_names.add(name)
+        if alert.get("insight") not in seen:
+            out.append(f"{name}: unknown insight {alert.get('insight')}")
+        if not isinstance(alert.get("above"), (int, float)):
+            out.append(f"{name}: no number in above")
+        if alert.get("interval") not in ALERT_INTERVALS:
+            out.append(f"{name}: interval is not one of {sorted(ALERT_INTERVALS)}")
     return out
 
 
@@ -99,12 +128,16 @@ class Client:
     """PostHog's API for one project. The key only ever goes in the header."""
 
     def __init__(self, host: str, project: str, key: str) -> None:
-        self.base = f"{host.rstrip('/')}/api/projects/{project}"
+        self.root = host.rstrip("/")
+        self.base = f"{self.root}/api/projects/{project}"
         self._key = key
 
-    def call(self, method: str, path: str, body: Any = None) -> Any:
+    def call(
+        self, method: str, path: str, body: Any = None, outside_project: bool = False
+    ) -> Any:
         data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(self.base + path, data=data, method=method)
+        base = self.root if outside_project else self.base
+        req = urllib.request.Request(base + path, data=data, method=method)
         req.add_header("Authorization", f"Bearer {self._key}")
         req.add_header("Content-Type", "application/json")
         try:
@@ -135,7 +168,45 @@ def _differs(have: dict[str, Any], want: dict[str, Any]) -> dict[str, Any]:
         if k == "tags":
             if not set(v) <= set(have.get("tags") or []):
                 change[k] = sorted(set(v) | set(have.get("tags") or []))
-        elif have.get(k) != v:
+        elif not _covers(have.get(k), v):
+            change[k] = v
+    return change
+
+
+def _covers(have: Any, want: Any) -> bool:
+    """Whether `have` holds everything in `want`. Dicts match by key and lists by position, so a
+    default that PostHog adds to a stored query (such as `version`) is not a difference.
+    """
+    if isinstance(want, dict):
+        return isinstance(have, dict) and all(
+            k in have and _covers(have[k], v) for k, v in want.items()
+        )
+    if isinstance(want, list):
+        return (
+            isinstance(have, list)
+            and len(have) == len(want)
+            and all(_covers(h, w) for h, w in zip(have, want))
+        )
+    return have == want
+
+
+def _alert_changes(have: dict[str, Any], want: dict[str, Any]) -> dict[str, Any]:
+    """The fields of `want` that the alert `have` lacks. PostHog returns the insight and each
+    subscribed user as an object, so those are compared by id, and extra subscribers are kept.
+    """
+    seen = dict(have)
+    insight = have.get("insight")
+    seen["insight"] = insight.get("id") if isinstance(insight, dict) else insight
+    seen["subscribed_users"] = [
+        u.get("id") if isinstance(u, dict) else u
+        for u in have.get("subscribed_users") or []
+    ]
+    change: dict[str, Any] = {}
+    for k, v in want.items():
+        if k == "subscribed_users":
+            if not set(v) <= set(seen[k]):
+                change[k] = sorted(set(v) | set(seen[k]))
+        elif not _covers(seen.get(k), v):
             change[k] = v
     return change
 
@@ -196,6 +267,7 @@ def sync(
             if tile.get("insight"):
                 tiled.add(tile["insight"]["id"])
     existing = client.list_all("/insights/", {"tags": json.dumps([TAG])})
+    insight_ids: dict[str, Any] = {}
     for ins_def in definition["insights"]:
         want = {
             "name": ins_def["name"],
@@ -217,6 +289,7 @@ def sync(
                     change,
                     f"update insight {want['name']}",
                 )
+        insight_ids[want["name"]] = ins["id"]
         if ins["id"] in tiled or dash_id in attached:
             continue
         # The new insight is attached by the same request that lists its dashboards.
@@ -226,6 +299,54 @@ def sync(
             {"dashboards": attached + [dash_id]},
             f"attach insight {want['name']} to the dashboard",
         )
+    alerts = definition.get("alerts", [])
+    if alerts:
+        # Alerts subscribe the user who owns the key, so that the email reaches the owner.
+        try:
+            me = client.call("GET", "/api/users/@me/", outside_project=True)["id"]
+        except DashboardError as e:
+            raise DashboardError(
+                f"{e} (the personal API key needs the user:read, alert:read and "
+                "alert:write scopes to manage alerts)"
+            ) from None
+        have_alerts = client.list_all("/alerts/")
+        for alert_def in alerts:
+            want_alert = {
+                "name": alert_def["name"],
+                "insight": insight_ids[alert_def["insight"]],
+                "subscribed_users": [me],
+                "threshold": {
+                    "configuration": {
+                        "type": "absolute",
+                        "bounds": {"upper": alert_def["above"]},
+                    }
+                },
+                "condition": {"type": "absolute_value"},
+                "config": {
+                    "type": "TrendsAlertConfig",
+                    "series_index": 0,
+                    "check_ongoing_interval": False,
+                },
+                "calculation_interval": alert_def["interval"],
+                "enabled": True,
+            }
+            alert = next(
+                (a for a in have_alerts if a["name"] == want_alert["name"]), None
+            )
+            if alert is None:
+                made = write(
+                    "POST", "/alerts/", want_alert, f"create alert {want_alert['name']}"
+                )
+                say(f"alert id {made['id']}")
+                continue
+            change = _alert_changes(alert, want_alert)
+            if change:
+                write(
+                    "PATCH",
+                    f"/alerts/{alert['id']}/",
+                    change,
+                    f"update alert {want_alert['name']}",
+                )
     if writes == 0:
         say("nothing to change")
     return writes

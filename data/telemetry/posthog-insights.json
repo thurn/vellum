@@ -333,6 +333,54 @@
           }
         }
       }
+    },
+    {
+      "name": "Installs held back by a bad build",
+      "description": "Unique installs per day with an error event of kind update_refused: the updater refused the published version because this install had marked it bad. Any value above zero means an install is stuck on an older build.",
+      "query": {
+        "kind": "InsightVizNode",
+        "source": {
+          "kind": "TrendsQuery",
+          "series": [
+            {
+              "kind": "EventsNode",
+              "event": "error",
+              "math": "dau",
+              "properties": [
+                {
+                  "key": "kind",
+                  "value": "update_refused",
+                  "operator": "exact",
+                  "type": "event"
+                }
+              ]
+            }
+          ],
+          "dateRange": {
+            "date_from": "-14d"
+          },
+          "interval": "day",
+          "trendsFilter": {
+            "display": "ActionsBar"
+          },
+          "breakdownFilter": {
+            "breakdowns": [
+              {
+                "property": "commit",
+                "type": "event"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "alerts": [
+    {
+      "name": "Install held back by a bad build",
+      "insight": "Installs held back by a bad build",
+      "above": 0,
+      "interval": "daily"
     }
   ]
 }

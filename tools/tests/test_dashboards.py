@@ -55,6 +55,7 @@ class Fake:
     def __init__(self) -> None:
         self.dashboards: list[dict[str, Any]] = []
         self.insights: list[dict[str, Any]] = []
+        self.alerts: list[dict[str, Any]] = []
         self.requests: list[tuple[str, str, Any, dict[str, str]]] = []
 
     def tiles(self, dash_id: int) -> list[dict[str, Any]]:
@@ -66,11 +67,33 @@ class Fake:
 
     def handle(self, method: str, path: str, body: Any) -> Any:
         path = path.split("?")[0]
+        if path == "/api/users/@me/":
+            return {"id": 42}
+        if m := re.fullmatch(r"/api/projects/7/alerts/([\w-]+)/", path):
+            alert = next(a for a in self.alerts if a["id"] == m.group(1))
+            alert.update(body)
+            return alert
+        if path == "/api/projects/7/alerts/":
+            if method == "GET":
+                return {"results": self.alerts, "next": None}
+            # PostHog answers with the insight and the subscribers as objects.
+            alert = {
+                **body,
+                "id": f"uuid-{len(self.alerts) + 1}",
+                "insight": {"id": body["insight"]},
+                "subscribed_users": [{"id": u} for u in body["subscribed_users"]],
+            }
+            self.alerts.append(alert)
+            return alert
         if m := re.fullmatch(r"/api/projects/7/(dashboards|insights)/", path):
             store = self.dashboards if m.group(1) == "dashboards" else self.insights
             if method == "GET":
                 return {"results": store, "next": None}
             item = {"id": len(store) + 1, "dashboards": [], **body}
+            if "query" in item:
+                # PostHog stores defaults the request did not send.
+                item["query"] = copy.deepcopy(item["query"])
+                item["query"]["source"]["version"] = 4
             store.append(item)
             return item
         if m := re.fullmatch(r"/api/projects/7/dashboards/(\d+)/", path):
@@ -117,17 +140,49 @@ def serve(fake: Fake) -> Iterator[dashboards.Client]:
 
 def test_first_sync_creates_everything_and_second_writes_nothing() -> None:
     definition = dashboards.load_definition()
-    assert len(definition["insights"]) == 7
+    assert len(definition["insights"]) == 8
     fake = Fake()
     with serve(fake) as client:
         first = dashboards.sync(definition, client, say=lambda s: None)
         assert len(fake.dashboards) == 1
         assert len(fake.insights) == len(definition["insights"])
         assert all(i["dashboards"] == [fake.dashboards[0]["id"]] for i in fake.insights)
-        assert first == 1 + 2 * len(definition["insights"])
+        assert first == 1 + 2 * len(definition["insights"]) + len(definition["alerts"])
         fake.requests.clear()
         assert dashboards.sync(definition, client, say=lambda s: None) == 0
         assert fake.writes() == []
+
+
+def test_alert_is_created_once_on_the_named_insight_for_the_key_owner() -> None:
+    definition = dashboards.load_definition()
+    (alert_def,) = definition["alerts"]
+    fake = Fake()
+    with serve(fake) as client:
+        dashboards.sync(definition, client, say=lambda s: None)
+        (alert,) = fake.alerts
+        insight = next(i for i in fake.insights if i["name"] == alert_def["insight"])
+        assert alert["insight"] == {"id": insight["id"]}
+        assert alert["subscribed_users"] == [{"id": 42}]
+        assert alert["threshold"]["configuration"]["bounds"] == {"upper": 0}
+        assert alert["calculation_interval"] == "daily"
+        fake.requests.clear()
+        assert dashboards.sync(definition, client, say=lambda s: None) == 0
+        assert fake.writes() == []
+        assert len(fake.alerts) == 1
+
+
+def test_changed_alert_threshold_is_patched() -> None:
+    definition = dashboards.load_definition()
+    fake = Fake()
+    with serve(fake) as client:
+        dashboards.sync(definition, client, say=lambda s: None)
+        changed = copy.deepcopy(definition)
+        changed["alerts"][0]["above"] = 3
+        fake.requests.clear()
+        assert dashboards.sync(changed, client, say=lambda s: None) == 1
+        ((method, path, body, _),) = fake.writes()
+        assert method == "PATCH" and path == "/api/projects/7/alerts/uuid-1/"
+        assert body["threshold"]["configuration"]["bounds"] == {"upper": 3}
 
 
 def test_changed_query_is_patched() -> None:
@@ -176,6 +231,17 @@ def test_check_rejects_duplicate_name_missing_kind_and_unknown_event() -> None:
     unknown = copy.deepcopy(good)
     unknown["insights"][0]["query"]["source"]["series"][0]["event"] = "bogus"
     assert any("unknown event bogus" in p for p in dashboards.problems(unknown))
+
+
+def test_check_rejects_an_alert_naming_a_missing_insight() -> None:
+    good = dashboards.load_definition()
+    assert dashboards.problems(good) == []
+    bad = copy.deepcopy(good)
+    bad["alerts"][0]["insight"] = "No such insight"
+    assert any("unknown insight No such insight" in p for p in dashboards.problems(bad))
+    dup = copy.deepcopy(good)
+    dup["alerts"].append(copy.deepcopy(dup["alerts"][0]))
+    assert any("duplicate alert" in p for p in dashboards.problems(dup))
 
 
 def test_queries_reference_properties_on_their_source_events() -> None:
