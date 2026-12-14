@@ -4171,12 +4171,12 @@ verdict and its culprit search, and so is the next. So the hub also reports a
 check itself once it has failed on the same platform at two consecutive tips
 with failures on record, matched by name rather than input hash. The report's
 range runs from the last verified tip to the oldest tip of the streak, says that
-no round's own search ran, and queues a culprit search of that range in the
-pool of searches that any free machine claims, so newer landings cannot stop it.
-The report shows the last 40 lines of the failing run's output, which the
-daemon that stored the failure sends to the hub with the result, as well as the
-machine and path where the whole output is. A round that later finishes its
-search adds the culprit to the same ticket.
+no round's own search ran, and queues a culprit search of that range in the pool
+of searches that any free machine claims, so newer landings cannot stop it. The
+report shows the last 40 lines of the failing run's output, which the daemon
+that stored the failure sends to the hub with the result, as well as the machine
+and path where the whole output is. A round that later finishes its search adds
+the culprit to the same ticket.
 
 A candidate incident (the hub's record of why `master` has not reached the
 oldest outstanding landing) counts a failure as unowned when its regression
