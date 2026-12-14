@@ -241,7 +241,8 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     let can_untap = !can_tap && super::super::sources::can_untap(s, t, player, slot, d);
     if !can_tap
         && !can_untap
-        && (d.controller != player || !t.can(Capability::SacrificeAlternative))
+        && (d.controller != player
+            || !t.can_either(Capability::SacrificeAlternative, Capability::PricedMana))
     {
         return Ok(false);
     }

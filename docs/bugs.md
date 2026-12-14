@@ -4223,3 +4223,38 @@ fixed in the same session. Newest first.
   collect controllers into a `PlayerSet` before flagging turns. Prevention:
   `vellum_kernel`'s `derived read while dirty` debug assertion catches any
   derived read after a tally write in the Lucca corpus and rules tests.
+
+- **The payability prefilter and rich mana scan ignored non-`{T}`
+  counter-removing mana abilities on tapped permanents.** In fuzz games where a
+  player controlled Pentad Prism and Urza, Lord High Artificer, the payability
+  prefilter and rich solver reported `{W/U}{W/U}` as unpayable even though Urza
+  could tap Pentad Prism for `{U}` and Pentad Prism could still remove a charge
+  counter for `{W}` or `{U}`. Two checks caused this: `Search::rest_pays` in
+  `engine/crates/vellum_rules/src/mana/rich/outlets.rs` passed `gone | tapped`
+  as `exclude` to `Sources::of`, hiding every permanent tapped by an outlet even
+  if it had a `repeats` counter-removing extra without `{T}`, and
+  `collect_extra` (`engine/crates/vellum_rules/src/mana/rich/terms.rs`) and
+  `out_of_reach` (`engine/crates/vellum_rules/src/mana/rich/reach.rs`) skipped
+  already-tapped permanents unless `Capability::SacrificeAlternative` was set
+  rather than also allowing `Capability::PricedMana`. `rest_pays` now re-adds
+  `repeats` extras for permanents that are tapped but not gone, `dfs` applies
+  them before an outlet sacrifices the permanent, and `collect_extra` and
+  `out_of_reach` allow `Capability::PricedMana` on tapped permanents.
+  Prevention: `tap_artifact_outlet_keeps_counter_mana_of_tapped_artifact` in
+  `engine/crates/vellum_rules/tests/all/outlet_payment.rs` and `check_outlets`
+  in `engine/crates/vellum_rules/src/reference.rs`.
+
+- **The outlet payability prefilter ignored live mana-changing effects on `{T}`
+  outlets.** In fuzz games where a player controlled Springleaf Drum, an
+  untapped creature, Mana Reflection and lands producing no white, the
+  payability prefilter reported `{1}{W}{W}` as unpayable even though Mana
+  Reflection doubled Springleaf Drum's mana to `{W}{W}`. In
+  `engine/crates/vellum_rules/src/mana/rich/outlets.rs`, both `Search::most` and
+  `Search::outlet_mana` read `o.printed.produces()` directly without consulting
+  `changes::matching` when `o.taps_self` and `Capability::ManaChanges` were
+  active. `pays_through_outlets` now computes each `{T}` outlet's mana-changed
+  replacement outcomes and triggered additions once and uses them in both the
+  upper bound (`Search::most`) and the search (`Search::dfs`). Prevention:
+  `tap_outlet_applies_mana_changes` in
+  `engine/crates/vellum_rules/tests/all/outlet_payment.rs` and `check_outlets`
+  in `engine/crates/vellum_rules/src/reference.rs`.

@@ -20,6 +20,7 @@
 
 use std::collections::BTreeSet;
 use vellum_card::mana::SymbolCount;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, CostAction, ManaCost, ManaSet, ObjectAbility};
@@ -28,13 +29,15 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{FaceFacts, GameTable, outlet_part};
+use crate::table::{Capability, FaceFacts, GameTable, outlet_part};
 
+use super::super::changes::{self, Product};
 use super::super::outlet::outlet_candidates;
 use super::super::remembered::Paying;
 use super::super::sources::{
     Sources, abilities_if, allowed, can_tap, controlled, sacrifice_without_tap,
 };
+use super::super::{CLASSES, KINDS};
 use super::{RichSupply, each_units_payment, pays_from_units};
 
 /// One outlet mana ability that a player could activate now, and the permanents it could take.
@@ -136,6 +139,11 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
     if outlets.is_empty() {
         return Ok(false);
     }
+    let has_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
+    let products: Vec<OutletProduct> = outlets
+        .iter()
+        .map(|o| outlet_product(s, t, o, has_changes))
+        .collect::<Result<_, _>>()?;
     let mut pool = RichSupply::NONE;
     for (k, &n) in s.player(player).mana().amounts().iter().enumerate() {
         pool.add(1 << k, vellum_kernel::Number::to_i64(n));
@@ -152,6 +160,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         paying,
         sources: Sources::of(s, t, player, exclude, paying)?,
         outlets: &outlets,
+        products: &products,
         plain: Vec::new(),
         tapped_mana: Vec::new(),
     };
@@ -161,7 +170,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         ..search
     };
     let (most, counted) = search.most(&pool);
-    if !search.rest_pays(&most, &RichSupply::NONE, counted)? {
+    if !search.rest_pays(&most, &RichSupply::NONE, counted, Bitboard::EMPTY)? {
         return Ok(false);
     }
     let mut seen = BTreeSet::new();
@@ -183,6 +192,115 @@ struct OwnMana {
     consumed: bool,
 }
 
+/// What one outlet adds when activated, after any live mana-changing effects on its tap.
+struct OutletProduct {
+    /// Union of kinds the outlet's own (or replacement) mana may add, for [`Search::most`].
+    most_kinds: u8,
+    /// Maximum amount of that mana (including triggered type-produced additions), for
+    /// [`Search::most`].
+    most_amount: u64,
+    /// Fixed triggered additions, for [`Search::most`].
+    fixed: [u64; KINDS],
+    /// Each distinct supply delta activating the outlet can add to the pool.
+    outcomes: Vec<RichSupply>,
+}
+
+/// Computes what outlet `o` can add when activated, applying live mana-changing effects
+/// (see [CR 106.12]) when `o`'s cost includes {T}.
+///
+/// [CR 106.12]: https://yawgatog.com/resources/magic-rules/#R10612
+fn outlet_product<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    o: &Outlet<L>,
+    has_changes: bool,
+) -> Result<OutletProduct, Full> {
+    let base = o.printed.produces();
+    if !o.taps_self || !has_changes {
+        return Ok(OutletProduct {
+            most_kinds: base.colors,
+            most_amount: u64::from(base.amount),
+            fixed: [0; KINDS],
+            outcomes: Search::<L>::add_mana(base, &RichSupply::NONE),
+        });
+    }
+    let changes = changes::matching(s, t, o.slot)?;
+    let products = if changes.can_replace() {
+        changes.products(u64::from(base.amount))
+    } else {
+        vec![Product {
+            mana: None,
+            multiplier: changes.multiplier,
+        }]
+    };
+    let mut base_delta = RichSupply::NONE;
+    for (k, &n) in changes.fixed.iter().enumerate() {
+        if n > 0 {
+            base_delta.add(1 << k, i64::try_from(n).map_err(|_| Full::here())?);
+        }
+    }
+    let mut most_kinds = 0;
+    let mut most_amount = 0u64;
+    let mut outcomes = Vec::new();
+    for product in products {
+        let (colors, amount) = match product.mana {
+            Some(mana) => (
+                mana.colors,
+                u64::from(mana.amount)
+                    .checked_mul(product.multiplier)
+                    .ok_or(Full::here())?,
+            ),
+            None => (
+                base.colors,
+                u64::from(base.amount)
+                    .checked_mul(product.multiplier)
+                    .ok_or(Full::here())?,
+            ),
+        };
+        if colors == 0 || amount == 0 {
+            continue;
+        }
+        let total = amount
+            .checked_add(changes.type_produced)
+            .ok_or(Full::here())?;
+        let total_i64 = i64::try_from(total).map_err(|_| Full::here())?;
+        most_kinds |= colors;
+        most_amount = most_amount.max(total);
+        if colors.is_power_of_two() || total == 1 {
+            let mut d = base_delta;
+            d.add(colors, total_i64);
+            if !outcomes.contains(&d) {
+                outcomes.push(d);
+            }
+        } else {
+            for k in 0..KINDS {
+                let bit = 1u8 << k;
+                if colors & bit != 0 {
+                    let mut d = base_delta;
+                    d.add(bit, total_i64);
+                    if !outcomes.contains(&d) {
+                        outcomes.push(d);
+                    }
+                }
+            }
+        }
+    }
+    Ok(OutletProduct {
+        most_kinds,
+        most_amount,
+        fixed: changes.fixed,
+        outcomes,
+    })
+}
+
+fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply {
+    let mut p = *pool;
+    for (kinds, n) in delta.nonempty() {
+        p.add(kinds, n);
+    }
+    p
+}
+
 /// The fixed inputs of one [`pays_through_outlets`].
 struct Search<'a, L: Layout> {
     s: &'a State<L>,
@@ -195,6 +313,8 @@ struct Search<'a, L: Layout> {
     /// own mana before it is sacrificed.
     sources: Sources<L>,
     outlets: &'a [Outlet<L>],
+    /// What each outlet in `outlets` adds when activated, parallel to `outlets`.
+    products: &'a [OutletProduct],
     /// The permanents the outlets could take that add nothing to a payment but what an outlet
     /// makes of them, grouped by the outlets that could take them ([`Search::plain_groups`]).
     plain: Vec<Bitboard<L::Slot>>,
@@ -265,8 +385,20 @@ impl<L: Layout> Search<'_, L> {
                 }
             }
         }
-        for o in self.outlets.iter().filter(|o| o.taps_self) {
-            most.add(o.kinds(), o.printed.produces().amount.into());
+        for (o, prod) in self.outlets.iter().zip(self.products) {
+            if o.taps_self {
+                if prod.most_amount > 0 {
+                    most.add(
+                        prod.most_kinds,
+                        i64::try_from(prod.most_amount).unwrap_or(i64::MAX),
+                    );
+                }
+                for (k, &n) in prod.fixed.iter().enumerate() {
+                    if n > 0 {
+                        most.add(1 << k, i64::try_from(n).unwrap_or(i64::MAX));
+                    }
+                }
+            }
         }
         (most, counted)
     }
@@ -367,20 +499,33 @@ impl<L: Layout> Search<'_, L> {
     }
 
     /// Whether the cost is paid from `pool` and `restricted` and the other mana abilities of
-    /// the permanents not in `used`.
+    /// the permanents not in `gone`, with permanents in `tapped` unable to tap for {T} but
+    /// still able to activate non-{T} counter-removing mana abilities.
     fn rest_pays(
         &self,
         pool: &RichSupply,
         restricted: &RichSupply,
-        used: Bitboard<L::Slot>,
+        gone: Bitboard<L::Slot>,
+        tapped: Bitboard<L::Slot>,
     ) -> Result<bool, Full> {
-        let sources = Sources::of(
+        let mut sources = Sources::of(
             self.s,
             self.t,
             self.player,
-            self.exclude | used,
+            self.exclude | gone | tapped,
             self.paying,
         )?;
+        let tapped_alive = tapped & !gone;
+        if !tapped_alive.is_empty() {
+            for extra in &self.sources.extras {
+                if extra.repeats && !(extra.members & tapped_alive).is_empty() {
+                    if sources.extras.len() >= CLASSES {
+                        return Err(Full::here());
+                    }
+                    sources.extras.push(extra.clone());
+                }
+            }
+        }
         pays_from_units(pool, &sources, restricted, self.cost)
     }
 
@@ -401,7 +546,7 @@ impl<L: Layout> Search<'_, L> {
         if !seen.insert(position) {
             return Ok(false);
         }
-        if self.rest_pays(pool, restricted, gone | tapped)? {
+        if self.rest_pays(pool, restricted, gone, tapped)? {
             return Ok(true);
         }
         // A permanent tapped so far, left out of the other sources, sacrificed for its own mana
@@ -418,7 +563,7 @@ impl<L: Layout> Search<'_, L> {
                 }
             }
         }
-        for o in self.outlets {
+        for (i, o) in self.outlets.iter().enumerate() {
             if gone.contains(o.slot) || (o.taps_self && tapped.contains(o.slot)) {
                 continue;
             }
@@ -447,9 +592,13 @@ impl<L: Layout> Search<'_, L> {
                 if first {
                     self.own_mana(x, pool, restricted, &mut starts)?;
                 }
+                if o.action == CostAction::Sacrifice {
+                    self.own_repeated_mana(x, &mut starts)?;
+                }
                 for (p, r) in starts {
                     let mut found = false;
-                    for p in Self::outlet_mana(o, &p) {
+                    for delta in &self.products[i].outcomes {
+                        let p = merge_supply(&p, delta);
                         if self.dfs(next_gone, next_tapped, &p, &r, seen)? {
                             found = true;
                             break;
@@ -485,7 +634,9 @@ impl<L: Layout> Search<'_, L> {
             }
             return Ok(());
         }
-        let Some(extra) = (self.sources.extras.iter()).find(|e| e.members.contains(slot)) else {
+        let Some(extra) =
+            (self.sources.extras.iter()).find(|e| !e.repeats && e.members.contains(slot))
+        else {
             return Ok(());
         };
         for act in extra.activations.iter().filter(|a| !a.consumed) {
@@ -499,10 +650,70 @@ impl<L: Layout> Search<'_, L> {
         Ok(())
     }
 
-    /// The pools after `o` adds its mana to `pool`: one for each kind it could add, where its
-    /// mana is all one kind chosen from several.
-    fn outlet_mana(o: &Outlet<L>, pool: &RichSupply) -> Vec<RichSupply> {
-        Self::add_mana(o.printed.produces(), pool)
+    /// Applies any counter-removing mana ability without {T} on `slot` up to its counter count
+    /// before `slot` is sacrificed.
+    fn own_repeated_mana(
+        &self,
+        slot: L::Slot,
+        starts: &mut Vec<(RichSupply, RichSupply)>,
+    ) -> Result<(), Full> {
+        for extra in self
+            .sources
+            .extras
+            .iter()
+            .filter(|e| e.repeats && e.members.contains(slot))
+        {
+            if extra.count == 0 {
+                continue;
+            }
+            let mut next = Vec::new();
+            for &(p, r) in starts.iter() {
+                for act in extra.activations.iter().filter(|a| !a.consumed) {
+                    if act
+                        .terms()
+                        .iter()
+                        .all(|t| t.kinds.is_power_of_two() || !t.uniform || t.amount.to_u64() <= 1)
+                        && act.type_produced.is_zero()
+                    {
+                        let mut p2 = p;
+                        let mut r2 = r;
+                        let dst = if act.restricted { &mut r2 } else { &mut p2 };
+                        for t in act.terms() {
+                            let n = i64::from(extra.count)
+                                .checked_mul(t.amount.to_i64())
+                                .ok_or(Full::here())?;
+                            dst.add(t.kinds, n);
+                        }
+                        if !next.contains(&(p2, r2)) {
+                            next.push((p2, r2));
+                        }
+                    } else {
+                        let mut cur = vec![(p, r)];
+                        for _ in 0..extra.count {
+                            let mut step = Vec::new();
+                            for (cp, cr) in &cur {
+                                act.each_units_split(cp, cr, &mut |np, nr| {
+                                    if !step.contains(&(np, nr)) {
+                                        step.push((np, nr));
+                                    }
+                                    Ok(true)
+                                })?;
+                            }
+                            cur = step;
+                        }
+                        for pair in cur {
+                            if !next.contains(&pair) {
+                                next.push(pair);
+                            }
+                        }
+                    }
+                }
+            }
+            if !next.is_empty() {
+                *starts = next;
+            }
+        }
+        Ok(())
     }
 
     /// The pools after `product` is added to `pool`: one for each kind it could add, where its

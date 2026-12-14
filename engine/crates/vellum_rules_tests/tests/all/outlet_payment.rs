@@ -620,3 +620,264 @@ fn costs_past_the_first_bound_are_searched_by_counts_of_alike_fodder() {
         );
     }
 }
+
+/// "Tap an untapped artifact you control: Add {U}." (as Urza, Lord High Artificer).
+static TAP_ARTIFACT: CardDef = CardDef {
+    name: "Outlet Artificer",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(4),
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Types(Types::ARTIFACT),
+                    measure: Measure::Count(1),
+                    other: false,
+                },
+            )]),
+            ManaSet::one(ManaColor::Blue),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Remove a charge counter from this artifact: Add one mana of any color." (as Pentad Prism).
+static PRISM: CardDef = CardDef {
+    name: "Outlet Prism",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::remove(crate::facade::state::CounterKind::Charge)]),
+            ManaSet::any_color(1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static REFLECTION_CHANGE: vellum_card::ManaChange = vellum_card::ManaChange::Multiplies {
+    tapped: Filter::Any,
+    by: 2,
+};
+
+/// "If you tap a permanent for mana, it produces twice as much of that mana instead."
+static REFLECTION: CardDef = CardDef {
+    name: "Outlet Reflection",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&REFLECTION_CHANGE)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "{T}: Add {B}."
+static SWAMP: CardDef = CardDef {
+    name: "Outlet Swamp",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::tap_for_mana(ManaSet::one(ManaColor::Black))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static PRISM_OUTLET_CARDS: CardTable =
+    CardTable::new(&[&SWAMP, &PRISM, &TAP_ARTIFACT, &SAC_ARTIFACT, &SPELL_3]);
+
+/// A permanent tapped by an outlet (as Urza, Lord High Artificer taps Pentad Prism) can still
+/// activate its own counter-removing mana ability that has no {T} in its cost, both while it
+/// stays on the battlefield and before a second outlet sacrifices it.
+#[test]
+fn tap_artifact_outlet_keeps_counter_mana_of_tapped_artifact() {
+    let deck: &[(u8, &str)] = &[
+        (1, "Outlet Swamp"),
+        (1, "Outlet Prism"),
+        (1, "Outlet Artificer"),
+        (10, "Outlet Spell 3"),
+    ];
+    let t = GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &PRISM_OUTLET_CARDS,
+        [deck, deck],
+    )
+    .unwrap();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    super::begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let cards: Vec<_> = (s.library(p).iter().copied())
+        .chain(s.hand_by_definition(p).iter().copied())
+        .collect();
+    let mut prism = None;
+    for slot in cards {
+        if s.definition_name(&t, slot) == "Outlet Spell 3" {
+            continue;
+        }
+        s.board().place(slot, Zone::Battlefield).unwrap();
+        if s.definition_name(&t, slot) == "Outlet Prism" {
+            prism = Some(slot);
+            (s.board())
+                .set_counters(slot, crate::facade::state::CounterKind::Charge, 1)
+                .unwrap();
+        }
+    }
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+
+    let check = |s: &State, cost: &str, expected: bool| {
+        let mana: ManaCost = vellum_card::mana(cost);
+        let funds = mana::Funds::of(s, &t, p).unwrap();
+        assert_eq!(
+            crate::facade::reference::reference_outlets(s, &t, p, mana, mana::Paying::NOTHING),
+            Some(expected),
+            "reference {cost}"
+        );
+        assert_eq!(
+            mana::payable(s, &t, p, mana, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap(),
+            expected,
+            "payable {cost}"
+        );
+        assert_eq!(
+            funds.pays_for(s, &t, mana, Bitboard::EMPTY, mana::Paying::NOTHING),
+            expected,
+            "funds {cost}"
+        );
+    };
+
+    check(&s, "{W/U}{W/U}", true);
+    check(&s, "{W}{U}", true);
+    check(&s, "{W}{W}", false);
+    check(&s, "{U}{U}{B}", true);
+    check(&s, "{W}{U}{U}", false);
+
+    // Even when the Prism is already tapped, its counter-removing mana ability stays usable.
+    s.board().set_tapped(prism.unwrap(), true);
+    check(&s, "{W}{B}", true);
+    check(&s, "{W}{U}", false);
+}
+
+/// An artifact tapped by one outlet (Urza) and sacrificed to another (Ironworks) can still
+/// spend all of its non-{T} charge-counter mana abilities before leaving the battlefield.
+#[test]
+fn tap_and_sacrifice_outlets_keep_counter_mana_of_prism() {
+    let sac_deck: &[(u8, &str)] = &[
+        (1, "Outlet Prism"),
+        (1, "Outlet Artificer"),
+        (1, "Outlet Ironworks"),
+        (10, "Outlet Spell 3"),
+    ];
+    let t2 = GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &PRISM_OUTLET_CARDS,
+        [sac_deck, sac_deck],
+    )
+    .unwrap();
+    let mut s2 = State::new(&t2, 1, Profile::EXACT).unwrap();
+    super::begin(&t2, &mut s2);
+    let p2 = s2.turn().starting_player();
+    let cards2: Vec<_> = (s2.library(p2).iter().copied())
+        .chain(s2.hand_by_definition(p2).iter().copied())
+        .collect();
+    for slot in cards2 {
+        if s2.definition_name(&t2, slot) == "Outlet Spell 3" {
+            continue;
+        }
+        s2.board().place(slot, Zone::Battlefield).unwrap();
+        if s2.definition_name(&t2, slot) == "Outlet Prism" {
+            (s2.board())
+                .set_counters(slot, crate::facade::state::CounterKind::Charge, 2)
+                .unwrap();
+        }
+    }
+    crate::facade::continuous::layers::refresh(&mut s2, &t2, &mut Sink::off()).unwrap();
+    // Urza taps both artifacts ({U}{U}), Prism removes both counters ({W}{W}), and Ironworks
+    // sacrifices Prism and itself ({C}{C}{C}{C}).
+    for (cost, expected) in [
+        ("{4}{W}{W}{U}{U}", true),
+        ("{5}{W}{W}{U}{U}", false),
+        ("{3}{W}{W}{W}", false),
+    ] {
+        let mana: ManaCost = vellum_card::mana(cost);
+        assert_eq!(
+            crate::facade::reference::reference_outlets(&s2, &t2, p2, mana, mana::Paying::NOTHING),
+            Some(expected),
+            "reference {cost}"
+        );
+        assert_eq!(
+            mana::payable(&s2, &t2, p2, mana, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap(),
+            expected,
+            "payable {cost}"
+        );
+    }
+}
+
+static REFLECTION_OUTLET_CARDS: CardTable =
+    CardTable::new(&[&ISLAND, &TAP_CREATURE, &THOPTER, &REFLECTION, &SPELL_3]);
+
+/// An outlet whose cost includes {T} (as Springleaf Drum) is tapped for mana, so live
+/// mana-changing effects such as Mana Reflection multiply its output in the payability check.
+#[test]
+fn tap_outlet_applies_mana_changes() {
+    let deck: &[(u8, &str)] = &[
+        (1, "Test Island"),
+        (1, "Outlet Drum"),
+        (1, "Outlet Thopter"),
+        (1, "Outlet Reflection"),
+        (10, "Outlet Spell 3"),
+    ];
+    let t = GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &REFLECTION_OUTLET_CARDS,
+        [deck, deck],
+    )
+    .unwrap();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    super::begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let cards: Vec<_> = (s.library(p).iter().copied())
+        .chain(s.hand_by_definition(p).iter().copied())
+        .collect();
+    for slot in cards {
+        if s.definition_name(&t, slot) == "Outlet Spell 3" {
+            continue;
+        }
+        s.board().place(slot, Zone::Battlefield).unwrap();
+    }
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+
+    let funds = mana::Funds::of(&s, &t, p).unwrap();
+    for (cost, expected) in [
+        ("{1}{W}{W}", true),
+        ("{2}{W}{W}", true),
+        ("{W}{W}{W}", false),
+        ("{W}{G}", false),
+        ("{U}{U}{R}{R}", true),
+    ] {
+        let mana: ManaCost = vellum_card::mana(cost);
+        assert_eq!(
+            crate::facade::reference::reference_outlets(&s, &t, p, mana, mana::Paying::NOTHING),
+            Some(expected),
+            "reference {cost}"
+        );
+        assert_eq!(
+            mana::payable(&s, &t, p, mana, Bitboard::EMPTY, mana::Paying::NOTHING).unwrap(),
+            expected,
+            "payable {cost}"
+        );
+        assert_eq!(
+            funds.pays_for(&s, &t, mana, Bitboard::EMPTY, mana::Paying::NOTHING),
+            expected,
+            "funds {cost}"
+        );
+    }
+}

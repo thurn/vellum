@@ -44,7 +44,7 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
         return false;
     }
     let player = funds.player();
-    let alternatives = t.can(Capability::SacrificeAlternative);
+    let alternatives = t.can_either(Capability::SacrificeAlternative, Capability::PricedMana);
     // The permanents `Sources::of` would collect activations of: those the plain scan left
     // out that may have such an ability, and can tap or sacrifice themselves for mana.
     for (slot, d) in controlled(s, player) {
