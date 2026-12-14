@@ -401,6 +401,9 @@
     "tools/tests/test_phase_bridge_b3_durations.py": [
       "tools/tests/fixtures/phase-bridge-b3_durations.json"
     ],
+    "tools/tests/test_phase_bridge_b3_player_rules.py": [
+      "tools/tests/fixtures/phase-bridge-b3-player-rules.json"
+    ],
     "tools/tests/test_phase_bridge_b4_trigger_limits.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits.json"
     ],

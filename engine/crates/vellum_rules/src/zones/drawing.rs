@@ -98,6 +98,7 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
     let dredge = game.table.can(Capability::Dredge);
     let remembers = game.table.can(Capability::DrawnMemo);
     let miracle = game.table.can(Capability::Miracle);
+    let watches_top = game.table.looks_at_library_top();
     let turn = game.state.turn();
     let in_draw_step = turn.step() == TurnStep::Draw && turn.active() == player;
     // Whether a rule change limits the player's draws: it is in force for the whole
@@ -153,6 +154,9 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
                 }
             }
             let s = &mut *game.state;
+            if watches_top {
+                crate::engine::library_top::reveal_top(s, game.table, game.sink, player);
+            }
             if let Some(slot) = s.draw(game.sink, player)? {
                 drawn += 1;
                 game.sink.note(Event::DrawCard { slot });

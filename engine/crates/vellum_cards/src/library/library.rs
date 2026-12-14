@@ -377,3 +377,22 @@ pub const LIBRARY_TOP: &[Scenario] = &[
         .library(P1, &[names::ISLAND])
         .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
 ];
+
+/// Playing with the top card of a library revealed ([CR 401.5](https://yawgatog.com/resources/magic-rules/#R4015)):
+/// "Some effects tell a player to play with the top card of their library revealed, or say that a
+/// player may look at the top card of their library." Under Courser of Kruphix, the top card is
+/// known to every player, a land on top can be played from the library, and its landfall ability
+/// gains 1 life.
+pub const REVEALED_TOP: &[Scenario] = &[Scenario::new(
+    "Courser of Kruphix plays a land from the top of the library and gains 1 life",
+)
+.battlefield(P0, &[names::COURSER_OF_KRUPHIX])
+.library(P0, &[names::FOREST, names::ISLAND])
+.library(P1, &[names::ISLAND])
+.actions(&[
+    ME.plays(names::FOREST),
+    Resolve,
+    ME.controls(names::FOREST, 1),
+    ME.life(21),
+    ME.library_top(&[names::ISLAND]),
+])];

@@ -27,7 +27,7 @@ use crate::{
     stack::trigger, turn,
 };
 
-mod library_top;
+pub(crate) mod library_top;
 mod mana_action;
 mod questions;
 

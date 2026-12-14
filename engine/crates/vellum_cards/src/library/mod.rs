@@ -523,6 +523,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("library", names::JACE_THE_MIND_SCULPTOR, library::PUT_BACK),
     ("library", names::SUBTLETY, library::TOP_OR_BOTTOM),
     ("library", names::AUGUR_OF_AUTUMN, library::LIBRARY_TOP),
+    ("library", names::COURSER_OF_KRUPHIX, library::REVEALED_TOP),
     ("retarget", retarget::MISDIRECTION, retarget::SCENARIOS),
     ("linked", names::CURRENCY_CONVERTER, linked::SCENARIOS),
     ("mana", names::MANA_DRAIN, mana::SCENARIOS),

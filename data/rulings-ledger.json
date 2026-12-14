@@ -2623,6 +2623,32 @@
       ]
     }
   ],
+  "Courser of Kruphix": [
+    {
+      "published_at": "2021-03-19",
+      "hash": "150daa2f96d9",
+      "covered": "Governed::PlayLandsFrom"
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "60821ef1b027",
+      "scenario": [
+        "Drawing two cards under Courser of Kruphix reveals each drawn card"
+      ]
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "506ce61beec3",
+      "scenario": [
+        "A land played from the top of the library uses the turn's land play"
+      ]
+    },
+    {
+      "published_at": "2021-03-19",
+      "hash": "66cb7a9afc40",
+      "covered": "PlayerRules::TOP_CARD_REVEALED"
+    }
+  ],
   "Crabomination": [
     {
       "published_at": "2024-06-07",

@@ -65,6 +65,32 @@ impl Ctx {
                 "{who} may look at the top card of {whose} library any time"
             ));
         }
+        if changes.contains(PlayerRules::TOP_CARD_REVEALED) {
+            let clause = match players {
+                Players::You => "play with the top card of your library revealed".to_owned(),
+                Players::EachPlayer => {
+                    "players play with the top card of their libraries revealed".to_owned()
+                }
+                Players::EachOpponent => {
+                    "your opponents play with the top card of their libraries revealed".to_owned()
+                }
+                other @ (Players::Target(_)
+                | Players::ControllerOf(_)
+                | Players::OwnerOf(_)
+                | Players::ThatPlayer
+                | Players::SubgameNonwinners
+                | Players::EachOther(_)
+                | Players::Enchanted
+                | Players::DefendingPlayer
+                | Players::GiftRecipient
+                | Players::Chosen) => {
+                    let who = self.player(other);
+                    let whose = self.possessive(other);
+                    format!("{who} plays with the top card of {whose} library revealed")
+                }
+            };
+            clauses.push(clause);
+        }
         clauses.join(" and ")
     }
 

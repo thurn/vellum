@@ -1,0 +1,203 @@
+{
+  "Oracle of Mul Daya": {
+    "mode": {
+      "RevealTopOfLibrary": {
+        "all_players": false
+      }
+    },
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Play with the top card of your library revealed."
+  },
+  "Courser of Kruphix": {
+    "name": "Courser of Kruphix",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Green"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment",
+        "Creature"
+      ],
+      "subtypes": [
+        "Centaur"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Play with the top card of your library revealed.\nYou may play lands from the top of your library.\nLandfall \u2014 Whenever a land you control enters, you gain 1 life.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "CastFromZone",
+          "target": {
+            "type": "Any"
+          },
+          "without_paying_mana_cost": false,
+          "mode": "Play"
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GainLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "player": "controller"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Land"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a land you control enters, you gain 1 life.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": {
+          "RevealTopOfLibrary": {
+            "all_players": false
+          }
+        },
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Play with the top card of your library revealed."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "46779609-4fa7-4fd2-b5b4-7d4d749339e6",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "A25",
+      "BNG",
+      "CMM",
+      "CP2",
+      "EA2",
+      "J22",
+      "PLST",
+      "PRM",
+      "TSR"
+    ],
+    "rulings": [
+      {
+        "date": "2021-03-19",
+        "text": "Courser of Kruphix doesn't change when you can play lands. You can do so only during your main phase when you have priority and the stack is empty."
+      },
+      {
+        "date": "2021-03-19",
+        "text": "If the top card of your library changes while you're casting a spell, playing a land, or activating an ability, you don't reveal the new top card until you finish doing so. This means that if you play a land from the top of your library, you can't look at the next one until you've handled any replacement effects that modify that land entering the battlefield, such as that of Vesuva."
+      },
+      {
+        "date": "2021-03-19",
+        "text": "Playing a land from the top of your library counts as your land play for the turn. Once you play a land during your turn, you won't be able to play an additional land from the top of your library unless another effect (such as that of Azusa, Lost but Seeking) allows you to."
+      },
+      {
+        "date": "2021-03-19",
+        "text": "While playing with the top card of your library revealed, if you draw multiple cards, reveal each one before you draw it. If you put multiple cards on top of your library at once, reveal only the one new top card."
+      }
+    ]
+  },
+  "Lantern of Insight": {
+    "mode": {
+      "RevealTopOfLibrary": {
+        "all_players": true
+      }
+    },
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Players play with the top card of their libraries revealed."
+  }
+}

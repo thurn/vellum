@@ -196,6 +196,7 @@ mod restricted_mana;
 mod retarget;
 mod retrace;
 mod reveal_until;
+mod revealed_top;
 mod revolt;
 mod ring;
 mod rules;

@@ -74,7 +74,8 @@ impl PlayerRules {
     /// "Play with the top card of your library revealed" ([CR 401.5]): "Some effects tell a
     /// player to play with the top card of their library revealed ... If the top card of the
     /// player's library changes while a spell is being cast, the new top card won't be
-    /// revealed and can't be looked at until the spell becomes cast". No rule reads it yet.
+    /// revealed and can't be looked at until the spell becomes cast". As Courser of Kruphix,
+    /// Oracle of Mul Daya and Future Sight say it.
     ///
     /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
     pub const TOP_CARD_REVEALED: PlayerRules = PlayerRules(1 << 12);

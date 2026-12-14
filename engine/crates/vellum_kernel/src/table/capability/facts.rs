@@ -209,7 +209,9 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             rule.what,
             Governed::PlayLandsFrom(vellum_card::Zone::Library) | Governed::CastFromLibraryTop(_)
         ) || matches!(rule.what, Governed::Player(changes)
-            if changes.contains(PlayerRules::LOOK_AT_TOP_OF_LIBRARY)),
+        if changes.intersects(
+            PlayerRules::LOOK_AT_TOP_OF_LIBRARY.union(PlayerRules::TOP_CARD_REVEALED)
+        )),
         Capability::LibraryTop,
     );
     if let Governed::Player(changes) = rule.what {

@@ -50,8 +50,9 @@ pub(crate) struct RuleChanges {
     locked_types: Vec<vellum_card::Types>,
     /// Whether choosing X can change a spell's total cost or make the cast illegal.
     pub(crate) changes_x_options: bool,
-    /// Whether a rule for players lets them look at the top card of their library any time
-    /// ([`vellum_card::PlayerRules::LOOK_AT_TOP_OF_LIBRARY`]).
+    /// Whether a rule for players lets them look at or reveal the top card of their library
+    /// ([`vellum_card::PlayerRules::LOOK_AT_TOP_OF_LIBRARY`],
+    /// [`vellum_card::PlayerRules::TOP_CARD_REVEALED`]).
     pub(crate) looks_at_library_top: bool,
     /// For each, the condition of the static ability that makes it for its own permanent,
     /// if it has one ([`RuleChanges::keep_condition`]).
@@ -124,7 +125,10 @@ impl RuleChanges {
         }
         self.changes_x_options |= kind == RuleKind::SpellCost || rule.limits_cast_mana_value();
         self.looks_at_library_top |= matches!(rule.what, Governed::Player(changes)
-            if changes.contains(vellum_card::PlayerRules::LOOK_AT_TOP_OF_LIBRARY));
+        if changes.intersects(
+            vellum_card::PlayerRules::LOOK_AT_TOP_OF_LIBRARY
+                .union(vellum_card::PlayerRules::TOP_CARD_REVEALED),
+        ));
         self.changes_land_plays |=
             matches!(kind, RuleKind::ExtraLandPlays | RuleKind::PlayLandsFrom);
         if matches!(
