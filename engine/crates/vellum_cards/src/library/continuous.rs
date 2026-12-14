@@ -470,3 +470,31 @@ pub const ACTIVATION_LOCK: &[Scenario] =
                 ME.tapped(names::MOTHER_OF_RUNES, 1),
             ]),
     ];
+
+/// "Gets -X/-X" lowers power and toughness by X, settled as the spell resolves (see
+/// [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the answer is determined
+/// only once, when the effect is applied." A creature whose toughness that leaves at 0 is put
+/// into its owner's graveyard as a state-based action.
+pub const SIGNED_PT: &[Scenario] = &[
+    Scenario::new("Death Wind with X of 3 destroys a 3/3")
+        .hand(P0, &[names::DEATH_WIND])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .battlefield(P1, &[props::GREEN_WHITE_CREATURE.card])
+        .actions(&[
+            ME.casts(names::DEATH_WIND),
+            ME.x(3),
+            Resolve,
+            THEM.has(Zone::Graveyard, props::GREEN_WHITE_CREATURE.card, 1),
+        ]),
+    Scenario::new("Death Wind with X of 3 leaves a 4/4 as a 1/1")
+        .interaction(&[names::RUMBLING_BALOTH])
+        .hand(P0, &[names::DEATH_WIND])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .battlefield(P1, &[names::RUMBLING_BALOTH])
+        .actions(&[
+            ME.casts(names::DEATH_WIND),
+            ME.x(3),
+            Resolve,
+            THEM.pt(names::RUMBLING_BALOTH, 1, 1),
+        ]),
+];

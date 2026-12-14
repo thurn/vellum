@@ -12,7 +12,7 @@ use super::words::{
     colors, keywords, list, number, plural, protection, pt_change, types, with_article,
 };
 use crate::characteristics::Types;
-use crate::continuous::Modification;
+use crate::continuous::{Modification, PtSigns};
 use crate::effect::Amount;
 use crate::effect::{Objects, Players};
 use crate::ids::Zone;
@@ -24,10 +24,27 @@ enum Said {
 }
 
 impl Ctx {
-    /// The change of a [`Modification::ModifyPtBy`] after "gets": "+1/+1 for each artifact
-    /// you control", "+1/+1 for each creature in your party", "+2/+2 for each Aura attached to it", "+X/+X", or "+X/+X, where X is
-    /// [amount]".
-    pub(super) fn pt_by(&mut self, power: Amount, toughness: Amount) -> String {
+    /// The change of a [`Modification::ModifyPtBy`] after "gets", each side signed as `signs`
+    /// say: "+1/+1 for each artifact you control", "-X/-X", "+X/-X", or "-X/-X, where X is
+    /// your life total".
+    pub(super) fn pt_by(&mut self, power: Amount, toughness: Amount, signs: PtSigns) -> String {
+        let mut said = self.raised_pt_by(power, toughness);
+        // The raised form starts "+[power]/+[toughness]"; a lowered side swaps its "+".
+        if signs.lowers_power() && said.starts_with('+') {
+            said.replace_range(0..1, "-");
+        }
+        if signs.lowers_toughness()
+            && let Some(slash) = said.find("/+")
+        {
+            said.replace_range(slash + 1..slash + 2, "-");
+        }
+        said
+    }
+
+    /// The change of a [`Modification::ModifyPtBy`] that raises both: "+1/+1 for each artifact
+    /// you control", "+1/+1 for each creature in your party", "+2/+2 for each Aura attached to
+    /// it", "+X/+X", or "+X/+X, where X is [amount]".
+    fn raised_pt_by(&mut self, power: Amount, toughness: Amount) -> String {
         let scaled_count = |amount: Amount| {
             let (n, amount) = if let Amount::Times(n, of) = amount {
                 (n, *of)
@@ -165,7 +182,11 @@ impl Ctx {
         // A group gaining keywords and a bonus based on its own size names the group twice.
         if let [
             Modification::AddKeywords(gained),
-            Modification::ModifyPtBy(power, toughness),
+            Modification::ModifyPtBy {
+                power,
+                toughness,
+                signs: PtSigns::Plus,
+            },
         ] = modifications
             && power == toughness
             && let Amount::Count(counted) = **power
@@ -279,7 +300,7 @@ impl Ctx {
                 | Modification::SetPower(_)
                 | Modification::SetPt(..)
                 | Modification::ModifyPt(..)
-                | Modification::ModifyPtBy(..)
+                | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseAbility(_)
                 | Modification::SetColorWords(_)
@@ -340,7 +361,7 @@ impl Ctx {
                 | Modification::SetPower(_)
                 | Modification::SetPt(..)
                 | Modification::ModifyPt(..)
-                | Modification::ModifyPtBy(..)
+                | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseAbility(_)
                 | Modification::AddColorWords(_)
@@ -455,8 +476,16 @@ impl Ctx {
             }
             Modification::Lend(lent) => format!("{} {}", verb("has", "have"), self.lent(lent)),
             Modification::ModifyPt(p, t) => format!("{} {}", verb("gets", "get"), pt_change(p, t)),
-            Modification::ModifyPtBy(p, t) => {
-                format!("{} {}", verb("gets", "get"), self.pt_by(*p, *t))
+            Modification::ModifyPtBy {
+                power,
+                toughness,
+                signs,
+            } => {
+                format!(
+                    "{} {}",
+                    verb("gets", "get"),
+                    self.pt_by(*power, *toughness, signs)
+                )
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {

@@ -315,6 +315,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::CURSED_TOTEM,
         continuous::ACTIVATION_LOCK,
     ),
+    ("continuous", names::DEATH_WIND, continuous::SIGNED_PT),
     (
         "continuous",
         names::VIGILANCE,

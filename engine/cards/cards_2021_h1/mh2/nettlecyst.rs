@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::Nettlecyst
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
-            modifications: &[Modification::ModifyPtBy(&BONUS, &BONUS)],
+            modifications: &[Modification::plus_pt_by(&BONUS, &BONUS)],
         }),
         Ability::equip(mana("{2}")),
     ])

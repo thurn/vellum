@@ -45,7 +45,7 @@ fn plus_one_for_each_renders_its_count() {
     static CONSTRUCT: LayerSpec = LayerSpec {
         affected: Objects::This,
         condition: None,
-        modifications: &[Modification::ModifyPtBy(&ARTIFACTS, &ARTIFACTS)],
+        modifications: &[Modification::plus_pt_by(&ARTIFACTS, &ARTIFACTS)],
     };
     assert_eq!(
         render_ability(&Ability::static_ability(&CONSTRUCT)),

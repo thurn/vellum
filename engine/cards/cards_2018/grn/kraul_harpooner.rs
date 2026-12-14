@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::KraulHarpooner
     .abilities(&[when_enters(&sequence(&[
         modify(
             Objects::This,
-            &[Modification::ModifyPtBy(
+            &[Modification::plus_pt_by(
                 &CREATURE_CARDS_IN_GRAVEYARD,
                 &Amount::Fixed(0),
             )],

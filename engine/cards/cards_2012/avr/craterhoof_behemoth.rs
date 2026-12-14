@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::CraterhoofBehemoth
         CREATURES,
         &[
             Modification::AddKeywords(Keywords::TRAMPLE),
-            Modification::ModifyPtBy(&CREATURE_COUNT, &CREATURE_COUNT),
+            Modification::plus_pt_by(&CREATURE_COUNT, &CREATURE_COUNT),
         ],
         Duration::EndOfTurn,
     ))])

@@ -39,7 +39,7 @@ static OWN_READER: CardDef = CardDef {
         abilities: &[Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::ModifyPtBy(
+            modifications: &[Modification::plus_pt_by(
                 &Amount::Times(2, &OWN_GROUPS),
                 &Amount::Fixed(0),
             )],
@@ -57,7 +57,7 @@ static ALL_READER: CardDef = CardDef {
         abilities: &[Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::ModifyPtBy(&ALL_GROUPS, &Amount::Fixed(0))],
+            modifications: &[Modification::plus_pt_by(&ALL_GROUPS, &Amount::Fixed(0))],
         })],
         ..OWN_READER.faces[0]
     }],

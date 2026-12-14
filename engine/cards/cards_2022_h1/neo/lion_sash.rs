@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::LionSash
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
-            modifications: &[Modification::ModifyPtBy(&COUNTERS, &COUNTERS)],
+            modifications: &[Modification::plus_pt_by(&COUNTERS, &COUNTERS)],
         }),
         Ability::reconfigure_attach(mana("{2}")),
         Ability::reconfigure_unattach(mana("{2}")),

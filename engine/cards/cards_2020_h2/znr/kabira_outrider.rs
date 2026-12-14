@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::KabiraOutrider
         .target(&TargetSpec::creature())
         .effect(&modify(
             target(),
-            &[Modification::ModifyPtBy(&PARTY, &PARTY)],
+            &[Modification::plus_pt_by(&PARTY, &PARTY)],
             Duration::EndOfTurn,
         ))])
     .card();

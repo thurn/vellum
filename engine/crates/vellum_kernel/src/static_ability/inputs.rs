@@ -39,7 +39,8 @@ impl Inputs {
     /// ([`vellum_card::Filter::Tapped`]): "untapped creatures you control get +0/+2".
     pub const TAPPED: Inputs = Inputs(4);
     /// A player's life total, which an "as long as" compares ([`vellum_card::Amount::Life`]):
-    /// "as long as an opponent has 10 or less life".
+    /// "as long as an opponent has 10 or less life", or an amount reads: "gets -X/-X, where X
+    /// is your life total".
     pub const LIFE: Inputs = Inputs(8);
     /// The number of cards in the controller's hand.
     pub const HAND: Inputs = Inputs(16);
@@ -90,6 +91,15 @@ impl Inputs {
             });
             if graveyards {
                 inputs = inputs.union(Inputs::GRAVEYARDS);
+            }
+            // "Gets -X/-X, where X is your life total": only such a face makes a life change
+            // mark the results stale.
+            if spec.modifications.iter().any(|m| {
+                m.pt_amounts().is_some_and(|(power, toughness)| {
+                    reads_life(power) || toughness.is_some_and(reads_life)
+                })
+            }) {
+                inputs = inputs.union(Inputs::LIFE);
             }
             if counts_own_counters(spec, None) {
                 inputs = inputs.union(Inputs::COUNTERS);
@@ -192,6 +202,46 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             counts(power, kind) || toughness.is_some_and(|t| counts(t, kind))
         })
     })
+}
+
+/// Whether the layers' reading of `amount` reads a life total.
+fn reads_life(amount: &Amount) -> bool {
+    match amount {
+        Amount::Life(_) => true,
+        Amount::Times(_, amount)
+        | Amount::Plus(_, amount)
+        | Amount::DividedBy { of: amount, .. }
+        | Amount::Half { of: amount, .. } => reads_life(amount),
+        Amount::Fixed(_)
+        | Amount::X
+        | Amount::ThatMany
+        | Amount::Carried
+        | Amount::ThoseOf(_)
+        | Amount::Count(_)
+        | Amount::CardTypesAmong(_)
+        | Amount::Power(_)
+        | Amount::Toughness(_)
+        | Amount::Devoured(_)
+        | Amount::ManaValue(_)
+        | Amount::Counters(..)
+        | Amount::PlayerCounters(..)
+        | Amount::Most(..)
+        | Amount::Fewest(..)
+        | Amount::PlayersWho(..)
+        | Amount::Devotion { .. }
+        | Amount::If { .. }
+        | Amount::SpellsCast(_)
+        | Amount::SpellsCastThisGame(_)
+        | Amount::Speed(_)
+        | Amount::CardsDrawn(_)
+        | Amount::SpellsCastBefore
+        | Amount::TimesReplicated
+        | Amount::TimesKicked
+        | Amount::ColorsSpent
+        | Amount::ManaSpent(_)
+        | Amount::DifferentPowers(_)
+        | Amount::Party(_) => false,
+    }
 }
 
 fn reads_graveyards(amount: &Amount) -> bool {

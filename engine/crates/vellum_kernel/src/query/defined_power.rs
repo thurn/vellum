@@ -93,7 +93,7 @@ impl<L: Layout> State<L> {
                     | Modification::AddKeywords(_)
                     | Modification::Grant(_)
                     | Modification::ModifyPt(..)
-                    | Modification::ModifyPtBy(..)
+                    | Modification::ModifyPtBy { .. }
                     | Modification::LoseAllAbilities
                     | Modification::LoseAbility(_)
                     | Modification::SetColorWords(_)
@@ -171,6 +171,15 @@ impl<L: Layout> State<L> {
                 GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
                 you,
             ),
+            // "Your life total": a card off the battlefield reads its owner's, and 0 with none
+            // or below 0 (see CR 107.1b: "If a calculation that would determine the result of
+            // an effect yields a negative number, zero is used instead").
+            Amount::Life(Players::You) => {
+                use crate::layout::Number as _;
+                you.map_or(0, |you| {
+                    usize::try_from(self.player(you).life().to_i64()).unwrap_or(0)
+                })
+            }
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
             Amount::X => 0,

@@ -445,8 +445,16 @@ impl Ctx {
             Modification::ModifyPt(power, toughness) => {
                 format!("{} {}", verb("gets", "get"), pt_change(power, toughness))
             }
-            Modification::ModifyPtBy(power, toughness) => {
-                format!("{} {}", verb("gets", "get"), self.pt_by(*power, *toughness))
+            Modification::ModifyPtBy {
+                power,
+                toughness,
+                signs,
+            } => {
+                format!(
+                    "{} {}",
+                    verb("gets", "get"),
+                    self.pt_by(*power, *toughness, signs)
+                )
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {

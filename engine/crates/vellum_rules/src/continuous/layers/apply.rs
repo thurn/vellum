@@ -299,8 +299,20 @@ fn read<L: Layout>(
         Modification::SetBasePt(power, toughness) => {
             LayerChange::SetBasePt(number(power)?, number(toughness)?)
         }
-        Modification::ModifyPtBy(power, toughness) => {
-            LayerChange::ModifyPt(number(power)?, number(toughness)?)
+        // "Gets -X/-X" lowers by what the amount reads (see CR 613.4c).
+        Modification::ModifyPtBy {
+            power,
+            toughness,
+            signs,
+        } => {
+            let signed = |amount, lowers: bool| {
+                let value = number(amount)?;
+                Ok::<_, Full>(if lowers { -value } else { value })
+            };
+            LayerChange::ModifyPt(
+                signed(power, signs.lowers_power())?,
+                signed(toughness, signs.lowers_toughness())?,
+            )
         }
         Modification::Control
         | Modification::AddTypes(_)
@@ -584,6 +596,13 @@ fn defined<L: Layout>(
             players: crate::card::Players::You,
             colors,
         } => devotion(s, t, colors, by.you),
+        // "Your life total", of the controller as layer 2 left the permanent. A life change
+        // marks the results stale ([`static_ability::Inputs::LIFE`]). A negative total reads
+        // as 0 (see CR 107.1b).
+        Amount::Life(crate::card::Players::You) => {
+            use vellum_kernel::Number as _;
+            usize::try_from(s.player(by.you).life().to_i64()).unwrap_or(0)
+        }
         // "For each +1/+1 counter on this Equipment": the counters on the permanent with the
         // ability, which no layer changes.
         Amount::Counters(Objects::This, kind) => {

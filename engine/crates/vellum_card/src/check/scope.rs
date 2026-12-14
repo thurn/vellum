@@ -181,7 +181,7 @@ impl Scope<'_> {
                 | Modification::SetPower(_)
                 | Modification::SetPt(..)
                 | Modification::ModifyPt(..)
-                | Modification::ModifyPtBy(..)
+                | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)

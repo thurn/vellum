@@ -111,7 +111,7 @@ static CONSTRUCT: CardDef = CardDef {
         abilities: &[Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::ModifyPtBy(
+            modifications: &[Modification::plus_pt_by(
                 &ARTIFACTS_YOU_CONTROL,
                 &ARTIFACTS_YOU_CONTROL,
             )],

@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::EldraziLinebreaker
                 target(),
                 &[
                     Modification::AddKeywords(Keywords::HASTE),
-                    Modification::ModifyPtBy(
+                    Modification::plus_pt_by(
                         &Amount::Count(&permanents(Filter::All(&[
                             Filter::Subtype(Subtype::Eldrazi),
                             Filter::Whose(&Players::You),

@@ -193,6 +193,7 @@ mod shadow;
 mod shared_zones;
 mod shield_counters;
 mod shroud;
+mod signed_pt;
 mod skip_untap;
 mod soulbond;
 mod special_actions;

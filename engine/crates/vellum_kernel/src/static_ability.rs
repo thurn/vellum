@@ -243,9 +243,12 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         // effects, the only ones that change a mana cost, apply before every layer. The
         // counters on the permanent with the ability ("for each +1/+1 counter on this
         // Equipment") change in no layer, and adding or removing them marks the results stale
-        // ([`Inputs::COUNTERS`]).
+        // ([`Inputs::COUNTERS`]). Nor does any layer change the controller's life total, and
+        // a life change marks the results stale while a permanent reads it
+        // ([`Inputs::LIFE`]).
         Amount::Fixed(_)
         | Amount::Counters(Objects::This, _)
+        | Amount::Life(vellum_card::Players::You)
         | Amount::Devotion {
             players: vellum_card::Players::You,
             ..

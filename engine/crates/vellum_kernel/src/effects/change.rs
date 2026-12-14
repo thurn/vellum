@@ -166,7 +166,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::SetPower(_)
             | Modification::SetPt(..)
             | Modification::SetBasePt(..)
-            | Modification::ModifyPtBy(..)
+            | Modification::ModifyPtBy { .. }
             | Modification::Lend(_) => {
                 return Ok(None);
             }
@@ -403,7 +403,7 @@ impl<L: Layout> LayerChange<L> {
 pub fn read_layer(modification: Modification) -> Layer {
     match modification {
         Modification::SetPower(_) | Modification::SetPt(..) => Layer::PtDefining,
-        Modification::ModifyPtBy(..) => Layer::PtModifying,
+        Modification::ModifyPtBy { .. } => Layer::PtModifying,
         Modification::Control
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)

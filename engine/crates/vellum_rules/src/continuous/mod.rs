@@ -134,6 +134,25 @@ pub fn gain_control<L: Layout>(
     game.settle(Event::GainControl { object, player })
 }
 
+/// "Gets +X/+X" or "gets -X/-X" of a resolving effect, its amounts read as it begins (see
+/// CR 608.2h), each then raising or lowering as its sign says. [`Full`] for a change past
+/// the power and toughness `L` holds.
+fn settle_pt_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    power: &Amount,
+    toughness: &Amount,
+    signs: vellum_card::PtSigns,
+) -> Result<LayerChange<L>, Stop> {
+    use vellum_kernel::Number as _;
+    let scene = run.scene();
+    let (power, toughness) = signs.apply(
+        scene.amount(*power)?.to_i64(),
+        scene.amount(*toughness)?.to_i64(),
+    );
+    let number = |n: i64| L::Pt::try_from_i64(n).ok_or(Full::here());
+    Ok(LayerChange::ModifyPt(number(power)?, number(toughness)?))
+}
+
 /// [`Effect::Modify`](vellum_card::Effect::Modify): "[Objects] get, gain or become
 /// [modifications] [duration]"
 /// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): a continuous effect
@@ -189,16 +208,13 @@ pub(crate) fn instruction<L: Layout>(
                 };
                 LayerChange::SetBasePt(number(power)?, number(toughness)?)
             }
-            // "Gets +1/+1 for each [object]" is settled as the effect begins too (see CR
-            // 608.2h).
-            Modification::ModifyPtBy(power, toughness) => {
-                use vellum_kernel::Number as _;
-                let scene = run.scene();
-                let number = |amount: &Amount| {
-                    L::Pt::try_from_i64(scene.amount(*amount)?.to_i64()).ok_or(Full::here())
-                };
-                LayerChange::ModifyPt(number(power)?, number(toughness)?)
-            }
+            // "Gets +1/+1 for each [object]" and "gets -X/-X" are settled as the effect begins
+            // too (see CR 608.2h), each amount then raising or lowering as its sign says.
+            Modification::ModifyPtBy {
+                power,
+                toughness,
+                signs,
+            } => settle_pt_by(run, power, toughness, signs)?,
             // "The color of your choice" is chosen as the effect begins, by the controller
             // of what is resolving (see CR 608.2d), and the effect gives protection from that
             // color for as long as it lasts.
@@ -419,7 +435,7 @@ fn on_spells<L: Layout>(
             let simple = !matches!(
                 modification,
                 Modification::SetBasePt(..)
-                    | Modification::ModifyPtBy(..)
+                    | Modification::ModifyPtBy { .. }
                     | Modification::AddProtection(Protection::ChosenColor)
                     | Modification::AddChosenColor
             );

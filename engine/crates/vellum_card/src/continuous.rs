@@ -132,17 +132,30 @@ pub enum Modification {
     SetPt(&'static Amount, &'static Amount),
     /// Layer 7c: "gets +X/+Y".
     ModifyPt(i8, i8),
-    /// Layer 7c: "gets +1/+1 for each [object]", or "+N/+N" of any amount
-    /// ([CR 613.4c]): "Effects and counters that modify power and/or toughness (but don't set
-    /// power and/or toughness to a specific number or value) are applied." A static ability's
+    /// Layer 7c: "gets +1/+1 for each [object]", "gets -X/-X", or "+N/+N" of any amount, each
+    /// side raised or lowered as its [`PtSigns`] say ([CR 613.4c]): "Effects and counters that
+    /// modify power and/or toughness (but don't set power and/or toughness to a specific
+    /// number or value) are applied." Craterhoof Behemoth's "+X/+X" is [`PtSigns::Plus`];
+    /// Death Wind's "-X/-X" and Death's Shadow's "-X/-X, where X is your life total" are
+    /// [`PtSigns::Minus`]. An amount is never negative ([CR 107.1b]): "If a calculation that
+    /// would determine the result of an effect yields a negative number, zero is used
+    /// instead". So the sign is the only way to lower. A static ability's
     /// amounts are read for each permanent as the layer applies, as [`Modification::SetPt`]'s
     /// are, so the Construct token's "+1/+1 for each artifact you control" grows and shrinks
     /// as artifacts arrive and leave. A resolving spell or ability settles them as its effect
     /// begins ([CR 608.2h]), as Karn, Scion of Urza's -2 ability does for its Construct.
     ///
     /// [CR 613.4c]: https://yawgatog.com/resources/magic-rules/#R6134c
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-    ModifyPtBy(&'static Amount, &'static Amount),
+    ModifyPtBy {
+        /// The amount power changes by.
+        power: &'static Amount,
+        /// The amount toughness changes by.
+        toughness: &'static Amount,
+        /// Whether each side raises or lowers.
+        signs: PtSigns,
+    },
     /// Layer 6: "loses all abilities" ([CR 613.1f]): "Layer 6: Ability-adding effects,
     /// keyword counters, ability-removing effects, and effects that say an object can't have
     /// an ability are applied." It removes its printed abilities and those that effects
@@ -229,6 +242,49 @@ pub enum Modification {
     AddSupertypes(crate::Supertypes),
 }
 
+// Two amounts and their signs fit beside the tag in the room the other variants already
+// take, so a signed change makes no `Modification` larger.
+const _: () = assert!(size_of::<Modification>() == 24);
+
+/// The signs of a [`Modification::ModifyPtBy`]: "+X/+X", "-X/-X", "+X/-X" or "-X/+X".
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PtSigns {
+    /// "+X/+X": both raise, as Craterhoof Behemoth's.
+    Plus,
+    /// "-X/-X": both lower, as Death Wind's.
+    Minus,
+    /// "+X/-X": power raises and toughness lowers.
+    PlusMinus,
+    /// "-X/+X": power lowers and toughness raises.
+    MinusPlus,
+}
+
+impl PtSigns {
+    /// Whether power goes down.
+    #[must_use]
+    pub const fn lowers_power(self) -> bool {
+        matches!(self, PtSigns::Minus | PtSigns::MinusPlus)
+    }
+
+    /// Whether toughness goes down.
+    #[must_use]
+    pub const fn lowers_toughness(self) -> bool {
+        matches!(self, PtSigns::Minus | PtSigns::PlusMinus)
+    }
+
+    /// The changes to power and toughness of amounts read as `power` and `toughness`.
+    #[must_use]
+    pub const fn apply(self, power: i64, toughness: i64) -> (i64, i64) {
+        let power = if self.lowers_power() { -power } else { power };
+        let toughness = if self.lowers_toughness() {
+            -toughness
+        } else {
+            toughness
+        };
+        (power, toughness)
+    }
+}
+
 /// Which abilities a lending effect ([`Modification::Lend`]) gives to the affected permanents
 /// and which cards they come from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -284,7 +340,7 @@ impl Modification {
             | Modification::SetPower(_)
             | Modification::SetPt(..)
             | Modification::ModifyPt(..)
-            | Modification::ModifyPtBy(..)
+            | Modification::ModifyPtBy { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseAbility(_)
             | Modification::SetColorWords(_)
@@ -303,8 +359,10 @@ impl Modification {
     /// Whether this grants a keyword or increases power or toughness without reducing either.
     pub(crate) fn helps_target(&self) -> bool {
         match *self {
-            // An amount is never less than zero (CR 107.1b).
-            Modification::AddKeywords(_) | Modification::ModifyPtBy(..) => true,
+            Modification::AddKeywords(_) => true,
+            // An amount is never less than zero (CR 107.1b), so the sign of power decides, as
+            // it does for most "+X/-X" pump spells.
+            Modification::ModifyPtBy { signs, .. } => !signs.lowers_power(),
             Modification::ModifyPt(power, toughness) => {
                 power >= 0 && toughness >= 0 && (power, toughness) != (0, 0)
             }
@@ -340,7 +398,9 @@ impl Modification {
             Modification::SetPower(power) => Some((power, None)),
             Modification::SetPt(power, toughness)
             | Modification::SetBasePt(power, toughness)
-            | Modification::ModifyPtBy(power, toughness) => Some((power, Some(toughness))),
+            | Modification::ModifyPtBy {
+                power, toughness, ..
+            } => Some((power, Some(toughness))),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -462,6 +522,31 @@ pub enum Layer {
 }
 
 impl Modification {
+    /// "Gets +X/+Y" by amounts: [`Modification::ModifyPtBy`] with [`PtSigns::Plus`], as
+    /// Craterhoof Behemoth's "+X/+X, where X is the number of creatures you control".
+    pub const fn plus_pt_by(power: &'static Amount, toughness: &'static Amount) -> Modification {
+        Modification::pt_by(power, toughness, PtSigns::Plus)
+    }
+
+    /// "Gets -X/-Y" by amounts: [`Modification::ModifyPtBy`] with [`PtSigns::Minus`], as
+    /// Death Wind's "-X/-X".
+    pub const fn minus_pt_by(power: &'static Amount, toughness: &'static Amount) -> Modification {
+        Modification::pt_by(power, toughness, PtSigns::Minus)
+    }
+
+    /// [`Modification::ModifyPtBy`] with the given signs.
+    pub const fn pt_by(
+        power: &'static Amount,
+        toughness: &'static Amount,
+        signs: PtSigns,
+    ) -> Modification {
+        Modification::ModifyPtBy {
+            power,
+            toughness,
+            signs,
+        }
+    }
+
     /// "Has [ability]", the ability at `index` of the source's [`Face::grants`], counting
     /// from 0: [`Modification::Grant`], as a card file writes it.
     pub const fn grant(index: u8) -> Modification {

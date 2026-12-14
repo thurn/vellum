@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::DarkMatterManipulator
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: &[Modification::ModifyPtBy(
+            modifications: &[Modification::plus_pt_by(
                 &Amount::Times(
                     2,
                     &Amount::DividedBy {

@@ -135,7 +135,7 @@ pub const CONSTRUCT_ABILITY: Ability = Ability::static_ability(&CONSTRUCT_LAYER)
 static CONSTRUCT_LAYER: LayerSpec = LayerSpec {
     affected: Objects::This,
     condition: None,
-    modifications: &[Modification::ModifyPtBy(
+    modifications: &[Modification::plus_pt_by(
         &ARTIFACTS_YOU_CONTROL,
         &ARTIFACTS_YOU_CONTROL,
     )],
@@ -374,7 +374,7 @@ static ENCHANTMENTS_YOU_CONTROL: Amount = Amount::Count(&Objects::All {
 pub static VIRTUOUS_ROLE: CardDef = Token::Virtuous
     .abilities(&[
         ENCHANT_CREATURE,
-        Ability::static_ability(&enchanted(&[Modification::ModifyPtBy(
+        Ability::static_ability(&enchanted(&[Modification::plus_pt_by(
             &ENCHANTMENTS_YOU_CONTROL,
             &ENCHANTMENTS_YOU_CONTROL,
         )])),

@@ -1,0 +1,337 @@
+{
+  "Death's Shadow": {
+    "name": "Death's Shadow",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Avatar"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 13
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 13
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This creature gets -X/-X, where X is your life total.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddDynamicPower",
+            "value": {
+              "type": "Multiply",
+              "factor": -1,
+              "inner": {
+                "type": "Ref",
+                "qty": {
+                  "type": "LifeTotal"
+                }
+              }
+            }
+          },
+          {
+            "type": "AddDynamicToughness",
+            "value": {
+              "type": "Multiply",
+              "factor": -1,
+              "inner": {
+                "type": "Ref",
+                "qty": {
+                  "type": "LifeTotal"
+                }
+              }
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ gets -X/-X, where X is your life total."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "e08722b3-0f79-4c82-b298-603e04a37857",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2XM",
+      "HA4",
+      "MB2",
+      "MM3",
+      "SCH",
+      "SLD",
+      "SLP",
+      "WWK"
+    ],
+    "rulings": [
+      {
+        "date": "2020-08-07",
+        "text": "Death's Shadow's ability applies only while Death's Shadow is on the battlefield. In all other zones, its power and toughness are 13."
+      },
+      {
+        "date": "2020-08-07",
+        "text": "If your life total is negative, X is considered to be 0."
+      },
+      {
+        "date": "2020-08-07",
+        "text": "In a Two-Headed Giant game, your life total is your team's life total."
+      },
+      {
+        "date": "2020-08-07",
+        "text": "The value of X changes as you gain and lose life. It's not locked in as Death's Shadow enters the battlefield."
+      }
+    ]
+  },
+  "Death Wind": {
+    "name": "Death Wind",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "X",
+        "Black"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Target creature gets -X/-X until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Pump",
+          "power": {
+            "type": "Variable",
+            "value": "-X"
+          },
+          "toughness": {
+            "type": "Variable",
+            "value": "-X"
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "Target creature gets -X/-X until end of turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "a636b62a-340b-444d-9161-f6d3367b745c",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AVR",
+      "CN2",
+      "DTK",
+      "J21",
+      "J22"
+    ]
+  },
+  "Putrid Cyclops": {
+    "name": "Putrid Cyclops",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Zombie",
+        "Cyclops"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, scry 1, then reveal the top card of your library. This creature gets -X/-X until end of turn, where X is that card's mana value. (To scry 1, look at the top card of your library, then you may put that card on the bottom.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Scry",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "RevealTop",
+              "player": {
+                "type": "Controller"
+              },
+              "count": 1
+            },
+            "cost": null,
+            "sub_ability": {
+              "kind": "Spell",
+              "effect": {
+                "type": "Pump",
+                "power": {
+                  "type": "Variable",
+                  "value": "-(that card's mana value)"
+                },
+                "toughness": {
+                  "type": "Variable",
+                  "value": "-(that card's mana value)"
+                },
+                "target": {
+                  "type": "SelfRef"
+                }
+              },
+              "cost": null,
+              "sub_ability": null,
+              "duration": "UntilEndOfTurn",
+              "description": null,
+              "target_prompt": null,
+              "sorcery_speed": false,
+              "condition": null,
+              "optional_targeting": false,
+              "optional": false,
+              "forward_result": false
+            },
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, scry 1, then reveal the top card of your library. This creature gets -X/-X until end of turn, where X is that card's mana value.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "8bcb0f45-902d-41d6-a10c-60bc27befd30",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "FUT"
+    ]
+  }
+}
