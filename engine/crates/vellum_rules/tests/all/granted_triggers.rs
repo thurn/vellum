@@ -56,11 +56,7 @@ const DRAIN: Effect = Effect::LoseLife {
 };
 
 /// "Whenever you gain life, put that many +1/+1 counters on this creature."
-static BOND: CardDef = aura!(
-    "Test Bond",
-    Trigger::YOU_GAIN_LIFE,
-    THAT_MANY,
-);
+static BOND: CardDef = aura!("Test Bond", Trigger::YOU_GAIN_LIFE, THAT_MANY,);
 /// "Whenever this creature becomes tapped, each opponent loses 1 life."
 static TAPPING: CardDef = aura!("Test Tapping", Trigger::BECOMES_TAPPED, DRAIN);
 /// "Whenever this creature becomes untapped, each opponent loses 1 life."
@@ -72,11 +68,7 @@ static BLEEDING: CardDef = aura!(
     add_counters(Objects::This, CounterKind::PlusOne, 1),
 );
 /// "Whenever this creature is dealt damage, put that many +1/+1 counters on this creature."
-static HURT: CardDef = aura!(
-    "Test Hurt",
-    Trigger::IS_DEALT_DAMAGE,
-    THAT_MANY,
-);
+static HURT: CardDef = aura!("Test Hurt", Trigger::IS_DEALT_DAMAGE, THAT_MANY,);
 /// "Whenever one or more +1/+1 counters are put on this creature, each opponent loses 1 life."
 static BRAND: CardDef = aura!(
     "Test Brand",
@@ -109,10 +101,10 @@ static MARTYR: CardDef = vellum_card::definition::card(
         types: Types::CREATURE,
         power: Some(1),
         toughness: Some(1),
-        abilities: &[
-            Ability::triggered(&const { Trigger::sacrifices(Players::You, Subject::This) })
-                .effect(&DRAIN),
-        ],
+        abilities: &[Ability::triggered(
+            &const { Trigger::sacrifices(Players::You, Subject::This) },
+        )
+        .effect(&DRAIN)],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
