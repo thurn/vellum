@@ -12,6 +12,8 @@ const PARALLEL_LIVES: &str = names::PARALLEL_LIVES;
 const STAFF: &str = names::STAFF_OF_THE_STORYTELLER;
 const SPIRIT_TOKEN: &str = cards_2023_h1::onc::staff_of_the_storyteller::SPIRIT_TOKEN;
 
+const RIDER: &str = names::FLAMERUSH_RIDER;
+
 const MOBILIZER: &str = names::DALKOVAN_PACKBEASTS;
 const WARRIOR: &str = cards_2025_h1::tdm::dalkovan_packbeasts::WARRIOR.name;
 
@@ -50,6 +52,31 @@ pub const MOBILIZE: &[Scenario] = &[
             THEM.has_loyalty(props::PLANESWALKER.card, 2),
         ]),
 ];
+
+/// A token copy created "tapped and attacking" is in combat as it arrives (CR 508.4), deals
+/// combat damage beside the creatures that were declared, and its delayed trigger exiles it
+/// at end of combat: Flamerush Rider copies the 2/1 attacking beside it, so the defending
+/// player takes 3 + 2 + 2.
+pub const ARRIVING_COPIES: &[Scenario] = &[Scenario::new(
+    "A copy created tapped and attacking deals combat damage and is exiled at end of combat",
+)
+.battlefield(P0, &[RIDER, props::VANILLA.card])
+.library(P0, &[names::PLAINS])
+.library(P1, &[names::PLAINS])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(RIDER),
+    ME.attacks_with(props::VANILLA.card),
+    advance_to(1, TurnStep::DeclareAttackers),
+    Resolve,
+    ME.attacking(props::VANILLA.card, 2),
+    ME.tapped(props::VANILLA.card, 2),
+    advance_to(1, TurnStep::EndOfCombat),
+    THEM.life(13),
+    Resolve,
+    ME.controls(props::VANILLA.card, 1),
+])];
 
 /// A token put onto the battlefield attacking deals combat damage with the creatures that
 /// were declared ([CR 508.4](https://yawgatog.com/resources/magic-rules/#R5084)): "If a

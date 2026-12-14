@@ -252,6 +252,7 @@ mod tallies;
 mod tap_triggers;
 mod targets_filter;
 mod that_player;
+mod token_arrival;
 mod tokens_roles;
 mod trackers;
 mod triggers;

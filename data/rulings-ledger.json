@@ -3069,7 +3069,7 @@
     {
       "published_at": "2025-04-04",
       "hash": "28a1efd9f484",
-      "covered": "Effect::CreateAttackingTokens"
+      "covered": "Effect::CreateTokens"
     },
     {
       "published_at": "2025-04-04",
@@ -4690,6 +4690,68 @@
       ]
     }
   ],
+  "Flamerush Rider": [
+    {
+      "published_at": "2014-11-24",
+      "hash": "b198830378d9",
+      "covered": "Effect::CreateCopies"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "506efc9799c9",
+      "covered": "Effect::Delay"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "70166367e30d",
+      "covered": "CastingOption::Dash"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "a72dc1aead12",
+      "covered": "Effect::CreateCopies"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "ff6fde4981b4",
+      "covered": "CastingOption::Dash"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "aa876e1802be",
+      "covered": "Effect::CreateCopies"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "eea47f8c60ce",
+      "covered": "Effect::CreateCopies"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "58379f2f6609",
+      "covered": "CastingOption::Dash"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "61cc985a9c7c",
+      "covered": "Effect::CreateCopies"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "7ab73c34c842",
+      "covered": "CastingOption::Dash"
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "cdb2e97e8c58",
+      "untestable": "The defender is chosen only among several opponents or their planeswalkers, and a two-player game with no planeswalker has one choice."
+    },
+    {
+      "published_at": "2014-11-24",
+      "hash": "6980dc42baeb",
+      "covered": "Effect::CreateCopies"
+    }
+  ],
   "Fleecemane Lion": [
     {
       "published_at": "2013-09-15",
@@ -5613,12 +5675,12 @@
     {
       "published_at": "2022-06-10",
       "hash": "96f3c35b3a58",
-      "covered": "Effect::CreateAttackingTokens"
+      "covered": "Effect::CreateTokens"
     },
     {
       "published_at": "2022-06-10",
       "hash": "ddb4fb7fda66",
-      "covered": "Effect::CreateAttackingTokens"
+      "covered": "Effect::CreateTokens"
     },
     {
       "published_at": "2022-06-10",
@@ -5682,7 +5744,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "8e5f096ca141",
-      "covered": "Effect::CreateAttackingTokens"
+      "covered": "Effect::CreateTokens"
     }
   ],
   "Hardened Scales": [
@@ -5973,7 +6035,7 @@
     {
       "published_at": "2011-06-01",
       "hash": "882ff3078002",
-      "covered": "Effect::CreateAttackingTokens"
+      "covered": "Effect::CreateTokens"
     },
     {
       "published_at": "2011-06-01",
@@ -13877,7 +13939,7 @@
     {
       "published_at": "2025-04-04",
       "hash": "28a1efd9f484",
-      "covered": "Effect::CreateAttackingTokens"
+      "covered": "Effect::CreateTokens"
     },
     {
       "published_at": "2025-04-04",
