@@ -1,4 +1,4 @@
-//! Choices made as a creature attacks: exert ([CR 701.43]).
+//! Choices made as a creature attacks: exert ([CR 701.43]) and enlist ([CR 702.154]).
 //!
 //! The rule is [CR 701.43d]: "“You may exert [this creature] as it attacks” is an optional
 //! cost to attack (see rule 508.1g). Some objects with this static ability have a triggered
@@ -11,23 +11,32 @@
 //! of that player clears the mark and keeps the creature tapped if that player controls it
 //! then ([`skip_exerted_untaps`]).
 //!
+//! After exert, each declared attacker with enlist ([CR 702.154a]) asks the active player to
+//! tap up to one eligible untapped nonattacking creature they control ([`enlist_decision`],
+//! [`enlist_answer`]), when at least one eligible creature exists. Tapping one enqueues the
+//! reflexive trigger carrying the tapped creature so its power is read on resolution.
+//!
 //! Every function here is reached only in a game with [`Capability::AttackChoices`] and is
 //! out of line.
 //!
-//! Implements: CR 701.43
+//! Implements: CR 701.43, CR 702.154
 //!
 //! [CR 701.43]: https://yawgatog.com/resources/magic-rules/#R70143
 //! [CR 701.43d]: https://yawgatog.com/resources/magic-rules/#R70143d
+//! [CR 702.154]: https://yawgatog.com/resources/magic-rules/#R702154
+//! [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
 
-use vellum_card::{Ability, AbilityIx, ObjectAbility, Prompt, Purpose};
-use vellum_kernel::Number as _;
+use vellum_card::{
+    Ability, AbilityIx, FaceAbility, FaceIx, Keywords, ObjectAbility, Prompt, Purpose, Types,
+};
+use vellum_kernel::{Number as _, Seat};
 
 use super::attack_cost::attacking;
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::Sink;
+use crate::replacement::event::{self, Sink};
 use crate::stack::trigger;
 use crate::state::{
     AbilityRef, ObjectMarks, Pending, PendingTrigger, State, TriggerInfo, TriggeredAbility,
@@ -45,11 +54,15 @@ use crate::table::{Capability, GameTable};
 #[inline(never)]
 pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> bool {
     debug_assert!(t.can(Capability::AttackChoices));
-    let Some(attacker) = next(s, t, None) else {
-        return false;
-    };
-    s.ask(Pending::Exert { attacker });
-    true
+    if let Some(attacker) = next(s, t, None) {
+        s.ask(Pending::Exert { attacker });
+        return true;
+    }
+    if let Some((attacker, seen)) = next_enlist(s, t, None, 0) {
+        s.ask(Pending::Enlist { attacker, seen });
+        return true;
+    }
+    false
 }
 
 /// The question of [`Pending::Exert`]: whether the active player exerts `attacker`.
@@ -100,6 +113,10 @@ fn answer_in_group<L: Layout>(
     }
     if let Some(attacker) = next(s, t, Some(attacker)) {
         s.ask(Pending::Exert { attacker });
+        return Ok(());
+    }
+    if let Some((attacker, seen)) = next_enlist(s, t, None, 0) {
+        s.ask(Pending::Enlist { attacker, seen });
         return Ok(());
     }
     super::finish::pay_then_announce(s, t, sink)
@@ -170,6 +187,211 @@ fn exert_ability<L: Layout>(
     slot: L::Slot,
 ) -> Option<(ObjectAbility, &'static Ability, Option<AbilityIx>)> {
     (s.abilities(t, slot)).find_map(|(at, ability)| Some((at, ability, ability.exert_linked()?)))
+}
+
+/// The question of [`Pending::Enlist`]: which eligible creature to tap for `attacker`'s
+/// enlist cost, or none ([CR 702.154a]): "As this creature attacks, you may tap up to one
+/// untapped creature you control that you didn’t choose to attack with and that either has
+/// haste or has been under your control continuously since this turn began."
+///
+/// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
+#[cold]
+#[inline(never)]
+pub(crate) fn enlist_decision<L: Layout>(
+    s: &State<L>,
+    attacker: L::Slot,
+) -> Result<Decision<L>, Full> {
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    let player = s.controller(attacker);
+    let attackers = attacking(s);
+    for &slot in s.battlefield() {
+        if can_enlist(s, player, attackers, slot) {
+            options.push(Opt::Object(slot))?;
+        }
+    }
+    options.push(Opt::Done)?;
+    Ok(Decision::options(
+        s.turn().active(),
+        DecisionKind::ChooseObject,
+        options,
+        Prompt::new(Purpose::Enlist),
+    )
+    .about(Bitboard::single(attacker)))
+}
+
+/// Answers the question of [`Pending::Enlist`] about `attacker`: tapping `chosen` pays the
+/// enlist cost and triggers enlist's reflexive "+X/+0" ability; `None` declines. Then the
+/// next enlist ability is asked, or attack costs are paid and the attack is announced.
+#[cold]
+#[inline(never)]
+pub(crate) fn enlist_answer<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    attacker: L::Slot,
+    seen: u8,
+    chosen: Option<L::Slot>,
+) -> Result<(), Full> {
+    s.settle_question();
+    sink.together();
+    let done = enlist_answer_in_group(s, t, sink, attacker, seen, chosen);
+    sink.apart();
+    done
+}
+
+/// [`enlist_answer`], inside the group it opens.
+fn enlist_answer_in_group<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    attacker: L::Slot,
+    seen: u8,
+    chosen: Option<L::Slot>,
+) -> Result<(), Full> {
+    if let Some(enlisted) = chosen {
+        enlist(s, t, sink, attacker, seen, enlisted)?;
+    }
+    if let Some((next_attacker, next_seen)) = next_enlist(s, t, Some(attacker), seen + 1) {
+        s.ask(Pending::Enlist {
+            attacker: next_attacker,
+            seen: next_seen,
+        });
+        return Ok(());
+    }
+    super::finish::pay_then_announce(s, t, sink)
+}
+
+/// Pays `attacker`'s `seen`-th enlist cost by tapping `enlisted` and enqueuing the reflexive
+/// trigger carrying `enlisted` ([CR 702.154a]): "When you do, this creature gets +X/+0 until
+/// end of turn, where X is the tapped creature’s power."
+///
+/// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
+fn enlist<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    attacker: L::Slot,
+    seen: u8,
+    enlisted: L::Slot,
+) -> Result<(), Full> {
+    if let Some(permanent) = s.permanent_at(enlisted) {
+        event::set_tapped(s, t, sink, permanent, true)?;
+    }
+    let Some((at, ability)) = enlist_ability(s, t, attacker, seen) else {
+        return Ok(());
+    };
+    crate::coverage::hit(ability);
+    let (card, face, triggered) = match at {
+        ObjectAbility::Own(ix) => {
+            let (card, face) = s.definition(attacker).record(t);
+            (card, face, TriggeredAbility::own(ix))
+        }
+        ObjectAbility::Granted(k) => {
+            let Some((_, row)) = s.granted_row(attacker, k) else {
+                return Ok(());
+            };
+            (
+                row.card,
+                FaceIx::FRONT,
+                TriggeredAbility::of(FaceAbility::Grant(row.grant)),
+            )
+        }
+        ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => return Ok(()),
+    };
+    let source = s.object_ref(attacker);
+    let enlisted_ref = s.object_ref(enlisted);
+    let player = s.controller(attacker);
+    let pending = PendingTrigger {
+        of: AbilityRef {
+            source: Some(source),
+            card,
+            face,
+            ability: triggered,
+            controller: player.into(),
+        },
+        info: TriggerInfo::new(Some(enlisted_ref), player, L::Count::ZERO),
+        words: None,
+        batch: Default::default(),
+    };
+    trigger::enqueue(s, t, pending)
+}
+
+/// Whether `slot` can be tapped to pay an enlist cost for `player` ([CR 702.154a] and
+/// [CR 702.154c]): untapped creature controlled by `player`, not declared as an attacker
+/// (which also excludes the attacking creature itself), and either has haste or has been
+/// controlled continuously since this turn began.
+///
+/// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
+/// [CR 702.154c]: https://yawgatog.com/resources/magic-rules/#R702154c
+fn can_enlist<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    attackers: Bitboard<L::Slot>,
+    slot: L::Slot,
+) -> bool {
+    if attackers.contains(slot) || s.controller(slot) != player {
+        return false;
+    }
+    let derived = s.derived(slot);
+    if !derived.types.contains(Types::CREATURE) {
+        return false;
+    }
+    let o = s.object(slot);
+    !o.is_tapped() && (!o.is_summoning_sick() || derived.keywords.contains(Keywords::HASTE))
+}
+
+/// Whether `player` controls at least one creature eligible to be tapped for enlist.
+fn has_enlist_candidate<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    attackers: Bitboard<L::Slot>,
+) -> bool {
+    s.battlefield()
+        .iter()
+        .any(|&slot| can_enlist(s, player, attackers, slot))
+}
+
+/// The `nth` enlist ability of `slot`, if it has one ([`vellum_card::Ability::enlist`]).
+fn enlist_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    nth: u8,
+) -> Option<(ObjectAbility, &'static Ability)> {
+    s.abilities(t, slot)
+        .filter(|(_, ability)| ability.is_enlist())
+        .nth(usize::from(nth))
+}
+
+/// The next `(attacker, seen)` enlist choice in battlefield order, starting from `after` at
+/// ability `from_seen` (or the first declared attacker when `after` is `None`), only when at
+/// least one eligible creature can be tapped.
+fn next_enlist<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    after: Option<L::Slot>,
+    from_seen: u8,
+) -> Option<(L::Slot, u8)> {
+    let attackers = attacking(s);
+    if !has_enlist_candidate(s, s.turn().active(), attackers) {
+        return None;
+    }
+    let mut past = after.is_none();
+    for &slot in s.battlefield() {
+        if !past {
+            if Some(slot) == after {
+                past = true;
+                if attackers.contains(slot) && enlist_ability(s, t, slot, from_seen).is_some() {
+                    return Some((slot, from_seen));
+                }
+            }
+            continue;
+        }
+        if attackers.contains(slot) && enlist_ability(s, t, slot, 0).is_some() {
+            return Some((slot, 0));
+        }
+    }
+    None
 }
 
 /// The exerted permanents whose exerter's untap step this is ([CR 701.43a]): "you choose to

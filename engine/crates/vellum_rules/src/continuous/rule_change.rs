@@ -307,7 +307,13 @@ pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 #[inline]
 pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    own_rule_holds(s, t, slot, RuleKind::CantBlock)
+    // See CR 702.147a: "“Decayed” means “This creature can’t block” and “When this creature
+    // attacks, sacrifice it at end of combat.”"
+    (t.can(Capability::CombatRequirements)
+        && s.derived(slot)
+            .keywords
+            .contains(vellum_card::Keywords::DECAYED))
+        || own_rule_holds(s, t, slot, RuleKind::CantBlock)
 }
 
 /// Whether a card of this game allows a blocker to choose more than one attacker (see CR 509.1a).

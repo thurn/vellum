@@ -397,4 +397,43 @@ impl<L: Layout> Policy<'_, L> {
             && (self.obs.derived(by).keywords.contains(Keywords::DEATHTOUCH)
                 || power >= self.left_to_kill(slot))
     }
+
+    /// Which eligible creature to tap for an attacker's enlist cost (`Purpose::Enlist`):
+    /// declines ("none") unless an eligible creature has power 2 or more and the defending
+    /// player controls no untapped creature, in which case it enlists the highest-power
+    /// eligible creature.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::rollout) fn enlist(
+        &self,
+        d: &Decision<L>,
+        pick: &mut super::super::Pick<'_, '_>,
+    ) -> vellum_engine::Choice {
+        use vellum_engine::SignedNumber as _;
+        let defender = d.about.sole().and_then(|attacker| {
+            match self.obs.object(attacker).attack_target()? {
+                AttackTarget::Player(p) => Some(p),
+                AttackTarget::Planeswalker(slot) | AttackTarget::Battle(slot) => {
+                    Some(self.obs.controller(slot))
+                }
+                AttackTarget::Removed => None,
+            }
+        });
+        let defender_has_untapped = self.obs.battlefield().iter().any(|&slot| {
+            let controller = self.obs.controller(slot);
+            let is_defender = defender.map_or(controller != self.me, |p| controller == p);
+            is_defender && self.creature(slot) && !self.obs.object(slot).is_tapped()
+        });
+        pick.choose_fixed(d, |c| {
+            if let Some(slot) = c.object() {
+                if defender_has_untapped {
+                    return Some(0);
+                }
+                let power = self.obs.derived(slot).power.to_i32_saturating();
+                Some(if power >= 2 { 10 + power } else { 0 })
+            } else {
+                Some(1)
+            }
+        })
+    }
 }

@@ -466,6 +466,9 @@ fn unblockable<L: Layout>(
     attacker: L::Slot,
     blocker: L::Slot,
 ) -> bool {
+    if s.derived(blocker).keywords.contains(Keywords::DECAYED) {
+        return true;
+    }
     let kind = t.rules_of(crate::state::RuleKind::BeBlocked);
     (!kind.is_empty()
         && !crate::continuous::combat_rules::combat_rules_on(s, t, attacker)

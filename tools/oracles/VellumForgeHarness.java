@@ -339,6 +339,24 @@ public final class VellumForgeHarness {
             }
         }
 
+        /** Marks setup permanents with `"sick": true` as summoning-sick (CR 302.6). */
+        void applySickSetup() {
+            if (!scenario.has("sick")) {
+                return;
+            }
+            for (JsonElement element : scenario.getAsJsonArray("sick")) {
+                JsonObject entry = element.getAsJsonObject();
+                Player owner = player(entry);
+                String name = entry.get("card").getAsString();
+                for (Card card : owner.getCardsIn(ZoneType.Battlefield)) {
+                    if (card.getName().equals(name) && !card.hasSickness()) {
+                        card.setSickness(true);
+                        break;
+                    }
+                }
+            }
+        }
+
         /**
          * GameState puts a battle on the battlefield without the replacement that chooses its
          * protector, so each one gets the protector Vellum's scenario setup gives it: the first
@@ -378,6 +396,7 @@ public final class VellumForgeHarness {
                 Setup setup = new Setup();
                 setup.parse(List.of(scenario.get("state").getAsString().split("\n")));
                 setup.apply(game);
+                applySickSetup();
                 protectBattles();
                 applyCommanderSetup();
                 applyRingSetup();
@@ -1761,7 +1780,7 @@ public final class VellumForgeHarness {
                 Keyword.DEATHTOUCH, Keyword.INDESTRUCTIBLE, Keyword.SHROUD, Keyword.CHANGELING, Keyword.DEVOID,
                 Keyword.SHADOW, Keyword.ASCEND, Keyword.FLANKING, Keyword.DEFENDER, Keyword.FEAR,
                 Keyword.INTIMIDATE, Keyword.SKULK, Keyword.HORSEMANSHIP, Keyword.INFECT,
-                Keyword.WITHER);
+                Keyword.WITHER, Keyword.DECAYED);
 
         static List<String> strings(JsonArray values) {
             List<String> result = new ArrayList<>();
@@ -2562,6 +2581,31 @@ public final class VellumForgeHarness {
                 }
             }
             return exerted;
+        }
+
+        /** Queued enlist picks from `enlistAttackers`, consumed by `chooseCardsForCost`. */
+        private final java.util.ArrayDeque<JsonObject> enlistPicks = new java.util.ArrayDeque<>();
+
+        /**
+         * Vellum's answers to "enlist" questions (CR 702.154a). Vellum asks once per enlist
+         * attacker which creature to tap (or Done); Forge asks first which attackers enlist
+         * (`enlistAttackers`) and then which creature to tap for each (`chooseCardsForCost`).
+         */
+        @Override
+        public List<Card> enlistAttackers(List<Card> attackers) {
+            List<Card> enlisted = new ArrayList<>();
+            for (Card attacker : attackers) {
+                JsonObject pick = run.takeFor(player, "enlist");
+                if (pick == null) {
+                    run.notes.add("unscripted: enlist " + attacker + " for p" + run.seat(player) + " (AI answered)");
+                    return super.enlistAttackers(attackers);
+                }
+                if (!pick.get("pick").getAsString().equals("Done")) {
+                    enlisted.add(attacker);
+                    enlistPicks.add(pick);
+                }
+            }
+            return enlisted;
         }
 
         @Override
@@ -3383,6 +3427,10 @@ public final class VellumForgeHarness {
 
         @Override
         public CardCollectionView chooseCardsForCost(CardCollectionView options, SpellAbility sa, CostPartWithList cpl, int amount, boolean isOptional, String prompt) {
+            if (!enlistPicks.isEmpty() && cpl instanceof forge.game.cost.CostEnlist) {
+                Card chosen = (Card) run.resolvePick(enlistPicks.poll(), List.copyOf(options));
+                return new CardCollection(chosen);
+            }
             if (sa != null && sa.isHarmonize() && harmonizeTap != null && options.contains(harmonizeTap)) {
                 return new CardCollection(harmonizeTap);
             }

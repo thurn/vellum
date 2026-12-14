@@ -112,7 +112,10 @@ impl Ctx {
             // The size is said as its power and toughness ("an X/X"), not quoted.
             keywords.extend(
                 (face.abilities.iter())
-                    .filter(|ability| !ability.is_sized_by_x())
+                    .filter(|ability| {
+                        !ability.is_sized_by_x()
+                            && !crate::render::block_keywords::said_by_keywords(face, ability)
+                    })
                     .map(|ability| self.quoted(ability)),
             );
             self.this = spell_this;

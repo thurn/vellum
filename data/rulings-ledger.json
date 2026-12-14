@@ -2621,6 +2621,35 @@
       ]
     }
   ],
+  "Coalition Skyknight": [
+    {
+      "published_at": "2022-09-09",
+      "hash": "7ff354ceb8af",
+      "scenario": [
+        "Coalition Skyknight enlists a 3-power creature and deals 5"
+      ]
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "b3b2c0d8b58d",
+      "scenario": [
+        "Coalition Skyknight enlists a 3-power creature and deals 5",
+        "Coalition Skyknight declining enlist deals 2"
+      ]
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "a55665615949",
+      "scenario": [
+        "Coalition Skyknight does not offer a summoning-sick creature to enlist"
+      ]
+    },
+    {
+      "published_at": "2022-09-09",
+      "hash": "38f8e7c4cd40",
+      "covered": "Ability::enlist"
+    }
+  ],
   "Collected Company": [
     {
       "published_at": "2015-02-25",
@@ -6696,6 +6725,35 @@
       "published_at": "2020-08-07",
       "hash": "7bac4855fe89",
       "covered": "Effect::ShuffleInto"
+    }
+  ],
+  "Jadar, Ghoulcaller of Nephalia": [
+    {
+      "published_at": "2021-09-24",
+      "hash": "b86724bf01fc",
+      "scenario": [
+        "Jadar does not create a second Zombie while you control one with decayed"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "6c6a194d6cc0",
+      "scenario": [
+        "Decayed Zombie that loses decayed after attacking is still sacrificed"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "65ff7d979049",
+      "scenario": [
+        "Decayed Zombie token cannot block",
+        "Decayed Zombie attacks, deals damage, and is sacrificed at end of combat"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "646ae45ba559",
+      "covered": "Keywords::DECAYED"
     }
   ],
   "Juggernaut": [

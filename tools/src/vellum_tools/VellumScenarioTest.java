@@ -1209,6 +1209,25 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         });
     }
 
+    /** Marks one non-sick permanent named `name` that `owner` controls as summoning-sick. */
+    protected void sickAtStart(TestPlayer active, TestPlayer owner, PhaseStep step, String name) {
+        runCode("mark " + name + " summoning sick at the start", 1, step, active, (info, who, game) -> {
+            Permanent perm = controlled(owner, name).stream()
+                    .filter(p -> !p.hasSummoningSickness())
+                    .findFirst()
+                    .orElse(null);
+            Assert.assertNotNull(owner.getName() + " controls no non-sick " + name, perm);
+            try {
+                java.lang.reflect.Field field =
+                        mage.game.permanent.PermanentImpl.class.getDeclaredField("controlledFromStartOfControllerTurn");
+                field.setAccessible(true);
+                field.setBoolean(perm, false);
+            } catch (ReflectiveOperationException e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
     /**
      * Whether `permanent` goes by `name` in a scenario: its own name, or for a face-down
      * permanent, which has none (CR 708.2a), its card's.
@@ -1429,6 +1448,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         SNAPSHOT_KEYWORDS.put("HORSEMANSHIP", HorsemanshipAbility.class);
         SNAPSHOT_KEYWORDS.put("INFECT", mage.abilities.keyword.InfectAbility.class);
         SNAPSHOT_KEYWORDS.put("WITHER", mage.abilities.keyword.WitherAbility.class);
+        SNAPSHOT_KEYWORDS.put("DECAYED", mage.abilities.keyword.DecayedAbility.class);
     }
 
     private static Set<String> snapshotNames(String names) {

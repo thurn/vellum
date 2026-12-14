@@ -516,6 +516,10 @@ prompt-exert =
     .yes = Exert
     .no = Attack
 
+# Composed: enlist's optional tap cost as a creature attacks.
+prompt-enlist =
+    .title = Choose a creature to enlist.
+
 # Arena: woCWwYZ7hcs 16:47.5, 28:27.5 (a commander died or was exiled: "Move your commander to
 # the command zone?" over Take Action and Decline); LnC4VDdzG6E 49:07.0 (a library tuck: "Put
 # Sheoldred, the Apocalypse in the command zone or in your library?" over Library and Command)

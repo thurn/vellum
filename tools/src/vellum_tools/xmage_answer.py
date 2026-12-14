@@ -465,6 +465,8 @@ def queue_answer(
         exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == "tap-cost":
         xmage_exile.tap_cost(exporter, who, p, card)
+    elif action.get("purpose", p.purpose) == "enlist":
+        xmage_exile.enlist(exporter, who, p, card)
     elif action.get("purpose", p.purpose) == "return-to-hand-cost" and card is not None:
         exporter.emit(return_cost_choice(who, p.object_name(card)))
     elif kind == "Target" and action.get("purpose") == "retarget":

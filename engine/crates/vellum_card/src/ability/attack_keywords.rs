@@ -1,14 +1,17 @@
-//! Keyword abilities that trigger on a declaration of attackers: exalted and battle cry.
+//! Keyword abilities that trigger or ask a choice on a declaration of attackers: exalted,
+//! battle cry, decayed and enlist.
 
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Modification};
-use crate::effect::{Effect, Objects, Players};
+use crate::cost::CostAction;
+use crate::effect::build::{delay_with, sacrifice};
+use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
-use crate::ids::Zone;
+use crate::ids::{TurnStep, Zone, ZoneSet};
 use crate::phrases::creature_you_control;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
-use super::{Ability, AbilityKind, Behavior};
+use super::{Ability, AbilityKind, Behavior, OfKind};
 
 /// Exalted's trigger: "Whenever a creature you control attacks alone" (CR 702.83a).
 static EXALTED_TRIGGER: Trigger =
@@ -32,6 +35,43 @@ const ATTACKING_CREATURES: Objects = Objects::All {
 static BATTLE_CRY_BONUS: Effect = Effect::Modify {
     objects: Objects::Other(&ATTACKING_CREATURES),
     modifications: &[Modification::ModifyPt(1, 0)],
+    duration: Duration::EndOfTurn,
+};
+
+/// The largest ability index [`Ability::decayed`] accepts for its delayed end-of-combat
+/// sacrifice.
+pub const DECAYED_MOST: u8 = 7;
+
+/// Decayed's attack trigger effects, indexed by the face's ability index of its delayed
+/// sacrifice: "sacrifice it at end of combat" (CR 702.147a).
+static DECAYED_DELAYS: [Effect; DECAYED_MOST as usize + 1] = {
+    let mut effects = [delay_with(0, Objects::This); DECAYED_MOST as usize + 1];
+    let mut i = 1;
+    while i <= DECAYED_MOST {
+        effects[i as usize] = delay_with(i, Objects::This);
+        i += 1;
+    }
+    effects
+};
+
+/// Decayed's delayed sacrifice trigger: "at end of combat" (CR 702.147a).
+static DECAYED_SACRIFICE_TRIGGER: Trigger =
+    Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next();
+
+/// Decayed's delayed sacrifice effect: "sacrifice it" (CR 702.147a).
+static DECAYED_SACRIFICE_EFFECT: Effect = sacrifice(Objects::Carried);
+
+/// The tapped creature's power read by enlist's reflexive trigger (CR 702.154a).
+static ENLIST_POWER: Amount = Amount::Power(Objects::Paid(CostAction::Tap));
+
+/// Zero toughness bonus for enlist's "+X/+0 until end of turn" (CR 702.154a).
+static ZERO: Amount = Amount::Fixed(0);
+
+/// Enlist's reflexive trigger effect: "this creature gets +X/+0 until end of turn, where X is
+/// the tapped creature's power" (CR 702.154a).
+static ENLIST_PUMP: Effect = Effect::Modify {
+    objects: Objects::This,
+    modifications: &[Modification::plus_pt_by(&ENLIST_POWER, &ZERO)],
     duration: Duration::EndOfTurn,
 };
 
@@ -60,6 +100,52 @@ impl Ability {
         Ability::triggered(&Trigger::ATTACKS).effect(&BATTLE_CRY_BONUS)
     }
 
+    /// The triggered half of decayed ([CR 702.147a]): "'Decayed' means 'This creature can't
+    /// block' and 'When this creature attacks, sacrifice it at end of combat.'" Its two
+    /// abilities sit at indices 0 and 1 on faces whose only abilities are decayed's (such as
+    /// the 2/2 Zombie token of Jadar, Ghoulcaller of Nephalia and Rot-Curse Rakshasa). Faces
+    /// with abilities before decayed use [`Ability::decayed`] with the index of
+    /// [`Ability::decayed_sacrifice`].
+    ///
+    /// [CR 702.147a]: https://yawgatog.com/resources/magic-rules/#R702147a
+    pub const DECAYED: [Ability; 2] = [Ability::decayed(1), Ability::decayed_sacrifice()];
+
+    /// Decayed's attack trigger, scheduling the delayed sacrifice at `delayed` on the face
+    /// ([`Ability::decayed_sacrifice`], [CR 702.147a]).
+    ///
+    /// [CR 702.147a]: https://yawgatog.com/resources/magic-rules/#R702147a
+    pub const fn decayed(delayed: u8) -> Ability {
+        assert!(
+            delayed <= DECAYED_MOST,
+            "decayed delayed ability index out of range"
+        );
+        Ability::triggered(&Trigger::ATTACKS).effect(&DECAYED_DELAYS[delayed as usize])
+    }
+
+    /// Decayed's delayed end-of-combat sacrifice ([CR 702.147a]), paired with
+    /// [`Ability::decayed`].
+    ///
+    /// [CR 702.147a]: https://yawgatog.com/resources/magic-rules/#R702147a
+    pub const fn decayed_sacrifice() -> Ability {
+        Ability::triggered(&DECAYED_SACRIFICE_TRIGGER).effect(&DECAYED_SACRIFICE_EFFECT)
+    }
+
+    /// Enlist ([CR 702.154a]): "Enlist means 'As this creature attacks, you may tap up to one
+    /// untapped creature you control that you didn't choose to attack with and that either has
+    /// haste or has been under your control continuously since this turn began. When you do,
+    /// this creature gets +X/+0 until end of turn, where X is the tapped creature's power.'"
+    /// Coalition Skyknight, Argivian Cavalier and Guardian of New Benalia have it.
+    ///
+    /// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
+    pub const fn enlist() -> Ability {
+        Ability {
+            of_kind: OfKind::Enlist,
+            zones: ZoneSet::BATTLEFIELD,
+            body: Behavior::Data(&ENLIST_PUMP),
+            ..Ability::of(AbilityKind::Triggered)
+        }
+    }
+
     /// Whether this is [`Ability::exalted`]: its trigger is exalted's and its effect
     /// exalted's.
     pub fn is_exalted(&self) -> bool {
@@ -80,5 +166,36 @@ impl Ability {
                 .is_some_and(|trigger| trigger.is_this(TriggerEvent::Attacks))
             && matches!(self.body(), Behavior::Data(effect)
                 if std::ptr::eq(effect, &raw const BATTLE_CRY_BONUS))
+    }
+
+    /// Whether this is decayed's attack trigger ([`Ability::decayed`]).
+    pub fn is_decayed_trigger(&self) -> bool {
+        matches!(self.kind(), AbilityKind::Triggered)
+            && self
+                .trigger()
+                .is_some_and(|trigger| trigger.is_this(TriggerEvent::Attacks))
+            && matches!(self.body(), Behavior::Data(effect)
+                if DECAYED_DELAYS.iter().any(|d| std::ptr::eq(effect, &raw const *d)))
+    }
+
+    /// Whether this is decayed's delayed end-of-combat sacrifice
+    /// ([`Ability::decayed_sacrifice`]).
+    pub fn is_decayed_sacrifice(&self) -> bool {
+        matches!(self.kind(), AbilityKind::Triggered)
+            && self
+                .trigger()
+                .is_some_and(|trigger| std::ptr::eq(trigger, &raw const DECAYED_SACRIFICE_TRIGGER))
+            && matches!(self.body(), Behavior::Data(effect)
+                if std::ptr::eq(effect, &raw const DECAYED_SACRIFICE_EFFECT))
+    }
+
+    /// Whether this is either ability of [`Ability::DECAYED`].
+    pub fn is_decayed(&self) -> bool {
+        self.is_decayed_trigger() || self.is_decayed_sacrifice()
+    }
+
+    /// Whether this is [`Ability::enlist`].
+    pub const fn is_enlist(&self) -> bool {
+        matches!(self.of_kind, OfKind::Enlist)
     }
 }

@@ -97,6 +97,7 @@ impl RolloutPolicy {
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::RingBearer => {
                 p.ring_bearer(d, pick)
             }
+            DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Enlist => p.enlist(d, pick),
             DecisionKind::ChooseObject if let Some(catalog) = Catalog::of(&p, d) => {
                 pick.choose_fixed(d, |c| catalog.score(c))
             }

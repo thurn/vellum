@@ -99,6 +99,7 @@ pub fn decision<L: Layout>(
         Pending::ArrangePiles { group } => Ok(piles::decision(s, group)),
         Pending::CommandZone { .. } => crate::zones::command::decision(s),
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
+        Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
         Pending::KeepTapped { kept } => turn::untap_choice::decision(s, t, kept),
         // The question is about the land entering, for this much life.
         Pending::EnterPayingLife { slot, life } => Ok(options(
@@ -487,6 +488,17 @@ pub(super) fn perform_machine<L: Layout>(
             let yes = d.candidates.option(c) == Some(Opt::Yes);
             act(s, &mut x.events, d.player, None);
             let done = combat::attack_choices::answer(s, t, &mut x.events, attacker, yes);
+            x.events.leave();
+            done
+        }
+        Pending::Enlist { attacker, seen } => {
+            let chosen = match d.candidates.option(c) {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => None,
+            };
+            act(s, &mut x.events, d.player, None);
+            let done =
+                combat::attack_choices::enlist_answer(s, t, &mut x.events, attacker, seen, chosen);
             x.events.leave();
             done
         }

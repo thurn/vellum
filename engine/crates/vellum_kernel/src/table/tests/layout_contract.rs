@@ -253,6 +253,7 @@ fn store_bits() {
         (Keywords::FLANKING, 43),
         (Keywords::INFECT, 44),
         (Keywords::WITHER, 45),
+        (Keywords::DECAYED, 46),
     ];
     for (keyword, bit) in keywords {
         assert_eq!(keyword.0, 1 << bit, "{keyword:?}");

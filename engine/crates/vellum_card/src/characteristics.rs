@@ -317,6 +317,12 @@ bitset! {
         /// that creature. Rather, it causes that source’s controller to put that many -1/-1
         /// counters on that creature. See rule 120.3."
         WITHER = 45,
+        /// [CR 702.147a](https://yawgatog.com/resources/magic-rules/#R702147a): "“Decayed”
+        /// means “This creature can’t block” and “When this creature attacks, sacrifice it at
+        /// end of combat.”" The bit keeps the creature from blocking and answers "creatures
+        /// with decayed"; the attack trigger and delayed sacrifice are [`crate::Ability::DECAYED`],
+        /// which a face with the bit also lists.
+        DECAYED = 46,
     }
 }
 
@@ -486,13 +492,14 @@ impl Keywords {
         .union(Keywords::HORSEMANSHIP);
 
     /// The keywords whose rules run in the attack and block declarations: defender, which
-    /// keeps a creature from attacking, and the blocking restrictions of fear, intimidate,
-    /// skulk and horsemanship.
+    /// keeps a creature from attacking, decayed, which keeps a creature from blocking, and
+    /// the blocking restrictions of fear, intimidate, skulk and horsemanship.
     pub const DECLARATION_RULES: Keywords = Keywords::DEFENDER
         .union(Keywords::FEAR)
         .union(Keywords::INTIMIDATE)
         .union(Keywords::SKULK)
-        .union(Keywords::HORSEMANSHIP);
+        .union(Keywords::HORSEMANSHIP)
+        .union(Keywords::DECAYED);
 
     /// The land subtypes the landwalk keywords among `self` name.
     pub fn landwalk(self) -> Subtypes {

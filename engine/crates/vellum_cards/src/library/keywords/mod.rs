@@ -11,9 +11,11 @@ pub mod combat_choices;
 pub mod combat_triggers;
 pub mod damage_counters;
 pub mod deathtouch;
+pub mod decayed;
 pub mod defender;
 pub mod devoid;
 pub mod encore;
+pub mod enlist;
 pub mod evasion;
 pub mod evolve;
 pub mod exalted;
@@ -57,8 +59,10 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::TYPHOID_RATS,
         deathtouch::SCENARIOS,
     ),
+    ("keywords::decayed", decayed::JADAR, decayed::SCENARIOS),
     ("keywords::defender", defender::PLANT, defender::SCENARIOS),
     ("keywords::encore", names::TROVE_TRACKER, encore::SCENARIOS),
+    ("keywords::enlist", enlist::SKYKNIGHT, enlist::SCENARIOS),
     ("keywords::gift", names::SCRAPSHOOTER, gift::SCENARIOS),
     ("keywords::devoid", devoid::VESTIGE, devoid::SCENARIOS),
     (

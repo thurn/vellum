@@ -744,6 +744,7 @@ impl ChosenKind {
             | Purpose::Splice
             | Purpose::Madness
             | Purpose::Exert
+            | Purpose::Enlist
             | Purpose::EntryCounter
             | Purpose::Graft
             | Purpose::Fight

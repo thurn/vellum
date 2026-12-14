@@ -290,6 +290,9 @@ fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// control", "Sacrifice a creature") by tapping or sacrificing it, and every reference to what the cost took names that
 /// part's action. The casting steps record that object on the ability's stack entry.
 pub fn keeps_paid_object(a: &Ability) -> bool {
+    if a.is_enlist() {
+        return true;
+    }
     if a.kind() != AbilityKind::Activated {
         return false;
     }

@@ -86,6 +86,7 @@ mod damage_to_player;
 mod dash;
 mod day_night;
 mod dealt_damage;
+mod decayed_enlist;
 mod defender_waiver;
 mod defined_toughness;
 mod delayed;

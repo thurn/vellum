@@ -416,3 +416,13 @@ def payment(
         ):
             del found[len(names) - 1 - names[::-1].index(name)]
     return found
+
+
+def sick_setup(setup: JsonObject) -> list[JsonObject]:
+    """Battlefield permanents marked summoning-sick in `setup` (CR 302.6)."""
+    return [
+        {"player": seat, "card": permanent["card"]}
+        for seat, player in enumerate(cast(list[JsonObject], setup["players"]))
+        for permanent in cast(list[JsonObject], player["battlefield"])
+        if permanent.get("sick")
+    ]

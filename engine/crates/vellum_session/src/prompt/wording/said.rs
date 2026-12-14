@@ -542,6 +542,8 @@ impl Holes<'_> {
                 no: Msg::prompt_exert_no(),
                 ..Said::default()
             },
+            // Enlist's optional tap cost as a creature attacks (composed wording).
+            Purpose::Enlist => Said::picks(Msg::prompt_enlist_title()).declining(),
             // Arena's Brawl asks "Move your commander to the command zone?" over Take Action
             // and Decline when a commander dies or is exiled (`woCWwYZ7hcs` 16:47.5), and names
             // the other zone when the move would put it into a hand or library, over that

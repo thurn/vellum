@@ -522,8 +522,10 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
 /// ([CR 603.7](https://yawgatog.com/resources/magic-rules/#R6037)), nor the spell ability
 /// of a permanent spell, which says nothing.
 fn printed(ability: &Ability) -> bool {
-    // Rebound's delayed ability is the keyword's whole text ([`Ability::rebound`]).
-    let delayed = ability.trigger().is_some_and(|trigger| trigger.delayed) && !ability.is_rebound();
+    // Rebound's delayed ability and enlist's reflexive trigger are each keyword's whole text.
+    let delayed = ability.trigger().is_some_and(|trigger| trigger.delayed)
+        && !ability.is_rebound()
+        && !ability.is_enlist();
     let silent = ability.kind() == AbilityKind::Spell
         && says_nothing(ability.body())
         && ability.targets().is_empty()

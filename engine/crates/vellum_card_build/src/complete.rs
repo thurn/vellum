@@ -145,10 +145,20 @@ pub(crate) fn without_reminders(text: &str) -> String {
     out
 }
 
-/// The keyword constants that also need an ability, each with the ability as a set crate
-/// writes it after the face's keywords. Flanking is a bit, because "a creature without
-/// flanking" asks it, and a triggered ability, which does what flanking does.
-pub const KEYWORD_ABILITIES: &[(&str, &str)] = &[("FLANKING", "vellum_card::Ability::flanking()")];
+/// The keyword constants that also need abilities, each with the abilities as a set crate
+/// writes them after the face's keywords. Flanking is a bit, because "a creature without
+/// flanking" asks it, and a triggered ability; decayed is a bit, because "creatures with
+/// decayed" and "can't block" ask it, and an attack trigger with a delayed sacrifice.
+pub const KEYWORD_ABILITIES: &[(&str, &[&str])] = &[
+    ("FLANKING", &["vellum_card::Ability::flanking()"]),
+    (
+        "DECAYED",
+        &[
+            "vellum_card::Ability::DECAYED[0]",
+            "vellum_card::Ability::DECAYED[1]",
+        ],
+    ),
+];
 
 /// The keyword abilities that are no bit, each as Oracle text spells it in lower case, with
 /// the ability as a set crate writes it: exalted and battle cry are triggered abilities.
@@ -211,8 +221,20 @@ pub fn complete_from_store<'k>(record: &Record, keywords: &'k Keywords) -> Optio
         let constant = keywords.constant(words)?;
         if !found.keywords.contains(&constant) {
             found.keywords.push(constant);
-            if let Some((_, ability)) = KEYWORD_ABILITIES.iter().find(|(k, _)| *k == constant) {
-                found.abilities.push((*ability).to_string());
+            if constant == "DECAYED" && !found.abilities.is_empty() {
+                let delayed = found.abilities.len() + 1;
+                found
+                    .abilities
+                    .push(format!("vellum_card::Ability::decayed({delayed})"));
+                found
+                    .abilities
+                    .push("vellum_card::Ability::decayed_sacrifice()".to_string());
+            } else if let Some((_, abilities)) =
+                KEYWORD_ABILITIES.iter().find(|(k, _)| *k == constant)
+            {
+                found
+                    .abilities
+                    .extend(abilities.iter().map(|s| (*s).to_string()));
             }
         }
     }

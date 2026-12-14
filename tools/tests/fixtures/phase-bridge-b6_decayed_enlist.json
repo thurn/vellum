@@ -1,0 +1,363 @@
+{
+  "jadar": {
+    "name": "Jadar, Ghoulcaller of Nephalia",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [
+        "Legendary"
+      ],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Wizard"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "At the beginning of your end step, if you control no creatures with decayed, create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Zombie",
+            "power": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "types": [
+              "Creature",
+              "Zombie"
+            ],
+            "colors": [
+              "Black"
+            ],
+            "keywords": [
+              "Decayed"
+            ],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": {
+            "type": "QuantityCheck",
+            "lhs": {
+              "type": "Ref",
+              "qty": {
+                "type": "ObjectCount",
+                "filter": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": "You",
+                  "properties": [
+                    {
+                      "type": "WithKeyword",
+                      "value": "Decayed"
+                    }
+                  ]
+                }
+              }
+            },
+            "comparator": "EQ",
+            "rhs": {
+              "type": "Fixed",
+              "value": 0
+            }
+          },
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "End",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your end step, if you control no creatures with decayed, create a 2/2 black Zombie creature token with decayed.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "fb3defc0-c93a-4423-9ff9-c399f8a8ef1f",
+    "brawl_commander": true,
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DBL",
+      "MID",
+      "PMID",
+      "SOC"
+    ],
+    "rulings": [
+      {
+        "date": "2021-09-24",
+        "text": "Decayed does not create any attacking requirements. You may choose not to attack with a creature that has decayed."
+      },
+      {
+        "date": "2021-09-24",
+        "text": "Decayed does not grant haste. Creatures with decayed that enter the battlefield during your turn may not attack until your next turn."
+      },
+      {
+        "date": "2021-09-24",
+        "text": "Decayed represents a static ability and a triggered ability. \"Decayed\" means \"This creature can't block\" and \"When this creature attacks, sacrifice it at end of combat.\""
+      },
+      {
+        "date": "2021-09-24",
+        "text": "Once a creature with decayed attacks, it will be sacrificed at end of combat, even if it no longer has decayed at that time."
+      }
+    ]
+  },
+  "coalition_skyknight": {
+    "name": "Coalition Skyknight",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Knight"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nEnlist (As this creature attacks, you may tap a nonattacking creature you control without summoning sickness. When you do, add its power to this creature's until end of turn.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Enlist",
+      "Flying"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "dc763f20-73e7-4db7-9e98-6f419b8fba84",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DMU"
+    ],
+    "rulings": [
+      {
+        "date": "2022-09-09",
+        "text": "The attacking player chooses whether to tap a creature for an enlist ability immediately after they tap the creatures that they have chosen to attack with. You can\u2019t choose to enlist a creature later."
+      },
+      {
+        "date": "2022-09-09",
+        "text": "To enlist a creature, that creature must be untapped, it must not be attacking (even if it has vigilance), and it must have haste or have been under that attacking player\u2019s control since the beginning of their current turn."
+      },
+      {
+        "date": "2022-09-09",
+        "text": "When a player taps a creature for an attacking creature\u2019s enlist ability, that attacking creature gets +X/+0 until end of turn, where X is the tapped creature\u2019s power. This is a triggered ability that goes on the stack immediately after attackers have been declared in the declare attackers step."
+      },
+      {
+        "date": "2022-09-09",
+        "text": "You may tap only one creature for an enlist ability of an attacking creature, and a single creature can\u2019t be tapped for more than one enlist ability."
+      }
+    ]
+  },
+  "rot_curse_rakshasa": {
+    "name": "Rot-Curse Rakshasa",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Demon"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Trample\nDecayed (This creature can't block. When it attacks, sacrifice it at end of combat.)\nRenew \u2014 {X}{B}{B}, Exile this card from your graveyard: Put a decayed counter on each of X target creatures. Activate only as a sorcery.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Decayed",
+      "Trample"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "PutCounterAll",
+          "counter_type": "decayed",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "X",
+                  "Black",
+                  "Black"
+                ],
+                "generic": 0
+              }
+            },
+            {
+              "type": "Exile",
+              "count": 1,
+              "zone": "Graveyard",
+              "filter": {
+                "type": "SelfRef"
+              }
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "Renew \u2014 {X}{B}{B}, Exile this card from your graveyard: Put a decayed counter on each of X target creatures. Activate only as a sorcery.",
+        "target_prompt": null,
+        "sorcery_speed": true,
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "9fee2572-8864-475c-bade-a64e36ef69c4",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PTDM",
+      "TDM"
+    ],
+    "rulings": [
+      {
+        "date": "2025-04-04",
+        "text": "If a card with a renew ability is put into your graveyard during your turn, you can activate that ability if it\u2019s legal to do so before any other player can take any actions."
+      }
+    ]
+  }
+}

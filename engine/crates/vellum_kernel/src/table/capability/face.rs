@@ -171,6 +171,10 @@ impl Capability {
             if a.is_exert() {
                 found |= Capability::AttackChoices.bit() | Capability::SkipsUntap.bit();
             }
+            // Enlist is chosen as its creature is declared as an attacker (see CR 702.154a).
+            if a.is_enlist() {
+                found |= Capability::AttackChoices.bit();
+            }
             // Day and night change as each turn begins by the spells its previous active
             // player cast (see CR 502.2), and the designation is kept among the player marks.
             // A player's speed is kept among the player marks, and a permanent with start

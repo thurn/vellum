@@ -50,16 +50,18 @@ pub(super) fn block_keyword(ability: &Ability, reminder: bool) -> Option<String>
     })
 }
 
-/// Whether `ability` of `face` says nothing in the face's text: flanking on a face whose
-/// keyword line already says "Flanking" from [`Keywords::FLANKING`].
-pub(super) fn said_by_keywords(face: &Face, ability: &Ability) -> bool {
-    face.keywords.contains(Keywords::FLANKING) && ability.is_flanking()
+/// Whether `ability` of `face` says nothing in the face's text: flanking or decayed on a face
+/// whose keyword line already says "Flanking" or "Decayed" from [`Keywords::FLANKING`] or
+/// [`Keywords::DECAYED`].
+pub(in crate::render) fn said_by_keywords(face: &Face, ability: &Ability) -> bool {
+    (face.keywords.contains(Keywords::FLANKING) && ability.is_flanking())
+        || (face.keywords.contains(Keywords::DECAYED) && ability.is_decayed())
 }
 
 impl Ctx {
     /// Whether `modification`, one of `modifications`, says nothing: the grant of flanking's
-    /// ability beside the [`Modification::AddKeywords`] of its bit, which already says "gains
-    /// flanking".
+    /// or decayed's ability beside the [`Modification::AddKeywords`] of its bit, which already
+    /// says "gains flanking" or "gains decayed".
     pub(super) fn said_by_keyword_grant(
         &self,
         modification: Modification,
@@ -68,13 +70,19 @@ impl Ctx {
         let Modification::Grant(ix) = modification else {
             return false;
         };
-        self.face
-            .and_then(|face| face.grants.get(ix.index()))
-            .is_some_and(Ability::is_flanking)
-            && modifications.iter().any(|m| {
-                matches!(m, Modification::AddKeywords(keywords)
-                    if keywords.contains(Keywords::FLANKING))
-            })
+        let Some(granted) = self.face.and_then(|face| face.grants.get(ix.index())) else {
+            return false;
+        };
+        let bit = if granted.is_flanking() {
+            Keywords::FLANKING
+        } else if granted.is_decayed() {
+            Keywords::DECAYED
+        } else {
+            return false;
+        };
+        modifications
+            .iter()
+            .any(|m| matches!(m, Modification::AddKeywords(keywords) if keywords.contains(bit)))
     }
 }
 

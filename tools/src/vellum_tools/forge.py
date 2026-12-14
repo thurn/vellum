@@ -25,6 +25,7 @@ from .forge_payment import (
     resolve_after_cast,
     resolve_after_choice,
     resolved_in_cast,
+    sick_setup,
     taps,
 )
 from .outlets import refuse_outlet_payments
@@ -743,6 +744,8 @@ def export(
                 "unchecked": unchecked,
                 **{key: setup[key] for key in ("day_night",) if key in setup},
             }
+            if sick := sick_setup(setup):
+                scenario["sick"] = sick
             if setup_target is not None:
                 scenario["setup_target"] = setup_target
             scenario["players"] = len(cast(list[JsonObject], setup["players"]))

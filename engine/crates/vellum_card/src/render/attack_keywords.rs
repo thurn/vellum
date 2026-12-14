@@ -19,6 +19,17 @@ pub(super) fn attack_keyword(ability: &Ability, reminder: bool) -> Option<String
             "Whenever this creature attacks, each other attacking creature gets +1/+0 until end \
              of turn.",
         )
+    } else if ability.is_decayed_trigger() {
+        (
+            "Decayed",
+            "This creature can't block. When it attacks, sacrifice it at end of combat.",
+        )
+    } else if ability.is_enlist() {
+        (
+            "Enlist",
+            "As this creature attacks, you may tap a nonattacking creature you control without \
+             summoning sickness. When you do, add its power to this creature's until end of turn.",
+        )
     } else {
         return None;
     };

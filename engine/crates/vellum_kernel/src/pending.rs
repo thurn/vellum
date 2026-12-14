@@ -317,6 +317,13 @@ pub enum Pending<L: Layout = Small> {
     /// stay tapped. `kept` holds those chosen so far; once they are done, the rest untap
     /// together.
     KeepTapped { kept: Bitboard<L::Slot> },
+    /// Whether to tap an eligible creature for an attacker's enlist cost (see [CR 702.154a]):
+    /// each enlist ability of each declared attacker is asked in battlefield order, after
+    /// exert, when at least one eligible creature can be tapped. `seen` is how many enlist
+    /// abilities on `attacker` have already been asked.
+    ///
+    /// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
+    Enlist { attacker: L::Slot, seen: u8 },
 }
 
 impl Copy for Pending<Small> {}
@@ -353,6 +360,7 @@ impl<L: Layout> Pending<L> {
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
+            | Pending::Enlist { .. }
             | Pending::KeepTapped { .. } => None,
         }
     }

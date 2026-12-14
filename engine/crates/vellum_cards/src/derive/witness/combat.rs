@@ -76,6 +76,23 @@ const TRAINING_PARTNERS: Witness = Witness {
     prelude: &[],
 };
 
+/// Enlist (CR 702.154a): player 0 gets an eligible 3-power Hill Giant and a summoning-sick
+/// Balduvian Bears, so the openings exercise enlisting a creature and excluding a
+/// summoning-sick one.
+const ENLIST_PARTNERS: Witness = Witness {
+    words: "with a creature to enlist",
+    mine: &[
+        Permanent::new(names::HILL_GIANT),
+        Permanent::new(names::BALDUVIAN_BEARS).sick(),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// A count of attackers above one (battalion's "this creature and at least two other creatures
 /// attack", "whenever you attack with three or more creatures"): player 0 gets two Balduvian
 /// Bears, under its control since the turn began, so the openings attack with one, two and
@@ -236,6 +253,9 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let mut found = Vec::new();
     if abilities.clone().any(Ability::is_flanking) {
         found.push(&FLANKING_BLOCKER);
+    }
+    if abilities.clone().any(Ability::is_enlist) {
+        found.push(&ENLIST_PARTNERS);
     }
     let counts = abilities
         .filter_map(Ability::trigger)

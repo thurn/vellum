@@ -505,6 +505,7 @@ impl<L: Layout> State<L> {
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
+            | Pending::Enlist { .. }
             | Pending::KeepTapped { .. } => Ok(()),
             Pending::PayingToAttack { remaining } => {
                 fits_number::<M::Mana>("attack payment mana", remaining.generic.to_i64())

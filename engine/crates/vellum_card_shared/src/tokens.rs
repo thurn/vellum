@@ -506,3 +506,12 @@ pub const DETECTIVE_TOKEN: &str = "Detective Token";
 /// The 2/2 white and blue Detective creature token that Unyielding Gatekeeper, Inside Source
 /// and other Murders at Karlov Manor cards create.
 pub static DETECTIVE: CardDef = Token::DetectiveToken.card();
+
+// Token printings as made by: Jadar, Ghoulcaller of Nephalia
+
+/// The 2/2 black Zombie creature token with decayed that Jadar, Ghoulcaller of Nephalia and
+/// other Innistrad: Midnight Hunt cards create.
+pub static ZOMBIE_DECAYED: CardDef = Token::ZombieToken
+    .keywords(Keywords::DECAYED)
+    .abilities(&Ability::DECAYED)
+    .card();

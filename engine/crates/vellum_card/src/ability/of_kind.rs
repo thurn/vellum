@@ -125,6 +125,10 @@ pub(super) enum OfKind {
     /// Firebending's triggered ability ([`Ability::firebending`]), whose trigger is always
     /// [`Trigger::ATTACKS`] and whose effect adds the mana.
     Firebending,
+    /// Enlist ([`Ability::enlist`]): an optional cost paid as this creature attacks by tapping
+    /// an eligible creature, with its reflexive "when you do" trigger whose trigger is always
+    /// [`Trigger::REFLEXIVE`] and whose effect pumps this creature by the tapped creature's power.
+    Enlist,
 }
 
 impl OfKind {
@@ -153,6 +157,7 @@ impl OfKind {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -219,6 +224,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -289,6 +295,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -391,6 +398,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -447,6 +455,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -511,6 +520,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -592,6 +602,7 @@ impl Ability {
             OfKind::Echo => Some(&super::keywords::ECHO_TRIGGER),
             OfKind::UnearthExile => Some(&super::keywords::UNEARTH_EXILE_TRIGGER),
             OfKind::Firebending => Some(&Trigger::ATTACKS),
+            OfKind::Enlist => Some(&Trigger::REFLEXIVE),
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::Channel(_)
@@ -651,6 +662,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -693,6 +705,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)
@@ -735,6 +748,7 @@ impl Ability {
             | OfKind::Craft
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
+            | OfKind::Enlist
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::Commander(_)

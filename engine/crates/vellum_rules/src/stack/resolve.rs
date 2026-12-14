@@ -140,6 +140,7 @@ fn resolve_top<L: Layout>(
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }
+        | Pending::Enlist { .. }
         | Pending::KeepTapped { .. } => (Default::default(), 0),
     };
     let may_ask = replacement::resolution_may_ask(s, t, entry, ability);

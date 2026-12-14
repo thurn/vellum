@@ -86,3 +86,12 @@ def flashback(ex: Exporter, action: Json, p: Position, face: str) -> None:
     ex.prepare(who, p, starts=True)
     ex.pay(who, p, None)
     ex.emit(f"activateAbility({ex.at(p)}, {who}, {text});")
+
+
+def enlist(ex: Exporter, who: str, p: Position, card: str | None) -> None:
+    """Answers XMage's enlist confirmation and optional creature pick (CR 702.154a)."""
+    if card is not None:
+        ex.emit(f"setChoice({who}, true);")
+        ex.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+    else:
+        ex.emit(f"setChoice({who}, false);")

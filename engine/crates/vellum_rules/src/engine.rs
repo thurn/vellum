@@ -116,6 +116,7 @@ fn replay_paused<'a, L: Layout>(
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }
+        | Pending::Enlist { .. }
         | Pending::KeepTapped { .. } => None,
     }
 }
@@ -792,8 +793,7 @@ fn pass<L: Layout>(
             turn::end_step(s, t, &mut x.events)
         }
     } else {
-        // The passes are spent: a resolution that pauses for a question waits over this
-        // state, and priority starts afresh once it resolves.
+        // The passes are spent: resolve the top of the stack and restart priority afresh.
         s.reset_passes();
         resolve::resolve(s, t, x, a)
     }

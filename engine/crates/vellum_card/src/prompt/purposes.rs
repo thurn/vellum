@@ -475,4 +475,12 @@ purposes! {
     ///
     /// [CR 702.104a]: https://yawgatog.com/resources/magic-rules/#R702104a
     Tribute = "tribute" => YesNo,
+    /// Which eligible untapped nonattacking creature to tap for an attacker's enlist cost, or
+    /// none ([CR 702.154a]): "As this creature attacks, you may tap up to one untapped creature
+    /// you control that you didn't choose to attack with and that either has haste or has been
+    /// under your control continuously since this turn began." The question is about the
+    /// attacker.
+    ///
+    /// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
+    Enlist = "enlist" => Pick,
 }
