@@ -110,6 +110,30 @@ pub fn candidate_failures(conn: &Connection) -> Result<Option<TipCheckFailures>>
     .transpose()
 }
 
+/// Failed checks recorded for `commit`, from its tip verdict or observed failures, if any.
+pub fn failures_at(conn: &Connection, commit: &str) -> Result<Option<TipCheckFailures>> {
+    let row: Option<(String, String)> = conn
+        .query_row(
+            "SELECT commit_sha, coalesce(json_extract(failure, '$.checks'), observed_failures)
+             FROM tips
+             WHERE commit_sha = ?1
+               AND state != 'verified'
+               AND (failure IS NOT NULL OR observed_failures IS NOT NULL)",
+            [commit],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    row.map(|(commit, checks)| {
+        let checks = serde_json::from_str(&checks)
+            .map_err(|error| StoreError::Invalid(format!("stored tip failures: {error}")))?;
+        Ok(TipCheckFailures {
+            commit: parse("tip", &commit)?,
+            checks,
+        })
+    })
+    .transpose()
+}
+
 /// The latest failed required checks in this lag episode, for context while a newer
 /// candidate collects its own results. The boolean says whether the round recorded a verdict.
 pub fn latest_failure(

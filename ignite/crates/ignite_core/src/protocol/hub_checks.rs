@@ -77,6 +77,10 @@ pub struct CachedResult {
     pub at: Timestamp,
     /// Where the saved output is, for a failure.
     pub output: Option<String>,
+    /// The last lines of the failure's output, so another machine can quote it without reading the
+    /// failing machine's disk.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail: Option<String>,
 }
 
 /// `POST /results/lookup`; the reply holds one entry per key, in order.

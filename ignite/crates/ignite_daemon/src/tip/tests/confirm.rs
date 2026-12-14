@@ -38,7 +38,7 @@ fn cached_failure_during_batch(confirmation: Option<Outcome>) {
     let previous_runner = if confirmation.is_some() {
         &peer
     } else {
-        verifier.rechecked.insert(cached.key.clone());
+        verifier.rechecked.insert((tip.clone(), cached.key.clone()));
         &ctx
     };
     cache_predecessor_failure(&world, previous_runner, &tip, &cached);

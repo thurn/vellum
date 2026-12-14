@@ -527,7 +527,7 @@ pub struct TipVerifier {
     /// push) the hub was told of.
     reported_stuck: HashSet<(Commit, CheckName)>,
     /// The cached failures run again here once, so that they stand afterwards.
-    rechecked: HashSet<ResultKey>,
+    rechecked: HashSet<(Commit, ResultKey)>,
     /// The checks the last failed round selected to run before `master` moves and never ran.
     /// The next round runs them before `master` moves whatever its budget (see `split`), so a
     /// failure among them is not left for a later round that might score them out.

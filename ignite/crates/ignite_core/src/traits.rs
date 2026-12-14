@@ -441,9 +441,12 @@ pub trait Hub: Send + Sync {
         self.tip_verified(&report.verified)
     }
     /// Records failures for diagnostics while a tip is still running.
-    fn tip_check_failures(&self, failures: &TipCheckFailures) -> Result<()> {
-        let _ = failures;
+    fn tip_check_failures(&self, _failures: &TipCheckFailures) -> Result<()> {
         Ok(())
+    }
+    /// Failed checks recorded for `commit`, from its tip verdict or observed failures, if any.
+    fn tip_failures_at(&self, _commit: &Commit) -> Result<Option<TipCheckFailures>> {
+        Ok(None)
     }
     fn native_sweep(
         &self,

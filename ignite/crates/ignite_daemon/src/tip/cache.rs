@@ -9,7 +9,8 @@ use ignite_core::protocol::{Class, Outcome};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
-use super::{TipCheck, TipRun, TipVerifier, verdict};
+use super::run_plan::cached_verdict;
+use super::{TipCheck, TipRun, TipVerifier};
 use crate::server::Context;
 
 /// How long the tip loop keeps a family's check states before it reads them again. A check
@@ -44,7 +45,7 @@ impl TipVerifier {
             let foreign_failure =
                 hit.outcome == Outcome::Fail && check.runnable && hit.machine != ctx.machine;
             if !foreign_failure {
-                verdicts.insert(check.key.clone(), verdict(check, hit.outcome, hit.output));
+                verdicts.insert(check.key.clone(), cached_verdict(check, hit));
             }
         }
         Ok(())
@@ -72,7 +73,7 @@ impl TipVerifier {
                 } else if hit.outcome == Outcome::Fail
                     || matches!(previous, None | Some(Outcome::Incomplete))
                 {
-                    verdicts.insert(check.key.clone(), verdict(check, hit.outcome, hit.output));
+                    verdicts.insert(check.key.clone(), cached_verdict(check, hit));
                 }
             }
         }

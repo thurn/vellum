@@ -587,6 +587,7 @@ fn cached(name: &str, outcome: Outcome) -> CachedResult {
         record: RecordId(77),
         at: Timestamp::EPOCH,
         output: None,
+        tail: None,
     }
 }
 

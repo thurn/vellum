@@ -450,6 +450,13 @@ impl Hub for HubClient {
         Ok(())
     }
 
+    fn tip_failures_at(&self, commit: &Commit) -> Result<Option<TipCheckFailures>> {
+        match self.get("/tips/failures", &[("commit", commit.as_str().to_owned())]) {
+            Err(Error::NotFound(_)) => Ok(None),
+            reply => reply,
+        }
+    }
+
     fn regression_repairs(
         &self,
         failures: &TipCheckFailures,

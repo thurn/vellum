@@ -36,6 +36,7 @@ fn large_lookups_go_in_chunks_and_keep_hits_and_missing_positions() {
                         record: RecordId(index as u64),
                         at: Timestamp::EPOCH,
                         output: failed.then(|| format!("out/{index}.log")),
+                        tail: None,
                     }
                 })
             })

@@ -83,7 +83,7 @@ pub fn lookup(
 ) -> Result<Vec<Option<CachedResult>>> {
     let touch_before = now.plus_seconds(-TOUCH_SECONDS).to_string();
     let mut select = conn.prepare_cached(
-        "SELECT outcome, machine, record, at, output, last_lookup FROM results
+        "SELECT outcome, machine, record, at, output, output_tail, last_lookup FROM results
          WHERE check_name = ?1 AND hash = ?2 AND platform = ?3",
     )?;
     let mut found = Vec::with_capacity(keys.len());
@@ -99,12 +99,13 @@ pub fn lookup(
                         row.get::<_, i64>(2)?,
                         row.get::<_, String>(3)?,
                         row.get::<_, Option<String>>(4)?,
-                        row.get::<_, String>(5)?,
+                        row.get::<_, Option<String>>(5)?,
+                        row.get::<_, String>(6)?,
                     ))
                 },
             )
             .optional()?;
-        let Some((outcome, machine, record, at, output, last_lookup)) = row else {
+        let Some((outcome, machine, record, at, output, tail, last_lookup)) = row else {
             found.push(None);
             continue;
         };
@@ -123,6 +124,7 @@ pub fn lookup(
             record: ignite_core::ids::RecordId(u64::try_from(record).unwrap_or_default()),
             at: parse("time", &at)?,
             output,
+            tail,
         }));
     }
     drop(select);

@@ -437,6 +437,7 @@ impl ResultCache {
             ),
             at: Timestamp::parse(&row.at).unwrap_or(Timestamp::EPOCH),
             output: row.output,
+            tail: None,
         })
     }
 }
@@ -454,6 +455,7 @@ fn cached(result: &NewResult, at: Timestamp) -> CachedResult {
         record: result.record,
         at,
         output: result.output.clone(),
+        tail: result.tail.clone(),
     }
 }
 

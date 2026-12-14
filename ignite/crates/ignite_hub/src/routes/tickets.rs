@@ -162,6 +162,13 @@ pub(crate) fn apply_batch_as(
         {
             return Ok(Response::json(409, &json!({ "error": refusal })));
         }
+        if !automatic
+            && let Some(refusal) =
+                crate::upkeep::regressions::close_refusal(&tx, id, writer.machine.as_str())
+                    .map_err(|e| store_failure(&e))?
+        {
+            return Ok(Response::json(409, &json!({ "error": refusal })));
+        }
     }
     tickets::add_holds(&tx, &mut batch).map_err(|e| store_failure(&e))?;
     // The CLI sends the writing session's title beside the operations, so the dashboard can

@@ -5,8 +5,8 @@ use std::sync::Mutex;
 
 use crate::ids::Commit;
 use crate::protocol::hub::{
-    CulpritSearcher, LandingRegression, RegressionFiled, RegressionRepair, TipCheckFailures,
-    TipUnclaimed, TipUnclaimedReply,
+    CulpritSearcher, LandingRegression, RegressionFiled, RegressionRepair, ResultKey,
+    TipCheckFailures, TipUnclaimed, TipUnclaimedReply,
 };
 use crate::tipround::{
     TipBudgetPlan, TipCandidate, TipCandidateUpdate, TipCosts, TipCostsRequest, TipCoverage,
@@ -37,9 +37,38 @@ pub(super) struct FakeTips {
     searcher: Mutex<Option<CulpritSearcher>>,
     /// Every failure whose search was handed off, in order.
     handoffs: Mutex<Vec<LandingRegression>>,
+    /// Failures recorded per tip commit (from `tip_check_failures` or `tip_verified`).
+    failures: Mutex<HashMap<Commit, Vec<ResultKey>>>,
 }
 
 impl FakeHub {
+    pub fn set_tip_failures(&self, commit: Commit, checks: Vec<ResultKey>) {
+        lock(&self.tips.failures).insert(commit, checks);
+    }
+
+    pub(super) fn fake_tip_check_failures(&self, failures: &TipCheckFailures) -> Result<()> {
+        self.reachable()?;
+        let mut map = lock(&self.tips.failures);
+        let entry = map.entry(failures.commit.clone()).or_default();
+        for key in &failures.checks {
+            if !entry.contains(key) {
+                entry.push(key.clone());
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn fake_tip_failures_at(&self, commit: &Commit) -> Result<Option<TipCheckFailures>> {
+        self.reachable()?;
+        let checks = lock(&self.tips.failures).get(commit).cloned();
+        Ok(checks
+            .filter(|c| !c.is_empty())
+            .map(|checks| TipCheckFailures {
+                commit: commit.clone(),
+                checks,
+            }))
+    }
+
     pub fn set_regression_repairs(&self, tip: Commit, repairs: Vec<RegressionRepair>) {
         lock(&self.tips.repairs).insert(tip, repairs);
     }

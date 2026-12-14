@@ -27,6 +27,7 @@ impl TipVerifier {
         verdicts: &mut HashMap<ResultKey, TipRun>,
     ) -> RunPlan<'a> {
         let now = ctx.clock.now();
+        self.rechecked.retain(|(commit, _)| commit == tip);
         let mut plan = RunPlan::default();
         let mut planned = Vec::new();
         for (check, hit) in checks {
@@ -36,20 +37,21 @@ impl TipVerifier {
                 .get(&check.key)
                 .is_some_and(|until| now < *until);
             match hit.filter(|_| check.reuse) {
-                // A failure is run again once here before it holds `master`, whoever stored it:
-                // another machine's may be a fault of that machine, this one's a fault of one
-                // run. The rerun's result is stored over it, and stands afterwards.
+                // A failure is run again once at each tip before it holds `master`, whoever
+                // stored it: another machine's may be a fault of that machine, and this one's
+                // may come from stale machine-local state that differed at an earlier tip. The
+                // rerun's result is stored over it, and stands for the rest of this tip's rounds.
                 Some(hit)
                     if hit.outcome == Outcome::Fail
                         && check.runnable
                         && !held
                         && (hit.machine != ctx.machine
-                            || self.rechecked.insert(check.key.clone())) =>
+                            || self.rechecked.insert((tip.clone(), check.key.clone()))) =>
                 {
                     plan.recheck.push(check);
                 }
                 Some(hit) => {
-                    verdicts.insert(check.key.clone(), verdict(check, hit.outcome, hit.output));
+                    verdicts.insert(check.key.clone(), cached_verdict(check, hit));
                 }
                 None if held => {}
                 None if check.runnable && check.reuse => plan.queued.push(check),
@@ -88,4 +90,18 @@ impl TipVerifier {
         tally.ran = tally.ran.saturating_add(count(runs.len()));
         settle_runs(checks, runs, verdicts, &mut self.own_outputs);
     }
+}
+
+/// Turns a cached hub result into a tip verdict, carrying the stored failure tail when present so
+/// a regression filed by another machine quotes the failure's output instead of only a remote path.
+pub(super) fn cached_verdict(check: &TipCheck, hit: CachedResult) -> TipRun {
+    let output = match (hit.outcome, hit.tail, hit.output) {
+        (Outcome::Fail, Some(tail), Some(path)) => Some(format!(
+            "{tail}\n\nThe failing run saved its output on {} at {path}.",
+            hit.machine
+        )),
+        (Outcome::Fail, Some(tail), None) => Some(tail),
+        (_, _, output) => output,
+    };
+    verdict(check, hit.outcome, output)
 }

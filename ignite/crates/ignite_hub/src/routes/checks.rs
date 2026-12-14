@@ -144,7 +144,11 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
             Ok(Response::json(200, &json!(candidate)))
         }
         "/tips/failures" if request.method == "GET" => {
-            let failures = tips::candidate_failures(conn).map_err(|e| store_failure(&e))?;
+            let failures = match request.param("commit") {
+                Some(commit) => tips::failures_at(conn, commit),
+                None => tips::candidate_failures(conn),
+            }
+            .map_err(|e| store_failure(&e))?;
             Ok(Response::json(200, &json!(failures)))
         }
         "/tips/failures" => {

@@ -324,6 +324,7 @@ impl Hub for FakeHub {
                 record: result.record,
                 at: Timestamp::EPOCH,
                 output: result.output.clone(),
+                tail: result.tail.clone(),
             };
             results.insert(result.key.clone(), cached);
         }
@@ -632,8 +633,24 @@ impl Hub for FakeHub {
 
     fn tip_verified(&self, verified: &TipVerified) -> Result<()> {
         self.reachable()?;
+        if let Some(failure) = &verified.failure {
+            self.set_tip_failures(verified.commit.clone(), failure.checks.clone());
+        } else if verified.state == crate::protocol::hub::TipState::Verified {
+            self.set_tip_failures(verified.commit.clone(), Vec::new());
+        }
         lock(&self.tip_states).push(verified.clone());
         Ok(())
+    }
+
+    fn tip_check_failures(&self, failures: &crate::protocol::hub::TipCheckFailures) -> Result<()> {
+        self.fake_tip_check_failures(failures)
+    }
+
+    fn tip_failures_at(
+        &self,
+        commit: &Commit,
+    ) -> Result<Option<crate::protocol::hub::TipCheckFailures>> {
+        self.fake_tip_failures_at(commit)
     }
 
     fn regression(&self, report: &RegressionReport) -> Result<RegressionFiled> {

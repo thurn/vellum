@@ -748,3 +748,40 @@ fn test_refuses_a_name_that_cannot_name_a_new_check_without_listing() {
         "except the Rust family, none of whose packages holds the file"
     );
 }
+
+#[test]
+fn test_reports_when_computed_key_differs_from_tip_failure() {
+    let world = jsonl_world();
+    let head = world.checks.trees.head(&world.dir).unwrap();
+    world.hub.set_tip_failures(
+        head,
+        vec![ResultKey {
+            check: CheckName::new("unit:a").unwrap(),
+            hash: InputHash::new("f".repeat(64)).unwrap(),
+            platform: None,
+        }],
+    );
+    let verb = TestVerb {
+        checks: world.checks.clone(),
+        express: None,
+    };
+    let request = Request {
+        verb: "test".to_owned(),
+        args: vec!["unit:a".to_owned()],
+        cwd: world.dir.clone(),
+        session: None,
+        wait_s: 1,
+        pid: None,
+    };
+    let reply = verb.run(&world.ctx, &request);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.contains("tip key")
+            && reply.text.contains("ffffffffffff")
+            && reply
+                .text
+                .contains("a pass here does not clear that tip failure"),
+        "expected tip key mismatch warning, got:\n{}",
+        reply.text
+    );
+}

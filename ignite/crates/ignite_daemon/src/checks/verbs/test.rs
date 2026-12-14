@@ -113,6 +113,7 @@ impl Verb for TestVerb {
         if let Some(reply) = test_limit::refusal(&checks, &prepared, flags.contains(&"--all")) {
             return explain(reply, &hints);
         }
+        let tip_mismatches = tip_key_mismatches(ctx, &checks, &tree.path, &prepared);
         let running = Stopwatch::start(ctx);
         checks.run_prepared(ctx, &tree, prepared, &options, &mut run);
         run.stage(ctx, "running", running);
@@ -125,6 +126,7 @@ impl Verb for TestVerb {
         lines.extend(failure_lines(&run));
         lines.extend(unlisted_lines(&run, &unmatched));
         lines.extend(found.held_line());
+        lines.extend(tip_mismatches);
         if let Some(first) = run.failures.first() {
             lines.push(("rerun".to_owned(), rerun_hint(first)));
         }
@@ -158,6 +160,49 @@ fn rerun_hint(failure: &Failure) -> String {
     } else {
         format!("ignite test {}", failure.check)
     }
+}
+
+/// Reports when any selected check hashes differently here than the failing key recorded for the
+/// tree's commit at the hub, so a pass here cannot clear that tip failure.
+fn tip_key_mismatches(
+    ctx: &Context,
+    checks: &Checks,
+    tree_path: &std::path::Path,
+    prepared: &[Prepared],
+) -> Vec<(String, String)> {
+    let Ok(head) = checks.trees.head(tree_path) else {
+        return Vec::new();
+    };
+    let Ok(Some(tip)) = ctx.hub.tip_failures_at(&head) else {
+        return Vec::new();
+    };
+    let commit = head.as_str();
+    let short_commit = &commit[..commit.len().min(9)];
+    let mut lines = Vec::new();
+    for family in prepared {
+        for keyed in &family.keyed {
+            let Some(recorded) = tip.checks.iter().find(|recorded| {
+                recorded.check == keyed.key.check
+                    && recorded.platform == keyed.key.platform
+                    && recorded.hash != keyed.key.hash
+            }) else {
+                continue;
+            };
+            let local = keyed.key.hash.as_str();
+            let remote = recorded.hash.as_str();
+            lines.push((
+                "tip key".to_owned(),
+                format!(
+                    "{} hashed to {} here, but tip {short_commit} recorded a failure under {}; \
+                     a pass here does not clear that tip failure",
+                    keyed.key.check,
+                    &local[..local.len().min(12)],
+                    &remote[..remote.len().min(12)],
+                ),
+            ));
+        }
+    }
+    lines
 }
 
 /// The words that match no listed check of `prepared`, in their order.

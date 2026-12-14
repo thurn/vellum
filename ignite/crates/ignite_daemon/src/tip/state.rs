@@ -43,7 +43,7 @@ pub(super) struct Memory {
     incomplete_runs: Vec<(ResultKey, u32)>,
     reported_incomplete: Vec<ResultKey>,
     reported_stuck: Vec<(Commit, CheckName)>,
-    rechecked: Vec<ResultKey>,
+    rechecked_at: Vec<(Commit, ResultKey)>,
     carried: Vec<CheckName>,
     resting: Option<(Commit, Timestamp)>,
     unsent_reverts: Vec<Reverted>,
@@ -152,7 +152,7 @@ impl TipVerifier {
             .collect::<HashMap<_, _>>();
         self.reported_incomplete = set(memory.reported_incomplete);
         self.reported_stuck = set(memory.reported_stuck);
-        self.rechecked = set(memory.rechecked);
+        self.rechecked = set(memory.rechecked_at);
         self.carried = set(memory.carried);
         self.resting = memory.resting;
         self.unsent_reverts = memory.unsent_reverts;
@@ -175,7 +175,7 @@ impl TipVerifier {
             incomplete_runs: listed(self.incomplete_runs.iter().map(|(k, n)| (k.clone(), *n))),
             reported_incomplete: listed(self.reported_incomplete.iter().cloned()),
             reported_stuck: listed(self.reported_stuck.iter().cloned()),
-            rechecked: listed(self.rechecked.iter().cloned()),
+            rechecked_at: listed(self.rechecked.iter().cloned()),
             carried: listed(self.carried.iter().cloned()),
             resting: self.resting.clone(),
             unsent_reverts: self.unsent_reverts.clone(),

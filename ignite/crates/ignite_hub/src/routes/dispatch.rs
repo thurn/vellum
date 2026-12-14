@@ -597,8 +597,8 @@ fn close(conn: &mut Connection, close: &Close, now: Timestamp) -> Answer {
         holds(&ticket, &close.session)?;
         stacks::release(&tx, &ticket, now)?;
         slices::release(&tx, id, close.session.as_str(), now)?;
-        if let Some(refusal) =
-            crate::upkeep::freeze::close_refusal(&tx, id).map_err(|e| store_failure(&e))?
+        if let Some(refusal) = regressions::worker_close_refusal(&tx, id, close.machine.as_str())
+            .map_err(|e| store_failure(&e))?
         {
             return Err(conflict(&refusal, Some(&ticket)));
         }
