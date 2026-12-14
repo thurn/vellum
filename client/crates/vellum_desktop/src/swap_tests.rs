@@ -242,6 +242,51 @@ fn the_new_version_becomes_current_after_drawing_for_ten_seconds() {
     );
 }
 
+/// The swap the owner's Mac made on the start screen, then the new version's first frame at 6 s.
+fn swapped_and_drew(scratch: &Scratch) -> (Layout, Swapper) {
+    let (layout, mut swapper, mut fake, mut client) = setup(scratch);
+    swap(&mut swapper, &mut fake, &mut client).unwrap();
+    swapper
+        .after_frame(&mut fake, &mut client, Some(6 * SECOND))
+        .unwrap();
+    assert_eq!(read(&layout).pending.as_deref(), Some(NEW));
+    (layout, swapper)
+}
+
+/// The launch guard of the next launch, over the real files.
+fn relaunch(layout: &Layout) -> Current {
+    let mut files = crate::guard::Files {
+        validator: crate::library::Validator::production(layout.clone()),
+    };
+    crate::guard::guard(&mut files, &crate::guard::SeedFacts::default(), None, 2_000);
+    read(layout)
+}
+
+#[test]
+fn a_clean_quit_under_ten_seconds_after_a_swap_does_not_mark_it_bad_next_launch() {
+    let scratch = Scratch::new("clean-quit");
+    let (layout, swapper) = swapped_and_drew(&scratch);
+    assert_eq!(swapper.trial_commit(), Some(NEW));
+    // Cmd+Q 5 s after the first frame: the window's `exiting` handler records a clean exit.
+    let mut files = crate::guard::Files {
+        validator: crate::library::Validator::production(layout.clone()),
+    };
+    crate::guard::clean_exit(&mut files, 1_000, swapper.trial_commit()).unwrap();
+    let after = relaunch(&layout);
+    assert!(!after.is_bad(NEW), "{:?}", after.bad);
+    assert_eq!(after.pending, None);
+    assert_eq!(after.current, OLD);
+}
+
+#[test]
+fn a_crash_under_ten_seconds_after_a_swap_marks_it_bad_next_launch() {
+    let scratch = Scratch::new("crash");
+    let (layout, _swapper) = swapped_and_drew(&scratch);
+    let after = relaunch(&layout);
+    assert!(after.is_bad(NEW));
+    assert_eq!(after.pending, None);
+}
+
 #[test]
 fn frames_that_drew_nothing_neither_start_nor_finish_the_trial() {
     let scratch = Scratch::new("skipped");

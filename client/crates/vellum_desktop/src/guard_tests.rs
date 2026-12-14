@@ -105,6 +105,55 @@ fn a_pending_version_at_launch_is_marked_bad_and_current_runs() {
     );
 }
 
+/// A launch of `ccc` at 1000 during which the updater accepted and downloaded `ddd`, and a swap
+/// on the start screen then wrote `ddd` as `pending`.
+fn swapped_to_ddd() -> FakeDisk {
+    let mut disk = installed();
+    assert_eq!(launch(&mut disk, 1_000), version("ccc"));
+    let accepted = downloaded(Version::Ready);
+    disk.versions = accepted.versions;
+    disk.current = accepted.current;
+    if let Some(current) = &mut disk.current {
+        current.pending = Some("ddd".into());
+    }
+    disk
+}
+
+#[test]
+fn a_clean_quit_during_a_swap_trial_does_not_mark_the_version_bad() {
+    let mut disk = swapped_to_ddd();
+    // The player quits with Cmd+Q a few seconds after `ddd` first drew, before its ten seconds.
+    clean_exit(&mut disk, 1_000, Some("ddd")).unwrap();
+    let current = disk.current.as_ref().unwrap();
+    assert_eq!(current.pending, None);
+    assert!(current.bad.is_empty(), "{:?}", current.bad);
+    assert!(disk.launches.launches[0].ran, "the clean exit is recorded");
+    let relaunch = guard(&mut disk, &SEED, None, 2_000);
+    assert_eq!(relaunch.run, version("ddd"), "ddd runs on trial again");
+    assert!(!disk.current.as_ref().unwrap().is_bad("ddd"));
+}
+
+#[test]
+fn a_crash_during_a_swap_trial_still_marks_the_version_bad() {
+    let mut disk = swapped_to_ddd();
+    // The process dies without `clean_exit`, so `pending` stays.
+    assert_eq!(launch(&mut disk, 2_000), version("ccc"));
+    let current = disk.current.as_ref().unwrap();
+    assert_eq!(current.pending, None);
+    assert_eq!(current.bad, ["ddd"]);
+}
+
+#[test]
+fn a_clean_exit_leaves_a_pending_version_other_than_its_trial() {
+    let mut disk = swapped_to_ddd();
+    clean_exit(&mut disk, 1_000, None).unwrap();
+    assert_eq!(
+        disk.current.as_ref().unwrap().pending.as_deref(),
+        Some("ddd"),
+        "an exit with no trial of its own does not clear another's"
+    );
+}
+
 /// [`installed`], where the updater accepted `ddd` at serial 42 in an earlier run and its
 /// folder is in the state `ddd`.
 fn downloaded(ddd: Version) -> FakeDisk {

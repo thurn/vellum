@@ -2,9 +2,10 @@
 //! the process down with a driver crash kills the host with it, so the next launch, not the
 //! library, decides what to run. It runs before the window opens:
 //!
-//! - A `pending` version in `update/current.json` was being tried when the process ended, since
-//!   a swap clears `pending` only after the new version has drawn for ten seconds. It is added to
-//!   `bad`, `pending` is cleared, and `current` runs.
+//! - A `pending` version in `update/current.json` was being tried when the process crashed,
+//!   since a swap clears `pending` only after the new version has drawn for ten seconds, and a
+//!   clean exit before then clears it too ([`clean_exit`]). It is added to `bad`, `pending` is
+//!   cleared, and `current` runs.
 //! - Each launch is logged in `update/launches.json` and marked once it has run for one
 //!   minute or ended cleanly. When the last three launches each crashed before that, on any
 //!   version, the launch runs `previous`; after three more, the seed.
@@ -250,6 +251,40 @@ fn update_current(
     {
         write_new(disk, seed, channel, notes);
     }
+}
+
+/// Records that the launch started at `started_ms` ended cleanly (the player quit, closed the
+/// window or the library asked to quit), with `trial` the commit on trial at the time, if any.
+///
+/// A trial version is recorded as `pending` so that a crash marks it bad on the next launch, and
+/// a swap clears `pending` only after the version has drawn for ten seconds. A clean exit before
+/// then is no crash, so `pending` is cleared here and the version is not marked bad. It stays
+/// the updater's accepted download, so the next launch runs it on trial again. The launch is
+/// also marked as having run, which ends a run of crashes.
+///
+/// On macOS, Cmd+Q ends the process from `applicationWillTerminate:` without the event loop
+/// returning to `main`, so the window calls this from its `exiting` handler.
+///
+/// # Errors
+///
+/// When `current.json` or the launch log cannot be written.
+pub fn clean_exit(
+    disk: &mut impl Disk,
+    started_ms: u64,
+    trial: Option<&str>,
+) -> Result<(), String> {
+    let mut result = Ok(());
+    if let Some(sha) = trial {
+        let _lock = disk.lock_current();
+        if let Ok(Some(mut current)) = disk.read_current()
+            && current.pending.as_deref() == Some(sha)
+        {
+            current.pending = None;
+            result = disk.write_current(&current);
+        }
+    }
+    observe(disk, started_ms, Duration::ZERO, true)?;
+    result
 }
 
 /// Records a clean exit or that the process survived the early crash window.

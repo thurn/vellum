@@ -3936,3 +3936,24 @@ fixed in the same session. Newest first.
   Prevention: the `card-text` check for Bonecrusher Giant compares the rendered
   text with Oracle text, and the one for Venerated Rotpriest covers the counter
   case.
+
+- **A new build was marked bad when the player quit soon after it swapped in.**
+  On the owner's Mac, two published builds swapped in on the start screen and
+  drew, the player pressed Cmd+Q 5 and 10 seconds later, and on the next launch
+  the launch guard marked each build bad, so the updater refused it and the app
+  stayed on the old version. A swap writes the new build as `pending` in
+  `update/current.json` and clears it only after ten seconds of drawing, and the
+  guard (`vellum_desktop/src/guard.rs`) marks a version still `pending` at launch
+  bad, as if it had crashed. The clean exit was recorded in `main` after the
+  event loop returned, but on macOS Cmd+Q ends the process from
+  `applicationWillTerminate:` without returning there, so the launch also stayed
+  `ran: false` in `update/launches.json`. The window's `exiting` handler, which
+  Cmd+Q does run, now calls `guard::clean_exit`, which clears `pending` for the
+  version on trial and marks the launch as run, so the next launch tries the
+  build on trial again. Prevention: the tests
+  `a_clean_quit_under_ten_seconds_after_a_swap_does_not_mark_it_bad_next_launch`
+  in `vellum_desktop/src/swap_tests.rs` and
+  `a_clean_quit_during_a_swap_trial_does_not_mark_the_version_bad` in
+  `guard_tests.rs`, with crash tests beside them. No test can run AppKit's
+  terminate path headless, so the comment on `exiting` says why the record
+  lives there.

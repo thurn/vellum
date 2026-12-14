@@ -162,6 +162,12 @@ impl Swapper {
         self.trial.is_some()
     }
 
+    /// The commit on trial, which a clean exit passes to [`crate::guard::clean_exit`]. A reload
+    /// on trial has none.
+    pub fn trial_commit(&self) -> Option<&str> {
+        self.trial.as_ref()?.commit.as_deref()
+    }
+
     /// Whether a version is on trial and has not yet drawn a frame.
     pub fn awaiting_first_frame(&self) -> bool {
         self.trial

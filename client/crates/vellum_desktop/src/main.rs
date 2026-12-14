@@ -259,6 +259,11 @@ fn run() -> Result<(), String> {
         &version.source,
         options.channel.as_deref(),
     );
+    let (window_guard, offscreen_guard) = if options.offscreen {
+        (None, guarded)
+    } else {
+        (guarded, None)
+    };
     let result = if options.offscreen {
         offscreen::run(
             &api,
@@ -292,11 +297,13 @@ fn run() -> Result<(), String> {
             seed,
             fixture: options.fixture,
             channel,
+            guarded: window_guard,
         })
     };
-    // A short clean quit ends the run of crashes.
+    // A short clean quit ends the run of crashes. The window records its own clean exit
+    // (`window::App::exiting`), since on macOS Cmd+Q never returns here.
     if result.is_ok()
-        && let Some((mut files, started_ms)) = guarded
+        && let Some((mut files, started_ms)) = offscreen_guard
         && let Err(error) = guard::observe(&mut files, started_ms, std::time::Duration::ZERO, true)
     {
         eprintln!("guard: launches.json could not be written: {error}");
