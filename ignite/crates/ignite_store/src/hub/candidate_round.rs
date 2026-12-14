@@ -491,18 +491,22 @@ fn execute(
     ) {
         state.observe_costs(&tx)?;
     }
-    let mut reply = dispatch(&tx, &mut state, machine, command, now)?;
-    if let Command::Poll { platform, .. } = command
+    let mut result = dispatch(&tx, &mut state, machine, command, now);
+    if let Ok(reply) = &mut result
+        && let Command::Poll { platform, .. } = command
         && reply.selected.is_some()
         && state.retry_platform == Some(*platform)
     {
         state.retry_platform = None;
         reply.recovery = incidents::current(&tx)?.map(|issue| issue.view);
     }
-    if incidents::enabled(&state.status.policy)
+    let persist = result.is_ok() || matches!(command, Command::Confirm { .. });
+    if persist
+        && incidents::enabled(&state.status.policy)
         && matches!(
             command,
             Command::Begin { .. }
+                | Command::Confirm { .. }
                 | Command::Waiting { .. }
                 | Command::Finished { .. }
                 | Command::Blocked { .. }
@@ -512,11 +516,13 @@ fn execute(
     {
         incidents::finished(&tx, pin, state.broken.as_ref() == Some(pin), now)?;
     }
-    if state != prior {
+    if persist && state != prior {
         meta::put(&tx, KEY, &state)?;
+        tx.commit()?;
+    } else if result.is_ok() {
+        tx.commit()?;
     }
-    tx.commit()?;
-    Ok(reply)
+    result
 }
 
 #[cfg(test)]
@@ -593,6 +599,13 @@ fn dispatch(
             nightly,
         } => {
             state.require_active(commit, *platform)?;
+            if state.pin_failed {
+                state.waiting_on_peers.insert(*platform);
+                state.settle();
+                return Err(StoreError::Rejected(
+                    "candidate results changed before promotion".into(),
+                ));
+            }
             harness::confirm_uncached(state, uncached)?;
             if !nightly.is_empty() || !advisories.is_empty() {
                 harness::confirm(tx, state, commit, *platform, nightly, advisories)?;

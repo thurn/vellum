@@ -232,4 +232,8 @@ fn a_failing_blocked_peer_still_blocks_confirm() {
             .contains("candidate results changed before promotion"),
         "unexpected error: {err}"
     );
+    // Rejecting confirmation settles the failed pin instead of leaving macOS
+    // livelocked on the same commit forever.
+    assert_eq!(status(&conn).unwrap().unwrap().pinned, None);
+    assert_eq!(poll(&mut conn, 120.0), Some(sha("cccc")));
 }
