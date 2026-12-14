@@ -989,7 +989,9 @@ def test_a_granted_ability_written_in_quotation_marks_is_found_by_its_cost() -> 
         }
     }
     cards = Cards(sample, oracle)
-    assert forge.ability_selector(cards, "Made-Up Relic", "Granted", 0) == "{2}, Sacrifice"
+    assert (
+        forge.ability_selector(cards, "Made-Up Relic", "Granted", 0) == "{2}, Sacrifice"
+    )
 
 
 def test_an_ability_without_a_paragraph_is_unsupported() -> None:
