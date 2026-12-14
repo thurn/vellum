@@ -31,7 +31,6 @@ priority in queue order, with the answers to questions in per-player queues (`ad
 from __future__ import annotations
 
 import re
-from dataclasses import replace
 from typing import cast
 
 from . import (
@@ -39,11 +38,12 @@ from . import (
     xmage_commander,
     xmage_devour,
     xmage_exile,
+    xmage_forced,
+    xmage_guards,
     xmage_java,
     xmage_retarget,
 )
 from .card_facts import (
-    KEEP_BY_TYPE,
     Cards,
     Json,
     Unsupported,
@@ -56,10 +56,6 @@ from .xmage_trace import (
     Combat,
     activated_take,
     refuse_unfinished_take,
-    FORCED_ASKED,
-    FORCED_CHOICES,
-    FORCED_COSTS,
-    FORCED_TARGETS,
     ObjectPayment,
     Position,
     cast_targets,
@@ -309,71 +305,8 @@ class Exporter:
         xmage_answer.unasked(self, p)
 
     def forced(self, answer: Json, p: Position) -> None:
-        """A question with one answer that Vellum answered silently: queued like a scripted
-        answer where XMage asks it too, optional where it may not."""
-        if id(answer) in self.taken:
-            return
-        if answer.get("enter_as_copy"):
-            self.answer(answer, p, enter_as_copy=True)
-            return
-        if answer.get("purpose") == KEEP_BY_TYPE:
-            self.answer(
-                answer, p, cast("str | None", answer.get("keep_by_type_source"))
-            )
-            return
-        kind = answer["kind"]
-        scrying = self.scry is not None and kind == "ChooseObject"
-        # An unasked attacker still needs an XMage attack declaration.
-        if kind == "Attacker":
-            self.answer(
-                answer,
-                replace(
-                    p, turn=cast(int, answer["turn"]), step=cast(str, answer["step"])
-                ),
-            )
-            return
-        asked = kind in FORCED_ASKED or answer.get("purpose") in FORCED_COSTS
-        # Each player's hidden pick, which XMage asks of every player as Vellum does. A forced
-        # answer belongs to the position after it, where the spell may have resolved and what
-        # it put onto the battlefield triggered: then it answers the spell the last answer did.
-        top = cast(str, p.stack[-1]["name"]) if p.stack else None
-        hiding = [c for c in (top, self.last_answer[0]) if self.cards.hidden_pick(c)]
-        if kind == "ChooseUpTo" and hiding:
-            self.answer(answer, p, hiding[0])
-            return
-        if (
-            asked
-            or self.may_choose is not None
-            or scrying
-            or answer.get("purpose") == "surveil"
-        ):
-            self.answer(answer, p)
-            return
-        pick = cast(Json, answer["pick"])
-        if kind == "CastOffer" and pick.get("pick") == "Pass":
-            # Vellum offers only the casts that are legal and passes for a player with none.
-            # XMage asks whether to cast a card or its copy before it checks, as Arcane
-            # Proxy's "Cast copy of Counterspell without paying its mana cost?" with no spell
-            # to counter, so it may ask a question to answer no.
-            who = self.player(answer["player"])
-            turn = self.turn(cast(int, answer["turn"]))
-            step = STEPS[cast(str, answer["step"])]
-            self.emit(f'setOptionalChoice({who}, {turn}, PhaseStep.{step}, "No");')
-            return
-        if (
-            kind in FORCED_CHOICES
-            and "card" in pick
-            and answer.get("purpose") in (FORCED_TARGETS)
-        ):
-            who = self.player(answer["player"])
-            self.emit(f"addTarget({who}, {java_string(cast(str, pick['card']))});")
-            return
-        if kind in FORCED_CHOICES and "card" in pick:
-            who = self.player(answer["player"])
-            turn = self.turn(cast(int, answer["turn"]))
-            step = STEPS[cast(str, answer["step"])]
-            card = java_string(cast(str, pick["card"]))
-            self.emit(f"setOptionalChoice({who}, {turn}, PhaseStep.{step}, {card});")
+        """A question with one answer that Vellum answered silently."""
+        xmage_forced.forced(self, answer, p)
 
     def arrange(self) -> None:
         for name in self.names:
@@ -739,8 +672,12 @@ class Exporter:
         text = xmage_answer.ability_text(self.cards, written, how, index)
         if text is None:
             raise Unsupported(f"{card}'s ability {how} {index}")
+        taps_itself = xmage_guards.taps_itself(self.cards, written, how, index)
+        if taps_itself:
+            xmage_guards.refuse_tapped_by_xmage(self, who, card)
         self.prepare(who, p, starts=True)
-        self.pay(who, p, card)
+        # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
+        self.pay(who, p, card if taps_itself else None)
         activated_take(self, card, how, index)
         if text.startswith("Plot"):
             self.plotted.add(card)
@@ -793,6 +730,7 @@ class Exporter:
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
         if later:
+            xmage_guards.refuse_targeted_step_trigger(self, later[0])
             self.emit(f"setStopAt({turn}, PhaseStep.{STEPS[later[0]]});")
         else:
             self.emit(f"setStopAt({turn + 1}, PhaseStep.UNTAP);")

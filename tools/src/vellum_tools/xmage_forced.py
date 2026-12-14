@@ -1,0 +1,107 @@
+"""The answers Vellum gave without asking, queued for XMage by the exporter (`xmage.py`)."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING, cast
+
+from .card_facts import KEEP_BY_TYPE, Json
+from .xmage_java import STEPS, java_string
+from .xmage_trace import (
+    FORCED_ASKED,
+    FORCED_CHOICES,
+    FORCED_COSTS,
+    FORCED_TARGETS,
+    Position,
+)
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
+
+
+def searching(exporter: Exporter, top: str | None) -> bool:
+    """Whether the object that resolved last, `top` or the latest one on the stack in an
+    earlier position, searches in a way XMage asks as a target (`Cards.choices_as_targets`).
+    A forced answer belongs to the position after its object resolved."""
+    if top is None:
+        top = next(
+            (
+                cast(str, q.stack[-1]["name"])
+                for q in reversed(exporter.trace[: exporter.index + 1])
+                if q.stack
+            ),
+            None,
+        )
+    return top is not None and exporter.cards.choices_as_targets(top)
+
+def forced(exporter: Exporter, answer: Json, p: Position) -> None:
+    """A question with one answer that Vellum answered silently: queued like a scripted
+    answer where XMage asks it too, optional where it may not."""
+    if id(answer) in exporter.taken:
+        return
+    if answer.get("enter_as_copy"):
+        exporter.answer(answer, p, enter_as_copy=True)
+        return
+    if answer.get("purpose") == KEEP_BY_TYPE:
+        exporter.answer(
+            answer, p, cast("str | None", answer.get("keep_by_type_source"))
+        )
+        return
+    kind = answer["kind"]
+    scrying = exporter.scry is not None and kind == "ChooseObject"
+    # An unasked attacker still needs an XMage attack declaration.
+    if kind == "Attacker":
+        exporter.answer(
+            answer,
+            replace(
+                p, turn=cast(int, answer["turn"]), step=cast(str, answer["step"])
+            ),
+        )
+        return
+    asked = kind in FORCED_ASKED or answer.get("purpose") in FORCED_COSTS
+    # Each player's hidden pick, which XMage asks of every player as Vellum does. A forced
+    # answer belongs to the position after it, where the spell may have resolved and what
+    # it put onto the battlefield triggered: then it answers the spell the last answer did.
+    top = cast(str, p.stack[-1]["name"]) if p.stack else None
+    hiding = [c for c in (top, exporter.last_answer[0]) if exporter.cards.hidden_pick(c)]
+    if kind == "ChooseUpTo" and hiding:
+        exporter.answer(answer, p, hiding[0])
+        return
+    if (
+        asked
+        or exporter.may_choose is not None
+        or scrying
+        or answer.get("purpose") == "surveil"
+    ):
+        exporter.answer(answer, p)
+        return
+    pick = cast(Json, answer["pick"])
+    if kind == "CastOffer" and pick.get("pick") == "Pass":
+        # Vellum offers only the casts that are legal and passes for a player with none.
+        # XMage asks whether to cast a card or its copy before it checks, as Arcane
+        # Proxy's "Cast copy of Counterspell without paying its mana cost?" with no spell
+        # to counter, so it may ask a question to answer no.
+        who = exporter.player(answer["player"])
+        turn = exporter.turn(cast(int, answer["turn"]))
+        step = STEPS[cast(str, answer["step"])]
+        exporter.emit(f'setOptionalChoice({who}, {turn}, PhaseStep.{step}, "No");')
+        return
+    if (
+        kind in FORCED_CHOICES
+        and "card" in pick
+        and answer.get("purpose") in (FORCED_TARGETS)
+    ):
+        who = exporter.player(answer["player"])
+        exporter.emit(f"addTarget({who}, {java_string(cast(str, pick['card']))});")
+        return
+    if kind in FORCED_CHOICES and "card" in pick:
+        who = exporter.player(answer["player"])
+        # A search of identical cards (Beseech the Mirror's, of a library of Islands) is
+        # asked as a target even when Vellum had one card to find (CR 701.23a).
+        if answer.get("purpose") == "search" and searching(exporter, top):
+            exporter.emit(f"addTarget({who}, {java_string(cast(str, pick['card']))});")
+            return
+        turn = exporter.turn(cast(int, answer["turn"]))
+        step = STEPS[cast(str, answer["step"])]
+        card = java_string(cast(str, pick["card"]))
+        exporter.emit(f"setOptionalChoice({who}, {turn}, PhaseStep.{step}, {card});")
