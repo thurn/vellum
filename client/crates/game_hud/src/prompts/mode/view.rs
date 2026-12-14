@@ -1,5 +1,7 @@
 //! The card chooser shows one face per way, with unavailable ways dimmed.
 
+use std::collections::BTreeMap;
+
 use glam::Vec2;
 use kit_base::data::profiles::SlotName;
 use kit_base::geometry::Rect;
@@ -253,7 +255,9 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         .map(|(way, face)| {
             let button = draw_way(way, face, displays, tile, input.words);
             if spread { button.width(width) } else { button }
-        });
+        })
+        .collect::<Vec<_>>();
+    let drawn = told_apart(drawn);
     let choices = row().gap(gap).align_items(Align::Start).children(drawn);
     let vertical = if banded { Align::Start } else { Align::Center };
     let mut element = row()
@@ -289,6 +293,23 @@ fn caption_lines(display: &WayDisplay) -> impl Iterator<Item = (&WayCaption, boo
         let starts_group = index == 0 || display.captions[index - 1].heading != caption.heading;
         (caption, starts_group)
     })
+}
+
+/// Gives the buttons that share a name a place after it, such as "Urza's Saga: {2}, {T} (2 of 2)".
+/// Two permanents with the same name offer the same way, and both buttons show the same label
+/// and face, so only the element's name (what locators and the duplicate check read) changes.
+fn told_apart(mut buttons: Vec<Element>) -> Vec<Element> {
+    let names: Vec<String> = buttons.iter().map(|button| button.name.clone()).collect();
+    let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
+    for (button, name) in buttons.iter_mut().zip(&names) {
+        let total = names.iter().filter(|other| *other == name).count();
+        let place = seen.entry(name).or_insert(0);
+        *place += 1;
+        if total > 1 {
+            button.name = format!("{name} ({place} of {total})");
+        }
+    }
+    buttons
 }
 
 fn draw_way(
@@ -436,5 +457,32 @@ pub(super) fn details(input: &HudIn<'_>) -> Details {
             .flat_map(|prompt| way_faces(prompt, input))
             .collect(),
         acting_for: input.view.is_some_and(bar::acting_for),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn named(name: &str) -> Element {
+        Element::new(kit_frame::frame::Role::Button).name(name)
+    }
+
+    #[test]
+    fn two_sources_offering_the_same_way_get_places_in_their_names() {
+        let buttons = told_apart(vec![
+            named("Urza's Saga: {2}, {T}"),
+            named("Urza's Saga: {2}, {T}"),
+            named("Cancel"),
+        ]);
+        let names: Vec<&str> = buttons.iter().map(|b| b.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "Urza's Saga: {2}, {T} (1 of 2)",
+                "Urza's Saga: {2}, {T} (2 of 2)",
+                "Cancel"
+            ]
+        );
     }
 }
