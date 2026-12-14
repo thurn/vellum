@@ -278,14 +278,15 @@ impl TipWork for CheckTipWork {
         commit: &Commit,
         phase: ListingPhase,
         witnesses: &std::collections::BTreeSet<CheckName>,
+        off_platforms: &std::collections::BTreeSet<ignite_core::config::Os>,
     ) -> Result<TipSet> {
-        if witnesses.is_empty() {
+        if witnesses.is_empty() && off_platforms.is_empty() {
             return self.checks(ctx, commit, phase);
         }
         let products = self.products_for(|_| true);
         self.at(ctx, commit, &products, |tree| {
             self.checks
-                .regression_with_witnesses(ctx, tree, phase, witnesses)
+                .regression_with_witnesses(ctx, tree, phase, witnesses, off_platforms)
         })?
     }
 

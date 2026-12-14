@@ -219,6 +219,7 @@ inputs=["src"]
             &tree(),
             ListingPhase::All,
             &[name.clone()].into(),
+            &std::collections::BTreeSet::new(),
         )
         .unwrap();
     assert_eq!(required.checks.len(), 1, "{required:?}");

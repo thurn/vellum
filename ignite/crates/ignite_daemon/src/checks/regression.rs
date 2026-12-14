@@ -78,7 +78,14 @@ impl Checks {
         class: Class,
     ) -> Result<TipSet> {
         let (checks, tree) = self.open(ctx, tree)?;
-        Ok(checks.regression_in(ctx, &tree, phase, false, class))
+        Ok(checks.regression_in(
+            ctx,
+            &tree,
+            phase,
+            false,
+            class,
+            &std::collections::BTreeSet::new(),
+        ))
     }
 
     /// A gate may have displaced specific recent catches before the family
@@ -89,6 +96,7 @@ impl Checks {
         tree: &TreeId,
         phase: ListingPhase,
         witnesses: &std::collections::BTreeSet<CheckName>,
+        off_platforms: &std::collections::BTreeSet<Os>,
     ) -> Result<TipSet> {
         let (mut checks, mut tree) = self.open(ctx, tree)?;
         tree.signals.required.extend(witnesses.iter().cloned());
@@ -108,7 +116,7 @@ impl Checks {
                 declaration.family.native_tier = ignite_core::manifest::NativeTier::Candidate;
             }
         }
-        let mut set = checks.regression_in(ctx, &tree, phase, false, Class::Tip);
+        let mut set = checks.regression_in(ctx, &tree, phase, false, Class::Tip, off_platforms);
         let required = |check: &TipCheck| {
             !scheduled.contains(check.family.as_str()) || witnesses.contains(&check.check)
         };
@@ -136,7 +144,14 @@ impl Checks {
     ) -> Result<CachedTipSet> {
         let (checks, tree) = self.open(ctx, tree)?;
         Ok(CachedTipSet {
-            listing: checks.regression_in(ctx, &tree, ListingPhase::All, true, Class::Tip),
+            listing: checks.regression_in(
+                ctx,
+                &tree,
+                ListingPhase::All,
+                true,
+                Class::Tip,
+                &std::collections::BTreeSet::new(),
+            ),
             covered_by: checks.covered_by().clone(),
         })
     }
@@ -160,6 +175,7 @@ impl Checks {
         phase: ListingPhase,
         cached_only: bool,
         class: Class,
+        off_platforms: &std::collections::BTreeSet<Os>,
     ) -> TipSet {
         let among: Vec<(&str, &Family)> = self
             .settings
@@ -182,7 +198,8 @@ impl Checks {
                 return self.verifies_in_tip_rounds(name);
             }
             if family.platforms.is_any() {
-                return ctx.config.portable_verifier(name) == Some(self.settings.os);
+                return ctx.config.portable_verifier_without(name, off_platforms)
+                    == Some(self.settings.os);
             }
             self.families().any(|(own, _)| own == name)
         };

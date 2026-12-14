@@ -17,7 +17,7 @@
 //! - When a host finishes its part of a pin, its reservation falls to what it measured (including
 //!   builds) and its full-pin demand is recorded for the next pin.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::Connection;
 
@@ -68,12 +68,17 @@ impl State {
     }
 
     /// The CPU seconds `platform` may reserve on this pin: the whole allowance unless
-    /// `platform_shares` is set and more than one host verifies the candidate.
-    pub(super) fn share(&self, platform: Os) -> f64 {
+    /// `platform_shares` is set and more than one available host verifies the candidate.
+    pub(super) fn share(&self, platform: Os, unavailable: &BTreeSet<Os>) -> f64 {
         let limit = self.limit();
         let candidate = &self.status.policy.candidate;
-        let hosts = &candidate.canonical_hosts;
-        if !candidate.platform_shares || hosts.len() < 2 || !hosts.contains_key(&platform) {
+        let hosts: Vec<Os> = candidate
+            .canonical_hosts
+            .keys()
+            .copied()
+            .filter(|os| !unavailable.contains(os))
+            .collect();
+        if !candidate.platform_shares || hosts.len() < 2 || !hosts.contains(&platform) {
             return limit;
         }
         // Only settled full-pin demands shrink a host's weight across pins. Before a host has
@@ -91,7 +96,7 @@ impl State {
                 None
             }
         };
-        let known: Vec<f64> = hosts.keys().filter_map(effective).collect();
+        let known: Vec<f64> = hosts.iter().filter_map(effective).collect();
         // A host that has not settled yet is assumed to need what the others need on average.
         #[allow(clippy::cast_precision_loss)]
         let fill = if known.is_empty() {
@@ -100,7 +105,7 @@ impl State {
             known.iter().sum::<f64>() / known.len() as f64
         };
         let weight = |os: &Os| effective(os).unwrap_or(fill);
-        let total: f64 = hosts.keys().map(weight).sum();
+        let total: f64 = hosts.iter().map(weight).sum();
         #[allow(clippy::cast_precision_loss)]
         let floor = SHARE_FLOOR / hosts.len() as f64;
         let fraction = |os: &Os| {
@@ -110,7 +115,7 @@ impl State {
                 floor
             }
         };
-        let sum: f64 = hosts.keys().map(fraction).sum();
+        let sum: f64 = hosts.iter().map(fraction).sum();
         limit * fraction(&platform) / sum
     }
 
@@ -119,7 +124,12 @@ impl State {
         self.prices.get(&platform).copied().unwrap_or(1.0)
     }
 
-    pub(super) fn reserve(&mut self, platform: Os, checks: &[(CheckName, f64)]) -> Result<Reply> {
+    pub(super) fn reserve(
+        &mut self,
+        platform: Os,
+        checks: &[(CheckName, f64)],
+        unavailable: &BTreeSet<Os>,
+    ) -> Result<Reply> {
         if checks.iter().any(|(_, s)| !s.is_finite() || *s < 0.0) {
             return Err(StoreError::Rejected(
                 "invalid candidate CPU reservation".into(),
@@ -146,7 +156,7 @@ impl State {
             let pin = self.pin_demand.entry(platform).or_default();
             *pin = pin.max(current);
         }
-        let share = self.share(platform);
+        let share = self.share(platform, unavailable);
         let reserved = self.reserved.entry(platform).or_default();
         let spent = self.reserved_by.entry(platform).or_default();
         let estimated = self.estimated_by.entry(platform).or_default();

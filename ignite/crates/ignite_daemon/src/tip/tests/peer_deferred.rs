@@ -129,3 +129,21 @@ fn a_portable_family_goes_to_a_host_whose_tip_families_name_it() {
     ctx.config.machine.get_mut("peer").unwrap().families = Some(vec!["unit".into()]);
     assert_eq!(ctx.config.portable_verifier("lint"), Some(Os::Linux));
 }
+
+#[test]
+fn an_offline_portable_verifier_fails_over_to_an_online_canonical_host() {
+    let world = World::new();
+    let (ctx, _, _, _) = two_hosts(&world);
+    assert_eq!(ctx.config.portable_verifier("unit"), Some(Os::Linux));
+    let off = [Os::Linux].into();
+    assert_eq!(
+        ctx.config.portable_verifier_without("unit", &off),
+        Some(Os::Macos)
+    );
+    // If every eligible host is offline, fall back to the configured owner.
+    let all_off = [Os::Linux, Os::Macos].into();
+    assert_eq!(
+        ctx.config.portable_verifier_without("unit", &all_off),
+        Some(Os::Linux)
+    );
+}

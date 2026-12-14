@@ -22,8 +22,11 @@ impl TipVerifier {
         tip: &Commit,
         phase: super::ListingPhase,
     ) -> Result<super::TipSet> {
+        let off = self
+            .fleet_notice()
+            .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
         self.work
-            .candidate_checks(ctx, tip, phase, &self.displaced_catches)
+            .candidate_checks(ctx, tip, phase, &self.displaced_catches, &off)
     }
 }
 
@@ -65,11 +68,13 @@ impl<'a> Scope<'a> {
                 deferred.extend(notice.waited_platforms);
                 deferred
             });
-        // A checks-only canonical machine still runs checks. An offline one
-        // leaves an explicit obligation until the operator changes the roster.
+        // A checks-only canonical machine still runs checks while it is online.
+        // An offline canonical machine defers its platform until it reports again.
         if ctx.config.effective_candidate().is_some() {
             for os in ctx.config.candidate_hosts().keys() {
-                fleet_deferred.remove(os);
+                if !off_platforms.contains(os) {
+                    fleet_deferred.remove(os);
+                }
             }
         }
         let local = verifier.local_platform(ctx);
@@ -139,9 +144,10 @@ impl<'a> Scope<'a> {
             let mut portable = HashMap::new();
             for check in &mut checks {
                 let owner = check.key.platform.or_else(|| {
-                    *portable
-                        .entry(check.family.as_str())
-                        .or_insert_with(|| ctx.config.portable_verifier(&check.family))
+                    *portable.entry(check.family.as_str()).or_insert_with(|| {
+                        ctx.config
+                            .portable_verifier_without(&check.family, &self.off_platforms)
+                    })
                 });
                 check.runnable &= owner.is_some() && owner == self.local;
             }
@@ -221,9 +227,7 @@ impl<'a> Scope<'a> {
                     && !passed
                     && (defers_family(os, &check.family) || self.fleet_deferred.contains(&os))
                     && (unrunnable(os, &check.family)
-                        || (self.off_platforms.contains(&os)
-                            && defers_family(os, &check.family)
-                            && !check.witness())
+                        || (self.off_platforms.contains(&os) && !check.witness())
                         || (!check.witness() && !self.witnesses.contains(&check.check)))
                 {
                     deferred.entry(os).or_default().push(check.check.clone());
@@ -243,7 +247,7 @@ impl<'a> Scope<'a> {
                 if (defers_family(*os, &missing.family) || self.fleet_deferred.contains(os))
                     && (!witnessed
                         || unrunnable(*os, &missing.family)
-                        || (self.off_platforms.contains(os) && defers_family(*os, &missing.family)))
+                        || self.off_platforms.contains(os))
                 {
                     deferred.entry(*os).or_default().push(missing.name.clone());
                     return false;

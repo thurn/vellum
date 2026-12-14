@@ -206,10 +206,12 @@ fn high_build_cpu_and_large_peer_forced_checks_do_not_starve_queued_checks() {
     ctx.config.gate.family_shares = true;
     {
         let conn = db.lock().unwrap();
-        conn.execute_batch(
+        let seen = Timestamp::EPOCH.to_string();
+        conn.execute(
             "INSERT OR REPLACE INTO machines (id, name, os, cores, memory_mb, version, last_seen) VALUES
-               ('m-1','local','linux',32,131072,'x','now'),
-               ('m-peer','peer','macos',28,98304,'x','now');",
+               ('m-1','local','linux',32,131072,'x',?1),
+               ('m-peer','peer','macos',28,98304,'x',?1)",
+            [seen],
         )
         .unwrap();
         let mut policy = Policy::from_config(&ctx.config);

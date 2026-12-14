@@ -283,6 +283,8 @@ impl State {
         if !self.accept_history(conn, now, master, staging, history)? {
             return Ok(None);
         }
+        let unavailable = retry::unavailable_platforms(conn, now)?;
+        self.settle(&unavailable);
         let s = &mut self.status;
         let offset = self
             .through
@@ -530,13 +532,15 @@ fn execute(
 mod tests;
 
 /// A verifier that finished its own checks cannot take over a peer's
-/// platform-specific work. If everyone is waiting, retry one to let
+/// platform-specific work. If everyone available is waiting, retry one to let
 /// it pick up the other hosts' results and finish the round.
-pub fn retry_hosts(conn: &Connection) -> Result<BTreeMap<Os, String>> {
+pub fn retry_hosts(conn: &Connection, now: Timestamp) -> Result<BTreeMap<Os, String>> {
     let Some(state) = meta::get::<State>(conn, KEY)? else {
         return Ok(BTreeMap::new());
     };
+    let unavailable = retry::unavailable_platforms(conn, now)?;
     let mut hosts = state.status.policy.candidate.canonical_hosts;
+    hosts.retain(|os, _| !unavailable.contains(os));
     if state.status.pinned.is_some() {
         hosts.retain(|os, _| !state.status.completed.contains(os));
         if hosts.keys().any(|os| !state.waiting_on_peers.contains(os)) {
@@ -588,7 +592,7 @@ fn dispatch(
     match command {
         Command::Attempt { .. } => unreachable!("already unwrapped"),
         Command::Probe { platform, checks } => {
-            reply = state.reserve_probe(tx, *platform, checks)?;
+            reply = state.reserve_probe(tx, *platform, checks, now)?;
         }
         Command::Confirm {
             commit,
@@ -601,7 +605,7 @@ fn dispatch(
             state.require_active(commit, *platform)?;
             if state.pin_failed {
                 state.waiting_on_peers.insert(*platform);
-                state.settle();
+                state.settle(&retry::unavailable_platforms(tx, now)?);
                 return Err(StoreError::Rejected(
                     "candidate results changed before promotion".into(),
                 ));
@@ -618,7 +622,7 @@ fn dispatch(
         }
         Command::Begin { commit, platform } => {
             reply.waivers = super::tip_coverage::waiver::available(tx, now)?;
-            reply.serial = Some(state.begin(tx, commit, *platform)?);
+            reply.serial = Some(state.begin(tx, commit, *platform, now)?);
             let mut required = witnesses::required(tx, &state.pin_history)?;
             required.extend(super::audits::graduates(tx, &state.pin_history)?);
             reply.displaced_catches = Some(required);
@@ -727,7 +731,7 @@ fn record(
         Command::Waiting { commit, platform } => {
             if state.status.pinned.as_ref() == Some(commit) {
                 state.waiting_on_peers.insert(*platform);
-                state.settle();
+                state.settle(&retry::unavailable_platforms(tx, now)?);
             }
         }
         Command::Blocked {
@@ -760,7 +764,7 @@ fn record(
                 }
                 state.status.completed.insert(*platform);
                 state.settle_costs(*platform);
-                state.settle();
+                state.settle(&retry::unavailable_platforms(tx, now)?);
             }
         }
         Command::Nightly {
@@ -785,7 +789,7 @@ fn record(
         } => {
             state.require_active(commit, *platform)?;
             state.waiting_on_peers.remove(platform);
-            reply = state.reserve(*platform, checks)?;
+            reply = state.reserve(*platform, checks, &retry::unavailable_platforms(tx, now)?)?;
             if checks.is_empty() && state.status.policy.protected.is_some() {
                 reply.revert_first = Some(state.status.policy.candidate.revert_first);
             }

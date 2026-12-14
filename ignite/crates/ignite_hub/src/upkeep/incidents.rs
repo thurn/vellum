@@ -259,7 +259,7 @@ fn inspect(conn: &Connection, issue: &mut Incident, now: Timestamp) -> Result<bo
     )?;
     let settings = fleet_settings::settings(conn)?;
     let stuck = fleet_settings::storage_stuck_map(conn)?;
-    let hosts = candidate_round::retry_hosts(conn)?;
+    let hosts = candidate_round::retry_hosts(conn, now)?;
     let eligible = fleet::machines(conn)?.into_iter().find(|m| {
         hosts
             .iter()

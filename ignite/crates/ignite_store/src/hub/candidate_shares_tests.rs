@@ -37,10 +37,12 @@ fn setup(conn: &Connection, platform_shares: bool) {
         },
     )
     .unwrap();
-    conn.execute_batch(
+    let seen = Timestamp::EPOCH.to_string();
+    conn.execute(
         "INSERT INTO machines (id, name, os, cores, memory_mb, version, last_seen) VALUES
-           ('m-jarvis','jarvis','macos',28,98304,'x','now'),
-           ('m-cygnus','cygnus','linux',32,131072,'x','now');",
+           ('m-jarvis','jarvis','macos',28,98304,'x',?1),
+           ('m-cygnus','cygnus','linux',32,131072,'x',?1)",
+        [seen],
     )
     .unwrap();
     accept(conn, &sha(PIN), Timestamp::EPOCH, false).unwrap();
@@ -369,4 +371,42 @@ fn legacy_build_inflated_prices_are_cleared_on_upgrade() {
     let updated = state(&conn);
     assert_eq!(updated.price_version, super::CHECK_ONLY_PRICES);
     assert!(!updated.prices.contains_key(&Os::Linux));
+}
+
+#[test]
+fn an_offline_peer_does_not_hold_cpu_share() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn, true);
+    let now = Timestamp::EPOCH.plus_seconds(crate::hub::fleet_settings::ONLINE_SECONDS + 60.0);
+    conn.execute(
+        "UPDATE machines SET last_seen = ?1 WHERE id = 'm-jarvis'",
+        [now.to_string()],
+    )
+    .unwrap();
+    let selected = apply(
+        &mut conn,
+        &Command::Poll {
+            master: sha("aaaa"),
+            staging: sha(PIN),
+            platform: Os::Macos,
+            history: vec![sha(PIN)],
+            green: None,
+            revert: false,
+        },
+        now,
+    )
+    .unwrap()
+    .selected;
+    assert_eq!(selected, Some(sha(PIN)));
+    let reply = apply(
+        &mut conn,
+        &Command::Reserve {
+            commit: sha(PIN),
+            platform: Os::Macos,
+            checks: checks("client-interface", 0..10_000, 1.0),
+        },
+        now,
+    )
+    .unwrap();
+    assert_eq!((reply.admitted, reply.shortfall), (10_000, None));
 }

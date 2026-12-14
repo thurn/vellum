@@ -3,11 +3,21 @@
 
 use serde::{Deserialize, Serialize};
 
+use std::collections::BTreeSet;
+
+use rusqlite::Connection;
+
 use ignite_core::config::Os;
 use ignite_core::ids::Commit;
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::{Obstacle, Status, failed};
 
-use super::State;
+use super::{Result, State};
+
+pub(super) fn unavailable_platforms(conn: &Connection, now: Timestamp) -> Result<BTreeSet<Os>> {
+    let settings = super::super::fleet_settings::settings(conn)?;
+    super::super::fleet_settings::unavailable_platforms(conn, &settings, now)
+}
 
 /// Attempts in a row that reserve no check before a failed pin's platform is settled as blocked.
 pub(super) const IDLE_ATTEMPTS: u32 = 3;
@@ -78,7 +88,7 @@ impl State {
     /// half an hour. A verifier that restarts on the same pin without reserving anything makes
     /// no progress, so after a few such attempts the hub settles the platform as a `Blocked`
     /// report would have.
-    pub(super) fn note_attempt(&mut self, platform: Os, idle: bool) {
+    pub(super) fn note_attempt(&mut self, platform: Os, idle: bool, unavailable: &BTreeSet<Os>) {
         let count = self.idle_attempts.entry(platform).or_default();
         *count = if idle { count.saturating_add(1) } else { 0 };
         if !self.pin_failed || *count < IDLE_ATTEMPTS {
@@ -92,7 +102,7 @@ impl State {
         });
         self.status.completed.insert(platform);
         self.settle_costs(platform);
-        self.settle();
+        self.settle(unavailable);
     }
 
     /// Releases the pin once every canonical verifier has finished or waits on a peer.
@@ -107,18 +117,16 @@ impl State {
     /// the cache keyed by input digest keeps what the last round verified. It is cut again
     /// only while each round leaves fewer checks without a verdict than the one before, so a
     /// round that makes no progress hands the candidate on to the newest staging commit.
-    pub(super) fn settle(&mut self) {
+    pub(super) fn settle(&mut self, unavailable: &BTreeSet<Os>) {
         let status = &mut self.status;
         if status.completed.is_empty() {
             return;
         }
-        if status
-            .policy
-            .candidate
-            .canonical_hosts
-            .keys()
-            .all(|os| status.completed.contains(os) || self.waiting_on_peers.contains(os))
-            && let Some(pin) = status.pinned.take()
+        if status.policy.candidate.canonical_hosts.keys().all(|os| {
+            status.completed.contains(os)
+                || self.waiting_on_peers.contains(os)
+                || unavailable.contains(os)
+        }) && let Some(pin) = status.pinned.take()
         {
             let previous = self
                 .budget_retry

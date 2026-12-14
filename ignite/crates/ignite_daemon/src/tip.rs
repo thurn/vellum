@@ -293,6 +293,7 @@ pub trait TipWork: Send + Sync {
         commit: &Commit,
         phase: ListingPhase,
         _witnesses: &BTreeSet<CheckName>,
+        _off_platforms: &BTreeSet<ignite_core::config::Os>,
     ) -> Result<TipSet> {
         self.checks(ctx, commit, phase)
     }

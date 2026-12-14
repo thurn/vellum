@@ -21,6 +21,7 @@ impl State {
         conn: &Connection,
         commit: &Commit,
         platform: Os,
+        now: Timestamp,
     ) -> Result<u64> {
         self.require_active(commit, platform)?;
         let idle = self.attempts.contains_key(&platform)
@@ -38,7 +39,8 @@ impl State {
         self.reserved.remove(&platform);
         let spent = self.reserved_by.get(&platform).copied().unwrap_or_default();
         self.attempt_base.insert(platform, spent);
-        self.note_attempt(platform, idle);
+        let unavailable = super::retry::unavailable_platforms(conn, now)?;
+        self.note_attempt(platform, idle, &unavailable);
         Ok(serial)
     }
 
@@ -141,6 +143,7 @@ impl State {
         conn: &Connection,
         platform: Os,
         checks: &[super::CheckName],
+        now: Timestamp,
     ) -> Result<super::Reply> {
         let pin = self
             .status
@@ -161,7 +164,10 @@ impl State {
         #[allow(clippy::cast_precision_loss)]
         let limit = self.status.policy.candidate.budget_cpu_minutes as f64 * 60.0;
         let spent = self.reserved_by.get(&platform).copied().unwrap_or_default();
-        if self.status.reserved_cpu_s + seconds > limit || spent + seconds > self.share(platform) {
+        let unavailable = super::retry::unavailable_platforms(conn, now)?;
+        if self.status.reserved_cpu_s + seconds > limit
+            || spent + seconds > self.share(platform, &unavailable)
+        {
             let reason = format!(
                 "the next probe needs {seconds:.1} CPU seconds beyond the remaining allowance"
             );

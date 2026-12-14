@@ -237,3 +237,83 @@ fn a_failing_blocked_peer_still_blocks_confirm() {
     assert_eq!(status(&conn).unwrap().unwrap().pinned, None);
     assert_eq!(poll(&mut conn, 120.0), Some(sha("cccc")));
 }
+
+#[test]
+fn an_offline_canonical_host_does_not_block_settling_a_failed_pin_or_retry_hosts() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let epoch = Timestamp::EPOCH.to_string();
+    let offline = Timestamp::EPOCH.plus_seconds(crate::hub::fleet_settings::ONLINE_SECONDS + 60.0);
+    let recent = offline.to_string();
+    conn.execute(
+        "INSERT INTO machines (id, name, os, cores, memory_mb, version, last_seen) VALUES
+           ('m-a', 'a', 'linux', 16, 32768, 'x', ?1),
+           ('m-b', 'b', 'macos', 16, 32768, 'x', ?2)",
+        params![epoch, recent],
+    )
+    .unwrap();
+    accept(&conn, &sha("bbbb"), offline, false).unwrap();
+    accept(&conn, &sha("cccc"), offline.plus_seconds(10.0), false).unwrap();
+    let selected = apply(
+        &mut conn,
+        &Command::Poll {
+            master: sha("aaaa"),
+            staging: sha("bbbb"),
+            platform: Os::Macos,
+            history: vec![sha("bbbb")],
+            green: None,
+            revert: false,
+        },
+        offline.plus_seconds(60.0),
+    )
+    .unwrap()
+    .selected;
+    assert_eq!(selected, Some(sha("bbbb")));
+
+    // While macOS is waiting on peers, retry_hosts skips the offline Linux host.
+    apply(
+        &mut conn,
+        &Command::Waiting {
+            commit: sha("bbbb"),
+            platform: Os::Macos,
+        },
+        offline.plus_seconds(65.0),
+    )
+    .unwrap();
+    assert_eq!(
+        retry_hosts(&conn, offline.plus_seconds(65.0)).unwrap(),
+        [(Os::Macos, "b".into())].into()
+    );
+
+    // When macOS blocks on a failing check, the pin settles without waiting for offline Linux.
+    apply(
+        &mut conn,
+        &Command::Blocked {
+            commit: sha("bbbb"),
+            platform: Os::Macos,
+            broken_build: false,
+            obstacles: vec![obstacle(FAILED_CHECK)],
+            omitted: 0,
+        },
+        offline.plus_seconds(70.0),
+    )
+    .unwrap();
+    assert_eq!(status(&conn).unwrap().unwrap().pinned, None);
+
+    // The next poll can cut the newer staging commit immediately.
+    let next = apply(
+        &mut conn,
+        &Command::Poll {
+            master: sha("aaaa"),
+            staging: sha("cccc"),
+            platform: Os::Macos,
+            history: vec![sha("bbbb"), sha("cccc")],
+            green: None,
+            revert: false,
+        },
+        offline.plus_seconds(140.0),
+    )
+    .unwrap()
+    .selected;
+    assert_eq!(next, Some(sha("cccc")));
+}
