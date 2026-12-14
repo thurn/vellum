@@ -95,9 +95,11 @@ pub fn move_check(
              ticket that can start before {from} closes. Use --independent when filing a split."
         )));
     }
+    // Moving a settled check onto an open ticket activates it as reopened so dispatch,
+    // freeze recovery and later tip checks treat that ticket as owning the active failure.
     tx.execute(
-        "UPDATE regressions SET ticket = ?2 WHERE check_name = ?1",
-        params![check.as_str(), to.as_str()],
+        "UPDATE regressions SET ticket = ?2, state = CASE WHEN state IN (?3, ?4) THEN state ELSE ?4 END WHERE check_name = ?1",
+        params![check.as_str(), to.as_str(), ignite_store::hub::tips::OPEN, ignite_store::hub::tips::REOPENED],
     )?;
     let remaining = remaining(&tx, from.as_str())?;
     let left = if remaining.is_empty() {

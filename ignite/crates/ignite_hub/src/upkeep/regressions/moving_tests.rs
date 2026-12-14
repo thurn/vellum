@@ -401,3 +401,44 @@ fn moving_a_check_onto_the_ticket_a_hold_names_ends_the_hold() {
     assert!(said.contains(&format!("moved to {fixing}")), "{said}");
     assert!(said.contains("remain on it: rust:a::one"), "{said}");
 }
+
+#[test]
+fn moving_a_fixed_regression_onto_an_open_ticket_reopens_it() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let (source, _) = file(
+        &mut conn,
+        UPKEEP,
+        &failing("counts:rollouts", "1111"),
+        clock.now(),
+    )
+    .unwrap();
+    ignite_store::hub::tips::regression_fixed(&conn, "counts:rollouts").unwrap();
+    let target = apply(
+        &mut conn,
+        vec![create("Fix rollouts", TicketType::Bug, None, &[])],
+        clock.now(),
+    )
+    .remove(0);
+
+    clock.advance(60.0);
+    move_check(
+        &mut conn,
+        WORKER,
+        &name("counts:rollouts"),
+        &target,
+        clock.now(),
+    )
+    .unwrap();
+
+    let (ticket_id, state): (String, String) = conn
+        .query_row(
+            "SELECT ticket, state FROM regressions WHERE check_name = 'counts:rollouts'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_ne!(ticket_id, source);
+    assert_eq!(ticket_id, target);
+    assert_eq!(state, ignite_store::hub::tips::REOPENED);
+}

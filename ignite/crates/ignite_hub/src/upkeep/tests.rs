@@ -8,7 +8,7 @@ use ignite_core::ids::{CheckName, Commit, InputHash, MachineId, RecordId, Ticket
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     AuditReport, CheckState, FoundBy, IncompleteReason, IncompleteReport, MachineRegister,
-    NewResult, RegressionReport, ResultKey, TipWaiting,
+    NewResult, RegressionReport, ResultKey,
 };
 use ignite_core::protocol::tickets::{
     BatchRequest, Dependency, EdgeKind, Operation, Status, Ticket, TicketFields, TicketQuery,
@@ -512,6 +512,51 @@ fn a_pass_after_the_fix_closed_marks_the_regression_fixed() {
 }
 
 #[test]
+fn a_linux_regression_stays_open_after_a_macos_pass() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let mut report = regression("1111", "x");
+    report.platform = Some(Os::Linux);
+    let (id, _) = regressions::file(&mut conn, UPKEEP, &report, clock.now()).unwrap();
+    let pass = |conn: &mut Connection, n: char, platform: Os, now: Timestamp| {
+        let result = NewResult {
+            key: ResultKey {
+                check: CheckName::new("rust:a::b").unwrap(),
+                hash: InputHash::new(n.to_string().repeat(64)).unwrap(),
+                platform: Some(platform),
+            },
+            outcome: Outcome::Pass,
+            machine: MachineId::new("m-1").unwrap(),
+            record: RecordId(1),
+            output: None,
+            tail: None,
+            cost: ignite_core::protocol::hub::ResultCost::default(),
+            areas: Vec::new(),
+            stage: None,
+        };
+        results::store(conn, &[result], now).unwrap();
+    };
+
+    clock.advance(60.0);
+    close(&mut conn, &id, clock.now());
+    clock.advance(60.0);
+    pass(&mut conn, '1', Os::Macos, clock.now());
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .regressions_fixed
+            .is_empty()
+    );
+
+    clock.advance(60.0);
+    pass(&mut conn, '2', Os::Linux, clock.now());
+    let fixed = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(fixed.regressions_fixed, vec!["rust:a::b"]);
+}
+
+#[test]
 fn a_stuck_epic_is_reported_once() {
     let clock = start();
     let mut conn = hub::open_in_memory().unwrap();
@@ -673,47 +718,6 @@ fn a_tip_that_waits_an_hour_files_no_ticket_for_a_silent_machine_but_silent_does
     tips::seen(&conn, "ef01", clock.now()).unwrap();
     let report = upkeep.pass(&mut conn, clock.now()).unwrap();
     assert!(except_silent(&conn, &report.tickets_filed).is_empty());
-}
-
-#[test]
-fn a_tip_waiting_on_another_platform_files_only_when_no_machine_is_registered() {
-    let clock = start();
-    let mut conn = hub::open_in_memory().unwrap();
-    let register = |name: &str, id: &str, os: Os| MachineRegister {
-        machine: MachineId::new(id).unwrap(),
-        name: name.to_owned(),
-        os,
-        cores: 16,
-        memory_mb: 65_536,
-        families: Vec::new(),
-        version: "v".to_owned(),
-    };
-    let waiting = |commit: &str| TipWaiting {
-        commit: Commit::new(commit).unwrap(),
-        machine: MachineId::new("m-1").unwrap(),
-        platform: Os::Windows,
-        checks: vec![CheckName::new("rust:windows_paths").unwrap()],
-        waited_s: 3_600.0,
-        unrunnable: Vec::new(),
-    };
-
-    // With no Windows machine registered, the ticket says so.
-    let filed = stuck::tip_waiting(&mut conn, UPKEEP, &waiting("abcd"), clock.now()).unwrap();
-    assert_eq!(filed.len(), 1);
-    let none = ticket(&conn, &filed[0].ticket);
-    assert!(none.title.contains("No windows machine"));
-
-    // Once a Windows machine is registered, a tip that waits on it files nothing, however long
-    // it waits: the master-lag alert and the landings freeze watch the tip, and the silent
-    // machine ticket covers a machine that stopped reporting.
-    fleet::register(&conn, &register("jarvis", "m-1", Os::Macos), clock.now()).unwrap();
-    fleet::register(&conn, &register("cygnus", "m-3", Os::Windows), clock.now()).unwrap();
-    for waited in [3_600.0, 7_300.0, 30_000.0] {
-        let mut report = waiting("abcd");
-        report.waited_s = waited;
-        let filed = stuck::tip_waiting(&mut conn, UPKEEP, &report, clock.now()).unwrap();
-        assert!(filed.is_empty(), "{filed:?}");
-    }
 }
 
 #[test]

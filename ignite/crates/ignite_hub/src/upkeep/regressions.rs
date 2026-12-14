@@ -484,7 +484,8 @@ pub fn mark_fixed(conn: &Connection) -> Result<Vec<String>> {
          JOIN tickets t ON t.id = r.ticket
          WHERE r.state IN (?1, ?2) AND t.status = 'closed' AND (EXISTS (
            SELECT 1 FROM results p
-           WHERE p.check_name = r.check_name AND p.outcome = 'pass' AND p.at >= t.closed_at)
+           WHERE p.check_name = r.check_name AND p.outcome = 'pass' AND p.at >= t.closed_at
+             AND (coalesce(r.platform, '') = '' OR p.platform = r.platform))
            OR EXISTS (
            SELECT 1 FROM tips v
            WHERE v.state = 'verified' AND v.seen > coalesce(t.landed_at, t.closed_at)))

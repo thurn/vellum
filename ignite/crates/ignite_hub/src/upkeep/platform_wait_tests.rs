@@ -287,3 +287,52 @@ fn a_partial_stored_wait_counts_any_platform_result_as_progress() {
     let found = whole.working_machine(&conn, machines.iter(), clock.now());
     assert!(found.unwrap().is_none());
 }
+
+#[test]
+fn a_tip_waiting_on_another_platform_files_only_when_no_machine_is_registered() {
+    use super::filing::UPKEEP;
+    use super::stuck;
+    use super::tests::start;
+    use ignite_core::config::Os;
+    use ignite_core::ids::{CheckName, Commit, MachineId};
+    use ignite_core::protocol::hub::{MachineRegister, TipWaiting};
+    use ignite_store::hub::fleet;
+
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let register = |name: &str, id: &str, os: Os| MachineRegister {
+        machine: MachineId::new(id).unwrap(),
+        name: name.to_owned(),
+        os,
+        cores: 16,
+        memory_mb: 65_536,
+        families: Vec::new(),
+        version: "v".to_owned(),
+    };
+    let waiting = |commit: &str| TipWaiting {
+        commit: Commit::new(commit).unwrap(),
+        machine: MachineId::new("m-1").unwrap(),
+        platform: Os::Windows,
+        checks: vec![CheckName::new("rust:windows_paths").unwrap()],
+        waited_s: 3_600.0,
+        unrunnable: Vec::new(),
+    };
+
+    // With no Windows machine registered, the ticket says so.
+    let filed = stuck::tip_waiting(&mut conn, UPKEEP, &waiting("abcd"), clock.now()).unwrap();
+    assert_eq!(filed.len(), 1);
+    let none = ticket(&conn, &filed[0].ticket);
+    assert!(none.title.contains("No windows machine"));
+
+    // Once a Windows machine is registered, a tip that waits on it files nothing, however long
+    // it waits: the master-lag alert and the landings freeze watch the tip, and the silent
+    // machine ticket covers a machine that stopped reporting.
+    fleet::register(&conn, &register("jarvis", "m-1", Os::Macos), clock.now()).unwrap();
+    fleet::register(&conn, &register("cygnus", "m-3", Os::Windows), clock.now()).unwrap();
+    for waited in [3_600.0, 7_300.0, 30_000.0] {
+        let mut report = waiting("abcd");
+        report.waited_s = waited;
+        let filed = stuck::tip_waiting(&mut conn, UPKEEP, &report, clock.now()).unwrap();
+        assert!(filed.is_empty(), "{filed:?}");
+    }
+}
