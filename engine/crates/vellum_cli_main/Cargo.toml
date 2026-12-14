@@ -13,6 +13,9 @@ workspace = true
 name = "vellum_cli"
 path = "src/main.rs"
 
+[features]
+frozen-opponent = ["vellum_cli/frozen-opponent"]
+
 # Cargo recompiles a package's library whenever any normal dependency of the package changes,
 # even one only its binary uses. So the binary, which alone links the cards, is a package of its
 # own: an edit to a card file recompiles the set crate and relinks this binary, and recompiles

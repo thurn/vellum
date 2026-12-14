@@ -282,6 +282,9 @@ inputs = [
 [product.rust-tests]
 build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
 dir = "engine"
+# Nextest selects every workspace member even when no dependency enables the frozen
+# opponent. Its only tests live in vellum_search under the frozen-opponent feature.
+exclude = ["vellum_search_frozen"]
 inputs = [
   "engine/.cargo/config.toml",
   "crate-closure",

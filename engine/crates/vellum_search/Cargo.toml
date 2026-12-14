@@ -9,11 +9,16 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# The fixed reference opponent (`expert-frozen`). Off by default so `client`, `client-headless`,
+# `engine-bins`, and default `rust-tests` do not compile `vellum_search_frozen`.
+frozen-opponent = ["dep:vellum_search_frozen"]
+
 [dependencies]
 # The card names its heuristics use, rather than `vellum_cards`, so that an edit to a card file
 # does not recompile the search.
 vellum_card_names = { path = "../vellum_card_names" }
-vellum_search_frozen = { path = "../vellum_search_frozen" }
+vellum_search_frozen = { path = "../vellum_search_frozen", optional = true }
 vellum_engine = { path = "../vellum_engine" }
 serde = { version = "1.0.229", features = ["derive"] }
 

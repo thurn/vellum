@@ -9,6 +9,8 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+frozen-opponent = ["vellum_search/frozen-opponent"]
 
 [dependencies]
 # The card names and decklists, which change only when a card is added. The cards themselves

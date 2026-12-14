@@ -33,8 +33,8 @@ from . import Listed, Result, listed, report
 if TYPE_CHECKING:
     from .. import card_store, render_diff
 
-# The engine's packages.
-SCOPE: list[str] = workspace.BUILD_SCOPE
+# Clippy also checks packages that the default test build leaves out.
+SCOPE: list[str] = workspace.side_scope(paths.ENGINE)
 
 # Clippy's own target and build directory, relative to the side's directory (`engine/` or
 # `client/`; `paths.CLIPPY_TARGET` says why). Cargo reads a `--config` path relative to the

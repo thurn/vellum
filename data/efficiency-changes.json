@@ -2260,5 +2260,10 @@
     "label": "Compiling the rules integration tests in `vellum_rules_tests` at opt-level 0 and reusing both optimized layouts from `vellum_engine` cut warm rebuilds after touching `main.rs` from 144.7 to 2.58 CPU-seconds on arm64 macOS (173.0 to 11.85 with incremental compilation off), while running all 2,160 tests took 18.26 CPU-seconds compared with 18.16 before.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Making `vellum_search_frozen` optional for client, headless client, engine binaries and Rust tests cut an `engine-bins` rebuild after touching `vellum_engine/src/lib.rs` from 316.9 to 170.4 CPU seconds (111.2 to 61.3 seconds elapsed).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

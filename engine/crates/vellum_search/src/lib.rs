@@ -1,8 +1,8 @@
 //! The agents (architecture §19.1): everything that plays the game, behind one trait. The
 //! seeded [`RandomAgent`] fuzzes; the [`GreedyAgent`] is the [`RolloutPolicy`] search plays
 //! rollouts with; [`Mcts`] searches with it; the [`ExpertAgent`] plays by hand-written rules,
-//! and the [`FrozenExpertAgent`] is a copy of it that never changes, the bar general agents
-//! are measured against. [`AGENTS`] names every agent a game can be played against.
+//! and the `frozen-opponent` feature adds `FrozenExpertAgent`, a fixed copy of the expert
+//! for measuring other agents. [`AGENTS`] lists the opponents offered in the app.
 
 // A characteristic is read through a `State` query, not a printed face (engine/clippy.toml).
 // Cargo requires the workspace lint settings to be inherited as a unit, so this one is here.
@@ -64,12 +64,14 @@ pub use values::{CardInfo, CardValues, Knowledge};
 pub use wide::replayed;
 
 /// The fixed reference opponent, retaining the live expert for games that widen.
+#[cfg(feature = "frozen-opponent")]
 pub struct FrozenExpertAgent {
     frozen: vellum_search_frozen::FrozenExpertAgent,
     table: GameTable,
     seed: u64,
 }
 
+#[cfg(feature = "frozen-opponent")]
 impl FrozenExpertAgent {
     pub fn new(table: &GameTable, seed: u64) -> Self {
         Self {
@@ -80,12 +82,14 @@ impl FrozenExpertAgent {
     }
 }
 
+#[cfg(feature = "frozen-opponent")]
 impl Agent for FrozenExpertAgent {
     fn choose(&mut self, obs: Observation<'_>, d: &Decision, at: AgentDecision) -> Choice {
         self.frozen.choose(obs, d, at.rng(self.seed))
     }
 }
 
+#[cfg(feature = "frozen-opponent")]
 impl Widen for FrozenExpertAgent {
     type Large = ExpertAgent<Large>;
 
@@ -525,6 +529,7 @@ pub static RETIRED: &[AgentInfo] = &[
         description: "Plays by a strong player's rules for this deck, and works out combat",
         new: expert,
     },
+    #[cfg(feature = "frozen-opponent")]
     AgentInfo {
         name: "expert-frozen",
         title: "Frozen Expert",
@@ -557,6 +562,7 @@ fn expert(t: &GameTable, seed: u64, _budget: Budget) -> Box<dyn GameAgent + Send
     Box::new(Widening::new(ExpertAgent::<Small>::new(t, seed)))
 }
 
+#[cfg(feature = "frozen-opponent")]
 fn expert_frozen(t: &GameTable, seed: u64, _budget: Budget) -> Box<dyn GameAgent + Send> {
     Box::new(Widening::new(FrozenExpertAgent::new(t, seed)))
 }
@@ -745,8 +751,12 @@ pub fn agent(name: &str) -> Option<&'static AgentInfo> {
         .find(|a| a.name == name)
 }
 
-/// Looks up an agent name and explains malformed greedy variant names.
+/// Looks up an agent name and explains unavailable opponents and malformed greedy variants.
 pub fn find_agent(name: &str) -> Result<Option<&'static AgentInfo>, String> {
+    #[cfg(not(feature = "frozen-opponent"))]
+    if name == "expert-frozen" {
+        return Err("expert-frozen requires a build with --features frozen-opponent".to_owned());
+    }
     let found = agent(name);
     if found.is_none() && name.starts_with("greedy+") {
         return Err(format!(

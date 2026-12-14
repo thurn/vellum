@@ -15,8 +15,8 @@ use vellum_engine::{
     observe, view,
 };
 use vellum_search::{
-    Agent, AgentDecision, Budget, DEEP_SEARCHER, GameAgent, LongSearch, RolloutPolicy, Settings,
-    agent,
+    Agent, AgentDecision, AgentInfo, Budget, DEEP_SEARCHER, GameAgent, LongSearch, RolloutPolicy,
+    Settings, find_agent,
 };
 use vellum_session::save::Chosen;
 
@@ -297,6 +297,8 @@ pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
         return Ok(());
     }
     let c = Config::parse(args)?;
+    // Check that this build has the reference opponent before creating the output directory.
+    let expert = find_agent("expert-frozen")?.ok_or("missing frozen expert")?;
     // create_dir, not create_dir_all: never append into an earlier run accidentally.
     if let Some(parent) = c.out.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -347,7 +349,7 @@ pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
         c.work,
         c.out.display()
     );
-    let result = crate::workers::run(|| run(catalog, &c, &clock));
+    let result = crate::workers::run(|| run(catalog, &c, &clock, expert));
     write_json(
         &c.out.join("status.json"),
         &serde_json::json!({
@@ -358,7 +360,12 @@ pub fn main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
     result
 }
 
-fn run(catalog: &'static Catalog, c: &Config, clock: &Clock) -> Result<(), String> {
+fn run(
+    catalog: &'static Catalog,
+    c: &Config,
+    clock: &Clock,
+    expert: &AgentInfo,
+) -> Result<(), String> {
     let mut rng = SplitMix64::new(c.seed);
     let mut index = Vec::new();
     let mut games = 0;
@@ -371,10 +378,10 @@ fn run(catalog: &'static Catalog, c: &Config, clock: &Clock) -> Result<(), Strin
         // The game is played in the layout its decks need ([`Start`]).
         let (mut pending, transcript, ended) = match Start::deal(&t, seed)? {
             Start::Small(_) => {
-                collect::<vellum_engine::Small>(&t, &decks, c, clock, seed, games, 4000)?
+                collect::<vellum_engine::Small>(&t, &decks, c, clock, seed, games, expert)?
             }
             Start::Large(_) => {
-                collect::<vellum_engine::Large>(&t, &decks, c, clock, seed, games, 4000)?
+                collect::<vellum_engine::Large>(&t, &decks, c, clock, seed, games, expert)?
             }
         };
         files::write_whole(
@@ -510,7 +517,7 @@ fn collect<L: Held>(
     clock: &Clock,
     seed: u64,
     game: u32,
-    max_decisions: usize,
+    expert: &AgentInfo,
 ) -> Result<(Vec<Pending>, String, bool), String>
 where
     dyn GameAgent + Send: Agent<L>,
@@ -518,9 +525,7 @@ where
     let mut s = State::<L>::deal(t, seed, Profile::SMART).map_err(|e| e.to_string())?;
     let mut x = Scratch::<L>::recording();
     let mut players = seat_seeds(seed).map(|seed| LongSearch::<L>::new(t, c.settings(), seed));
-    let mut experts = seat_seeds(seed).map(|seed| {
-        (agent("expert-frozen").expect("registered expert").new)(t, seed, Budget::DEFAULT)
-    });
+    let mut experts = seat_seeds(seed).map(|seed| (expert.new)(t, seed, Budget::DEFAULT));
     let policy = RolloutPolicy::with(t, DEEP_SEARCHER.knowledge);
     let mut tr = Transcript::new(["champion", "champion"]);
     let mut history = Vec::new();
@@ -530,7 +535,7 @@ where
     let mut rng = SplitMix64::new(seed ^ 0xCA11_DA7A);
     let mut ended = false;
     let mut asked = [AgentDecision(0); 2];
-    while !clock.done() && history.len() < max_decisions {
+    while !clock.done() && history.len() < 4000 {
         let d = match next(&mut s, t, &mut x, &mut Replay) {
             Step::Over(outcome) => {
                 tr.end(t, &s, outcome, &x.events.drain().collect::<Vec<_>>());

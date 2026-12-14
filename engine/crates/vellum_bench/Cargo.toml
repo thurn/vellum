@@ -9,6 +9,10 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# Enable the reference opponent for comparisons without adding it to the champion benchmark.
+frozen-opponent = ["vellum_search/frozen-opponent"]
+
 [dependencies]
 # Enables the embedded card store for benchmark binaries that run sessions.
 vellum_card_store = { path = "../vellum_card_store" }

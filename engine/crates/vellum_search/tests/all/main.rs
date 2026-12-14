@@ -22,6 +22,7 @@ mod estimate;
 mod expert;
 mod families;
 mod forgetful_fish;
+#[cfg(feature = "frozen-opponent")]
 mod frozen;
 mod game_structure;
 mod games;

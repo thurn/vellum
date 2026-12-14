@@ -28,6 +28,17 @@ const VANILLA: &Decklist = &[
 ];
 
 #[test]
+fn frozen_opponent_requires_the_feature() {
+    let found = vellum_search::find_agent("expert-frozen");
+    if cfg!(feature = "frozen-opponent") {
+        assert_eq!(found.unwrap().unwrap().name, "expert-frozen");
+    } else {
+        assert!(agent("expert-frozen").is_none());
+        assert!(found.is_err_and(|e| e.contains("--features frozen-opponent")));
+    }
+}
+
+#[test]
 fn every_agent_plays_cards_with_no_overlay_entry_to_the_end() {
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [VANILLA, VANILLA]).unwrap();
     // The tiers value an untuned card differently (`Knowledge::Tuned` by its face alone), so

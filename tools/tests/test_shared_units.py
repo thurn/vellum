@@ -267,3 +267,25 @@ def test_selecting_one_logic_test_package_keeps_the_renderer_out() -> None:
         packages = {package(unit["pkg_id"])[0] for unit in graph}
         assert name in packages
         assert not {"vellum_host", "vellum_client", "wgpu", "naga", "metal"} & packages
+
+
+def test_default_builds_leave_out_vellum_search_frozen() -> None:
+    from vellum_tools.ignite import client_build
+
+    builds = [
+        ("engine-bins", cli_commands()["engine-bins"], paths.ENGINE),
+        ("client", client.SHARED_BUILD, CLIENT_DIR),
+        ("client-headless", client_build.HEADLESS_BUILD, CLIENT_DIR),
+        ("rust-tests", RUST_TESTS_BUILD, paths.ENGINE),
+    ]
+    for label, command, cwd in builds:
+        packages = {package(unit["pkg_id"])[0] for unit in unit_graph(command, cwd)}
+        assert "vellum_search" in packages, label
+        assert "vellum_search_frozen" not in packages, label
+
+
+def test_comparison_builds_can_select_the_frozen_opponent() -> None:
+    for name in ("vellum_cli_main", "vellum_bench", "vellum_search"):
+        build = ["cargo", "build", "-p", name, "--features", "frozen-opponent"]
+        graph = unit_graph(build, paths.ENGINE)
+        assert "vellum_search_frozen" in {package(u["pkg_id"])[0] for u in graph}, name

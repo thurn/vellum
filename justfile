@@ -243,7 +243,7 @@ oracle-smoke *args:
 test-rust *args:
     case " $* " in \
       *" -p "*|*" --package"*|*" --workspace "*) scope="" ;; \
-      *) scope=$(uv run --quiet --project tools python -c 'from vellum_tools import paths, workspace; print(" ".join(workspace.side_scope(paths.ENGINE)))') ;; \
+      *) scope=$(uv run --quiet --project tools python -c 'from vellum_tools import workspace; print(" ".join(workspace.BUILD_SCOPE))') ;; \
     esac; \
     cd engine && cargo nextest run $scope "$@"
 
@@ -298,7 +298,7 @@ freeze-install *args:
 [group('agents')]
 [no-cd]
 play *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- play "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- play "$@"
 
 # An app game's transcript from the shared test-profile build; `--agent recorded` (or NAME) adds its searches from a search build at low priority (REPLAY.json, --turn N, --out FILE)
 [group('agents')]
@@ -311,7 +311,7 @@ review *args:
       *) search=false ;; \
     esac; \
     if $search; then \
-      RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path "$manifest" -p vellum_cli_main -- review "$@"; \
+      RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path "$manifest" -p vellum_cli_main --features frozen-opponent -- review "$@"; \
     else \
       target="${CARGO_TARGET_DIR:-${manifest%/*}/engine/target}"; \
       build="${CARGO_TARGET_DIR:-${manifest%/*}/target}"; \
@@ -325,20 +325,26 @@ review *args:
 [group('agents')]
 [no-cd]
 tournament *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- tournament "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- tournament "$@"
 
 # A paired match against the champion (--vs NAME, --work 3M, --bar stronger|plausible|audit, --cap N, --seed N, --out DIR)
 [group('agents')]
 [no-cd]
 ladder *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- ladder "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- ladder "$@"
 
 # Play a campaign plan's stages unattended and write one report (<plan.json> [--hours N] [--smoke] [--accept-commit])
 [group('agents')]
 [no-cd]
 campaign *args:
     commit=$(git -C {{ quote(justfile_directory()) }} rev-parse HEAD); \
-    RUSTFLAGS="{{ campaign_cpu }}" {{ campaign_awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- campaign --commit "$commit" "$@"
+    RUSTFLAGS="{{ campaign_cpu }}" {{ campaign_awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- campaign --commit "$commit" "$@"
+
+# Fit the board evaluation on games between the frozen expert and greedy (--games N, --seed N)
+[group('agents')]
+[no-cd]
+eval-fit *args:
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- eval-fit "$@"
 
 # Fit rollout values to accepted paired overrides from ladder match directories
 [group('agents')]
@@ -362,13 +368,13 @@ positions *args:
 [group('agents')]
 [no-cd]
 screen *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- screen "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- screen "$@"
 
 # The blunder suite against an agent, the champion by default, at low priority ([agent] --work 3M,30M, --seeds 5, --only NAME,..., --json FILE)
 [group('agents')]
 [no-cd]
 blunders *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- blunders "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ low }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- blunders "$@"
 
 # Compare paired rollouts and search branches at a blunder-suite position ([--family FAMILY] [--tree --work 3M --seed 0])
 [group('agents')]
@@ -380,13 +386,13 @@ why *args:
 [group('agents')]
 [no-cd]
 gate *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- gate "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ measure_priority }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- gate "$@"
 
 # Discover candidate blunders for later LLM review; six hours by default (--hours 6, --out DIR, --seed N, --inspect CASE.json)
 [group('agents')]
 [no-cd]
 blunder-hunt *args:
-    RUSTFLAGS="{{ search_cpu }}" {{ awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main -- blunder-hunt "$@"
+    RUSTFLAGS="{{ search_cpu }}" {{ awake }} cargo run --quiet --profile search --manifest-path {{ quote(justfile_directory() / "Cargo.toml") }} -p vellum_cli_main --features frozen-opponent -- blunder-hunt "$@"
 
 # Physical disk usage on macOS, counting APFS clones once (--details for individual paths)
 [group('checks')]
