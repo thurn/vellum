@@ -6,8 +6,7 @@
 //! unpayable would be an illegal action (see CR 601.2), so such a target is not offered, and
 //! a spell with no target that leaves it payable is not offered at all.
 //!
-//! Implements: none. Applies CR 601.2f and 601.2h to target choices; the parent module and
-//! `continuous::spell_cost` own the rules.
+//! Implements: none. Offers only the targets whose cost the caster can pay.
 //!
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 //! [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h

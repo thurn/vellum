@@ -1,7 +1,7 @@
 //! The arms of [`Filter`]'s evaluator that are read out of line: filters made of other filters
 //! and the filters of a few mechanics, moved here so the parent module's match stays small.
 //!
-//! Implements: none. Moved arms of the filter evaluator; the parent module owns the rules.
+//! Implements: CR 115.9b, CR 115.9c
 
 use vellum_card::{Objects, Recipients, Stat, Words};
 
