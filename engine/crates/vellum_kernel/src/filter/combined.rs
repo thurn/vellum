@@ -299,9 +299,9 @@ fn modified<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
 }
 
 /// Whether a permanent with `subtype`, as the layers left its subtypes, is attached to the
-/// permanent in `slot`: an Equipment for "equipped" (see CR 301.5a: "an Equipment that's
-/// attached to a creature is said to equip that creature"), an Aura for "enchanted" (see
-/// CR 303.4: "An Aura ... is attached to an object or player"). With `ours`, only one its
+/// permanent in `slot`: an Equipment for "equipped" (see CR 301.5a: "The creature an Equipment
+/// is attached to is called the “equipped creature.”"), an Aura for "enchanted" (see CR 303.4:
+/// "An Aura enters the battlefield attached to an object or player."). With `ours`, only one its
 /// controller controls counts. Nothing lists what is attached to a permanent, so this scans the
 /// battlefield; only these filters ask it.
 #[cold]

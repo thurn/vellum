@@ -253,8 +253,8 @@ pub enum Filter {
     ///
     /// [CR 700.9]: https://yawgatog.com/resources/magic-rules/#R7009
     Modified,
-    /// An equipped permanent: at least one Equipment is attached to it ([CR 301.5a]): "an
-    /// Equipment that's attached to a creature is said to equip that creature." Armory
+    /// An equipped permanent: at least one Equipment is attached to it ([CR 301.5a]): "The
+    /// creature an Equipment is attached to is called the “equipped creature.”" Armory
     /// Veteran's and Dwarfhold Champion's "as long as this creature is equipped". An Equipment
     /// counts as long as the layers leave it the subtype, so one that stops being an Equipment
     /// stops equipping.

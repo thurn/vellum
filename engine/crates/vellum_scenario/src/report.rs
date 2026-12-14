@@ -168,6 +168,20 @@ pub struct Position {
     /// them, as overloaded Winds of Abandon's searches, does anything, where an oracle asks
     /// regardless of the count.
     pub creatures: Vec<u8>,
+    /// At a choice of blockers, each creature on the battlefield: whether it has trample now,
+    /// which another permanent may grant, and the damage that is lethal to it now, its
+    /// toughness less the damage marked on it. An oracle that asks how a blocked trampler
+    /// divides its damage gets the blocker lethal damage from here.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub combatants: Vec<Combatant>,
+}
+
+/// A creature's combat facts at a choice of blockers ([`Position::combatants`]).
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Combatant {
+    pub card: &'static str,
+    pub trample: bool,
+    pub lethal: i64,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // serde requires a reference

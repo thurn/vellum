@@ -38,7 +38,7 @@ pub const MODIFIED: &[Scenario] = &[
             ME.done_attacking(),
             THEM.chooses(DecisionKind::Blocker, BLOCKER),
             // The trigger's search, as it resolves in the combat damage step.
-            ME.picks(names::FOREST),
+            ME.picks_up_to(names::FOREST),
             advance_to(1, TurnStep::EndOfCombat),
             THEM.life(18),
             THEM.has(Zone::Graveyard, BLOCKER, 1),

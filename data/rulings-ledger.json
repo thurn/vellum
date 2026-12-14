@@ -6652,6 +6652,23 @@
       ]
     }
   ],
+  "Kodama of the West Tree": [
+    {
+      "published_at": "2022-02-18",
+      "hash": "dd71f1ef7c0b",
+      "covered": "Filter::Modified"
+    },
+    {
+      "published_at": "2022-02-18",
+      "hash": "a2d8515bbbd4",
+      "covered": "Filter::Equipped"
+    },
+    {
+      "published_at": "2022-02-18",
+      "hash": "1061bfb1b43d",
+      "covered": "Filter::Enchanted"
+    }
+  ],
   "Kozilek's Command": [
     {
       "published_at": "2024-06-07",

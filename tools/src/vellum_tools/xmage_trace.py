@@ -104,6 +104,9 @@ class Position:
     keep_tapped: int | None = None
     surveil_look: list[str] = field(default_factory=list)
     automatic_takes: list[AutomaticTake] = field(default_factory=list)
+    # At a choice of blockers, each creature's `card`, whether it has `trample` now and the
+    # damage `lethal` to it now.
+    combatants: list[Json] = field(default_factory=list)
 
     def supported_castings(self, action: Json) -> int:
         """The casting options, if XMage can offer the cast before payment."""
@@ -213,6 +216,7 @@ class Position:
         for another who they control is the other's (`as_their_own`)."""
         return Position(
             damage_choice=cast(Json | None, t.get("damage_choice")),
+            combatants=cast(list[Json], t.get("combatants", [])),
             convoke_color=cast(str | None, t.get("convoke_color")),
             convoke_pair=cast(int | None, t.get("convoke_pair")),
             paying_objects=cast(bool, t.get("paying_objects", False)),
@@ -691,7 +695,7 @@ class Combat:
         export.emit(
             f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
         )
-        amount = trample_amount(self.faces, attacker, card)
+        amount = trample_amount(self.faces, attacker, card, p.combatants)
         has_exact_pick = any(
             later.turn == p.turn
             and later.damage_choice

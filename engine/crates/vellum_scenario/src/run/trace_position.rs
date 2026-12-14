@@ -1,13 +1,13 @@
 //! Records what an oracle exporter needs about the position before each scripted action.
 
-use vellum_engine::card::{Prompt, Purpose, Types};
+use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
 use vellum_engine::event::Event;
 use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::{Choice, DecisionKind, GameTable, Layout, State, Step, view};
 
 use super::{Runner, answer};
-use crate::{CoinFlip, DieRoll, ManaMade, ManaTapPayment, Position};
+use crate::{CoinFlip, Combatant, DieRoll, ManaMade, ManaTapPayment, Position};
 
 #[derive(Default)]
 struct PositionEvents {
@@ -147,15 +147,13 @@ impl<L: Layout> Runner<L> {
             .filter(|&&slot| self.s.object(slot).face().is_face_down())
             .map(|&slot| self.name(slot))
             .collect();
-        let morphed = self
-            .s
-            .battlefield()
-            .iter()
+        let morphed = (self.s.battlefield().iter())
             .filter(|&&slot| self.s.object(slot).face().is_face_down() && self.s.morphed(slot))
             .map(|&slot| self.name(slot))
             .collect();
         let creatures = self.creature_counts(step);
         Position {
+            combatants: self.combatants(step),
             subgame_depth: self.s.subgame_depth(),
             damage_choice: self.damage_choice(step),
             forced: self.forced.drain(..).map(|(_, answer)| answer).collect(),
@@ -215,6 +213,29 @@ impl<L: Layout> Runner<L> {
             }
         }
         creatures
+    }
+
+    fn combatants(&self, step: &Step<L>) -> Vec<Combatant> {
+        let Step::Decide(d) = step else {
+            return Vec::new();
+        };
+        if d.kind != DecisionKind::Blocker {
+            return Vec::new();
+        }
+        self.s
+            .battlefield()
+            .iter()
+            .filter(|&&slot| self.s.derived(slot).types.contains(Types::CREATURE))
+            .map(|&slot| Combatant {
+                card: self.name(slot),
+                trample: self.s.keywords(&self.t, slot).matches(Keywords::TRAMPLE),
+                lethal: vellum_engine::Number::to_i64(self.s.toughness(&self.t, slot))
+                    - i64::try_from(vellum_engine::UnsignedNumber::to_u64(
+                        self.s.object(slot).damage(),
+                    ))
+                    .unwrap_or(i64::MAX),
+            })
+            .collect()
     }
 
     fn sole_unless_candidate(&self, step: &Step<L>) -> Option<&'static str> {
