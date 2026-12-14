@@ -361,11 +361,42 @@ fn extract_archive_refuses_path_traversal_and_unsafe_names() {
             extract_archive(&mut Cursor::new(image), trailer.unwrap(), &target).unwrap_err();
         assert!(
             error.contains("not a safe path")
-                || error.contains("must be Vellum.exe or under seed/"),
+                || error.contains("must be Vellum.exe, host-version.json, or under seed/"),
             "unexpected error for {bad_name:?}: {error}"
         );
         assert!(!target.exists(), "target was created for {bad_name:?}");
     }
+}
+
+#[test]
+fn extract_archive_accepts_thin_installer() {
+    let host_bytes = b"MZ-thin-host".to_vec();
+    let host_version = br#"{"serial":12,"commit":"1111111111111111111111111111111111111111"}"#;
+    let comment = format!(r#"{{"host_sha256":"{}"}}"#, sha256_hex(&host_bytes));
+    let zip = build_stored_zip(
+        &[
+            ("Vellum.exe", &host_bytes, 0),
+            ("host-version.json", host_version, 0),
+        ],
+        &comment,
+    );
+    let (image, trailer) = build_pe_image(Some(&zip), 0, 0, None);
+    let scratch = Scratch::new("selfinstall-thin");
+    let target = scratch.path().join("Vellum");
+
+    let extracted =
+        extract_archive(&mut Cursor::new(image), trailer.unwrap(), &target).expect("thin extract");
+    assert_eq!(extracted.host_exe, target.join("Vellum.exe"));
+    assert_eq!(extracted.display_version, "12");
+    assert_eq!(
+        std::fs::read(target.join("Vellum.exe")).unwrap(),
+        host_bytes
+    );
+    assert_eq!(
+        std::fs::read(target.join("host-version.json")).unwrap(),
+        host_version
+    );
+    assert!(!target.join("seed").exists());
 }
 
 /// A seed path that the updater would refuse is refused before anything is written: on Windows,

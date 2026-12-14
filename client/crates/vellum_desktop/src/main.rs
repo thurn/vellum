@@ -25,6 +25,7 @@
 //! music plays, and runs on until the next library's music plays.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod bootstrap_ui;
 #[cfg(feature = "test-hooks")]
 mod chain;
 mod client;
@@ -107,6 +108,8 @@ struct Options {
     library: Option<PathBuf>,
     #[cfg(feature = "test-hooks")]
     public_key: Option<PathBuf>,
+    #[cfg(feature = "test-hooks")]
+    update_origin: Option<String>,
     data_dir: Option<PathBuf>,
     fixture: Option<String>,
     offscreen: bool,
@@ -196,6 +199,7 @@ fn test_flag(
     match flag {
         "--library" => options.library = Some(PathBuf::from(value()?)),
         "--public-key" => options.public_key = Some(PathBuf::from(value()?)),
+        "--update-origin" => options.update_origin = Some(value()?),
         "--data-dir" => options.data_dir = Some(PathBuf::from(value()?)),
         "--fixture" => options.fixture = Some(value()?),
         "--offscreen" => options.offscreen = true,
@@ -288,13 +292,16 @@ fn run() -> Result<(), String> {
     // Only the host that holds the default profile's lock deletes old versions: a host on a
     // named profile shares `update/` with the default one, which may be running.
     let owns_update = lock.is_some() && instance::is_default_profile();
+    let LoadOutcome::Loaded(loaded) = load(&validator, &options, owns_update)? else {
+        return Ok(());
+    };
     let Loaded {
         api,
         version,
         seed,
         guarded,
         recovery,
-    } = load(&validator, &options, owns_update)?;
+    } = *loaded;
     // The library also checks the active profile's marker when the launch guard was skipped.
     let recovery_reason = recovery
         .or(options.recovery)
@@ -414,17 +421,30 @@ struct Loaded {
     recovery: Option<vellum_update::RecoveryReason>,
 }
 
-/// Chooses the version to run through the launch guard, then validates and loads it. When
-/// `owns_update` is set, it first deletes the versions and stored files nothing needs
+enum LoadOutcome {
+    Loaded(Box<Loaded>),
+    Cancelled,
+}
+
+/// Resolves the library to run, bootstrapping the latest signed release from the update channel
+/// when no usable local version or bundled seed exists, and runs garbage collection
 /// ([`collect::collect`]): at this point no library is mapped in this process and no updater
 /// is downloading from it.
-fn load(validator: &Validator, options: &Options, owns_update: bool) -> Result<Loaded, String> {
+fn load(
+    validator: &Validator,
+    options: &Options,
+    owns_update: bool,
+) -> Result<LoadOutcome, String> {
     let mut guarded = None;
     let mut recovery = None;
     let (mut source, seed, fallback) =
         choose_source(validator, options, &mut guarded, &mut recovery)?;
     if owns_update && guarded.is_some() {
         collect::collect(validator, &source);
+    }
+    match maybe_bootstrap(validator, options, &source)? {
+        BootstrapResolution::Use(resolved) => source = resolved,
+        BootstrapResolution::Cancelled => return Ok(LoadOutcome::Cancelled),
     }
     let opened = open(validator, &source);
     let (validated, api) = match (opened, fallback) {
@@ -435,7 +455,10 @@ fn load(validator: &Validator, options: &Options, owns_update: bool) -> Result<L
             if let (Source::Version(sha), Some((files, _))) = (&source, &mut guarded) {
                 guard::abandon_trial(files, sha, &error);
             }
-            source = fallback;
+            match maybe_bootstrap(validator, options, &fallback)? {
+                BootstrapResolution::Use(resolved) => source = resolved,
+                BootstrapResolution::Cancelled => return Ok(LoadOutcome::Cancelled),
+            }
             open(validator, &source)?
         }
         (Err(error), None) => return Err(error),
@@ -448,13 +471,66 @@ fn load(validator: &Validator, options: &Options, owns_update: bool) -> Result<L
         located: validated.located(),
         source,
     };
-    Ok(Loaded {
+    Ok(LoadOutcome::Loaded(Box::new(Loaded {
         api,
         version,
         seed,
         guarded,
         recovery,
-    })
+    })))
+}
+
+enum BootstrapResolution {
+    Use(Source),
+    Cancelled,
+}
+
+/// When `source` is a packaged seed that is not present on disk (thin installer), downloads the
+/// latest signed release from the update channel and returns it as `Source::Version`.
+fn maybe_bootstrap(
+    validator: &Validator,
+    options: &Options,
+    source: &Source,
+) -> Result<BootstrapResolution, String> {
+    let Source::Seed(anchor) = source else {
+        return Ok(BootstrapResolution::Use(source.clone()));
+    };
+    if anchor.library_dir.join(library::LIBRARY).exists() {
+        return Ok(BootstrapResolution::Use(source.clone()));
+    }
+    let origin = bootstrap_origin(options)?;
+    let channel = followed_channel(validator.layout(), source, options.channel.as_deref())
+        .unwrap_or_else(|| vellum_update::PUBLIC_CHANNEL.to_owned());
+    let Some(config) = validator.bootstrap_config(origin, channel) else {
+        return Ok(BootstrapResolution::Use(source.clone()));
+    };
+    let ua_commit = option_env!("VELLUM_COMMIT").unwrap_or("bootstrap");
+    match bootstrap_ui::run(&config, ua_commit, options.offscreen) {
+        Ok(sha) => Ok(BootstrapResolution::Use(Source::Version(sha))),
+        Err(vellum_update::BootstrapError::Cancelled) => Ok(BootstrapResolution::Cancelled),
+        Err(vellum_update::BootstrapError::Failed(why)) => {
+            Err(format!("could not download Vellum: {why}"))
+        }
+    }
+}
+
+#[cfg(feature = "test-hooks")]
+fn bootstrap_origin(options: &Options) -> Result<String, String> {
+    if let Some(origin) = &options.update_origin {
+        return Ok(origin.trim_end_matches('/').to_owned());
+    }
+    if vellum_update::UPDATE_HOST.is_empty() {
+        return Err("could not download Vellum: no update server configured".to_owned());
+    }
+    Ok(format!("https://{}", vellum_update::UPDATE_HOST))
+}
+
+#[cfg(not(feature = "test-hooks"))]
+fn bootstrap_origin(_options: &Options) -> Result<String, String> {
+    if vellum_update::UPDATE_HOST.is_empty() {
+        return Err("could not download Vellum: no update server configured".to_owned());
+    }
+    Ok(format!("https://{}", vellum_update::UPDATE_HOST))
 }
 
 /// Validates the library of `source` and loads it.

@@ -87,6 +87,20 @@ pub struct Planned<'a> {
     pub file: &'a File,
 }
 
+/// File name holding the installer's serial and commit for thin hosts that do not bundle a seed.
+pub const HOST_VERSION: &str = "host-version.json";
+
+/// Minimal host metadata written into thin installers so [`RunningHost::locate`] knows the
+/// installed host's serial without a bundled `seed/manifest.json`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostVersion {
+    /// The installer serial of this host.
+    pub serial: u64,
+    /// The commit this host was built from.
+    #[serde(default)]
+    pub commit: String,
+}
+
 /// What `update/host.json` records of the last host this library installed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Marker {
@@ -122,13 +136,14 @@ impl RunningHost {
     }
 
     /// The host whose executable is `exe`: on macOS the bundle around
-    /// `<name>.app/Contents/MacOS/<exe>` with its seed in `Contents/Resources/seed/`, elsewhere
-    /// the executable with `seed/` beside it. `None` when `exe` is not laid out that way or the
-    /// seed's manifest cannot be read.
+    /// `<name>.app/Contents/MacOS/<exe>` with `Contents/Resources/seed/manifest.json` or
+    /// `Contents/Resources/host-version.json`, elsewhere the executable with `seed/manifest.json`
+    /// or `host-version.json` beside it. `None` when `exe` is not laid out that way or neither
+    /// metadata file can be read.
     #[must_use]
     pub fn locate(exe: &Path, kind: Kind) -> Option<RunningHost> {
         let beside = exe.parent()?;
-        let (path, seed) = match kind {
+        let (path, meta_dir) = match kind {
             Kind::MacBundle => {
                 let contents = beside.parent()?;
                 let bundle = contents.parent()?;
@@ -138,15 +153,19 @@ impl RunningHost {
                 if !laid_out {
                     return None;
                 }
-                (
-                    bundle.to_path_buf(),
-                    contents.join("Resources").join("seed"),
-                )
+                (bundle.to_path_buf(), contents.join("Resources"))
             }
-            Kind::WindowsExe | Kind::LinuxExe => (exe.to_path_buf(), beside.join("seed")),
+            Kind::WindowsExe | Kind::LinuxExe => (exe.to_path_buf(), beside.to_path_buf()),
         };
-        let bytes = fs::read(seed.join(MANIFEST)).ok()?;
-        let seed_serial = manifest::parse(&bytes).ok()?.serial;
+        let seed_serial = fs::read(meta_dir.join("seed").join(MANIFEST))
+            .ok()
+            .and_then(|bytes| manifest::parse(&bytes).ok().map(|parsed| parsed.serial))
+            .or_else(|| {
+                let bytes = fs::read(meta_dir.join(HOST_VERSION)).ok()?;
+                serde_json::from_slice::<HostVersion>(&bytes)
+                    .ok()
+                    .map(|version| version.serial)
+            })?;
         Some(RunningHost {
             kind,
             path,

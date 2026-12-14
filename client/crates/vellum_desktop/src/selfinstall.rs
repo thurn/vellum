@@ -59,6 +59,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
+use vellum_update::host_replace::{HOST_VERSION, HostVersion};
 use vellum_update::manifest;
 
 use self::zip::{ZipEntry, extract_entry, read_entry_bytes, read_stored_zip};
@@ -325,26 +326,58 @@ pub fn extract_archive<R: Read + Seek>(
     if !by_name.contains_key("Vellum.exe") {
         return Err("installer archive is missing Vellum.exe".to_owned());
     }
-    let manifest_entry = by_name
-        .get("seed/manifest.json")
-        .copied()
-        .ok_or("installer archive is missing seed/manifest.json")?;
-    if manifest_entry.size > MAX_MANIFEST_BYTES {
-        return Err(format!(
-            "seed/manifest.json is too large ({} bytes)",
-            manifest_entry.size
-        ));
-    }
-    let manifest_bytes = read_entry_bytes(reader, trailer, manifest_entry)?;
-    let parsed_manifest = manifest::parse(&manifest_bytes)
-        .map_err(|error| format!("seed/manifest.json is invalid: {error}"))?;
-    // `parse` checks only the layout. The updater's path rules (no device names such as `NUL`,
-    // no trailing dot or space, no two paths equal but for case) are what keep a seed file from
-    // opening a Windows device or overwriting another, and every `seed/` entry must be one of
-    // these paths.
-    manifest::check_paths(&parsed_manifest)
-        .map_err(|error| format!("seed/manifest.json is invalid: {error}"))?;
-    let manifest_files = validate_seed_entries(&archive.entries, &parsed_manifest)?;
+    let (manifest_files, display_version) =
+        if let Some(manifest_entry) = by_name.get("seed/manifest.json").copied() {
+            if manifest_entry.size > MAX_MANIFEST_BYTES {
+                return Err(format!(
+                    "seed/manifest.json is too large ({} bytes)",
+                    manifest_entry.size
+                ));
+            }
+            let manifest_bytes = read_entry_bytes(reader, trailer, manifest_entry)?;
+            let parsed_manifest = manifest::parse(&manifest_bytes)
+                .map_err(|error| format!("seed/manifest.json is invalid: {error}"))?;
+            // `parse` checks only the layout. The updater's path rules (no device names such as `NUL`,
+            // no trailing dot or space, no two paths equal but for case) are what keep a seed file from
+            // opening a Windows device or overwriting another, and every `seed/` entry must be one of
+            // these paths.
+            manifest::check_paths(&parsed_manifest)
+                .map_err(|error| format!("seed/manifest.json is invalid: {error}"))?;
+            let manifest_files = validate_seed_entries(&archive.entries, &parsed_manifest)?;
+            let display_version = display_version_from_manifest(&parsed_manifest);
+            (
+                manifest_files
+                    .into_iter()
+                    .map(|(k, v)| (k.to_owned(), v.sha256.clone()))
+                    .collect::<HashMap<String, String>>(),
+                display_version,
+            )
+        } else {
+            // Thin installer archive: only `Vellum.exe` and optional `host-version.json` (no `seed/`).
+            for entry in &archive.entries {
+                if entry.name != "Vellum.exe" && entry.name != HOST_VERSION {
+                    return Err(format!(
+                        "installer archive is missing seed/manifest.json (unexpected entry {:?})",
+                        entry.name
+                    ));
+                }
+            }
+            let display_version = if let Some(hv_entry) = by_name.get(HOST_VERSION).copied() {
+                if hv_entry.size > MAX_MANIFEST_BYTES {
+                    return Err(format!(
+                        "{HOST_VERSION} is too large ({} bytes)",
+                        hv_entry.size
+                    ));
+                }
+                let hv_bytes = read_entry_bytes(reader, trailer, hv_entry)?;
+                let hv: HostVersion = serde_json::from_slice(&hv_bytes)
+                    .map_err(|error| format!("{HOST_VERSION} is invalid: {error}"))?;
+                hv.serial.to_string()
+            } else {
+                "0".to_owned()
+            };
+            (HashMap::new(), display_version)
+        };
 
     fs::create_dir_all(target_dir).map_err(|error| {
         format!(
@@ -364,12 +397,12 @@ pub fn extract_archive<R: Read + Seek>(
                 ));
             }
         } else if let Some(rel) = entry.name.strip_prefix("seed/")
-            && let Some(spec) = manifest_files.get(rel)
-            && !digest.eq_ignore_ascii_case(&spec.sha256)
+            && let Some(expected_sha) = manifest_files.get(rel)
+            && !digest.eq_ignore_ascii_case(expected_sha)
         {
             return Err(format!(
-                "{} SHA-256 mismatch: expected {}, got {digest}",
-                entry.name, spec.sha256
+                "{} SHA-256 mismatch: expected {expected_sha}, got {digest}",
+                entry.name
             ));
         }
     }
@@ -379,7 +412,7 @@ pub fn extract_archive<R: Read + Seek>(
 
     Ok(Extracted {
         host_exe: target_dir.join("Vellum.exe"),
-        display_version: display_version_from_manifest(&parsed_manifest),
+        display_version,
     })
 }
 
@@ -513,9 +546,9 @@ fn validate_entry_name(name: &str) -> Result<(), String> {
             return Err(format!("archive entry name {name:?} is not a safe path"));
         }
     }
-    if name != "Vellum.exe" && !name.starts_with("seed/") {
+    if name != "Vellum.exe" && name != HOST_VERSION && !name.starts_with("seed/") {
         return Err(format!(
-            "archive entry {name:?} must be Vellum.exe or under seed/"
+            "archive entry {name:?} must be Vellum.exe, {HOST_VERSION}, or under seed/"
         ));
     }
     Ok(())

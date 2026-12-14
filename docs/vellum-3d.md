@@ -268,20 +268,24 @@ The per-user data folder holds `update/`. Each `versions/<sha>/` directory holds
 a library, its assets, `manifest.json` and `manifest.sig`. The updater assembles
 it from files in `store/<sha256>` and can resume partial downloads in
 `staging/<sha256>.part`. The host and library share `vellum_update` for the disk
-format and verification. The host uses it with the downloader disabled.
+format, verification, and first-launch bootstrap downloads.
 
 `current.json` records `current`, `previous`, the `pending` trial, the `bad`
 list, the release `serial` and the update `channel`. It also records the latest
 `accepted` manifest so the updater can resume its download and refuse older
 releases even after a fallback. Writers take a shared writer lock, replace the
-file atomically and preserve fields they do not recognize. The installed app
-carries a seed version for a fresh install or recovery. The host also selects
-the seed when the current version is missing or incompatible, or the seed has a
-newer serial. When the `accepted` version is newer, complete on disk and not
-bad, but an earlier run never swapped to it (the player was in a game or quit
-first), the launch runs it on trial as `pending` in place of `current`, exactly
-as a swap would. If it cannot be loaded it is marked bad and the launch runs
-`current`.
+file atomically and preserve fields they do not recognize. Shipped desktop
+installers are thin stubs carrying only the host executable and
+`host-version.json` (no bundled game library or seed assets). On first launch,
+or whenever no usable local version or bundled seed exists on disk, the host
+fetches the latest signed release from the channel via
+`vellum_update::bootstrap` with a native progress window before loading the
+library. If a packaged seed is present (such as in older installs or test
+builds), the host can still fall back to it. When the `accepted` version is
+newer, complete on disk and not bad, but an earlier run never swapped to it (the
+player was in a game or quit first), the launch runs it on trial as `pending` in
+place of `current`, exactly as a swap would. If it cannot be loaded it is marked
+bad and the launch runs `current`.
 
 ### Signed manifests
 
@@ -365,9 +369,9 @@ libraries leave saves from newer formats on disk.
 A manifest can offer the installed host that the newest installer carries: its
 optional `host` field gives that installer's serial, commit and interface, and
 its files of group `host` are the host's files under `host/`. The running host's
-serial is the one its seed manifest names, or the one `update/host.json` records
-when the library installed this executable earlier (a Windows or Linux
-replacement changes only the executable, not the seed beside it). After each
+serial is the one its `seed/manifest.json` or `host-version.json` names, or the
+one `update/host.json` records when the library installed this executable
+earlier (a Windows or Linux replacement changes only the executable). After each
 poll, the library downloads the host files into the store when the offered
 serial is higher, the interface major is its own, the folder holding the host is
 writable and, on macOS, the app is not translocated. At the same idle moments

@@ -23,6 +23,8 @@
 
 pub mod assemble;
 pub mod atomic;
+#[cfg(feature = "updater")]
+pub mod bootstrap;
 pub mod cleanup;
 #[cfg(feature = "updater")]
 mod compressed;
@@ -48,6 +50,8 @@ pub mod verify;
 
 pub use crate::assemble::{assemble, link_or_copy};
 pub use crate::atomic::write_atomic;
+#[cfg(feature = "updater")]
+pub use crate::bootstrap::{BootstrapConfig, BootstrapError, BootstrapStage, bootstrap};
 pub use crate::cleanup::{Cleanup, cleanup};
 pub use crate::current::{
     Accepted, CANARY_CHANNEL, Current, FORMAT, PUBLIC_CHANNEL, followed_channel,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import struct
 import tarfile
 from pathlib import Path
@@ -152,11 +153,7 @@ def test_pack_linux_layout_and_determinism(tmp_path: Path) -> None:
     assert pkg1.installer.read_bytes() == pkg2.installer.read_bytes()
 
     expected_files = (
-        "vellum/seed/data/audio/a.m4a",
-        "vellum/seed/data/card-store.tsv",
-        "vellum/seed/libvellum_game.so",
-        "vellum/seed/manifest.json",
-        "vellum/seed/manifest.sig",
+        "vellum/host-version.json",
         "vellum/vellum_desktop",
     )
     assert pkg1.files == expected_files
@@ -165,10 +162,11 @@ def test_pack_linux_layout_and_determinism(tmp_path: Path) -> None:
         members = {m.name: m for m in tar.getmembers() if m.isfile()}
         assert tuple(sorted(members)) == expected_files
         assert members["vellum/vellum_desktop"].mode & 0o777 == 0o755
-        assert members["vellum/seed/libvellum_game.so"].mode & 0o777 == 0o755
-        assert members["vellum/seed/manifest.json"].mode & 0o777 == 0o644
-        assert tar.extractfile("vellum/seed/manifest.json").read() == manifest_bytes  # type: ignore[union-attr]
-        assert tar.extractfile("vellum/seed/manifest.sig").read() == SIGNATURE  # type: ignore[union-attr]
+        assert members["vellum/host-version.json"].mode & 0o777 == 0o644
+        assert json.loads(tar.extractfile("vellum/host-version.json").read()) == {  # type: ignore[union-attr]
+            "commit": COMMIT,
+            "serial": 7,
+        }
 
 
 def test_pack_linux_rejects_bad_inputs(tmp_path: Path) -> None:

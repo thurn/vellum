@@ -282,18 +282,21 @@ def pack(
         shutil.copyfile(host, installed)
         if signing is not None:
             signing.sign(installed)
+        _ = signature  # Thin installers do not bundle seed/manifest.sig.
         archive = work / "seed.zip"
+        host_version = json.dumps(
+            {"serial": parsed.serial, "commit": commit}, sort_keys=True
+        ).encode("utf-8")
         try:
             with zipfile.ZipFile(archive, "w", allowZip64=False) as seed:
                 seed.comment = json.dumps({"host_sha256": _sha256(installed)}).encode(
                     "utf-8"
                 )
                 seed.write(installed, INSTALLED_HOST)
-                seed.writestr("seed/manifest.json", manifest_bytes)
-                seed.writestr("seed/manifest.sig", signature)
+                seed.writestr("host-version.json", host_version)
                 for entry in parsed.files:
                     source = library if entry.path == lib_name else built / entry.path
-                    _add_seed_file(seed, files, entry, source)
+                    _stage_channel_file(files, entry, source)
         except zipfile.LargeZipFile as error:
             raise PackError("seed archive exceeds ZIP32 limits") from error
         staged = work / installer.name
@@ -310,9 +313,7 @@ def pack(
     )
 
 
-def _add_seed_file(
-    seed: zipfile.ZipFile, files: Path, entry: manifest.FileEntry, source: Path
-) -> None:
+def _stage_channel_file(files: Path, entry: manifest.FileEntry, source: Path) -> None:
     if not source.is_file():
         raise PackError(f"manifest file missing from build output: {source}")
     blob = files / entry.sha256
@@ -323,5 +324,3 @@ def _add_seed_file(
         checked = blob
     if checked.stat().st_size != entry.size or _sha256(checked) != entry.sha256:
         raise PackError(f"{entry.path} does not match the seed manifest")
-    if entry.group == "base":
-        seed.write(blob, f"seed/{entry.path}")

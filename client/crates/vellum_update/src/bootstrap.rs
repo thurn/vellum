@@ -1,0 +1,680 @@
+//! First-launch bootstrap: downloads the latest signed release from the update channel into
+//! `update/` when no usable version is installed locally (for thin installers that do not bundle
+//! a seed).
+
+use std::fmt;
+use std::io::{self, BufReader, Read, Write};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use ruzstd::decoding::StreamingDecoder;
+use sha2::{Digest, Sha256};
+
+use crate::assemble::assemble_checked;
+use crate::compressed::MAX_WINDOW;
+use crate::current::{Accepted, Current};
+use crate::fetch::{Http, Request};
+use crate::key::Keys;
+use crate::manifest::{self, File as Listed, Manifest};
+use crate::paths::{Layout, is_name};
+use crate::verify::{
+    MAX_MANIFEST_BYTES, hash_bytes, hex, is_sha256, verify_confined, verify_installed_version,
+};
+
+/// Chunk size for bootstrap downloads (64 KiB for responsive progress updates and cancellation).
+const CHUNK: usize = 64 << 10;
+
+/// Configuration for a first-launch bootstrap download.
+#[derive(Clone, Debug)]
+pub struct BootstrapConfig {
+    /// Update server origin, such as `https://releases.playvellum.com`, with no trailing `/`.
+    pub origin: String,
+    /// Channel name (`public` or `canary`).
+    pub channel: String,
+    /// Platform name (`macos-arm64`, `windows-x64`, `linux-x64`).
+    pub platform: String,
+    /// Host interface major version.
+    pub interface_major: u32,
+    /// Trusted minisign public keys.
+    pub keys: Keys,
+    /// Update directory layout.
+    pub layout: Layout,
+}
+
+/// Progress reported to the host's native bootstrap UI.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BootstrapStage {
+    /// Fetching and verifying the signed channel manifest.
+    Checking,
+    /// Downloading base files into `update/store/`.
+    Downloading {
+        /// Bytes completed across base files (approximate while a compressed file streams).
+        downloaded_bytes: u64,
+        /// Total uncompressed bytes of all base files in the release.
+        total_bytes: u64,
+        /// Number of base files completed so far.
+        files_done: usize,
+        /// Total number of base files in the release.
+        files_total: usize,
+    },
+    /// Assembling `update/versions/<sha>/` and updating `current.json`.
+    Installing,
+}
+
+/// Why a bootstrap attempt did not produce a runnable version.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BootstrapError {
+    /// The user cancelled the download.
+    Cancelled,
+    /// Network, verification, or local disk failure.
+    Failed(String),
+}
+
+impl fmt::Display for BootstrapError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BootstrapError::Cancelled => f.write_str("download cancelled"),
+            BootstrapError::Failed(msg) => f.write_str(msg),
+        }
+    }
+}
+
+impl std::error::Error for BootstrapError {}
+
+/// Downloads and installs the latest signed release for `config` into `config.layout`,
+/// returning the installed version's commit SHA.
+///
+/// # Errors
+///
+/// Returns [`BootstrapError::Cancelled`] when `cancel` becomes `true`, or
+/// [`BootstrapError::Failed`] when the manifest cannot be fetched/verified, a file fails
+/// download or hash verification, or the version cannot be assembled.
+pub fn bootstrap(
+    config: &BootstrapConfig,
+    http: &dyn Http,
+    cancel: &AtomicBool,
+    on_progress: &mut dyn FnMut(BootstrapStage),
+) -> Result<String, BootstrapError> {
+    check_cancel(cancel)?;
+    on_progress(BootstrapStage::Checking);
+
+    let channel_rel =
+        manifest::channel_path(&config.channel, &config.platform, config.interface_major);
+    let manifest_url = format!("{}/{channel_rel}", config.origin);
+    let sig_url = format!("{manifest_url}.sig");
+    let manifest_bytes = fetch_small(http, &manifest_url, cancel)?;
+    let sig_bytes = fetch_small(http, &sig_url, cancel)?;
+
+    let parsed = verify_manifest(config, &manifest_bytes, &sig_bytes)?;
+
+    // Check if this version is already completely assembled and valid on disk.
+    let expected_library = match config.platform.as_str() {
+        p if p.starts_with("macos-") => "libvellum_game.dylib",
+        p if p.starts_with("windows-") => "vellum_game.dll",
+        _ => "libvellum_game.so",
+    };
+    let already_installed = verify_installed_version(
+        &config.layout,
+        &parsed.sha,
+        &config.keys,
+        &config.platform,
+        config.interface_major,
+        expected_library,
+    )
+    .is_ok();
+
+    if already_installed {
+        on_progress(BootstrapStage::Installing);
+    } else {
+        download_and_install_base(
+            config,
+            http,
+            &parsed,
+            &manifest_bytes,
+            &sig_bytes,
+            cancel,
+            on_progress,
+        )?;
+    }
+
+    record_current(config, &parsed, &manifest_bytes)?;
+    Ok(parsed.sha)
+}
+
+fn download_and_install_base(
+    config: &BootstrapConfig,
+    http: &dyn Http,
+    parsed: &Manifest,
+    manifest_bytes: &[u8],
+    sig_bytes: &[u8],
+    cancel: &AtomicBool,
+    on_progress: &mut dyn FnMut(BootstrapStage),
+) -> Result<(), BootstrapError> {
+    let base: Vec<&Listed> = parsed
+        .files
+        .iter()
+        .filter(|file| file.group == "base")
+        .collect();
+    let total_bytes: u64 = base.iter().map(|file| file.size).sum();
+    let files_total = base.len();
+    let mut completed_bytes: u64 = 0;
+
+    on_progress(BootstrapStage::Downloading {
+        downloaded_bytes: 0,
+        total_bytes,
+        files_done: 0,
+        files_total,
+    });
+
+    for (files_done, file) in base.iter().enumerate() {
+        check_cancel(cancel)?;
+        let stored_rel = Layout::stored_rel(&file.sha256);
+        match verify_confined(&config.layout, &stored_rel, file.size, &file.sha256) {
+            Ok(true) => {
+                completed_bytes += file.size;
+                on_progress(BootstrapStage::Downloading {
+                    downloaded_bytes: completed_bytes,
+                    total_bytes,
+                    files_done: files_done + 1,
+                    files_total,
+                });
+                continue;
+            }
+            Ok(false) => {
+                config
+                    .layout
+                    .remove_file_confined(&stored_rel)
+                    .map_err(|error| {
+                        BootstrapError::Failed(format!(
+                            "removing corrupt store entry for {}: {error}",
+                            file.path
+                        ))
+                    })?;
+            }
+            Err(error) => {
+                return Err(BootstrapError::Failed(format!(
+                    "checking store entry for {}: {error}",
+                    file.path
+                )));
+            }
+        }
+
+        let mut file_progress = |in_file_bytes: u64| {
+            let capped = in_file_bytes.min(file.size);
+            on_progress(BootstrapStage::Downloading {
+                downloaded_bytes: completed_bytes + capped,
+                total_bytes,
+                files_done,
+                files_total,
+            });
+        };
+        download_file(config, http, file, cancel, &mut file_progress)?;
+        completed_bytes += file.size;
+        on_progress(BootstrapStage::Downloading {
+            downloaded_bytes: completed_bytes,
+            total_bytes,
+            files_done: files_done + 1,
+            files_total,
+        });
+    }
+
+    check_cancel(cancel)?;
+    on_progress(BootstrapStage::Installing);
+    assemble_version(&config.layout, parsed, &base, manifest_bytes, sig_bytes)
+}
+
+fn check_cancel(cancel: &AtomicBool) -> Result<(), BootstrapError> {
+    if cancel.load(Ordering::Relaxed) {
+        Err(BootstrapError::Cancelled)
+    } else {
+        Ok(())
+    }
+}
+
+fn fetch_small(http: &dyn Http, url: &str, cancel: &AtomicBool) -> Result<Vec<u8>, BootstrapError> {
+    check_cancel(cancel)?;
+    let request = Request {
+        url,
+        etag: None,
+        from: 0,
+    };
+    let response = http
+        .get(&request)
+        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+    if response.status != 200 {
+        return Err(BootstrapError::Failed(format!(
+            "{url}: HTTP {}",
+            response.status
+        )));
+    }
+    let mut body = Vec::new();
+    response
+        .body
+        .take(MAX_MANIFEST_BYTES + 1)
+        .read_to_end(&mut body)
+        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+    if body.len() as u64 > MAX_MANIFEST_BYTES {
+        return Err(BootstrapError::Failed(format!(
+            "{url}: longer than {MAX_MANIFEST_BYTES} bytes"
+        )));
+    }
+    check_cancel(cancel)?;
+    Ok(body)
+}
+
+fn verify_manifest(
+    config: &BootstrapConfig,
+    bytes: &[u8],
+    signature: &[u8],
+) -> Result<Manifest, BootstrapError> {
+    manifest::verify(bytes, signature, &config.keys)
+        .map_err(|refusal| BootstrapError::Failed(format!("manifest signature: {refusal}")))?;
+    let parsed = manifest::parse(bytes)
+        .map_err(|refusal| BootstrapError::Failed(format!("manifest parse: {refusal}")))?;
+    manifest::check_platform(&parsed, &config.platform)
+        .map_err(|refusal| BootstrapError::Failed(refusal.to_string()))?;
+    manifest::check_interface(&parsed, config.interface_major)
+        .map_err(|refusal| BootstrapError::Failed(refusal.to_string()))?;
+    manifest::check_paths(&parsed)
+        .map_err(|refusal| BootstrapError::Failed(refusal.to_string()))?;
+    if !is_name(&parsed.sha) {
+        return Err(BootstrapError::Failed(format!(
+            "manifest commit {:?} is not a valid version name",
+            parsed.sha
+        )));
+    }
+    for file in &parsed.files {
+        if !is_sha256(&file.sha256) {
+            return Err(BootstrapError::Failed(format!(
+                "manifest file {} has invalid SHA-256",
+                file.path
+            )));
+        }
+    }
+    if parsed.bad.iter().any(|bad| bad == &parsed.sha) {
+        return Err(BootstrapError::Failed(format!(
+            "manifest revokes its own commit {}",
+            parsed.sha
+        )));
+    }
+    Ok(parsed)
+}
+
+fn download_file(
+    config: &BootstrapConfig,
+    http: &dyn Http,
+    file: &Listed,
+    cancel: &AtomicBool,
+    on_bytes: &mut dyn FnMut(u64),
+) -> Result<(), BootstrapError> {
+    let layout = &config.layout;
+    let part_rel = Layout::partial_rel(&file.sha256);
+    let stored_rel = Layout::stored_rel(&file.sha256);
+    layout
+        .ensure_dir_confined(Path::new("staging"))
+        .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+
+    let (mut have, mut exists) = match layout.metadata_confined(&part_rel) {
+        Ok(meta) if meta.file_type().is_file() => (meta.len(), true),
+        Ok(_) => {
+            return Err(BootstrapError::Failed(format!(
+                "{} is not a regular file",
+                part_rel.display()
+            )));
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => (0, false),
+        Err(error) => return Err(BootstrapError::Failed(error.to_string())),
+    };
+    if have > file.size {
+        layout
+            .remove_file_confined(&part_rel)
+            .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+        have = 0;
+        exists = false;
+    }
+
+    // Try the zstd-compressed copy first when starting fresh.
+    let mut ready_in_part = false;
+    if !exists {
+        match fetch_compressed(config, http, file, cancel, on_bytes)? {
+            CompressedResult::Ready => ready_in_part = true,
+            CompressedResult::Absent => {}
+        }
+    }
+
+    if !ready_in_part && (!exists || have < file.size) {
+        fetch_raw(config, http, file, &part_rel, have, cancel, on_bytes)?;
+    }
+
+    // Verify staged partial file before moving to store.
+    let verified = verify_confined(layout, &part_rel, file.size, &file.sha256)
+        .map_err(|error| BootstrapError::Failed(format!("verifying {}: {error}", file.path)))?;
+    if !verified {
+        let _ = layout.remove_file_confined(&part_rel);
+        return Err(BootstrapError::Failed(format!(
+            "{} failed size or SHA-256 verification",
+            file.path
+        )));
+    }
+
+    layout
+        .ensure_dir_confined(Path::new("store"))
+        .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+    layout
+        .rename_confined(&part_rel, &stored_rel)
+        .map_err(|error| BootstrapError::Failed(format!("storing {}: {error}", file.path)))?;
+
+    let stored_ok = verify_confined(layout, &stored_rel, file.size, &file.sha256)
+        .map_err(|error| BootstrapError::Failed(format!("re-verifying {}: {error}", file.path)))?;
+    if !stored_ok {
+        let _ = layout.remove_file_confined(&stored_rel);
+        return Err(BootstrapError::Failed(format!(
+            "{} failed verification after storing",
+            file.path
+        )));
+    }
+    Ok(())
+}
+
+enum CompressedResult {
+    Ready,
+    Absent,
+}
+
+fn fetch_compressed(
+    config: &BootstrapConfig,
+    http: &dyn Http,
+    file: &Listed,
+    cancel: &AtomicBool,
+    on_bytes: &mut dyn FnMut(u64),
+) -> Result<CompressedResult, BootstrapError> {
+    let layout = &config.layout;
+    let copy_rel = Layout::compressed_partial_rel(&file.sha256, "zst");
+    let mut have = match layout.metadata_confined(&copy_rel) {
+        Ok(meta) if meta.file_type().is_file() => meta.len(),
+        Ok(_) => {
+            return Err(BootstrapError::Failed(format!(
+                "{} is not a regular file",
+                copy_rel.display()
+            )));
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => 0,
+        Err(error) => return Err(BootstrapError::Failed(error.to_string())),
+    };
+    if have >= file.size {
+        let _ = layout.remove_file_confined(&copy_rel);
+        have = 0;
+    }
+
+    let url = format!("{}/files/{}.zst", config.origin, file.sha256);
+    let request = Request {
+        url: &url,
+        etag: None,
+        from: have,
+    };
+    let response = http
+        .get(&request)
+        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+
+    let mut out = match response.status {
+        206 if have > 0 => layout
+            .open_write_confined(&copy_rel, true)
+            .map_err(|error| BootstrapError::Failed(error.to_string()))?,
+        200 => {
+            have = 0;
+            layout
+                .open_write_confined(&copy_rel, false)
+                .map_err(|error| BootstrapError::Failed(error.to_string()))?
+        }
+        416 if have > 0 => {
+            return decode_compressed(layout, file, &copy_rel, cancel);
+        }
+        403 | 404 => {
+            let _ = layout.remove_file_confined(&copy_rel);
+            return Ok(CompressedResult::Absent);
+        }
+        status => {
+            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")));
+        }
+    };
+
+    let mut body = response.body;
+    let mut buf = vec![0u8; CHUNK];
+    loop {
+        check_cancel(cancel)?;
+        let n = body
+            .read(&mut buf)
+            .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+        if n == 0 {
+            break;
+        }
+        if have + n as u64 >= file.size {
+            drop(out);
+            let _ = layout.remove_file_confined(&copy_rel);
+            return Ok(CompressedResult::Absent);
+        }
+        out.write_all(&buf[..n])
+            .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+        have += n as u64;
+        on_bytes(have);
+    }
+    out.sync_all()
+        .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+    drop(out);
+
+    decode_compressed(layout, file, &copy_rel, cancel)
+}
+
+fn decode_compressed(
+    layout: &Layout,
+    file: &Listed,
+    copy_rel: &Path,
+    cancel: &AtomicBool,
+) -> Result<CompressedResult, BootstrapError> {
+    let part_rel = Layout::partial_rel(&file.sha256);
+    let source = layout
+        .open_read_confined(copy_rel)
+        .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+    let mut out = layout
+        .open_write_confined(&part_rel, false)
+        .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+
+    let Ok(mut decoder) =
+        StreamingDecoder::new_with_max_window_size(BufReader::new(source), MAX_WINDOW)
+    else {
+        drop(out);
+        let _ = layout.remove_file_confined(copy_rel);
+        let _ = layout.remove_file_confined(&part_rel);
+        return Ok(CompressedResult::Absent);
+    };
+
+    let mut hasher = Sha256::new();
+    let mut written: u64 = 0;
+    let mut buf = vec![0u8; CHUNK];
+    loop {
+        check_cancel(cancel)?;
+        match decoder.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                written += n as u64;
+                if written > file.size {
+                    drop(out);
+                    let _ = layout.remove_file_confined(copy_rel);
+                    let _ = layout.remove_file_confined(&part_rel);
+                    return Ok(CompressedResult::Absent);
+                }
+                hasher.update(&buf[..n]);
+                out.write_all(&buf[..n])
+                    .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+            }
+            Err(_) => {
+                drop(out);
+                let _ = layout.remove_file_confined(copy_rel);
+                let _ = layout.remove_file_confined(&part_rel);
+                return Ok(CompressedResult::Absent);
+            }
+        }
+    }
+    out.sync_all()
+        .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+    drop(out);
+    let _ = layout.remove_file_confined(copy_rel);
+
+    if written == file.size && hex(hasher.finalize().as_slice()) == file.sha256 {
+        Ok(CompressedResult::Ready)
+    } else {
+        let _ = layout.remove_file_confined(&part_rel);
+        Ok(CompressedResult::Absent)
+    }
+}
+
+fn fetch_raw(
+    config: &BootstrapConfig,
+    http: &dyn Http,
+    file: &Listed,
+    part_rel: &Path,
+    mut have: u64,
+    cancel: &AtomicBool,
+    on_bytes: &mut dyn FnMut(u64),
+) -> Result<(), BootstrapError> {
+    let layout = &config.layout;
+    let url = format!("{}/files/{}", config.origin, file.sha256);
+    let request = Request {
+        url: &url,
+        etag: None,
+        from: have,
+    };
+    let response = http
+        .get(&request)
+        .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+    let mut out = match response.status {
+        206 if have > 0 => layout
+            .open_write_confined(part_rel, true)
+            .map_err(|error| BootstrapError::Failed(error.to_string()))?,
+        200 => {
+            have = 0;
+            layout
+                .open_write_confined(part_rel, false)
+                .map_err(|error| BootstrapError::Failed(error.to_string()))?
+        }
+        416 if have == file.size => return Ok(()),
+        status => {
+            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")));
+        }
+    };
+
+    let mut body = response.body;
+    let mut buf = vec![0u8; CHUNK];
+    loop {
+        check_cancel(cancel)?;
+        let n = body
+            .read(&mut buf)
+            .map_err(|error| BootstrapError::Failed(format!("{url}: {error}")))?;
+        if n == 0 {
+            break;
+        }
+        if have + n as u64 > file.size {
+            drop(out);
+            let _ = layout.remove_file_confined(part_rel);
+            return Err(BootstrapError::Failed(format!(
+                "{} exceeded manifest size of {} bytes",
+                file.path, file.size
+            )));
+        }
+        out.write_all(&buf[..n])
+            .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+        have += n as u64;
+        on_bytes(have);
+    }
+    out.sync_all()
+        .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+    Ok(())
+}
+
+fn assemble_version(
+    layout: &Layout,
+    manifest: &Manifest,
+    base: &[&Listed],
+    manifest_bytes: &[u8],
+    sig_bytes: &[u8],
+) -> Result<(), BootstrapError> {
+    let files: Vec<(&str, &str)> = base
+        .iter()
+        .map(|file| (file.path.as_str(), file.sha256.as_str()))
+        .collect();
+    let verify_base = |relative: &str, _hash: &str| -> io::Result<()> {
+        let listed = base
+            .iter()
+            .find(|file| file.path == relative)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("unexpected base file {relative:?}"),
+                )
+            })?;
+        let rel = Layout::version_rel(&manifest.sha, relative);
+        if verify_confined(layout, &rel, listed.size, &listed.sha256)? {
+            Ok(())
+        } else {
+            let _ = layout.remove_file_confined(&rel);
+            Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("{relative} failed size or SHA-256 verification after install"),
+            ))
+        }
+    };
+    assemble_checked(
+        layout,
+        &manifest.sha,
+        &files,
+        manifest_bytes,
+        sig_bytes,
+        verify_base,
+    )
+    .map_err(|error| BootstrapError::Failed(format!("building version {}: {error}", manifest.sha)))
+}
+
+fn record_current(
+    config: &BootstrapConfig,
+    manifest: &Manifest,
+    manifest_bytes: &[u8],
+) -> Result<(), BootstrapError> {
+    let path = config.layout.current_file();
+    let _lock = config
+        .layout
+        .lock_current()
+        .map_err(|error| BootstrapError::Failed(format!("locking {}: {error}", path.display())))?;
+    let existing = Current::read(&path).map_err(BootstrapError::Failed)?;
+    let mut current = existing.unwrap_or_else(|| {
+        Current::new(
+            manifest.sha.clone(),
+            manifest.serial,
+            config.channel.clone(),
+        )
+    });
+    for sha in &manifest.bad {
+        current.mark_bad(sha);
+    }
+    if current.is_bad(&manifest.sha) {
+        return Err(BootstrapError::Failed(format!(
+            "release {} is marked bad on this machine",
+            manifest.sha
+        )));
+    }
+    current.channel.clone_from(&config.channel);
+    current.current.clone_from(&manifest.sha);
+    current.serial = current.serial.max(manifest.serial);
+    current.pending = None;
+    current.accepted = Some(Accepted {
+        serial: manifest.serial,
+        sha: manifest.sha.clone(),
+        manifest: hash_bytes(manifest_bytes),
+    });
+    current
+        .write(&path)
+        .map_err(|error| BootstrapError::Failed(format!("writing {}: {error}", path.display())))
+}
+
+#[cfg(test)]
+#[path = "bootstrap_tests.rs"]
+mod tests;

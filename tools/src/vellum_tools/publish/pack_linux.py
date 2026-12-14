@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import gzip
 import io
+import json
 import os
 import re
 import struct
@@ -160,25 +161,19 @@ def _collect_entries(
         if not path.is_file():
             raise PackError(f"missing {label}: {path}")
 
+    _ = signature  # Thin tarballs do not bundle seed/manifest.sig.
     host_bytes = host_src.read_bytes()
     lib_bytes = lib_src.read_bytes()
     check_glibc("host executable", host_bytes)
     check_glibc("game library", lib_bytes)
 
+    host_version = json.dumps(
+        {"serial": parsed.serial, "commit": commit}, sort_keys=True
+    ).encode("utf-8")
     entries: dict[str, tuple[bytes, int]] = {
         f"{TOP_DIR}/{host_name}": (host_bytes, 0o755),
-        f"{TOP_DIR}/seed/{lib_name}": (lib_bytes, 0o755),
-        f"{TOP_DIR}/seed/manifest.json": (manifest_bytes, 0o644),
-        f"{TOP_DIR}/seed/manifest.sig": (signature, 0o644),
+        f"{TOP_DIR}/host-version.json": (host_version, 0o644),
     }
-
-    for entry in parsed.files:
-        if entry.path == lib_name or entry.group != "base":
-            continue
-        source = built / entry.path
-        if not source.is_file():
-            raise PackError(f"manifest file missing from build output: {source}")
-        entries[f"{TOP_DIR}/seed/{entry.path}"] = (source.read_bytes(), 0o644)
 
     return [(path, *entries[path]) for path in sorted(entries)]
 

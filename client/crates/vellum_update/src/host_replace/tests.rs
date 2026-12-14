@@ -110,6 +110,30 @@ fn checked(install: &Install, release: &HostRelease) -> Result<(), Refusal> {
 }
 
 #[test]
+fn finds_thin_host_with_host_version_json() {
+    let dir = tempfile::tempdir().unwrap();
+    let apps = dir.path().join("Applications");
+    let mac_exe = exe_path(&apps, Kind::MacBundle);
+    fs::create_dir_all(mac_exe.parent().unwrap()).unwrap();
+    fs::write(&mac_exe, b"thin host").unwrap();
+    let resources = apps.join("Vellum.app/Contents/Resources");
+    fs::create_dir_all(&resources).unwrap();
+    fs::write(
+        resources.join(HOST_VERSION),
+        br#"{"serial": 42, "commit": "1111111111111111111111111111111111111111"}"#,
+    )
+    .unwrap();
+    let mac = RunningHost::locate(&mac_exe, Kind::MacBundle).expect("thin mac bundle");
+    assert_eq!(mac.seed_serial, 42);
+
+    let win_exe = exe_path(&apps, Kind::WindowsExe);
+    fs::write(&win_exe, b"thin win host").unwrap();
+    fs::write(apps.join(HOST_VERSION), br#"{"serial": 43}"#).unwrap();
+    let win = RunningHost::locate(&win_exe, Kind::WindowsExe).expect("thin win host");
+    assert_eq!(win.seed_serial, 43);
+}
+
+#[test]
 fn finds_the_host_and_its_seed_serial_but_not_a_development_build() {
     let mac = install(Kind::MacBundle);
     assert!(mac.host.path.ends_with("Vellum.app"));

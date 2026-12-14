@@ -170,6 +170,24 @@ impl Validator {
         &self.layout
     }
 
+    /// Builds a [`vellum_update::BootstrapConfig`] sharing this validator's layout, keys,
+    /// platform, and interface major. Returns `None` on platforms without desktop updates.
+    pub fn bootstrap_config(
+        &self,
+        origin: String,
+        channel: String,
+    ) -> Option<vellum_update::BootstrapConfig> {
+        let platform = self.platform?;
+        Some(vellum_update::BootstrapConfig {
+            origin,
+            channel,
+            platform: platform.to_owned(),
+            interface_major: self.interface_major,
+            keys: self.keys.clone(),
+            layout: self.layout.clone(),
+        })
+    }
+
     /// Validates `source` before it may be passed to [`crate::ffi::Api::load`].
     pub fn validate(&self, source: &Source) -> Result<ValidatedLibrary, String> {
         match source {

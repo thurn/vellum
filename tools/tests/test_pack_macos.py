@@ -180,21 +180,22 @@ def test_real_mode_layout_plist_and_command_order(tmp_path: Path) -> None:
     assert pkg.installer == tmp_path / "pkg" / f"Vellum-{COMMIT[:12]}.dmg"
     assert pkg.app == tmp_path / "pkg" / "Vellum.app"
     assert (pkg.app / "Contents" / "MacOS" / "Vellum").read_bytes() == b"host-binary"
-    assert (
-        pkg.app / "Contents" / "Frameworks" / "libvellum_game.dylib"
-    ).read_bytes() == b"lib-binary-signed"
+    assert not (pkg.app / "Contents" / "Frameworks").exists()
+    assert not (pkg.app / "Contents" / "Resources" / "seed").exists()
     assert (built / "libvellum_game.dylib").read_bytes() == b"lib-binary"
     assert (
         pkg.app / "Contents" / "Resources" / "icon.icns"
     ).read_bytes() == b"icns-bytes"
-    seed = pkg.app / "Contents" / "Resources" / "seed"
-    assert (seed / "manifest.json").read_bytes() == body
-    assert (seed / "manifest.sig").read_bytes() == SIGNATURE
-    assert (seed / "data" / "card-store.tsv").read_bytes() == b"cards-data"
-    assert (seed / "data" / "audio" / "a.m4a").read_bytes() == b"audio-data"
-    assert not (seed / "libvellum_game.dylib").exists()
-    assert "Contents/Frameworks/libvellum_game.dylib" in pkg.files
-    assert "Contents/Resources/seed/manifest.json" in pkg.files
+    assert json.loads(
+        (pkg.app / "Contents" / "Resources" / "host-version.json").read_bytes()
+    ) == {"commit": COMMIT, "serial": 7}
+    assert pkg.files == (
+        "Contents/CodeResources",
+        "Contents/Info.plist",
+        "Contents/MacOS/Vellum",
+        "Contents/Resources/host-version.json",
+        "Contents/Resources/icon.icns",
+    )
 
     plist = plistlib.loads((pkg.app / "Contents" / "Info.plist").read_bytes())
     assert plist["CFBundleIdentifier"] == "com.playvellum"
@@ -471,9 +472,8 @@ def test_seed_carries_base_only_when_optional_groups_are_in_manifest(
         icon=icon,
         clock=lambda: NOW,
     )
-    seed = pkg.app / "Contents" / "Resources" / "seed"
-    assert (seed / "manifest.json").read_bytes() == body
-    assert (seed / "data" / "card-store.tsv").is_file()
-    assert (seed / "data" / "audio" / "a.m4a").is_file()
-    assert not (seed / "data" / "cards-ja.bin").exists()
-    assert not (seed / "data" / "fonts" / "ja" / "NotoSansJP-VF.ttf").exists()
+    assert not (pkg.app / "Contents" / "Resources" / "seed").exists()
+    assert not (pkg.app / "Contents" / "Frameworks").exists()
+    assert json.loads(
+        (pkg.app / "Contents" / "Resources" / "host-version.json").read_bytes()
+    ) == {"commit": COMMIT, "serial": 7}

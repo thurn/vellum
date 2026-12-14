@@ -103,10 +103,7 @@ def test_unsigned_installer(tmp_path: Path) -> None:
     with _archive(result.installer.read_bytes(), host) as archive:
         assert set(archive.namelist()) == {
             "Vellum.exe",
-            "seed/manifest.json",
-            "seed/manifest.sig",
-            "seed/vellum_game.dll",
-            "seed/audio/cast.wav",
+            "host-version.json",
         }
         assert archive.testzip() is None
         assert all(
@@ -116,10 +113,10 @@ def test_unsigned_installer(tmp_path: Path) -> None:
         assert json.loads(archive.comment) == {
             "host_sha256": hashlib.sha256(host).hexdigest()
         }
-        assert archive.read("seed/manifest.json") == body
-        assert archive.read("seed/manifest.sig") == SIGNATURE
-        for filename, data in base_files.items():
-            assert archive.read(f"seed/{filename}") == data
+        assert json.loads(archive.read("host-version.json")) == {
+            "commit": COMMIT,
+            "serial": 1,
+        }
         for filename, data in all_files.items():
             assert (
                 result.installer.parent / "files" / hashlib.sha256(data).hexdigest()
@@ -220,12 +217,17 @@ def test_signing_sequence(
             ("osslsigncode", "VellumSetup.exe"),
         ]
         with _archive(result.installer.read_bytes()[:-8], host) as archive:
-            assert archive.read(f"seed/{LIBRARY}") == b"game librarySIGNED!!"
+            assert set(archive.namelist()) == {"Vellum.exe", "host-version.json"}
             assert archive.read("Vellum.exe") == host + b"SIGNED!!"
             assert (
                 json.loads(archive.comment)["host_sha256"]
                 == hashlib.sha256(host + b"SIGNED!!").hexdigest()
             )
+        assert (
+            result.installer.parent
+            / "files"
+            / hashlib.sha256(b"game librarySIGNED!!").hexdigest()
+        ).read_bytes() == b"game librarySIGNED!!"
     assert not any(path.exists() for path in password_paths)
     assert token not in "".join(capsys.readouterr())
 

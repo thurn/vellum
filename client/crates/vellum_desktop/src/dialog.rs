@@ -32,6 +32,10 @@ pub fn friendly(error: &str) -> String {
         "Vellum could not start the graphics card."
     } else if error.starts_with("no surface") {
         "Vellum could not draw into its window."
+    } else if error.starts_with("could not download Vellum") {
+        return format!(
+            "Vellum could not download the latest update. Check your internet connection and try again.\n\n{error}"
+        );
     } else if error.starts_with("could not read card store") {
         // The seed folder of the installed app has no readable card store, as when the app was
         // copied only in part.
