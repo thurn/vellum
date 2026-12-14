@@ -178,14 +178,17 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
     };
     let settings = Settings {
         family,
-        // The prover gets an eighth: twice what it spends on this position.
-        work: 28_000_000,
+        // The prover gets an eighth, 250,000 steps: about four times what it spends in the
+        // world this seed deals. How much it spends depends much on the deal, since it tries
+        // the library's cards in slot order: other seeds' worlds took from 400,000 steps to
+        // more than 40 million.
+        work: 2_000_000,
         threads: 1,
         miniature: None,
     };
     let (t, mut s, mut d) = at_first_decision(&scenario);
     let first_turn = s.turn().number();
-    let mut agent = LongSearch::new(&t, settings, 0);
+    let mut agent = LongSearch::new(&t, settings, 3);
     let mut x = Scratch::new();
     let mut at = AgentDecision(0);
     let mut planned = 0;
@@ -217,3 +220,4 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
     }
     panic!("no end to the game");
 }
+
