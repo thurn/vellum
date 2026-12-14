@@ -35,6 +35,7 @@ mod passing;
 mod playing;
 mod prompts;
 mod replaying;
+mod rewind;
 mod seats;
 mod stalls;
 mod undo;
@@ -43,6 +44,7 @@ mod views;
 use boards::{Boards, Snapshot, on_board};
 use passing::PassingOn;
 pub use passing::{with_stops, with_stops_for};
+pub use rewind::{Rewind, RewindTo};
 use seats::SeatAgent;
 pub use undo::UNDO_POINTS;
 use undo::{BeforeCast, UndoPoint};
@@ -618,7 +620,9 @@ impl Game {
                 } else {
                     ChoiceOrigin::Explicit
                 };
+                let logged = self.replay.log.len();
                 self.apply(&d, answer.choice, origin);
+                crate::fault::after_answer(&self.replay.log[logged]);
                 if let Some(before) = before {
                     self.before_cast = self.casting().then_some(before);
                 }

@@ -231,8 +231,22 @@ impl Game {
         budget: Budget,
         combos: &'static [&'static vellum_card::ComboDef],
     ) -> Result<(Game, PlayerView), SessionError> {
+        Self::from_replay_keeping(cards, file, session, budget, |game| {
+            game.keep_combos(combos);
+        })
+    }
+
+    /// [`Game::from_replay_with_combos`], with `keep` choosing the combo shortcuts of each game
+    /// it sets up before that game replays.
+    pub(super) fn from_replay_keeping(
+        cards: &'static CardTable,
+        file: &ReplayFile,
+        session: SessionId,
+        budget: Budget,
+        keep: impl Fn(&mut Game),
+    ) -> Result<(Game, PlayerView), SessionError> {
         let mut game = Game::begin(cards, file, session, budget)?;
-        game.keep_combos(combos);
+        keep(&mut game);
         let mut checks = Checks::new(file);
         match game.replay_log(file, &mut checks, false) {
             Ok(()) => {}
@@ -240,7 +254,7 @@ impl Game {
                 let (rebuilt, stop_at_checkpoint) =
                     checks.rebuild(file, game.board.elapsed_turns(), reason)?;
                 game = Game::begin(cards, &rebuilt, session, budget)?;
-                game.keep_combos(combos);
+                keep(&mut game);
                 game.replay_log(&rebuilt, &mut Checks::new(&rebuilt), stop_at_checkpoint)?;
             }
             Err(e) => return Err(e),

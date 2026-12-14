@@ -43,6 +43,8 @@ pub(crate) struct GameSession {
     thread: Option<Handle<()>>,
     /// The writer of the game's replay file, if it has one, which dropping the session flushes.
     writer: Option<ReplayWriter>,
+    /// Where the writer writes the game's replay file, if anywhere.
+    path: Option<PathBuf>,
 }
 
 /// The thread of a game that no longer has a screen ([`GameSession::retire`]), which may still
@@ -171,6 +173,7 @@ impl GameSession {
             left_saved: Cell::new(false),
         };
         let session = game.session();
+        let path = replay.clone();
         let mut thread = None;
         let driver = if inline {
             // A panic reaches the caller, which is a test that wants to see it: the game is
@@ -228,7 +231,13 @@ impl GameSession {
             conceded,
             thread,
             writer,
+            path,
         }
+    }
+
+    /// Where the game's replay file is written, if anywhere.
+    pub(crate) fn replay_path(&self) -> Option<&Path> {
+        self.path.as_deref()
     }
 
     /// Lets the game go, as dropping it does, and returns its thread, if it plays on one, for
