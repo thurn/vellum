@@ -291,19 +291,19 @@ impl Rerun for Reruns {
     }
 }
 
-struct Fixture {
+pub(super) struct Fixture {
     dir: PathBuf,
     host: Arc<Host>,
     seeds: Arc<Seeds>,
     compiler: Arc<Compiler>,
     reruns: Arc<Reruns>,
     hub: Arc<FakeHub>,
-    clock: Arc<FakeClock>,
-    ctx: Context,
+    pub(super) clock: Arc<FakeClock>,
+    pub(super) ctx: Context,
 }
 
 impl Fixture {
-    fn new() -> Fixture {
+    pub(super) fn new() -> Fixture {
         let dir = temp_dir();
         let tree = dir.join("tree");
         fs::create_dir_all(tree.join("src")).unwrap();

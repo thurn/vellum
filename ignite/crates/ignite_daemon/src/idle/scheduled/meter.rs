@@ -80,10 +80,7 @@ impl Launcher for Meter {
             let until = self
                 .expires
                 .map_or(0., |at| at.seconds_since(self.clock.now()));
-            let seconds = (left / f64::from(self.parallel.max(spec.cores)))
-                .min(until)
-                .floor() as u64;
-            if seconds == 0 {
+            if left < 1. || until < 1. {
                 return RunResult {
                     exit: None,
                     output: std::path::PathBuf::new(),
@@ -91,6 +88,10 @@ impl Launcher for Meter {
                     hung: false,
                 };
             }
+            let denom = f64::from(self.parallel.max(spec.cores).max(1));
+            let seconds = ((left / denom).floor() as u64)
+                .max(1)
+                .min(until.floor() as u64);
             spec.hang_limit_s = Some(spec.hang_limit_s.unwrap_or(seconds).min(seconds));
             spec.class = ignite_core::protocol::Class::Batch;
         } else {
@@ -132,5 +133,83 @@ impl Builds for Meter {
             self.charge_build(usage.cpu_s);
         }
         built
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::idle::tests::Fixture;
+    use ignite_core::explore::Lane;
+    use ignite_core::ids::{Commit, TicketId};
+    use ignite_core::protocol::{Class, Usage};
+    use ignite_core::traits::Clock;
+    use std::path::PathBuf;
+
+    struct RecordingLauncher {
+        seen: Mutex<Vec<CommandSpec>>,
+        cpu_s: f64,
+    }
+
+    impl Launcher for RecordingLauncher {
+        fn run(&self, spec: &CommandSpec) -> RunResult {
+            self.seen.lock().unwrap().push(spec.clone());
+            RunResult {
+                exit: Some(0),
+                output: PathBuf::new(),
+                usage: Usage {
+                    cpu_s: self.cpu_s,
+                    ..Usage::default()
+                },
+                hung: false,
+            }
+        }
+    }
+
+    fn nightly_job(limit: u32, expires: ignite_core::time::Timestamp) -> Assignment {
+        Assignment {
+            id: 1,
+            commit: Commit::new("0123456789abcdef0123456789abcdef01234567").unwrap(),
+            lane: Lane::Differential,
+            family: "seeds".into(),
+            omitted: None,
+            ticket: Some(TicketId::new("T1").unwrap()),
+            max_cpu_s: Some(limit),
+            expires: Some(expires),
+            matrix: None,
+        }
+    }
+
+    fn cmd(cores: u32) -> CommandSpec {
+        CommandSpec {
+            args: vec!["run".into()],
+            cwd: PathBuf::from("."),
+            env: Vec::new(),
+            class: Class::Idle,
+            cores,
+            resources: Vec::new(),
+            grows: false,
+            tree: None,
+            ticket: None,
+            hang_limit_s: None,
+            reserve: None,
+        }
+    }
+
+    #[test]
+    fn small_positive_allowance_gets_one_second_until_spent() {
+        let f = Fixture::new();
+        let launcher = Arc::new(RecordingLauncher {
+            seen: Mutex::default(),
+            cpu_s: 2.0,
+        });
+        let mut ctx = f.ctx.clone();
+        ctx.launcher = launcher.clone();
+
+        let job = nightly_job(2, f.clock.now().plus_seconds(3600.0));
+        let (measured, _) = measure(&ctx, &job, 4);
+        assert_eq!(measured.launcher.run(&cmd(1)).exit, Some(0));
+        assert_eq!(launcher.seen.lock().unwrap()[0].hang_limit_s, Some(1));
+        assert_eq!(measured.launcher.run(&cmd(1)).exit, None);
     }
 }
