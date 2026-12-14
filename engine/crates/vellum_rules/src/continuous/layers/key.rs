@@ -1,8 +1,7 @@
 //! The effects the layers apply and the order they apply in: each effect's place among the
 //! others of its layer, packed into one integer key.
 //!
-//! Implements: none. Orders the effects of `layers`; the rules are cited there and here with
-//! `see`.
+//! Implements: none. Orders the effects that the parent module applies.
 
 use crate::card::Layer;
 use crate::ids::{CardId, Seat};

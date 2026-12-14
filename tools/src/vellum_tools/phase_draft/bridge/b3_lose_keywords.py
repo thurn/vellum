@@ -23,31 +23,40 @@ from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import MODIFICATION_FOLDS, MODIFICATIONS
 
-# Phase's name for each keyword that is one `Keywords` flag.
-FLAGS: dict[str, str] = {
-    "Deathtouch": "DEATHTOUCH",
-    "Defender": "DEFENDER",
-    "DoubleStrike": "DOUBLE_STRIKE",
-    "Fear": "FEAR",
-    "FirstStrike": "FIRST_STRIKE",
-    "Flanking": "FLANKING",
-    "Flying": "FLYING",
-    "Haste": "HASTE",
-    "Hexproof": "HEXPROOF",
-    "Horsemanship": "HORSEMANSHIP",
-    "Indestructible": "INDESTRUCTIBLE",
-    "Infect": "INFECT",
-    "Intimidate": "INTIMIDATE",
-    "Lifelink": "LIFELINK",
-    "Menace": "MENACE",
-    "Reach": "REACH",
-    "Shadow": "SHADOW",
-    "Shroud": "SHROUD",
-    "Skulk": "SKULK",
-    "Trample": "TRAMPLE",
-    "Vigilance": "VIGILANCE",
-    "Wither": "WITHER",
-}
+# The `Keywords` flags a keyword can be lost by: Phase's name for each is the flag's name in
+# CamelCase, `FirstStrike` for `FIRST_STRIKE`.
+FLAGS: frozenset[str] = frozenset(
+    {
+        "DEATHTOUCH",
+        "DEFENDER",
+        "DOUBLE_STRIKE",
+        "FEAR",
+        "FIRST_STRIKE",
+        "FLANKING",
+        "FLYING",
+        "HASTE",
+        "HEXPROOF",
+        "HORSEMANSHIP",
+        "INDESTRUCTIBLE",
+        "INFECT",
+        "INTIMIDATE",
+        "LIFELINK",
+        "MENACE",
+        "REACH",
+        "SHADOW",
+        "SHROUD",
+        "SKULK",
+        "TRAMPLE",
+        "VIGILANCE",
+        "WITHER",
+    }
+)
+
+
+def flag(keyword: str) -> str | None:
+    """The `Keywords` flag Phase's keyword name is, if it is one."""
+    name = re.sub(r"(?<!^)(?=[A-Z])", "_", keyword).upper()
+    return name if name in FLAGS else None
 
 LOST: re.Pattern[str] = re.compile(r"Modification::LoseKeywords\(Keywords::(\w+)\)")
 # "lose first strike and can't have or gain first strike", the same words twice.
@@ -59,8 +68,8 @@ CANT_HAVE: re.Pattern[str] = re.compile(
 def remove_keyword(node: Node, build: Build) -> str:
     """One keyword lost, which `fold` merges with the others of its effect."""
     keyword = node.take("keyword")
-    flag = FLAGS.get(keyword) if isinstance(keyword, str) else None
-    if flag is None:
+    found = flag(keyword) if isinstance(keyword, str) else None
+    if found is None:
         name = (
             keyword
             if isinstance(keyword, str)
@@ -73,7 +82,7 @@ def remove_keyword(node: Node, build: Build) -> str:
         raise Unsupported(
             f"RemoveKeyword: unsupported {keyword!r}", f"RemoveKeyword:{name}"
         )
-    return f"Modification::LoseKeywords(Keywords::{flag})"
+    return f"Modification::LoseKeywords(Keywords::{found})"
 
 
 def fold(modifications: list[str], description: str) -> list[str]:
