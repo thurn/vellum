@@ -17,6 +17,7 @@ use vellum_card::{
 };
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
+mod arrival;
 mod costs;
 mod parts;
 use parts::{casting_facts, mana_facts, mana_text, target_facts};
@@ -636,6 +637,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         count: operands.amount.map(amount_value),
         kind,
         may: shape.may,
+        arrival: arrival::fact(effect),
         ..Instruction::default()
     };
     match *effect {
@@ -669,16 +671,6 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         }
         Effect::OnStack(vellum_card::StackEffect::ChangeTargets { how, .. }) => {
             out.change = Some(variant(&how));
-        }
-        Effect::CreateTokens { arrival, .. } | Effect::CreateCopies { arrival, .. }
-            if !arrival.is_none() =>
-        {
-            let name = match (arrival.attacking, arrival.tapped) {
-                (Some(_), _) => "TappedAndAttacking",
-                (None, true) => "Tapped",
-                (None, false) => "WithCounters",
-            };
-            out.arrival = Some(name.to_owned());
         }
         Effect::KeepByTypeSacrificeRest { types, .. } => {
             out.keep_categories = Some(types.len());
