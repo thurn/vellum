@@ -126,7 +126,8 @@ impl Ctx {
         }
         // Equip's whole ability (CR 702.6a): "[Cost]: Attach this permanent to target creature
         // you control. Activate only as a sorcery."
-        // With a quality (CR 702.6c): "Equip Human {1}", "Equip legendary creature {3}".
+        // With a quality (see CR 702.6c), as Dúnedain Blade's Equip Human {1} and Blackblade
+        // Reforged's Equip legendary creature {3}.
         if let Some(quality) = ability.equip_quality_filter() {
             let mana = mana_text(cost.mana);
             return Some(match quality {
