@@ -8,7 +8,6 @@ use super::filters::Kind;
 use super::words::{list, mana_set, number, symbol};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
-use crate::definition::CardDef;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::{ManaColor, Term};

@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::FungalSprouting
         player: you(),
         token: &SAPROLING,
         count: Amount::Greatest(Stat::Power, &CREATURES_YOU_CONTROL),
+        arrival: Arrival::NONE,
     })])
     .card()
     .creating(&[&SAPROLING]);

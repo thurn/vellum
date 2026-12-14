@@ -597,7 +597,8 @@ impl Defenders {
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::GiftRecipient
-            | Players::Chosen => panic!("a token can attack only an opponent or that player"),
+            | Players::Chosen
+            | Players::MostLife => panic!("a token can attack only an opponent or that player"),
         }
     }
 
