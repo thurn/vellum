@@ -169,8 +169,8 @@ pub(super) fn reference_sequences_with<L: Layout>(
 /// The mana abilities each permanent `player` controls could activate now, read
 /// from the abilities it has, with the intrinsic ones of its basic land types (see CR 305.6).
 /// Restricted mana is left out unless `paying` accepts it (see CR 106.6), and so is a mana
-/// ability activated only as an instant, which no payment activates, and every permanent in
-/// `exclude`.
+/// ability activated only as an instant, which no payment activates, an exhaust mana ability
+/// already activated ([`used_up`]), and every permanent in `exclude`.
 ///
 /// See [CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026): "A creature's activated
 /// ability with the tap symbol or the untap symbol in its activation cost can't be activated
@@ -215,6 +215,7 @@ fn activations<L: Layout>(
                 || (!can_tap && a.cost().does(CostAction::Tap))
                 || (!can_untap && a.cost().untaps())
                 || a.timing() == Timing::AsInstant
+                || used_up(s, slot, ability, a)
                 || super::outlets::is_outlet(a)
                 || !spendable(s, t, paying, slot, a)
                 || !controls(s, t, player, slot, a, &words)
@@ -477,6 +478,19 @@ fn choose(
         choose(kinds, at + 1, left - n, counts, each);
     }
     counts[at] = 0;
+}
+
+/// Whether `a`, the ability `ability` of the permanent in `slot`, has an activation limit and was
+/// activated already, so no payment can activate it again (see CR 702.177a): "Activate only
+/// once." Read from the memo itself, apart from the solver's own check of the limit.
+pub(super) fn used_up<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    ability: crate::card::ObjectAbility,
+    a: &crate::card::Ability,
+) -> bool {
+    a.limit() != crate::card::Limit::None
+        && s.ability_used_once(slot, vellum_kernel::memos::AbilityKey::of(ability))
 }
 
 #[cfg(test)]

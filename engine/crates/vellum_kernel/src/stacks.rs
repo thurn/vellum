@@ -613,7 +613,7 @@ impl<L: Layout> State<L> {
 
     /// Peels 1 copy off a batched [`StackEntry`] at `place` (`batch.count() > 1`), inserting the
     /// peeled single copy immediately above it at `place + 1` and repairing ability-target indices
-    /// on entries above it. Returns the stack position of the single copy (`place + 1` if peeled,
+    /// on every entry. Returns the stack position of the single copy (`place + 1` if peeled,
     /// or `place` unchanged if `count == 1` or in `Small`).
     pub fn peel_stack_entry(&mut self, place: usize) -> Result<usize, Full> {
         if !L::Batch::SUPPORTED {
@@ -642,8 +642,9 @@ impl<L: Layout> State<L> {
                 *target = Target::ability(target.spec(), p + 1);
             }
         };
-        for above in &mut self.stack.as_mut_slice()[insert_at + 1..] {
-            for target in above.targets.as_mut_slice() {
+        // Any entry may name an ability above it once an effect changed its target.
+        for other in self.stack.as_mut_slice() {
+            for target in other.targets.as_mut_slice() {
                 shift(target);
             }
         }

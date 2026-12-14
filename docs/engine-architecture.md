@@ -551,10 +551,12 @@ interpreter keeps its own record of the targets an effect moves
 and the mana value. Token slots are not recycled until the state-based pass that
 removed them has finished enqueuing triggers.
 
-**An ability as a target** is named by its place on the stack (**R10**). Only an
-entry above an ability can name it, so when an entry leaves from below the top,
-the kernel moves the names that pointed above it and marks those that pointed at
-it as gone. Stack entries get no identity field, which every rollout would copy.
+**An ability as a target** is named by its place on the stack (**R10**). An
+entry names abilities below it when it goes on the stack, and one above it only
+after an effect changed its target (CR 115.7a). When any entry leaves, the
+kernel moves the names in every entry that pointed above it and marks those that
+pointed at it as gone. Stack entries get no identity field, which every rollout
+would copy.
 
 **Merged and melded permanents** (CR 731, CR 713) are one object in the slot the
 permanent always had (**R11**). The other cards wait in `Zone::Merged`, which no
@@ -2876,7 +2878,7 @@ with its numbers; and each rules question ("does this object have this ability",
 | R7  | An object's copiable values are a face of a definition plus a short list of copy exceptions. `Object::card` holds the definition the object has the values of; the card it really is, where that differs, is a memo.                                                                                     | `State::copiable` is on every hot path, so a copy must cost it nothing. One representation serves copies, copies of copies and merged permanents.                    |
 | R8  | Outside the battlefield an object's characteristics are computed when read (§9).                                                                                                                                                                                                                         | Layer results for all 255 slots would add 5 KiB, and effects that reach other zones are rare; a game without one pays a length test.                                 |
 | R9  | A color word, land type or creature type in an ability is a value of a private type, read through the word changes of the object the ability is printed on; an ability on the stack reads its source's changes as they were.                                                                             | A text change (CR 612) must reach every such word, and making the read the only way to the value turns a missed one into a compile error.                            |
-| R10 | An ability on the stack is named by its place on the stack, which the kernel repairs when an entry below the top leaves (§5).                                                                                                                                                                            | A field in each of 64 entries is copied by every rollout. Only an entry above an ability can name it, so the repair touches few entries.                             |
+| R10 | An ability on the stack is named by its place on the stack, which the kernel repairs when an entry leaves (§5).                                                                                                                                                                                          | A field in each of 64 entries is copied by every rollout. The repair walks the entries left, which are few.                                                          |
 | R11 | A merged permanent is one object in the slot it always had, its other cards in a zone of their own. A phased-out permanent leaves the battlefield list and bitboard and keeps its zone and incarnation (§5).                                                                                             | Both keep "one slot is one object" true for every reader, and every walk of the battlefield skips the cards underneath and the phased-out permanents for free.       |
 | R12 | A `Decision` names the player it belongs to and the player who answers it. A hidden pick constrains determinization. A named card is one of the game's cards or "another card".                                                                                                                          | Each is an assumption of the session, the saves and the UI as well as the engine, so it was cheapest to settle while few cards depended on it.                       |
 | R13 | A loop of mandatory actions is a draw (CR 104.4b), found by a repeated canonical hash (§12.2). Optional loops that a combo entry describes are offered to the human as one session-level action, run as real casts and activations (§20).                                                                | The draw is a rule. The shortcut is a session feature, not a search one, and the longest line among the keystones is about 60 decisions against a budget of 500.     |

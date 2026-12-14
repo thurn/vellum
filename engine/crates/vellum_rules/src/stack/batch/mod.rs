@@ -481,7 +481,7 @@ fn resolve_linear<L: Layout>(
             arrival: Arrival::NONE,
         } => {
             if !amount_is_invariant(&amt)
-                || replaces.replaces(ReplacementKind::Tokens)
+                || !multiplied_alone(s, t, replaces)
                 || t.listens_anywhere().hears(EventKind::Tokens)
             {
                 return Ok(BatchOutcome::PeelOne);
@@ -517,7 +517,7 @@ fn resolve_linear<L: Layout>(
             arrival: Arrival::NONE,
         } => {
             if !amount_is_invariant(&amt)
-                || replaces.replaces(ReplacementKind::Tokens)
+                || !multiplied_alone(s, t, replaces)
                 || t.listens_anywhere().hears(EventKind::Tokens)
             {
                 return Ok(BatchOutcome::PeelOne);
@@ -729,4 +729,16 @@ pub(super) fn pop_or_peel<L: Layout>(
         }
     }
     Ok((entry, shares, popped))
+}
+
+/// Whether the copies' tokens may be created as one event: nothing replaces token creation,
+/// or every replacement of it multiplies the number ([`crate::replacement::only_multiplied`]),
+/// as Doubling Season's does, so the batch creates as many as the copies would apart.
+fn multiplied_alone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    replaces: crate::replacement::event::Replaces,
+) -> bool {
+    !replaces.replaces(ReplacementKind::Tokens)
+        || crate::replacement::only_multiplied(s, t)
 }

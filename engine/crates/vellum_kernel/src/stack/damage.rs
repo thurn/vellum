@@ -132,6 +132,9 @@ impl<L: Layout> State<L> {
         } else {
             Shares::default()
         };
+        if !self.stack.is_empty() {
+            self.forget_top_targets();
+        }
         (entry, shares)
     }
 

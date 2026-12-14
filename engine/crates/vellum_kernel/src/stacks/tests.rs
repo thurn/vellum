@@ -391,3 +391,35 @@ fn multiplicity_caps_at_i64_max() {
     assert_eq!(s.count_objects(bits), MAX_MULTIPLICITY);
     assert_eq!(s.object(a).face(), FaceIx::FRONT);
 }
+
+/// An effect may change an entry's target to an ability above it (see CR 115.7a), so when
+/// that ability leaves, from below the top or from the top, the name is repaired as a name of
+/// an ability below its entry is: moved down past an entry that left below it, and gone once
+/// the ability itself has left.
+#[test]
+fn a_target_changed_to_an_ability_above_is_repaired_when_it_leaves() {
+    use crate::stack::AbilityTarget;
+
+    let (_, mut s) = dealt_large();
+    let spec = SpecIx::new(0);
+    let naming = |place: Option<usize>| {
+        let mut entry = StackEntry::<Large>::new(StackItem::Triggered {
+            of: AbilityRef::default(),
+            info: TriggerInfo::default(),
+        });
+        if let Some(place) = place {
+            entry.targets.push(Target::ability(spec, place));
+        }
+        entry
+    };
+    // The bottom entry names the top one, and the second names the third.
+    for place in [Some(3), Some(2), None, None] {
+        s.put_on_stack(&mut Sink::off(), naming(place)).unwrap();
+    }
+    let target = |s: &State<Large>, place: usize| s.stack()[place].targets.as_slice()[0];
+    assert!(s.take_ability_off_stack(&mut Sink::off(), 2).is_some());
+    assert_eq!(target(&s, 0).as_ability(), Some(AbilityTarget::At(2)));
+    assert_eq!(target(&s, 1).as_ability(), Some(AbilityTarget::Gone));
+    assert!(s.take_top_of_stack().is_some());
+    assert_eq!(target(&s, 0).as_ability(), Some(AbilityTarget::Gone));
+}

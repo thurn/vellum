@@ -169,12 +169,22 @@ fn step_options<L: Layout>(
             if !fodder.contains(slot) {
                 continue;
             }
-            let after = simulate(s, t, |after, sink| {
-                mana::manual_pay(after, t, sink, player, ManaCost::NONE, option, paying)?;
-                Ok(())
-            })?;
-            if keeps(&after, cost)? && out.push(option)? {
-                return Ok(());
+            // An ability of several kinds is offered once for each kind it can make, since the
+            // float names no cost for it to pick a kind toward ([`mana::picked_kinds`]).
+            let kinds = mana::picked_kinds(s, t, option)?;
+            let each = (0..6).filter(|&k| kinds & (1 << k) != 0);
+            let each = each.map(|k| Opt::Mana {
+                slot,
+                color: ManaColor::ALL[k],
+            });
+            for option in std::iter::once(option).filter(|_| kinds == 0).chain(each) {
+                let after = simulate(s, t, |after, sink| {
+                    mana::manual_pay(after, t, sink, player, ManaCost::NONE, option, paying)?;
+                    Ok(())
+                })?;
+                if keeps(&after, cost)? && out.push(option)? {
+                    return Ok(());
+                }
             }
         }
     }

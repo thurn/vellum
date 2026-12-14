@@ -394,13 +394,27 @@ fn ability_of<L: Layout>(
     face: FaceIx,
     ability: TriggeredAbility,
 ) -> PendingTrigger<L> {
+    ability_controlled_by(s, slot, card, face, ability, s.controller(slot))
+}
+
+/// [`ability_of`] with `controller` as "you" in place of the object's controller, which a card
+/// with no owner, in a shared library or graveyard, does not have.
+#[inline]
+fn ability_controlled_by<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    card: L::Card,
+    face: FaceIx,
+    ability: TriggeredAbility,
+    controller: Seat,
+) -> PendingTrigger<L> {
     PendingTrigger {
         of: AbilityRef {
             source: Some(s.object_ref(slot)),
             card,
             face,
             ability,
-            controller: s.controller(slot).into(),
+            controller: controller.into(),
         },
         info: TriggerInfo::default(),
         words: None,
@@ -537,9 +551,7 @@ fn of_player<L: Layout>(
     player: Seat,
 ) -> PendingTrigger<L> {
     let (card, face) = s.definition(slot).record(t);
-    let mut subject = ability_of(s, slot, card, face, TriggeredAbility::default());
-    subject.of.controller = player.into();
-    subject
+    ability_controlled_by(s, slot, card, face, TriggeredAbility::default(), player)
 }
 
 /// Reads the amount a resolving mana ability makes. The activation keeps its own source

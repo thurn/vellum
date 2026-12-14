@@ -280,6 +280,47 @@ pub(crate) fn manual_float<L: Layout>(
     Ok(())
 }
 
+/// Whether an `Opt::Activate` of `a`, a mana ability of the permanent in `slot`, goes to the
+/// rich solver ([`super::rich::manual_pay_extra`]) in a game with priced mana: one with a price,
+/// one that makes no fixed mana, or one whose mana a replacement may change.
+fn pays_extra<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &crate::card::Ability,
+) -> Result<bool, Full> {
+    Ok(is_priced(a)
+        || a.produces() == crate::card::ManaSet::NONE
+        || (t.can(Capability::ManaReplacementOrder)
+            && a.cost().does(crate::card::CostAction::Tap)
+            && super::changes::matches_any(s, t, slot)
+            && super::changes::matching(s, t, slot)?.can_replace()))
+}
+
+/// The kinds of mana, a bit each, that `option` picks among by itself when it activates a mana
+/// ability of several kinds: an `Opt::Activate` that [`manual_pay`] answers with the first kind
+/// its `remaining` needs. A step that floats mana for later passes no cost, and the first kind
+/// is then white, so such a step offers `Opt::Mana` for each kind in its place. Zero for any
+/// other option, which names what it makes.
+pub(crate) fn picked_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    option: Opt<L>,
+) -> Result<u8, Full> {
+    let Opt::Activate { slot, ability } = option else {
+        return Ok(0);
+    };
+    let Some((_, a)) = s.abilities(t, slot).find(|&(id, _)| id == ability) else {
+        return Ok(0);
+    };
+    let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
+    let kinds = a.produces().colors;
+    if (rich && pays_extra(s, t, slot, a)?) || kinds.count_ones() < 2 {
+        return Ok(0);
+    }
+    Ok(kinds)
+}
+
 #[allow(clippy::too_many_arguments)]
 #[allow(
     clippy::too_many_lines,
@@ -327,14 +368,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
                 .find(|&(id, _)| id == ability)
                 .map(|(_, a)| a)
                 .expect("an ability offered");
-            if rich
-                && (is_priced(a)
-                    || a.produces() == crate::card::ManaSet::NONE
-                    || (t.can(Capability::ManaReplacementOrder)
-                        && a.cost().does(crate::card::CostAction::Tap)
-                        && super::changes::matches_any(s, t, slot)
-                        && super::changes::matching(s, t, slot)?.can_replace()))
-            {
+            if rich && pays_extra(s, t, slot, a)? {
                 return super::rich::manual_pay_extra(
                     s, t, sink, player, remaining, slot, ability, exclude, paying,
                 );

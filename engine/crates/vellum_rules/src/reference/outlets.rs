@@ -146,6 +146,7 @@ fn permanent<L: Layout>(
         let words = s.ability_words(slot, ability);
         if a.kind() != AbilityKind::Mana
             || a.timing() == Timing::AsInstant
+            || super::sequences::used_up(s, slot, ability, a)
             || !spendable(s, t, paying, slot, a)
             || !controls(s, t, player, slot, a, &words)
         {

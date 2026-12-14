@@ -481,14 +481,15 @@ impl<L: Layout> State<L> {
             next_position = row.position + 1;
         }
         for (i, e) in self.stack.iter().enumerate() {
-            // Only an entry above an ability can name it, which is what lets the kernel
-            // repair the names when an entry leaves from below the top
-            // ([`State::take_off_stack`]).
+            // An ability target names another ability on the stack, below its entry or, once
+            // an effect changed it, above: the kernel repairs the names of every entry when one
+            // leaves ([`State::take_off_stack`], [`State::take_top_of_stack`]).
             for target in e.targets.iter() {
                 if let Some(AbilityTarget::At(place)) = target.as_ability() {
                     check(
-                        place < i && self.stack.as_slice()[place].spell().is_none(),
-                        "an ability target names no ability below its own entry",
+                        place != i
+                            && self.stack.as_slice().get(place).is_some_and(|a| a.spell().is_none()),
+                        "an ability target names no other ability on the stack",
                         None,
                     )?;
                 }

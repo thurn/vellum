@@ -54,8 +54,10 @@ pub const TARGETS: usize = 8;
 ///
 /// An ability is named by its place on the stack, counted from the bottom, since stack
 /// entries have no identity of their own: a field in each entry would be copied in every
-/// rollout. Only an entry above an ability can name it, so the names change only when an
-/// entry below the top leaves, and [`State::take_off_stack`] repairs them then.
+/// rollout. An entry put on the stack names only abilities below it, but an effect that
+/// changes a target may name one above its own entry (see CR 115.7a), so the names of every
+/// entry change when an entry leaves: [`State::take_off_stack`] repairs them for one below the
+/// top, and [`State::take_top_of_stack`] makes a name of the top gone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Target<L: Layout = Small> {
     spec: SpecIx,
@@ -174,7 +176,7 @@ impl<L: Layout> Target<L> {
         }
     }
 
-    /// The same target after the entry at `removed` left the stack from below the top: one
+    /// The same target after the entry at `removed` left the stack: one
     /// that named it is gone, one that named a higher place names the place one lower, and
     /// any other is unchanged.
     #[inline]
@@ -531,7 +533,28 @@ impl<L: Layout> State<L> {
         if !self.stack_damage.is_empty() {
             self.take_top_shares();
         }
+        if !self.stack.is_empty() {
+            self.forget_top_targets();
+        }
         entry
+    }
+
+    /// After the top entry left, makes gone each target that named it: an entry below names
+    /// an ability above it only after an effect changed its target to one (see [CR 115.7a]):
+    /// "each target can be changed only to another legal target." The rules read a gone target
+    /// as illegal (see [CR 608.2b]): "A target that's no longer in the zone it was in when it
+    /// was targeted is illegal." Out of line: a stack with entries left under the top is rare.
+    ///
+    /// [CR 115.7a]: https://yawgatog.com/resources/magic-rules/#R1157a
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[inline(never)]
+    pub(crate) fn forget_top_targets(&mut self) {
+        let top = self.stack.len();
+        for entry in self.stack.as_mut_slice() {
+            for target in entry.targets.as_mut_slice() {
+                *target = target.after_removal(top);
+            }
+        }
     }
 
     /// The entry of a spell still on the stack. A spell being resolved has already lost
@@ -593,17 +616,17 @@ impl<L: Layout> State<L> {
     }
 
     /// Removes the entry at `i`, wherever in the stack it is, and repairs the ability targets
-    /// of the entries above it, the only ones that can name it or a place above it
-    /// ([`Target::after_removal`]), and the stack places triggers name. A target that named the removed entry is gone, which the
-    /// rules read as illegal (see [CR 608.2b]): "A target that's no longer in the zone it was in
-    /// when it was targeted is illegal." Removing the top entry repairs nothing.
+    /// of the other entries ([`Target::after_removal`]), and the stack places triggers name. A
+    /// target that named the removed entry is gone, which the rules read as illegal (see
+    /// [CR 608.2b]): "A target that's no longer in the zone it was in when it was targeted is
+    /// illegal."
     ///
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
     fn remove_from_stack(&mut self, sink: &mut Sink<L>, i: usize) -> (StackEntry<L>, Shares<L>) {
         sink.departed(|| i);
         let removed = self.stack.remove(i);
         let shares = self.remove_stack_shares(i);
-        for entry in &mut self.stack.as_mut_slice()[i..] {
+        for entry in self.stack.as_mut_slice() {
             for target in entry.targets.as_mut_slice() {
                 *target = target.after_removal(i);
             }

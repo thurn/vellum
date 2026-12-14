@@ -56,6 +56,28 @@ pub(crate) fn tokens<L: Layout>(
     replaced(game, proposal)
 }
 
+/// Whether every replacement effect of token creation on the battlefield multiplies the
+/// number, as "twice that many of those tokens are created instead" does: then several events
+/// that each create tokens may be applied as one event creating their sum, since each
+/// multiplier applies once to every event ([CR 614.5]): "A replacement effect doesn't invoke
+/// itself repeatedly; it gets only one opportunity to affect an event". A product of multipliers
+/// applied to the sum is the sum of it applied to each. An addition ("those tokens plus an
+/// additional one") applies once per event, so it would add less to the sum, and a rewrite of
+/// another kind is not read here.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+pub(crate) fn only_multiplied<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    let pick = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Tokens { .. },
+            rewrite,
+        } if a.kind() == AbilityKind::Replacement => Some(Change::of(rewrite)),
+        _ => None,
+    };
+    super::replacements(s, t, ReplacementKind::Tokens, pick)
+        .all(|(.., change)| matches!(change, Some(Change::Multiply(_))))
+}
+
 /// What a replacement effect of a number (tokens created, counters put) does to it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum Change {
