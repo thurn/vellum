@@ -4114,6 +4114,15 @@
       "covered": "TriggerEvent::BecomesTapped"
     }
   ],
+  "Farewell": [
+    {
+      "published_at": "2022-02-18",
+      "hash": "6b9a378fe344",
+      "scenario": [
+        "Modes picked graveyards then creatures resolve creatures first"
+      ]
+    }
+  ],
   "Fatal Push": [
     {
       "published_at": "2020-08-07",
@@ -5343,6 +5352,36 @@
       "hash": "a3a82ffcd679",
       "scenario": [
         "Haunted Fengraf can return a creature card put into the graveyard in response"
+      ]
+    }
+  ],
+  "Heartless Act": [
+    {
+      "published_at": "2020-04-17",
+      "hash": "33f7a960678f",
+      "scenario": [
+        "Heartless Act removes a stun counter and a +1/+1 counter"
+      ]
+    },
+    {
+      "published_at": "2020-04-17",
+      "hash": "8fde21aac444",
+      "scenario": [
+        "A counter added in response makes the destroy mode do nothing"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "33f7a960678f",
+      "scenario": [
+        "Heartless Act removes a stun counter and a +1/+1 counter"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "8fde21aac444",
+      "scenario": [
+        "A counter added in response makes the destroy mode do nothing"
       ]
     }
   ],
