@@ -59,7 +59,8 @@ def modification(value: object, build: Build) -> str:
 
 def modifications(values: list[object], build: Build, description: str) -> list[str]:
     """The `Modification` expressions of one continuous effect's modifications, folded by
-    each reader of `MODIFICATION_FOLDS` with `description`, the Oracle text of its ability."""
+    each reader of `MODIFICATION_FOLDS` with `description`, the Oracle text of its ability.
+    """
     result = [modification(value, build) for value in values]
     for fold in MODIFICATION_FOLDS:
         result = fold(result, description)

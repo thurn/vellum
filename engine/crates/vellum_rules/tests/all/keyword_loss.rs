@@ -62,9 +62,10 @@ static SWIFTNESS: Ability = Ability::spell().target(&CREATURE).effect(&modify(
 ));
 
 /// "Put a first strike counter on target creature."
-static FIRST_STRIKE_COUNTER: Ability = Ability::spell()
-    .target(&CREATURE)
-    .effect(&add_counters(target(), CounterKind::FirstStrike, 1));
+static FIRST_STRIKE_COUNTER: Ability =
+    Ability::spell()
+        .target(&CREATURE)
+        .effect(&add_counters(target(), CounterKind::FirstStrike, 1));
 
 /// A sorcery that holds every test ability, so that the game knows each one's mechanics.
 static SPELLS: CardDef = CardDef {
@@ -279,7 +280,10 @@ fn hexproof_granted_after_the_loss_is_kept() {
 fn losing_hexproof_loses_hexproof_from_a_color() {
     let (t, mut s) = game();
     let from_blue = enters(&t, &mut s, Seat::P1, "Test From Blue");
-    assert_eq!(s.derived(from_blue).keywords.hexproof_colors(), Colors::BLUE);
+    assert_eq!(
+        s.derived(from_blue).keywords.hexproof_colors(),
+        Colors::BLUE
+    );
     resolves(&t, &mut s, &SPEAR, None);
     assert!(s.derived(from_blue).keywords.hexproof_colors().is_empty());
 }
@@ -343,7 +347,7 @@ fn archetype_gives_first_strike_and_takes_it_from_opponents() {
 fn a_later_grant_does_nothing_under_cant_have() {
     let (t, mut s) = game();
     enters(&t, &mut s, Seat::P0, "Test Archetype");
-    let theirs = enters(&t, &mut s, Seat::P1, "Test Warded");
+    let theirs = enters(&t, &mut s, Seat::P1, "Test Myr");
     resolves(&t, &mut s, &SWIFTNESS, Some(theirs));
     assert!(!has(&s, theirs, Keywords::FIRST_STRIKE));
 }
@@ -355,7 +359,7 @@ fn a_later_grant_does_nothing_under_cant_have() {
 #[test]
 fn a_first_strike_counter_does_nothing_under_cant_have() {
     let (t, mut s) = game();
-    let theirs = enters(&t, &mut s, Seat::P1, "Test Warded");
+    let theirs = enters(&t, &mut s, Seat::P1, "Test Myr");
     enters(&t, &mut s, Seat::P0, "Test Archetype");
     resolves(&t, &mut s, &FIRST_STRIKE_COUNTER, Some(theirs));
     assert_eq!(s.counters_of(theirs, CounterKind::FirstStrike), 1);
