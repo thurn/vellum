@@ -4,7 +4,7 @@
 //! started with no recording plays a live game, whose first view wakes the host, and whose frame
 //! log is summarized when the app is suspended, since a phone's app never exits by itself.
 
-use std::ffi::{CString, c_char, c_void};
+use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::PathBuf;
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
@@ -17,14 +17,15 @@ use vellum_client::ffi::{
     VELLUM_INTERFACE_MINOR, VELLUM_KEY_DOWN, VELLUM_KEY_UP, VELLUM_MODE_COMPUTER,
     VELLUM_MODE_MOBILE, VELLUM_PHASE_MAGNIFY, VELLUM_PHASE_ROTATE, VELLUM_PHASE_WHEEL,
     VELLUM_POINTER_MOUSE, VELLUM_REQUEST_ATTENTION, VELLUM_REQUEST_BEGIN_TEXT_ENTRY,
-    VELLUM_REQUEST_SET_CURSOR, VELLUM_REQUEST_SET_TITLE, VELLUM_STATUS_FAILED, VELLUM_STATUS_OK,
-    VELLUM_SUSPENDED, VELLUM_WAKE_NEVER, VELLUM_WHEEL_LINES, VellumClient, VellumConfig, VellumKey,
-    VellumKeyCode, VellumPointer, VellumRequest, field, panic_on_next_call, reduced_motion, shows,
-    vellum_client_close, vellum_client_file_dropped, vellum_client_frame, vellum_client_handoff,
-    vellum_client_key, vellum_client_key_code, vellum_client_lifecycle, vellum_client_new,
-    vellum_client_next_request, vellum_client_offscreen, vellum_client_paste,
-    vellum_client_pointer_wheel, vellum_client_reduce_motion, vellum_client_status,
-    vellum_client_text_insert, vellum_client_text_preedit, vellum_interface_version,
+    VELLUM_REQUEST_RELOAD, VELLUM_REQUEST_SET_CURSOR, VELLUM_REQUEST_SET_TITLE,
+    VELLUM_STATUS_FAILED, VELLUM_STATUS_OK, VELLUM_SUSPENDED, VELLUM_WAKE_NEVER,
+    VELLUM_WHEEL_LINES, VellumClient, VellumConfig, VellumKey, VellumKeyCode, VellumPointer,
+    VellumRequest, field, panic_on_next_call, reduced_motion, shows, vellum_client_close,
+    vellum_client_file_dropped, vellum_client_frame, vellum_client_handoff, vellum_client_key,
+    vellum_client_key_code, vellum_client_lifecycle, vellum_client_new, vellum_client_next_request,
+    vellum_client_offscreen, vellum_client_paste, vellum_client_pointer_wheel,
+    vellum_client_reduce_motion, vellum_client_status, vellum_client_text_insert,
+    vellum_client_text_preedit, vellum_interface_version,
 };
 use vellum_client::fixture;
 use vellum_client::frame_log::{self, InputLine};
@@ -293,6 +294,7 @@ fn replay_config(data_dir: &CString) -> VellumConfig {
         host_interface: 0,
         launch_wait_ms: 0,
         host_ms: 0,
+        recovery_reason: std::ptr::null(),
     }
 }
 
@@ -706,5 +708,75 @@ fn a_computer_host_types_composes_and_pastes_into_the_start_screens_seed_field()
         );
         assert_eq!(vellum_client_status(app), VELLUM_STATUS_OK);
         vellum_client_close(app);
+    }
+}
+
+#[test]
+#[allow(unsafe_code)]
+fn panic_on_next_call_emits_recovery_reload_and_starts_in_recovery_mode() {
+    let _hook = super::write_failures::hook_lock();
+    let dir = tempfile::tempdir().expect("temp data dir");
+    let path = CString::new(dir.path().to_string_lossy().as_bytes()).expect("no NUL in path");
+    let config = VellumConfig {
+        fixture: std::ptr::null(),
+        mode: VELLUM_MODE_COMPUTER,
+        ..replay_config(&path)
+    };
+    // SAFETY: `config` and its strings live for the call.
+    let app = unsafe { vellum_client_new(&raw const config) };
+    assert!(!app.is_null(), "desktop client starts");
+    // SAFETY: `app` is live on this thread.
+    unsafe {
+        assert_eq!(vellum_client_offscreen(app, 1280, 720), VELLUM_STATUS_OK);
+        vellum_client::ffi::panic_on_next_call(app);
+        vellum_client_frame(app, 1_000_000_000);
+        assert_eq!(vellum_client_status(app), VELLUM_STATUS_FAILED);
+
+        let mut raw = VellumRequest {
+            kind: 0,
+            haptic: 0,
+            x: 0.0,
+            y: 0.0,
+            width: 0.0,
+            height: 0.0,
+            text: std::ptr::null(),
+        };
+        assert!(
+            vellum_client_next_request(app, &raw mut raw),
+            "failed desktop client emits one reload request"
+        );
+        assert_eq!(raw.kind, VELLUM_REQUEST_RELOAD);
+        assert!(!raw.text.is_null());
+        let reason = CStr::from_ptr(raw.text).to_str().unwrap().to_owned();
+        assert_eq!(reason, vellum_update::RELOAD_REASON_RECOVERY);
+        assert!(
+            !vellum_client_next_request(app, &raw mut raw),
+            "recovery reload request is emitted only once"
+        );
+        vellum_client_close(app);
+
+        // Reload into recovery mode with the reason returned by the failed client.
+        let reason_c = CString::new(reason).unwrap();
+        let recovery_config = VellumConfig {
+            fixture: std::ptr::null(),
+            mode: VELLUM_MODE_COMPUTER,
+            recovery_reason: reason_c.as_ptr(),
+            ..replay_config(&path)
+        };
+        let recovered = vellum_client_new(&raw const recovery_config);
+        assert!(!recovered.is_null(), "recovered client starts");
+        let marker = vellum_update::RecoveryMarker::read(dir.path())
+            .expect("recovery reload writes recovery.json");
+        assert_eq!(marker.reason, vellum_update::RecoveryReason::ClientFailed);
+        assert_eq!(
+            vellum_client_offscreen(recovered, 1280, 720),
+            VELLUM_STATUS_OK
+        );
+        vellum_client_frame(recovered, 2_000_000_000);
+        assert!(
+            vellum_client::ffi::vellum_client_console_open(recovered),
+            "console is open on the first drawn frame in recovery mode"
+        );
+        vellum_client_close(recovered);
     }
 }

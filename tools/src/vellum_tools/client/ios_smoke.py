@@ -45,6 +45,11 @@ def ios_smoke_arguments(parser: argparse.ArgumentParser) -> None:
         choices=("legacy-jeskai-control", "forgetful-fish"),
         help="play a whole seeded game of this deck against the AI and check its result",
     )
+    mode.add_argument(
+        "--recovery",
+        action="store_true",
+        help="place a recovery.json marker and verify the app opens in recovery mode with console open",
+    )
 
 
 def run_ios_smoke(args: argparse.Namespace) -> int:
@@ -56,11 +61,15 @@ def run_ios_smoke(args: argparse.Namespace) -> int:
         from .ios_touch import run_ios_touch
 
         return run_ios_touch()
-    label = "ios-smoke --lifecycle" if args.lifecycle else "ios-smoke"
+    label = (
+        "ios-smoke --lifecycle"
+        if args.lifecycle
+        else "ios-smoke --recovery" if args.recovery else "ios-smoke"
+    )
     bundle = ios_app("iphonesimulator", release=False, sign=False)
     run = out_dir("phone") / f"{run_name()}-ios"
     run.mkdir()
-    (fixture,) = write_fixtures((args.fixture,), run)
+    fixture = None if args.recovery else write_fixtures((args.fixture,), run)[0]
     # Share the simulator and lock with the web app's `just ios-smoke` and the touch smoke.
     with system.file_lock(repo_paths.cache_root() / "ios-smoke.lock"):
         udid, booted = mobile.simulator()
@@ -75,15 +84,26 @@ def run_ios_smoke(args: argparse.Namespace) -> int:
                 documents / ERRORS,
                 documents / LIBRARY_LOG,
                 documents / HOST_LOG,
+                documents / "recovery.json",
             ]:
                 old.unlink(missing_ok=True)
-            shutil.copyfile(fixture, documents / fixture.name)
+            launch_env = {**os.environ}
+            if args.recovery:
+                from . import recovery_smoke
+
+                (documents / "recovery.json").write_text(
+                    recovery_smoke.RECOVERY_MARKER_JSON, encoding="utf-8"
+                )
+            else:
+                assert fixture is not None
+                shutil.copyfile(fixture, documents / fixture.name)
+                launch_env["SIMCTL_CHILD_VELLUM_CLIENT_FIXTURE"] = args.fixture
             launched = subprocess.run(
                 [
                     *["xcrun", "simctl", "launch", "--terminate-running-process"],
                     *[udid, BUNDLE],
                 ],
-                env={**os.environ, "SIMCTL_CHILD_VELLUM_CLIENT_FIXTURE": args.fixture},
+                env=launch_env,
                 capture_output=True,
                 text=True,
                 check=True,
@@ -105,6 +125,17 @@ def run_ios_smoke(args: argparse.Namespace) -> int:
             faults: list[str] = []
             if args.lifecycle:
                 faults = exercise_lifecycle(udid, pid, read, errors, host_log, label)
+            elif args.recovery:
+                from . import recovery_smoke
+
+                log = wait_for_log(
+                    read,
+                    lambda: mobile.alive(pid),
+                    errors,
+                    label,
+                    event="recovery",
+                    ready=recovery_smoke.recovery_console_open,
+                )
             else:
                 log = wait_for_log(read, lambda: mobile.alive(pid), errors, label)
             png = run / "screen.png"
@@ -134,6 +165,10 @@ def run_ios_smoke(args: argparse.Namespace) -> int:
         for fault in faults:
             print(f"{label}: FAILED: {fault}")
         return 1
+    if args.recovery:
+        from . import recovery_smoke
+
+        return recovery_smoke.finish_recovery_smoke(label, log, png)
     return finish(label, log, png)
 
 

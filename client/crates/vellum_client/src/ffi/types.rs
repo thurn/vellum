@@ -24,7 +24,7 @@ use kit_ui::input::{
 pub const VELLUM_INTERFACE_MAJOR: u32 = 2;
 /// The interface's minor version: raised for each new function. A host looks up every function
 /// added after minor 0 by name, so it works with a library of a higher minor.
-pub const VELLUM_INTERFACE_MINOR: u32 = 8;
+pub const VELLUM_INTERFACE_MINOR: u32 = 9;
 
 /// Returned by a function that did what it was asked.
 pub const VELLUM_STATUS_OK: u32 = 0;
@@ -122,6 +122,10 @@ pub struct VellumConfig {
     /// The milliseconds from the host's `main` to starting this client, or 0 when the host does
     /// not know. Set with `launch_wait_ms`.
     pub host_ms: u64,
+    /// Added in minor 9. The reason for starting in recovery mode (`"recovery"`,
+    /// `"client-failed"`, `"frame-hang"`, `"crash-loop"`, `"repeated-panic"`, or `"asked"`),
+    /// UTF-8, or NULL for a normal start.
+    pub recovery_reason: *const c_char,
 }
 
 /// The parts of the surface that system bars or a notch cover, in points.

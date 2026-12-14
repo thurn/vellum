@@ -55,33 +55,36 @@ final class TableController: UIViewController {
             let standInSeed: UInt64 = 0
         #endif
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let recoveryReason = detectRecoveryReason(in: documents, environment: environment)
         let context = Unmanaged.passUnretained(self).toOpaque()
         app = withOptionalCString(fixture) { fixture in
             withOptionalCString(standIn) { standIn in
                 withOptionalCString(standInDeck) { standInDeck in
                     withOptionalCString(standInOpponent) { standInOpponent in
-                        documents.path.withCString { dir in
-                            var config = VellumConfig(
-                                size: UInt32(MemoryLayout<VellumConfig>.size),
-                                fixture: fixture, data_dir: dir, stand_in: standIn,
-                                stand_in_deck: standInDeck, stand_in_opponent: standInOpponent,
-                                stand_in_seed: standInSeed,
-                                display_hz: Float(UIScreen.main.maximumFramesPerSecond),
-                                wake: { context, _ in
-                                    // Any thread: ask for a frame soon, on the main thread. The
-                                    // controller lives as long as the app.
-                                    guard let context else { return }
-                                    let controller = Unmanaged<TableController>.fromOpaque(context)
-                                        .takeUnretainedValue()
-                                    DispatchQueue.main.async { controller.resume() }
-                                },
-                                context: context,
-                                mode: UInt32(VELLUM_MODE_MOBILE), version_dir: nil, handoff: nil,
-                                handoff_len: 0, wake_generation: 0, channel: nil, host_commit: nil,
-                                host_interface: UInt32(
-                                    VELLUM_INTERFACE_MAJOR << 16 | VELLUM_INTERFACE_MINOR),
-                                launch_wait_ms: 0, host_ms: 0)
-                            return vellum_client_new(&config)
+                        withOptionalCString(recoveryReason) { recoveryReason in
+                            documents.path.withCString { dir in
+                                var config = VellumConfig(
+                                    size: UInt32(MemoryLayout<VellumConfig>.size),
+                                    fixture: fixture, data_dir: dir, stand_in: standIn,
+                                    stand_in_deck: standInDeck, stand_in_opponent: standInOpponent,
+                                    stand_in_seed: standInSeed,
+                                    display_hz: Float(UIScreen.main.maximumFramesPerSecond),
+                                    wake: { context, _ in
+                                        // Any thread: ask for a frame soon, on the main thread. The
+                                        // controller lives as long as the app.
+                                        guard let context else { return }
+                                        let controller = Unmanaged<TableController>.fromOpaque(context)
+                                            .takeUnretainedValue()
+                                        DispatchQueue.main.async { controller.resume() }
+                                    },
+                                    context: context,
+                                    mode: UInt32(VELLUM_MODE_MOBILE), version_dir: nil, handoff: nil,
+                                    handoff_len: 0, wake_generation: 0, channel: nil, host_commit: nil,
+                                    host_interface: UInt32(
+                                        VELLUM_INTERFACE_MAJOR << 16 | VELLUM_INTERFACE_MINOR),
+                                    launch_wait_ms: 0, host_ms: 0, recovery_reason: recoveryReason)
+                                return vellum_client_new(&config)
+                            }
                         }
                     }
                 }
@@ -90,6 +93,7 @@ final class TableController: UIViewController {
         if let app, let language = Locale.preferredLanguages.first {
             language.withCString { _ = vellum_client_language(app, $0) }
         }
+        recordPhoneLaunch(in: documents)
         reduceMotionChanged()
         let link = CADisplayLink(target: self, selector: #selector(tick))
         active = UIApplication.shared.applicationState == .active
@@ -124,6 +128,57 @@ final class TableController: UIViewController {
         #if DEBUG
             observeTestNotifications(context: context)
         #endif
+    }
+
+    /// Launch-time recovery check: enters recovery mode when requested, when `recovery.json`
+    /// exists, or when the last launch ended uncleanly within one minute while a game was in
+    /// progress.
+    private func detectRecoveryReason(in documents: URL, environment: [String: String]) -> String? {
+        if environment["VELLUM_CLIENT_RECOVERY"] == "1"
+            || CommandLine.arguments.contains("--recovery")
+        {
+            return "asked"
+        }
+        let marker = documents.appendingPathComponent("recovery.json")
+        if FileManager.default.fileExists(atPath: marker.path) {
+            if let data = try? Data(contentsOf: marker),
+                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                let reason = json["reason"] as? String, !reason.isEmpty
+            {
+                return reason
+            }
+            return "asked"
+        }
+        let gameInProgress = documents.appendingPathComponent("game-in-progress")
+        let launches = documents.appendingPathComponent("update/launches.json")
+        if FileManager.default.fileExists(atPath: gameInProgress.path),
+            let data = try? Data(contentsOf: launches),
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let list = json["launches"] as? [[String: Any]],
+            let last = list.last,
+            (last["ran"] as? Bool) == false
+        {
+            return "crash-loop"
+        }
+        return nil
+    }
+
+    /// Records the start of a launch in `update/launches.json` (`ran: false`) and marks it steady
+    /// (`ran: true`) after 60 seconds so an unclean exit within one minute while a game is in
+    /// progress triggers `crash-loop` on the next launch.
+    private func recordPhoneLaunch(in documents: URL) {
+        writeLaunchSteady(in: documents, ran: false)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
+            self?.writeLaunchSteady(in: documents, ran: true)
+        }
+    }
+
+    private func writeLaunchSteady(in documents: URL, ran: Bool) {
+        let dir = documents.appendingPathComponent("update", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let launches = dir.appendingPathComponent("launches.json")
+        let payload = "{\"launches\":[{\"ran\":\(ran ? "true" : "false")}]}\n"
+        try? payload.write(to: launches, atomically: true, encoding: .utf8)
     }
 
     override func viewDidLayoutSubviews() {

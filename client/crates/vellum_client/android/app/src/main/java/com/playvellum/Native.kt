@@ -24,6 +24,7 @@ object Native {
         standInSeed: Long,
         displayHz: Float,
         waker: Any,
+        recoveryReason: String?,
     ): Long
     external fun surface(
         app: Long,

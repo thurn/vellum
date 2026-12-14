@@ -68,6 +68,7 @@ fn run_client_cycle(dir: &Path, generation: u64) {
         host_interface: 0,
         launch_wait_ms: 0,
         host_ms: 0,
+        recovery_reason: std::ptr::null(),
     };
     // SAFETY: `config` and its strings live for the call, and `recorder` outlives `close`.
     let app = unsafe { vellum_client_new(&raw const config) };
@@ -205,6 +206,7 @@ fn closing_a_failed_client_stops_all_workers_and_wakes() {
         host_interface: 0,
         launch_wait_ms: 0,
         host_ms: 0,
+        recovery_reason: std::ptr::null(),
     };
     // SAFETY: `config` and its strings live for the call, and `recorder` outlives `close`.
     let app = unsafe { vellum_client_new(&raw const config) };
@@ -334,6 +336,7 @@ fn closing_a_person_client_spools_its_analytics_and_marks_a_clean_exit() {
         host_interface: 0,
         launch_wait_ms: 0,
         host_ms: 0,
+        recovery_reason: std::ptr::null(),
     };
     let marker = app_dir.join("telemetry").join("running");
     let spool = Spool::new(&app_dir, Caps::default());

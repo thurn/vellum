@@ -9,6 +9,8 @@ struct FakeDisk {
     unreadable: bool,
     launches: Launches,
     versions: BTreeMap<String, Version>,
+    recovery: Option<RecoveryMarker>,
+    game_in_progress: bool,
 }
 
 impl Disk for FakeDisk {
@@ -36,6 +38,14 @@ impl Disk for FakeDisk {
 
     fn version(&self, sha: &str) -> Version {
         self.versions.get(sha).copied().unwrap_or(Version::Missing)
+    }
+
+    fn read_recovery(&self) -> Option<RecoveryMarker> {
+        self.recovery.clone()
+    }
+
+    fn game_in_progress(&self) -> bool {
+        self.game_in_progress
     }
 }
 
@@ -463,4 +473,46 @@ fn real_files_refuse_unsigned_or_altered_versions_and_accept_signed_ones() {
         .unwrap_err();
     assert!(error.contains("marked bad"), "{error}");
     assert_eq!(guard(&mut files, &SEED, None, 400).run, Run::Seed);
+}
+
+#[test]
+fn recovery_marker_forces_recovery_mode() {
+    let mut disk = installed();
+    disk.recovery = Some(RecoveryMarker::new(
+        RecoveryReason::FrameHang,
+        "frame call hung at foo.rs:42",
+        "abc1234",
+    ));
+    let guarded = guard(&mut disk, &SEED, None, 100);
+    assert_eq!(guarded.recovery, Some(RecoveryReason::FrameHang));
+    assert!(
+        guarded
+            .notes
+            .iter()
+            .any(|note| note.contains("recovery marker present")),
+        "{:?}",
+        guarded.notes
+    );
+}
+
+#[test]
+fn unclean_launch_with_game_in_progress_forces_crash_loop_recovery() {
+    let mut disk = installed();
+    disk.launches.push(Launch {
+        started_ms: 10,
+        commit: Some("ccc".into()),
+        seed: false,
+        ran: false,
+    });
+    // Without a game in progress, an early crash does not enter recovery mode.
+    assert_eq!(guard(&mut disk, &SEED, None, 20).recovery, None);
+
+    // With a game in progress and an unclean previous launch, recovery mode activates.
+    disk.game_in_progress = true;
+    let guarded = guard(&mut disk, &SEED, None, 30);
+    assert_eq!(guarded.recovery, Some(RecoveryReason::CrashLoop));
+
+    // After a clean launch, even with a game in progress, recovery mode does not activate.
+    observe(&mut disk, 30, Duration::ZERO, true).unwrap();
+    assert_eq!(guard(&mut disk, &SEED, None, 40).recovery, None);
 }

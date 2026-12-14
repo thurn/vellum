@@ -108,6 +108,7 @@ fn log_errors_in(data_dir: &Path) {
 }
 
 /// The app, as the hosts hold it: an opaque pointer.
+#[allow(clippy::struct_excessive_bools)] // Independent host-mode, failure, reload, and test-hook flags.
 pub struct VellumClient {
     surface_host: NativeSurface,
     /// Whether this client was started for a desktop host (`VELLUM_MODE_COMPUTER`), which handles
@@ -121,6 +122,9 @@ pub struct VellumClient {
     /// Whether a call panicked. Every later call does nothing and returns its failure value,
     /// since the client's state may be half changed.
     failed: bool,
+    /// Whether a single `VELLUM_REQUEST_RELOAD` with reason `"recovery"` is waiting for the
+    /// desktop host after `with_client` caught a panic.
+    pending_recovery_reload: bool,
     /// Gates the host's wake callback: cleared when the client fails or closes so no worker can
     /// invoke the host callback afterwards.
     wake_enabled: Arc<AtomicBool>,
@@ -209,6 +213,7 @@ unsafe fn with_client<T>(
         Ok(value) => value,
         Err(payload) => {
             client.failed = true;
+            client.pending_recovery_reload = client.computer;
             client.wake_enabled.store(false, Ordering::Release);
             drop_panic_payload(payload);
             report("a call into the library panicked, and its client does nothing from now on");
@@ -229,6 +234,36 @@ pub unsafe fn panic_on_next_call(app: *mut VellumClient) {
     // SAFETY: the caller's promise.
     if let Some(client) = unsafe { app.as_mut() } {
         client.panic_next = true;
+    }
+}
+
+/// C-ABI wrapper around [`panic_on_next_call`] for `vellum_desktop` `test-hooks` builds.
+///
+/// # Safety
+///
+/// `app` must come from `vellum_client_new` and not be closed.
+#[cfg(feature = "tools")]
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_panic_on_next_call(app: *mut VellumClient) {
+    // SAFETY: the caller's promise, passed on.
+    unsafe { panic_on_next_call(app) };
+}
+
+/// Whether the debug console overlay is currently open, for `vellum_desktop` `test-hooks` builds.
+///
+/// # Safety
+///
+/// `app` must be NULL or come from `vellum_client_new`, not yet closed.
+#[cfg(feature = "tools")]
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vellum_client_console_open(app: *mut VellumClient) -> bool {
+    // SAFETY: the caller's promise, passed on.
+    unsafe {
+        with_client(app, false, |client| {
+            client.surface_host.client().console_open()
+        })
     }
 }
 

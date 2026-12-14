@@ -23,7 +23,7 @@ pub const INTERFACE_MAJOR: u32 = 2;
 
 /// The interface minor this host was built against, which it reports to the library in
 /// `VellumConfig.host_interface` so that a later library knows what this host can do.
-pub const INTERFACE_MINOR: u32 = 8;
+pub const INTERFACE_MINOR: u32 = 9;
 
 pub const VELLUM_STATUS_FAILED: u32 = 1;
 
@@ -245,6 +245,7 @@ pub struct VellumConfig {
     pub host_interface: u32,
     pub launch_wait_ms: u64,
     pub host_ms: u64,
+    pub recovery_reason: *const c_char,
 }
 
 #[repr(C)]
@@ -348,6 +349,10 @@ macro_rules! api {
         pub struct Api {
             $(pub $name: unsafe extern "C" fn($($arg),*) $(-> $ret)?,)*
             $(pub $opt: Option<unsafe extern "C" fn($($opt_arg),*) $(-> $opt_ret)?>,)*
+            #[cfg(feature = "test-hooks")]
+            pub panic_on_next_call: Option<unsafe extern "C" fn(*mut VellumClient)>,
+            #[cfg(feature = "test-hooks")]
+            pub console_open: Option<unsafe extern "C" fn(*mut VellumClient) -> bool>,
         }
 
         impl Api {
@@ -385,6 +390,28 @@ macro_rules! api {
                         };
                         symbol.ok().map(|symbol| *symbol)
                     },)*
+                    #[cfg(feature = "test-hooks")]
+                    panic_on_next_call: {
+                        // SAFETY: test-hooks builds look up the tools-only panic hook by name.
+                        unsafe {
+                            library.get::<unsafe extern "C" fn(*mut VellumClient)>(
+                                b"vellum_client_panic_on_next_call\0",
+                            )
+                        }
+                        .ok()
+                        .map(|symbol| *symbol)
+                    },
+                    #[cfg(feature = "test-hooks")]
+                    console_open: {
+                        // SAFETY: test-hooks builds look up the tools-only console probe by name.
+                        unsafe {
+                            library.get::<unsafe extern "C" fn(*mut VellumClient) -> bool>(
+                                b"vellum_client_console_open\0",
+                            )
+                        }
+                        .ok()
+                        .map(|symbol| *symbol)
+                    },
                 })
             }
         }
@@ -666,7 +693,7 @@ mod tests {
     #[test]
     fn the_structs_have_the_headers_sizes() {
         // Sizes on a 64-bit target, as the header's fields lay out in C.
-        assert_eq!(size_of::<VellumConfig>(), 160);
+        assert_eq!(size_of::<VellumConfig>(), 168);
         assert_eq!(size_of::<VellumWake>(), 24);
         assert_eq!(size_of::<VellumWindowSettings>(), 12);
         assert_eq!(size_of::<VellumPadTuning>(), 24);

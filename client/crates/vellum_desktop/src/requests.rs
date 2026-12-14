@@ -99,7 +99,8 @@ pub enum Request {
     Paste,
     /// Swap to the version built from this commit.
     Swap(String),
-    Reload,
+    /// Start the running version again, optionally with a reload reason (e.g. `"recovery"`).
+    Reload(Option<String>),
     /// Draw the pointer in this shape.
     SetCursor(Cursor),
     /// Bounce the dock icon or flash the taskbar button, while the window is not focused.
@@ -139,7 +140,7 @@ impl Request {
             VELLUM_REQUEST_COPY => Request::Copy(text()?),
             VELLUM_REQUEST_PASTE => Request::Paste,
             VELLUM_REQUEST_SWAP => Request::Swap(text()?),
-            VELLUM_REQUEST_RELOAD => Request::Reload,
+            VELLUM_REQUEST_RELOAD => Request::Reload(text()),
             VELLUM_REQUEST_SET_CURSOR => Request::SetCursor(Cursor::from_c(raw.haptic)?),
             VELLUM_REQUEST_ATTENTION => Request::Attention,
             VELLUM_REQUEST_SET_TITLE => Request::SetTitle(text()?),
@@ -158,8 +159,9 @@ pub enum Outcome {
     Quit,
     /// Swap to the version built from this commit, once the requests are drained.
     Swap(String),
-    /// Start the running version again, once the requests are drained.
-    Reload,
+    /// Start the running version again, once the requests are drained, with an optional reload
+    /// reason (e.g. `"recovery"`).
+    Reload(Option<String>),
 }
 
 /// Carries out `request`. `window` is `None` in offscreen mode, where text entry has no input
@@ -202,7 +204,7 @@ pub fn carry_out(
         }
         Request::Quit => return Outcome::Quit,
         Request::Swap(commit) => return Outcome::Swap(commit),
-        Request::Reload => return Outcome::Reload,
+        Request::Reload(reason) => return Outcome::Reload(reason),
         Request::Haptic => {}
         Request::SetCursor(cursor) => {
             if let Some(window) = window {
@@ -521,8 +523,8 @@ mod tests {
             Outcome::Swap("abc".into())
         );
         assert_eq!(
-            carry_out(None, &mut clipboard, Request::Reload),
-            Outcome::Reload
+            carry_out(None, &mut clipboard, Request::Reload(None)),
+            Outcome::Reload(None)
         );
         for request in [Request::Haptic, Request::EndTextEntry] {
             assert_eq!(carry_out(None, &mut clipboard, request), Outcome::Done);

@@ -593,6 +593,14 @@ pub const ALL_SPECS: &[CommandSpec] = &[
         tier: Tier::Player,
     },
     CommandSpec {
+        name: "exit-recovery",
+        summary: "Leave recovery mode and clear the recovery marker",
+        args: &[],
+        flags: &[],
+        scope: Scope::Process,
+        tier: Tier::Player,
+    },
+    CommandSpec {
         name: "safe-mode",
         summary: "Enable or disable safe mode (baseline tier, no audio, no animations)",
         args: &[ArgSpec {

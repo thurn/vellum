@@ -249,6 +249,13 @@ pub struct Dragging {
     pub missed_target: u64,
 }
 
+/// Recorded once on the first shown frame when the client started in recovery mode.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecoveryEvent {
+    pub reason: String,
+    pub console_open: bool,
+}
+
 /// One line of the log.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -264,6 +271,7 @@ pub enum Line {
     Tier(Tiered),
     TimingWindow(Window),
     PacingChange(PacingChange),
+    Recovery(RecoveryEvent),
 }
 
 /// A log as `read` found it.
@@ -613,6 +621,15 @@ impl FrameLog {
     pub fn tier(&self, tiered: Tiered) {
         // The writer ends only with the log, so a failed send has nowhere to go.
         self.send(Line::Tier(tiered));
+    }
+
+    /// Records that the client started in recovery mode and whether the console was open on the
+    /// first shown frame.
+    pub fn recovery(&self, reason: impl Into<String>, console_open: bool) {
+        self.send(Line::Recovery(RecoveryEvent {
+            reason: reason.into(),
+            console_open,
+        }));
     }
 
     /// Notes a sound the client asked for in a frame.

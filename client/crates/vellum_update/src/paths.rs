@@ -25,6 +25,11 @@ impl Layout {
         &self.root
     }
 
+    /// The data folder that contains `update/`.
+    pub fn data_dir(&self) -> Option<&Path> {
+        self.root.parent()
+    }
+
     /// `update/current.json`, which says which version runs.
     pub fn current_file(&self) -> PathBuf {
         self.root.join("current.json")

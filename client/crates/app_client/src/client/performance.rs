@@ -25,10 +25,14 @@ impl Client {
         (self.settings.window_mode, self.settings.window_size.size())
     }
 
-    /// The graphics preference the player selected.
+    /// The graphics preference the player selected, forced to Baseline during recovery safe mode.
     #[must_use]
     pub fn graphics_setting(&self) -> Graphics {
-        self.settings.graphics
+        if self.features.console().in_recovery {
+            Graphics::Baseline
+        } else {
+            self.settings.graphics
+        }
     }
 
     /// The most frames a second the player allows (FPS Limit).

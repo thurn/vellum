@@ -94,4 +94,6 @@ pub enum Input {
     ConsoleSaves(Vec<String>),
     /// Suggested command shown as ghost text when the debug console opens with an empty line.
     ConsoleSuggestion(Option<String>),
+    /// Leaves recovery mode (closes the recovery console banner/suggestion).
+    LeaveRecovery,
 }

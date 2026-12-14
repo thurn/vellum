@@ -22,6 +22,7 @@ pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
     registry.set_runner("abandon", abandon);
     registry.set_runner("saves", saves);
     registry.set_runner("resume", resume);
+    registry.set_runner("exit-recovery", exit_recovery);
     vellum_session::console::register_game_commands(registry);
     super::inspect::register(registry);
 }
@@ -323,6 +324,7 @@ fn resume(
     if let Some(save) = named {
         match sessions.resume_save(save) {
             Ok(resumed) => {
+                ctx.clear_recovery();
                 ctx.send_current_cards();
                 let id = resumed.session.map_or(0, |s| s.0);
                 let mut msg = format!("resumed '{save}' as game #{id}");
@@ -340,6 +342,7 @@ fn resume(
     } else {
         let resumed = sessions.resume_latest();
         if let Some(session) = resumed.session {
+            ctx.clear_recovery();
             ctx.send_current_cards();
             let mut msg = format!("resumed latest saved game as game #{}", session.0);
             if resumed.moved_aside > 0 {
@@ -354,4 +357,14 @@ fn resume(
             Reply::err("no unfinished saved game to resume")
         }
     }
+}
+
+fn exit_recovery(
+    _registry: &Registry<ConsoleContext>,
+    _cmd: &ParsedCommand,
+    ctx: &mut ConsoleContext,
+) -> Reply {
+    ctx.clear_recovery();
+    ctx.send_input(app_client::Input::LeaveRecovery);
+    Reply::ok_text("left recovery mode")
 }

@@ -30,6 +30,7 @@ pub mod options;
 mod places;
 #[cfg(feature = "tools")]
 pub mod playground;
+pub mod recovery;
 pub mod session;
 pub mod settings;
 pub mod sync;

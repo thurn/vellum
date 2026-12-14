@@ -81,9 +81,11 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             // no writable home folder, so without this every scan fails to save and each card is
             // drawn as Vellum's text frame. An override already in the environment is kept.
             Os.setenv("XDG_CACHE_HOME", cacheDir.path, false)
+            val recoveryReason = detectRecoveryReason(filesDir)
+            recordPhoneLaunch(filesDir)
             Library.app = Native.create(
                 fixture, filesDir.path, standIn, standInDeck, standInOpponent, standInSeed,
-                displayHz, Library.waker,
+                displayHz, Library.waker, recoveryReason,
             )
             if (Library.app != 0L) {
                 Native.language(Library.app, java.util.Locale.getDefault().toLanguageTag())
@@ -122,6 +124,56 @@ class MainActivity : Activity(), SurfaceHolder.Callback, Choreographer.FrameCall
             windowInsets
         }
         setContentView(view)
+    }
+
+    private fun detectRecoveryReason(dataDir: java.io.File): String? {
+        if (intent.getBooleanExtra("recovery", false)) {
+            return "asked"
+        }
+        val marker = java.io.File(dataDir, "recovery.json")
+        if (marker.isFile) {
+            return try {
+                val reason = org.json.JSONObject(marker.readText()).optString("reason")
+                if (reason.isNotEmpty()) reason else "asked"
+            } catch (_: Exception) {
+                "asked"
+            }
+        }
+        val gameInProgress = java.io.File(dataDir, "game-in-progress")
+        val launches = java.io.File(java.io.File(dataDir, "update"), "launches.json")
+        if (gameInProgress.isFile && launches.isFile) {
+            try {
+                val list = org.json.JSONObject(launches.readText()).optJSONArray("launches")
+                if (list != null && list.length() > 0) {
+                    val last = list.getJSONObject(list.length() - 1)
+                    if (!last.optBoolean("ran", false)) {
+                        return "crash-loop"
+                    }
+                }
+            } catch (_: Exception) {
+                // Ignore corrupt launch log.
+            }
+        }
+        return null
+    }
+
+    private fun recordPhoneLaunch(dataDir: java.io.File) {
+        writeLaunchSteady(dataDir, false)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+            { writeLaunchSteady(dataDir, true) },
+            60_000L,
+        )
+    }
+
+    private fun writeLaunchSteady(dataDir: java.io.File, ran: Boolean) {
+        try {
+            val dir = java.io.File(dataDir, "update")
+            dir.mkdirs()
+            val launches = java.io.File(dir, "launches.json")
+            launches.writeText("{\"launches\":[{\"ran\":$ran}]}\n")
+        } catch (_: Exception) {
+            // Ignore launch log write errors.
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

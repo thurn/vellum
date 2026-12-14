@@ -131,6 +131,7 @@ pub(crate) fn surface_live_feed(
     display_hz: f32,
     resume: Option<crate::audio::Resume>,
     monitor_version: Option<(&Path, &Path)>,
+    recovery: Option<vellum_update::RecoveryMarker>,
     inbox: Inbox,
 ) -> Box<dyn Feed> {
     // Only the desktop app writes the quit marker, and not for an agent's stand-in game: a
@@ -167,8 +168,8 @@ pub(crate) fn surface_live_feed(
     });
     // A person's live game plays sound at the saved levels. An agent's stand-in game stays
     // silent, so that smoke runs make no noise, as `Audio::start_with` does for a desktop run
-    // with no window.
-    let silent = game.is_some();
+    // with no window. Safe mode (recovery mode) also disables audio.
+    let silent = game.is_some() || recovery.is_some();
     let (mut bugs, saver, settings) = match installed {
         Some(installed) => (installed.bugs, installed.saver, installed.settings),
         None => (Bugs::new(dirs.bugs.clone()), None, None),
@@ -190,17 +191,21 @@ pub(crate) fn surface_live_feed(
         inbox.send(app_client::Input::ConsoleHistory(text));
     }
     let console_inbox = inbox.clone();
+    let in_recovery = recovery.is_some();
+    let recovery_reason = recovery.map(|marker| marker.reason.as_str().to_owned());
     let commands = session::spawn(
         vellum_host::Class::Default,
         {
             let inbox = inbox.clone();
             move || {
-                let live = Live::new(Some(dirs.clone()), inbox.clone()).uploading(replays.clone());
+                let live = Live::new(Some(dirs.clone()), inbox.clone())
+                    .uploading(replays.clone())
+                    .with_recovery_mode(in_recovery);
                 match &resolved {
                     Some((agent, deck, opponent, seed)) => live
                         .with_stand_in(agent, Some(deck), Some(opponent), Some(*seed))
                         .expect("validated stand-in deck"),
-                    None if calibrate => live.calibrating(
+                    None if calibrate && !in_recovery => live.calibrating(
                         settings.as_ref(),
                         analytics.clone(),
                         Box::new(|| Some(crate::calibration::measure())),
@@ -212,6 +217,7 @@ pub(crate) fn surface_live_feed(
         inbox,
     );
     let console = ConsoleService::new(commands.sessions(), console_inbox, Some(replays_dir));
+    console.set_recovery_reason(recovery_reason);
     console.attach_frame_thread();
     let parts = Parts {
         finish: Finish::AtSuspend,

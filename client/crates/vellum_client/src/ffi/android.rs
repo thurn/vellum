@@ -252,6 +252,7 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
     stand_in_seed: jlong,
     display_hz: jfloat,
     waker: jobject,
+    recovery_reason: jstring,
 ) -> jlong {
     shielded(0, || {
         if env.is_null() {
@@ -259,7 +260,7 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
         }
         let wake_enabled = Arc::new(AtomicBool::new(true));
         // SAFETY: the JVM's call, as documented.
-        let (fixture, data_dir, stand_in, stand_in_deck, stand_in_opponent, waker) = unsafe {
+        let (fixture, data_dir, stand_in, stand_in_deck, stand_in_opponent, waker, recovery_reason) = unsafe {
             (
                 optional(env, fixture),
                 optional(env, data_dir).unwrap_or_default(),
@@ -267,6 +268,7 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
                 optional(env, stand_in_deck),
                 optional(env, stand_in_opponent),
                 Waker::new(env, waker, Arc::clone(&wake_enabled)),
+                optional(env, recovery_reason),
             )
         };
         let wake = waker.map(|waker| Arc::new(move || waker.wake()) as Wakeup);
@@ -290,6 +292,7 @@ pub unsafe extern "C" fn Java_com_playvellum_Native_create(
             handoff: None,
             channel: None,
             host_interface: 0,
+            recovery_reason,
         }) as jlong
     })
 }

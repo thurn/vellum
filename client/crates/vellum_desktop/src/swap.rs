@@ -43,8 +43,8 @@ const CHANNEL: &str = "public";
 pub enum Kind {
     /// Run the version built from this commit.
     Swap(String),
-    /// Start the running version again.
-    Reload,
+    /// Start the running version again, optionally into recovery mode (e.g. `Some("recovery")`).
+    Reload(Option<String>),
 }
 
 /// The calls a swap makes into libraries and their clients.
@@ -66,12 +66,13 @@ pub trait Library {
     /// a commit other than its verified manifest's.
     fn load(&mut self, version: &Version) -> Result<Self::Loaded, String>;
     /// `vellum_client_new` with the window's current size and scale, the version's folder,
-    /// `handoff` and `generation`.
+    /// `handoff`, optional `recovery_reason` and `generation`.
     fn start(
         &mut self,
         loaded: Self::Loaded,
         version: &Version,
         handoff: Option<&[u8]>,
+        recovery_reason: Option<&str>,
         generation: u64,
     ) -> Result<Self::Client, String>;
     /// Gives the client the window (`vellum_client_surface_window`), or an offscreen target.
@@ -184,8 +185,8 @@ impl Swapper {
         kind: Kind,
         now: u64,
     ) -> Result<(), String> {
-        let commit = match kind {
-            Kind::Reload => {
+        let (commit, recovery_reason) = match kind {
+            Kind::Reload(reason) => {
                 if let Source::Version(sha) = &self.running.source
                     && Current::read(&self.layout.current_file())?
                         .is_some_and(|current| current.is_bad(sha))
@@ -194,7 +195,7 @@ impl Swapper {
                         "the device was lost and version {sha} is marked bad"
                     ));
                 }
-                None
+                (None, reason)
             }
             Kind::Swap(commit) => {
                 if !is_name(&commit) {
@@ -205,7 +206,7 @@ impl Swapper {
                     eprintln!("swap: {commit} is already running or on trial; not swapped");
                     return Ok(());
                 }
-                Some(commit)
+                (Some(commit), None)
             }
         };
         let target = commit
@@ -224,7 +225,11 @@ impl Swapper {
                 Ok(_) => {}
             }
         }
-        let handoff = library.handoff(client);
+        let handoff = if recovery_reason.is_some() {
+            None
+        } else {
+            library.handoff(client)
+        };
         if let Some(commit) = &commit {
             match self.write(|current| {
                 if current.is_bad(commit) {
@@ -245,7 +250,13 @@ impl Swapper {
             }
         }
         library.close(client);
-        let result = start(library, client, &target, handoff);
+        let result = start(
+            library,
+            client,
+            &target,
+            handoff,
+            recovery_reason.as_deref(),
+        );
         // A reload during a swap's trial keeps that trial: the swapped-to version is still the
         // one that must draw for the whole time, and the one to return to is unchanged.
         let (commit, previous) = match self.trial.take() {
@@ -401,7 +412,7 @@ impl Swapper {
         let mut handoff = failed.handoff;
         let mut errors = Vec::new();
         for candidate in candidates {
-            match start(library, client, &candidate, handoff) {
+            match start(library, client, &candidate, handoff, None) {
                 Ok(()) => {
                     self.running = candidate;
                     return Ok(());
@@ -492,13 +503,20 @@ fn start<L: Library + ?Sized>(
     client: &mut L::Client,
     version: &Version,
     handoff: Option<Vec<u8>>,
+    recovery_reason: Option<&str>,
 ) -> Result<(), Failed> {
     let generation = library.advance();
     let loaded = match library.load(version) {
         Ok(loaded) => loaded,
         Err(error) => return Err(Failed { error, handoff }),
     };
-    let mut started = match library.start(loaded, version, handoff.as_deref(), generation) {
+    let mut started = match library.start(
+        loaded,
+        version,
+        handoff.as_deref(),
+        recovery_reason,
+        generation,
+    ) {
         Ok(started) => started,
         Err(error) => return Err(Failed { error, handoff }),
     };

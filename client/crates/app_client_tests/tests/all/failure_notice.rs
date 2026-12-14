@@ -229,3 +229,19 @@ fn a_controller_can_choose_between_dismissing_and_resuming() {
     assert!(!reads(page.frame(), "The game stopped."));
     assert_eq!(resumes(page.client_mut()), 0);
 }
+
+#[test]
+fn repeated_panic_notice_offers_console_with_rewind_suggestion() {
+    let mut client = client_on_start();
+    client.handle(Input::Failure(Failure::RepeatedPanic));
+    let shown = frame(&mut client, 1);
+    let console = named(&shown, Role::Button, "Console").expect("a Console button");
+    press(&mut client, middle(console));
+    let _ = frame(&mut client, 2);
+    assert!(client.console_open(), "pressing Console opens the console");
+    assert_eq!(
+        client.console_ghost().as_deref(),
+        Some("rewind decision 1 --reroll"),
+        "repeated panic prefills the rewind suggestion"
+    );
+}

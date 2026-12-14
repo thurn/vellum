@@ -87,6 +87,26 @@ pub trait Session {
         None
     }
 
+    /// The current game identifier (replay path or session id) and decision index, used by the
+    /// session guard to detect a second panic at the same decision index in the same game.
+    fn panic_point(&self) -> Option<(String, usize)> {
+        self.sessions().and_then(|sessions| {
+            let status = sessions.status();
+            let game = status
+                .replay
+                .as_ref()
+                .map(|path| path.display().to_string())
+                .or_else(|| status.session.map(|id| format!("session:{}", id.0)))?;
+            Some((game, status.decisions))
+        })
+    }
+
+    /// Data folder where `recovery.json` is written on repeated panics, if this session writes
+    /// to disk.
+    fn recovery_data_dir(&self) -> Option<&std::path::Path> {
+        None
+    }
+
     /// The start screen was drawn and the host's startup asset work finished.
     fn start_screen_ready(&mut self) {}
 
@@ -249,6 +269,10 @@ pub struct Live {
     /// The file that says the player quit the desktop app on purpose (`Dirs::quit_marker`),
     /// when the sessions save their games.
     quit_marker: Option<PathBuf>,
+    /// Data folder where `recovery.json` and `game-in-progress` live.
+    data_dir: Option<PathBuf>,
+    /// Whether this launch started in recovery mode: resumes no game on `begin`.
+    recovery_mode: bool,
     /// The agents `--offer` puts before the session's own on the start screen, whose games are
     /// played against the first agent offered.
     offered: Vec<AgentView>,
@@ -294,13 +318,26 @@ impl Live {
         };
         let (stops, moves, started) = (inbox.clone(), inbox.clone(), inbox.clone());
         let quit_marker = dirs.as_ref().map(Dirs::quit_marker);
+        let data_dir = dirs.as_ref().map(|d| d.data.clone());
+        let stopped_dir = data_dir.clone();
+        let started_dir = data_dir.clone();
+        let finished_dir = data_dir.clone();
         let sessions = match dirs {
             Some(dirs) => vellum_shell::sessions(&vellum_cards::CARDS, &dirs, emit),
             None => Sessions::new(&vellum_cards::CARDS, None, emit),
         }
         .with_combos(vellum_cards::COMBOS)
+        // Clear the in-progress indicator when a game ends normally.
+        .with_finished(move |_| {
+            if let Some(dir) = &finished_dir {
+                vellum_update::set_game_in_progress(dir, false);
+            }
+        })
         // A game whose thread panicked is forgotten, and the client hears of it.
         .with_stopped(move |session| {
+            if let Some(dir) = &stopped_dir {
+                vellum_update::set_game_in_progress(dir, false);
+            }
             stops.send(Input::GameStopped(session));
         })
         // The app measures the AI's decision times per game (`field::Measures`).
@@ -314,6 +351,10 @@ impl Live {
         // Telemetry uses the replay's file stem as the game id and skips `match_started` for
         // resumed games.
         .with_started(move |session, replay, resumed| {
+            if let Some(dir) = &started_dir {
+                let _ = vellum_update::RecoveryMarker::delete(dir);
+                vellum_update::set_game_in_progress(dir, true);
+            }
             let game = replay
                 .and_then(|path| path.file_stem())
                 .and_then(|stem| stem.to_str())
@@ -331,11 +372,20 @@ impl Live {
             played_by: None,
             resume: None,
             quit_marker,
+            data_dir,
+            recovery_mode: false,
             offered: Vec::new(),
             cards,
             by_view,
             playground: None,
         }
+    }
+
+    /// Marks this session as starting in recovery mode, so `begin` does not auto-resume a game.
+    #[must_use]
+    pub fn with_recovery_mode(mut self, enabled: bool) -> Self {
+        self.recovery_mode = enabled;
+        self
     }
 
     /// Removes the quit marker as a game starts or resumes, so that a crash in that game, or a
@@ -361,9 +411,13 @@ impl Live {
         let Some(replays) = replays else {
             return self;
         };
+        let finished_dir = self.data_dir.clone();
         let sessions = Arc::into_inner(self.sessions)
             .expect("Live builder owns the sole Arc<Sessions>")
             .with_finished(move |path| {
+                if let Some(dir) = &finished_dir {
+                    vellum_update::set_game_in_progress(dir, false);
+                }
                 replays.upload(path);
             });
         Self {
@@ -569,6 +623,10 @@ impl Session for Live {
         Some(Arc::clone(&self.sessions))
     }
 
+    fn recovery_data_dir(&self) -> Option<&std::path::Path> {
+        self.data_dir.as_deref()
+    }
+
     /// Starts the game `played_by` asked for, or resumes the replay file `resuming` named.
     /// Otherwise, after the player quit on purpose (`Dirs::quit_marker`), it only looks for the
     /// newest unfinished game and tells the client it can be continued (`Input::SavedGame`);
@@ -586,10 +644,11 @@ impl Session for Live {
             if let Err(error) = self.sessions.resume_replay(path) {
                 eprintln!("vellum: {} does not resume: {error}", path.display());
             }
-        } else if self
-            .quit_marker
-            .as_ref()
-            .is_some_and(|marker| marker.exists())
+        } else if self.recovery_mode
+            || self
+                .quit_marker
+                .as_ref()
+                .is_some_and(|marker| marker.exists())
         {
             let found = self.sessions.find_latest();
             moved_aside = found.moved_aside > 0;
@@ -628,6 +687,9 @@ impl Session for Live {
                 | SessionCommand::PlaygroundStart { .. }
         ) {
             self.forget_quit();
+            if let Some(dir) = &self.data_dir {
+                let _ = vellum_update::RecoveryMarker::delete(dir);
+            }
         }
         let sessions = &self.sessions;
         match command {

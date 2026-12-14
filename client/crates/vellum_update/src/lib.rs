@@ -40,6 +40,7 @@ pub mod manifest;
 #[cfg(feature = "updater")]
 mod patch;
 pub mod paths;
+pub mod recovery;
 pub mod select;
 #[cfg(feature = "updater")]
 pub mod updater;
@@ -55,6 +56,10 @@ pub use crate::key::{Keys, PublicKey, RELEASE_PUBLIC_KEYS};
 pub use crate::launches::{Launch, Launches};
 pub use crate::manifest::{MANIFEST_FORMAT, Manifest, Refusal};
 pub use crate::paths::{Layout, installed_base, is_name};
+pub use crate::recovery::{
+    GAME_IN_PROGRESS_FILE, RECOVERY_FILE, RELOAD_REASON_RECOVERY, RecoveryMarker, RecoveryReason,
+    has_game_in_progress, set_game_in_progress,
+};
 pub use crate::select::{Choice, Reason, Seed, Version, select};
 #[cfg(feature = "updater")]
 pub use crate::updater::{

@@ -737,3 +737,63 @@ fn after_a_quit_launch_offers_continue_which_enter_resumes() {
     );
     live.end();
 }
+
+#[test]
+fn repeated_panic_at_same_decision_writes_recovery_marker() {
+    struct PanicAtDecision {
+        data_dir: std::path::PathBuf,
+    }
+
+    impl Session for PanicAtDecision {
+        fn panic_point(&self) -> Option<(String, usize)> {
+            Some(("game-1".to_owned(), 7))
+        }
+
+        fn recovery_data_dir(&self) -> Option<&std::path::Path> {
+            Some(&self.data_dir)
+        }
+
+        fn run(&mut self, _command: SessionCommand) -> Reply {
+            panic!("deterministic test panic at decision 7");
+        }
+    }
+
+    let dir = tempfile::tempdir().expect("temp data dir");
+    let data_dir = dir.path().to_path_buf();
+    let (sender, inbox) = channel();
+    let commands = session::spawn(
+        Class::Utility,
+        {
+            let data_dir = data_dir.clone();
+            move || PanicAtDecision {
+                data_dir: data_dir.clone(),
+            }
+        },
+        Inbox::new(sender, || true),
+    );
+
+    // First panic at decision 7: ordinary GameStopped notice, no recovery marker yet.
+    commands.send(SessionCommand::Concede(SessionId(1)));
+    let first = inbox.recv().expect("first panic notifies client");
+    assert_eq!(first, Input::Failure(app_client::Failure::GameStopped));
+    assert!(
+        !vellum_update::RecoveryMarker::exists(&data_dir),
+        "a single panic does not write repeated-panic"
+    );
+
+    // Second panic at the same decision index in the same game: writes `repeated-panic` marker
+    // and notifies with `Failure::RepeatedPanic` (which offers the console).
+    commands.send(SessionCommand::Concede(SessionId(1)));
+    let second = inbox.recv().expect("second panic notifies client");
+    assert_eq!(second, Input::Failure(app_client::Failure::RepeatedPanic));
+    let marker = vellum_update::RecoveryMarker::read(&data_dir)
+        .expect("repeated panic writes recovery.json");
+    assert_eq!(marker.reason, vellum_update::RecoveryReason::RepeatedPanic);
+    assert!(
+        marker.detail.contains("decision 7"),
+        "detail names decision index: {}",
+        marker.detail
+    );
+
+    commands.close();
+}

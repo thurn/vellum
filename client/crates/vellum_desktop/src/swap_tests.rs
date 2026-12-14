@@ -121,14 +121,18 @@ impl Library for Fake {
         loaded: String,
         _version: &Version,
         handoff: Option<&[u8]>,
+        recovery_reason: Option<&str>,
         generation: u64,
     ) -> Result<Client, String> {
         let handoff = handoff.map_or("none".into(), |bytes| {
             String::from_utf8_lossy(bytes).into_owned()
         });
         let call = format!("start {loaded}");
+        let recovery_suffix = recovery_reason
+            .map(|r| format!(", recovery {r}"))
+            .unwrap_or_default();
         self.calls.push(format!(
-            "{call} (handoff {handoff}, generation {generation}) as {}",
+            "{call} (handoff {handoff}{recovery_suffix}, generation {generation}) as {}",
             self.next_id
         ));
         self.check(&call)?;
@@ -568,7 +572,7 @@ fn a_reload_starts_the_same_version_again_and_writes_nothing() {
     let (layout, mut swapper, mut fake, mut client) = setup(&scratch);
     let before = std::fs::read(layout.current_file()).unwrap();
     swapper
-        .request(&mut fake, &mut client, Kind::Reload, 0)
+        .request(&mut fake, &mut client, Kind::Reload(None), 0)
         .unwrap();
     assert_eq!(
         fake.take(),
@@ -595,7 +599,7 @@ fn a_reload_that_fails_ends_the_host_without_marking_anything_bad() {
     let (layout, mut swapper, mut fake, mut client) = setup(&scratch);
     fake.fail = Some("load old".into());
     let error = swapper
-        .request(&mut fake, &mut client, Kind::Reload, 0)
+        .request(&mut fake, &mut client, Kind::Reload(None), 0)
         .unwrap_err();
     assert!(error.contains("reload"), "{error}");
     assert_eq!(read(&layout), current(OLD, None, &[], 40));
@@ -622,7 +626,7 @@ fn a_commit_marked_bad_is_never_loaded_by_swap_or_reload() {
         .unwrap();
     swap(&mut swapper, &mut fake, &mut client).unwrap();
     let error = swapper
-        .request(&mut fake, &mut client, Kind::Reload, 0)
+        .request(&mut fake, &mut client, Kind::Reload(None), 0)
         .unwrap_err();
 
     assert!(error.contains("marked bad"), "{error}");
@@ -716,4 +720,26 @@ fn the_build_info_names_its_commit() {
     assert!(same_commit("0123456789abcdef", "0123456"));
     assert!(!same_commit("0123456789abcdef", "012345"));
     assert!(!same_commit("0123456789abcdef", "0123456789abcdee"));
+}
+
+#[test]
+fn recovery_reload_passes_reason_and_skips_handoff() {
+    let scratch = Scratch::new("reload-recovery");
+    let (_layout, mut swapper, mut fake, mut client) = setup(&scratch);
+
+    swapper
+        .request(
+            &mut fake,
+            &mut client,
+            Kind::Reload(Some("recovery".into())),
+            1,
+        )
+        .unwrap();
+    assert_eq!(client.id, 1);
+    assert!(
+        fake.take()
+            .iter()
+            .any(|call| call == "start old (handoff none, recovery recovery, generation 1) as 1"),
+        "expected recovery reload start call"
+    );
 }

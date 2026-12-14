@@ -327,6 +327,40 @@ impl Drop for AppFeed {
     }
 }
 
+impl AppFeed {
+    fn record_after_frame(&mut self, client: &mut Client, ticked: &Ticked, summarize: bool) {
+        let mut log = self.log.borrow_mut();
+        let Some(Ok(log)) = log.as_mut() else {
+            return;
+        };
+        while let Some(verb) = client.next_unbuilt() {
+            log.unbuilt(verb.name());
+        }
+        log.unplaced(client.unplaced());
+        log.assets(
+            client.last_frame().faceless_cards(),
+            client.missing_glyphs(),
+        );
+        timing::legacy_frame(log, client, ticked, self.searching);
+        if summarize {
+            log.summarize();
+        }
+        if !self.shown_first && ticked.shown.is_some() {
+            self.shown_first = true;
+            if let Some(reason) = self
+                .console
+                .as_ref()
+                .and_then(ConsoleService::recovery_reason)
+            {
+                log.recovery(reason, client.console_open());
+            }
+            timing::first_frame(&mut self.measures);
+            // One short line, once, which `just client smoke` waits for.
+            println!("{FIRST_SHOWN} at {:.1} ms", ticked.tick as f64 / 1e6);
+        }
+    }
+}
+
 impl Feed for AppFeed {
     fn handoff(&mut self, handoff: &mut serde_json::Map<String, serde_json::Value>) {
         self.exit.handed_off = true;
@@ -428,6 +462,15 @@ impl Feed for AppFeed {
             }
         }
         while let Some(command) = client.next_command() {
+            if matches!(
+                command,
+                app_client::command::SessionCommand::Start(_)
+                    | app_client::command::SessionCommand::Resume
+                    | app_client::command::SessionCommand::PlaygroundStart { .. }
+            ) && let Some(console) = &self.console
+            {
+                console.set_recovery_reason(None);
+            }
             match &mut self.source {
                 Some(Source::Live(commands)) => {
                     self.telemetry.command(&command);
@@ -461,28 +504,7 @@ impl Feed for AppFeed {
             let due = fixture.summary_due(ticked.clock, client.missing_glyphs());
             summarize = due && self.finish == Finish::AtFixtureEnd;
         }
-        let mut log = self.log.borrow_mut();
-        let Some(Ok(log)) = log.as_mut() else {
-            return;
-        };
-        while let Some(verb) = client.next_unbuilt() {
-            log.unbuilt(verb.name());
-        }
-        log.unplaced(client.unplaced());
-        log.assets(
-            client.last_frame().faceless_cards(),
-            client.missing_glyphs(),
-        );
-        timing::legacy_frame(log, client, ticked, self.searching);
-        if summarize {
-            log.summarize();
-        }
-        if !self.shown_first && ticked.shown.is_some() {
-            self.shown_first = true;
-            timing::first_frame(&mut self.measures);
-            // One short line, once, which `just client smoke` waits for.
-            println!("{FIRST_SHOWN} at {:.1} ms", ticked.tick as f64 / 1e6);
-        }
+        self.record_after_frame(client, ticked, summarize);
     }
 
     fn platform_request(&mut self) -> Option<Request> {

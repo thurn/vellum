@@ -67,6 +67,8 @@ pub struct State {
     suggestion: Option<String>,
     /// Whether the next frame should scroll the transcript to its bottom.
     scroll_to_bottom: bool,
+    /// Whether the client is currently in recovery safe mode (Baseline tier and reduced motion).
+    pub(super) in_recovery: bool,
 }
 
 impl Default for State {
@@ -82,6 +84,7 @@ impl Default for State {
             saves: Vec::new(),
             suggestion: None,
             scroll_to_bottom: false,
+            in_recovery: false,
         }
     }
 }
@@ -284,6 +287,40 @@ impl Client {
         if self.console_open() {
             self.show_screen();
         }
+    }
+
+    /// Starts the client in recovery mode on the Start screen in safe mode (Baseline tier,
+    /// reduced motion), populates the console with `banner` lines and `suggestion` as ghost text,
+    /// and opens the console so it is visible on the first drawn frame.
+    pub fn enter_recovery(&mut self, banner: Vec<Line>, suggestion: Option<String>) {
+        let state = self.features.console_mut();
+        state.in_recovery = true;
+        for line in banner {
+            state.push_line(line);
+        }
+        state.suggestion = suggestion;
+        self.apply_motion();
+        self.set_tier(kit_ui::input::Tier::Baseline);
+        self.open_console();
+    }
+
+    /// Clears recovery safe mode and any recovery ghost suggestion without changing whether the
+    /// console is open (used when a game starts or resumes).
+    pub(super) fn clear_recovery_state(&mut self) {
+        let state = self.features.console_mut();
+        if !state.in_recovery && state.suggestion.is_none() {
+            return;
+        }
+        state.in_recovery = false;
+        state.suggestion = None;
+        self.apply_motion();
+    }
+
+    /// Leaves recovery mode: clears any recovery ghost suggestion, restores normal motion, and
+    /// closes the console if open.
+    pub(super) fn leave_recovery(&mut self) {
+        self.clear_recovery_state();
+        self.close_console();
     }
 
     /// Catches the `console` key (Backquote / `` ` `` / `~`) before `nav_input.rs` or any focused

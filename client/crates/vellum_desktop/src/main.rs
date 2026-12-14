@@ -131,9 +131,14 @@ struct Options {
     /// Remove the installed macOS app bundle and all local Vellum state, then exit.
     #[cfg(target_os = "macos")]
     uninstall: bool,
+    /// Start directly in recovery mode (`--recovery`).
+    recovery: bool,
+    /// Arm `panic_on_next_call` after this many offscreen frames (`test-hooks` builds only).
+    #[cfg(feature = "test-hooks")]
+    panic_after_frames: Option<u64>,
 }
 
-/// Reads the command line. A release build takes `--channel public` or `--channel canary`
+/// Reads the command line. A release build takes `--recovery`, `--channel public` or `--channel canary`
 /// (and `--uninstall` on macOS), and ignores any other flag, as the system may pass some of its
 /// own (macOS's `-psn_` for a launch from the Finder). A test build also takes the test flags,
 /// and refuses any other.
@@ -152,6 +157,10 @@ fn options(arguments: impl IntoIterator<Item = String>) -> Result<Options, Strin
         #[cfg(target_os = "macos")]
         if flag == "--uninstall" {
             options.uninstall = true;
+            continue;
+        }
+        if flag == "--recovery" {
+            options.recovery = true;
             continue;
         }
         test_flag(&mut options, &flag, &mut arguments)?;
@@ -211,6 +220,13 @@ fn test_flag(
                 .parse()
                 .map_err(|_| format!("--after-frames takes a number, not {text}"))?;
             options.after_frames = Some(frames);
+        }
+        "--panic-after-frames" => {
+            let text = value()?;
+            let frames = text
+                .parse()
+                .map_err(|_| format!("--panic-after-frames takes a number, not {text}"))?;
+            options.panic_after_frames = Some(frames);
         }
         _ => return Err(format!("unknown argument {flag}")),
     }
@@ -277,7 +293,15 @@ fn run() -> Result<(), String> {
         version,
         seed,
         guarded,
+        recovery,
     } = load(&validator, &options, owns_update)?;
+    let recovery_reason = if options.recovery {
+        Some(vellum_update::RecoveryReason::Asked.as_str().to_owned())
+    } else if let Some(reason) = recovery {
+        Some(reason.as_str().to_owned())
+    } else {
+        vellum_update::RecoveryMarker::read(&data_dir).map(|m| m.reason.as_str().to_owned())
+    };
     let channel = followed_channel(
         validator.layout(),
         &version.source,
@@ -311,6 +335,9 @@ fn run() -> Result<(), String> {
                 measure_memory: options.measure_memory,
                 #[cfg(feature = "test-hooks")]
                 after_music: options.after_music,
+                recovery_reason,
+                #[cfg(feature = "test-hooks")]
+                panic_after_frames: options.panic_after_frames,
             },
         )
         .map(|commit| {
@@ -326,6 +353,7 @@ fn run() -> Result<(), String> {
             seed,
             fixture: options.fixture,
             channel,
+            recovery_reason,
             guarded: window_guard,
         })
     };
@@ -385,6 +413,8 @@ struct Loaded {
     seed: Option<library::SeedAnchor>,
     /// The launch to mark in the launch log once it has run, when the guard chose the version.
     guarded: Option<(Files, u64)>,
+    /// Recovery reason chosen by the launch guard, if any.
+    recovery: Option<vellum_update::RecoveryReason>,
 }
 
 /// Chooses the version to run through the launch guard, then validates and loads it. When
@@ -393,7 +423,9 @@ struct Loaded {
 /// is downloading from it.
 fn load(validator: &Validator, options: &Options, owns_update: bool) -> Result<Loaded, String> {
     let mut guarded = None;
-    let (mut source, seed, fallback) = choose_source(validator, options, &mut guarded)?;
+    let mut recovery = None;
+    let (mut source, seed, fallback) =
+        choose_source(validator, options, &mut guarded, &mut recovery)?;
     if owns_update && guarded.is_some() {
         collect::collect(validator, &source);
     }
@@ -424,6 +456,7 @@ fn load(validator: &Validator, options: &Options, owns_update: bool) -> Result<L
         version,
         seed,
         guarded,
+        recovery,
     })
 }
 
@@ -463,6 +496,7 @@ fn choose_source(
     validator: &Validator,
     options: &Options,
     guarded: &mut Option<(Files, u64)>,
+    recovery: &mut Option<vellum_update::RecoveryReason>,
 ) -> Result<(Source, Option<library::SeedAnchor>, Option<Source>), String> {
     #[cfg(feature = "test-hooks")]
     if let Some(library) = &options.library {
@@ -485,6 +519,7 @@ fn choose_source(
     }
     mark_after(files.clone(), chosen.started_ms, launch_clock);
     *guarded = Some((files, chosen.started_ms));
+    *recovery = chosen.recovery;
     let source = |run: Run| match run {
         Run::Version(sha) => Source::Version(sha),
         Run::Seed => Source::Seed(anchor.clone()),

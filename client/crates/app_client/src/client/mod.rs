@@ -214,6 +214,10 @@ impl Client {
             Input::Failure(Failure::GameStopped) if self.features.start_dealing() => {
                 self.start_refused();
             }
+            Input::Failure(Failure::RepeatedPanic) => {
+                self.take_console_suggestion(Some("rewind decision 1 --reroll".to_owned()));
+                self.show_failure(Failure::RepeatedPanic);
+            }
             Input::Failure(failure) => self.show_failure(failure),
             Input::Update(update) => self.take_game_update(update),
             Input::Reply(Reply::Click(reply)) => self.take_click_reply(reply),
@@ -286,28 +290,36 @@ impl Client {
                 let list = FaceList::from_records(&records);
                 self.show.faces_mut().replace(list);
             }
-            Input::GameStarted { resumed: true, .. } if self.views == 0 => {
-                self.update_start(&start::Message::Resuming);
-                self.show_screen();
-            }
-            Input::GameStopped(_) => {
-                if self.features.resuming() {
-                    self.update_start(&start::Message::Open(Screen::Start));
-                    self.show_screen();
-                }
-                self.show_failure(Failure::GameStopped);
-            }
+            Input::GameStarted { resumed, .. } => self.handle_game_started(resumed),
+            Input::GameStopped(_) => self.handle_game_stopped(),
             Input::Reply(Reply::Started(Err(_))) => self.start_refused(),
             Input::ConsoleReply(reply) => self.take_console_reply(reply),
             Input::ConsoleHistory(text) => self.take_console_history(&text),
             Input::ConsoleSaves(saves) => self.take_console_saves(saves),
             Input::ConsoleSuggestion(suggestion) => self.take_console_suggestion(suggestion),
+            Input::LeaveRecovery => self.leave_recovery(),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
-            Input::Reply(_) | Input::Nudge | Input::GameStarted { .. } | Input::AiMove { .. } => {}
+            Input::Reply(_) | Input::Nudge | Input::AiMove { .. } => {}
         }
         self.follow_entry();
         self.wake = Wake::Now;
+    }
+
+    fn handle_game_started(&mut self, resumed: bool) {
+        self.clear_recovery_state();
+        if resumed && self.views == 0 {
+            self.update_start(&start::Message::Resuming);
+            self.show_screen();
+        }
+    }
+
+    fn handle_game_stopped(&mut self) {
+        if self.features.resuming() {
+            self.update_start(&start::Message::Open(Screen::Start));
+            self.show_screen();
+        }
+        self.show_failure(Failure::GameStopped);
     }
 
     /// Presses and releases Escape for the mouse's Back button going down and up.

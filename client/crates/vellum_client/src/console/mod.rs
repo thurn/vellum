@@ -97,6 +97,28 @@ impl ConsoleContext {
         self.offline_save.as_deref()
     }
 
+    /// Returns the data folder (parent of `replays_dir`), if configured.
+    pub(super) fn data_dir(&self) -> Option<&Path> {
+        self.replays_dir.as_deref().and_then(Path::parent)
+    }
+
+    /// Clears the recovery marker on disk (if `data_dir` is known) and clears the recovery reason
+    /// reported by `status`.
+    pub(super) fn clear_recovery(&self) {
+        if let Some(dir) = self.data_dir() {
+            let _ = vellum_update::RecoveryMarker::delete(dir);
+        }
+        self.client_status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .recovery_reason = None;
+    }
+
+    /// Sends an input event directly to the client's inbox.
+    pub(super) fn send_input(&self, input: app_client::Input) {
+        self.inbox.send(input);
+    }
+
     /// Returns a snapshot of the client's screen and recovery metadata.
     #[must_use]
     pub fn client_status(&self) -> ClientStatus {
@@ -631,6 +653,16 @@ impl ConsoleService {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .recovery_reason = reason;
+    }
+
+    /// Returns the current recovery reason, if in recovery mode.
+    #[must_use]
+    pub fn recovery_reason(&self) -> Option<String> {
+        self.client_status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .recovery_reason
+            .clone()
     }
 
     /// Marks the frame thread as attached so `Client` commands are queued to it.

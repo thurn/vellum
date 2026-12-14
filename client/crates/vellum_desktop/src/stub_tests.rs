@@ -39,6 +39,7 @@ fn ok_stub_loads_and_runs_frames() {
             wake: test_wake(),
             handoff: None,
             channel: None,
+            recovery_reason: None,
         },
     )
     .expect("start ok stub");
@@ -75,6 +76,7 @@ fn null_start_stub_fails_to_start() {
             wake: test_wake(),
             handoff: None,
             channel: None,
+            recovery_reason: None,
         },
     );
     assert!(result.is_err(), "null_start stub should return NULL");
@@ -96,6 +98,7 @@ fn a_missing_card_store_is_reported_as_a_damaged_installation() {
             wake: test_wake(),
             handoff: None,
             channel: None,
+            recovery_reason: None,
         },
     ) else {
         panic!("the stub returns NULL, so the start fails");
@@ -125,6 +128,7 @@ fn abort_frame_stub_aborts_child_process() {
                 wake: test_wake(),
                 handoff: None,
                 channel: None,
+                recovery_reason: None,
             },
         )
         .expect("start abort_frame stub");
@@ -428,6 +432,7 @@ fn live_swap_and_reload_validate_before_loading_and_fall_back_on_tampered_target
             wake,
             handoff: None,
             channel: None,
+            recovery_reason: None,
         },
     )
     .expect("start old");
@@ -464,12 +469,12 @@ fn live_swap_and_reload_validate_before_loading_and_fall_back_on_tampered_target
 
     // Reloading `old` succeeds while `old` is intact, and fails if `old` is tampered with.
     swapper
-        .request(&mut libraries, &mut client, Kind::Reload, 1)
+        .request(&mut libraries, &mut client, Kind::Reload(None), 1)
         .expect("reload intact old version");
     std::fs::write(layout.version(old).join("card-store.tsv"), b"tampered-old").unwrap();
     assert!(
         swapper
-            .request(&mut libraries, &mut client, Kind::Reload, 2)
+            .request(&mut libraries, &mut client, Kind::Reload(None), 2)
             .is_err(),
         "reload must refuse a version that was altered on disk"
     );
@@ -557,6 +562,7 @@ fn a_library_whose_build_info_names_another_commit_never_starts() {
             wake,
             handoff: None,
             channel: None,
+            recovery_reason: None,
         },
     )
     .expect("start old");
@@ -657,6 +663,7 @@ fn keys_go_through_the_key_code_function_when_the_library_has_it() {
                 wake: test_wake(),
                 handoff: None,
                 channel: None,
+                recovery_reason: None,
             },
         )
         .expect("start stub");

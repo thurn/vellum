@@ -146,6 +146,9 @@ impl Client {
             self.layer.float(floats::FAILURE, None);
             self.make_room_for_failure();
         }
+        if press == Press::OpenConsole {
+            self.open_console();
+        }
         self.wake = kit_frame::frame::Wake::Now;
     }
 }

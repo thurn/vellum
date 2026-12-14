@@ -44,6 +44,11 @@ pub struct Plan {
     /// plays, so that the check can measure the silence between them.
     #[cfg(feature = "test-hooks")]
     pub after_music: bool,
+    /// Recovery reason to pass on initial client startup, if any.
+    pub recovery_reason: Option<String>,
+    /// Arm `panic_on_next_call` after this many frames (`test-hooks` builds only).
+    #[cfg(feature = "test-hooks")]
+    pub panic_after_frames: Option<u64>,
 }
 
 /// Either an offscreen target or, on macOS under `test-hooks`, a standalone `CAMetalLayer`.
@@ -112,19 +117,7 @@ pub fn run(
     let target = Target::new(run.layer)?;
     let woken = Arc::new((Mutex::new(false), Condvar::new()));
     let cell = wake_cell(&woken);
-    let mut client = Client::start(
-        api,
-        &Start {
-            data_dir,
-            version_dir: version.located.version_dir.as_deref(),
-            fixture,
-            display_hz: HZ,
-            wake: cell,
-            handoff: first_handoff(&run),
-            channel: run.channel.as_deref(),
-        },
-    )?;
-    target.attach(&mut client)?;
+    let mut client = start_offscreen_client(api, data_dir, &version, fixture, &run, cell, &target)?;
     let mut swapper = Swapper::new(Layout::new(data_dir), version, run.seed);
     let mut libraries = Libraries {
         validator,
@@ -153,10 +146,16 @@ pub fn run(
     #[cfg(feature = "test-hooks")]
     let mut chain =
         crate::chain::Chain::new(std::mem::take(&mut run.swap_chain), run.measure_memory);
+    #[cfg(feature = "test-hooks")]
+    let mut recovery_hook = RecoveryHook::new(run.panic_after_frames);
     while waiting || Instant::now() < end {
         let now = clock.now();
+        #[cfg(feature = "test-hooks")]
+        recovery_hook.before_frame(frames, &mut client)?;
         let (wake, drawn) = client.frame(now, false);
         frames += 1;
+        #[cfg(feature = "test-hooks")]
+        recovery_hook.after_frame(drawn, &mut client);
         let drawn_at = drawn.then(|| clock.now());
         swapper.after_frame(&mut libraries, &mut client, drawn_at)?;
         let mut asked = None;
@@ -167,41 +166,46 @@ pub fn run(
         if asked.is_none() && frames >= run.after_frames {
             asked = chain.poll(&swapper, &mut client)?;
         }
-        while asked.is_none()
-            && let Some(request) = client.next_request()
-        {
-            match carry_out(None, &mut clipboard, request) {
-                Outcome::Done => {}
-                Outcome::Paste(text) => client.paste(&text),
-                Outcome::Quit => return Ok(swapper.trial_commit().map(str::to_owned)),
-                Outcome::Swap(commit) => asked = Some(Kind::Swap(commit)),
-                Outcome::Reload => asked = Some(Kind::Reload),
+        if asked.is_none() {
+            match drain_requests(&mut client, &mut clipboard) {
+                Step::Continue(next) => asked = next,
+                Step::Quit => return Ok(swapper.trial_commit().map(str::to_owned)),
             }
         }
         if let Some(kind) = asked {
+            #[cfg(feature = "test-hooks")]
+            let is_recovery = recovery_hook.is_recovery(&kind);
             #[cfg(feature = "test-hooks")]
             if matches!(kind, Kind::Swap(_)) {
                 before_swap(&mut client, data_dir);
             }
             swapper.request(&mut libraries, &mut client, kind, now)?;
+            #[cfg(feature = "test-hooks")]
+            recovery_hook.after_reload(is_recovery);
         }
         if client.failed() {
             return Err("the library failed; its error log says why".into());
         }
-        waiting = run.swap_to.is_some()
-            || swapper.awaiting_first_frame()
-            || !music_ready(after_music, &mut client);
         #[cfg(feature = "test-hooks")]
         let chaining = chain.busy();
         #[cfg(not(feature = "test-hooks"))]
         let chaining = false;
-        waiting |= chaining;
-        let until = match plan(wake, now, HZ) {
-            _ if swapper.on_trial() || run.swap_to.is_some() || chaining => Instant::now() + tick,
-            frames::Plan::Run => Instant::now() + tick,
-            frames::Plan::Pause => end,
-            frames::Plan::PauseUntil(at) => clock.instant(at),
-        };
+        waiting = run.swap_to.is_some()
+            || swapper.awaiting_first_frame()
+            || !music_ready(after_music, &mut client)
+            || chaining;
+        #[cfg(feature = "test-hooks")]
+        {
+            waiting |= recovery_hook.waiting();
+        }
+        let until = next_sleep_until(
+            wake,
+            now,
+            &clock,
+            end,
+            tick,
+            swapper.on_trial() || run.swap_to.is_some() || chaining,
+        );
         sleep_until(&woken, if waiting { until } else { until.min(end) })?;
     }
     #[cfg(feature = "test-hooks")]
@@ -209,6 +213,120 @@ pub fn run(
     drop(client);
     println!("offscreen: {frames} frames in {} ms", run.for_ms);
     Ok(swapper.trial_commit().map(str::to_owned))
+}
+
+fn start_offscreen_client(
+    api: &Api,
+    data_dir: &Path,
+    version: &Version,
+    fixture: Option<&str>,
+    run: &Plan,
+    wake: &'static WakeCell,
+    target: &Target,
+) -> Result<Client, String> {
+    let mut client = Client::start(
+        api,
+        &Start {
+            data_dir,
+            version_dir: version.located.version_dir.as_deref(),
+            fixture,
+            display_hz: HZ,
+            wake,
+            handoff: first_handoff(run),
+            channel: run.channel.as_deref(),
+            recovery_reason: run.recovery_reason.as_deref(),
+        },
+    )?;
+    target.attach(&mut client)?;
+    Ok(client)
+}
+
+fn next_sleep_until(
+    wake: crate::ffi::VellumWake,
+    now: u64,
+    clock: &Clock,
+    end: Instant,
+    tick: Duration,
+    polling: bool,
+) -> Instant {
+    match plan(wake, now, HZ) {
+        _ if polling => Instant::now() + tick,
+        frames::Plan::Run => Instant::now() + tick,
+        frames::Plan::Pause => end,
+        frames::Plan::PauseUntil(at) => clock.instant(at),
+    }
+}
+
+enum Step {
+    Continue(Option<Kind>),
+    Quit,
+}
+
+fn drain_requests(client: &mut Client, clipboard: &mut Clipboard) -> Step {
+    let mut asked = None;
+    while asked.is_none()
+        && let Some(request) = client.next_request()
+    {
+        match carry_out(None, clipboard, request) {
+            Outcome::Done => {}
+            Outcome::Paste(text) => client.paste(&text),
+            Outcome::Quit => return Step::Quit,
+            Outcome::Swap(commit) => asked = Some(Kind::Swap(commit)),
+            Outcome::Reload(reason) => asked = Some(Kind::Reload(reason)),
+        }
+    }
+    Step::Continue(asked)
+}
+
+#[cfg(feature = "test-hooks")]
+struct RecoveryHook {
+    panic_after_frames: Option<u64>,
+    check_recovery_frame: bool,
+}
+
+#[cfg(feature = "test-hooks")]
+impl RecoveryHook {
+    fn new(panic_after_frames: Option<u64>) -> Self {
+        Self {
+            panic_after_frames,
+            check_recovery_frame: false,
+        }
+    }
+
+    fn before_frame(&mut self, frames: u64, client: &mut Client) -> Result<(), String> {
+        if self.panic_after_frames.is_some_and(|at| frames >= at) {
+            self.panic_after_frames = None;
+            client.panic_on_next_call()?;
+        }
+        Ok(())
+    }
+
+    fn after_frame(&mut self, drawn: bool, client: &mut Client) {
+        if self.check_recovery_frame && drawn {
+            self.check_recovery_frame = false;
+            if let Some(open) = client.console_open() {
+                println!("test-hook: console-open-on-first-frame {open}");
+            }
+        }
+    }
+
+    fn is_recovery(&self, kind: &Kind) -> bool {
+        matches!(
+            kind,
+            Kind::Reload(Some(reason)) if reason == vellum_update::RELOAD_REASON_RECOVERY
+        )
+    }
+
+    fn after_reload(&mut self, is_recovery: bool) {
+        if is_recovery {
+            println!("test-hook: reloaded-recovery");
+            self.check_recovery_frame = true;
+        }
+    }
+
+    fn waiting(&self) -> bool {
+        self.panic_after_frames.is_some() || self.check_recovery_frame
+    }
 }
 
 /// Whether the client's music plays, when `after_music` (`--after-music`) asks to wait for it:

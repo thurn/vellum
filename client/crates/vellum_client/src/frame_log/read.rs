@@ -42,7 +42,7 @@ pub fn read(path: &Path) -> Result<Log, String> {
         };
         match line {
             Line::Run(_) => return Err(format!("{}: a second run line", path.display())),
-            Line::FirstShownMs(_) | Line::LifecycleShownMs(_) => {}
+            Line::FirstShownMs(_) | Line::LifecycleShownMs(_) | Line::Recovery(_) => {}
             Line::TimingWindow(window) => log.timing_windows.push(window),
             Line::PacingChange(change) => log.pacing_changes.push(change),
             Line::Late(late) => log.late.push(*late),

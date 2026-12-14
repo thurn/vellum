@@ -63,6 +63,8 @@ pub struct Launch {
     pub seed: Option<crate::library::SeedAnchor>,
     pub fixture: Option<String>,
     pub channel: Option<String>,
+    /// Recovery reason to pass on initial client startup, if any.
+    pub recovery_reason: Option<String>,
     /// The launch log entry to mark at a clean exit, when the launch guard chose the version.
     pub guarded: Option<(crate::guard::Files, u64)>,
 }
@@ -191,6 +193,7 @@ impl App {
                 wake: self.wake,
                 handoff: None,
                 channel: launch.channel.as_deref(),
+                recovery_reason: launch.recovery_reason.as_deref(),
             },
         )?;
         let desired = client.window_settings();
@@ -299,7 +302,7 @@ impl App {
                 Outcome::Paste(text) => running.client.paste(&text),
                 Outcome::Quit => event_loop.exit(),
                 Outcome::Swap(commit) => asked = Some(Kind::Swap(commit)),
-                Outcome::Reload => asked = Some(Kind::Reload),
+                Outcome::Reload(reason) => asked = Some(Kind::Reload(reason)),
             }
         }
         if let (Ok(()), Some(kind)) = (&result, asked) {

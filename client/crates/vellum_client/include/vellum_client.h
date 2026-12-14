@@ -39,7 +39,7 @@
 #endif
 
 #define VELLUM_INTERFACE_MAJOR 2
-#define VELLUM_INTERFACE_MINOR 8
+#define VELLUM_INTERFACE_MINOR 9
 
 enum {
     VELLUM_STATUS_OK = 0,
@@ -121,6 +121,10 @@ typedef struct {
     /* The milliseconds from the host's main to starting this client, or 0 when the host
      * does not know. Set with launch_wait_ms. */
     uint64_t host_ms;
+    /* Added in minor 9. The reason for starting in recovery mode ("recovery",
+     * "client-failed", "frame-hang", "crash-loop", "repeated-panic" or "asked"), UTF-8,
+     * or NULL for a normal start. */
+    const char *recovery_reason;
 } VellumConfig;
 
 /* The parts of the surface that system bars or a notch cover, in points. */
@@ -356,7 +360,8 @@ enum {
 /* Something the app asks of the platform. For BEGIN_TEXT_ENTRY, the rectangle is
  * the edited field's, in points, and one field is edited at a time. `text` is the
  * field's contents, the path to share, the URL, the text to put on the clipboard
- * (COPY), or the commit to swap to (SWAP), else NULL: UTF-8
+ * (COPY), the commit to swap to (SWAP), or the reload reason (RELOAD: NULL for a
+ * normal reload, or "recovery" to reload into recovery mode), else NULL: UTF-8
  * the app owns, valid until the next call of vellum_client_next_request or
  * vellum_client_frame. QUIT ends the app. PASTE asks for the clipboard's text, which
  * the host gives with vellum_client_paste. SWAP stops this version of the library and

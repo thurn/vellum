@@ -374,9 +374,18 @@ def smoke_arguments(parser: argparse.ArgumentParser) -> None:
         choices=("windows",),
         help="smoke the cross-built Windows app under Wine on Linux (`just windows-setup` installs the tools)",
     )
+    parser.add_argument(
+        "--recovery-reload",
+        action="store_true",
+        help="arm panic_on_next_call in vellum_desktop and verify reload into recovery mode with console open",
+    )
 
 
 def run_smoke(args: argparse.Namespace) -> int:
+    if args.recovery_reload:
+        from .recovery_smoke import smoke_recovery_reload
+
+        return smoke_recovery_reload(no_build=args.no_build)
     return smoke(no_build=args.no_build, target=args.target)
 
 

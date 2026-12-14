@@ -22,21 +22,22 @@ impl Client {
         self.apply_motion();
     }
 
-    /// Draws with reduced motion when the setting is On, or when it is System and the operating
-    /// system prefers it, and redraws when that changed.
+    /// Draws with reduced motion when in recovery safe mode, when the setting is On, or when it
+    /// is System and the operating system prefers it, and redraws when that changed.
     pub(super) fn apply_motion(&mut self) {
-        let reduced = match self.settings.reduce_motion {
-            ReduceMotion::System => self.features.motion.system,
-            ReduceMotion::On => true,
-            ReduceMotion::Off => false,
-        };
+        let reduced = self.features.console().in_recovery
+            || match self.settings.reduce_motion {
+                ReduceMotion::System => self.features.motion.system,
+                ReduceMotion::On => true,
+                ReduceMotion::Off => false,
+            };
         if reduced != self.features.motion.reduced {
             self.set_reduced_motion(reduced);
         }
     }
 
     /// Shares the effective preference with frame rendering, script playback and interface motion.
-    fn set_reduced_motion(&mut self, enabled: bool) {
+    pub(super) fn set_reduced_motion(&mut self, enabled: bool) {
         self.features.motion.reduced = enabled;
         self.frame.set_reduced_motion(enabled);
         self.layer.set_reduced_motion(enabled);

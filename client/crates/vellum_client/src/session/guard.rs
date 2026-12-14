@@ -7,6 +7,7 @@
 //! game, and the player can resume the newest unfinished game with the notice's Resume button.
 
 use std::any::Any;
+use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::Receiver;
 
@@ -14,6 +15,7 @@ use app_client::{Failure, Input};
 use serde_json::json;
 use vellum_host::Inbox;
 use vellum_session::journal;
+use vellum_update::{RecoveryMarker, RecoveryReason};
 
 use super::{Session, SharedSessions, Work};
 
@@ -25,13 +27,22 @@ pub(super) fn run<S: Session>(
     inbox: &Inbox,
     shared: &SharedSessions,
 ) {
+    let mut seen_panics: HashSet<(String, usize)> = HashSet::new();
     let mut session = Some(make());
     shared.set(session.as_ref().and_then(Session::sessions));
     let began = catch_unwind(AssertUnwindSafe(|| {
         session.as_mut().expect("session built").begin();
     }));
     if let Err(payload) = began
-        && !recover(&mut session, &mut make, inbox, shared, "begin", &*payload)
+        && !recover(
+            &mut session,
+            &mut make,
+            &mut seen_panics,
+            inbox,
+            shared,
+            "begin",
+            &*payload,
+        )
     {
         shared.set(None);
         return;
@@ -61,7 +72,15 @@ pub(super) fn run<S: Session>(
                 }
             }
             Err(payload) => {
-                if !recover(&mut session, &mut make, inbox, shared, step, &*payload) {
+                if !recover(
+                    &mut session,
+                    &mut make,
+                    &mut seen_panics,
+                    inbox,
+                    shared,
+                    step,
+                    &*payload,
+                ) {
                     break;
                 }
             }
@@ -73,26 +92,68 @@ pub(super) fn run<S: Session>(
     }
 }
 
-/// Journals a panic from `step`, tells the client the game stopped, drops the broken session,
+/// Journals a panic from `step`, records the decision index for repeated-panic detection, tells
+/// the client the game stopped (or `Failure::RepeatedPanic` on a second panic at the same
+/// decision index in the same game, after writing `recovery.json`), drops the broken session,
 /// and builds a fresh one without calling `begin`. Returns `false` if the inbox is closed.
 fn recover<S: Session>(
     session: &mut Option<S>,
     make: &mut impl FnMut() -> S,
+    seen_panics: &mut HashSet<(String, usize)>,
     inbox: &Inbox,
     shared: &SharedSessions,
     step: &str,
     payload: &(dyn Any + Send),
 ) -> bool {
+    let message = panic_message(payload);
+    let panic_point = catch_unwind(AssertUnwindSafe(|| {
+        session.as_ref().and_then(Session::panic_point)
+    }))
+    .ok()
+    .flatten();
+    let recovery_dir = catch_unwind(AssertUnwindSafe(|| {
+        session
+            .as_ref()
+            .and_then(Session::recovery_data_dir)
+            .map(std::path::Path::to_path_buf)
+    }))
+    .ok()
+    .flatten();
+    let repeated = panic_point
+        .as_ref()
+        .is_some_and(|point| !seen_panics.insert(point.clone()));
+    if repeated && let (Some((game, index)), Some(dir)) = (&panic_point, &recovery_dir) {
+        let marker = RecoveryMarker::new(
+            RecoveryReason::RepeatedPanic,
+            format!("repeated panic at decision {index} in {game}: {message}"),
+            env!("VELLUM_COMMIT"),
+        );
+        let _ = marker.write(dir);
+    }
     journal::error(
         "session",
-        "the session thread panicked and was restarted",
-        json!({ "step": step, "panic": panic_message(payload) }),
+        if repeated {
+            "the session thread panicked again at the same decision index"
+        } else {
+            "the session thread panicked and was restarted"
+        },
+        json!({
+            "step": step,
+            "panic": message,
+            "repeated": repeated,
+            "decision": panic_point.as_ref().map(|(_, index)| *index),
+        }),
     );
     shared.set(None);
     // Drop the broken session before rebuilding so any files or locks it held are released.
     let broken = session.take();
     let _ = catch_unwind(AssertUnwindSafe(|| drop(broken)));
-    if !inbox.send(Input::Failure(Failure::GameStopped)) {
+    let failure = if repeated {
+        Failure::RepeatedPanic
+    } else {
+        Failure::GameStopped
+    };
+    if !inbox.send(Input::Failure(failure)) {
         return false;
     }
     let fresh = make();

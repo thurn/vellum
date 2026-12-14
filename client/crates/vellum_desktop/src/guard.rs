@@ -23,7 +23,10 @@
 use std::fs::File;
 use std::time::Duration;
 
-use vellum_update::{Choice, Current, Launch, Launches, Reason, Seed, Version, select};
+use vellum_update::{
+    Choice, Current, Launch, Launches, Reason, RecoveryMarker, RecoveryReason, Seed, Version,
+    has_game_in_progress, select,
+};
 
 use crate::library::Validator;
 
@@ -50,6 +53,14 @@ pub trait Disk {
     fn write_launches(&mut self, launches: &Launches) -> Result<(), String>;
     /// Whether the version `sha` is complete on disk and runs with this host.
     fn version(&self, sha: &str) -> Version;
+    /// `<data_dir>/recovery.json`, if present and valid.
+    fn read_recovery(&self) -> Option<RecoveryMarker> {
+        None
+    }
+    /// Whether `<data_dir>/game-in-progress` exists (a live game was running).
+    fn game_in_progress(&self) -> bool {
+        false
+    }
 }
 
 /// The seed version the installed app carries, as far as its manifest could be read.
@@ -80,6 +91,10 @@ pub struct Guarded {
     /// When `run` is a downloaded version on trial at launch, what the launch would have run
     /// without it: the host runs this instead if the new version cannot be loaded.
     pub fallback: Option<Run>,
+    /// Recovery reason when the launch guard decides to start in recovery mode (a recovery marker
+    /// is present, or the last launch ended uncleanly within one minute while a game was in
+    /// progress).
+    pub recovery: Option<RecoveryReason>,
 }
 
 /// Decides what this launch, started at `now_ms`, runs, and records it: marks a version left
@@ -110,6 +125,7 @@ pub fn guard(
     }
 
     let mut launches = disk.read_launches();
+    let recovery = detect_recovery(disk, &launches, &mut notes);
     let crashed = launches.crashed_in_a_row();
     let chosen = choose(disk, read, seed, crashed, &mut notes);
     let trial = if crashed < CRASHES {
@@ -138,7 +154,33 @@ pub fn guard(
         started_ms: now_ms,
         notes,
         fallback,
+        recovery,
     }
+}
+
+/// Checks whether this launch should enter recovery mode: either `recovery.json` exists, or the
+/// last launch ended uncleanly within one minute while a game was in progress.
+fn detect_recovery(
+    disk: &impl Disk,
+    launches: &Launches,
+    notes: &mut Vec<String>,
+) -> Option<RecoveryReason> {
+    if let Some(marker) = disk.read_recovery() {
+        notes.push(format!(
+            "recovery marker present ({}); starting in recovery mode",
+            marker.reason
+        ));
+        return Some(marker.reason);
+    }
+    if launches.launches.last().is_some_and(|last| !last.ran) && disk.game_in_progress() {
+        notes.push(
+            "the last launch ended uncleanly within one minute while a game was in progress; \
+             starting in recovery mode"
+                .into(),
+        );
+        return Some(RecoveryReason::CrashLoop);
+    }
+    None
 }
 
 /// The newer version to run on trial instead of `chosen`, if there is one, recorded as
@@ -439,6 +481,20 @@ impl Disk for Files {
 
     fn version(&self, sha: &str) -> Version {
         self.validator.version_status(sha)
+    }
+
+    fn read_recovery(&self) -> Option<RecoveryMarker> {
+        self.validator
+            .layout()
+            .data_dir()
+            .and_then(RecoveryMarker::read)
+    }
+
+    fn game_in_progress(&self) -> bool {
+        self.validator
+            .layout()
+            .data_dir()
+            .is_some_and(has_game_in_progress)
     }
 }
 

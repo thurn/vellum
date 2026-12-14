@@ -51,6 +51,9 @@ pub(super) struct Start {
     /// The interface version the host reports (`VellumConfig.host_interface`), or 0 when it
     /// reports none.
     pub(super) host_interface: u32,
+    /// The recovery reason passed by the host (`VellumConfig.recovery_reason`), or `None` for a
+    /// normal start.
+    pub(super) recovery_reason: Option<String>,
 }
 
 /// The host's wake callback, its context and the generation it is called with.
@@ -101,6 +104,7 @@ impl VellumClient {
             handoff,
             channel,
             host_interface,
+            recovery_reason,
         } = start;
         let dirs = computer
             .then(|| computer_dirs(data_dir.as_deref()))
@@ -115,11 +119,24 @@ impl VellumClient {
         if let Some(deck) = stand_in.as_ref().and_then(|s| s.deck.as_deref()) {
             crate::options::deck(deck)?;
         }
+        let recovery_dir = dirs
+            .as_ref()
+            .map_or(data_dir.as_path(), |d| d.data.as_path());
+        let recovery = crate::recovery::resolve_startup(
+            recovery_dir,
+            recovery_reason.as_deref(),
+            fixture.is_none(),
+        );
+        let in_recovery = recovery.is_some();
         let data = crate::data::embedded()?;
         let mut client = Client::new(Arc::clone(&data), Config::LARGEST);
         client.set_build_commit(env!("VELLUM_COMMIT"));
         client.handle(app_client::Input::Stories(app_client::stories::embedded()));
-        let handoff = handoff.unwrap_or(serde_json::Value::Null);
+        let handoff = if in_recovery {
+            serde_json::Value::Null
+        } else {
+            handoff.unwrap_or(serde_json::Value::Null)
+        };
         let resume = crate::audio::handoff::read(&handoff);
         let installed = load_player_settings(
             &mut client,
@@ -134,6 +151,14 @@ impl VellumClient {
         // The handoff describes the visible form. Load persisted defaults
         // first so they cannot overwrite the effort the player was looking at.
         client.apply_handoff(&handoff);
+        if let Some(marker) = &recovery {
+            let logs = dirs
+                .as_ref()
+                .map(|d| d.logs.as_path())
+                .or_else(|| (!log_dir.as_os_str().is_empty()).then_some(log_dir.as_path()));
+            let (banner, suggestion) = crate::recovery::banner(marker, recovery_dir, logs);
+            client.enter_recovery(banner, suggestion);
+        }
         let monitor_version = version_dir
             .as_ref()
             .filter(|_| watch_crashes && computer && !data_dir.as_os_str().is_empty())
@@ -177,16 +202,23 @@ impl VellumClient {
                 let monitor = monitor_version
                     .as_ref()
                     .map(|(base, version)| (base.as_path(), version.as_path()));
-                surface_live_feed(place, stand_in, display_hz, resume, monitor, inbox)
+                surface_live_feed(
+                    place, stand_in, display_hz, resume, monitor, recovery, inbox,
+                )
             }),
         };
-        match handed_off_tier(&handoff) {
-            // The previous version of the library measured the GPU already.
-            Some(tier) => surface_host.resume_tier(tier),
-            // A desktop measures the GPU before the first frame, as `app::run` does; a phone
-            // starts Automatic in Baseline.
-            None if computer => surface_host = surface_host.with_setup(setup),
-            None => {}
+        if in_recovery {
+            // Safe mode uses Baseline tier without running the GPU tier probe.
+            surface_host.resume_tier(kit_ui::input::Tier::Baseline);
+        } else {
+            match handed_off_tier(&handoff) {
+                // The previous version of the library measured the GPU already.
+                Some(tier) => surface_host.resume_tier(tier),
+                // A desktop measures the GPU before the first frame, as `app::run` does; a phone
+                // starts Automatic in Baseline.
+                None if computer => surface_host = surface_host.with_setup(setup),
+                None => {}
+            }
         }
         Ok(Self {
             surface_host,
@@ -194,6 +226,7 @@ impl VellumClient {
             request_text: CString::default(),
             host_interface,
             failed: false,
+            pending_recovery_reload: false,
             wake_enabled,
             locale_assets: updater.as_ref().map(|_| LocaleAssets::new(locale)),
             updater,
@@ -479,6 +512,9 @@ unsafe fn start_from_config(
         });
         // SAFETY: the host's handoff has `handoff_len` readable bytes, as documented.
         let handoff = unsafe { read_handoff(config.handoff, config.handoff_len) };
+        // SAFETY: as above; a host of minor 8 or lower leaves this field zero.
+        let recovery_reason =
+            unsafe { optional(config.recovery_reason) }.filter(|reason| !reason.is_empty());
         start_client(Start {
             fixture,
             data_dir: data_dir.map(PathBuf::from),
@@ -494,6 +530,7 @@ unsafe fn start_from_config(
             handoff,
             channel,
             host_interface: config.host_interface,
+            recovery_reason,
         })
     })
 }

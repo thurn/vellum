@@ -651,6 +651,30 @@ pub unsafe extern "C" fn vellum_client_next_request(
     app: *mut VellumClient,
     out: *mut VellumRequest,
 ) -> bool {
+    // A failed desktop client emits one `VELLUM_REQUEST_RELOAD` with reason `"recovery"` without
+    // touching `surface_host`, so the host reloads the library into recovery mode.
+    // SAFETY: `app` is NULL or the host's pointer from `vellum_client_new`, used on one thread.
+    if let Some(client) = unsafe { app.as_mut() }
+        && client.failed
+    {
+        if !out.is_null() && std::mem::take(&mut client.pending_recovery_reload) {
+            client.request_text = std::ffi::CString::new(vellum_update::RELOAD_REASON_RECOVERY)
+                .expect("recovery reload reason contains no NUL");
+            let request = VellumRequest {
+                kind: super::VELLUM_REQUEST_RELOAD,
+                haptic: 0,
+                x: 0.0,
+                y: 0.0,
+                width: 0.0,
+                height: 0.0,
+                text: client.request_text.as_ptr(),
+            };
+            // SAFETY: the host passes a writable request, as documented.
+            unsafe { out.write(request) };
+            return true;
+        }
+        return false;
+    }
     // SAFETY: `app` is the host's pointer from `vellum_client_new`, used on one thread.
     unsafe {
         with_client(app, false, |app| {

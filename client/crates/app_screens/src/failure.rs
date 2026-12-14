@@ -17,6 +17,9 @@ pub const NOTICE: &str = "failure notice";
 /// The label of the button that restarts a stopped game from its save.
 pub const RESUME: &str = "Resume";
 
+/// The label of the button that opens the debug console after a repeated panic.
+pub const CONSOLE: &str = "Console";
+
 /// A failure the player is told about with the failure notice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Failure {
@@ -31,16 +34,19 @@ pub enum Failure {
     /// The session refused to start the game the player asked for, so the start screen is
     /// back with its form as it was.
     GameNotStarted,
+    /// The game panicked twice at the same decision; the notice offers the debug console.
+    RepeatedPanic,
 }
 
 impl Failure {
     /// Every failure, in declaration order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::GameStopped,
         Self::SaveNotRestored,
         Self::SaveFailed,
         Self::SettingsReset,
         Self::GameNotStarted,
+        Self::RepeatedPanic,
     ];
 
     /// The line the notice shows.
@@ -52,6 +58,7 @@ impl Failure {
             Self::SaveFailed => "Could not save. Check disk space.",
             Self::SettingsReset => "Settings were reset.",
             Self::GameNotStarted => "The game could not start.",
+            Self::RepeatedPanic => "The game stopped again. Open the console to recover.",
         }
     }
 
@@ -64,6 +71,7 @@ impl Failure {
             Self::SaveFailed => "save-failed",
             Self::SettingsReset => "settings-reset",
             Self::GameNotStarted => "game-not-started",
+            Self::RepeatedPanic => "repeated-panic",
         }
     }
 
@@ -82,6 +90,8 @@ pub enum Press {
     /// The `Resume` button: the session resumes the game from its save, and the notice goes
     /// away.
     Resume,
+    /// The `Console` button: opens the debug console, and the notice goes away.
+    OpenConsole,
 }
 
 /// The notice's panel for `failure`, at most `max_width` points wide so it stays inside the
@@ -109,6 +119,14 @@ pub fn notice(failure: Failure, max_width: f32) -> Element {
             .shrink(0.0);
         resume.style.padding = [0.0, size::BUTTON_PADDING, 0.0, size::BUTTON_PADDING];
         notice = notice.child(resume);
+    } else if failure == Failure::RepeatedPanic {
+        let mut console = button(CONSOLE)
+            .on_press(Press::OpenConsole)
+            .height(size::ICON_BUTTON)
+            .min_width(0.0)
+            .shrink(0.0);
+        console.style.padding = [0.0, size::BUTTON_PADDING, 0.0, size::BUTTON_PADDING];
+        notice = notice.child(console);
     }
     let (across, down) = (
         size::TIMING_REFUSAL_PADDING_X,
@@ -132,7 +150,8 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
         .basis(0.0);
     // The long edge of a landscape phone can still leave a narrow
     // card. Keep room for a whole word at the largest text scale.
-    let stacked = failure == Failure::GameStopped && width < 8.0 * size::AMETHYST_TARGET;
+    let stacked = matches!(failure, Failure::GameStopped | Failure::RepeatedPanic)
+        && width < 8.0 * size::AMETHYST_TARGET;
     let mut dismiss = row()
         .background([0; 4])
         .border(([0; 4], 0.0))
@@ -157,9 +176,14 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
         .gap(space::M)
         .padding(space::M)
         .child(dismiss);
-    if failure == Failure::GameStopped {
+    if matches!(failure, Failure::GameStopped | Failure::RepeatedPanic) {
+        let (label, press) = if failure == Failure::GameStopped {
+            (RESUME, Press::Resume)
+        } else {
+            (CONSOLE, Press::OpenConsole)
+        };
         line = line.child(
-            button(RESUME)
+            button(label)
                 .radius(size::AMETHYST_RADIUS)
                 .surface(kit_base::paint::MenuSurface::Button)
                 .background(color::AMETHYST_FIELD)
@@ -169,7 +193,7 @@ pub fn in_card(failure: Failure, close: &str, width: f32) -> Element {
                 .min_width(size::AMETHYST_TARGET)
                 .padding(space::M)
                 .shrink(0.0)
-                .on_press(Press::Resume),
+                .on_press(press),
         );
     }
     line

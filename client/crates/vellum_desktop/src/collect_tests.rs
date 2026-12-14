@@ -115,6 +115,7 @@ fn a_cold_start_deletes_unused_versions_and_stored_files_and_still_launches() {
             wake: WakeCell::leak(|| {}),
             handoff: None,
             channel: None,
+            recovery_reason: None,
         },
     )
     .expect("start the loaded version");

@@ -45,6 +45,8 @@ pub struct Start<'a> {
     pub handoff: Option<&'a [u8]>,
     /// The update channel the host follows, or `None` when not installed by the updater.
     pub channel: Option<&'a str>,
+    /// Recovery reason to pass in `VellumConfig.recovery_reason`, or `None` for a normal start.
+    pub recovery_reason: Option<&'a str>,
 }
 
 /// A started client. Its pointer is NULL once it has been closed.
@@ -70,6 +72,7 @@ impl Client {
         let version_dir = start.version_dir.map(path).transpose()?;
         let fixture = start.fixture.map(c_string).transpose()?;
         let channel = start.channel.map(c_string).transpose()?;
+        let recovery_reason = start.recovery_reason.map(c_string).transpose()?;
         let (launch_wait_ms, host_ms) = crate::startup::take();
         let config = VellumConfig {
             size: size_of::<VellumConfig>() as u32,
@@ -102,6 +105,9 @@ impl Client {
             host_interface: INTERFACE_MAJOR << 16 | INTERFACE_MINOR,
             launch_wait_ms,
             host_ms,
+            recovery_reason: recovery_reason
+                .as_ref()
+                .map_or(std::ptr::null(), |text| text.as_ptr()),
         };
         let language =
             crate::language::system_language().map(|tag| CString::new(tag).unwrap_or_default());
@@ -138,6 +144,32 @@ impl Client {
         // SAFETY: `app` is this client's, live until it is closed.
         self.app.is_null()
             || unsafe { (self.api.vellum_client_status)(self.app) == VELLUM_STATUS_FAILED }
+    }
+
+    /// Arms `panic_on_next_call` in the loaded library (`test-hooks` builds only).
+    #[cfg(feature = "test-hooks")]
+    pub fn panic_on_next_call(&mut self) -> Result<(), String> {
+        let Some(hook) = self.api.panic_on_next_call else {
+            return Err(
+                "the loaded library does not export vellum_client_panic_on_next_call".into(),
+            );
+        };
+        if !self.app.is_null() {
+            // SAFETY: `app` is this client's, live until closed.
+            unsafe { hook(self.app) };
+        }
+        Ok(())
+    }
+
+    /// Whether the debug console overlay is open (`test-hooks` builds only).
+    #[cfg(feature = "test-hooks")]
+    pub fn console_open(&self) -> Option<bool> {
+        let probe = self.api.console_open?;
+        if self.app.is_null() {
+            return Some(false);
+        }
+        // SAFETY: `app` is this client's, live until closed.
+        Some(unsafe { probe(self.app) })
     }
 
     /// The bytes the next version resumes from (`vellum_client_handoff`), or `None` when the
@@ -496,6 +528,7 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
         loaded: LoadedLibrary,
         _version: &Version,
         handoff: Option<&[u8]>,
+        recovery_reason: Option<&str>,
         generation: u64,
     ) -> Result<Client, String> {
         debug_assert_eq!(generation, self.wake.generation());
@@ -509,6 +542,7 @@ impl<A: FnMut(&mut Client) -> Result<(), String>> Library for Libraries<'_, A> {
                 wake: self.wake,
                 handoff,
                 channel: self.channel,
+                recovery_reason,
             },
         )
     }
