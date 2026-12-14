@@ -557,3 +557,200 @@ fn reshuffle_preserves_known_library_cards_while_shuffling_unseen_cards() {
         "unseen cards below the known card must still be reshuffled"
     );
 }
+
+#[test]
+fn invalid_rewind_leaves_live_game_running_and_disk_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let sessions = Sessions::new(&CARDS, Some(dir.path().to_owned()), |_| {}).on_calling_thread();
+    let session = sessions.start_game(&start(11), None).unwrap();
+    let (id, _) = deciding(&sessions.current().unwrap().view);
+    sessions.choose(id, CandidateIndex(0)).unwrap();
+
+    let before_files = files(dir.path());
+    let current_before = sessions.current().unwrap();
+    assert_eq!(current_before.session, session);
+
+    for invalid in [
+        Rewind {
+            to: RewindTo::Turn(99),
+            reroll: false,
+            reshuffle: false,
+        },
+        Rewind {
+            to: RewindTo::Decisions(999),
+            reroll: false,
+            reshuffle: false,
+        },
+    ] {
+        assert!(
+            sessions.rewind(None, &invalid).is_err(),
+            "invalid rewind {invalid:?} must fail"
+        );
+    }
+
+    assert_eq!(
+        files(dir.path()),
+        before_files,
+        "no backup file is written on invalid rewind"
+    );
+    let current_after = sessions.current().unwrap();
+    assert_eq!(
+        current_after.session, session,
+        "the live game is still running with the same session"
+    );
+    let (next_id, _) = deciding(&current_after.view);
+    sessions
+        .choose(next_id, CandidateIndex(0))
+        .expect("the live game still accepts decisions");
+    sessions.close();
+}
+
+#[test]
+fn unreplayable_rewind_leaves_save_and_live_game_intact() {
+    // Offline save: rewind cuts back only one decision, leaving an earlier panicking answer in
+    // the rewound log. Neither the original save nor its backup generation may be touched.
+    let mut game = Game::new(&CARDS, &start(13), SESSION).unwrap();
+    let mut view = to_human(&mut game);
+    let first_logged = game.replay().log.len();
+    view = pass(&mut game, &view);
+    let first_answer = game.replay().log[first_logged].clone();
+    let _view = pass(&mut game, &view);
+
+    let dir = tempfile::tempdir().unwrap();
+    let save = dir.path().join("1000.000000000-13.json");
+    let gen1 = dir.path().join("1000.000000000-13.1.json");
+    game.replay().save(&save).unwrap();
+    game.replay().save(&gen1).unwrap();
+    let original_bytes = std::fs::read(&save).unwrap();
+
+    let sessions = Sessions::new(&CARDS, Some(dir.path().to_owned()), |_| {}).on_calling_thread();
+    fault::panic_on_answer(first_answer);
+    let result = sessions.rewind(
+        Some("1000.000000000-13"),
+        &Rewind {
+            to: RewindTo::Decisions(1),
+            reroll: false,
+            reshuffle: false,
+        },
+    );
+    fault::disarm_panic_on_answer();
+    assert!(result.is_err(), "an unreplayable rewind must fail");
+    assert_eq!(
+        std::fs::read(&save).unwrap(),
+        original_bytes,
+        "the original save must remain untouched"
+    );
+    assert_eq!(
+        files(dir.path()),
+        ["1000.000000000-13.1.json", "1000.000000000-13.json"],
+        "no backup is created and existing generations stay intact"
+    );
+
+    // Live game: same panicking earlier answer leaves the running game intact.
+    let live_dir = tempfile::tempdir().unwrap();
+    let live = Sessions::new(&CARDS, Some(live_dir.path().to_owned()), |_| {}).on_calling_thread();
+    let session = live.start_game(&start(13), None).unwrap();
+    let first_live_logged = live.current_replay().unwrap().log.len();
+    let (id, _) = deciding(&live.current().unwrap().view);
+    live.choose(id, CandidateIndex(0)).unwrap();
+    let first_live_answer = live.current_replay().unwrap().log[first_live_logged].clone();
+    let (id, _) = deciding(&live.current().unwrap().view);
+    live.choose(id, CandidateIndex(0)).unwrap();
+    let live_files_before = files(live_dir.path());
+
+    fault::panic_on_answer(first_live_answer);
+    let live_result = live.rewind(
+        None,
+        &Rewind {
+            to: RewindTo::Decisions(1),
+            reroll: false,
+            reshuffle: false,
+        },
+    );
+    fault::disarm_panic_on_answer();
+    assert!(
+        live_result.is_err(),
+        "an unreplayable live rewind must fail"
+    );
+    assert_eq!(files(live_dir.path()), live_files_before);
+    let still_live = live.current().unwrap();
+    assert_eq!(still_live.session, session);
+    let (next_id, _) = deciding(&still_live.view);
+    live.choose(next_id, CandidateIndex(0))
+        .expect("the live game still accepts decisions");
+    live.close();
+}
+
+#[test]
+fn rewind_falls_back_to_rolling_generations_and_clears_stale_backups() {
+    let mut game = Game::new(&CARDS, &start(17), SESSION).unwrap();
+    let mut view = to_human(&mut game);
+    let before_first = game.replay().log.len();
+    view = pass(&mut game, &view);
+    let _view = pass(&mut game, &view);
+    let expected = game.replay().clone();
+
+    // Case 1: primary `<name>.json` is missing after a mid-rotation crash, `.1.json` is valid,
+    // and `.2.json` is an older generation. Rewind falls back to `.1.json` and clears `.1`/`.2`.
+    let dir = tempfile::tempdir().unwrap();
+    let save = dir.path().join("1000.000000000-17.json");
+    let gen1 = dir.path().join("1000.000000000-17.1.json");
+    let gen2 = dir.path().join("1000.000000000-17.2.json");
+    expected.save(&gen1).unwrap();
+    expected.save(&gen2).unwrap();
+    let gen1_bytes = std::fs::read(&gen1).unwrap();
+
+    let sessions = Sessions::new(&CARDS, Some(dir.path().to_owned()), |_| {}).on_calling_thread();
+    let rewound = sessions
+        .rewind(
+            Some("1000.000000000-17"),
+            &Rewind {
+                to: RewindTo::Decisions(2),
+                reroll: false,
+                reshuffle: false,
+            },
+        )
+        .unwrap();
+    assert_eq!(rewound.path, save);
+    assert_eq!(std::fs::read(&rewound.before).unwrap(), gen1_bytes);
+    assert_eq!(
+        files(dir.path()),
+        ["1000.000000000-17.before-1.json", "1000.000000000-17.json"],
+        "stale pre-rewind generations are cleared"
+    );
+    let cut = ReplayFile::load(&save, &CARDS).unwrap();
+    assert_eq!(cut.log[..], expected.log[..before_first]);
+    assert!(sessions.resume_save("1000.000000000-17").is_ok());
+    sessions.close();
+
+    // Case 2: primary `<name>.json` and `.1.json` are corrupt, `.2.json` is valid.
+    let dir2 = tempfile::tempdir().unwrap();
+    let save2 = dir2.path().join("1000.000000000-17.json");
+    let gen1_corrupt = dir2.path().join("1000.000000000-17.1.json");
+    let gen2_valid = dir2.path().join("1000.000000000-17.2.json");
+    std::fs::write(&save2, b"{truncated").unwrap();
+    std::fs::write(&gen1_corrupt, b"{also truncated").unwrap();
+    expected.save(&gen2_valid).unwrap();
+    let gen2_bytes = std::fs::read(&gen2_valid).unwrap();
+
+    let sessions2 = Sessions::new(&CARDS, Some(dir2.path().to_owned()), |_| {}).on_calling_thread();
+    let rewound2 = sessions2
+        .rewind(
+            Some("1000.000000000-17"),
+            &Rewind {
+                to: RewindTo::Decisions(2),
+                reroll: false,
+                reshuffle: false,
+            },
+        )
+        .unwrap();
+    assert_eq!(rewound2.path, save2);
+    assert_eq!(std::fs::read(&rewound2.before).unwrap(), gen2_bytes);
+    assert_eq!(
+        files(dir2.path()),
+        ["1000.000000000-17.before-1.json", "1000.000000000-17.json"],
+        "corrupt and stale pre-rewind generations are cleared"
+    );
+    let cut2 = ReplayFile::load(&save2, &CARDS).unwrap();
+    assert_eq!(cut2.log[..], expected.log[..before_first]);
+}
