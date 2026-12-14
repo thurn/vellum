@@ -1275,5 +1275,555 @@
         "text": "You must choose an existing creature type, such as Human or Warrior. Card types such as artifact and supertypes such as legendary can't be chosen."
       }
     ]
+  },
+  "metallic_mimic": {
+    "name": "Metallic Mimic",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Shapeshifter"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddChosenSubtype",
+            "kind": "BasicLandType"
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ is the chosen type in addition to its other types."
+      }
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "CreatureType",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "As this creature enters, choose a creature type.",
+        "condition": null
+      },
+      {
+        "event": "ChangeZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "P1P1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            },
+            {
+              "type": "IsChosenCreatureType"
+            }
+          ]
+        },
+        "description": "Each other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "1f91297a-ec2b-4ea8-9198-aa1daac20ff8",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "AER",
+      "INR",
+      "KLR",
+      "LCC",
+      "PAER",
+      "PZA",
+      "SLD"
+    ],
+    "rulings": [
+      {
+        "date": "2017-02-09",
+        "text": "Creatures of the chosen type that enter the battlefield at the same time as Metallic Mimic won't enter with an additional +1/+1 counter."
+      },
+      {
+        "date": "2017-02-09",
+        "text": "Even though Metallic Mimic is a Shapeshifter, other Shapeshifter creatures you control won't get a +1/+1 counter unless you chose Shapeshifter as Metallic Mimic entered the battlefield. If you do, that creature must be entering the battlefield as a Shapeshifter to get a +1/+1 counter. It won't get a +1/+1 counter if it enters the battlefield as a copy of a non-Shapeshifter creature."
+      },
+      {
+        "date": "2017-02-09",
+        "text": "The choice of creature type is made as Metallic Mimic enters the battlefield. Players can't respond to this choice. Metallic Mimic's second ability starts applying immediately."
+      },
+      {
+        "date": "2017-02-09",
+        "text": "You must choose an existing creature type. \"Artifact\" and \"Vehicle\" aren't creature types."
+      }
+    ]
+  },
+  "caged_sun": {
+    "name": "Caged Sun",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 6
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+1.\nWhenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": {
+          "Unknown": "Whenever a land's ability causes you to add one or more mana of the chosen color"
+        },
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Mana",
+            "produced": {
+              "type": "ChosenColor",
+              "count": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "contribution": "Additional"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "IsChosenColor"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 1
+          },
+          {
+            "type": "AddToughness",
+            "value": 1
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Creatures you control of the chosen color get +1/+1."
+      }
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Color",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "As this artifact enters, choose a color.",
+        "condition": null
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "09b895ff-e729-48d1-bfc1-ea5fd7adda6a",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "40K",
+      "BRR",
+      "C14",
+      "CM2",
+      "NPH",
+      "PLST",
+      "SLD"
+    ],
+    "rulings": [
+      {
+        "date": "2022-06-10",
+        "text": "An ability that triggers from the resolution of an activated mana ability is also a mana ability. This means that if the land's ability that caused you to add mana was an activated mana ability, Caged Sun's triggered ability won't use the stack and can't be responded to."
+      }
+    ]
+  },
+  "dream_thrush": {
+    "name": "Dream Thrush",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Bird"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\n{T}: Target land becomes the basic land type of your choice until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Choose",
+          "choice_type": "BasicLandType",
+          "persist": false
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "ParentTarget"
+                },
+                "modifications": [
+                  {
+                    "type": "AddChosenSubtype",
+                    "kind": "BasicLandType"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "the basic land type of your choice"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Land"
+              ],
+              "controller": null,
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": "UntilEndOfTurn",
+        "description": "{T}: Target land becomes the basic land type of your choice until end of turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "111f3f1c-4387-4e61-8bff-6ebe3b7b9d9f",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "INV",
+      "PLST"
+    ]
+  },
+  "distorting_lens": {
+    "name": "Distorting Lens",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{T}: Target permanent becomes the color of your choice until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Choose",
+          "choice_type": "Color",
+          "persist": false
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "ParentTarget"
+                },
+                "modifications": [
+                  {
+                    "type": "AddChosenColor"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "the color of your choice"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Permanent"
+              ],
+              "controller": null,
+              "properties": []
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": "UntilEndOfTurn",
+        "description": "{T}: Target permanent becomes the color of your choice until end of turn.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "9c9579c5-7edf-41ca-8595-713ca9245576",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "8ED",
+      "MMQ"
+    ]
   }
 }

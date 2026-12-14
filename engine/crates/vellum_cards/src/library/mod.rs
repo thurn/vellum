@@ -477,6 +477,17 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::FERTILE_IMAGINATION,
         chosen::CHOSEN_CARD_TYPE,
     ),
+    (
+        "chosen",
+        names::ADAPTIVE_AUTOMATON,
+        chosen::CHOSEN_CREATURE_TYPE,
+    ),
+    (
+        "chosen",
+        names::CONVINCING_MIRAGE,
+        chosen::CHOSEN_BASIC_LAND_TYPE,
+    ),
+    ("chosen", names::HERALDIC_BANNER, chosen::CHOSEN_COLOR_MANA),
     ("crimes", names::BLOOD_HUSTLER, crimes::CRIMES),
     ("damage", names::HYPNOTIC_SPECTER, damage::DAMAGE_TO_PLAYER),
     (

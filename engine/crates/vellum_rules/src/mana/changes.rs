@@ -591,6 +591,7 @@ pub(super) fn dynamic_kinds<L: Layout>(
         Kinds::CouldProduce(filter) => could_produce(s, t, s.controller(slot), filter, words),
         Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
         Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+        Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
         Kinds::Fixed(_) => 0,
     }
 }
@@ -643,6 +644,9 @@ pub(super) fn could_produce<L: Layout>(
                     }
                     Kinds::CommanderIdentity => {
                         kinds |= t.commander_identity(s.controller(slot));
+                    }
+                    Kinds::Chosen => {
+                        kinds |= super::chosen_color(s, slot).map_or(0, |c| 1 << c.index());
                     }
                     Kinds::CouldProduce(_) => has_dynamic = true,
                 }

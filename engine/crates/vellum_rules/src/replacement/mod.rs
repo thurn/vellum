@@ -619,7 +619,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
                 a.may_enter_permanent() && body_may_enter_choosing(s, t, entry, a)
             }))
         || (t.can(Capability::ChoosesAsSpellResolves)
-            && ability.is_none()
+            && (ability.is_none() || entry.spell().is_some())
             && enters_choosing(s, t, entry))
         || (t.can(Capability::CounterReplacements) && s.has_regeneration_shields())
 }

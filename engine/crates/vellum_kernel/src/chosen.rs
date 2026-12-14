@@ -332,7 +332,7 @@ impl<L: Layout> ChosenValue<L> {
 
     /// The value in layout `M`: a card at the same index.
     #[inline]
-    pub(crate) fn relayout<M: Layout>(self) -> ChosenValue<M> {
+    pub fn relayout<M: Layout>(self) -> ChosenValue<M> {
         match self {
             ChosenValue::Color(color) => ChosenValue::Color(color),
             ChosenValue::CreatureType(n) => ChosenValue::CreatureType(n),

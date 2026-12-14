@@ -4014,3 +4014,20 @@ fixed in the same session. Newest first.
   says why the record lives there. An install held back this way now sends an
   `update_refused` telemetry event on each run, where before only its local log
   said so.
+
+- **An Aura spell with an as-enters choice never paused to ask its controller.**
+  Casting Convincing Mirage and letting it resolve skipped the basic land type
+  choice and silently picked the first candidate (Plains). In
+  `vellum_rules/src/replacement/mod.rs`, `resolution_may_ask` checked
+  `ability.is_none() && enters_choosing(s, t, entry)` for
+  `Capability::ChoosesAsSpellResolves`, assuming every permanent spell has no
+  spell ability. An Aura spell has `Ability::spell().target(...)`, so `ability`
+  is `Some`, `resolution_may_ask` returned `false`, and `stack::resolve` ran
+  outside `resolve_on_copy` with `open: false`, causing `replacement::answer` to
+  take option 0 instead of pausing. `resolution_may_ask` now checks
+  `(ability.is_none() || entry.spell().is_some()) && enters_choosing(...)`.
+  Prevention: Convincing Mirage's hand-written and rules-library scenarios
+  (`engine/cards/cards_2009/m10/convincing_mirage.rs`,
+  `engine/crates/vellum_cards/src/library/chosen.rs`) explicitly script the
+  `BasicLandType` choice after `Resolve` and are checked against Vellum, XMage
+  and Forge.

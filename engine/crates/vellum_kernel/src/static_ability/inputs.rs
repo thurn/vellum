@@ -111,6 +111,15 @@ impl Inputs {
             }) {
                 inputs = inputs.union(Inputs::TURN);
             }
+            // "Gets -1/-1 for each card in the chosen player's hand": a hand change marks
+            // the results stale while a permanent reads it.
+            if spec.modifications.iter().any(|m| {
+                m.pt_amounts().is_some_and(|(power, toughness)| {
+                    power.is_some_and(reads_hand) || toughness.is_some_and(reads_hand)
+                })
+            }) {
+                inputs = inputs.union(Inputs::HAND);
+            }
             if counts_own_counters(spec, None) {
                 inputs = inputs.union(Inputs::COUNTERS);
             }
@@ -246,6 +255,52 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ManaValue(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
+        | Amount::Most(..)
+        | Amount::Fewest(..)
+        | Amount::PlayersWho(..)
+        | Amount::Devotion { .. }
+        | Amount::If { .. }
+        | Amount::SpellsCast(_)
+        | Amount::SpellsCastThisGame(_)
+        | Amount::Speed(_)
+        | Amount::CardsDrawn(_)
+        | Amount::Tally(..)
+        | Amount::SpellsCastBefore
+        | Amount::TimesReplicated
+        | Amount::TimesKicked
+        | Amount::ColorsSpent
+        | Amount::ManaSpent(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
+        | Amount::Party(_) => false,
+    }
+}
+
+fn reads_hand(amount: &Amount) -> bool {
+    match amount {
+        Amount::Count(Objects::InZoneOf {
+            zone: vellum_card::Zone::Hand,
+            players: vellum_card::Players::You | vellum_card::Players::Chosen,
+            filter: vellum_card::Filter::Any,
+        }) => true,
+        Amount::Times(_, amount)
+        | Amount::Plus(_, amount)
+        | Amount::DividedBy { of: amount, .. }
+        | Amount::Half { of: amount, .. } => reads_hand(amount),
+        Amount::Fixed(_)
+        | Amount::X
+        | Amount::ThatMany
+        | Amount::Carried
+        | Amount::ThoseOf(_)
+        | Amount::Count(_)
+        | Amount::Power(_)
+        | Amount::Toughness(_)
+        | Amount::Devoured(_)
+        | Amount::Blockers { .. }
+        | Amount::ManaValue(_)
+        | Amount::Counters(..)
+        | Amount::PlayerCounters(..)
+        | Amount::Life(_)
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWho(..)

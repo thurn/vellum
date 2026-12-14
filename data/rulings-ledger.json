@@ -130,6 +130,25 @@
       ]
     }
   ],
+  "Adaptive Automaton": [
+    {
+      "published_at": "2024-11-08",
+      "hash": "247956d0c0d8",
+      "scenario": [
+        "choosing Goblin buffs other Goblins and not another Construct"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "ea79476dca98",
+      "covered": "Replacement::choose_as_enters"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "623774cedda2",
+      "covered": "ChosenKind::CreatureType"
+    }
+  ],
   "Adventurous Eater // Have a Bite": [
     {
       "published_at": "2026-03-20",
@@ -2629,6 +2648,15 @@
       "hash": "601154ca0ba8",
       "scenario": [
         "Control Magic doesn't take the Auras on the creature"
+      ]
+    }
+  ],
+  "Convincing Mirage": [
+    {
+      "published_at": "2009-10-01",
+      "hash": "ee51e9394b5a",
+      "scenario": [
+        "Convincing Mirage turns Volcanic Island into a Plains"
       ]
     }
   ],
@@ -5713,6 +5741,18 @@
       "published_at": "2004-10-04",
       "hash": "ca02bd37f8d8",
       "covered": "SpellCost::Less"
+    }
+  ],
+  "Heraldic Banner": [
+    {
+      "published_at": "2019-10-04",
+      "hash": "5c3874915783",
+      "covered": "Kinds::Chosen"
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "1ec3a0f6edaa",
+      "covered": "ChosenKind::Color"
     }
   ],
   "Hermit Druid": [

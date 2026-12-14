@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, phase_draft
-from vellum_tools.phase_draft import effects, targets
+from vellum_tools.phase_draft import effects, statics, targets
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b2_chosen.json"
 
@@ -171,3 +171,135 @@ def test_a_chosen_value_property_with_more_fields_is_rejected(
     properties[0] = {"type": "IsChosenColor", "color": "Red"}
     with pytest.raises(phase_draft.Unsupported):
         read_filter(raw)
+
+
+@pytest.mark.parametrize("card", ["coldsteel_heart", "heraldic_banner"])
+def test_chosen_color_mana_produces_kinds_chosen(
+    phase: dict[str, card_store.Json], card: str
+) -> None:
+    ability = cast(list[card_store.Json], phase[card]["abilities"])[0]
+    assert phase_draft.ability(ability).expression() == (
+        "Ability::mana_of(Cost::TAP, &[Term::chosen_color()])"
+    )
+
+
+def test_chosen_color_mana_with_count_other_than_one_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    ability = copy.deepcopy(
+        cast(list[card_store.Json], phase["heraldic_banner"]["abilities"])[0]
+    )
+    effect = cast(card_store.Json, ability["effect"])
+    produced = cast(card_store.Json, effect["produced"])
+    produced["count"] = {"type": "Fixed", "value": 2}
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "mana_produced:ChosenColor"
+
+
+@pytest.mark.parametrize(
+    ("card", "expected"),
+    [
+        (
+            "adaptive_automaton",
+            "Modification::Chosen { kind: ChosenKind::CreatureType, set: false }",
+        ),
+        (
+            "metallic_mimic",
+            "Modification::Chosen { kind: ChosenKind::CreatureType, set: false }",
+        ),
+        (
+            "convincing_mirage",
+            "Modification::Chosen { kind: ChosenKind::BasicLandType, set: true }",
+        ),
+    ],
+)
+def test_add_chosen_subtype_reads_kind_from_as_enters_choose(
+    phase: dict[str, card_store.Json], card: str, expected: str
+) -> None:
+    build = phase_draft.Build()
+    phase_draft.replacement(replacement_of(phase[card]), build)
+    static_raw = cast(list[card_store.Json], phase[card]["static_abilities"])[0]
+    assert statics.static(static_raw, build).expression() == (
+        f"Ability::static_ability(&LayerSpec {{ affected: this(), condition: None, "
+        f"modifications: &[{expected}] }})"
+    )
+
+
+def test_add_chosen_subtype_without_as_enters_choose_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    static_raw = cast(
+        list[card_store.Json], phase["adaptive_automaton"]["static_abilities"]
+    )[0]
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        statics.static(static_raw, phase_draft.Build())
+    assert raised.value.node_kind == "modification:AddChosenSubtype"
+
+
+def test_dream_thrush_resolution_choice_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    ability = cast(list[card_store.Json], phase["dream_thrush"]["abilities"])[0]
+    sub = cast(card_store.Json, ability["sub_ability"])
+    generic = cast(card_store.Json, sub["effect"])
+    static_raw = cast(list[card_store.Json], generic["static_abilities"])[0]
+    mod = cast(list[card_store.Json], static_raw["modifications"])[0]
+    build = phase_draft.Build()
+    phase_draft.replacement(replacement_of(phase["convincing_mirage"]), build)
+    build.description = cast(str, static_raw["description"])
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        statics.modification(mod, build)
+    assert raised.value.node_kind == "modification:AddChosenSubtype"
+
+
+def test_add_chosen_color_modification_and_rejection(
+    phase: dict[str, card_store.Json],
+) -> None:
+    ability = cast(list[card_store.Json], phase["distorting_lens"]["abilities"])[0]
+    sub = cast(card_store.Json, ability["sub_ability"])
+    generic = cast(card_store.Json, sub["effect"])
+    static_raw = cast(list[card_store.Json], generic["static_abilities"])[0]
+    mod = cast(list[card_store.Json], static_raw["modifications"])[0]
+
+    # Distorting Lens's "the color of your choice" is a resolution choice and is rejected.
+    build = phase_draft.Build()
+    build.description = cast(str, static_raw["description"])
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        statics.modification(mod, build)
+    assert raised.value.node_kind == "modification:AddChosenColor"
+
+    # Static "in addition to its other colors" and "is the chosen color" are accepted.
+    build.description = (
+        "All permanents are the chosen color in addition to their other colors."
+    )
+    assert (
+        statics.modification(mod, build)
+        == "Modification::Chosen { kind: ChosenKind::Color, set: false }"
+    )
+    build.description = "Enchanted permanent is the chosen color."
+    assert (
+        statics.modification(mod, build)
+        == "Modification::Chosen { kind: ChosenKind::Color, set: true }"
+    )
+
+
+def test_nyxathid_dropped_for_each_static_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    static_raw = cast(list[card_store.Json], phase["nyxathid"]["static_abilities"])[0]
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        statics.static(static_raw, phase_draft.Build())
+    assert raised.value.node_kind == "modifications:for-each-dropped"
+
+
+def test_caged_sun_as_enters_choice_and_chosen_color_filter(
+    phase: dict[str, card_store.Json],
+) -> None:
+    assert phase_draft.replacement(replacement_of(phase["caged_sun"])).expression() == (
+        "Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Color))"
+    )
+    assert read_filter(affected(phase["caged_sun"], 0)) == (
+        "Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), "
+        "Filter::Chosen(ChosenKind::Color)])"
+    )

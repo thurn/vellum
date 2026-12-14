@@ -188,6 +188,11 @@ fn product_amount<L: Layout>(
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => linked_colors,
             Kinds::CommanderIdentity => t.commander_identity(player),
+            Kinds::Chosen => s
+                .is_current(source)
+                .then(|| super::chosen_color(s, source.slot))
+                .flatten()
+                .map_or(0, |c| 1 << c.index()),
         };
         if kinds != 0 {
             let amount =
@@ -222,6 +227,11 @@ fn continue_product<L: Layout>(
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
             Kinds::CommanderIdentity => t.commander_identity(player),
+            Kinds::Chosen => s
+                .is_current(source)
+                .then(|| super::chosen_color(s, source.slot))
+                .flatten()
+                .map_or(0, |c| 1 << c.index()),
         };
         if kinds == 0 {
             continue;

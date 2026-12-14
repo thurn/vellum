@@ -498,7 +498,9 @@ impl Ctx {
                 "{is} {} in addition to its other colors",
                 list(&colors(set.read(&self.words)), "and")
             ),
-            Modification::AddChosenColor => super::modify::chosen_color(is, plural),
+            Modification::Chosen { kind, set } => {
+                super::chosen::modification(is, plural, kind, set)
+            }
             Modification::SetBasePt(power, toughness) => {
                 format!("{has} {}", self.base_pt(*power, *toughness))
             }

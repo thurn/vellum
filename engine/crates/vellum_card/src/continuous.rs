@@ -197,13 +197,28 @@ pub enum Modification {
     SetColorWords(ColorWords),
     /// Layer 5: "is [colors] in addition to its other colors".
     AddColorWords(ColorWords),
-    /// Layer 5: "is the chosen color in addition to its other colors": the color chosen as
-    /// the permanent with the ability entered ([`Replacement::choose_as_enters`]), read as
-    /// the layers list the ability ([CR 613.1e]): "Layer 5: Color-changing effects are
-    /// applied." With no color chosen, it adds none.
+    /// Layer 4 or 5: "is the chosen [kind] in addition to its other [kinds]" (`set: false`) or
+    /// "is the chosen [kind]" (`set: true`), reading the value chosen as the permanent with the
+    /// ability entered ([`Replacement::choose_as_enters`], see [CR 607.2d]):
+    /// - [`ChosenKind::Color`]: layer 5 ([CR 613.1e]), adding or setting colors (Painter's
+    ///   Servant).
+    /// - [`ChosenKind::CreatureType`]: layer 4 ([CR 613.1d]), adding the chosen creature type
+    ///   (Adaptive Automaton, Metallic Mimic).
+    /// - [`ChosenKind::BasicLandType`]: layer 4 ([CR 613.1d]), adding the basic land type or
+    ///   setting it through the [CR 305.7] path (Convincing Mirage).
     ///
+    /// With no value chosen, it makes no change.
+    ///
+    /// [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     /// [CR 613.1e]: https://yawgatog.com/resources/magic-rules/#R6131e
-    AddChosenColor,
+    Chosen {
+        /// Which kind of chosen value this reads.
+        kind: ChosenKind,
+        /// Whether this replaces the existing values (`true`) or adds to them (`false`).
+        set: bool,
+    },
     /// Layer 7b: "has base power and toughness [power]/[toughness]" ([CR 613.4b]): "Effects
     /// that set power and/or toughness to a specific number or value are applied." A
     /// resolving spell or ability settles each amount as its effect begins ([CR 608.2h]); a
@@ -354,6 +369,14 @@ impl Modification {
                     .subtypes()
                     .fold(Subtypes::NONE, Subtypes::with),
             ),
+            Modification::Chosen {
+                kind: ChosenKind::BasicLandType,
+                ..
+            } => Some(
+                BasicLandTypes::ALL
+                    .subtypes()
+                    .fold(Subtypes::NONE, Subtypes::with),
+            ),
             Modification::AddKeywords(keywords) => Some(keywords.landwalk()),
             Modification::Control
             | Modification::AddTypes(_)
@@ -370,7 +393,7 @@ impl Modification {
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
-            | Modification::AddChosenColor
+            | Modification::Chosen { .. }
             | Modification::SetBasePt(..)
             | Modification::SwitchPt
             | Modification::AddProtection(_)
@@ -407,7 +430,7 @@ impl Modification {
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
-            | Modification::AddChosenColor
+            | Modification::Chosen { .. }
             | Modification::SetBasePt(..)
             | Modification::SwitchPt
             | Modification::AddProtection(_)
@@ -444,7 +467,7 @@ impl Modification {
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
-            | Modification::AddChosenColor
+            | Modification::Chosen { .. }
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
@@ -486,7 +509,7 @@ pub enum Protection {
     /// begins, "protection from the color of your choice" ([CR 105.4]): "If a player is asked
     /// to choose a color, they must choose one of the five colors." In a static ability it is
     /// "protection from the chosen color", the color chosen as its permanent entered
-    /// ([`Modification::AddChosenColor`] reads the same color).
+    /// ([`Modification::Chosen`] reads the same color).
     ///
     /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
     ChosenColor,

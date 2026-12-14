@@ -266,7 +266,14 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
             | vellum_card::Players::EachPlayer,
             _,
             vellum_card::Span::ThisTurn,
-        ) => Ok(()),
+        )
+        // Cards in your hand or the chosen player's hand: a move into or out of a hand marks
+        // the results stale while a permanent reads them ([`Inputs::HAND`]).
+        | Amount::Count(&Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: vellum_card::Players::You | vellum_card::Players::Chosen,
+            filter: Filter::Any,
+        }) => Ok(()),
         // Cards in graveyards have no layer results: their card types are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).

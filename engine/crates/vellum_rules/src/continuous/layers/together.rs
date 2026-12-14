@@ -90,24 +90,28 @@ fn parts<'a, L: Layout>(
             spec.modifications
                 .iter()
                 .zip(0..)
-                .map(move |(&modification, part)| {
-                    // As the layers list it, "the chosen color" read from the permanent, so
+                .filter_map(move |(&modification, part)| {
+                    // As the layers list it, the chosen value read from the permanent, so
                     // that only a part with an amount, or one that lends abilities, is left
                     // to read as it applies.
-                    let chosen = || s.chosen_color(slot);
-                    let change = LayerChange::resolve(modification, you, &words, chosen)
-                        .ok()
-                        .flatten()
-                        .unwrap_or_else(|| {
+                    let chosen = || {
+                        s.chosen(slot)
+                            .map(vellum_kernel::chosen::ChosenValue::relayout)
+                    };
+                    let change = match LayerChange::resolve(modification, t, you, &words, chosen) {
+                        Ok(vellum_kernel::effects::Resolved::Apply(change)) => change,
+                        Ok(vellum_kernel::effects::Resolved::ReadInLayers) | Err(_) => {
                             let ability = AbilityIx::new(n);
                             granted::unresolved_static_change(modification, face_ix, ability, part)
-                        });
+                        }
+                        Ok(vellum_kernel::effects::Resolved::Skip) => return None,
+                    };
                     let amount = apply::amount_reads(spec, change);
-                    Part {
+                    Some(Part {
                         layer: change.layer(),
                         reads: reads.union(amount),
                         change,
-                    }
+                    })
                 })
         })
 }

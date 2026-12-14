@@ -42,3 +42,29 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         ChosenKind::Word => "with the chosen word",
     }
 }
+
+/// What [`crate::Modification::Chosen`] says after its verb: "is the chosen color in addition
+/// to its other colors", "is the chosen color", "is the chosen type in addition to its other
+/// types", or "is the chosen type".
+pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool) -> String {
+    let (noun, others) = match kind {
+        ChosenKind::Color => ("color", "colors"),
+        ChosenKind::CreatureType | ChosenKind::BasicLandType | ChosenKind::CardType => {
+            ("type", "types")
+        }
+        ChosenKind::CardName => ("name", "names"),
+        ChosenKind::Word => ("word", "words"),
+        ChosenKind::Player | ChosenKind::Opponent => ("player", "players"),
+    };
+    if set {
+        format!("{verb} the chosen {noun}")
+    } else {
+        let its = if plural { "their" } else { "its" };
+        format!("{verb} the chosen {noun} in addition to {its} other {others}")
+    }
+}
+
+/// What [`crate::mana::Kinds::Chosen`] says after its count: "one mana of the chosen color".
+pub(super) fn mana(count: &str) -> String {
+    format!("{count} mana of the chosen color")
+}

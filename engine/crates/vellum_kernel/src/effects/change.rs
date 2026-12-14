@@ -8,15 +8,17 @@
 //! Implements: none. Describes modifications and the characteristics they read or write.
 
 use vellum_card::{
-    AbilityIx, Amount, BasicLandTypes, Colors, FaceIx, GrantIx, Keywords, Layer, Modification,
-    Protection, Subtype, Types, Words,
+    AbilityIx, Amount, BasicLandTypes, ChosenKind, Colors, FaceIx, GrantIx, Keywords, Layer,
+    Modification, Protection, Subtype, Types, Words,
 };
 
+use crate::chosen::ChosenValue;
 use crate::fit::{Misfit, fits_number};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number, Small};
 use crate::relayout::number;
+use crate::table::GameTable;
 
 /// A change to a permanent in a layer, with every word of the card that wrote it settled:
 /// the resolved form of `vellum_card`'s [`Modification`], as [`Duration`] is of its
@@ -130,25 +132,40 @@ pub enum LayerChange<L: Layout = Small> {
     ForbidKeywords(Keywords),
 }
 
+/// The outcome of resolving a [`Modification`] into a [`LayerChange`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Resolved<L: Layout = Small> {
+    /// Apply this resolved change.
+    Apply(LayerChange<L>),
+    /// The modification's amounts or lent abilities are read as the layers apply
+    /// ([`LayerChange::Read`] / [`LayerChange::Lend`]).
+    ReadInLayers,
+    /// The modification refers to a chosen value that the permanent does not have, so it
+    /// makes no change.
+    Skip,
+}
+
 impl<L: Layout> LayerChange<L> {
     /// What `modification` is for an ability whose controller is `you`, printed on an object
     /// with the text changes `words`: "gain control" names that player, a color word or
-    /// subtype is what it reads as ([`vellum_card::words`]), and "the chosen color" is
-    /// `chosen()`, the color chosen for the object with the ability, read only for a part
-    /// that names it. None only for a part with an amount that is not a number, which a
-    /// resolving effect settles as it begins and a static ability reads as its layer applies
-    /// ([`LayerChange::Read`]). A fixed power or toughness that does not fit returns
-    /// [`Full`]. Every caller that turns a part of an effect into a change
-    /// calls this, so that the layers, the reach into other zones and the order of
+    /// subtype is what it reads as ([`vellum_card::words`]), and a chosen value is `chosen()`,
+    /// the value chosen for the object with the ability, read only for a part that names it.
+    /// Returns [`Resolved::ReadInLayers`] for a part with an amount that is not a number (or a
+    /// lending static ability), which a resolving effect settles as it begins and a static
+    /// ability reads as its layer applies ([`LayerChange::Read`]). Returns [`Resolved::Skip`]
+    /// when a chosen value is absent or of a different kind. A fixed power or toughness that
+    /// does not fit returns [`Full`]. Every caller that turns a part of an effect into a
+    /// change calls this, so that the layers, the reach into other zones and the order of
     /// permanents entering together never disagree about a part.
     #[inline]
     pub fn resolve(
         modification: Modification,
+        t: &GameTable,
         you: Seat,
         words: &Words,
-        chosen: impl FnOnce() -> Colors,
-    ) -> Result<Option<LayerChange<L>>, Full> {
-        Ok(Some(match modification {
+        chosen: impl FnOnce() -> Option<ChosenValue<L>>,
+    ) -> Result<Resolved<L>, Full> {
+        Ok(Resolved::Apply(match modification {
             Modification::Control => LayerChange::Control(you),
             Modification::AddTypes(types) => LayerChange::AddTypes(types),
             Modification::AddSupertypes(set) => LayerChange::AddSupertypes(set),
@@ -175,16 +192,49 @@ impl<L: Layout> LayerChange<L> {
                     L::Pt::try_from_i64(toughness.into()).ok_or(Full::here())?,
                 )
             }
-            Modification::AddChosenColor => LayerChange::AddColors(chosen()),
-            Modification::AddProtection(Protection::ChosenColor) => {
-                LayerChange::AddProtection(chosen())
+            Modification::Chosen { kind, set } => {
+                let Some(value) = chosen() else {
+                    return Ok(Resolved::Skip);
+                };
+                match (kind, value) {
+                    (ChosenKind::Color, ChosenValue::Color(colors)) => {
+                        if set {
+                            LayerChange::SetColors(colors)
+                        } else {
+                            LayerChange::AddColors(colors)
+                        }
+                    }
+                    (ChosenKind::CreatureType, ChosenValue::CreatureType(Some(n))) => {
+                        let Some(subtype) = t.subtypes().subtype(n) else {
+                            return Ok(Resolved::Skip);
+                        };
+                        if set {
+                            LayerChange::SetSubtype(subtype)
+                        } else {
+                            LayerChange::AddSubtype(subtype)
+                        }
+                    }
+                    (ChosenKind::BasicLandType, ChosenValue::BasicLandType(n)) => {
+                        let (land_types, subtype) = BasicLandTypes::SUBTYPES[usize::from(n)];
+                        if set {
+                            LayerChange::SetLandTypes(land_types)
+                        } else {
+                            LayerChange::AddSubtype(subtype)
+                        }
+                    }
+                    _ => return Ok(Resolved::Skip),
+                }
             }
+            Modification::AddProtection(Protection::ChosenColor) => match chosen() {
+                Some(ChosenValue::Color(colors)) => LayerChange::AddProtection(colors),
+                _ => return Ok(Resolved::Skip),
+            },
             // Read as the layers apply: an amount or a lending static ability.
             Modification::DefinePt { .. }
             | Modification::SetBasePt(..)
             | Modification::ModifyPtBy { .. }
             | Modification::Lend(_) => {
-                return Ok(None);
+                return Ok(Resolved::ReadInLayers);
             }
             Modification::ModifyPt(power, toughness) => {
                 LayerChange::ModifyPt(L::Pt::from(power), L::Pt::from(toughness))
@@ -456,7 +506,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)
-        | Modification::AddChosenColor
+        | Modification::Chosen { .. }
         | Modification::SetBasePt(..)
         | Modification::SwitchPt
         | Modification::AddProtection(_)
