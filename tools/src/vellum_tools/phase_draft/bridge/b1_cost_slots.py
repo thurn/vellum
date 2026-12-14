@@ -41,7 +41,7 @@ from ..node import Json, Node, Unsupported
 from ..registry import CONDITIONS, EFFECTS, FOLDS, KEYWORDS
 
 # "Equip <Subtype> {cost}" and "Equip legendary creature {cost}".
-EQUIP_LINE = re.compile(
+EQUIP_LINE: re.Pattern[str] = re.compile(
     r"^Equip (?:(?P<quality>[A-Za-z' -]+?) )?(?P<cost>(?:\{[^}]+\})+)$"
 )
 
@@ -113,7 +113,7 @@ def equip(value: object, build: Build) -> Ability:
     if match is None:
         raise Unsupported(f"Equip: unsupported line {line!r}", "Equip:quality")
     quality = match.group("quality")
-    raw = cast(Json, value)
+    raw: Json = cast(Json, value)
 
     def drop(field: str, node: Json) -> bool:
         effect_node = node.get("effect")
