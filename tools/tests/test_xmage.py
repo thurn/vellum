@@ -2045,3 +2045,59 @@ def test_an_untapped_time_vault_in_player_a_setup_is_unsupported() -> None:
     xmage_guards.refuse_untapped_vault(
         writer, "playerA", {"card": "Time Vault", "tapped": True}
     )
+
+
+def test_a_setup_starting_at_a_targeted_main_phase_trigger_is_unsupported() -> None:
+    # XMage asks for the target of Carpet of Flowers's precombat main phase trigger as the
+    # start step begins ("Missing TARGET def"); Vellum's setup starts after that trigger.
+    trigger = {
+        "index": "Own 0",
+        "kind": "Triggered",
+        "trigger": "MainPhase",
+        "targets": [{"kind": "Player", "count": 1}],
+    }
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": [{"card": "Carpet"}]}, {"battlefield": []}],
+        },
+        "actions": [],
+        "cards": {"Carpet": {"faces": [{"name": "Carpet", "abilities": [trigger]}]}},
+    }
+    export = xmage_java.Export(card="Carpet", scenario="start", method="start")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    with pytest.raises(card_facts.Unsupported):
+        xmage_guards.refuse_targeted_start_trigger(writer)
+    writer.setup["step"] = "Upkeep"
+    xmage_guards.refuse_targeted_start_trigger(writer)
+
+
+def test_a_grant_of_a_card_only_in_the_graveyard_is_not_active() -> None:
+    # Chromatic Lantern in a graveyard gives no land "{T}: Add one mana of any color", so
+    # Reflecting Pool is tapped by its own text, not that one.
+    grant = {"kind": "Mana", "produces": {"colors": ["White"], "amount": 1}}
+    cards: card_facts.Json = {
+        "Lantern": {"faces": [{"name": "Lantern", "abilities": [], "grants": [grant]}]}
+    }
+
+    def seats(graveyard: list[str], hand: list[str]) -> card_facts.Json:
+        return {
+            "players": [
+                {"graveyard": graveyard, "hand": hand, "battlefield": []},
+                {"graveyard": [], "hand": [], "battlefield": []},
+            ]
+        }
+
+    cases: list[tuple[list[str], list[str], list[card_facts.Json], bool]] = [
+        (["Lantern"], [], [], False),
+        (["Lantern"], [], [{"action": "Assert", "card": "Lantern"}], False),
+        (["Lantern"], ["Lantern"], [], True),
+        ([], [], [], True),
+        (["Lantern"], [], [{"action": "Cast", "card": "Lantern"}], True),
+    ]
+    for graveyard, hand, actions, kept in cases:
+        facts = card_facts.Cards(cards)
+        xmage_guards.drop_inert_grants(facts, seats(graveyard, hand), actions)
+        assert bool(facts.grants) == kept

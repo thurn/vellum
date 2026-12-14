@@ -92,6 +92,9 @@ class Exporter:
         self.export = export
         self.cards = Cards(cast(Json, entry.get("cards", {})), faces.oracle)
         self.cards.track_merges(cast(list[Json], entry["actions"]))
+        xmage_guards.drop_inert_grants(
+            self.cards, cast(Json, entry["setup"]), cast(list[Json], entry["actions"])
+        )
         setup = cast(Json, entry["setup"])
         self.setup: Json = setup
         self.first_turn: int = cast(int, setup["turn"])
@@ -227,6 +230,7 @@ class Exporter:
             # XMage starts at the beginning of the turn and processes setup triggers
             # before the first main phase, where Vellum's script expects them to resolve.
             raise Unsupported("a setup trigger pending at the first main phase")
+        xmage_guards.refuse_targeted_start_trigger(self)
         self.trace = trace
         self.actions = actions = [
             as_their_own(a, raw[i].get("decides_for")) if i < len(raw) else a

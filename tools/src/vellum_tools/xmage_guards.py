@@ -3,6 +3,8 @@ test fail for a reason that is not a rules difference."""
 
 from __future__ import annotations
 
+import json
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json, Unsupported
@@ -58,18 +60,68 @@ def refuse_targeted_step_trigger(exporter: Exporter, step: str) -> None:
     XMage puts that trigger on the stack, and asks its controller for the target, as the
     step begins, before it stops there, where Vellum's last position is before the step.
     The script has no target for it ("Missing TARGET def")."""
+    permanent = targeted_trigger_at(exporter, step)
+    if permanent is not None:
+        raise Unsupported(
+            f"a stop at {step}, which {permanent}'s targeted trigger begins"
+        )
+
+
+def refuse_targeted_start_trigger(exporter: Exporter) -> None:
+    """Refuses a setup that starts at a step a permanent of the setup has a targeted trigger
+    for. XMage plays the start turn from its untap step with the setup's permanents already
+    in play, so that trigger goes on the stack and asks for its target as the start step
+    begins, where Vellum's setup starts with the step's triggers already done. The script
+    has no target for it ("Missing TARGET def")."""
+    step = cast(str, exporter.setup["step"])
+    permanent = targeted_trigger_at(exporter, step)
+    if permanent is not None:
+        raise Unsupported(
+            f"a start at {step}, which {permanent}'s targeted trigger begins"
+        )
+
+
+def targeted_trigger_at(exporter: Exporter, step: str) -> str | None:
+    """The name of a permanent of the setup with a targeted trigger at the beginning of
+    `step`: a step trigger of that step, or a main phase trigger when it is a main phase.
+    """
+    main = step in ("PrecombatMain", "PostcombatMain")
     for seat in cast(list[Json], exporter.setup["players"]):
         for permanent in cast(list[Json], seat.get("battlefield", [])):
             for a in exporter.cards.abilities(
                 cast(str, permanent["card"]), cast(int, permanent.get("face", 0))
             ):
-                if (
-                    a["kind"] == "Triggered"
-                    and a.get("trigger") == "Step"
-                    and a.get("trigger_step") == step
-                    and a.get("targets")
+                if a["kind"] != "Triggered" or not a.get("targets"):
+                    continue
+                if (a.get("trigger") == "Step" and a.get("trigger_step") == step) or (
+                    a.get("trigger") == "MainPhase" and main
                 ):
-                    raise Unsupported(
-                        f"a stop at {step}, which {permanent['card']}'s targeted "
-                        "trigger begins"
-                    )
+                    return cast(str, permanent["card"])
+    return None
+
+
+def drop_inert_grants(cards: Cards, setup: Json, actions: Sequence[Json]) -> None:
+    """Forgets the grants of a card that only sits in a graveyard or exile in the setup and
+    that no action other than an assertion names. Its static ability grants nothing from
+    there, so a land's mana is not made by the ability it would grant, and XMage's text for
+    the land's own ability is the one to select."""
+    dormant: set[str] = set()
+    elsewhere: set[str] = set()
+    for seat in cast(list[Json], setup.get("players", [])):
+        for zone, entries in seat.items():
+            if not isinstance(entries, list):
+                continue
+            names = {
+                cast(str, e["card"] if isinstance(e, dict) else e)
+                for e in entries
+                if isinstance(e, str) or (isinstance(e, dict) and "card" in e)
+            }
+            (dormant if zone in ("graveyard", "exile") else elsewhere).update(names)
+    # An assertion only looks at a card, as the scenario's count of its graveyard does.
+    written = json.dumps([a for a in actions if a.get("action") != "Assert"])
+    dormant -= elsewhere
+    cards.grants = [
+        (name, granted)
+        for name, granted in cards.grants
+        if name not in dormant or json.dumps(name) in written
+    ]
