@@ -71,7 +71,8 @@ prompt-ring-bearer =
     .title = Choose a creature to be your Ring-bearer.
 
 # Arena: gIhJjyoJ0_M 25:26.5 ("Choose One", over "Choose options."); iRr-GeSF0lI 1:04:35.5
-# ("Choose 3"). The line under a chooser that takes several is composed from the repeated
+# ("Choose 3"); E5Hzcz9AWLk 25:44.5 ("Choose Options", over "Choose options.", Farewell's "Choose
+# one or more"). The line under a chooser that takes several is composed from the repeated
 # chooser's "You may choose the same option more than once, N options remaining".
 prompt-modes =
     .title =
@@ -79,6 +80,7 @@ prompt-modes =
             [1] Choose One
            *[other] Choose { $count }
         }
+    .range = Choose Options
     .single = Choose options.
     .remaining = { $most } options remaining
     .repeat = You may choose the same option more than once, { $most } options remaining

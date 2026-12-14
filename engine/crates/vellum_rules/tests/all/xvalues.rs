@@ -7,8 +7,8 @@
 use vellum_card::effect::build::{gain_life, return_to_hand, search, target, you};
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CounterKind, Face, Filter, Found, LayerSpec, ManaColor,
-    ManaCost, ManaSet, Modal, Mode, Modification, ObjectAbility, Objects, Players, Purpose,
-    Replacement, RuleChange, SpellCost, TargetKind, TargetSpec, Types,
+    ManaCost, ManaSet, Modal, Mode, ModeCount, Modification, ObjectAbility, Objects, Players,
+    Purpose, Replacement, RuleChange, SpellCost, TargetKind, TargetSpec, Types,
 };
 
 use super::LAND;
@@ -73,7 +73,7 @@ static COMMAND: CardDef = CardDef {
         types: Types::INSTANT,
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: MODES,
             extra: None,

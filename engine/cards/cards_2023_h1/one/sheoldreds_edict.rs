@@ -13,7 +13,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::SheoldredsEdict
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 1,
+        choose: ModeCount::ONE,
         repeat: false,
         extra: None,
         modes: &[

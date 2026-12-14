@@ -1,6 +1,6 @@
 //! Choosing which instructions a modal spell will follow before choosing its targets.
 //!
-//! Implements: CR 700.2a, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
+//! Implements: CR 700.2, CR 700.2a, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
 
 use vellum_card::{
     CastingOption, Castings, Face, Modal, ModeIx, ModePicks, Part, Prompt, Purpose, SpecIx,
@@ -62,12 +62,16 @@ pub(crate) fn definition<L: Layout>(
 }
 
 /// The minimum and maximum number of modes `player` chooses for `modal` as it is cast
-/// (see CR 601.2b, CR 700.2a). A spell cast with its entwine cost chooses every mode without
-/// being asked ([`choose_all`]).
+/// (see CR 601.2b, CR 700.2a): its printed count, as "Choose one or both —" is one to two
+/// ([CR 700.2]): "A spell or ability is modal if it has two or more options in a bulleted list
+/// preceded by instructions for a player to choose a number of those options, such as “Choose
+/// one —.”" A spell cast with its entwine cost chooses every mode without being asked
+/// ([`choose_all`]).
 ///
 /// A spree spell chooses one or more ([CR 702.172a]): "Spree means 'Choose one or more modes.
 /// As an additional cost to cast this spell, pay the costs associated with those modes.'"
 ///
+/// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
 /// [CR 702.172a]: https://yawgatog.com/resources/magic-rules/#R702172a
 #[cold]
 #[inline(never)]
@@ -81,21 +85,22 @@ pub(super) fn mode_bounds<L: Layout>(
     if modal.spree {
         return (1, every_mode(modal));
     }
+    let printed = (modal.choose.min, modal.choose.max);
     let Some(extra) = modal.extra else {
-        return (modal.choose, modal.choose);
+        return printed;
     };
     let holds = itself
         .spell
         .is_some_and(|slot| crate::interpret::holds_for(s, t, slot, player, &extra.condition));
     if holds {
         let min = if extra.optional {
-            modal.choose
+            modal.choose.min
         } else {
             extra.max
         };
         (min, extra.max)
     } else {
-        (modal.choose, modal.choose)
+        printed
     }
 }
 
@@ -324,9 +329,11 @@ pub(super) fn decision<L: Layout>(
     let (min_choose, max_choose) = mode_bounds(s, t, modal, c.player, itself);
     let mut list = L::Queue::default();
     let done = picks.len() >= min_choose && picks.len() < max_choose;
-    // A spree spell offers "Done" first once it has a mode, so a policy that takes the first
-    // answer pays for one mode only.
-    if done && modal.spree {
+    // A spree spell, or one that chooses "one or both" or "one or more", offers "Done" first
+    // once it has its fewest modes, so a policy that takes the first answer casts it with its
+    // first legal mode only. A spell that may choose more on a condition offers it last.
+    let done_first = modal.spree || modal.choose.is_range();
+    if done && done_first {
         list.push(Opt::Pass)?;
     }
     let legal = legal_modes(
@@ -348,7 +355,7 @@ pub(super) fn decision<L: Layout>(
             list.push(Opt::Number(L::Count::from(index)))?;
         }
     }
-    if done && !modal.spree {
+    if done && !done_first {
         list.push(Opt::Pass)?;
     }
     let prompt = Prompt::new(Purpose::Modes)

@@ -33,7 +33,7 @@ const PUT: Effect = put_onto_battlefield(&PutOnto {
 pub static CARD: CardDef = Printed::ToothAndNail
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 1,
+        choose: ModeCount::ONE,
         repeat: false,
         extra: None,
         modes: &[

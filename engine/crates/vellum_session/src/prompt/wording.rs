@@ -73,6 +73,12 @@ pub(super) fn tiered_words() -> (Msg, Msg) {
     (Msg::prompt_tiered_title(), Msg::prompt_tiered_subtitle())
 }
 
+/// The heading and instruction over the modes of a spell that chooses "one or more" or "one or
+/// both", as Arena's over Farewell's (`E5Hzcz9AWLk 25:44.5`).
+pub(super) fn range_words() -> (Msg, Msg) {
+    (Msg::prompt_modes_range(), Msg::prompt_modes_single())
+}
+
 /// Spree's heading and instruction (`iRr-GeSF0lI 24:13.0, 36:28.5`).
 pub(super) fn spree_words() -> (Msg, Msg) {
     (Msg::prompt_spree_title(), Msg::prompt_spree_subtitle())

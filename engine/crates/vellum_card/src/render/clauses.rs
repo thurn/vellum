@@ -548,6 +548,11 @@ impl Ctx {
                 players,
                 filter: crate::Filter::Any,
             } => format!("{} graveyard", self.possessive(*players)),
+            // Rest in Peace's and Farewell's "exile all graveyards".
+            Objects::All {
+                zone: crate::Zone::Graveyard,
+                filter: crate::Filter::Any,
+            } => "all graveyards".to_owned(),
             Objects::InZoneOf {
                 zone,
                 players,

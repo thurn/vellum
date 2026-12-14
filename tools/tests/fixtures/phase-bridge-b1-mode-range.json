@@ -1,0 +1,596 @@
+{
+  "Overwhelming Surge": {
+    "name": "Overwhelming Surge",
+    "oracle_text": "Choose one or both —\n• Overwhelming Surge deals 3 damage to target creature.\n• Destroy target noncreature artifact.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 3
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact",
+              {
+                "Non": "Creature"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 2,
+      "mode_count": 2,
+      "mode_descriptions": [
+        "Overwhelming Surge deals 3 damage to target creature.",
+        "Destroy target noncreature artifact."
+      ],
+      "allow_repeat_modes": false
+    }
+  },
+  "Farewell": {
+    "name": "Farewell",
+    "oracle_text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZoneAll",
+          "origin": null,
+          "destination": "Exile",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZoneAll",
+          "origin": null,
+          "destination": "Exile",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZoneAll",
+          "origin": null,
+          "destination": "Exile",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Enchantment"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZoneAll",
+          "origin": "Graveyard",
+          "destination": "Exile",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Card"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Graveyard"
+              }
+            ]
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 4,
+      "mode_count": 4,
+      "mode_descriptions": [
+        "Exile all artifacts.",
+        "Exile all creatures.",
+        "Exile all enchantments.",
+        "Exile all graveyards."
+      ],
+      "allow_repeat_modes": false
+    }
+  },
+  "Vandalize": {
+    "name": "Vandalize",
+    "oracle_text": "Choose one or both —\n• Destroy target artifact.\n• Destroy target land.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Land"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 2,
+      "mode_count": 2,
+      "mode_descriptions": [
+        "Destroy target artifact.",
+        "Destroy target land."
+      ],
+      "allow_repeat_modes": false
+    }
+  },
+  "Rain of Thorns": {
+    "name": "Rain of Thorns",
+    "oracle_text": "Choose one or more —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Destroy target land.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Enchantment"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Land"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 3,
+      "mode_count": 3,
+      "mode_descriptions": [
+        "Destroy target artifact.",
+        "Destroy target enchantment.",
+        "Destroy target land."
+      ],
+      "allow_repeat_modes": false
+    }
+  },
+  "Molten Collapse": {
+    "name": "Molten Collapse",
+    "oracle_text": "Choose one. If you descended this turn, you may choose both instead. (You descended if a permanent card was put into your graveyard from anywhere.)\n• Destroy target creature or planeswalker.\n• Destroy target noncreature, nonland permanent with mana value 1 or less.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Or",
+            "filters": [
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": []
+              },
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Planeswalker"
+                ],
+                "controller": null,
+                "properties": []
+              }
+            ]
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Creature"
+              },
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "CmcLE",
+                "value": {
+                  "type": "Fixed",
+                  "value": 1
+                }
+              }
+            ]
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 2,
+      "mode_count": 2,
+      "mode_descriptions": [
+        "Destroy target creature or planeswalker.",
+        "Destroy target noncreature, nonland permanent with mana value 1 or less."
+      ],
+      "allow_repeat_modes": false
+    }
+  },
+  "Casualties of War": {
+    "name": "Casualties of War",
+    "oracle_text": "Choose one or more —\n• Destroy target artifact.\n• Destroy target creature.\n• Destroy target enchantment.\n• Destroy target land.\n• Destroy target planeswalker.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Enchantment"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Land"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Planeswalker"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 5,
+      "mode_count": 5,
+      "mode_descriptions": [
+        "Destroy target artifact.",
+        "Destroy target creature.",
+        "Destroy target enchantment.",
+        "Destroy target land.",
+        "Destroy target planeswalker."
+      ],
+      "allow_repeat_modes": false
+    }
+  }
+}

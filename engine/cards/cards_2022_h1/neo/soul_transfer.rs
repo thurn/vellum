@@ -30,7 +30,7 @@ const CONTROLS_ENCHANTMENT: Condition = Condition::Compare(
 pub static CARD: CardDef = Printed::SoulTransfer
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 1,
+        choose: ModeCount::ONE,
         repeat: false,
         extra: Some(&ExtraModes {
             condition: Condition::All(&[CONTROLS_ARTIFACT, CONTROLS_ENCHANTMENT]),

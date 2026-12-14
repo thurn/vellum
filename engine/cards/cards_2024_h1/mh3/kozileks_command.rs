@@ -16,7 +16,7 @@ use crate::tokens::ELDRAZI_SPAWN;
 pub static CARD: CardDef = Printed::KozileksCommand
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 2,
+        choose: ModeCount::exactly(2),
         repeat: false,
         extra: None,
         modes: &[

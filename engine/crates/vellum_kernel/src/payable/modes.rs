@@ -38,8 +38,14 @@ pub(super) fn check_modes(
     modal: &vellum_card::Modal,
 ) -> Result<(), Unpayable> {
     use vellum_card::ModePicks;
-    let max_choose = modal.extra.map_or(modal.choose, |extra| extra.max);
-    if (modal.tiered && (modal.choose != 1 || modal.repeat || modal.extra.is_some()))
+    // A spree spell's count is every mode, of which the casting steps choose at most
+    // `MAX_PICKS`.
+    let max_choose = modal
+        .extra
+        .map_or(modal.choose.max, |extra| extra.max)
+        .min(ModePicks::MAX_PICKS);
+    if (modal.tiered
+        && (modal.choose != vellum_card::ModeCount::ONE || modal.repeat || modal.extra.is_some()))
         // The casting steps announce X and Phyrexian life from the face's costs.
         // A mode currently supplies only fixed mana that needs no separate announcement.
         || (modal.has_mode_costs()
@@ -52,10 +58,10 @@ pub(super) fn check_modes(
         || !modal_kind_supported(face, ability, modal)
         || !ability.targets().is_empty()
         || !(2..=ModePicks::MAX_MODES).contains(&modal.modes.len())
-        || !(1..=ModePicks::MAX_PICKS).contains(&modal.choose)
-        || (!modal.repeat && usize::from(modal.choose) > modal.modes.len())
+        || (!modal.spree && !(1..=ModePicks::MAX_PICKS).contains(&modal.choose.max))
+        || (!modal.repeat && usize::from(modal.choose.max) > modal.modes.len())
         || modal.extra.is_some_and(|extra| {
-            extra.max < modal.choose
+            extra.max < modal.choose.max
                 || extra.max > ModePicks::MAX_PICKS
                 || (!modal.repeat && usize::from(extra.max) > modal.modes.len())
         })

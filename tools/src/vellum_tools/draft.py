@@ -27,6 +27,8 @@ Build = phase_draft.Build
 Unsupported = phase_draft.Unsupported
 
 SPELL = "Ability::spell()"
+# A modal spell's whole spell ability, which a reader of Phase's `modal` drafts at once.
+MODAL = "Ability::modal("
 KEYWORDS = {
     "FirstStrike": "first strike",
     "DoubleStrike": "double strike",
@@ -117,9 +119,13 @@ def phase_candidates(
             name := phase_draft.keywords.name(keyword)
         ) in phase_draft.registry.KEYWORDS:
             reading.keyword(str(name), keyword)
+    abilities = phase_draft.items(entry.get("abilities", []))
+    modes = modal_modes(entry.get("modal"), abilities)
     for field_name in phase_draft.card.FIELDS:
         value = entry.get(field_name)
         if value:
+            if field_name == "modal" and modes:
+                value = {**cast(Json, value), "modes": [abilities[i] for i in modes]}
             reading.card_field(field_name, value)
     intrinsic = {
         f"Ability::tap_for_mana(ManaSet::one(ManaColor::{color}))"
@@ -136,6 +142,9 @@ def phase_candidates(
     ):
         for index, raw in enumerate(phase_draft.items(entry.get(field_name, []))):
             if field_name == "triggers" and index in consumed:
+                continue
+            # The modes of a modal spell are read with its `modal` field.
+            if field_name == "abilities" and index in modes:
                 continue
             if reading.dropped(field_name, raw):
                 continue
@@ -164,6 +173,22 @@ def phase_candidates(
         tuple(reading.rejected),
         build=build,
     )
+
+
+def modal_modes(modal: object, abilities: list[object]) -> set[int]:
+    """The indexes in `abilities` of a modal spell's modes: Phase writes each mode as a
+    `Spell` ability with no description, as many as the `modal` object's `mode_count`.
+    None where they cannot be told apart from the face's other abilities."""
+    if not isinstance(modal, dict):
+        return set()
+    found = {
+        index
+        for index, raw in enumerate(abilities)
+        if isinstance(raw, dict)
+        and raw.get("kind") == "Spell"
+        and not raw.get("description")
+    }
+    return found if len(found) == cast(Json, modal).get("mode_count") else set()
 
 
 class Reading:
@@ -487,7 +512,9 @@ def compose(
             unresolved.append(
                 Clause("Unmapped Phase data", rejection.reason, rejection.node_kind)
             )
-    if oracle.spell:
+    # A modal spell ability is the spell's whole text, so it stands alone.
+    modal_spell = len(covered) == 1 and covered[0].builder.startswith(MODAL)
+    if oracle.spell and not modal_spell:
         spell_abilities = [ability for ability in covered if ability.builder == SPELL]
         if (
             len(spell_abilities) != len(covered)
@@ -536,7 +563,8 @@ def match_clause(
         )
         parts = clauses(candidate.text, source_context)
         if parts and remaining[: len(parts)] == parts:
-            if (candidate.ability.builder == SPELL) == context.spell:
+            builder = candidate.ability.builder
+            if (builder == SPELL or builder.startswith(MODAL)) == context.spell:
                 return len(parts), candidate
     return None
 

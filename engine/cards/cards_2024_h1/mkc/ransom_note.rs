@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::RansomNote
             Cost::of(ManaCost::generic(2), &[CostPart::SACRIFICE]),
             &Modal {
                 tiered: false,
-                choose: 1,
+                choose: ModeCount::ONE,
                 repeat: false,
                 extra: None,
                 modes: &[

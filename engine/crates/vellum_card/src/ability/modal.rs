@@ -12,12 +12,46 @@ pub struct ExtraModes {
     pub optional: bool,
 }
 
+/// How many modes are chosen ([CR 700.2]): "A spell or ability is modal if it has two or more
+/// options in a bulleted list preceded by instructions for a player to choose a number of those
+/// options, such as “Choose one —.”" Exactly one is `{1, 1}` ("Choose one —"), exactly two
+/// `{2, 2}` (Kozilek's Command), "one or both" `{1, 2}` (Overwhelming Surge, Winterflame) and
+/// "one or more" `{1, n}` with `n` modes (Farewell, spree's Three Steps Ahead).
+///
+/// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ModeCount {
+    pub min: u8,
+    pub max: u8,
+}
+
+impl ModeCount {
+    /// "Choose one —".
+    pub const ONE: ModeCount = ModeCount::exactly(1);
+
+    /// "Choose two —", "Choose three —": exactly `n` modes.
+    pub const fn exactly(n: u8) -> ModeCount {
+        ModeCount { min: n, max: n }
+    }
+
+    /// From `min` to `max` modes: "Choose one or both —" is `range(1, 2)`, "Choose one or
+    /// more —" `range(1, n)` for a spell of `n` modes.
+    pub const fn range(min: u8, max: u8) -> ModeCount {
+        ModeCount { min, max }
+    }
+
+    /// Whether the player chooses how many modes, from `min` to `max`.
+    pub const fn is_range(self) -> bool {
+        self.min < self.max
+    }
+}
+
 /// The instructions for choosing from the bulleted modes of a spell.
 #[derive(Clone, Copy, Debug)]
 pub struct Modal {
     /// Tiered requires exactly one mode and makes its mana cost an additional cost.
     pub tiered: bool,
-    pub choose: u8,
+    pub choose: ModeCount,
     pub repeat: bool,
     pub modes: &'static [Mode],
     pub extra: Option<&'static ExtraModes>,
@@ -182,7 +216,7 @@ impl Modal {
     pub const fn tiered(modes: &'static [Mode]) -> Self {
         Self {
             tiered: true,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes,
             extra: None,
@@ -196,9 +230,15 @@ impl Modal {
     ///
     /// [CR 702.172a]: https://yawgatog.com/resources/magic-rules/#R702172a
     pub const fn spree(modes: &'static [Mode]) -> Self {
+        assert!(
+            modes.len() <= ModePicks::MAX_MODES,
+            "a spell has at most eight modes"
+        );
+        #[allow(clippy::cast_possible_truncation, reason = "at most eight modes")]
+        let every = modes.len() as u8;
         Self {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::range(1, every),
             repeat: false,
             modes,
             extra: None,

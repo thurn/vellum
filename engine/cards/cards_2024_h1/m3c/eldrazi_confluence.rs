@@ -15,7 +15,7 @@ use crate::tokens::ELDRAZI_SCION;
 pub static CARD: CardDef = Printed::EldraziConfluence
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 3,
+        choose: ModeCount::exactly(3),
         repeat: true,
         extra: None,
         modes: &[

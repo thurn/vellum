@@ -736,7 +736,7 @@ fn most_mode_mana(face: &Face, amount: impl Fn(ManaCost) -> u16) -> u16 {
     }
     let mut costs: Vec<_> = modal.modes.iter().map(|mode| amount(mode.cost)).collect();
     costs.sort_unstable_by(|a, b| b.cmp(a));
-    let picks = modal.extra.map_or(modal.choose, |extra| extra.max);
+    let picks = modal.extra.map_or(modal.choose.max, |extra| extra.max);
     if modal.repeat {
         return costs.first().copied().unwrap_or(0) * u16::from(picks);
     }

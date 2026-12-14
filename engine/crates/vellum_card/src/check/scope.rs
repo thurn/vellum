@@ -10,6 +10,36 @@ use super::{
 use crate::{Comparison, StatValue};
 
 impl Scope<'_> {
+    /// The checks of a modal ability: its count of modes ([`mode_count_fits`]), its extra
+    /// picks' condition and each mode's instructions.
+    const fn modal(self, modal: &crate::Modal) -> Checked {
+        if !mode_count_fits(modal) {
+            return Err(Malformed::ModeRange);
+        }
+        let mut checked = match modal.extra {
+            Some(extra) => Scope {
+                for_a_player: false,
+                for_an_object: false,
+                ..self
+            }
+            .condition(&extra.condition),
+            None => Ok(()),
+        };
+        let mut i = 0;
+        while i < modal.modes.len() {
+            checked = both(
+                checked,
+                Scope {
+                    ability: &modal.modes[i].ability(),
+                    ..self
+                }
+                .ability(),
+            );
+            i += 1;
+        }
+        checked
+    }
+
     pub(super) const fn ability(self) -> Checked {
         if let Err(error) = both(trigger::check(self.ability), mana_cost(self.ability)) {
             return Err(error);
@@ -23,28 +53,7 @@ impl Scope<'_> {
             return Err(error);
         }
         if let Some(modal) = self.ability.modes() {
-            let mut checked = match modal.extra {
-                Some(extra) => Scope {
-                    for_a_player: false,
-                    for_an_object: false,
-                    ..self
-                }
-                .condition(&extra.condition),
-                None => Ok(()),
-            };
-            let mut i = 0;
-            while i < modal.modes.len() {
-                checked = both(
-                    checked,
-                    Scope {
-                        ability: &modal.modes[i].ability(),
-                        ..self
-                    }
-                    .ability(),
-                );
-                i += 1;
-            }
-            return checked;
+            return self.modal(modal);
         }
         let condition = match self.ability.condition() {
             Some(condition) => Scope {
@@ -622,4 +631,22 @@ const fn mills(cost: &Cost) -> bool {
         i += 1;
     }
     false
+}
+
+/// Whether `modal` chooses a number of modes its wording says and a casting can hold
+/// ([`Malformed::ModeRange`]). Spree's count is every mode, and it says its own word.
+const fn mode_count_fits(modal: &crate::Modal) -> bool {
+    let count = modal.choose;
+    let modes = modal.modes.len();
+    if modal.spree {
+        return count.min == 1 && count.max as usize == modes;
+    }
+    if count.min == 0 || count.min > count.max || count.max > crate::ModePicks::MAX_PICKS {
+        return false;
+    }
+    if !count.is_range() {
+        return modal.repeat || count.max as usize <= modes;
+    }
+    // "Choose one or both —" and "Choose one or more —" are the ranges whose wording renders.
+    count.min == 1 && count.max as usize == modes && !modal.repeat && !modal.tiered
 }

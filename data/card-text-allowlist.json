@@ -291,13 +291,6 @@
       "Reanimate: put target creature card from a graveyard onto the battlefield under your control . you lose life equal to [-that card's-] {+its+} mana value ."
     ]
   },
-  "Rest in Peace": {
-    "reason": "wording",
-    "note": "\"Exile all graveyards\" means exiling every card in every graveyard; the renderer says \"all cards in all graveyards\". Same instruction.",
-    "diff": [
-      "Rest in Peace: when ~ enters , exile all {+cards in all+} graveyards ."
-    ]
-  },
   "Scute Swarm": {
     "reason": "wording",
     "note": "\"Landfall\" is an ability word with no rules meaning (CR 207.2c), so the renderer leaves it out. Oracle says \"create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead.\" The renderer puts the condition first and the Insect token in the \"Otherwise\" branch, which checks the same condition on resolution and creates the same token.",

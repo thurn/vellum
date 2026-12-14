@@ -83,3 +83,27 @@ pub const PAY_ANY_COUNTERS: &[Scenario] = &[
             THEM.controls(names::GRIZZLY_BEARS, 0),
         ]),
 ];
+
+/// A spell that says "Choose one or both —" may follow both of its modes
+/// ([CR 700.2](https://yawgatog.com/resources/magic-rules/#R7002)): "A spell or ability is
+/// modal if it has two or more options in a bulleted list preceded by instructions for a
+/// player to choose a number of those options, such as “Choose one —.”" Overwhelming Surge
+/// with both modes deals 3 damage to a 3/3 and destroys a noncreature artifact.
+pub const MODE_RANGE: &[Scenario] =
+    &[
+        Scenario::new("Overwhelming Surge with both modes kills a 3/3 and destroys an artifact")
+            .hand(P0, &[names::OVERWHELMING_SURGE])
+            .permanents(P0, &[Permanent::new(names::MOUNTAIN); 3])
+            .battlefield(
+                P1,
+                &[props::ARTIFACT.card, props::GREEN_WHITE_CREATURE.card],
+            )
+            .actions(&[
+                ME.casts(names::OVERWHELMING_SURGE),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                Resolve,
+                THEM.controls(props::GREEN_WHITE_CREATURE.card, 0),
+                THEM.controls(props::ARTIFACT.card, 0),
+            ]),
+    ];

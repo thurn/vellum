@@ -13,7 +13,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MysticConfluence
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 3,
+        choose: ModeCount::exactly(3),
         repeat: true,
         extra: None,
         modes: &[

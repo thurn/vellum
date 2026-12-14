@@ -9,8 +9,8 @@
 
 use vellum_card::effect::build::{draw, hand_of, if_then, you};
 use vellum_card::{
-    Amount, CastingKind, CastingOption, Castings, Condition, Effect, FaceIx, Modal, Mode, Objects,
-    Players, Replacement, SpecIx, TargetSpec, mana,
+    Amount, CastingKind, CastingOption, Castings, Condition, Effect, FaceIx, Modal, Mode,
+    ModeCount, Objects, Players, Replacement, SpecIx, TargetSpec, mana,
 };
 
 use super::cast::{Game, ISLAND, cast};
@@ -98,7 +98,7 @@ static ENTWINE: CardDef = vellum_card::card(
         }],
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: ENTWINED_MODES,
             extra: None,
@@ -127,7 +127,7 @@ static TARGETED_ENTWINE: CardDef = vellum_card::card(
         }],
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: TARGETED_MODES,
             extra: None,

@@ -15,7 +15,7 @@ use crate::tokens::ELDRAZI_SCION;
 pub static CARD: CardDef = Printed::WarpingWail
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 1,
+        choose: ModeCount::ONE,
         repeat: false,
         extra: None,
         modes: &[

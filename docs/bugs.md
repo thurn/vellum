@@ -35,6 +35,15 @@ fixed in the same session. Newest first.
   `vellum_rules/tests/all/stat_filters.rs`. No type ties a reader of last known
   information to the code that records it, so the test is the guard.
 
+- **The definition check sized a spree spell's targets for one mode.** The check
+  that a modal spell's targets fit a stack entry multiplied by `Modal.choose`,
+  which was 1 for spree even though a spree spell may choose every mode, so a
+  spree spell whose modes together had more than eight targets would have passed
+  the check. `Modal.choose` is now a `ModeCount` with a minimum and a maximum,
+  and `Modal::spree` sets the maximum to every mode, so the check, the casting
+  steps and the scenario generator all read the same most. No spree card has
+  enough targets to have hit it.
+
 - **Exiling a stolen permanent could give its controller a token instead of
   returning the permanent.** The test for who controlled it read the owner after
   exile. It now reads the controller saved when the effect moved it. Two

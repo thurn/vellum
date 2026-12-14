@@ -398,7 +398,11 @@ pub fn render_chosen_modes(
     picks: crate::ModePicks,
     words: &Words,
 ) -> String {
-    if modal.choose == 1 && !modal.tiered && !modal.spree && !modal.repeat && modal.extra.is_none()
+    if modal.choose == crate::ModeCount::ONE
+        && !modal.tiered
+        && !modal.spree
+        && !modal.repeat
+        && modal.extra.is_none()
     {
         let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
         ctx.words = *words;
@@ -418,11 +422,20 @@ impl Ctx {
         modal: &crate::Modal,
         modes: impl IntoIterator<Item = &'static crate::Mode>,
     ) -> String {
-        let count = super::words::number(modal.choose);
+        let count = super::words::number(modal.choose.min);
         let mut text = if modal.tiered {
             "Tiered".to_owned()
         } else if modal.spree {
             "Spree".to_owned()
+        } else if modal.choose.is_range() {
+            // The two ranges `Malformed::ModeRange` admits: "one or both" of two modes and
+            // "one or more" of more.
+            let most = if modal.modes.len() == 2 {
+                "both"
+            } else {
+                "more"
+            };
+            format!("Choose {count} or {most} —")
         } else if let Some(extra) = modal.extra {
             let condition = self.condition(extra.condition);
             let max_word = if modal.modes.len() == 2 && extra.max == 2 {

@@ -55,8 +55,8 @@ pub mod words;
 pub use ability::{
     Ability, AbilityKind, Behavior, CommanderKeyword, Custom, DeckCondition, Designation,
     EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED, ExtraModes, GraveyardCopy, Limit,
-    MADNESS_CAST, Modal, Mode, ModePicks, OpeningHand, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP,
-    Says, Timing,
+    MADNESS_CAST, Modal, Mode, ModeCount, ModePicks, OpeningHand, SUSPEND_CAST, SUSPEND_MOST,
+    SUSPEND_UPKEEP, Says, Timing,
 };
 pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
@@ -134,13 +134,13 @@ pub mod prelude {
         DieResult, Duration, EMBALMED, ETERNALIZED, Effect, ExceptIx, ExileMatch, ExtraModes, Face,
         FaceIx, Filter, FlavorWord, Found, Governed, GrantIx, KeywordEffect, Keywords, Kinds,
         LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest, ManaChange,
-        ManaColor, ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, Modification, Named,
-        Objects, OpeningHand, OptionKind, Place, PlayerDesignation, PlayerRules, Players,
-        PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Recipients,
-        Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP,
-        SizedTokens, SourceClass, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes,
-        Supertypes, Taken, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords,
-        TimeOfDay, Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone,
-        ZoneSet, card, card_with_shape, mana,
+        ManaColor, ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount,
+        Modification, Named, Objects, OpeningHand, OptionKind, Place, PlayerDesignation,
+        PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
+        PutOnto, PutTo, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
+        SUSPEND_UPKEEP, SizedTokens, SourceClass, SpellCost, StackEffect, Stat, StatValue, Stop,
+        Subtype, Subtypes, Supertypes, Taken, Tapped, TargetChange, TargetKind, TargetSpec, Term,
+        TextWord, TextWords, TimeOfDay, Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep,
+        Types, When, Zone, ZoneSet, card, card_with_shape, mana,
     };
 }

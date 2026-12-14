@@ -3,8 +3,8 @@
 use vellum_card::effect::build::{deal_divided, sequence};
 use vellum_card::phrases::when_enters;
 use vellum_card::{
-    Ability, Amount, CardDef, Effect, Face, Filter, Modal, Mode, Objects, Players, Purpose,
-    Recipients, SpecIx, TargetSpec, Types,
+    Ability, Amount, CardDef, Effect, Face, Filter, Modal, Mode, ModeCount, Objects, Players,
+    Purpose, Recipients, SpecIx, TargetSpec, Types,
 };
 
 use super::LAND;
@@ -66,7 +66,7 @@ static SPELL: CardDef = card(
     &Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 2,
+            choose: ModeCount::exactly(2),
             repeat: false,
             extra: None,
             modes: &[

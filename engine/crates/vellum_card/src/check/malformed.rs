@@ -137,6 +137,12 @@ pub enum Malformed {
     /// A prohibition on casting from a zone or entering from one lacks a valid source zone
     /// or uses permissive timing.
     Rules,
+    /// A [`crate::ModeCount`] that no wording renders or no casting can choose: a minimum of
+    /// zero or above the maximum, a maximum above [`crate::ModePicks::MAX_PICKS`] or the number
+    /// of modes (without "the same mode more than once"), or a range other than "one or both"
+    /// (`{1, 2}` of two modes) and "one or more" (`{1, n}` of `n` modes). Spree's count is its
+    /// own ([`crate::Modal::spree`]).
+    ModeRange,
     /// What an object was, asked after an instruction of the same effect moved it, where the
     /// interpreter keeps no such answer
     /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the effect uses
@@ -317,6 +323,9 @@ impl Malformed {
             }
             Malformed::Rules => {
                 "a prohibition on casting or entering from a zone needs valid source zones and `When::Never`"
+            }
+            Malformed::ModeRange => {
+                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 4 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 4 modes (\"Choose one or both\" or \"Choose one or more\"): escalate any other count in `data/card-escalations.json`"
             }
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"

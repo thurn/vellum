@@ -479,6 +479,10 @@ pub struct ModeSelection {
     /// holds the modes picked until its Pay button, which shows this cost plus theirs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spree: Option<String>,
+    /// The spell chooses "one or both" or "one or more" of its modes: the chooser holds every
+    /// mode picked, each press toggling one, until its Done button.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub range: bool,
 }
 
 /// The text and live decision index of a mode shown in the chooser.

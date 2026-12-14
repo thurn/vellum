@@ -48,7 +48,7 @@ pub use keywords::{
     UNEARTH_EXILE_MOST,
 };
 pub use limit::Limit;
-pub use modal::{ExtraModes, Modal, Mode, ModePicks};
+pub use modal::{ExtraModes, Modal, Mode, ModeCount, ModePicks};
 use of_kind::OfKind;
 pub use of_kind::OpeningHand;
 

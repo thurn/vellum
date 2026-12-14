@@ -205,7 +205,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
             types: Types::INSTANT,
             abilities: &[Ability::modal(&Modal {
                 tiered: false,
-                choose: 3,
+                choose: vellum_card::ModeCount::exactly(3),
                 repeat: true,
                 modes: MODES,
                 extra: None,
@@ -302,6 +302,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
                             })
                             .collect(),
                         spree: None,
+                        range: false,
                     }),
                     displays: Vec::new(),
                 }
@@ -383,7 +384,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
             types: Types::INSTANT,
             abilities: &[Ability::modal(&Modal {
                 tiered: false,
-                choose: 1,
+                choose: vellum_card::ModeCount::ONE,
                 repeat: false,
                 modes: MODES,
                 extra: Some(&ExtraModes {
@@ -509,6 +510,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
                     },
                 ],
                 spree: None,
+                range: false,
             }),
             displays: Vec::new(),
         }

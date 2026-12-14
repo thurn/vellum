@@ -36,8 +36,9 @@ pub(crate) struct Mode {
     confirm: Option<u16>,
     /// A single costed choice waits for confirmation before the engine advances the cast.
     stage_pick: bool,
-    /// A spree spell's chooser holds every mode picked, each press toggling one, and answers
-    /// them all with its Pay button.
+    /// A spree spell's chooser, and that of a spell choosing "one or both" or "one or more",
+    /// holds every mode picked, each press toggling one, and answers them all with its Pay or
+    /// Done button.
     spree: bool,
     selection: Option<ModeSelection>,
     displays: Vec<WayDisplay>,
@@ -185,7 +186,7 @@ impl Mode {
         let spree = purpose == Purpose::Modes
             && selection
                 .as_ref()
-                .is_some_and(|selection| selection.spree.is_some());
+                .is_some_and(|selection| selection.spree.is_some() || selection.range);
         let confirm = if spree {
             push_spree_actions(
                 &mut buttons,
@@ -409,7 +410,8 @@ impl Mode {
 /// picked, in printed order, and then the pass that ends the choice
 /// ([CR 702.172a](https://yawgatog.com/resources/magic-rules/#R702172a): "Spree means 'Choose
 /// one or more modes. As an additional cost to cast this spell, pay the costs associated with
-/// those modes.'").
+/// those modes.'"). A spell choosing "one or both" or "one or more" answers the same way with
+/// its Done button.
 fn spree_clicked(
     selection: &mut ModeSelection,
     buttons: &mut [PromptButton],
@@ -423,15 +425,21 @@ fn spree_clicked(
             };
             selection.picked[mode] = u8::from(selection.picked[mode] == 0);
             if let Some(pay) = buttons.iter_mut().find(|b| b.id == ButtonId::Confirm) {
-                *pay = spree_pay(Some(selection));
+                *pay = toggled_confirm(Some(selection));
             }
             Clicked::Changed
         }
         ButtonId::Confirm if selection.picked.iter().any(|&n| n > 0) => {
+            // A range's modes cost nothing more, so the engine asks them as plain picks.
+            let part = if selection.range {
+                Part::Pick
+            } else {
+                Part::CostedMode
+            };
             let modes = (0u64..).zip(&selection.picked).filter(|&(_, &n)| n > 0);
             let steps = modes
-                .map(|(mode, _)| Step::One(Part::CostedMode, Want::Number(mode)))
-                .chain([Step::One(Part::CostedMode, Want::Pass)]);
+                .map(|(mode, _)| Step::One(part, Want::Number(mode)))
+                .chain([Step::One(part, Want::Pass)]);
             Clicked::Answers(Run::new(Purpose::Modes, steps))
         }
         _ => Clicked::Same,
@@ -457,14 +465,15 @@ fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec
         .collect()
 }
 
-/// Appends a spree chooser's Pay button and, where the cast can be taken back, its Cancel.
+/// Appends a spree chooser's Pay button, or the Done button of a spell choosing "one or both"
+/// or "one or more", and, where the cast can be taken back, its Cancel.
 fn push_spree_actions(
     buttons: &mut Vec<PromptButton>,
     selection: Option<&ModeSelection>,
     cancellable: bool,
     words: &super::Words,
 ) {
-    buttons.push(spree_pay(selection));
+    buttons.push(toggled_confirm(selection));
     if cancellable {
         buttons.push(labelled(
             ButtonId::Cancel,
@@ -472,6 +481,21 @@ fn push_spree_actions(
             true,
             false,
         ));
+    }
+}
+
+/// The button that answers a chooser of toggled modes: Done for a spell choosing "one or both"
+/// or "one or more", else spree's Pay. Either is dimmed until a mode is picked; every range
+/// chooses at least one (`Malformed::ModeRange`).
+fn toggled_confirm(selection: Option<&ModeSelection>) -> PromptButton {
+    match selection {
+        Some(selection) if selection.range => labelled(
+            ButtonId::Confirm,
+            Msg::prompt_done(),
+            selection.picked.iter().any(|&n| n > 0),
+            true,
+        ),
+        _ => spree_pay(selection),
     }
 }
 

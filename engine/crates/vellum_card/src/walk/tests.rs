@@ -102,7 +102,7 @@ fn what_a_card_creates_includes_what_its_modes_create() {
         "Command",
         &[Face::EMPTY.abilities(&[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: crate::ModeCount::ONE,
             repeat: false,
             modes: &[Mode::new(&MAKE, &[])],
             extra: None,

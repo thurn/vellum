@@ -9,8 +9,8 @@ use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
 use super::wording::{
-    Does, Holes, cancel_word, end_words, modal_target_title, mode_subtitle, pile_word, spree_words,
-    tiered_words,
+    Does, Holes, cancel_word, end_words, modal_target_title, mode_subtitle, pile_word, range_words,
+    spree_words, tiered_words,
 };
 use super::{Lies, PromptView, ShapeBody, Words};
 use crate::protocol::ObjectId;
@@ -174,10 +174,14 @@ fn show_modes<L: Layout>(
             Some(mana_text(t.def(card).face(obs.object(slot).face()).cost))
         })
         .flatten();
+    // "Choose one or both" and "Choose one or more" pick modes in one chooser, as spree does.
+    let range = !modal.spree && modal.extra.is_none() && modal.choose.is_range();
     if modal.tiered {
         (view.title, view.subtitle) = tiered_words();
     } else if modal.spree {
         (view.title, view.subtitle) = spree_words();
+    } else if range {
+        (view.title, view.subtitle) = range_words();
     } else {
         view.subtitle = mode_subtitle(holes.count > 1, modal.repeat, holes.most);
     }
@@ -206,6 +210,7 @@ fn show_modes<L: Layout>(
                 })
                 .collect(),
             spree,
+            range,
         }),
         displays: Vec::new(),
     };
@@ -267,6 +272,7 @@ fn show_rooms<L: Layout>(
             picked: vec![0; options.len()],
             options,
             spree: None,
+            range: false,
         }),
         displays: Vec::new(),
     };

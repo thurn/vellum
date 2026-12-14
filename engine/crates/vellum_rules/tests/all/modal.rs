@@ -3,8 +3,8 @@
 use vellum_card::effect::build::{land, permanents, yours};
 use vellum_card::{
     Ability, Amount, CardDef, Comparison, Condition, Effect, ExtraModes, Face, Filter, ManaCost,
-    Modal, Mode, Objects, Players, Purpose, RuleChange, SpecIx, Subtype, SubtypeWords, Subtypes,
-    TargetSpec, Types, definition::Shape,
+    Modal, Mode, ModeCount, Objects, Players, Purpose, RuleChange, SpecIx, Subtype, SubtypeWords,
+    Subtypes, TargetSpec, Types, definition::Shape,
 };
 use vellum_kernel::format::Format;
 
@@ -73,7 +73,7 @@ static ONE: CardDef = instant(
     &[Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: MODES,
             extra: None,
@@ -87,7 +87,7 @@ static THREE: CardDef = instant(
     &[Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 3,
+            choose: ModeCount::exactly(3),
             repeat: true,
             modes: REPEATED_MODES,
             extra: None,
@@ -119,7 +119,7 @@ static COSTED_PAIR: CardDef = instant(
     &[Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 2,
+            choose: ModeCount::exactly(2),
             repeat: false,
             modes: PAIR_MODES,
             extra: None,
@@ -199,7 +199,7 @@ static OPTIONAL_EXTRA: CardDef = instant(
     &[Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: MODES,
             extra: Some(&ExtraModes {
@@ -217,7 +217,7 @@ static MANDATORY_EXTRA: CardDef = instant(
     &[Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: TWO_MODES,
             extra: Some(&ExtraModes {
@@ -235,7 +235,7 @@ static OPTIONAL_LAND_EXTRA: CardDef = instant(
     &[Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: TWO_MODES,
             extra: Some(&ExtraModes {
@@ -253,7 +253,7 @@ static MANDATORY_LAND_EXTRA: CardDef = instant(
     &[Face {
         abilities: &[Ability::modal(&Modal {
             tiered: false,
-            choose: 1,
+            choose: ModeCount::ONE,
             repeat: false,
             modes: TWO_MODES,
             extra: Some(&ExtraModes {

@@ -151,6 +151,7 @@ mod mill_costs;
 mod miracle;
 mod mobilize;
 mod modal;
+mod mode_ranges;
 mod monstrosity;
 mod mulligan;
 mod multiplayer;

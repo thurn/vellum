@@ -13,7 +13,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::FlameOfAnor
     .abilities(&[Ability::modal(&Modal {
         tiered: false,
-        choose: 1,
+        choose: ModeCount::ONE,
         repeat: false,
         extra: Some(&ExtraModes {
             condition: exists(&permanents(Filter::All(&[
