@@ -2,24 +2,32 @@
 //! pile built now and cracked next turn, and a win that would need the order of a library the
 //! player has not seen, which it must not prove; and the champion with the `prove` option
 //! following a proven pile to its win, never proving the same planning point twice in a turn,
-//! and never proving at all in a game with no way to win but damage while nobody's life is low.
+//! never proving at all in a game with no way to win but damage while nobody's life is low, and
+//! countering an opponent's Doomsday that the threat check proves wins.
 
-use vellum_card_names::decks::{ELDRAZI_AGGRO, ELDRAZI_AGGRO_SIDEBOARD, LEGACY_DOOMSDAY};
+use vellum_card_names::decks::{
+    ELDRAZI_AGGRO, ELDRAZI_AGGRO_SIDEBOARD, LEGACY_DOOMSDAY, LEGACY_JESKAI_CONTROL,
+};
 use vellum_cards::CARDS;
 use vellum_cards::names::*;
 use vellum_engine::event::Sink;
 use vellum_engine::ids::{CardId, CardIx};
 use vellum_engine::{
-    Choice, Counts, Decision, Format, GameTable, Number, Opt, Outcome, Profile, Replay, Scratch,
-    Slot, Small, State, Step, Zone, ZoneKey, apply, next, observe,
+    Choice, Counts, Decision, DecisionKind, Format, GameTable, Number, Opt, Outcome, Profile,
+    Replay, Scratch, Slot, Small, State, Step, TurnStep, Zone, ZoneKey, apply, next, observe,
 };
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{Action, Live, P0, P1, Scenario};
 use vellum_search::prove::{LETHAL_WATCH, Proof, ProveSettings, Prover, find};
 use vellum_search::{Agent, AgentDecision, DEEP_SEARCHER, Family, LongSearch, Options, Settings};
 
 /// The rest of the Doomsday deck once `out` are taken from it.
 fn rest_of_deck(out: &[&str]) -> &'static [&'static str] {
-    let mut cards: Vec<&'static str> = LEGACY_DOOMSDAY
+    rest_of(LEGACY_DOOMSDAY, out)
+}
+
+/// The rest of `deck` once `out` are taken from it.
+fn rest_of(deck: &[(u8, &'static str)], out: &[&str]) -> &'static [&'static str] {
+    let mut cards: Vec<&'static str> = deck
         .iter()
         .flat_map(|&(n, card)| std::iter::repeat_n(card, usize::from(n)))
         .collect();
@@ -463,4 +471,95 @@ fn the_champion_with_prove_keeps_its_key_card_from_discard() {
         "Doomsday resolved: {library} cards in the library"
     );
     assert_eq!(zone, Zone::Library);
+}
+
+/// Legacy Jeskai Control (seat 0) holds Force of Will and Brainstorm over two Islands. On their
+/// turn, the Doomsday deck (seat 1) casts Dark Ritual, then Doomsday with nothing else in hand.
+/// Doomsday puts five cards of their choice on top of their library, and two Street Wraiths
+/// over Thassa's Oracle win next turn: draw a Wraith, cycle both, and cast Oracle with two
+/// cards left. Every world dealt from seat 0's observation holds those cards in that library.
+///
+/// With `prove`, the threat check proves that win for seat 1 and finds that Force of Will
+/// stops it, so the agent counters Doomsday. Without `prove`, the test prints what it does.
+#[test]
+fn the_champion_with_prove_counters_a_proven_doomsday() {
+    let doomsday = [
+        UNDERGROUND_SEA,
+        UNDERGROUND_SEA,
+        SWAMP,
+        DARK_RITUAL,
+        DOOMSDAY,
+    ];
+    let jeskai = [ISLAND, ISLAND, FORCE_OF_WILL, BRAINSTORM];
+    let scenario = Scenario::new("Doomsday into a held Force of Will")
+        .at(3, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP])
+        .hand(P1, &[DARK_RITUAL, DOOMSDAY])
+        .library(P1, rest_of(LEGACY_DOOMSDAY, &doomsday))
+        .battlefield(P0, &[ISLAND, ISLAND])
+        .hand(P0, &[FORCE_OF_WILL, BRAINSTORM])
+        .library(P0, rest_of(LEGACY_JESKAI_CONTROL, &jeskai));
+    for prove in [true, false] {
+        let mut live = Live::new(&CARDS, &scenario).unwrap();
+        live.act(Action::cast(P1, DARK_RITUAL)).unwrap();
+        live.act(Action::pass(P0)).unwrap();
+        live.act(Action::cast(P1, DOOMSDAY)).unwrap();
+        let Step::Decide(d) = live.position(Action::pass(P0)).unwrap() else {
+            panic!("the game ended");
+        };
+        assert_eq!((d.decider, d.kind), (P0, DecisionKind::Priority));
+        let t = live.table().clone();
+        let mut s = *live.state();
+        let family = Family {
+            options: Options {
+                prove,
+                ..DEEP_SEARCHER.options
+            },
+            ..DEEP_SEARCHER
+        };
+        let settings = Settings {
+            family,
+            // The threat check gets a sixteenth, 1.5 million steps, half for its four worlds.
+            // The worlds this seed deals cost from 13,000 to 7.8 million steps to prove the
+            // win in, and the second cheapest about 306,000, which the share left by the
+            // worlds before it covers.
+            work: 24_000_000,
+            threads: 1,
+            miniature: None,
+        };
+        let mut agent = LongSearch::new(&t, settings, 1);
+        let mut x = Scratch::new();
+        let c = agent.choose(observe(&s, &t, &mut x, P0), &d, AgentDecision(0));
+        let answer = live.name_of(&d, c);
+        if !prove {
+            eprintln!("without prove, the agent answers Doomsday with {answer:?}");
+            continue;
+        }
+        assert_eq!(answer, Some(FORCE_OF_WILL), "{:?}", d.candidates.option(c));
+        // Play on until the stack is empty: Force of Will's target and cost are the agent's.
+        let mut at = AgentDecision(1);
+        let mut c = c;
+        for _ in 0..200 {
+            apply(&mut s, &t, &mut x, &mut Replay, c);
+            let Step::Decide(n) = next(&mut s, &t, &mut x, &mut Replay) else {
+                panic!("the game ended");
+            };
+            if s.stack().is_empty() {
+                break;
+            }
+            c = if n.decider == P0 {
+                let c = agent.choose(observe(&s, &t, &mut x, P0), &n, at);
+                at = at.next();
+                c
+            } else {
+                passive(&n)
+            };
+        }
+        assert!(s.stack().is_empty(), "the stack resolves");
+        let library = s.zone(ZoneKey::Of(P1, Zone::Library)).count();
+        assert!(library > 5, "Doomsday resolved: {library} cards left");
+        let countered =
+            (s.zone(ZoneKey::Of(P1, Zone::Graveyard))).any(|slot| live.name(slot) == DOOMSDAY);
+        assert!(countered, "Doomsday is in its owner's graveyard");
+    }
 }
