@@ -128,7 +128,7 @@ class Client:
     """PostHog's API for one project. The key only ever goes in the header."""
 
     def __init__(self, host: str, project: str, key: str) -> None:
-        self.root = host.rstrip("/")
+        self.root: str = host.rstrip("/")
         self.base = f"{self.root}/api/projects/{project}"
         self._key = key
 
