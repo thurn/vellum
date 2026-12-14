@@ -1,6 +1,6 @@
 //! Choosing which instructions a modal spell will follow before choosing its targets.
 //!
-//! Implements: CR 700.2, CR 700.2a, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
+//! Implements: CR 700.2a, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
 
 use vellum_card::{
     CastingOption, Castings, Face, Modal, ModeIx, ModePicks, Part, Prompt, Purpose, SpecIx,
@@ -62,16 +62,13 @@ pub(crate) fn definition<L: Layout>(
 }
 
 /// The minimum and maximum number of modes `player` chooses for `modal` as it is cast
-/// (see CR 601.2b, CR 700.2a): its printed count, as "Choose one or both —" is one to two
-/// ([CR 700.2]): "A spell or ability is modal if it has two or more options in a bulleted list
-/// preceded by instructions for a player to choose a number of those options, such as “Choose
-/// one —.”" A spell cast with its entwine cost chooses every mode without being asked
+/// (see CR 601.2b, CR 700.2a): its printed count, as "Choose one or both —" is one
+/// to two. A spell cast with its entwine cost chooses every mode without being asked
 /// ([`choose_all`]).
 ///
 /// A spree spell chooses one or more ([CR 702.172a]): "Spree means 'Choose one or more modes.
 /// As an additional cost to cast this spell, pay the costs associated with those modes.'"
 ///
-/// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
 /// [CR 702.172a]: https://yawgatog.com/resources/magic-rules/#R702172a
 #[cold]
 #[inline(never)]
