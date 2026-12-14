@@ -87,6 +87,8 @@ Reader = Callable[[Node, Build], str]
 TargetReader = Callable[[Node, Build, int], Target]
 # Folds a whole sub-ability chain into one effect, or declines with None.
 Fold = Callable[[list[Node], Build], str | None]
+# The modification expressions of one continuous effect and its ability's Oracle text, folded.
+ModificationFold = Callable[[list[str], str], list[str]]
 # A raw duration tag.
 DurationReader = Callable[[object, Build], str]
 # A trigger node; one trigger can become several abilities in one paragraph.
@@ -137,6 +139,9 @@ REPLACEMENTS: Registry[AbilityReader] = Registry("event", "replacement")
 MODIFICATIONS: Registry[Reader] = Registry(
     "modifications", "modification", bridge_only=True
 )
+# Folds the modification expressions of one continuous effect, in order, with the Oracle
+# text of its ability, into fewer parts: several "lose [keyword]" into one.
+MODIFICATION_FOLDS: Ordered[ModificationFold] = Ordered("modifications", bridge_only=True)
 STATIC_MODES: Registry[AbilityReader] = Registry("mode", "static", bridge_only=True)
 COSTS: Registry[CostReader] = Registry("cost")
 RESTRICTIONS: Registry[RestrictionReader] = Registry(
@@ -172,6 +177,7 @@ ALL: dict[str, Listed] = {
     "TRIGGER_QUALIFIERS": TRIGGER_QUALIFIERS,
     "REPLACEMENTS": REPLACEMENTS,
     "MODIFICATIONS": MODIFICATIONS,
+    "MODIFICATION_FOLDS": MODIFICATION_FOLDS,
     "STATIC_MODES": STATIC_MODES,
     "COSTS": COSTS,
     "RESTRICTIONS": RESTRICTIONS,

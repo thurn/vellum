@@ -395,6 +395,9 @@
     "tools/tests/test_phase_bridge_b3_define_pt.py": [
       "tools/tests/fixtures/phase-bridge-b3_define_pt.json"
     ],
+    "tools/tests/test_phase_bridge_b3_lose_keywords.py": [
+      "tools/tests/fixtures/phase-bridge-b3_lose_keywords.json"
+    ],
     "tools/tests/test_phase_bridge_b4_act_triggers.py": [
       "tools/tests/fixtures/phase-bridge-b4_act_triggers.json"
     ],

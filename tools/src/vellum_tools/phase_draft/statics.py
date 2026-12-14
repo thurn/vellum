@@ -5,10 +5,23 @@ from __future__ import annotations
 from .build import Ability, Build
 from .compose import gate, gated
 from .node import Node, Unsupported, items, node_kind
-from .registry import DURATIONS, MODIFICATIONS, STATIC_MODES, duration_key
+from .registry import (
+    DURATIONS,
+    MODIFICATION_FOLDS,
+    MODIFICATIONS,
+    STATIC_MODES,
+    duration_key,
+)
 from .targets import objects_of
 
-__all__ = ["MODIFICATIONS", "STATIC_MODES", "generic_effect", "modification", "static"]
+__all__ = [
+    "MODIFICATIONS",
+    "STATIC_MODES",
+    "generic_effect",
+    "modification",
+    "modifications",
+    "static",
+]
 
 
 def static(value: object, build: Build) -> Ability:
@@ -44,6 +57,15 @@ def modification(value: object, build: Build) -> str:
     return result
 
 
+def modifications(values: list[object], build: Build, description: str) -> list[str]:
+    """The `Modification` expressions of one continuous effect's modifications, folded by
+    each reader of `MODIFICATION_FOLDS` with `description`, the Oracle text of its ability."""
+    result = [modification(value, build) for value in values]
+    for fold in MODIFICATION_FOLDS:
+        result = fold(result, description)
+    return result
+
+
 def generic_effect(node: Node, build: Build, duration: object) -> str:
     """The effect of Phase's `GenericEffect`: continuous static abilities that apply
     to the objects each names for `duration`."""
@@ -56,15 +78,17 @@ def generic_effect(node: Node, build: Build, duration: object) -> str:
             grant.expect(key, None)
         grant.expect("active_zones", [])
         grant.expect("characteristic_defining", False)
-        grant.take("description")
-        modifications = [
-            modification(entry, build) for entry in items(grant.take("modifications"))
-        ]
+        description = grant.take("description")
+        parts = modifications(
+            items(grant.take("modifications")),
+            build,
+            description if isinstance(description, str) else "",
+        )
         grant.finish()
-        if not modifications:
+        if not parts:
             raise Unsupported("generic static.modifications: expected one")
         until = DURATIONS.reader(duration_key(duration))(duration, build)
-        effects.append(f"modify({objects}, &[{', '.join(modifications)}], {until})")
+        effects.append(f"modify({objects}, &[{', '.join(parts)}], {until})")
     if len(effects) != 1:
         raise Unsupported("effect.static_abilities: expected one static ability")
     return effects[0]

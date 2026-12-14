@@ -275,8 +275,13 @@ impl Ctx {
                     noun.suffix(format!("in {owner} zones"));
                 }
                 Kind::Permanent | Kind::Spell | Kind::Source | Kind::Ability(_) => {
+                    // "A creature an opponent controls", but "creatures your opponents control".
                     let who = self.controls(*players, true);
-                    noun.suffix(who);
+                    if *players == Players::EachOpponent {
+                        noun.numbered_suffix(who, "your opponents control".to_owned());
+                    } else {
+                        noun.suffix(who);
+                    }
                 }
                 Kind::Player => {
                     if *players == Players::EachOpponent {

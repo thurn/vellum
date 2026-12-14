@@ -370,6 +370,18 @@ const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "Players::EachPlayer",
         "manifest_top(&Players::You, n) names the player whose library it takes and the player who manifests by one `Players`, and the mutant changes only the second to each player. \"You\" are among each player, so you still manifest the top of your own library and no other player manifests anything",
     ),
+    (
+        "Archetype of Courage",
+        "ability 0, affected",
+        "filter 1 Players::EachPlayer",
+        "its second ability says that creatures your opponents control can't have or gain first strike, so granting first strike to their creatures too gives them nothing",
+    ),
+    (
+        "Archetype of Courage",
+        "ability 1, modification",
+        "0 drop",
+        "\"can't have or gain first strike\" removes first strike after every grant in layer 6, so the \"lose first strike\" beside it removes nothing more",
+    ),
 ];
 
 /// Mutants of cards with no hand-written scenarios that their generated scenarios kill only at

@@ -93,9 +93,10 @@ impl<L: Layout> Apply<L> {
             Target::Position(i) | Target::Static(i) => i.into(),
             Target::Set(_) | Target::Emblem { .. } => 0,
         };
-        let timestamp = match self.change {
-            LayerChange::ForbidKeywords(_) => u16::MAX,
-            _ => self.timestamp,
+        let timestamp = if let LayerChange::ForbidKeywords(_) = self.change {
+            u16::MAX
+        } else {
+            self.timestamp
         };
         (u64::from(self.layer as u8) << 48)
             | (u64::from(timestamp) << 32)
