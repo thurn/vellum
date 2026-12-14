@@ -672,6 +672,7 @@ impl ChosenKind {
             Purpose::BasicLandType => Some(ChosenKind::BasicLandType),
             Purpose::CardType => Some(ChosenKind::CardType),
             Purpose::Priority
+            | Purpose::KeepTapped
             | Purpose::Proliferate
             | Purpose::CommandZone
             | Purpose::Learn

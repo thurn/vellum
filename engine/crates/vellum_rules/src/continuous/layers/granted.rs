@@ -107,7 +107,7 @@ pub(super) fn list_static_effects<L: Layout>(
             face: FaceIx::FRONT,
             grant_source: Some(row.source),
         };
-        listed = listed.and(list_static(s, list, on, ability, spec));
+        listed = listed.and(list_static(s, t, list, on, ability, spec));
     }
     listed
 }

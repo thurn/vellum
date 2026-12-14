@@ -191,6 +191,10 @@ fn read(conn: &Connection, request: &StackRequest) -> Result<Option<StackReply>,
         || tree != request.tree.as_str()
         || original != request.commit.as_str()
     {
+        // The row is another worker's or another commit's stack, so this worker's is gone.
+        if looks(request.action) {
+            return Ok(None);
+        }
         return Err(conflict(
             "This stack belongs to another worker or parent commit",
             None,
@@ -210,12 +214,18 @@ fn read(conn: &Connection, request: &StackRequest) -> Result<Option<StackReply>,
         None
     };
     Ok(Some(StackReply {
-        child: child.id,
+        child: Some(child.id),
         paused,
         published,
         discarded_cpu_s,
         wait_saved_s,
+        gone: false,
     }))
+}
+
+// `inspect` and `pause` only look at a stack, so the worker can recover when it is gone.
+fn looks(action: StackAction) -> bool {
+    matches!(action, StackAction::Inspect | StackAction::Pause)
 }
 
 pub(super) fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Answer {
@@ -265,8 +275,24 @@ pub(super) fn route(conn: &mut Connection, request: &Request, now: Timestamp) ->
         )
         .map_err(fail)?;
     }
-    let mut current =
-        read(&tx, &req)?.ok_or_else(|| conflict("No pending stack for this ticket", None))?;
+    let Some(mut current) = read(&tx, &req)? else {
+        // A release or close of the parent, or a landing after its successor went elsewhere,
+        // deletes the row. Say so in a field the worker can act on, not only in a message.
+        if looks(req.action) {
+            return Ok(Response::json(
+                200,
+                &json!(StackReply {
+                    child: None,
+                    paused: false,
+                    published: None,
+                    discarded_cpu_s: 0.,
+                    wait_saved_s: 0.,
+                    gone: true,
+                }),
+            ));
+        }
+        return Err(conflict("No pending stack for this ticket", None));
+    };
     if req.action == StackAction::Ready && current.published.is_none() && !current.paused {
         tx.execute(
             "UPDATE dispatch_stacks SET ready=1,started=?2 WHERE parent=?1 AND ready=0",

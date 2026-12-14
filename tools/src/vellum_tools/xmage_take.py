@@ -3,10 +3,11 @@ hand pick, queued as one target list, and the pick of the bottom."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from .card_facts import Json, Unsupported
 from .xmage_java import java_string
-from .xmage_trace import AutomaticTake
+from .xmage_trace import AutomaticTake, Position
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -66,3 +67,28 @@ def take(
             # The copy resolves first and the original waits for its own pick.
             exporter.copy_takes[source] -= 1
             exporter.take_pending = source
+
+
+def activated_take(exporter: Exporter, card: str, how: str, index: int) -> None:
+    """Queues the picks of an activated ability that takes cards for a hand from a look at the
+    top of a library as `take` queues a spell's. Where a die roll decides whether it looks at
+    all, a scenario may end with no pick made, as XMage's game would too."""
+    ability = exporter.cards.ability(card, how, index)
+    instructions = cast(list[Json], (ability or {}).get("instructions", []))
+    dig = next((i for i in instructions if i["kind"] == "Dig"), None)
+    if dig is None or dig.get("top") or not isinstance(dig.get("take"), int):
+        return
+    exporter.take_pending = card
+    if any(i["kind"] == "RollDie" for i in instructions):
+        exporter.rolled_takes.add(card)
+
+
+def refuse_unfinished_take(exporter: Exporter, trace: list[Position]) -> None:
+    """Refuses a scenario that ends with a look at the top of a library unfinished: XMage
+    would still ask the hand pick, or the order of the rest on the bottom, and its strict
+    mode fails a question nothing answers. A die roll can skip the look altogether."""
+    if exporter.take_pending not in (None, *exporter.rolled_takes):
+        raise Unsupported(f"{exporter.take_pending} putting cards into a hand unasked")
+    last = trace[-1] if trace else None
+    if last is not None and last.kind == "ChooseObject" and last.purpose == "arrange":
+        raise Unsupported("a look at the top of a library left unordered at the end")

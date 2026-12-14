@@ -15,6 +15,7 @@ mod alternatives;
 mod card_types;
 mod combat;
 mod divided;
+mod modified;
 mod stat;
 mod target;
 mod targets;
@@ -265,30 +266,7 @@ impl Ctx {
                 .push(list(&colors(set.read(&self.words)), "or")),
             Filter::Colorless => noun.adjectives.push("colorless".to_owned()),
             Filter::Colored => noun.adjectives.push("colored".to_owned()),
-            Filter::Whose(players) => match kind {
-                Kind::Card(Some(zone)) => {
-                    let owner = self.zone_owner(*players);
-                    noun.suffix(format!("in {owner} {}", zone_name(zone)));
-                }
-                Kind::Card(None) => {
-                    let owner = self.zone_owner(*players);
-                    noun.suffix(format!("in {owner} zones"));
-                }
-                Kind::Permanent | Kind::Spell | Kind::Source | Kind::Ability(_) => {
-                    // "A creature an opponent controls", but "creatures your opponents control".
-                    let who = self.controls(*players, true);
-                    if *players == Players::EachOpponent {
-                        noun.numbered_suffix(who, "your opponents control".to_owned());
-                    } else {
-                        noun.suffix(who);
-                    }
-                }
-                Kind::Player => {
-                    if *players == Players::EachOpponent {
-                        noun.kinds = vec!["opponent".to_owned()];
-                    }
-                }
-            },
+            Filter::Whose(players) => self.add_whose(noun, *players, kind),
             Filter::Owned(players) => {
                 let owner = self.zone_owner(*players);
                 let verb = if owner == "your" {
@@ -334,6 +312,10 @@ impl Ctx {
             }
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
+            Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored => modified::add(noun, filter),
             Filter::Targets { what, only } => self.add_targets(noun, *what, only),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
@@ -347,6 +329,35 @@ impl Ctx {
                 }
             }
             Filter::AnyOf(filters) => self.add_any_of(noun, filters, kind),
+        }
+    }
+
+    /// Adds whose `filter` is to `noun`: the zone's owner for a card, the controller for a
+    /// permanent, a spell or an ability, and "opponent" for a player.
+    fn add_whose(&mut self, noun: &mut Noun, players: Players, kind: Kind) {
+        match kind {
+            Kind::Card(Some(zone)) => {
+                let owner = self.zone_owner(players);
+                noun.suffix(format!("in {owner} {}", zone_name(zone)));
+            }
+            Kind::Card(None) => {
+                let owner = self.zone_owner(players);
+                noun.suffix(format!("in {owner} zones"));
+            }
+            Kind::Permanent | Kind::Spell | Kind::Source | Kind::Ability(_) => {
+                // "A creature an opponent controls", but "creatures your opponents control".
+                let who = self.controls(players, true);
+                if players == Players::EachOpponent {
+                    noun.numbered_suffix(who, "your opponents control".to_owned());
+                } else {
+                    noun.suffix(who);
+                }
+            }
+            Kind::Player => {
+                if players == Players::EachOpponent {
+                    noun.kinds = vec!["opponent".to_owned()];
+                }
+            }
         }
     }
 
@@ -447,6 +458,10 @@ impl Ctx {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)
             | Filter::Targets { .. }

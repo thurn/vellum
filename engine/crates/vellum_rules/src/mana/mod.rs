@@ -32,6 +32,7 @@ mod priority;
 mod production;
 mod remembered;
 pub(crate) use remembered::{chosen_type, may_pay_for};
+pub use vellum_kernel::memos::chosen_color;
 mod rich;
 mod solver;
 mod sources;

@@ -27,7 +27,7 @@ pub(crate) fn division_targets<L: Layout>(obs: Observation<'_, L>) -> Option<Vec
     let Pending::Casting(casting) = obs.shown().pending() else {
         return None;
     };
-    let CastStep::DivideDamage { place, .. } = casting.step else {
+    let CastStep::Divide { place, .. } = casting.step else {
         return None;
     };
     let entry = obs.stack().last()?;

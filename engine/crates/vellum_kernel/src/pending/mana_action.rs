@@ -66,6 +66,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
+            | Pending::KeepTapped { .. }
             | Pending::ManaType(_)
             | Pending::EnterPaying { .. }
             | Pending::ManaAction(_) => return None,

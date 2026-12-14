@@ -39,7 +39,7 @@ use crate::query::Copiable;
 use crate::replacement::event::{self, Event, EventKind, MatchedEvent, Reason, Sink};
 use crate::resolution::Resolution;
 use crate::state::{
-    AbilityTarget, DamageShares, ObjectRef, StackEntry, StackItem, State, Target, TargetPlace, Zone,
+    AbilityTarget, ObjectRef, Shares, StackEntry, StackItem, State, Target, TargetPlace, Zone,
 };
 use crate::table::Capability;
 use crate::table::GameTable;
@@ -137,9 +137,9 @@ pub(crate) fn instruction<L: Layout>(
             ModePicks::default()
         };
         let shares = if divides {
-            run.state().stack_damage_shares(place)
+            run.state().stack_shares(place)
         } else {
-            DamageShares::default()
+            Shares::default()
         };
         copies.make(run, &original, what, modes, &shares, &mut made)?;
     }
@@ -176,7 +176,7 @@ impl<L: Layout> Copies<L> {
         original: &StackEntry<L>,
         mut what: Copiable<L>,
         modes: ModePicks,
-        shares: &DamageShares<L>,
+        shares: &Shares<L>,
         made: &mut Bitboard<L::Slot>,
     ) -> Result<(), Stop> {
         let total = self.count.to_u64();
@@ -238,7 +238,7 @@ impl<L: Layout> Copies<L> {
         original: &StackEntry<L>,
         what: Copiable<L>,
         modes: ModePicks,
-        shares: &DamageShares<L>,
+        shares: &Shares<L>,
         made: &mut Bitboard<L::Slot>,
         total: u64,
     ) -> Result<(), Stop> {
@@ -289,7 +289,7 @@ impl<L: Layout> Copies<L> {
         original: &StackEntry<L>,
         what: Copiable<L>,
         modes: ModePicks,
-        shares: &DamageShares<L>,
+        shares: &Shares<L>,
         made: &mut Bitboard<L::Slot>,
         total: u64,
     ) -> Result<(), Stop> {
@@ -514,9 +514,9 @@ pub(crate) fn peel_spell_copy<L: Layout>(
         ModePicks::default()
     };
     let shares = if t.can(crate::table::Capability::DividesDamage) {
-        s.stack_damage_shares(place)
+        s.stack_shares(place)
     } else {
-        DamageShares::default()
+        Shares::default()
     };
     let new_slot = L::Slot::pool()
         .find(|&candidate| s.object(candidate).zone() == Zone::Nowhere)
@@ -558,7 +558,7 @@ fn put_copy<L: Layout>(
     what: Copiable<L>,
     mut copy: StackEntry<L>,
     modes: ModePicks,
-    shares: DamageShares<L>,
+    shares: Shares<L>,
     batch_count: u64,
 ) -> Result<L::Slot, Full> {
     let (s, t) = (&mut *game.state, game.table);
@@ -610,7 +610,7 @@ fn put_copy<L: Layout>(
     // CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell
     // or ability and all decisions made for it, including modes, targets, the value of X,
     // and additional or alternative costs."
-    s.keep_stack_damage(shares)?;
+    s.keep_stack_shares(shares)?;
     // See CR 707.10c: "the copy is put onto the stack with those targets."
     if t.listens_anywhere().hears(EventKind::Targeted) {
         casting::top_targeted(s, t)?;

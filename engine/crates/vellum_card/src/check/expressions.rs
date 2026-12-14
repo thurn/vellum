@@ -159,8 +159,11 @@ impl Scope<'_> {
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::ManaValue(objects)
+            | Amount::ColorsOf(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => both(self.kept(objects), self.objects(objects)),
+            // `Amount::Divided` is checked by `instruction.rs` in the two places it is legal.
+            Amount::Divided { .. } => Err(Malformed::Target),
         }
     }
 

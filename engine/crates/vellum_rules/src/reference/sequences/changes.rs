@@ -198,6 +198,9 @@ pub(in crate::reference) fn activation_on<L: Layout>(
             }
             vellum_card::Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
             vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+            vellum_card::Kinds::Chosen => {
+                crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
+            }
         };
         if kinds != 0 && n != 0 {
             terms.push((kinds, n, term.uniform));

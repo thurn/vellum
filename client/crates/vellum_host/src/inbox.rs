@@ -28,4 +28,9 @@ impl Inbox {
     pub fn send(&self, input: Input) -> bool {
         self.sender.send(input).is_ok() && (self.wake)()
     }
+
+    /// Wakes the host's event loop without queuing an input. False once the host has ended.
+    pub fn wake(&self) -> bool {
+        (self.wake)()
+    }
 }

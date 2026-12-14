@@ -192,6 +192,35 @@ impl<L: Layout> State<L> {
         self.hold(source, self.zones.next_timestamp - 1)
     }
 
+    /// Whether the permanent in `slot` holds an effect that lasts only while it stays tapped
+    /// ("for as long as this artifact remains tapped"), one that untapping it would end. Its
+    /// controller's untap-step choice reads it ([`crate::pending::Pending::KeepTapped`]).
+    pub fn holds_tapped_bound(&self, slot: L::Slot) -> bool {
+        if !self.memos.any_holds() {
+            return false;
+        }
+        self.memos
+            .held()
+            .filter(|&(holder, _)| holder == slot)
+            .any(|(_, timestamp)| {
+                self.effects.entries.iter().any(|e| {
+                    e.timestamp == timestamp
+                        && match e.duration {
+                            Duration::WhileSourceTapped => true,
+                            Duration::Seated(bound) => {
+                                bound.kind() == SeatBoundKind::YouControlSourceTapped
+                            }
+                            Duration::EndOfTurn
+                            | Duration::Indefinite
+                            | Duration::WhileControlled
+                            | Duration::WhileAttached
+                            | Duration::EndOfCombat
+                            | Duration::WhileSourceHere => false,
+                        }
+                })
+            })
+    }
+
     /// Ends each effect bound to a source that its source no longer keeps going: "for as long
     /// as [it] remains tapped" once the source is untapped, "for as long as you control [it]"
     /// once the player the duration names no longer controls it (see CR 611.2b in the module's

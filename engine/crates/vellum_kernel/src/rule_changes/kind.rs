@@ -228,7 +228,8 @@ pub enum RuleKind {
     /// `RuleKind::of` does not return it yet.
     IgnoresDefender,
     /// The permanent this is about may stay tapped: its controller chooses whether it untaps
-    /// during their untap step (see CR 502.3). `RuleKind::of` does not return it yet.
+    /// during their untap step (see CR 502.3), as "You may choose not to untap this artifact
+    /// during your untap step." says.
     MayStayTapped,
     /// Some players' maximum hand size is a number other than seven, or changes by a number
     /// (see CR 402.2). `RuleKind::of` does not return it yet.
@@ -320,6 +321,12 @@ impl RuleKind {
             // "That creature doesn't untap during its controller's untap step for as long as
             // ..." as a resolved effect on each permanent it names.
             (Governed::UntapInUntapStep(_), When::Never) => for_controller(RuleKind::StaysTapped),
+            // "You may choose not to untap this artifact during your untap step": the active
+            // player chooses for the permanents they control (see CR 502.3), so the change is
+            // asked of the permanent itself, and is for "you" or for nobody.
+            (Governed::UntapInUntapStep(Objects::This), When::Optionally) => {
+                for_controller(RuleKind::MayStayTapped)
+            }
             (Governed::BlockAnyNumber(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }

@@ -33,8 +33,8 @@ mod triggered;
 mod yields;
 pub(crate) use carried::{CARRIED_OBJECTS, CarriedObject};
 pub use carried::{DelayedTrigger, TriggerInfo};
-pub use damage::DamageShares;
-pub(crate) use damage::{STACK_DAMAGE_ROWS, StackDamage};
+pub use damage::Shares;
+pub(crate) use damage::{STACK_SHARES_ROWS, StackShares};
 pub use item::{AbilityRef, StackItem};
 pub use places::{TargetPlace, TargetPlaces, placed};
 pub use spent::{ManaAmounts, Spent, SpentMana};
@@ -529,7 +529,7 @@ impl<L: Layout> State<L> {
     pub fn take_top_of_stack(&mut self) -> Option<StackEntry<L>> {
         let entry = self.stack.pop();
         if !self.stack_damage.is_empty() {
-            self.take_top_damage();
+            self.take_top_shares();
         }
         entry
     }
@@ -599,14 +599,10 @@ impl<L: Layout> State<L> {
     /// when it was targeted is illegal." Removing the top entry repairs nothing.
     ///
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
-    fn remove_from_stack(
-        &mut self,
-        sink: &mut Sink<L>,
-        i: usize,
-    ) -> (StackEntry<L>, DamageShares<L>) {
+    fn remove_from_stack(&mut self, sink: &mut Sink<L>, i: usize) -> (StackEntry<L>, Shares<L>) {
         sink.departed(|| i);
         let removed = self.stack.remove(i);
-        let shares = self.remove_stack_damage(i);
+        let shares = self.remove_stack_shares(i);
         for entry in &mut self.stack.as_mut_slice()[i..] {
             for target in entry.targets.as_mut_slice() {
                 *target = target.after_removal(i);

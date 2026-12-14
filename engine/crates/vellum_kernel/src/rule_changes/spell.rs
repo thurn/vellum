@@ -61,7 +61,7 @@ pub(super) fn of_casting(
         When::OnlyAsSorcery => RuleKind::CastOnlyAsSorcery,
         When::AsInstant => RuleKind::CastAsInstant,
         When::Never => RuleKind::CantCast,
-        When::AsUsual => return Err(Unchecked::Rule),
+        When::AsUsual | When::Optionally => return Err(Unchecked::Rule),
     })
 }
 
@@ -122,6 +122,10 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::InZone(_) => of_a_spells_characteristics(filter),
     }
 }
@@ -167,6 +171,10 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

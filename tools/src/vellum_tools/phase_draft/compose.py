@@ -101,8 +101,9 @@ def ability(
     duration = node.take("duration")
     child = node.take("sub_ability")
     multi_target = node.take("multi_target")
+    distribute = node.take("distribute")
     up_to = 0
-    if multi_target is not None:
+    if multi_target is not None and distribute is None:
         if kind != "Spell" or trigger or parent:
             raise Unsupported("ability.multi_target: expected a top-level spell")
         up_to = optional_target_limit(multi_target)
@@ -194,7 +195,14 @@ def ability(
         drafted = Ability(builder, (folded,), tuple(build.targets))
     else:
         expression = effect(
-            body, build, duration, up_to, keyword, all_players=player_scope is not None
+            body,
+            build,
+            duration,
+            up_to,
+            keyword,
+            all_players=player_scope is not None,
+            distribute=distribute,
+            multi_target=multi_target if distribute is not None else None,
         )
         effects: tuple[str, ...] = (expression,)
         if child is not None:

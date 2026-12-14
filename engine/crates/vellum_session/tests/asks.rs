@@ -561,7 +561,7 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::Dungeon
                 | Purpose::Learn
                 | Purpose::CostChoice => Some(Shape::Mode),
-                Purpose::DivideDamage => Some(Shape::Divide),
+                Purpose::DivideDamage | Purpose::DistributeCounters => Some(Shape::Divide),
                 _ => None,
             };
             assert_eq!(prompt.body.shape(), body_shape, "{card}: {purpose}");

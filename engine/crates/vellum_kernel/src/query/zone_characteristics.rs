@@ -145,7 +145,9 @@ impl<L: Layout> State<L> {
         }
         let mut colors_pending = self_static || t.can(Capability::DefinesColor);
         for &reach in self.elsewhere.iter() {
-            let (filter, change) = self.reach_change(t, reach);
+            let Some((filter, change)) = self.reach_change(t, reach) else {
+                continue;
+            };
             if colors_pending && change.layer() >= Layer::Color {
                 so_far.colors = self.colors_without_reach(t, slot);
                 colors_pending = false;
@@ -368,8 +370,9 @@ impl<L: Layout> State<L> {
     }
 
     /// The filter of the effect `reach` names and the change its part makes: the part as the
-    /// layers resolve it for the source's controller, the chosen color read from the source.
-    fn reach_change(&self, t: &GameTable, reach: Reach<L>) -> (Filter, LayerChange) {
+    /// layers resolve it for the source's controller, the chosen value read from the source.
+    /// `None` if the part refers to a chosen value the source does not have.
+    fn reach_change(&self, t: &GameTable, reach: Reach<L>) -> Option<(Filter, LayerChange)> {
         let spec = self.reach_spec(t, reach);
         let Objects::Everywhere(filter) = spec.affected else {
             unreachable!("the layers list only abilities that reach every zone");
@@ -377,12 +380,19 @@ impl<L: Layout> State<L> {
         let modification = spec.modifications[usize::from(reach.part)];
         let you = self.controller(reach.source);
         let words = self.words_of(reach.source);
-        let change = LayerChange::resolve(modification, you, &words, || {
-            self.chosen_color(reach.source)
+        let resolved = LayerChange::resolve(modification, t, you, &words, || {
+            self.chosen(reach.source).map(ChosenValue::relayout)
         })
-        .expect("these changes have no layout-dependent quantities")
-        .expect("the card table admits only changes of types and colors, and escape, here");
-        (filter, change)
+        .expect("these changes have no layout-dependent quantities");
+        match resolved {
+            crate::effects::Resolved::Apply(change) => Some((filter, change)),
+            crate::effects::Resolved::Skip => None,
+            crate::effects::Resolved::ReadInLayers => {
+                unreachable!(
+                    "the card table admits only changes of types and colors, and escape, here"
+                )
+            }
+        }
     }
 
     /// The color chosen as the permanent in `slot` entered (see [CR 105.4]): "If a player is

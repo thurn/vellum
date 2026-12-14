@@ -45,6 +45,7 @@ pub(in crate::continuous::layers) fn existence_reads(
 
 /// The characteristics a static ability's change reads to get its amounts as the layer applies,
 /// or the player it names.
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
     spec: &vellum_card::LayerSpec,
     change: LayerChange<L>,
@@ -94,7 +95,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)

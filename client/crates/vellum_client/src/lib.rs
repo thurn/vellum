@@ -9,6 +9,7 @@ pub mod autoplay;
 pub mod bugs;
 pub mod calibration;
 pub mod cards;
+pub mod console;
 #[cfg(feature = "tools")]
 pub mod crash_test;
 mod data;

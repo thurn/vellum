@@ -140,7 +140,7 @@ impl Ability {
                         players.walk(visit);
                         objects.walk(visit);
                     }
-                    Some(crate::Recipients::Divided { .. }) | None => {}
+                    None => {}
                 }
             }
             Some(

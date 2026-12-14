@@ -526,7 +526,9 @@ impl Ctx {
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::ManaSpent(_)
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
@@ -596,7 +598,9 @@ impl Ctx {
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
@@ -706,6 +710,10 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::Not(_)
         | Filter::All(_)

@@ -25,6 +25,7 @@ pub mod crimes;
 pub mod damage;
 pub mod delayed_triggers;
 pub mod devotion;
+pub mod do_once;
 pub mod dungeons;
 mod eldrazi_aggro;
 mod elves;
@@ -41,6 +42,7 @@ pub mod library_acts;
 pub mod life;
 pub mod linked;
 pub mod mana;
+pub mod modified;
 pub mod multiplayer;
 pub mod paid;
 pub mod replacement;
@@ -302,6 +304,16 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         targets_filter::TARGETS_THIS,
     ),
     (
+        "modified",
+        names::KODAMA_OF_THE_WEST_TREE,
+        modified::MODIFIED,
+    ),
+    (
+        "modified",
+        names::GLASS_OF_THE_GUILDPACT,
+        modified::MULTICOLORED,
+    ),
+    (
         "combat_roles",
         names::RIGHTEOUSNESS,
         combat_roles::BLOCKING_ONLY,
@@ -462,6 +474,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("counters", names::DEAD_REVELER, counters::UNLEASH),
     ("counters", names::AQUASTRAND_SPIDER, counters::GRAFT),
     ("counters", names::LOCH_MARE, counters::ANY_COUNTER_COSTS),
+    ("counters", names::ELVEN_RITE, counters::DISTRIBUTED),
     ("damage", names::MANA_CRYPT, damage::SCENARIOS),
     ("damage", names::LIGHTNING_BOLT, damage::ANY_TARGET),
     ("damage", names::MAZE_OF_ITH, damage::COMBAT_PREVENTION),
@@ -480,6 +493,17 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::FERTILE_IMAGINATION,
         chosen::CHOSEN_CARD_TYPE,
     ),
+    (
+        "chosen",
+        names::ADAPTIVE_AUTOMATON,
+        chosen::CHOSEN_CREATURE_TYPE,
+    ),
+    (
+        "chosen",
+        names::CONVINCING_MIRAGE,
+        chosen::CHOSEN_BASIC_LAND_TYPE,
+    ),
+    ("chosen", names::HERALDIC_BANNER, chosen::CHOSEN_COLOR_MANA),
     ("crimes", names::BLOOD_HUSTLER, crimes::CRIMES),
     ("damage", names::HYPNOTIC_SPECTER, damage::DAMAGE_TO_PLAYER),
     (
@@ -503,6 +527,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("life", names::EXQUISITE_BLOOD, life::LOSES_LIFE),
     ("first_time", first_time::MENTOR, first_time::VALIANT),
     ("first_time", first_time::HEALER, first_time::LIFE),
+    ("do_once", do_once::GREMLIN, do_once::LOOT),
     ("library_acts", library_acts::SPYBUG, library_acts::SURVEIL),
     (
         "library_acts",
@@ -647,6 +672,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("turn", names::FROST_BREATH, turn::SKIPPED_UNTAP),
     ("turn", names::OUTLAND_LIBERATOR, turn::DAY_BECOMES_NIGHT),
     ("turn", names::AUGUR_IL_VEC, turn::UPKEEP_ACTIVATION),
+    ("turn", names::RUBINIA_SOULSINGER, turn::KEEP_TAPPED),
     (
         "zones",
         names::CURRENCY_CONVERTER,

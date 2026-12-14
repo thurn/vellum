@@ -705,11 +705,14 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             });
         }
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
-        Effect::DealDamage {
-            to: vellum_card::Recipients::Divided { total, .. },
-            ..
-        } => {
-            out.divided = Some(total);
+        Effect::DealDamage { amount, .. } | Effect::AddCounters { count: amount, .. } => {
+            if let vellum_card::Amount::Divided {
+                total: vellum_card::DividedTotal::Fixed(total),
+                ..
+            } = amount
+            {
+                out.divided = Some(total);
+            }
         }
         Effect::ChangeRule { rule, .. } => {
             out.rule = Some(variant(&rule.what));

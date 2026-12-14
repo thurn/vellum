@@ -1,6 +1,8 @@
 //! Builders for dealing and preventing damage, and for gaining and losing life.
 
-use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::effect::{
+    Amount, DividedTotal, Effect, Objects, Players, PreventSide, Prevention, Recipients,
+};
 use crate::filter::Filter;
 use crate::index::SpecIx;
 
@@ -20,11 +22,23 @@ pub const fn deal_two_divided() -> Effect {
 /// Deals `total` damage divided among zero or one to `total` targets of the first target spec.
 pub const fn deal_divided(total: u8) -> Effect {
     Effect::DealDamage {
-        to: Recipients::Divided {
+        to: Recipients::target(SpecIx::new(0)),
+        amount: Amount::Divided {
             spec: SpecIx::new(0),
-            total,
+            total: DividedTotal::Fixed(total),
         },
-        amount: Amount::Fixed(total),
+    }
+}
+
+/// Deals X damage divided as you choose among any number of targets of the first target spec,
+/// as Rolling Thunder and Aurelia's Fury do.
+pub const fn deal_x_divided() -> Effect {
+    Effect::DealDamage {
+        to: Recipients::target(SpecIx::new(0)),
+        amount: Amount::Divided {
+            spec: SpecIx::new(0),
+            total: DividedTotal::X,
+        },
     }
 }
 

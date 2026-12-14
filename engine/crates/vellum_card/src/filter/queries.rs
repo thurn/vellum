@@ -67,6 +67,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -120,6 +124,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -170,6 +178,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -211,6 +223,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -262,6 +278,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -295,6 +315,10 @@ impl Filter {
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
             // A chosen name is offered and compared only by a resolution; every other chosen
@@ -371,6 +395,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -421,6 +449,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -474,6 +506,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => 0,
         }
@@ -527,6 +563,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -579,6 +619,10 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::InZone(_) => false,
         }
     }

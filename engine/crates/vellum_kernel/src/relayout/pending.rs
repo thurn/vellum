@@ -91,6 +91,7 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::Exert { attacker } => Pending::Exert {
                 attacker: slot(attacker),
             },
+            &Pending::KeepTapped { kept } => Pending::KeepTapped { kept: bits(kept) },
             &Pending::DeclareAttackers { attacker } => Pending::DeclareAttackers {
                 attacker: attacker.map(slot),
             },
@@ -128,14 +129,14 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::Replicate { most } => CastStep::Replicate { most: number(most) },
                     CastStep::Modes(picks) => CastStep::Modes(picks),
                     CastStep::TargetCount => CastStep::TargetCount,
-                    CastStep::DivideDamage {
+                    CastStep::Divide {
                         place,
                         remaining,
                         most,
-                    } => CastStep::DivideDamage {
+                    } => CastStep::Divide {
                         place,
-                        remaining,
-                        most,
+                        remaining: number(remaining),
+                        most: number(most),
                     },
                     CastStep::Target { left } => CastStep::Target { left },
                     CastStep::Plan => CastStep::Plan,

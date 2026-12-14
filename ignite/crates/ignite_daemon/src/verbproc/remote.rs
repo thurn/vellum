@@ -301,6 +301,21 @@ impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
     ) -> Result<()> {
         self.local.transfer(from, stack, bundle)
     }
+    fn end_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        ticket: &TicketId,
+        branch: &str,
+    ) -> Result<()> {
+        self.local.end_stack(stack, ticket, branch)
+    }
+    fn save_stack(
+        &self,
+        stack: &crate::trees::continuation::Stack,
+        path: &Path,
+    ) -> Result<Vec<String>> {
+        self.local.save_stack(stack, path)
+    }
     fn commit_paths(
         &self,
         path: &Path,

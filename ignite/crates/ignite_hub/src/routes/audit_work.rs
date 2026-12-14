@@ -1,5 +1,5 @@
 //! Registered workers can ask for persistent work. A cloud worker can spend only
-//! the allowance of its assigned nightly ticket.
+//! the allowance of its assigned nightly ticket, and can read the audit status.
 
 use ignite_core::explore::AuditRequest;
 use ignite_core::ids::TicketId;
@@ -27,8 +27,11 @@ pub(super) fn handle(
     let machine = writer.machine.as_str();
     match (&request, cloud) {
         (AuditRequest::Nightly { ticket }, Some(held)) if ticket == held => {}
-        (AuditRequest::Poll { .. } | AuditRequest::Status, None)
-        | (AuditRequest::Credits | AuditRequest::Health, _) => {}
+        // The status report only reads the fleet's audit history. A cloud session working an
+        // audit's repair ticket checks with it whether the night's audit ran in full, and was
+        // refused until 2026-12-14.
+        (AuditRequest::Poll { .. }, None)
+        | (AuditRequest::Status | AuditRequest::Credits | AuditRequest::Health, _) => {}
         (AuditRequest::Finish(done), _) => {
             let held = cloud.map(TicketId::as_str);
             let matched = conn.query_row(
@@ -74,3 +77,7 @@ pub(super) fn handle(
         Err(error) => store_failure(&error),
     }
 }
+
+#[cfg(test)]
+#[path = "audit_work_tests.rs"]
+mod tests;

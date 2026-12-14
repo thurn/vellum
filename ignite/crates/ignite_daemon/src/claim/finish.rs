@@ -116,6 +116,9 @@ impl Claims {
             Ok(held) => held,
             Err(reply) => return reply,
         };
+        if let Some(stack) = self.failed_stack(&held) {
+            return self.release_stack(ctx, &held, &stack, (note, needs, cause, hold), req.pid);
+        }
         let title = brief::title_of(held.brief.as_ref(), &held.ticket);
         let given = self
             .prepare_release(ctx, &held, |_| note, needs, cause)
@@ -191,7 +194,8 @@ impl Claims {
                 })
         {
             return Err(Error::Conflict(
-                "Commit local edits and run ignite sync to finish the parent handoff first."
+                "Commit local edits and run ignite sync to finish the parent handoff first. \
+                 After a failed parent gate, ignite release gives back both tickets."
                     .to_owned(),
             ));
         }
@@ -222,7 +226,7 @@ impl Claims {
         })
     }
 
-    fn release_cause(&self, held: &Held, cause: ReleaseCause) -> Result<ReleaseCause> {
+    pub(super) fn release_cause(&self, held: &Held, cause: ReleaseCause) -> Result<ReleaseCause> {
         let row = tree_rows::get(&lock(&self.db), held.tree.as_str())
             .map_err(|e| Error::Io(e.to_string()))?;
         let refused = row.is_some_and(|row| {
@@ -426,7 +430,7 @@ impl Claims {
     /// What the hub's refusal of a release or close means, when it only means that the hub no
     /// longer holds the ticket for the session. Any other refusal is `None`, and the session
     /// keeps the ticket.
-    fn refused_as_not_held(&self, held: &Held, error: &Error) -> Option<Ended> {
+    pub(super) fn refused_as_not_held(&self, held: &Held, error: &Error) -> Option<Ended> {
         if !matches!(error, Error::Conflict(_)) {
             return None;
         }
@@ -569,12 +573,8 @@ impl Claims {
                 && row.session.as_deref() == Some(session.as_str());
             if leased && let Some(new) = super::held_from_row(&row, self.clock.now()) {
                 let mut state = lock(&self.state);
-                if state
-                    .held
-                    .get(&tree)
-                    .is_some_and(|held| held.ticket != new.ticket || held.branch != new.branch)
-                {
-                    state.held.insert(tree.clone(), new);
+                if let Some(held) = state.held.get_mut(&tree) {
+                    renew(held, new);
                 }
             }
             if !leased {
@@ -588,6 +588,20 @@ impl Claims {
             }
         }
     }
+}
+
+/// Follows a lease whose row changed under the same session. A stack moves the lease between
+/// its parent and successor and changes its branch, but the lease itself (`at`, `base`, the
+/// last activity) stays. Only what belongs to one ticket, its brief and whether its comments
+/// were read, is dropped when the ticket changes. Rebuilding the whole entry from the row lost
+/// `at`, after which a stack's ticket closed at the hub was never freed.
+fn renew(held: &mut Held, new: Held) {
+    if held.ticket != new.ticket {
+        held.brief = None;
+        held.synced = false;
+    }
+    held.ticket = new.ticket;
+    held.branch = new.branch;
 }
 
 /// `ignite release`: saves the tree's work, gives the ticket back and frees its tree.

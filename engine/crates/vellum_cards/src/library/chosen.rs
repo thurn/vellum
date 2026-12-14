@@ -5,7 +5,7 @@
 //!
 //! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 
-use vellum_card::CounterKind;
+use vellum_card::{Colors, CounterKind};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
@@ -82,4 +82,71 @@ pub const CHOSEN_CARD_TYPE: &[Scenario] =
                 THEM.has(Zone::Hand, PLAINS, 1),
                 ME.has(Zone::Graveyard, FERTILE, 1),
             ]),
+    ];
+
+const AUTOMATON: &str = names::ADAPTIVE_AUTOMATON;
+const MIRAGE: &str = names::CONVINCING_MIRAGE;
+const BANNER: &str = names::HERALDIC_BANNER;
+const ISLAND: &str = names::ISLAND;
+const VOLCANIC: &str = names::VOLCANIC_ISLAND;
+const BOLT: &str = names::LIGHTNING_BOLT;
+
+/// Adaptive Automaton chooses Goblin, becomes a Goblin itself without buffing itself, and
+/// gives another Goblin you control +1/+1 while leaving a non-Goblin unchanged.
+pub const CHOSEN_CREATURE_TYPE: &[Scenario] =
+    &[
+        Scenario::new("Adaptive Automaton becomes the chosen type and buffs other creatures of it")
+            .interaction(&[RAGING_GOBLIN, MOTHER])
+            .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, RAGING_GOBLIN, MOTHER])
+            .hand(P0, &[AUTOMATON])
+            .actions(&[
+                ME.casts(AUTOMATON),
+                Resolve,
+                ME.chooses_named("Goblin"),
+                ME.pt(AUTOMATON, 2, 2),
+                ME.pt(RAGING_GOBLIN, 2, 2),
+                ME.pt(MOTHER, 1, 1),
+            ]),
+    ];
+
+/// Convincing Mirage enchants Volcanic Island and chooses Plains, turning it into a Plains
+/// that taps for {W} to cast Mother of Runes.
+pub const CHOSEN_BASIC_LAND_TYPE: &[Scenario] =
+    &[
+        Scenario::new("Convincing Mirage turns Volcanic Island into a Plains that taps for white")
+            .interaction(&[VOLCANIC, MOTHER])
+            .battlefield(P0, &[ISLAND, ISLAND, VOLCANIC])
+            .hand(P0, &[MIRAGE, MOTHER])
+            .actions(&[
+                ME.casts(MIRAGE),
+                ME.targets(VOLCANIC),
+                Resolve,
+                ME.chooses_named("Plains"),
+                ME.casts(MOTHER),
+                Resolve,
+                ME.controls(MOTHER, 1),
+            ]),
+    ];
+
+/// Heraldic Banner chooses red, buffs red creatures you control by +1/+0, and taps for {R}
+/// to cast Lightning Bolt.
+pub const CHOSEN_COLOR_MANA: &[Scenario] =
+    &[
+        Scenario::new(
+            "Heraldic Banner buffs creatures of the chosen color and taps for that color",
+        )
+        .interaction(&[RAGING_GOBLIN, MOTHER, BOLT])
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, RAGING_GOBLIN, MOTHER])
+        .hand(P0, &[BANNER, BOLT])
+        .actions(&[
+            ME.casts(BANNER),
+            Resolve,
+            ME.chooses_color(Colors::RED),
+            ME.pt(RAGING_GOBLIN, 2, 1),
+            ME.pt(MOTHER, 1, 1),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(17),
+        ]),
     ];

@@ -545,10 +545,19 @@ impl Ctx {
 
     /// A number as Oracle text says it after "equal to": "3", "X", "the number of creatures
     /// you control", "that spell's mana value".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn amount(&mut self, amount: Amount) -> String {
         match amount {
-            Amount::Fixed(n) => n.to_string(),
-            Amount::X => "X".to_owned(),
+            Amount::Fixed(n)
+            | Amount::Divided {
+                total: crate::DividedTotal::Fixed(n),
+                ..
+            } => n.to_string(),
+            Amount::X
+            | Amount::Divided {
+                total: crate::DividedTotal::X,
+                ..
+            } => "X".to_owned(),
             Amount::ThatMany => self
                 .paid_this_way
                 .clone()
@@ -598,6 +607,9 @@ impl Ctx {
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))
             }
+            Amount::ColorsOf(objects) => {
+                format!("the number of colors of {}", self.objects(objects))
+            }
             Amount::Counters(objects, kind) => format!(
                 "the number of {} counters on {}",
                 kind.name(),
@@ -645,10 +657,19 @@ impl Ctx {
 
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
     /// each creature you control".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn count_of(&mut self, amount: Amount, singular: &str, plural: &str) -> String {
         match amount {
-            Amount::Fixed(n) => counted(n, singular, plural),
-            Amount::X => format!("X {plural}"),
+            Amount::Fixed(n)
+            | Amount::Divided {
+                total: crate::DividedTotal::Fixed(n),
+                ..
+            } => counted(n, singular, plural),
+            Amount::X
+            | Amount::Divided {
+                total: crate::DividedTotal::X,
+                ..
+            } => format!("X {plural}"),
             // The trigger's amount, "that many": Light of Promise's "put that many +1/+1
             // counters on this creature" after "whenever you gain life".
             Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
@@ -720,6 +741,12 @@ impl Ctx {
             other @ (Amount::Greatest(..) | Amount::Distinct(..)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }
+            // "+1/+1 for each of its colors".
+            Amount::Times(n, Amount::ColorsOf(objects)) => format!(
+                "{} for each of {} colors",
+                counted(n, singular, plural),
+                self.objects_possessive(*objects)
+            ),
             other @ (Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
@@ -728,6 +755,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)

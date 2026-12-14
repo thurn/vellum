@@ -1,5 +1,8 @@
 //! Playing the game on between views, and the decisions the session answers for the human.
 
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+
 use vellum_engine::card::Purpose;
 use vellum_engine::layout::Queue;
 use vellum_engine::rng::SplitMix64;
@@ -77,6 +80,10 @@ impl Game {
             }
         };
         let choice = self.answer_for_human(&open, &mut *agent, AgentDecision(0));
+        if self.stop.load(Ordering::Relaxed) {
+            self.at = At::Stopped;
+            return Ok(());
+        }
         self.choose(Answer {
             id,
             choice,
@@ -106,7 +113,8 @@ impl Game {
             } else {
                 crate::fault::before_decision();
                 let obs = observe(&b.state, &self.table, &mut b.scratch, self.human);
-                agent.choose(obs, &d, next)
+                let stop = Some(Arc::clone(&self.stop));
+                vellum_search::stop::while_stoppable(stop, || agent.choose(obs, &d, next))
             }
         })
     }
@@ -116,6 +124,13 @@ impl Game {
     pub(super) fn play_on(&mut self, replaying: bool) {
         debug_assert!(matches!(self.at, At::Playing));
         loop {
+            if !replaying && self.stop.load(Ordering::Relaxed) {
+                self.at = At::Stopped;
+                return;
+            }
+            if !replaying {
+                crate::fault::before_step();
+            }
             let depth = self.board.subgame_depth();
             let step = self
                 .board
@@ -128,6 +143,10 @@ impl Game {
                 match &step {
                     Some(Step::Decide(d)) => {
                         if let Some(c) = self.combo_choice(d) {
+                            if !replaying && self.stop.load(Ordering::Relaxed) {
+                                self.at = At::Stopped;
+                                return;
+                            }
                             self.apply_unrecorded(d, c);
                             continue;
                         }
@@ -188,6 +207,10 @@ impl Game {
                     if !self.reviewing()
                         && let Some(c) = self.auto_answer(&d, replaying)
                     {
+                        if !replaying && self.stop.load(Ordering::Relaxed) {
+                            self.at = At::Stopped;
+                            return;
+                        }
                         self.apply(&d, c, ChoiceOrigin::Auto);
                         self.answered = Some(self.board.stack());
                         continue;

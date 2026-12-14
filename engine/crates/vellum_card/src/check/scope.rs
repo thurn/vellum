@@ -208,7 +208,7 @@ impl Scope<'_> {
                 | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)
-                | Modification::AddChosenColor
+                | Modification::Chosen { .. }
                 | Modification::SetBasePt(..)
                 | Modification::SwitchPt
                 | Modification::AddProtection(_)
@@ -634,6 +634,10 @@ impl Scope<'_> {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::InZone(_) => Ok(()),
         }
     }

@@ -91,6 +91,10 @@ pub enum Malformed {
     /// that is not about the ability's own object or a player's life gain or loss
     /// ([`crate::Trigger::takes_first_time`]).
     FirstTime,
+    /// "Do this only once each turn" ([`crate::Ability::do_only_once_each_turn`]) on an
+    /// ability whose effect offers no choice to take or decline (no `Effect::May`,
+    /// `Effect::MayPay` or `Effect::MayPayAnyCounters`).
+    DoOnceWithoutChoice,
     /// An act trigger ([`crate::TriggerEvent::Acts`]) whose set mixes a player's acts, a
     /// permanent's acts and day and night changing, holds [`crate::Act::Expend`] or none, or
     /// names a player for day and night changing, which nobody does.
@@ -172,9 +176,9 @@ pub enum Malformed {
     /// An off-battlefield self-static ability that changes something outside the supported
     /// card types, subtypes, colors, and base power and toughness.
     OffBattlefieldSelfStatic,
-    /// [`Modification::AddChosenColor`] in a resolving effect: the chosen color is one the
-    /// permanent with a static ability remembers, and a resolving effect has no such
-    /// permanent.
+    /// [`Modification::Chosen`] in a resolving effect or with an unsupported kind/mode: the
+    /// chosen value is one the permanent with a static ability remembers, and only color
+    /// (add/set), creature type (add), and basic land type (add/set) are supported.
     ChosenColor,
     /// An [`Ability::room`] that leads to a room its face does not have, or on a face that is
     /// no dungeon.
@@ -401,6 +405,9 @@ impl Malformed {
             Malformed::FirstTime => {
                 "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"
             }
+            Malformed::DoOnceWithoutChoice => {
+                "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay` or `Effect::MayPayAnyCounters`"
+            }
             Malformed::TriggeredOn => {
                 "`Objects::TriggeredOn` needs a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"
             }
@@ -423,7 +430,7 @@ impl Malformed {
                 "`Effect::ExileUntil` and `Effect::RevealUntil` read one library: name one player, or wrap it in `for_each_player(...)` with `Players::ThatPlayer`"
             }
             Malformed::ChosenColor => {
-                "`Modification::AddChosenColor` works only in a static ability: in a resolving `Effect::Modify`, name the color with `Modification::AddColorWords`"
+                "`Modification::Chosen` works only in a static ability for Color (add/set), CreatureType (add), or BasicLandType (add/set)"
             }
             Malformed::Room => {
                 "an `Ability::room` belongs on a face of type Dungeon, and each name in its `leads_to` must be the name of another `Ability::room` of the same face, as the card prints it"

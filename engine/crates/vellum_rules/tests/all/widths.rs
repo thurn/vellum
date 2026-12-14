@@ -1026,18 +1026,19 @@ fn two_cost_increases_charge_two_hundred_eighty_generic_mana() {
 
 #[test]
 fn a_fixed_base_power_above_i8_max_widens_instead_of_clamping() {
-    use vellum_card::{Colors, Modification, Words};
+    use vellum_card::{Modification, Words};
+    use vellum_kernel::effects::Resolved;
 
+    let (t, _, _) = game();
     let change = Modification::SetBasePt(&Amount::Fixed(200), &Amount::Fixed(1));
-    let chosen = || Colors::NONE;
     let words = &Words::NONE;
     assert_eq!(
-        LayerChange::<crate::facade::layout::Small>::resolve(change, Seat::P0, words, chosen),
+        LayerChange::<crate::facade::layout::Small>::resolve(change, &t, Seat::P0, words, || None),
         Err(Full::here())
     );
     assert_eq!(
-        LayerChange::<Large>::resolve(change, Seat::P0, words, chosen),
-        Ok(Some(LayerChange::SetBasePt(200, 1)))
+        LayerChange::<Large>::resolve(change, &t, Seat::P0, words, || None),
+        Ok(Resolved::Apply(LayerChange::SetBasePt(200, 1)))
     );
 }
 

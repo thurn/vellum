@@ -124,9 +124,13 @@ fn elk(t: &GameTable, s: &mut State, slot: Slot) {
     let changes: Vec<LayerChange> = ELK
         .iter()
         .map(|&m| {
-            LayerChange::resolve(m, you, &crate::facade::card::Words::NONE, || Colors::NONE)
-                .unwrap()
-                .unwrap()
+            let vellum_kernel::effects::Resolved::Apply(change) =
+                LayerChange::resolve(m, t, you, &crate::facade::card::Words::NONE, || None)
+                    .unwrap()
+            else {
+                panic!("Elk modification resolves directly");
+            };
+            change
         })
         .collect();
     let (card, _) = s.copiable(slot).record(t);

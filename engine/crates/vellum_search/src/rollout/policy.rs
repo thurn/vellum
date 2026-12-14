@@ -25,6 +25,7 @@ mod limits;
 mod mounts;
 mod sacrifice;
 mod special;
+pub(super) mod untap;
 pub(super) use special::special_choice;
 
 /// One decision's view, for the rules above.

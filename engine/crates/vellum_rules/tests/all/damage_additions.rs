@@ -301,33 +301,6 @@ fn the_opponent_orders_an_addition_and_a_prevention_shield() {
     assert_eq!(answers[0].0, Opt::Object(mend));
 }
 
-#[test]
-fn a_table_refuses_a_division_as_the_recipients() {
-    static DIVIDED: DamageMatch = DamageMatch {
-        to: Some(Recipients::Divided {
-            spec: vellum_card::SpecIx::new(0),
-            total: 2,
-        }),
-        ..DamageMatch::ANY
-    };
-    static BAD: CardDef = vellum_card::definition::card(
-        "Test Divided Addition",
-        &[Face::EMPTY
-            .types(Types::ENCHANTMENT)
-            .abilities(&[Ability::replacing(&damage_plus(&DIVIDED, 1))])],
-    );
-    static BAD_CARDS: CardTable = CardTable::new(&[&LAND, &BAD]);
-    let deck: &Decklist = &[(20, LAND.name), (1, BAD.name)];
-    assert!(
-        crate::facade::GameTable::new(
-            vellum_kernel::format::Format::CONSTRUCTED,
-            &BAD_CARDS,
-            [deck, deck]
-        )
-        .is_err()
-    );
-}
-
 /// The replacements render as their cards' Oracle text says them.
 #[test]
 fn damage_replacements_render_as_oracle_text() {

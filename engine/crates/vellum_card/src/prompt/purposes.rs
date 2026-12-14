@@ -452,4 +452,12 @@ purposes! {
     /// usual (see CR 510.1c). Asked of its controller in each combat damage step in which it
     /// assigns damage; Rhox and Thorn Elemental say it. The prompt is about the creature.
     AssignAsUnblocked = "assign-as-unblocked" => YesNo,
+    /// Which of their tapped permanents the active player keeps tapped in their untap step,
+    /// any number of those whose own ability says "You may choose not to untap this artifact
+    /// during your untap step." ([CR 502.3]): "the active player determines which permanents
+    /// they control will untap." One pick for each permanent kept, then the end; the end
+    /// untaps the rest.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    KeepTapped = "keep-tapped" => Pick,
 }

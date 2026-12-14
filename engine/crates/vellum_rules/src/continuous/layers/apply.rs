@@ -346,7 +346,7 @@ fn read<L: Layout>(
         | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)
-        | Modification::AddChosenColor
+        | Modification::Chosen { .. }
         | Modification::SwitchPt
         | Modification::AddProtection(_)
         | Modification::GrantEscape
@@ -612,6 +612,21 @@ fn defined<L: Layout>(
                     .count()
             }
         }
+        Amount::Count(&Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: crate::card::Players::You,
+            filter: crate::card::Filter::Any,
+        }) => usize::try_from(s.hand_size(by.you)).map_err(|_| Full::here())?,
+        Amount::Count(&Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: crate::card::Players::Chosen,
+            filter: crate::card::Filter::Any,
+        }) => by
+            .at
+            .and_then(|at| s.chosen_player(s.battlefield()[at]))
+            .map_or(Ok(0), |seat| {
+                usize::try_from(s.hand_size(seat)).map_err(|_| Full::here())
+            })?,
         Amount::Count(objects) => s.cards_in_graveyard_scope(
             GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
             Some(by.you),
@@ -667,7 +682,9 @@ fn defined<L: Layout>(
         | Amount::Toughness(_)
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
+        | Amount::Divided { .. }
         | Amount::ManaValue(_)
+        | Amount::ColorsOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)

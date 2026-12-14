@@ -37,6 +37,13 @@ impl Scope<'_> {
         if !super::valid_rule(Some(rule)) {
             return Err(Malformed::Rules);
         }
+        // "You may choose not to untap this artifact during your untap step" is the one
+        // choice a player may make not to follow a rule: of the permanent itself.
+        if matches!(rule.when, When::Optionally)
+            && !matches!(rule.what, Governed::UntapInUntapStep(Objects::This))
+        {
+            return Err(Malformed::Rules);
+        }
         if let Governed::SpellCap { spells, limit } = rule.what {
             return if spell_cap_counted(&spells, limit) {
                 self.filter(&spells)
@@ -119,7 +126,7 @@ impl Scope<'_> {
         let mut i = 0;
         while i < modifications.len() {
             let part = match modifications[i] {
-                Modification::AddChosenColor => Err(Malformed::ChosenColor),
+                Modification::Chosen { .. } => Err(Malformed::ChosenColor),
                 // "It loses [an ability of its own]": a resolving effect may name an ability
                 // of the face of the permanent it is on, as Animate Dead's enters ability
                 // does of its enchant ability.
@@ -219,12 +226,20 @@ impl Scope<'_> {
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
-            | Modification::AddChosenColor
+            | Modification::Chosen {
+                kind: crate::ChosenKind::Color | crate::ChosenKind::BasicLandType,
+                ..
+            }
+            | Modification::Chosen {
+                kind: crate::ChosenKind::CreatureType,
+                set: false,
+            }
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::AddEveryCreatureType => Ok(()),
+            Modification::Chosen { .. } => Err(Malformed::ChosenColor),
         }
     }
 }

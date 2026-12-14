@@ -376,6 +376,11 @@ impl Ctx {
             })],
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::AddCounters {
+                kind,
+                count: crate::Amount::Divided { spec, total },
+                ..
+            } => self.distribute_counters(kind, spec, total),
+            Effect::AddCounters {
                 objects,
                 kind,
                 count,

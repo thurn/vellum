@@ -303,3 +303,135 @@ fn a_batch_cut_short_keeps_the_checks_it_finished_and_plays_the_rest_later() {
     assert_eq!(finished.len(), 1);
     assert_eq!(finished[0].outcome, Some(Outcome::Pass));
 }
+
+/// Builds two products through `ctx.builds.ensure_for`, failing if either build fails, as
+/// `Checks::audit_builds` does.
+struct TwoProducts;
+
+impl crate::idle::Rerun for TwoProducts {
+    fn rerun(&self, _: &crate::server::Context, _: &TreeId, _: &CheckName) -> crate::idle::Reran {
+        unreachable!("a differential audit reruns no check")
+    }
+
+    fn prepare_audit(
+        &self,
+        ctx: &crate::server::Context,
+        tree: &TreeId,
+        family: &str,
+        _: &[String],
+    ) -> Result<()> {
+        let who = ignite_core::traits::BuildFor {
+            class: ignite_core::protocol::Class::Idle,
+            ticket: None,
+            session: None,
+            retry_failure: true,
+            reserve: Some(ignite_core::traits::Reserve::Audit),
+            family: Some(family.to_owned()),
+        };
+        for product in ["heavy", "env"] {
+            if matches!(
+                ctx.builds.ensure_for(tree, product, &[], &who),
+                ignite_core::traits::BuildResult::Failed { .. }
+            ) {
+                return Err(ignite_core::traits::Error::Io(format!(
+                    "audit build {product} failed"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A fake build manager whose first product uses more CPU seconds than one nightly batch's
+/// 1800-second cap, followed by a tiny second product.
+struct HeavyColdBuild;
+
+impl ignite_core::traits::Builds for HeavyColdBuild {
+    fn ensure(&self, _: &TreeId, _: &str, _: &[String]) -> ignite_core::traits::BuildResult {
+        unreachable!("audit builds use ensure_for")
+    }
+
+    fn selected(&self, _: &TreeId, _: &str, _: &[String]) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn ensure_for(
+        &self,
+        _: &TreeId,
+        product: &str,
+        _: &[String],
+        _: &ignite_core::traits::BuildFor,
+    ) -> ignite_core::traits::BuildResult {
+        let cpu_s = if product == "heavy" { 2450.0 } else { 2.0 };
+        ignite_core::traits::BuildResult::Built {
+            units: Vec::new(),
+            usage: Usage {
+                cpu_s,
+                ..Usage::default()
+            },
+        }
+    }
+}
+
+/// A cold product build that exceeds one nightly batch's 1800 CPU-second cap still builds the
+/// remaining products, runs the batch's checks, records an outcome, and reports the combined
+/// build and command CPU time. Before, the second product failed with an empty log and the
+/// batch ended without a result.
+#[test]
+fn a_cold_build_past_the_batch_cap_still_builds_and_runs_checks() {
+    use ignite_core::explore::{Assignment, AuditRequest, Lane};
+    use ignite_core::protocol::Outcome;
+
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(0, 2, 1);
+    let tip = trees.tip();
+    f.seeds.next.lock().unwrap().extend(super::next_lines(&[
+        r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#,
+    ]));
+    let owner = Handle::new("I-1").unwrap();
+    trees.record_handle(owner.as_str(), "running");
+    let mut ctx = f.ctx.clone();
+    ctx.builds = Arc::new(HeavyColdBuild);
+    let mut idle = f.idle();
+    idle.host = Box::new(JobTrees {
+        trees: trees.trees.clone(),
+        owner,
+    });
+    idle.rerun = Arc::new(TwoProducts);
+    let job = Assignment {
+        id: 8,
+        commit: tip,
+        lane: Lane::Differential,
+        family: "seeds".to_owned(),
+        omitted: None,
+        ticket: None,
+        max_cpu_s: Some(1800),
+        expires: Some(ctx.clock.now().plus_seconds(3600.0)),
+        matrix: None,
+    };
+
+    let ran = idle.run_assignment(&ctx, &job).unwrap();
+
+    assert_eq!(ran.outcome, Some(Outcome::Pass), "{:?}", ran.why);
+    assert!(
+        ran.cpu_s >= 2452.0,
+        "expected build + run CPU, got {}",
+        ran.cpu_s
+    );
+    let finished: Vec<_> = f
+        .hub
+        .audit_work_requests()
+        .into_iter()
+        .filter_map(|request| match request {
+            AuditRequest::Finish(done) => Some(done),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(finished.len(), 1);
+    assert_eq!(finished[0].outcome, Some(Outcome::Pass));
+    assert!(
+        finished[0].cpu_s >= 2452.0,
+        "expected reported build + run CPU, got {}",
+        finished[0].cpu_s
+    );
+}

@@ -333,7 +333,6 @@ fn resolve_linear<L: Layout>(
 
         Effect::DealDamage { to, amount } => {
             if !amount_is_invariant(&amount)
-                || matches!(to, Recipients::Divided { .. })
                 || s.has_prevention_shields()
                 || replaces.replaces(ReplacementKind::Damage)
                 || replaces.protects()
@@ -351,7 +350,6 @@ fn resolve_linear<L: Layout>(
                 Recipients::Players(p) => (Some(p), None),
                 Recipients::Permanents(o) => (None, Some(o)),
                 Recipients::Both(p, o) => (Some(p), Some(o)),
-                Recipients::Divided { .. } => unreachable!(),
             };
             let (a, source, affected_players, affected_perms) =
                 with_run(s, t, sink, entry, ability, legal, |run| {
@@ -697,7 +695,7 @@ pub(super) fn pop_or_peel<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     ability: Option<&'static Ability>,
-) -> Result<(StackEntry<L>, crate::state::DamageShares<L>, bool), Full> {
+) -> Result<(StackEntry<L>, crate::state::Shares<L>, bool), Full> {
     let (mut entry, shares, popped) = if L::Batch::SUPPORTED
         && s.stack()
             .last()

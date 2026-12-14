@@ -263,6 +263,9 @@ impl Ctx {
         if ability.is_once_each_turn() {
             clauses.push("This ability triggers only once each turn".to_owned());
         }
+        if ability.limit() == crate::Limit::DoOnceEachTurn {
+            clauses.push("Do this only once each turn".to_owned());
+        }
         clauses
     }
 
@@ -498,7 +501,9 @@ impl Ctx {
                 "{is} {} in addition to its other colors",
                 list(&colors(set.read(&self.words)), "and")
             ),
-            Modification::AddChosenColor => super::modify::chosen_color(is, plural),
+            Modification::Chosen { kind, set } => {
+                super::chosen::modification(is, plural, kind, set)
+            }
             Modification::SetBasePt(power, toughness) => {
                 format!("{has} {}", self.base_pt(*power, *toughness))
             }
@@ -604,7 +609,10 @@ fn limit_keyword(limit: crate::Limit) -> &'static str {
         crate::Limit::Boast => "Boast — ",
         crate::Limit::Exhaust => "Exhaust — ",
         crate::Limit::PowerUp => "Power-up — ",
-        crate::Limit::None | crate::Limit::OnceEachTurn | crate::Limit::FirstTimeEachTurn => "",
+        crate::Limit::None
+        | crate::Limit::OnceEachTurn
+        | crate::Limit::FirstTimeEachTurn
+        | crate::Limit::DoOnceEachTurn => "",
     }
 }
 

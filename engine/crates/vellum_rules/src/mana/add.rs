@@ -107,6 +107,16 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 debug_assert!(bits & (1 << chosen.index()) != 0);
                 chosen
             }
+            vellum_card::Kinds::Chosen => {
+                let g = run.game();
+                let Some(color) = source
+                    .filter(|&r| g.state.is_current(r))
+                    .and_then(|r| super::chosen_color(g.state, r.slot))
+                else {
+                    continue;
+                };
+                color
+            }
         };
         let count = run.scene().amount(term.amount)?;
         let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;

@@ -83,10 +83,10 @@ pub use definition::{
 };
 pub use effect::{
     Amount, Attacking, CastFace, CastTerms, Comparison, Condition, CopyChange, CopyException,
-    DieResult, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect, LibraryOrder,
-    LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players, PreventSide,
-    Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect,
-    Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
+    DieResult, DividedTotal, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect,
+    LibraryOrder, LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players,
+    PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
+    StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
 pub use facts::Quantities;
@@ -123,7 +123,7 @@ pub mod prelude {
         mana_value_is_x, power_at_least, power_at_most, toughness_at_least, toughness_at_most,
     };
     pub use crate::filter::{with_any_counter, with_counter};
-    pub use crate::phrases::cant_gain_life;
+    pub use crate::phrases::{MAY_STAY_TAPPED, cant_gain_life};
     pub use crate::phrases::{
         a_player_cast_at_least_last_turn, amass, assigns_combat_damage, attack_despite_defender,
         battalion, blocked_by, bolster, clash_with_an_opponent, connives, connives_n,

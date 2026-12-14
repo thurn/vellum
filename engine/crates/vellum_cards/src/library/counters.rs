@@ -171,3 +171,40 @@ pub const ANY_COUNTER_COSTS: &[Scenario] =
                 THEM.counters(CREATURE, CounterKind::Stun, 1),
             ]),
     ];
+
+const ELVEN_RITE: &str = names::ELVEN_RITE;
+const FLIER: &str = props::FLIER.card;
+
+/// Distributing counters among targets ([CR 601.2d]): "If the spell requires the player to
+/// divide or distribute an effect (such as damage or counters) among one or more targets, the
+/// player announces the division. Each of these targets must receive at least one of whatever
+/// is being divided." Elven Rite puts one +1/+1 counter on each of two creatures, or two on
+/// one creature.
+///
+/// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
+pub const DISTRIBUTED: &[Scenario] = &[
+    Scenario::new("Elven Rite puts one +1/+1 counter on each of two creatures")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[ELVEN_RITE])
+        .battlefield(P0, &[names::FOREST, names::FOREST, CREATURE, FLIER])
+        .actions(&[
+            ME.casts(ELVEN_RITE),
+            ME.target_count(2),
+            ME.targets(CREATURE),
+            Resolve,
+            ME.counters(CREATURE, CounterKind::PlusOne, 1),
+            ME.counters(FLIER, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("Elven Rite puts two +1/+1 counters on one creature")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[ELVEN_RITE])
+        .battlefield(P0, &[names::FOREST, names::FOREST, CREATURE, FLIER])
+        .actions(&[
+            ME.casts(ELVEN_RITE),
+            ME.target_count(1),
+            ME.targets(CREATURE),
+            Resolve,
+            ME.counters(CREATURE, CounterKind::PlusOne, 2),
+            ME.counters(FLIER, CounterKind::PlusOne, 0),
+        ]),
+];

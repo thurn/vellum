@@ -19,6 +19,7 @@ use vellum_session::protocol::Status;
 
 use crate::audio::Audio;
 use crate::bugs::Bugs;
+use crate::console::ConsoleService;
 use crate::fixture::Fixture;
 use crate::frame_log::{FrameLog, Run, Summary};
 use crate::options::Options;
@@ -122,6 +123,11 @@ struct AppFeed {
     /// Watches for safe moments on the start screen to request a library swap, in desktop library
     /// runs whose build has an updater.
     swap: Option<swap::SwapWatch>,
+    /// The debug console service thread, owned by the client so console commands never block the
+    /// frame thread.
+    console: Option<ConsoleService>,
+    /// The screen last reported to `console`, so unchanged frames allocate nothing.
+    last_screen: Option<app_screens::screens::Screen>,
     /// The socket `just client live` speaks to, in a build that has one.
     #[cfg(all(feature = "tools", any(unix, windows)))]
     live: Option<crate::live::Live>,
@@ -178,6 +184,7 @@ impl AppFeed {
         {
             self.live = run::start_live(inbox.clone());
         }
+        let console_inbox = inbox.clone();
         self.source = Some(run::source(
             options,
             inbox,
@@ -186,6 +193,12 @@ impl AppFeed {
             settings,
             dirs,
         )?);
+        if let Some(Source::Live(commands)) = &self.source {
+            let replays_dir = dirs.map(|d| d.data.join("replays"));
+            let console = ConsoleService::new(commands.sessions(), console_inbox, replays_dir);
+            console.attach_frame_thread();
+            self.console = Some(console);
+        }
         Ok(())
     }
 
@@ -376,6 +389,16 @@ impl Feed for AppFeed {
         if let Some(live) = &mut self.live {
             live.trees(client, ticked.clock);
         }
+        if let Some(console) = &self.console {
+            let screen = client.screen();
+            if self.last_screen != Some(screen) {
+                self.last_screen = Some(screen);
+                console.set_screen(format!("{screen:?}").to_lowercase());
+            }
+            while let Some(cmd) = console.poll_client_command() {
+                let _ = cmd.reply.send(vellum_console::Reply::not_implemented());
+            }
+        }
         while let Some(command) = client.next_command() {
             match &mut self.source {
                 Some(Source::Live(commands)) => {
@@ -555,6 +578,9 @@ impl Feed for AppFeed {
     }
 
     fn shutdown_workers(&mut self) {
+        if let Some(console) = self.console.take() {
+            console.close();
+        }
         if let Some(Source::Live(commands)) = self.source.take() {
             commands.close_and_join();
         }

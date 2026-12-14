@@ -26,9 +26,9 @@ pub use crate::pending::{
 };
 pub use crate::player::{ManaPool, MulliganStatus, Player};
 pub use crate::stack::{
-    AS_PRINTED, AbilityController, AbilityRef, AbilityTarget, DamageShares, DelayedTrigger,
-    ManaAmounts, PendingTrigger, READ_NOW, Spent, SpentMana, StackEntry, StackItem, TARGETS,
-    Target, TargetPlace, TargetPlaces, TriggerInfo, TriggeredAbility, placed,
+    AS_PRINTED, AbilityController, AbilityRef, AbilityTarget, DelayedTrigger, ManaAmounts,
+    PendingTrigger, READ_NOW, Shares, Spent, SpentMana, StackEntry, StackItem, TARGETS, Target,
+    TargetPlace, TargetPlaces, TriggerInfo, TriggeredAbility, placed,
 };
 pub use crate::store::{Duration, Stored};
 pub use crate::trackers::{Count, GameFlag, Tracked, Tracker, Trackers, TurnFlag};
@@ -256,7 +256,7 @@ pub struct State<L: Layout = Small> {
     pub(crate) stack: L::Queue<StackEntry<L>, 64>,
     /// Announced damage shares, stored only for entries that needed a choice.
     pub(crate) stack_damage:
-        L::Queue<crate::stack::StackDamage<L>, { crate::stack::STACK_DAMAGE_ROWS }>,
+        L::Queue<crate::stack::StackShares<L>, { crate::stack::STACK_SHARES_ROWS }>,
     /// The text changes of the sources of abilities on the stack, as each went on it, which
     /// a [`StackEntry::words`] names ([`crate::effects::text`]). Emptied with the stack.
     pub(crate) captured_words: L::Queue<vellum_card::Words, CAPTURED_WORDS>,

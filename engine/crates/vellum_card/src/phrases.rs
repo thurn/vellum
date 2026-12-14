@@ -368,6 +368,15 @@ pub const fn blocked_by(attackers: Objects, by: BlockedBy) -> RuleChange {
     }
 }
 
+/// "You may choose not to untap this artifact during your untap step.": the rule change of
+/// Amber Prison, Rubinia Soulsinger, Rust Tick and Old Man of the Sea, a static ability of
+/// the permanent itself ([`When::Optionally`]).
+pub const MAY_STAY_TAPPED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::UntapInUntapStep(Objects::This),
+    when: When::Optionally,
+};
+
 /// "[Players] can't gain life [duration]" from a resolving spell or ability: Skullcrack's
 /// "Players can't gain life this turn" ([`Duration::EndOfTurn`]), and Stigma Lasher's and
 /// Screaming Nemesis's "that player can't gain life for the rest of the game"

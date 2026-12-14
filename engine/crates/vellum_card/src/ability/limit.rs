@@ -28,6 +28,10 @@ pub enum Limit {
     /// ([`Ability::first_time_each_turn`]): Heartfire Hero's, Seedglaive Mentor's and Attended
     /// Healer's.
     FirstTimeEachTurn,
+    /// Of a triggered ability, "Do this only once each turn." said after an effect that offers
+    /// a choice ([`Ability::do_only_once_each_turn`]): Irreverent Gremlin's and Ancient
+    /// Cornucopia's.
+    DoOnceEachTurn,
 }
 
 impl Limit {
@@ -38,7 +42,10 @@ impl Limit {
             Limit::Boast => Some("Boast"),
             Limit::Exhaust => Some("Exhaust"),
             Limit::PowerUp => Some("PowerUp"),
-            Limit::None | Limit::OnceEachTurn | Limit::FirstTimeEachTurn => None,
+            Limit::None
+            | Limit::OnceEachTurn
+            | Limit::FirstTimeEachTurn
+            | Limit::DoOnceEachTurn => None,
         }
     }
 
@@ -91,6 +98,27 @@ impl Ability {
     pub const fn first_time_each_turn(self) -> Ability {
         assert!(matches!(self.kind, AbilityKind::Triggered));
         self.limited(Limit::FirstTimeEachTurn)
+    }
+
+    /// "Do this only once each turn.", said after a triggered ability's optional action, as
+    /// Irreverent Gremlin's "you may discard a card. If you do, draw a card. Do this only once
+    /// each turn." and Ancient Cornucopia's "you may gain 1 life for each of that spell's
+    /// colors" ([CR 603.2h]): "A triggered ability may have an instruction followed by "Do
+    /// this only once each turn." This ability triggers only if its source's controller has
+    /// not yet taken the indicated action that turn." Taking the action (answering yes, or
+    /// paying) is recorded on the ability's object, which keeps it from triggering again that
+    /// turn; declining records nothing. Its effect must offer a choice (`Effect::May`,
+    /// `Effect::MayPay` or `Effect::MayPayAnyCounters`).
+    ///
+    /// # Panics
+    ///
+    /// If this is not a triggered ability.
+    ///
+    /// [CR 603.2h]: https://yawgatog.com/resources/magic-rules/#R6032h
+    #[must_use]
+    pub const fn do_only_once_each_turn(self) -> Ability {
+        assert!(matches!(self.kind, AbilityKind::Triggered));
+        self.limited(Limit::DoOnceEachTurn)
     }
 
     /// Boast ([CR 702.142a]): "'Boast — [Cost]: [Effect]' means '[Cost]: [Effect]. Activate

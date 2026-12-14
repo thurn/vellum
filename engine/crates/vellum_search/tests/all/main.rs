@@ -29,6 +29,7 @@ mod greedy;
 mod hold;
 mod identical_triggers;
 mod jeskai_control;
+mod keep_tapped;
 mod land_sacrifice;
 mod legacy_lands;
 mod library_top;

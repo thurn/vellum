@@ -129,6 +129,7 @@ impl PlayedMatch {
                 tier,
                 swap: None,
                 quit_marker: None,
+                console: None,
             },
         );
         let client = Client::new(test_data::data(), Config::LARGEST);

@@ -333,6 +333,13 @@ impl TreeDesk for TreeDeskOver {
         self.saved(&path, saved)
     }
 
+    fn save_stack(&self, stack: &trees::continuation::Stack) -> Result<Vec<(TicketId, Saved)>> {
+        let path = self.path(&stack.request.tree);
+        let saved = self.trees.save_stack(stack, &path)?;
+        let into = |(ticket, saved)| Ok((ticket, self.saved(&path, saved)?));
+        saved.into_iter().map(into).collect()
+    }
+
     fn save_for_recovery(
         &self,
         tree: &TreeId,

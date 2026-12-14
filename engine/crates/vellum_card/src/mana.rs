@@ -604,6 +604,9 @@ pub enum Kinds {
     ColorsOfExiledWithThis,
     /// The colors of the controller's commander's identity (`GameTable::commander_identity`).
     CommanderIdentity,
+    /// The color the source permanent chose as it entered ([`crate::ChosenKind::Color`]), as
+    /// Heraldic Banner and Coldsteel Heart produce. With no chosen color, produces no mana.
+    Chosen,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -674,6 +677,15 @@ impl Term {
         Term {
             kinds: Kinds::CommanderIdentity,
             amount: Amount::Fixed(amount),
+            uniform: false,
+        }
+    }
+
+    /// One mana of the color the source permanent chose as it entered ([`Kinds::Chosen`]).
+    pub const fn chosen_color() -> Term {
+        Term {
+            kinds: Kinds::Chosen,
+            amount: Amount::Fixed(1),
             uniform: false,
         }
     }

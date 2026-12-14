@@ -374,7 +374,7 @@ fn pending_target_spec<L: Layout>(
     };
     let entry = obs.stack().last()?;
     let spec_ix = match casting.step {
-        CastStep::DivideDamage { place, .. } => entry.targets.as_slice().get(place.index())?.spec(),
+        CastStep::Divide { place, .. } => entry.targets.as_slice().get(place.index())?.spec(),
         _ => casting.spec,
     };
     let spec = *entry.ability_in(t)?.targets().get(spec_ix.index())?;
@@ -458,7 +458,10 @@ fn decision_what<L: Layout>(
             });
         }
     }
-    if d.prompt.purpose == Purpose::DivideDamage {
+    if matches!(
+        d.prompt.purpose,
+        Purpose::DivideDamage | Purpose::DistributeCounters
+    ) {
         return pending_target_spec(t, obs).map(|(spec, words)| {
             render_divided_recipients(
                 spec,

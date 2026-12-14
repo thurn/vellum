@@ -234,6 +234,7 @@ pub(in crate::derive) fn printed(
         Filter::ColorWords(words) => face.defined_colors().intersects(words.read(&Words::NONE)),
         Filter::Colorless => face.defined_colors().is_empty(),
         Filter::Colored => !face.defined_colors().is_empty(),
+        Filter::Multicolored => face.defined_colors().is_multicolored(),
         Filter::Tapped => permanent.tapped,
         Filter::Attacking
         | Filter::Unblocked
@@ -246,6 +247,9 @@ pub(in crate::derive) fn printed(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
         // A permanent a position starts with is no spell.
         | Filter::Targets { .. }
         | Filter::Commander => false,

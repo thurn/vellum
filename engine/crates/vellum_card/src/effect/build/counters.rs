@@ -1,7 +1,8 @@
 //! Builders for counters on objects and mana in a player's pool.
 
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, DividedTotal, Effect, Objects, Players};
+use crate::index::SpecIx;
 use crate::mana::{ManaColor, ManaSet};
 
 /// [`Effect::AddCounters`]: "put [count] [kind] counters on [objects]".
@@ -10,6 +11,19 @@ pub const fn add_counters(objects: Objects, kind: CounterKind, count: u8) -> Eff
         objects,
         kind,
         count: Amount::Fixed(count),
+    }
+}
+
+/// [`Effect::AddCounters`] with [`Amount::Divided`]: "distribute [total] [kind] counters among
+/// [targets]" of the first target spec, as Elven Rite and Abzan Charm do.
+pub const fn distribute_counters(kind: CounterKind, total: u8) -> Effect {
+    Effect::AddCounters {
+        objects: Objects::Target(SpecIx::new(0)),
+        kind,
+        count: Amount::Divided {
+            spec: SpecIx::new(0),
+            total: DividedTotal::Fixed(total),
+        },
     }
 }
 

@@ -2378,6 +2378,13 @@ recordings do not show them.
   as Rhox's ability says, asks in each combat damage step it deals damage in:
   "Assign damage as though unblocked?", answered "Yes" or "No" as the own-target
   warning is.
+- **Words: keeping permanents tapped.** The untap step's question to the active
+  player about the permanents they may choose not to untap is composed from
+  Arena's pick of lands to untap: "Keep permanents tapped.", over the tapped
+  permanents that may stay tapped, answered by Submit and the number picked,
+  Submit 0 untapping them all. Arena picks permanents to untap from the
+  battlefield under "Untap up to two lands.", with Submit and the number picked
+  (gIhJjyoJ0_M 20:07.0, iRr-GeSF0lI 25:17.5).
 - **Words: prompts the recordings lack.** Each is composed from the nearest
   prompt Arena shows. One other card to exile as a cost: "Exile another card."
   For a return-to-hand cost, "Return a permanent you control to its owner's

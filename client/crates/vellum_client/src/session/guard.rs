@@ -15,7 +15,7 @@ use serde_json::json;
 use vellum_host::Inbox;
 use vellum_session::journal;
 
-use super::{Session, Work};
+use super::{Session, SharedSessions, Work};
 
 /// Runs the session loop on the session thread, rebuilding the session with `make` after any
 /// panic in `begin`, `run` or `save_bug`.
@@ -23,14 +23,17 @@ pub(super) fn run<S: Session>(
     mut make: impl FnMut() -> S,
     commands: Receiver<Work>,
     inbox: &Inbox,
+    shared: &SharedSessions,
 ) {
     let mut session = Some(make());
+    shared.set(session.as_ref().and_then(Session::sessions));
     let began = catch_unwind(AssertUnwindSafe(|| {
         session.as_mut().expect("session built").begin();
     }));
     if let Err(payload) = began
-        && !recover(&mut session, &mut make, inbox, "begin", &*payload)
+        && !recover(&mut session, &mut make, inbox, shared, "begin", &*payload)
     {
+        shared.set(None);
         return;
     }
     for work in commands {
@@ -58,12 +61,13 @@ pub(super) fn run<S: Session>(
                 }
             }
             Err(payload) => {
-                if !recover(&mut session, &mut make, inbox, step, &*payload) {
+                if !recover(&mut session, &mut make, inbox, shared, step, &*payload) {
                     break;
                 }
             }
         }
     }
+    shared.set(None);
     if let Some(mut session) = session {
         let _ = catch_unwind(AssertUnwindSafe(|| session.end()));
     }
@@ -75,6 +79,7 @@ fn recover<S: Session>(
     session: &mut Option<S>,
     make: &mut impl FnMut() -> S,
     inbox: &Inbox,
+    shared: &SharedSessions,
     step: &str,
     payload: &(dyn Any + Send),
 ) -> bool {
@@ -83,13 +88,16 @@ fn recover<S: Session>(
         "the session thread panicked and was restarted",
         json!({ "step": step, "panic": panic_message(payload) }),
     );
+    shared.set(None);
     // Drop the broken session before rebuilding so any files or locks it held are released.
     let broken = session.take();
     let _ = catch_unwind(AssertUnwindSafe(|| drop(broken)));
     if !inbox.send(Input::Failure(Failure::GameStopped)) {
         return false;
     }
-    *session = Some(make());
+    let fresh = make();
+    shared.set(fresh.sessions());
+    *session = Some(fresh);
     true
 }
 

@@ -20,7 +20,7 @@ use crate::memos::Remembered;
 use crate::object::Object;
 use crate::query::Copiable;
 use crate::stack::{
-    AbilityTarget, DamageShares, PendingTrigger, StackDamage, StackEntry, StackItem, Target,
+    AbilityTarget, PendingTrigger, Shares, StackEntry, StackItem, StackShares, Target,
 };
 use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
@@ -705,7 +705,7 @@ impl<L: Layout> State<L> {
         &mut self,
         place: usize,
         new_object: ObjectRef<L>,
-        shares: DamageShares<L>,
+        shares: Shares<L>,
     ) -> Result<usize, Full> {
         if !L::Batch::SUPPORTED {
             return Ok(place);
@@ -754,7 +754,7 @@ impl<L: Layout> State<L> {
                 .partition_point(|row| row.position < insert_at);
             self.stack_damage.insert(
                 at,
-                StackDamage {
+                StackShares {
                     position: insert_at,
                     shares,
                 },
@@ -772,9 +772,9 @@ impl<L: Layout> State<L> {
     /// Peels 1 copy off the top batched stack entry (`batch.count() > 1`) for per-copy fallback
     /// resolution, leaving `count - 1` on top of the stack and preserving any announced damage
     /// shares on the top entry.
-    pub fn peel_top_resolving_entry(&mut self) -> (StackEntry<L>, DamageShares<L>) {
+    pub fn peel_top_resolving_entry(&mut self) -> (StackEntry<L>, Shares<L>) {
         let top_idx = self.stack.len() - 1;
-        let shares = self.stack_damage_shares(top_idx);
+        let shares = self.stack_shares(top_idx);
         let top = self
             .stack
             .as_mut_slice()

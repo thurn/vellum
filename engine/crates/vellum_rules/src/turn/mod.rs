@@ -8,6 +8,7 @@ pub(crate) use end::end_the_turn;
 
 pub mod paused_step;
 pub(crate) mod stops;
+pub(crate) mod untap_choice;
 
 use vellum_kernel::format::FirstDraw;
 
@@ -196,7 +197,10 @@ pub(crate) fn step_actions<L: Layout>(
     let active = s.turn().active();
     match step {
         TurnStep::Untap => {
-            untap(s, t, sink)?;
+            // The step waits while the active player chooses what stays tapped.
+            if untap(s, t, sink)? {
+                return Ok(());
+            }
             // CR 502.4: "No player receives priority during the untap step".
             return end_step(s, t, sink);
         }
@@ -244,15 +248,34 @@ pub(crate) fn step_actions<L: Layout>(
 /// ([CR 502.3](https://yawgatog.com/resources/magic-rules/#R5023)): "the active player
 /// determines which permanents they control will untap. Then they untap them all
 /// simultaneously." Their events are kept as one group. The rule also says "effects can
-/// keep one or more of a player's permanents from untapping".
-fn untap<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<(), Full> {
+/// keep one or more of a player's permanents from untapping". Where the active player has a
+/// permanent they may choose not to untap, the choice is asked first
+/// ([`untap_choice`]), and the untaps wait for its answer: returns whether they do.
+fn untap<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<bool, Full> {
     phasing::untap_step(s, t, sink)?;
+    if !t.rules_of(RuleKind::MayStayTapped).is_empty() && untap_choice::ask(s, t) {
+        return Ok(true);
+    }
+    untap_permanents(s, t, sink, Bitboard::EMPTY)?;
+    Ok(false)
+}
+
+/// Untaps the active player's permanents together but those in `kept`, which the active
+/// player chose to keep tapped, and those a rule or effect keeps tapped (see CR 502.3).
+pub(crate) fn untap_permanents<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    kept: Bitboard<L::Slot>,
+) -> Result<(), Full> {
     sink.together();
-    let untapped = if t.rules_of(RuleKind::StaysTapped).is_empty() && !t.can(Capability::SkipsUntap)
+    let untapped = if kept.is_empty()
+        && t.rules_of(RuleKind::StaysTapped).is_empty()
+        && !t.can(Capability::SkipsUntap)
     {
         untap_all::<L, false>(s, t, sink, Bitboard::EMPTY, false)
     } else {
-        untap_restricted(s, t, sink)
+        untap_restricted(s, t, sink, kept)
     };
     sink.apart();
     untapped?;
@@ -265,7 +288,8 @@ fn untap<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Resu
     Ok(())
 }
 
-/// [`untap_all`] in a game where a rule or effect can keep a permanent tapped: a permanent's
+/// [`untap_all`] in a game where a rule or effect can keep a permanent tapped, or the active
+/// player chose to keep some tapped (`kept`): a permanent's
 /// own "doesn't untap during your untap step", an effect's "doesn't untap during its
 /// controller's untap step for as long as ..." ([`locked_by_effects`]), or a mark from
 /// "doesn't untap during its controller's next untap step" ([`skip_marked_untaps`]).
@@ -275,12 +299,12 @@ fn untap_restricted<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    kept: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    let mut skipped = if t.can(Capability::SkipsUntap) {
-        skip_marked_untaps(s)
-    } else {
-        Bitboard::EMPTY
-    };
+    let mut skipped = kept;
+    if t.can(Capability::SkipsUntap) {
+        skipped |= skip_marked_untaps(s);
+    }
     // An exerted creature skips the untap step of the player who exerted it (see CR 701.43a).
     if t.can(Capability::AttackChoices) {
         skipped |= combat::attack_choices::skip_exerted_untaps(s);

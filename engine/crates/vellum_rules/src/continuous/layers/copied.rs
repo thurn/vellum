@@ -51,7 +51,7 @@ pub(super) fn list<L: Layout>(
                 face,
                 grant_source: None,
             };
-            listed = listed.and(list_static(s, list, on, ability, spec));
+            listed = listed.and(list_static(s, t, list, on, ability, spec));
         }
     }
     if t.can(Capability::Merges) {

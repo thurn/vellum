@@ -35,6 +35,7 @@ mod entry;
 mod keyed;
 mod keywords;
 mod library;
+mod modified;
 mod own;
 
 use combat::FIGHT_PAIR;
@@ -712,6 +713,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     found
         .borrow_mut()
         .extend(aggregates::aggregate_witnesses(def));
+    found.borrow_mut().extend(modified::modified_witnesses(def));
     let targets_abilities =
         |a: &Ability| (a.targets().iter()).any(|t| t.kind.abilities().is_some());
     if abilities.clone().any(targets_abilities) {

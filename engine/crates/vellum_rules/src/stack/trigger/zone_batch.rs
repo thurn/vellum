@@ -100,10 +100,12 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     if !crate::interpret::condition_holds_through(s, t, &pending, a, words) {
         return Ok(false);
     }
-    // "This ability triggers only once each turn", as for every other trigger.
+    // "This ability triggers only once each turn", and "Do this only once each turn", as for
+    // every other trigger.
     if t.can(Capability::AbilityUsedThisTurn)
-        && a.is_once_each_turn()
-        && !super::fires::first_this_turn(s, &of)?
+        && ((a.is_once_each_turn() && !super::fires::first_this_turn(s, &of)?)
+            || (a.limit() == crate::card::Limit::DoOnceEachTurn
+                && !super::fires::action_not_taken(s, &of)))
     {
         return Ok(false);
     }

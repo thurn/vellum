@@ -6,13 +6,24 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::number;
 use crate::continuous::DamageMatch;
-use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 
 impl Ctx {
     /// "This creature deals 3 damage to any target", or "deals 2 damage divided as you choose
     /// among one or two targets".
     pub(super) fn deal_damage(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
+        if let Amount::Divided { spec, total } = amount {
+            let damage = match total {
+                DividedTotal::Fixed(n) => format!("{n} damage"),
+                DividedTotal::X => "X damage".to_owned(),
+            };
+            let recipients = self.divided_recipients(spec, total);
+            return vec![format!(
+                "{} deals {damage} divided as you choose among {recipients}",
+                self.this_word()
+            )];
+        }
         let damage = if let Amount::Count(objects) = amount {
             format!(
                 "damage equal to the number of {}",
@@ -21,13 +32,6 @@ impl Ctx {
         } else {
             self.quantity(amount, "damage")
         };
-        if let Recipients::Divided { spec, total } = to {
-            let recipients = self.divided_recipients(spec, total);
-            return vec![format!(
-                "{} deals {damage} divided as you choose among {recipients}",
-                self.this_word()
-            )];
-        }
         let to = if let Recipients::Permanents(objects @ Objects::All { .. }) = to {
             self.each_of(objects)
         } else if to == Recipients::Permanents(Objects::This) {
@@ -43,7 +47,6 @@ impl Ctx {
     /// Who is dealt damage: "you", "target creature", "any target".
     pub(super) fn recipients(&mut self, to: Recipients) -> String {
         match to {
-            Recipients::Divided { .. } => unreachable!("division is only used to deal damage"),
             Recipients::Players(players) => self.player(players),
             Recipients::Permanents(objects) => self.objects(objects),
             // "Any target": the one target, said once.
@@ -198,7 +201,6 @@ impl Ctx {
                 let permanents = permanent(objects);
                 format!("{} or {permanents}", player(players))
             }
-            Recipients::Divided { .. } => String::new(),
         }
     }
 }

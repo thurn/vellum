@@ -807,3 +807,25 @@ fn a_blocker_count_that_says_nothing_is_refused() {
     assert_eq!(checked_rule(&NO_MORE_THAN_NONE), Err(Malformed::BlockedBy));
     assert_eq!(checked_rule(&TWO_OR_MORE), Ok(()));
 }
+
+/// "You may choose not to untap" is said only of the permanent itself.
+#[test]
+fn a_choice_not_to_untap_is_of_the_permanent_itself() {
+    use crate::phrases::MAY_STAY_TAPPED;
+    static OF_ARTIFACTS: RuleChange = RuleChange {
+        what: Governed::UntapInUntapStep(Objects::All {
+            zone: crate::ids::Zone::Battlefield,
+            filter: Filter::Types(Types::ARTIFACT),
+        }),
+        ..MAY_STAY_TAPPED
+    };
+    static MAY_BLOCK: RuleChange = RuleChange {
+        what: Governed::Block(Objects::This),
+        ..MAY_STAY_TAPPED
+    };
+    let checked_rule =
+        |rule: &'static RuleChange| checked(Box::leak(Box::new([Ability::rule_change(rule)])));
+    assert_eq!(checked_rule(&MAY_STAY_TAPPED), Ok(()));
+    assert_eq!(checked_rule(&OF_ARTIFACTS), Err(Malformed::Rules));
+    assert_eq!(checked_rule(&MAY_BLOCK), Err(Malformed::Rules));
+}

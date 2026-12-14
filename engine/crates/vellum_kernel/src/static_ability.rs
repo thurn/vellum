@@ -266,7 +266,14 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
             | vellum_card::Players::EachPlayer,
             _,
             vellum_card::Span::ThisTurn,
-        ) => Ok(()),
+        )
+        // Cards in your hand or the chosen player's hand: a move into or out of a hand marks
+        // the results stale while a permanent reads them ([`Inputs::HAND`]).
+        | Amount::Count(&Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: vellum_card::Players::You | vellum_card::Players::Chosen,
+            filter: Filter::Any,
+        }) => Ok(()),
         // Cards in graveyards have no layer results: their card types are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
@@ -284,7 +291,9 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::Toughness(_)
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
+        | Amount::Divided { .. }
         | Amount::ManaValue(_)
+        | Amount::ColorsOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
@@ -322,10 +331,16 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::Multicolored
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Tapped
         | Filter::WithCounter(_)
+        // An attachment's change marks the layers' results stale (`State::attach_to` and
+        // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)

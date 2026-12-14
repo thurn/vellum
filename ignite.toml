@@ -421,6 +421,11 @@ adequacy = ["rust:vellum_cards::mutation::every_mutant_of_a_card_is_killed_by_it
 # and another round passed. Set it to false to go back to the hour.
 defer_unproven = true
 
+[pool]
+# Admit new builds by queue drain time and prefer measured cloud work (docs/ignite.md,
+# "Queue and Cloud controls"). Set to false or remove this key to restore the earlier admission.
+adaptive_dispatch = true
+
 # A ticket's `effort:` label overrides this default. Apps without an entry use medium.
 [pool.default_effort]
 codex = "high"

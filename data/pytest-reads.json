@@ -389,6 +389,9 @@
     "tools/tests/test_phase_bridge_b2_combat_roles.py": [
       "tools/tests/fixtures/phase-bridge-b2_combat_roles.json"
     ],
+    "tools/tests/test_phase_bridge_b2_modified.py": [
+      "tools/tests/fixtures/phase-bridge-b2_modified.json"
+    ],
     "tools/tests/test_phase_bridge_b2_targets_filter.py": [
       "tools/tests/fixtures/phase-bridge-b2_targets_filter.json"
     ],
@@ -430,6 +433,12 @@
     ],
     "tools/tests/test_phase_bridge_b4_trigger_limits_discards.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits_discards.json"
+    ],
+    "tools/tests/test_phase_bridge_b4_trigger_limits_do_once.py": [
+      "tools/tests/fixtures/phase-bridge-b4_trigger_limits_do_once.json"
+    ],
+    "tools/tests/test_phase_bridge_b5_divide.py": [
+      "tools/tests/fixtures/phase-bridge-b5-divide.json"
     ],
     "tools/tests/test_phase_bridge_b5_may_pay.py": [
       "tools/tests/fixtures/phase-bridge-b5-may-pay.json"
@@ -491,6 +500,9 @@
       "tools/tests/fixtures/scenario-xmage-ability-target.json",
       "tools/tests/fixtures/scenario-xmage-paid-onto-stack.json",
       "tools/tests/fixtures/scenarios-xmage.json"
+    ],
+    "tools/tests/test_phase_bridge_b3_keep_tapped.py": [
+      "tools/tests/fixtures/phase-bridge-b3_keep_tapped.json"
     ]
   }
 }

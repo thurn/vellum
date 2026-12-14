@@ -11,6 +11,15 @@ All empirical figures come from read-only queries of the hub database and
 `git log` as of December 12, 2026. All timestamps are in 12-hour Pacific time.
 CPU is measured in core-hours (one core busy for one hour).
 
+The shipped state is described in `docs/ignite.md`, "The four stages". Where
+this plan differs, the shipped defaults are: the gate and candidate budgets, the
+12-landing or 90-minute cut, the 2% audit reserve and the 60 CPU-hour nightly
+allowance are as written here; the candidate cut does not tune up to 16 landings
+or 120 minutes; `[rules] auto_freeze = false` keeps the landing freeze as a
+fallback after three candidate rounds in a row that promote nothing, and
+`freeze_after_hours = 6` applies in continuous mode; and
+`pool.adaptive_dispatch` is off until every reader supports it.
+
 ______________________________________________________________________
 
 ## 1. Executive Summary

@@ -311,6 +311,12 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::CouldProduce(_)
                 | vellum_card::Kinds::ColorsOfExiledWithThis
                 | vellum_card::Kinds::CommanderIdentity => color,
+                vellum_card::Kinds::Chosen => {
+                    let Some(chosen) = slot.and_then(|sl| crate::mana::chosen_color(s, sl)) else {
+                        continue;
+                    };
+                    chosen
+                }
             };
             let added = s.add_mana(player, source, kind, scaled)?;
             sink.note_from(source, added);
@@ -664,7 +670,9 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Toughness(_)
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
+        | Amount::Divided { .. }
         | Amount::ManaValue(_)
+        | Amount::ColorsOf(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)

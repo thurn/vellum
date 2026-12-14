@@ -71,8 +71,7 @@ pub fn concede<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>, p
 /// The events a paused resolution's body executes on its way to its question (§7.3), which
 /// [`view`]'s position shows done: the card a loot draws before it asks for the discard, the
 /// card an explore reveals before it asks where it goes. None while no resolution is paused.
-/// They are executed again, and so emitted, once the answers let the body finish. Each comes
-/// with its tag, as the sink keeps it.
+/// They are executed again, and emitted with their tags, once the answers let the body finish.
 pub fn paused_events<L: Layout>(s: &State<L>, t: &GameTable, x: &mut Scratch<L>) -> Vec<Tagged<L>> {
     let mut seen = Vec::new();
     let _ = replay_paused(s, t, x, Some(&mut seen));
@@ -116,7 +115,8 @@ fn replay_paused<'a, L: Layout>(
         | Pending::PayingToAttack { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
-        | Pending::Exert { .. } => None,
+        | Pending::Exert { .. }
+        | Pending::KeepTapped { .. } => None,
     }
 }
 

@@ -197,9 +197,9 @@ impl Idle {
         path: &Path,
     ) -> Result<Vec<NewCheck>> {
         let next = family.next.as_deref().unwrap_or_default();
-        let run =
-            ctx.launcher
-                .run(&self.command(adapters::words(next), path, Vec::new(), tree, family));
+        let mut spec = self.command(adapters::words(next), path, Vec::new(), tree, family);
+        spec.cores = 1;
+        let run = ctx.launcher.run(&spec);
         self.add_spent(name, &run.usage)?;
         if run.exit != Some(0) {
             return Err(Error::Io(format!(

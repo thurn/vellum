@@ -4,68 +4,79 @@
 
 use super::{StackEntry, TARGETS, TargetPlace};
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue, Small, TargetRow};
+use crate::layout::{Layout, Number, Queue, Small, TargetRow, UnsignedNumber};
 use crate::relayout::Relayout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
-/// A share by target place. A zero denotes a share forced by the remaining damage.
+/// A share by target place. A zero denotes a share forced by the remaining total.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct DamageShares<L: Layout = Small>(L::TargetRow<u8, TARGETS>);
+pub struct Shares<L: Layout = Small>(L::TargetRow<L::Count, TARGETS>);
 
-impl<L: Layout> Default for DamageShares<L> {
+impl<L: Layout> Default for Shares<L> {
     #[inline]
     fn default() -> Self {
         Self(L::TargetRow::empty())
     }
 }
 
-impl Copy for DamageShares<Small> {}
+impl Copy for Shares<Small> {}
 
-impl<L: Layout> DamageShares<L> {
+impl<L: Layout> Shares<L> {
     /// The chosen share, or zero when the amount was forced.
     #[inline]
-    pub fn get(&self, place: TargetPlace) -> u8 {
-        self.0.as_slice().get(place.index()).copied().unwrap_or(0)
+    pub fn get(&self, place: TargetPlace) -> L::Count {
+        self.0
+            .as_slice()
+            .get(place.index())
+            .copied()
+            .unwrap_or(L::Count::ZERO)
     }
 
     /// Records a positive share at `place`.
-    pub fn record(&mut self, place: TargetPlace, amount: u8) {
-        debug_assert!(amount > 0, "an announced share is positive");
+    pub fn record(&mut self, place: TargetPlace, amount: L::Count) {
+        debug_assert!(!amount.is_zero(), "an announced share is positive");
         *self.0.at_mut(place.index()) = amount;
     }
 
     #[inline]
     pub fn is_empty(&self) -> bool {
-        self.0.as_slice().iter().all(|&share| share == 0)
+        self.0.as_slice().iter().all(|&share| share.is_zero())
     }
 
-    pub(crate) fn relayout<M: Layout>(&self) -> DamageShares<M> {
-        let mut shares = DamageShares::default();
+    pub(crate) fn relayout<M: Layout>(&self) -> Shares<M> {
+        let mut shares = Shares::default();
         for (i, &amount) in self.0.as_slice().iter().enumerate() {
-            if amount != 0 {
+            if !amount.is_zero() {
+                let amount =
+                    M::Count::try_from_u64(amount.to_u64()).expect("share fits in target layout");
                 shares.record(TargetPlace::new(i), amount);
             }
         }
         shares
     }
+
+    /// The shares recorded in this row, for fit checks.
+    pub(crate) fn as_slice(&self) -> &[L::Count] {
+        self.0.as_slice()
+    }
 }
 
-pub(crate) const STACK_DAMAGE_ROWS: usize = 8;
+pub(crate) const STACK_SHARES_ROWS: usize = 8;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
-pub(crate) struct StackDamage<L: Layout> {
+pub(crate) struct StackShares<L: Layout> {
     pub(crate) position: usize,
-    pub(crate) shares: DamageShares<L>,
+    pub(crate) shares: Shares<L>,
 }
 
-impl Copy for StackDamage<Small> {}
+impl Copy for StackShares<Small> {}
 
-impl<L: Layout> Relayout for StackDamage<L> {
-    type In<M: Layout> = StackDamage<M>;
+impl<L: Layout> Relayout for StackShares<L> {
+    type In<M: Layout> = StackShares<M>;
 
-    fn relayout<M: Layout>(&self) -> StackDamage<M> {
-        StackDamage {
+    fn relayout<M: Layout>(&self) -> StackShares<M> {
+        StackShares {
             position: self.position,
             shares: self.shares.relayout(),
         }
@@ -74,15 +85,15 @@ impl<L: Layout> Relayout for StackDamage<L> {
 
 impl<L: Layout> State<L> {
     /// The announced shares of the entry at `position`, counted from the bottom.
-    pub fn stack_damage_shares(&self, position: usize) -> DamageShares<L> {
+    pub fn stack_shares(&self, position: usize) -> Shares<L> {
         self.stack_damage
             .iter()
             .find(|row| row.position == position)
-            .map_or_else(DamageShares::default, |row| row.shares.clone())
+            .map_or_else(Shares::default, |row| row.shares.clone())
     }
 
     /// Records one announced share of the top entry (see CR 601.2d).
-    pub fn announce_damage_share(&mut self, place: TargetPlace, amount: u8) -> Result<(), Full> {
+    pub fn announce_share(&mut self, place: TargetPlace, amount: L::Count) -> Result<(), Full> {
         let position = self.stack.len() - 1;
         debug_assert!(place.index() < self.stack.as_slice()[position].targets.len());
         if let Some(row) = self.stack_damage.as_mut_slice().last_mut()
@@ -91,13 +102,13 @@ impl<L: Layout> State<L> {
             row.shares.record(place, amount);
             return Ok(());
         }
-        let mut shares = DamageShares::default();
+        let mut shares = Shares::default();
         shares.record(place, amount);
-        self.keep_stack_damage(shares)
+        self.keep_stack_shares(shares)
     }
 
     /// Records the original's shares for a copy just put on the stack (see CR 707.10).
-    pub fn keep_stack_damage(&mut self, shares: DamageShares<L>) -> Result<(), Full> {
+    pub fn keep_stack_shares(&mut self, shares: Shares<L>) -> Result<(), Full> {
         if !shares.is_empty() {
             let position = self.stack.len() - 1;
             debug_assert!(
@@ -106,7 +117,7 @@ impl<L: Layout> State<L> {
                     .last()
                     .is_none_or(|row| row.position < position)
             );
-            self.stack_damage.push(StackDamage { position, shares })?;
+            self.stack_damage.push(StackShares { position, shares })?;
         }
         Ok(())
     }
@@ -114,12 +125,12 @@ impl<L: Layout> State<L> {
     /// Takes the top entry and its announced shares for resolution (see CR 601.2d).
     /// The caller has already checked that there is an entry to resolve.
     #[inline]
-    pub fn pop_resolving_entry(&mut self, t: &GameTable) -> (StackEntry<L>, DamageShares<L>) {
+    pub fn pop_resolving_entry(&mut self, t: &GameTable) -> (StackEntry<L>, Shares<L>) {
         let entry = self.stack.pop().expect("a stack entry to resolve");
         let shares = if t.can(Capability::DividesDamage) {
-            self.take_top_damage()
+            self.take_top_shares()
         } else {
-            DamageShares::default()
+            Shares::default()
         };
         (entry, shares)
     }
@@ -127,7 +138,7 @@ impl<L: Layout> State<L> {
     /// After popping the top entry, takes its row if it had one.
     #[cold]
     #[inline(never)]
-    pub(super) fn take_top_damage(&mut self) -> DamageShares<L> {
+    pub(super) fn take_top_shares(&mut self) -> Shares<L> {
         if self
             .stack_damage
             .as_slice()
@@ -136,15 +147,15 @@ impl<L: Layout> State<L> {
         {
             self.stack_damage
                 .pop()
-                .expect("the top entry's damage shares")
+                .expect("the top entry's shares")
                 .shares
         } else {
-            DamageShares::default()
+            Shares::default()
         }
     }
 
     /// Removes the row at `position` and moves those above it down with their entries.
-    pub(super) fn remove_stack_damage(&mut self, position: usize) -> DamageShares<L> {
+    pub(super) fn remove_stack_shares(&mut self, position: usize) -> Shares<L> {
         let first = self
             .stack_damage
             .as_slice()
@@ -157,7 +168,7 @@ impl<L: Layout> State<L> {
         {
             self.stack_damage.remove(first).shares
         } else {
-            DamageShares::default()
+            Shares::default()
         };
         for row in &mut self.stack_damage.as_mut_slice()[first..] {
             row.position -= 1;

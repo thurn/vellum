@@ -271,9 +271,9 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             out["cost"] = cost
         if cards.forbids_spending_mana(card, face):
             out["forbids_spending_mana"] = True
-        damage = cards.instruction(card, "DealDamage", face)
-        if damage and "divided" in damage:
-            out["divided"] = damage["divided"]
+        divided = cards.divided_total(card, face)
+        if divided is not None:
+            out["divided"] = divided
         return out
     if kind == "Activate":
         card = cast(str, action["card"])
@@ -353,6 +353,8 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             answer_kind = "KeepByType"
         elif purpose == "divide-damage":
             answer_kind = "DivideDamage"
+        elif purpose == "distribute-counters":
+            answer_kind = "DistributeCounters"
         return {
             "op": "answer",
             "player": action["player"],

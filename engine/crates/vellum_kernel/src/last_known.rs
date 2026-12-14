@@ -140,10 +140,13 @@ pub struct DepartedSpell<L: Layout = Small> {
     pub copiable: Copiable<L>,
     /// The spell's card types, including continuous effects, if a cast trigger can read them.
     pub types: vellum_card::Types,
+    /// The spell's colors, including continuous effects, if a cast trigger can read them, as
+    /// Ancient Cornucopia's "for each of that spell's colors".
+    pub colors: vellum_card::Colors,
     /// The modes announced as the spell was cast (see CR 707.10).
     pub modes: vellum_card::ModePicks,
-    /// The damage shares announced as the spell was cast (see CR 707.10).
-    pub damage_shares: crate::stack::DamageShares<L>,
+    /// The shares announced as the spell was cast (see CR 707.10).
+    pub damage_shares: crate::stack::Shares<L>,
 }
 
 impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
@@ -151,6 +154,11 @@ impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
         self.entry.hash(h);
         self.copiable.hash(h);
         self.types.hash(h);
+        // Hashed only when kept, so a game with no cast trigger that reads colors hashes as
+        // it did before they were kept.
+        if !self.colors.is_empty() {
+            self.colors.hash(h);
+        }
         self.modes.hash(h);
         if !self.damage_shares.is_empty() {
             self.damage_shares.hash(h);
@@ -354,7 +362,7 @@ impl<L: Layout> State<L> {
         t: &GameTable,
         spell: Spell<L>,
         entry: &StackEntry<L>,
-        damage_shares: crate::stack::DamageShares<L>,
+        damage_shares: crate::stack::Shares<L>,
     ) -> Result<(), Full> {
         if !t.can_either(
             Capability::ReadsDepartedSpell,
@@ -388,6 +396,11 @@ impl<L: Layout> State<L> {
                 self.types(t, spell.slot())
             } else {
                 vellum_card::Types::NONE
+            },
+            colors: if triggering {
+                self.colors(t, spell.slot())
+            } else {
+                vellum_card::Colors::NONE
             },
         };
         self.departed_spells.push(row)

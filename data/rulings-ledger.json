@@ -130,6 +130,25 @@
       ]
     }
   ],
+  "Adaptive Automaton": [
+    {
+      "published_at": "2024-11-08",
+      "hash": "247956d0c0d8",
+      "scenario": [
+        "choosing Goblin buffs other Goblins and not another Construct"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "ea79476dca98",
+      "covered": "Replacement::choose_as_enters"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "623774cedda2",
+      "covered": "ChosenKind::CreatureType"
+    }
+  ],
   "Adventurous Eater // Have a Bite": [
     {
       "published_at": "2026-03-20",
@@ -969,6 +988,30 @@
       "scenario": [
         "Balustrade Spy puts every card down to the first land into the graveyard"
       ]
+    }
+  ],
+  "Basilica Screecher": [
+    {
+      "published_at": "2024-01-12",
+      "hash": "7eaca5417cfd",
+      "scenario": [
+        "Basilica Screecher extorts as Lightning Bolt is cast"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9ecd31039ffd",
+      "covered": "Ability::EXTORT"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9f9a6b1a5f6a",
+      "covered": "Ability::EXTORT"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9cb93af58f68",
+      "covered": "Ability::EXTORT"
     }
   ],
   "Batterskull": [
@@ -2629,6 +2672,15 @@
       "hash": "601154ca0ba8",
       "scenario": [
         "Control Magic doesn't take the Auras on the creature"
+      ]
+    }
+  ],
+  "Convincing Mirage": [
+    {
+      "published_at": "2009-10-01",
+      "hash": "ee51e9394b5a",
+      "scenario": [
+        "Convincing Mirage turns Volcanic Island into a Plains"
       ]
     }
   ],
@@ -4835,7 +4887,7 @@
     {
       "published_at": "2021-06-18",
       "hash": "ff36344feb44",
-      "covered": "Recipients::Divided"
+      "covered": "Amount::Divided"
     },
     {
       "published_at": "2021-06-18",
@@ -4845,12 +4897,40 @@
     {
       "published_at": "2021-06-18",
       "hash": "d88047d5d856",
-      "covered": "Recipients::Divided"
+      "covered": "Amount::Divided"
     },
     {
       "published_at": "2021-06-18",
       "hash": "12049a8e23ba",
       "covered": "Ability::evoke"
+    }
+  ],
+  "Galadhrim Brigade": [
+    {
+      "published_at": "2023-11-03",
+      "hash": "6eefea1e54b3",
+      "scenario": [
+        "Galadhrim Brigade squad tokens trigger no cast ability"
+      ]
+    },
+    {
+      "published_at": "2023-11-03",
+      "hash": "77fc9c2fb046",
+      "scenario": [
+        "Countered Galadhrim Brigade makes no tokens"
+      ]
+    },
+    {
+      "published_at": "2023-11-03",
+      "hash": "a43534ff0e22",
+      "covered": "Ability::SQUAD"
+    },
+    {
+      "published_at": "2023-11-03",
+      "hash": "7e6633387b7e",
+      "scenario": [
+        "Galadhrim Brigade with squad paid twice is three 4/4s"
+      ]
     }
   ],
   "Gastal Thrillseeker": [
@@ -5715,6 +5795,18 @@
       "covered": "SpellCost::Less"
     }
   ],
+  "Heraldic Banner": [
+    {
+      "published_at": "2019-10-04",
+      "hash": "5c3874915783",
+      "covered": "Kinds::Chosen"
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "1ec3a0f6edaa",
+      "covered": "ChosenKind::Color"
+    }
+  ],
   "Hermit Druid": [
     {
       "published_at": "2025-01-24",
@@ -6137,6 +6229,15 @@
       ]
     }
   ],
+  "Irreverent Gremlin": [
+    {
+      "published_at": "2024-09-20",
+      "hash": "128d9124e53d",
+      "scenario": [
+        "Grizzly Bears grown past power 2 after it enters still lets Irreverent Gremlin loot"
+      ]
+    }
+  ],
   "It That Heralds the End": [
     {
       "published_at": "2024-06-07",
@@ -6549,6 +6650,23 @@
       "scenario": [
         "A free cast can still be kicked"
       ]
+    }
+  ],
+  "Kodama of the West Tree": [
+    {
+      "published_at": "2022-02-18",
+      "hash": "dd71f1ef7c0b",
+      "covered": "Filter::Modified"
+    },
+    {
+      "published_at": "2022-02-18",
+      "hash": "a2d8515bbbd4",
+      "covered": "Filter::Equipped"
+    },
+    {
+      "published_at": "2022-02-18",
+      "hash": "1061bfb1b43d",
+      "covered": "Filter::Enchanted"
     }
   ],
   "Kozilek's Command": [
@@ -10253,6 +10371,27 @@
       "published_at": "2009-10-01",
       "hash": "dbf6a684ca8b",
       "covered": "Filter::Blocking"
+    }
+  ],
+  "Rubinia Soulsinger": [
+    {
+      "published_at": "2009-10-01",
+      "hash": "523b1b94411e",
+      "scenario": [
+        "Rubinia Soulsinger untapped in response steals nothing"
+      ]
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "897ea63c7fd6",
+      "covered": "Duration::WhileSource"
+    },
+    {
+      "published_at": "2009-10-01",
+      "hash": "bb0caf9eb7db",
+      "scenario": [
+        "Rubinia Soulsinger leaving gives the creature back"
+      ]
     }
   ],
   "Sacred Cat": [

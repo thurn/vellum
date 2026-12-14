@@ -204,7 +204,7 @@ fn settle_optional_payment<L: Layout>(
         | CastStep::Objects(_)
         | CastStep::Outlet { .. }
         | CastStep::Modes(_)
-        | CastStep::DivideDamage { .. }
+        | CastStep::Divide { .. }
         | CastStep::Splice
         | CastStep::Reduced
         | CastStep::CostChoice => Ok(()),
@@ -258,7 +258,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Phyrexian
             | CastStep::Replicate { .. }
             | CastStep::Modes(_)
-            | CastStep::DivideDamage { .. }
+            | CastStep::Divide { .. }
             | CastStep::Plan
             | CastStep::Manual { .. }
             | CastStep::Objects(_)
@@ -272,7 +272,7 @@ pub(super) fn advance<L: Layout>(
                 let entry = top(s);
                 let Some(spec) = target_spec(s, t, entry, c.spec) else {
                     if t.can(Capability::DividesDamage)
-                        && let Some(step) = divide::first(s, t, entry, 0)
+                        && let Some(step) = divide::first(s, t, entry, 0)?
                     {
                         c.step = step;
                         break;
@@ -589,24 +589,13 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Reduced => super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::cost_choice::decision(s, t, c)?,
         CastStep::Modes(picks) => super::modal::decision(s, t, c, picks)?,
-        CastStep::TargetCount => {
-            let entry = top(s);
-            let spec = target_spec(s, t, entry, c.spec).expect("the pending target spec");
-            // "Up to X" reads the X announced, "up to that many" the number carried (see CR 601.2c).
-            let carried = (spec.up_to_carried.then(|| entry.info()).flatten())
-                .map_or(0, |i| i.amount.to_u8_saturating());
-            let up_to = spec.most(entry.x.to_u8_saturating(), carried);
-            let candidates = u8::try_from(target_options(s, t, c).count(s)).unwrap_or(u8::MAX);
-            let most = candidates.min(up_to);
-            let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
-            for n in spec.minimum..=most {
-                list.push(Opt::Number(L::Count::from(n)))?;
-            }
-            let count = Prompt::new(Purpose::Target)
-                .most(u16::from(up_to))
-                .part(Part::Count);
-            options(DecisionKind::TargetCount, list, count)
-        }
+        CastStep::TargetCount => divide::target_count_decision(
+            s,
+            t,
+            c,
+            target_spec(s, t, top(s), c.spec).expect("the pending target spec"),
+            target_options(s, t, c).count(s),
+        )?,
         // The targets of one spec are one prompt, which says how many are still to choose.
         // A spec that can choose players lists them as options, by seat, which a `Choice`
         // counts in, and then any objects it can also choose, in the candidate order. One
@@ -616,11 +605,11 @@ pub(crate) fn decision<L: Layout>(
             target_candidates(s, t, c)?,
             Prompt::new(Purpose::Target).most(u16::from(left)),
         ),
-        CastStep::DivideDamage {
+        CastStep::Divide {
             place,
             remaining,
             most,
-        } => return divide::decision(top(s), c.player, place, remaining, most),
+        } => return divide::decision(s, t, top(s), c.player, place, remaining, most),
         CastStep::Plan if super::outlets::offered(s, t, c.player) => {
             super::outlets::plan_decision(s, t, sink, c)?
         }
@@ -726,9 +715,9 @@ pub(crate) fn perform<L: Layout>(
             s.announce_target(target)?;
             c.step = CastStep::Target { left: left - 1 };
         }
-        CastStep::DivideDamage {
+        CastStep::Divide {
             place, remaining, ..
-        } => return divide::announce(s, t, sink, c, place, remaining, num("damage share")),
+        } => return divide::announce(s, t, sink, c, place, remaining, option),
         CastStep::Plan if !matches!(option, Some(Opt::Plan(_))) => {
             let option = option.expect("an answer to a payment");
             return super::outlets::take(s, t, sink, c, option, false);

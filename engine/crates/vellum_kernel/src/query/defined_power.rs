@@ -108,7 +108,7 @@ impl<L: Layout> State<L> {
                     | Modification::CantHaveKeywords(_)
                     | Modification::SetColorWords(_)
                     | Modification::AddColorWords(_)
-                    | Modification::AddChosenColor
+                    | Modification::Chosen { .. }
                     | Modification::SetBasePt(..)
                     | Modification::SwitchPt
                     | Modification::AddProtection(_)
@@ -214,7 +214,9 @@ impl<L: Layout> State<L> {
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
@@ -405,6 +407,10 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::InZone(_) => false,

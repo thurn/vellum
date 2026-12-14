@@ -390,9 +390,17 @@ impl<L: Layout> State<L> {
             fits_derived::<L, M>(&row.derived)?;
             row.counters.fits::<M>()?;
         }
+        for row in stack_damage.iter() {
+            for &share in row.shares.as_slice() {
+                fits_number::<M::Count>("announced share", share.to_i64())?;
+            }
+        }
         for row in departed_spells.iter() {
             row.copiable.fits::<M>()?;
             fits_number::<M::Count>("announced X", row.entry.x.to_i64())?;
+            for &share in row.damage_shares.as_slice() {
+                fits_number::<M::Count>("kept spell share", share.to_i64())?;
+            }
             room(
                 "a kept spell's targets",
                 row.entry.targets.len(),
@@ -495,7 +503,8 @@ impl<L: Layout> State<L> {
             | Pending::CompanionPayment { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
-            | Pending::Exert { .. } => Ok(()),
+            | Pending::Exert { .. }
+            | Pending::KeepTapped { .. } => Ok(()),
             Pending::PayingToAttack { remaining } => {
                 fits_number::<M::Mana>("attack payment mana", remaining.generic.to_i64())
             }
@@ -515,10 +524,20 @@ impl<L: Layout> State<L> {
                     <M::Queue<Opt<M>, OPTIONS> as Queue<_>>::CAPACITY,
                 );
             }
+            CastStep::Divide {
+                remaining, most, ..
+            } => {
+                fits_number::<M::Count>("remaining divided share", remaining.to_i64())?;
+                fits_number::<M::Count>("maximum divided share", most.to_i64())?;
+                return room(
+                    "divided share options",
+                    most.to_usize(),
+                    <M::Queue<Opt<M>, OPTIONS> as Queue<_>>::CAPACITY,
+                );
+            }
             CastStep::X
             | CastStep::Phyrexian
             | CastStep::Modes(_)
-            | CastStep::DivideDamage { .. }
             | CastStep::TargetCount
             | CastStep::Target { .. }
             | CastStep::Plan

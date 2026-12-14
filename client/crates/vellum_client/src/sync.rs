@@ -12,13 +12,15 @@
 //! It keeps no replays, ledger or bug reports, as `Live::new` keeps none without data folders.
 
 use std::cell::OnceCell;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use app_client::Input;
 use app_client::command::{Reply, SessionCommand};
 use vellum_host::Inbox;
 use vellum_search::Budget;
-use vellum_session::{Progress, Seat};
+use vellum_session::{Progress, Seat, Sessions};
+use vellum_shell::Dirs;
 
 use crate::session::{Live, Session};
 
@@ -103,6 +105,42 @@ impl SyncSession {
             replies,
             queued,
         })
+    }
+
+    /// As `new`, with data folders (`dirs`) so replays are written to disk and listed by `saves`.
+    ///
+    /// # Errors
+    ///
+    /// When `deck` is not a known key, naming the valid keys.
+    pub fn in_dirs(deck: &str, opponent: &str, seed: u64, dirs: Dirs) -> Result<Self, String> {
+        let mut start =
+            vellum_session::start_game(deck, opponent, seed).map_err(|error| error.to_string())?;
+        start.human = Some(Seat::P0);
+        start.agents = vellum_session::StartGame::others(start.seats(), start.human, opponent);
+        let (replies, queued) = channel();
+        let live = Live::new(Some(dirs), Inbox::new(replies.clone(), || true))
+            .on_calling_thread(BUDGET)
+            .playing(start);
+        let mut session = Self {
+            live,
+            progress: OnceCell::new(),
+            replies,
+            queued,
+        };
+        session.live.begin();
+        Ok(session)
+    }
+
+    /// Returns a shared handle to the underlying [`Sessions`] (for attaching a `ConsoleService`).
+    #[must_use]
+    pub fn sessions(&self) -> Arc<Sessions> {
+        self.live.sessions()
+    }
+
+    /// Returns a clone of the host inbox this session emits views to.
+    #[must_use]
+    pub fn inbox(&self) -> Inbox {
+        self.live.inbox()
     }
 
     /// Runs `command` as the session thread would, and queues its reply after the views it

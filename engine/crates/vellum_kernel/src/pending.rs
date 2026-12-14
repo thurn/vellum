@@ -51,12 +51,12 @@ pub enum CastStep<L: Layout = Small> {
     },
     /// Announcing the spell's modes (see CR 601.2b).
     Modes(vellum_card::ModePicks),
-    /// Announcing the next target's share, with `remaining` points still to give
+    /// Announcing the next target's share, with `remaining` points or counters still to give
     /// (see CR 601.2d).
-    DivideDamage {
+    Divide {
         place: crate::state::TargetPlace,
-        remaining: u8,
-        most: u8,
+        remaining: L::Count,
+        most: L::Count,
     },
     /// Choosing how many times to pay a spell's replicate cost as an additional cost
     /// (see CR 702.56a and see CR 601.2b), in a game whose cards have replicate.
@@ -312,6 +312,11 @@ pub enum Pending<L: Layout = Small> {
     /// attack paid as it attacks. The attackers with an exert ability are asked one at a time
     /// in battlefield order; then any cost to attack is paid and the attack is announced.
     Exert { attacker: L::Slot },
+    /// The untap step's question to the active player (see CR 502.3): which of their tapped
+    /// permanents with "You may choose not to untap this artifact during your untap step"
+    /// stay tapped. `kept` holds those chosen so far; once they are done, the rest untap
+    /// together.
+    KeepTapped { kept: Bitboard<L::Slot> },
 }
 
 impl Copy for Pending<Small> {}
@@ -347,7 +352,8 @@ impl<L: Layout> Pending<L> {
             | Pending::PayingToAttack { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
-            | Pending::Exert { .. } => None,
+            | Pending::Exert { .. }
+            | Pending::KeepTapped { .. } => None,
         }
     }
 }

@@ -2,17 +2,18 @@
 //! targets", "any number of target creatures".
 
 use super::Kind;
+use crate::effect::DividedTotal;
 use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::render::words::list;
 use crate::target::{TargetKind, TargetSpec};
 
 impl Ctx {
-    /// The recipients after "divided as you choose among".
+    /// The recipients after "divided as you choose among" or "distribute ... among".
     pub(in crate::render) fn divided_recipients(
         &mut self,
         index: crate::SpecIx,
-        total: u8,
+        total: DividedTotal,
     ) -> String {
         let Some(&spec) = self.targets.get(index.index()) else {
             return "targets".to_owned();
@@ -20,7 +21,73 @@ impl Ctx {
         if let Some(mentioned) = self.mentioned.get_mut(index.index()) {
             *mentioned = true;
         }
+        let total = match total {
+            DividedTotal::Fixed(n) => n,
+            DividedTotal::X => u8::MAX,
+        };
         self.divided_recipients_spec(spec, total, true)
+    }
+
+    /// "Distribute two +1/+1 counters among one or two target creatures".
+    pub(in crate::render) fn distribute_counters(
+        &mut self,
+        kind: crate::CounterKind,
+        spec: crate::SpecIx,
+        total: DividedTotal,
+    ) -> Vec<String> {
+        let name = kind.name();
+        let amount = match total {
+            DividedTotal::Fixed(n) => crate::Amount::Fixed(n),
+            DividedTotal::X => crate::Amount::X,
+        };
+        let counters = self.count_of(
+            amount,
+            &format!("{name} counter"),
+            &format!("{name} counters"),
+        );
+        let recipients = self.divided_recipients(spec, total);
+        let rest = format!("{counters} among {recipients}");
+        vec![
+            self.clause(crate::Players::You, ("distribute", "distributes"), |_| {
+                rest.clone()
+            }),
+        ]
+    }
+
+    /// "Move a +1/+1 counter from this creature onto that creature".
+    pub(in crate::render) fn move_counter(
+        &mut self,
+        kind: crate::CounterKind,
+        from: crate::Objects,
+        to: crate::Objects,
+    ) -> Vec<String> {
+        let rest = format!(
+            "{} counter from {} onto {}",
+            crate::render::words::with_article(kind.name()),
+            self.objects(from),
+            self.objects(to)
+        );
+        vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
+    }
+
+    /// "Remove all counters from it".
+    pub(in crate::render) fn remove_all_counters(
+        &mut self,
+        objects: crate::Objects,
+    ) -> Vec<String> {
+        let from = format!("all counters from {}", self.objects(objects));
+        vec![self.clause(crate::Players::You, ("remove", "removes"), |_| from.clone())]
+    }
+
+    /// "Double the number of +1/+1 counters on each creature you control".
+    pub(in crate::render) fn double_counters(
+        &mut self,
+        objects: crate::Objects,
+        kind: crate::CounterKind,
+    ) -> Vec<String> {
+        let target = self.each_of(objects);
+        let on = format!("the number of {} counters on {target}", kind.name());
+        vec![self.clause(crate::Players::You, ("double", "doubles"), |_| on.clone())]
     }
 
     pub(in crate::render) fn divided_recipients_spec(

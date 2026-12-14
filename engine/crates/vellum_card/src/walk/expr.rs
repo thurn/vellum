@@ -35,6 +35,10 @@ impl Filter {
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::InZone(_) => {}
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.walk(visit);
@@ -52,7 +56,6 @@ impl Filter {
                     players.walk(visit);
                     objects.walk(visit);
                 }
-                crate::Recipients::Divided { .. } => {}
             },
             Filter::Not(filter) => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -138,7 +141,8 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
-            | Amount::ColorsSpent => {}
+            | Amount::ColorsSpent
+            | Amount::Divided { .. } => {}
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.walk(visit),
@@ -178,6 +182,7 @@ impl Amount {
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }
             | Amount::ManaValue(objects)
+            | Amount::ColorsOf(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => objects.walk(visit),
         }

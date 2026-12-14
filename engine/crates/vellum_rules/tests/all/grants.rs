@@ -438,11 +438,11 @@ fn a_resolved_grant_keeps_the_words_the_effect_started_with() {
         .to(TextWord::LandType(Subtype::Forest))
         .unwrap();
     let words = vellum_card::Words::NONE.changing(change);
-    let effect = LayerChange::resolve(Modification::grant(1), g.me, &words, || {
-        vellum_card::Colors::NONE
-    })
-    .unwrap()
-    .expect("a grant needs no additional inputs");
+    let vellum_kernel::effects::Resolved::Apply(effect) =
+        LayerChange::resolve(Modification::grant(1), &g.t, g.me, &words, || None).unwrap()
+    else {
+        panic!("a grant needs no additional inputs");
+    };
     g.s.start_effect(
         card,
         Continuous::Layer(g.s.permanent_at(grunt).unwrap(), effect),
