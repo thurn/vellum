@@ -2220,5 +2220,10 @@
     "label": "The engine and the client are one Cargo workspace that compiles into one shared build directory, so the client's build reuses the engine crates the engine's builds compiled instead of compiling them again (61 engine packages and 74 CPU-seconds after a vellum_card edit, now none)",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`ignite/AGENTS.md` tells workers to iterate with `cargo nextest run -p <crate>` and to run `ignite test ignite:` (which builds `ignite-tests`) once before landing, so `tier:high` tickets repeat that build less (0.2 runs a ticket against 0.1 for other tickets in the week before)",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

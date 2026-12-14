@@ -18,6 +18,10 @@ does. These are the rules for its code.
 - Check it with `cd ignite && cargo nextest run -p <crate>` for one crate, or
   `ignite test ignite: ignite-lint: ignite-clippy:` for every test (the `ignite`
   family), formatting (`ignite-lint`) and clippy (`ignite-clippy`).
+- While iterating, run `cargo nextest run -p <crate> <filter>` in `ignite/` in
+  your tree: it rebuilds only that crate's test binary. `ignite test ignite:`
+  builds the whole workspace's tests (`ignite-tests`, minutes of CPU), so run it
+  once, after your last edit and before `ignite land`, never after each edit.
 - After changing Ignite's Rust code, run
   `cargo clippy -p <crate> --all-targets -- -D warnings` in `ignite/` in your
   tree before `ignite test` or `ignite land`; it takes seconds, and a clippy
