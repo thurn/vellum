@@ -427,7 +427,10 @@ defer_unproven = true
 [pool]
 # Admit new builds by queue drain time and prefer measured cloud work (docs/ignite.md,
 # "Queue and Cloud controls"). Set to false or remove this key to restore the earlier admission.
-adaptive_dispatch = true
+# Off from 2026-12-14: with it on, every machine waited for the shared portable build queue to
+# drain below 15 minutes. At 11:45 AM PT multivac had 0 workers and 54 ready tickets, jarvis had 2,
+# and the repairs for a `master` held back 8 hours waited unclaimed behind that queue.
+adaptive_dispatch = false
 
 # A ticket's `effort:` label overrides this default. Apps without an entry use medium.
 [pool.default_effort]
