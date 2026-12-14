@@ -7,7 +7,7 @@ import pytest
 
 from vellum_tools import card_store, forge, oracle_summary, paths
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
-from vellum_tools.forge_payment import resolve_after_cast, taps
+from vellum_tools.forge_payment import floating_mana, resolve_after_cast, taps
 
 Json = dict[str, object]
 
@@ -1443,3 +1443,26 @@ def test_a_spell_resolving_into_the_command_zone_question_is_resolved_first() ->
     assert resolve_after_cast(before, asked) == {"op": "resolve", "stack": 1}
     assert resolve_after_cast(before, {**asked, "purpose": "trigger-order"}) is None
     assert resolve_after_cast(before, {**asked, "taps": []}) is None
+
+
+def test_mana_floating_from_an_earlier_payment_is_forges_to_spend() -> None:
+    """Lion's Eye Diamond's three green mana floats while Purphoros's `{2}{R}` is paid with
+    lands: Forge's AI may spend the green instead, so the pool it leaves is not Vellum's."""
+
+    def position(step: str, mana: list[dict[str, object]]) -> dict[str, object]:
+        return {"turn": 3, "step": step, "taps": ["Plateau"] if mana else [], "mana": mana}
+
+    def made(color: str, amount: int) -> dict[str, object]:
+        return {"source": "x", "color": color, "amount": amount, "restricted": False}
+
+    actions = [{"action": "Activate"}, {"action": "Activate"}, {"action": "Resolve"}]
+    paid = [made("Red", 1), made("Colorless", 1)]
+    same_step = [
+        position("PrecombatMain", []),
+        position("PrecombatMain", [made("Green", 3)]),
+        position("PrecombatMain", paid),
+        position("PrecombatMain", []),
+    ]
+    earlier_step = same_step[:1] + [position("Upkeep", [made("Green", 3)])] + same_step[2:]
+    assert floating_mana(actions, same_step, 1) is True
+    assert floating_mana(actions, earlier_step, 1) is False

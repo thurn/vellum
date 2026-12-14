@@ -16,6 +16,7 @@ from . import card_store, cards
 from .forge_payment import (
     add_mode_mana,
     add_payment_details,
+    floating_mana,
     mixed_mana,
     payment,
     record_payment_pick,
@@ -460,6 +461,7 @@ def export(
             snapshot = cast("int | None", entry.get("snapshot"))
             paid_as_made = False
             mixed_pool = False
+            floating_pool = False
             trace = cast(list[JsonObject], entry.get("trace", []))
             if any(position.get("subgame_depth") for position in trace):
                 raise Unsupported("the exporter cannot script turns in a subgame")
@@ -597,8 +599,9 @@ def export(
                     unchecked += 1
                     continue
                 if replays_plan(action, paid_as_made):
-                    # The payment's taps, replayed with the mana each made, chose the plan.
-                    mixed_pool = False
+                    # The payment's taps, replayed with the mana each made, chose the plan,
+                    # but mana left floating by an earlier payment is still Forge's to spend.
+                    mixed_pool = floating_pool
                     unchecked += 1
                     continue
                 if (
@@ -679,6 +682,7 @@ def export(
                     ) == len(payment(action, actions, trace, i))
                     # Mana of several colors leaves the rest of the payment to Forge's AI.
                     mixed_pool = mixed_mana(actions, trace, i)
+                    floating_pool = floating_mana(actions, trace, i)
                 if snapshot_advance is not None and i == snapshot_advance[0]:
                     steps.append(snapshot_advance[1])
                 if converted is None:

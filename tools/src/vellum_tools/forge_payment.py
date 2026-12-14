@@ -236,6 +236,29 @@ def mixed_mana(
     return len({m["color"] for m in made}) > 1
 
 
+def floating_mana(
+    actions: Sequence[JsonObject], trace: Sequence[JsonObject], index: int
+) -> bool:
+    """Whether mana made earlier in the step is still floating when the cast or activation at
+    `actions[index]` is paid, in a color its payment does not make: the pool empties only as
+    a step ends (CR 106.4), and Forge's AI may spend that mana instead of what the payment
+    made, which leaves a different pool from Vellum's.
+    """
+    at = payment_position(
+        actions, [cast(list[str], t.get("taps", [])) for t in trace], index
+    )
+    if at is None:
+        return False
+    here = (trace[at].get("turn"), trace[at].get("step"))
+    made = {m["color"] for m in cast(list[JsonObject], trace[at].get("mana", []))}
+    return any(
+        m["color"] not in made
+        for earlier in trace[:at]
+        if (earlier.get("turn"), earlier.get("step")) == here
+        for m in cast(list[JsonObject], earlier.get("mana", []))
+    )
+
+
 def taps(
     action: JsonObject,
     actions: Sequence[JsonObject],
