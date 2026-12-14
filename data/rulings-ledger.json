@@ -10805,6 +10805,44 @@
       ]
     }
   ],
+  "Skewer the Critics": [
+    {
+      "published_at": "2024-01-12",
+      "hash": "0995575ac224",
+      "untestable": "The ruling is about a player leaving the game in a multiplayer game, and scenarios are two-player."
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "569c8cd73292",
+      "covered": "CostKeyword::Spectacle"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "a719a6292c11",
+      "scenario": [
+        "cast for its spectacle cost after the opponent lost life, it deals 3"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "ca39c9e1bb51",
+      "untestable": "The scenario driver fast-forwards past the opponent's priority, so a sorcery's unavailability in their turn can't be asserted; sorcery timing is the generic casting rule and spectacle adds only an alternative cost."
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "2cfccc44e911",
+      "scenario": [
+        "spectacle is offered after the opponent lost life and gained it back"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "64b42bf91bd2",
+      "scenario": [
+        "spectacle is offered after the opponent lost life and gained it back"
+      ]
+    }
+  ],
   "Slickshot Show-Off": [
     {
       "published_at": "2024-04-12",
@@ -11139,6 +11177,30 @@
       "published_at": "2020-08-07",
       "hash": "32a63b9e8343",
       "covered": "TargetChange::ChangeOneTo"
+    }
+  ],
+  "Spider-Man, Web-Slinger": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "1b91af565a61",
+      "scenario": [
+        "with no tapped creature, web-slinging is not offered"
+      ]
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "a3c4c1b760c2",
+      "untestable": "Needs a creature whose mana ability pays part of the cost, and no implemented creature taps for mana and fits this scenario."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "2811bb00fa4d",
+      "untestable": "Needs a permanent with a leaves-the-battlefield trigger that fits the scenario; the ordering is the generic cost-payment rule."
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "05a5ded01c7f",
+      "covered": "CostKeyword::WebSlinging"
     }
   ],
   "Springheart Nantuko": [
