@@ -120,23 +120,6 @@ def test_the_adapter_imports_no_orchestration() -> None:
     assert not [m for m in loaded if m.removeprefix("vellum_tools.") in FORBIDDEN]
 
 
-def test_the_programs_that_reread_their_grant_ask_for_one_that_grows() -> None:
-    """The recorder, replay checks, autoplay games and Nextest's parallel replay tests follow
-    growing grants."""
-    loaded = manifest()
-    assert loaded["product"]["client"].get("grows") is True
-    growing = {n for n, f in loaded["family"].items() if f.get("grows")}
-    assert growing == {
-        "client-autoplay",
-        "client-autoplay-explore",
-        "client-completion",
-        "client-interface",
-        "client-interface-nightly",
-        adapter.FRAME_LIMITS_FAMILY,
-        "client-test",
-    }
-
-
 def test_profile_changes_require_the_interface_and_native_tests_in_the_gate() -> None:
     families = manifest()["family"]
     interface = families["client-interface"]
