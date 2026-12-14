@@ -2235,5 +2235,10 @@
     "label": "`engine/AGENTS.md` tells workers to iterate with `ignite run -- cargo clippy -p <crate>` and to run the workspace's `clippy` build once, after the last edit, so `tier:high` tickets repeat `build clippy` less (0.5 runs a ticket against 0.3 for other tickets in the week before)",
     "metric": "repeated-command agent-hours a week for build clippy in tier:high",
     "expect": "down"
+  },
+  {
+    "label": "`gate.family_shares` is on: each check family runs only its CPU share at its stage (gate 11.95 of 12 CPU-minutes, candidate 105 of 180, nightly 3,360 of 3,600), so the landing gate lists 57,226 of the 241,714 client-interface checks (two window sizes) and a candidate 68,841 (three sizes plus recent failures) instead of all of them, and the full interface and oracle matrices run once a night. Candidate verification is on again with it",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -335,6 +335,10 @@ seconds = 60        # of running checks per landing
 # native coverage and failure reporting. The boundary build then stays dormant.
 zero_extra_builds = true
 total_cpu_minutes = 12 # includes builds, listing and tests
+# Run each family's share of its stage (`stage` and `cpu_minutes` in ignite/checks/*.toml):
+# the gate runs two interface sizes, a candidate three plus recent failures, and the full
+# matrices run nightly. Set this alone to false to restore the legacy listings and stages.
+family_shares = true
 # Set this alone to false to restore the original failure reporting.
 stream_fail_fast = true
 
@@ -349,11 +353,13 @@ ui_families = ["client-autoplay-explore"]
 # Verify a fixed staging prefix after 12 landings or 90 minutes. Roll back
 # with enabled = false to resume continuous verification, the original repair
 # policy and the automatic freeze after a stalled promotion.
-# Off since 2026-12-13: a candidate needed every macOS client-interface result,
-# about 36 CPU-hours, against its 180 CPU-minute budget, so master stayed 10
-# hours behind staging. Turn it back on once a candidate fits its budget.
+# Off from 2026-12-13 until `gate.family_shares` was switched on: a candidate
+# then needed every macOS client-interface result, about 36 CPU-hours, against
+# its 180 CPU-minute budget. Family shares limit a candidate to three interface
+# sizes plus recent failures. Set `gate.family_shares = false` and this to
+# false together to undo both.
 [candidate]
-enabled = false
+enabled = true
 landings = 12
 max_wait_minutes = 90
 budget_cpu_minutes = 180
@@ -761,9 +767,9 @@ families = [
   "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
   "native-app", "native-swap", "native-package", "native-ios", "native-android",
   "allocations", "card-text", "script", "scale", "fuzz", "exhaust",
-  "oracle", "oracle-generated", "recording-references",
+  "oracle", "oracle-generated", "oracle-nightly", "recording-references",
   "client-clippy", "client-validation", "client-test", "client-interface", "client-autoplay", "client-autoplay-explore", "client-completion", "client-corpus",
-  "client-interface-frame-limits", "client-frame-trend",
+  "client-interface-nightly", "client-interface-frame-limits", "client-frame-trend",
 ]
 
 [machine.multivac.resources]
@@ -802,7 +808,7 @@ families = [
   "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
   "native-app", "native-swap", "native-android",
   "counts", "allocations", "card-text", "script", "scale", "fuzz", "exhaust",
-  "oracle", "oracle-generated", "recording-references",
+  "oracle", "oracle-generated", "oracle-nightly", "recording-references",
   "client-clippy", "client-validation", "client-test", "client-interface", "client-autoplay", "client-autoplay-explore", "client-completion", "client-corpus",
   "client-gate", "client-interface-nightly", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
   "client-startup-counts", "client-windows-build", "client-windows-test", "client-windows-smoke",
