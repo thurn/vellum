@@ -1,0 +1,99 @@
+{
+  "kodama_of_the_west_tree": {
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+        {
+          "type": "Modified"
+        }
+      ]
+    },
+    "description": "Modified creatures you control have trample."
+  },
+  "glass_of_the_guildpact": {
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+        {
+          "type": "Multicolored"
+        }
+      ]
+    },
+    "description": "Multicolored creatures you control get +1/+1."
+  },
+  "ambitious_assault": {
+    "filter": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+        {
+          "type": "Modified"
+        }
+      ]
+    },
+    "description": "Creatures you control get +2/+0 until end of turn. If you control a modified creature, draw a card."
+  },
+  "killian_decisive_mentor": {
+    "valid_card": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": null,
+      "properties": [
+        {
+          "type": "HasAttachment",
+          "kind": "Aura",
+          "controller": "You"
+        }
+      ]
+    },
+    "description": "Whenever one or more creatures that are enchanted by an Aura you control attack, draw a card."
+  },
+  "nils_discipline_enforcer": {
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": null,
+      "properties": [
+        {
+          "type": "HasAnyCounter"
+        }
+      ]
+    }
+  },
+  "armory_veteran": {
+    "condition": {
+      "type": "SourceIsEquipped"
+    },
+    "description": "As long as ~ is equipped, it has menace."
+  },
+  "leonin_scimitar": {
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": null,
+      "properties": [
+        {
+          "type": "EquippedBy"
+        }
+      ]
+    },
+    "description": "Equipped creature gets +1/+1."
+  }
+}
