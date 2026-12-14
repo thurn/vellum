@@ -27,6 +27,7 @@ mod capability;
 mod cards;
 mod dungeons;
 mod face_facts;
+mod goals;
 mod layer_faces;
 mod listeners;
 mod lists;
@@ -235,6 +236,8 @@ pub struct GameTable {
     speed: Option<(CardIx, LargeCardIx)>,
     /// [`GameTable::batches`].
     batches: bool,
+    /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
+    goals: goals::Goals,
 }
 
 /// A card's replacement mask ([`Replaces`]), with the rule changes its abilities name numbered
@@ -469,7 +472,17 @@ impl GameTable {
                     LargeCardIx::try_from_index(at).unwrap_or_default(),
                 )
             });
-        Ok(Self {
+        // Each seat's cards: its deck, its sideboard and its commander.
+        let held: Vec<Vec<usize>> = (indices.iter().enumerate())
+            .map(|(seat, deck)| {
+                let others = [&outside, &commanders].map(|lists| lists.get(seat));
+                (deck.iter())
+                    .chain(others.into_iter().flatten().flatten())
+                    .copied()
+                    .collect()
+            })
+            .collect();
+        let mut table = Self {
             format,
             cards,
             defs,
@@ -511,7 +524,11 @@ impl GameTable {
             names,
             additional_face_names,
             batches: true,
-        })
+            goals: goals::Goals::default(),
+        };
+        let combo_wins = goals::combo_wins(table.combos());
+        table.goals = goals::Goals::new(&table.defs, &held, combo_wins);
+        Ok(table)
     }
 
     /// The format the game follows.
