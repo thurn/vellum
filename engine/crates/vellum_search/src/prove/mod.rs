@@ -149,7 +149,7 @@ pub fn find<L: Layout>(d: &Decision<L>, planned: &Planned<L>) -> Option<Choice> 
 
 /// How much `card` matters to the table's ways to win, higher first: the prover tries the
 /// candidates that name more relevant cards first and fills a pile's unchosen places with the
-/// least relevant ([`GameTable::relevance`]).
+/// most relevant ([`GameTable::relevance`]).
 fn relevance<L: Layout>(t: &GameTable, card: Definition<L>) -> u8 {
     t.relevance(card.record(t).0)
 }

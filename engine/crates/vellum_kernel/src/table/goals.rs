@@ -18,7 +18,8 @@ pub struct Goals {
     has_win_goal: bool,
     /// Per seat, the quantities that player's ways to win read.
     win_goal: Vec<Quantities>,
-    /// Per game index, how many goal quantities of the players that hold the card it changes.
+    /// Per game index, how many goal quantities of the players that hold the card it changes,
+    /// mana among them.
     relevance: Vec<u8>,
 }
 
@@ -50,6 +51,8 @@ impl Goals {
                     .fold(Quantities::NONE, |a, (_, &b)| a | b);
                 // A card in no seat's lists (a token, an emblem) counts against every goal.
                 let goal = if goal.is_empty() { anyone } else { goal };
+                // Every way to win is paid for with mana, so mana counts toward each goal.
+                let goal = goal | Quantities::MANA;
                 u8::try_from(changes(defs[card]).intersection(goal).len()).unwrap_or(u8::MAX)
             })
             .collect();
@@ -84,12 +87,15 @@ fn win_reads(def: &CardDef) -> Option<Quantities> {
 }
 
 /// The quantities `def` can change: what its faces' effects change, the mana of its mana
-/// abilities and, for a permanent face, the permanents its controller has once it resolves.
+/// abilities and, for a permanent spell, the permanents its controller has once it resolves. A
+/// land is played rather than cast and resolves as no spell (see [CR 305.1]): "A player who
+/// has priority may play a land card from their hand during a main phase of their turn when
+/// the stack is empty. Playing a land is a special action; it doesn't use the stack".
+///
+/// [CR 305.1]: https://yawgatog.com/resources/magic-rules/#R3051
 fn changes(def: &CardDef) -> Quantities {
-    let permanent = def
-        .faces
-        .iter()
-        .any(|f| f.types.intersects(Types::PERMANENT));
+    let permanent = (def.faces.iter())
+        .any(|f| f.types.intersects(Types::PERMANENT) && !f.types.contains(Types::LAND));
     effects(def).fold(
         if permanent {
             Quantities::OWN_PERMANENTS
@@ -142,7 +148,7 @@ impl GameTable {
 
     /// How many quantities of the win goals of the players who hold `card` its faces can
     /// change ([`Effect::changes`], with a mana ability changing [`Quantities::MANA`] and a
-    /// permanent face [`Quantities::OWN_PERMANENTS`]): a higher number matters more to a win.
+    /// permanent spell [`Quantities::OWN_PERMANENTS`]): a higher number matters more to a win.
     #[inline]
     pub fn relevance(&self, card: impl CardId) -> u8 {
         self.goals.relevance.get(card.index()).copied().unwrap_or(0)
