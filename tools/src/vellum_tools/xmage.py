@@ -36,6 +36,7 @@ from typing import cast
 from . import (
     xmage_answer,
     xmage_commander,
+    xmage_costs,
     xmage_devour,
     xmage_exile,
     xmage_forced,
@@ -673,7 +674,7 @@ class Exporter:
                 if " or " in mana:
                     mana = xmage_answer.split_mana_choice(self, mana)
             return self.emit(self.cards.tap_source(self.at(p), who, card, mana))
-        text = xmage_answer.ability_text(self.cards, written, how, index)
+        text = xmage_costs.ability_text(self.cards, written, how, index)
         if text is None:
             raise Unsupported(f"{card}'s ability {how} {index}")
         taps_itself = xmage_guards.taps_itself(self.cards, written, how, index)
