@@ -404,3 +404,102 @@ fn a_sampled_report_counts_the_missing_results_it_left_out() {
     assert_eq!(view.omitted_obstacles, 1000);
     assert_eq!(view.resource, format!("{} missing results", 1000 + sample));
 }
+
+#[test]
+fn master_lag_files_once_the_incident_ticket_closes_while_master_is_still_behind() {
+    // On 2026-12-13 the incident's one ticket closed when its failing check was fixed, the
+    // candidates went on promoting nothing, and no justiciar was filed for seven hours.
+    let clock = start();
+    let mut conn = hub();
+    landing(&mut conn, clock.now());
+    fail_rounds(&mut conn, &["bbbb", "cccc", "dddd"], clock.now());
+    Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    let incident = incidents::current(&conn)
+        .unwrap()
+        .unwrap()
+        .view
+        .ticket
+        .unwrap();
+
+    clock.advance(3.0 * 3600.0);
+    assert!(
+        crate::upkeep::justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty(),
+        "the open incident ticket owns the stall"
+    );
+
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?1 WHERE id = ?2",
+        params![clock.now().to_string(), incident],
+    )
+    .unwrap();
+    let filed = crate::upkeep::justiciar::master_lag(&mut conn, clock.now()).unwrap();
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    assert_ne!(filed[0].ticket, incident);
+    assert_eq!(ticket(&conn, &filed[0].ticket).priority, 0);
+}
+
+/// A ticket that landed on `staging` at `now`, which `master` lacks.
+fn landing(conn: &mut Connection, now: Timestamp) {
+    let landed = crate::upkeep::tests::apply(
+        conn,
+        vec![crate::upkeep::tests::create(
+            "work",
+            ignite_core::protocol::tickets::TicketType::Task,
+            None,
+            &[],
+        )],
+        now,
+    );
+    conn.execute(
+        "UPDATE tickets SET landed_at = ?1 WHERE id = ?2",
+        params![now.to_string(), landed[0]],
+    )
+    .unwrap();
+}
+
+/// One candidate round per commit, each pinned on the commits before it and failed.
+fn fail_rounds(conn: &mut Connection, commits: &[&str], now: Timestamp) {
+    let mut history = Vec::new();
+    for commit in commits {
+        history.push(*commit);
+        pin(conn, &history, now);
+        fail(conn, commit, false, now);
+    }
+}
+
+#[test]
+fn a_candidate_that_keeps_failing_gets_the_landings_freeze() {
+    // On 2026-12-13 `auto_freeze = false` switched the freeze off while 14 candidate rounds
+    // promoted nothing, and `master` stalled for 10.6 hours.
+    use crate::upkeep::freeze;
+    let clock = start();
+    let mut conn = hub();
+    landing(&mut conn, clock.now());
+    fail_rounds(&mut conn, &["bbbb", "cccc"], clock.now());
+    clock.advance(freeze::FREEZE_SECONDS + 60.0);
+    let rules = ignite_core::config::Rules::default();
+    let report = freeze::pass(&mut conn, &rules, clock.now()).unwrap();
+    assert!(
+        !report.frozen,
+        "two failed rounds still leave the candidate in charge"
+    );
+    assert!(report.filed.is_empty());
+
+    pin(&mut conn, &["bbbb", "cccc", "dddd"], clock.now());
+    fail(&mut conn, "dddd", false, clock.now());
+    let report = freeze::pass(&mut conn, &rules, clock.now()).unwrap();
+    assert!(report.frozen);
+    let titles: Vec<String> = all_tickets(&conn, clock.now())
+        .into_iter()
+        .map(|t| t.title)
+        .collect();
+    assert!(
+        titles.iter().any(|t| t.starts_with("Postmortem")),
+        "{titles:?}"
+    );
+}

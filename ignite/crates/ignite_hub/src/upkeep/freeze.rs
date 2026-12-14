@@ -65,6 +65,9 @@
 //!   freeze was off: each landing brought a new regression before the last fix was verified, so
 //!   every round failed on a different check. Releases are cut from `master`, so it has to catch
 //!   up: tune the freeze rather than switching it off.
+//! - With candidate verification on, `[rules] auto_freeze = false` lets the candidate incident
+//!   (`super::incidents`) stand in for the freeze, but only while candidates still promote
+//!   ([`candidate_waives_freeze`]).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -140,12 +143,34 @@ pub struct FreezeReport {
     pub lifted: bool,
 }
 
+/// The number of candidate rounds in a row that promoted nothing after which candidate
+/// verification no longer stands in for the freeze. It is the count at which the candidate
+/// incident files its repair ticket.
+pub const STALLED_CANDIDATE_ROUNDS: u32 = 3;
+
+/// Whether candidate verification stands in for the freeze: candidates and revert-first recovery
+/// are on, `[rules] auto_freeze` is false, and the current candidate incident has counted fewer
+/// than [`STALLED_CANDIDATE_ROUNDS`] rounds that promoted nothing. On 2026-12-13 candidates
+/// switched the freeze off whatever they did: 14 rounds promoted nothing over nine hours while
+/// landings went on, and no freeze or postmortem was filed until the operator switched
+/// candidates off, 10.6 hours into the stall. A failing candidate now gets the freeze at the
+/// usual delay, as continuous verification does.
+pub fn candidate_waives_freeze(conn: &Connection) -> Result<bool> {
+    use ignite_store::hub::{candidate_round, incidents};
+    let waived = incidents::active(conn)?
+        && candidate_round::policy(conn)?.is_some_and(|policy| !policy.auto_freeze);
+    if !waived {
+        return Ok(false);
+    }
+    Ok(incidents::current(conn)?
+        .is_none_or(|incident| incident.view.empty_rounds < STALLED_CANDIDATE_ROUNDS))
+}
+
 /// One pass: declares, renews or ends the landings freeze, as `rules` and fleet settings allow.
 pub fn pass(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<FreezeReport> {
     let mut report = FreezeReport::default();
     let session = session();
-    let automatic = ignite_store::hub::candidate_round::policy(conn)?
-        .is_none_or(|p| !p.candidate.enabled || p.auto_freeze);
+    let automatic = !candidate_waives_freeze(conn)?;
     let freeze_enabled =
         automatic && ignite_store::hub::fleet_settings::settings(conn)?.freeze_landings();
     let in_force = emergency::in_force(conn, now)?;

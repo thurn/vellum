@@ -455,14 +455,11 @@ fn failed_tip_chain_note(conn: &Connection, landed_at: Timestamp) -> Result<Stri
 /// it files or reopens the master-lag ticket even when regression tickets are open or a fix is
 /// awaiting verification.
 pub fn master_lag(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
-    if ignite_store::hub::incidents::active(conn)? {
-        return Ok(Vec::new());
-    }
     let Some((landed_at, ticket)) = oldest_unverified_landing(conn, now)? else {
         return Ok(Vec::new());
     };
     let waited = now.seconds_since(landed_at);
-    if waited < MASTER_LAG_SECONDS {
+    if waited < MASTER_LAG_SECONDS || candidate_incident_owns(conn, waited)? {
         return Ok(Vec::new());
     }
     let past_regressions = waited >= REGRESSION_EXPLAINS_SECONDS;
@@ -555,6 +552,25 @@ pub fn master_lag(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     };
     filed.push(filing::file(conn, UPKEEP, &filing, now)?);
     Ok(filed)
+}
+
+/// Whether candidate verification's incident escalation (the hub's `upkeep::incidents`) still
+/// owns a stall of `waited` seconds, so no master-lag ticket is filed for it. The incident files
+/// one repair ticket once three candidate rounds promote nothing, and never a second for the same
+/// landing. It owns the stall while that ticket is open, and for the first
+/// [`PROGRESSING_LAG_CAP_SECONDS`] before it files one. On 2026-12-13 the incident's ticket was
+/// closed at 6:32 AM Pacific because its failing check had been fixed, but the candidates went on
+/// promoting nothing. This function returned true whenever candidates were on, so no justiciar
+/// was filed for the next seven hours.
+fn candidate_incident_owns(conn: &Connection, waited: f64) -> Result<bool> {
+    use ignite_store::hub::incidents;
+    if !incidents::active(conn)? {
+        return Ok(false);
+    }
+    match incidents::current(conn)?.and_then(|incident| incident.view.ticket) {
+        Some(id) => Ok(tickets::load(conn, &id)?.is_some_and(|t| t.status != Status::Closed)),
+        None => Ok(waited < PROGRESSING_LAG_CAP_SECONDS),
+    }
 }
 
 /// When the newest master-lag ticket was closed by a person or worker while it held a sighting

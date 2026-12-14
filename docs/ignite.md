@@ -6888,6 +6888,22 @@ nothing stopped the landings. Releases are cut from `master`, so it has to catch
 up. Tune the freeze, such as how long it waits before it starts, rather than
 switching it off. Only the operator decides to switch it off.
 
+With candidate verification and revert-first recovery on,
+`[rules] auto_freeze = false` lets the candidate incident stand in for the
+freeze, but only while candidates still promote. Once the incident has counted
+three rounds in a row that promoted nothing (the count at which it files its
+repair ticket), the freeze applies at the usual delay. Until 2026-12-13 the
+setting switched the freeze off whatever the candidates did. That day, from 2:51
+AM Pacific, 14 candidate rounds promoted nothing, because each candidate needed
+every macOS `client-interface` result before it could promote. No freeze or
+postmortem was filed until the operator switched candidates off at 1:16 PM. The
+two-hour master-lag ticket had a second gap: it was skipped whenever candidates
+were on, and the incident files only one repair ticket per stuck landing. The
+incident's ticket closed at 6:32 AM once its failing check was fixed, and
+nothing was filed for the next seven hours. The master-lag ticket now defers to
+the candidate incident only while the incident's ticket is open, or for the
+first four hours of a stall before it files one.
+
 ### Planning
 
 The `/ignite` skill is how a person starts work. It replaces `/enact` and

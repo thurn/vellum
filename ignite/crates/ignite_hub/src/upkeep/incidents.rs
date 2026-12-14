@@ -69,7 +69,8 @@ impl Upkeep {
                 issue.inspected_at = Some(now);
                 unowned |= inspect(&tx, &mut issue, now)?;
             }
-            let escalate = issue.view.ticket.is_none() && (issue.view.empty_rounds >= 3 || unowned);
+            let escalate = issue.view.ticket.is_none()
+                && (issue.view.empty_rounds >= super::freeze::STALLED_CANDIDATE_ROUNDS || unowned);
             issue.save(&tx, ACTIVE)?;
             tx.commit()?;
             if escalate && let Some(result) = escalate_once(conn, &issue, now)? {
