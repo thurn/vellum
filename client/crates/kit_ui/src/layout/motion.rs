@@ -279,6 +279,10 @@ impl Node {
         }
     }
 
+    pub(super) fn stop_layout_slide(&mut self) {
+        self.tracks.placement = None;
+    }
+
     pub(super) fn update_tracks(&mut self, next: &Style, anchored: bool, animate: bool) {
         let timing = |property| animate.then(|| timing(next, property, anchored)).flatten();
         for property in LOOK_PROPERTIES {

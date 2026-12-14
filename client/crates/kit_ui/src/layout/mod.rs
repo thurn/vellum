@@ -521,13 +521,13 @@ impl Layer {
         let unseen = unseen || node.unseen();
         let resized = node.rect.width.to_bits() != layout.size.width.to_bits()
             || node.rect.height.to_bits() != layout.size.height.to_bits();
-        if self.animating
+        if resized || at_once {
+            node.stop_layout_slide();
+        } else if self.animating
             && let Some(timing) = node.element.style.layout_slide
             && let Some(was) = node.location
             && was != corner
-            && !resized
             && !unseen
-            && !at_once
         {
             node.slide_layout(was - corner, timing);
         }

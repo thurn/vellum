@@ -2,7 +2,9 @@ use glam::{Affine3A, Vec2};
 use kit_base::geometry::{Window, plane::ScreenPlane};
 use kit_base::pose::Curve;
 use kit_frame::frame::{Frame, FrameBuilder, Resolved};
-use kit_ui::element::{Element, Position, Presence, Property, Timing, Transition, row, text};
+use kit_ui::element::{
+    Element, Position, Presence, Property, Timing, Transition, column, row, text,
+};
 use kit_ui::input::Tier;
 use kit_ui::layout::Layer;
 
@@ -217,4 +219,58 @@ fn foreground_and_background_have_independent_timing() {
     assert_eq!(look.color, [50, 0, 0, 255]);
     assert_eq!(look.background, Some([70, 40, 40, 255]));
     assert_eq!(layer.take_work(), (0, 0));
+}
+
+// Generic UI checks on static stories only inspect resting frames, so a mid-slide layout resize
+// requires ticking the retained layer directly.
+#[test]
+fn resizing_a_sliding_container_stops_its_slide_so_a_new_child_aligns_with_siblings() {
+    let screen = |show_first: bool, show_detail: bool| {
+        let mut second = column().name("Second").layout_slide(LINEAR).child(
+            row()
+                .name("Action")
+                .width(120.0)
+                .height(50.0)
+                .layout_slide(LINEAR)
+                .on_press(1_u32),
+        );
+        if show_detail {
+            second = second.child(
+                row()
+                    .name("Detail")
+                    .width(120.0)
+                    .height(30.0)
+                    .layout_slide(LINEAR),
+            );
+        }
+        column()
+            .name("Screen")
+            .width(200.0)
+            .height(300.0)
+            .children(show_first.then(|| row().name("First").width(120.0).height(100.0)))
+            .child(second)
+    };
+    let mut layer = started(screen(true, false));
+    // Remove `First` so `Second` and `Action` slide up from `Screen.top + 100` toward `Screen.top`.
+    layer.show(Some(screen(false, false)));
+    layer.tick(10 * MS);
+    layer.tick(60 * MS);
+    let sliding = draw(&layer);
+    let screen_top = element(&sliding, "Screen").corners[3].y;
+    assert!(element(&sliding, "Action").corners[3].y > screen_top + 20.0);
+
+    // Add `Detail` while `Second` and `Action` are still mid-slide. Both must stop sliding so
+    // `Detail` sits directly below `Action` instead of overlapping it.
+    layer.show(Some(screen(false, true)));
+    layer.tick(70 * MS);
+    let frame = draw(&layer);
+    let second = element(&frame, "Second");
+    let action = element(&frame, "Action");
+    let detail = element(&frame, "Detail");
+    close(action.corners[3].y, second.corners[3].y);
+    close(action.corners[0].y, action.corners[3].y + 50.0);
+    close(detail.corners[3].y, action.corners[0].y);
+    close(detail.corners[0].y, detail.corners[3].y + 30.0);
+    let centre = (action.corners[0] + action.corners[2]) / 2.0;
+    assert!(layer.press_at(centre, true).is_some());
 }
