@@ -1447,15 +1447,25 @@ def test_a_spell_resolving_into_the_command_zone_question_is_resolved_first() ->
 
 def test_mana_floating_from_an_earlier_payment_is_forges_to_spend() -> None:
     """Lion's Eye Diamond's three green mana floats while Purphoros's `{2}{R}` is paid with
-    lands: Forge's AI may spend the green instead, so the pool it leaves is not Vellum's."""
+    lands: Forge's AI may spend the green instead, so the pool it leaves is not Vellum's.
+    """
 
     def position(step: str, mana: list[dict[str, object]]) -> dict[str, object]:
-        return {"turn": 3, "step": step, "taps": ["Plateau"] if mana else [], "mana": mana}
+        return {
+            "turn": 3,
+            "step": step,
+            "taps": ["Plateau"] if mana else [],
+            "mana": mana,
+        }
 
     def made(color: str, amount: int) -> dict[str, object]:
         return {"source": "x", "color": color, "amount": amount, "restricted": False}
 
-    actions = [{"action": "Activate"}, {"action": "Activate"}, {"action": "Resolve"}]
+    actions: list[dict[str, object]] = [
+        {"action": "Activate"},
+        {"action": "Activate"},
+        {"action": "Resolve"},
+    ]
     paid = [made("Red", 1), made("Colorless", 1)]
     same_step = [
         position("PrecombatMain", []),
@@ -1463,6 +1473,8 @@ def test_mana_floating_from_an_earlier_payment_is_forges_to_spend() -> None:
         position("PrecombatMain", paid),
         position("PrecombatMain", []),
     ]
-    earlier_step = same_step[:1] + [position("Upkeep", [made("Green", 3)])] + same_step[2:]
+    earlier_step = (
+        same_step[:1] + [position("Upkeep", [made("Green", 3)])] + same_step[2:]
+    )
     assert floating_mana(actions, same_step, 1) is True
     assert floating_mana(actions, earlier_step, 1) is False
