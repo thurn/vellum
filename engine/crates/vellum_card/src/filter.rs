@@ -205,6 +205,9 @@ pub enum Filter {
     /// what spells cost, where the caller passes the source's slot as X
     /// ([`Filter::reads_spell_targets`]).
     ///
+    /// A spell with several targets, one of them what `what` names, passes. It is one spell,
+    /// so it passes once however many of its targets that is.
+    ///
     /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield among
     /// [`Recipients::Permanents`], or [`crate::Players::You`] or
     /// [`crate::Players::EachOpponent`] among [`Recipients::Players`].
