@@ -4406,6 +4406,174 @@ the culprit and the test update landed from the same ticket, upkeep treats the
 update as part of that work and files no remedy. Card and rules definitions and
 oracle scenario sources and data are product paths.
 
+## The four stages
+
+Every check belongs to one of four stages, and each stage has a CPU budget that
+`ignite.toml` and the family manifests set, never one that grows because agents
+add tests. A family's `stage` and `cpu_minutes` are in `ignite/checks/*.toml`,
+and manifest lint fails when a stage's shares add up to more than its budget.
+
+| Stage     | Runs                                                         | Budget                                                 | A failure                                                             |
+| :-------- | :----------------------------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------- |
+| Author    | `ignite test <selector>`, in the author's tree               | none                                                   | the author fixes it                                                   |
+| Gate      | `ignite land`, before the commit reaches `staging`           | `[gate] total_cpu_minutes = 12`, builds and listing in | refuses the landing                                                   |
+| Candidate | a fixed `staging` prefix, before `master` moves              | `[candidate] budget_cpu_minutes = 180`                 | reverts the culprit, switches off an unproven check or files a repair |
+| Nightly   | off `master`: native schedules, audits and cloud exploration | `[audits] nightly_cloud_cpu_hours = 60`, 2% persistent | files one product ticket and never reverts or holds `master`          |
+
+The gate works on a shared Cargo graph. It first resolves exact cached passes
+and runs the cheap checks that need no build (`format`, `commit`, `source`,
+`markdown`). It then takes the union of the products the landing requires, the
+type-checks of the touched workspaces and the test binaries of the edited
+packages, and builds that union once. A package-scoped family lists and runs
+only the packages the diff touches and the packages that depend on them. With
+`[gate] zero_extra_builds = true`, an optional check runs only when its exact
+inputs match a product that is already required or built, so an engine-only
+landing never compiles the client. What the budget leaves out is printed as
+deferred to the candidate round.
+
+### Coverage, listings and build reuse
+
+- A family's `listing_ignores_comments` and `listing_uses_compile_inputs` keys
+  say what its kept listing depends on (see "Declaring a family"). A listing
+  that depends on neither is kept across commits and across machines.
+- A product's build is reused by every check that needs it at the same inputs,
+  on the same machine and through the hub's published products. A check whose
+  products are not built for the tree's inputs is not listed in the gate.
+- Cargo requests of several waiting jobs are merged into one union. If the union
+  fails, each member builds alone once, so one failing package does not fail the
+  others. A cargo process started from a shell, with `timeout`, `nice`, quoted
+  environment variables or `if`, is still held by the product lock, and the
+  read-only commands `cargo fmt`, `metadata` and `tree` take no lock.
+- Failure drain: the gate streams the first confirmed failure to the author at
+  once and cancels the builds that have not started. Only the failing family's
+  running batch finishes, so the author sees that family's other failures
+  together. Every retry is keyed to the exact source snapshot, so a late pass
+  never counts after an edit. Set `[gate] stream_fail_fast = false` for the
+  former reporting.
+
+### Candidates, budgets and recovery
+
+With `[candidate] enabled = true`, `staging` is verified in fixed prefixes. A
+round starts when `landings = 12` have arrived or the oldest waiting landing has
+waited `max_wait_minutes = 90`, whichever comes first, and starts at once after
+a repair or a revert. A newer tip never interrupts a round. The round builds
+each product once on its canonical host for each required operating system
+(`canonical_hosts`) and runs the checks whose inputs changed within
+`budget_cpu_minutes = 180`. With `platform_shares = true`, the hub splits that
+allowance between the hosts by demand, so one host's forced checks cannot leave
+the other with none.
+
+When a check fails, one search probes every failing check together at each
+midpoint of the prefix. Then, depending on the check:
+
+- A check that has product catches, or is in `[rules] protected`, has its
+  culprit reverted when `revert_first = true` and the revert preflights pass: a
+  fresh rerun fails, the commit before it passes, `git revert` applies cleanly,
+  the corpus preflight passes and the staging lease is valid. The culprit ticket
+  reopens and its session resumes.
+- A check with only test repairs and no product catch is switched off and joins
+  the weekly deletion batch, and `master` still moves.
+- A conflict or several culprits files an expedited repair.
+
+`[rules] auto_freeze = false` lets the candidate incident stand in for the
+landing freeze while candidates still promote. After three rounds in a row that
+promote nothing, the freeze applies anyway, and `ignite emergency` always stops
+landings. Recovery is a stored incident that records the candidate, the missing
+results, the owner, the next automatic action and a deadline. A poll does not
+count as progress, and `ignite fleet --json` shows it under
+`candidate.recovery`. Setting `[candidate] enabled = false` restores continuous
+verification, the earlier repair policy and the automatic freeze.
+
+### Native schedules, audits and retirement
+
+- Native families that run on one operating system are listed per family under
+  `native` in `ignite fleet --json`. The heavy ones (`native-ios`,
+  `native-android`, the Windows families and the full interface matrix) run on
+  schedules anchored to `master`, never to the moving `staging` tip. Each shows
+  the last verified `master` commit, its age and the fraction completed, instead
+  of one banner that waits for every family at the same tip.
+- `[audits] persistent_percent = 2.0` reserves that share of persistent CPU for
+  audits. Half of it runs a random stratified sample of the checks the gate and
+  candidates left out, at the promoted `master` commit, to measure escapes
+  directly. A quarter runs differential scenarios and a quarter new interface
+  traces. Repairs may preempt audits; the skipped time is audit debt, repaid
+  within 24 hours, and while debt is outstanding the gate's relaxations
+  (`zero_extra_builds`, and recording-reference protection from
+  `[rules] rollback_protected`) are suspended. `nightly_cloud_cpu_hours` of
+  exploration (`differential_families`, `ui_families`) run on Cloud sessions at
+  night. A confirmed bug files one product ticket and its minimized reproducer
+  joins the candidate stage.
+- Each check keeps four counts,
+  `{gate, candidate} × {product catch, test repair}`. A landing that edits the
+  failing check's own file or expected output counts as a test repair. Once a
+  week, upkeep files one `tier:light` deletion batch of the checks switched off
+  that week, the unprotected checks with two or more test repairs and no catch
+  in 30 days, and the checks that rotated nightly for 60 days with no failure. A
+  retired check is recorded, so renaming a test does not bring it back.
+
+### CPU attribution
+
+`ignite checks` and `ignite why` separate gate catches, candidate catches and
+test-only repairs, and show build CPU by reason with a bounded report by product
+and crate. `ignite ledger` counts complete product acceptances on verified
+`master` prefixes per staffed fleet hour, and shows reversions, unproven
+coverage, raw commits, spend and seven-day escapes. Compare days only when the
+cohort has seven complete days.
+
+### Queue and Cloud controls
+
+- Per resource (macOS, Linux and portable work), the hub estimates minutes to
+  drain: the pending estimated CPU divided by the rolling 30-minute service
+  rate. Over 30 minutes it pauses new build-heavy ticket starts on that
+  resource, and it resumes below 15. Editing and cached work continue. An empty
+  history never leaves a pause stuck.
+- `pool.adaptive_dispatch` (off when the key is absent) admits new builds by
+  that drain time, and prefers Cloud sessions for a ticket class whose measured
+  landing CPU is lower there. A class whose Cloud cost is more than twice its
+  fleet cost, over at least three landings on each side, goes back to the fleet.
+  The economic ranking of optional checks is only logged. Nightly audit jobs are
+  pinned to their machine and are never sent to Cloud. Repairs and finished
+  saved work keep their place ahead of new builds. Turn the switch on only when
+  every machine and every Cloud session runs a build that reads it: an older
+  reader ignores the key and keeps the previous admission.
+
+### Coherent bundles and `ignite land --async`
+
+Dispatch may give one worker two to four adjacent ready tickets as one claim in
+one tree. A bundle is refused when two members touch the same file or cross a
+boundary, because then they could not be reverted independently. Migrations,
+shared interface changes and independent features are never bundled. The worker
+makes one commit per ticket and pays one `ignite land` gate at the end.
+Releasing or closing a companion alone is refused, so it cannot wedge its
+leader.
+
+`ignite land` is synchronous. `ignite land --async` is opt-in for a worker whose
+epic has a next ticket: it returns while the gate runs and the worker may start
+one successor on a stacked local branch off its own unlanded commit. If the
+parent lands, the successor keeps its warm tree. If the parent is refused or
+reverted, the worker pauses the successor, fixes the parent and rebases. A
+successor never builds on another worker's commit. The hub stops speculation
+when, over a one-day window, the rework cost exceeds the waiting time saved;
+records that arrive late count as saved wait. `--async` cannot be combined with
+`--fresh`, `--allow-off` or `--retire-check`.
+
+### Switching a part off
+
+Each switch below restores the earlier behavior alone. A reader that does not
+know the key ignores it and behaves as if it were absent.
+
+| Key                           | Setting to restore the earlier behavior                     |
+| :---------------------------- | :---------------------------------------------------------- |
+| `[gate] zero_extra_builds`    | `false`: the original gate, recording and native protection |
+| `[gate] stream_fail_fast`     | `false`: the former failure reporting                       |
+| `[gate] family_shares`        | `false`, together with `[candidate] enabled = false`        |
+| `[candidate] enabled`         | `false`: continuous verification and the automatic freeze   |
+| `[candidate] platform_shares` | `false`: one pooled candidate allowance                     |
+| `[candidate] revert_first`    | `false`: repair tickets instead of immediate reverts        |
+| `[audits] persistent_percent` | `0.0`: no audit reserve and no nightly cloud exploration    |
+| `pool.adaptive_dispatch`      | `false` or absent: the earlier admission and Cloud choice   |
+| `ignite land --async`         | not passing it: the landing is synchronous                  |
+
 ## Flaky checks
 
 A flaky check costs every agent that meets it, so Ignite stops running one as
