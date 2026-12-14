@@ -10006,6 +10006,56 @@
       ]
     }
   ],
+  "Primal Growth": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "8393d3ad31ee",
+      "scenario": [
+        "Primal Growth may find no basic lands when searching"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "f7b88c8075da",
+      "scenario": [
+        "Primal Growth may find no basic lands when searching"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "38de6db38f34",
+      "scenario": [
+        "A copy of kicked Primal Growth is also kicked"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "2e80da410020",
+      "untestable": "Primal Growth's kicker adds no mana, so its total cost is {2}{G} whether or not it is kicked."
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "b44a1a964282",
+      "covered": "CastingOption::Kicker"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "b1cd002c4a68",
+      "scenario": [
+        "Primal Growth kicked puts up to two basic lands onto the battlefield"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "6727223542e2",
+      "untestable": "Primal Growth is a sorcery, so no permanent or token is ever a copy of it."
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "4d1e2ee049b0",
+      "untestable": "Primal Growth is a sorcery and is never put onto the battlefield."
+    }
+  ],
   "Prismatic Ending": [
     {
       "published_at": "2021-06-18",
