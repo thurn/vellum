@@ -220,6 +220,7 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
         }
     }
     panic!("no end to the game");
+}
 
 /// Two Eldrazi aggro decks win only by damage, so their table has no win goal and its games
 /// never run the prover above `LETHAL_WATCH` life.
