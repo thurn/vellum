@@ -485,10 +485,14 @@ impl Ctx {
                 let things = self.counted_objects(*objects);
                 Some(format!("there are {many} {things}"))
             }
-            // Coven: "you control three or more creatures with different powers".
-            Amount::DifferentPowers(objects) => {
+            // Coven: "you control three or more creatures with different powers", and Field of
+            // the Dead's "seven or more lands with different names".
+            Amount::Distinct(quality, objects) => {
+                let different = super::references::with_different(quality)?;
                 let (verb, noun) = self.holding(Amount::Count(objects))?;
-                Some(format!("you {verb} {many} {noun} with different powers"))
+                Some(format!(
+                    "you {verb} {many} {noun} with different {different}"
+                ))
             }
             Amount::Life(Players::You) => Some(format!("you have {many} life")),
             Amount::Fewest(players, inner) => fewest::fewest_has(players, *inner, comparison, n),
@@ -512,7 +516,7 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
-            | Amount::CardTypesAmong(_)
+            | Amount::Greatest(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
@@ -580,8 +584,8 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
-            | Amount::CardTypesAmong(_)
-            | Amount::DifferentPowers(_)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)

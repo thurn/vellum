@@ -84,8 +84,8 @@ pub use effect::{
     Amount, Attacking, CastFace, CastTerms, Comparison, Condition, CopyChange, CopyException,
     DieResult, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect, LibraryOrder,
     LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players, PreventSide,
-    Prevention, PutOnto, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop,
-    Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
+    Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect,
+    Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
 pub use facts::Quantities;
@@ -144,11 +144,11 @@ pub mod prelude {
         LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost, ManaRestriction, ManaSet,
         Measure, Modal, Mode, ModeCount, Modification, Named, Objects, OpeningHand, OptionKind,
         Place, PlayerDesignation, PlayerRules, Players, PreventSide, Prevention, Prompt,
-        Protection, PtSigns, Purpose, PutOnto, PutTo, Recipients, Replacement, Revealed, Rewrite,
-        Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, SizedTokens, SourceClass, SpellCost,
-        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tapped,
-        TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
-        TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card,
+        Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients, Replacement, Revealed,
+        Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, SizedTokens, SourceClass,
+        SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken,
+        Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay,
+        Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card,
         card_with_shape, mana,
     };
 }

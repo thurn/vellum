@@ -4,7 +4,7 @@
 //! Implements: CR 700.5
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Colors, CounterKind, Objects, Players, Types};
+use vellum_card::{Amount, Colors, CounterKind, Objects, Players};
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
@@ -14,6 +14,8 @@ use crate::layout::Layout;
 use crate::state::{AbilityRef, Count, PendingTrigger};
 
 use super::{Known, Scene, party};
+
+mod aggregate;
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether at least the colored and total mana in `cost` was spent to cast this spell or
@@ -198,23 +200,8 @@ impl<L: Layout> Scene<'_, L> {
             // you whether to round up or down."
             Amount::DividedBy { of, by } => self.value(*of)?.max(0) / i64::from(by),
             Amount::Half { of, round_up } => round_half(self.value(*of)?, round_up),
-            // See CR 300.1: each card type once, among the cards: a token is none (see CR 108.2).
-            // A union of types, the same in any order the cards are read.
-            Amount::CardTypesAmong(objects) => {
-                let types = self
-                    .objects(*objects)
-                    .filter(|slot| !self.s.object(slot).is_token())
-                    .fold(Types::NONE, |types, slot| {
-                        types.union(self.s.types(self.t, slot))
-                    });
-                types.0.count_ones().into()
-            }
-            Amount::DifferentPowers(objects) => {
-                let powers = party::different_powers::<L, _>(self.objects(*objects), |slot| {
-                    self.s.power(self.t, slot)
-                });
-                i64::try_from(powers).unwrap_or(i64::MAX)
-            }
+            Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
+            Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
             Amount::Party(players) => (self.players(players).in_seat_order())
                 .map(|player| i64::from(party::party_size(self.s, self.t, player)))
                 .sum(),

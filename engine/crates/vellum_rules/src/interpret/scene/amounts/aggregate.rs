@@ -1,0 +1,85 @@
+//! "The greatest power among [objects]" and "the number of different [quality] among
+//! [objects]": the two amounts read over a set of objects as a whole.
+//!
+//! Implements: CR 305.6
+
+use vellum_card::{BasicLandTypes, Colors, Objects, Quality, Stat, Types};
+use vellum_kernel::Number as _;
+
+use super::super::{Scene, party};
+use crate::layout::Layout;
+
+impl<L: Layout> Scene<'_, L> {
+    /// "The greatest [stat] among [objects]" ([`vellum_card::Amount::Greatest`]): the largest
+    /// of the objects' current values, and 0 with no object. A negative power is read as it is
+    /// and becomes 0 only where the amount sizes an effect (see CR 107.1b): "If a calculation
+    /// that would determine the result of an effect yields a negative number, zero is used
+    /// instead". A target the effect has already moved is read as it last was (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn greatest(&self, stat: Stat, objects: Objects) -> i64 {
+        let here = self.objects(objects).max(|slot| match stat {
+            Stat::Power => self.s.power(self.t, slot).to_i64(),
+            Stat::Toughness => self.s.toughness(self.t, slot).to_i64(),
+            Stat::ManaValue => i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX),
+        });
+        let moved = self.moved(objects).map(|known| match stat {
+            Stat::Power => known.power.to_i64(),
+            Stat::Toughness => known.toughness.to_i64(),
+            Stat::ManaValue => i64::from(known.mana_value),
+        });
+        here.into_iter().chain(moved).max().unwrap_or(0)
+    }
+
+    /// "The number of different [quality] among [objects]" ([`vellum_card::Amount::Distinct`]):
+    /// each value counted once, however many of the objects have it, the same in any order the
+    /// objects are read.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn distinct(&self, quality: Quality, objects: Objects) -> i64 {
+        let slots = self.objects(objects);
+        match quality {
+            // See CR 300.1: each card type once, among the cards: a token is none (see CR
+            // 108.2).
+            Quality::CardType => {
+                let types = slots
+                    .filter(|slot| !self.s.object(slot).is_token())
+                    .fold(Types::NONE, |types, slot| {
+                        types.union(self.s.types(self.t, slot))
+                    });
+                types.0.count_ones().into()
+            }
+            // [CR 305.6]: "The basic land types are Plains, Island, Swamp, Mountain, and
+            // Forest." Each object's current subtypes, so a Dryad Arbor is a Forest.
+            //
+            // [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+            Quality::BasicLandType => {
+                let types = slots.fold(BasicLandTypes::NONE, |types, slot| {
+                    (BasicLandTypes::SUBTYPES.into_iter())
+                        .filter(|&(_, subtype)| self.s.has_subtype(self.t, slot, subtype))
+                        .fold(types, |types, (basic, _)| types.union(basic))
+                });
+                types.0.count_ones().into()
+            }
+            // See CR 105.1: the five colors; colorless is none.
+            Quality::Color => {
+                let colors = slots.fold(Colors::NONE, |colors, slot| {
+                    colors.union(self.s.colors(self.t, slot))
+                });
+                colors.0.count_ones().into()
+            }
+            Quality::Power => {
+                let n = party::different_values::<L, _>(slots, |slot| self.s.power(self.t, slot));
+                i64::try_from(n).unwrap_or(i64::MAX)
+            }
+            // A face-down permanent has no name (see CR 708.2a), so it adds none.
+            Quality::Name => {
+                let named = slots.filter(|slot| !self.s.copiable(slot).name(self.t).is_empty());
+                let n = party::different_values::<L, _>(named, |slot| {
+                    self.s.copiable(slot).name(self.t)
+                });
+                i64::try_from(n).unwrap_or(i64::MAX)
+            }
+        }
+    }
+}

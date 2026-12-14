@@ -29,7 +29,7 @@ pub enum Designation {
     Enrage,
     /// The coven ability word (see CR 207.2c), rendered "Coven — [text]". Its abilities ask
     /// whether their controller controls three or more creatures with different powers
-    /// ([`crate::Amount::DifferentPowers`]), as Augur of Autumn and Sigardian Evangel do.
+    /// ([`crate::Amount::Distinct`] of [`crate::Quality::Power`]), as Augur of Autumn and Sigardian Evangel do.
     Coven,
     /// The undergrowth ability word (see CR 207.2c), rendered "Undergrowth — [text]". Its
     /// abilities count creature cards in their controller's graveyard, as Rhizome Lurcher and
@@ -60,6 +60,10 @@ pub enum Designation {
     /// cast a spell that targets this creature" ([`crate::phrases::targets_this`]): Akroan
     /// Skyguard, Favored Hoplite.
     Heroic,
+    /// The domain ability word (see CR 207.2c), rendered "Domain — [text]". Its abilities count
+    /// the basic land types among lands their controller controls ([`crate::Amount::Distinct`]
+    /// of [`crate::Quality::BasicLandType`]), as Tribal Flames and Territorial Kavu do.
+    Domain,
 }
 
 const YOUR_END_STEP: Trigger = Trigger::step(TurnStep::End, Players::You);
@@ -262,6 +266,20 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Coven,
+            ..self
+        }
+    }
+
+    /// Marks this as a domain ability (see CR 207.2c).
+    ///
+    /// # Panics
+    ///
+    /// If it already has a designation.
+    #[must_use]
+    pub const fn domain(self) -> Self {
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Domain,
             ..self
         }
     }

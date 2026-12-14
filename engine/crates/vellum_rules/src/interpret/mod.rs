@@ -660,7 +660,6 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::DividedBy { .. }
         | Amount::Half { .. }
         | Amount::Plus(..)
-        | Amount::CardTypesAmong(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
@@ -683,7 +682,8 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::TimesKicked
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
-        | Amount::DifferentPowers(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
         | Amount::Party(_) => None,
     }
 }

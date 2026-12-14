@@ -512,9 +512,8 @@ impl Condition {
 
 /// The quantities an amount reads itself; [`Condition::reads`] walks to the amounts inside it.
 fn amount_reads(amount: &Amount) -> Quantities {
-    if let Amount::Count(objects)
-    | Amount::CardTypesAmong(objects)
-    | Amount::DifferentPowers(objects) = amount
+    if let Amount::Count(objects) | Amount::Greatest(_, objects) | Amount::Distinct(_, objects) =
+        amount
     {
         return objects_read(objects);
     }

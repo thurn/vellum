@@ -38,7 +38,7 @@ pub trait LayerResults {
     fn graveyard_types(&self, scope: GraveyardScope) -> usize;
 
     /// The number of different powers among the permanents that pass `filter`, read for the
-    /// controller of the permanent with the ability ([`vellum_card::Amount::DifferentPowers`]).
+    /// controller of the permanent with the ability ([`vellum_card::Amount::Distinct`] of powers).
     /// Only a condition read after every layer has applied asks it.
     fn different_powers(&self, filter: Filter) -> usize;
 

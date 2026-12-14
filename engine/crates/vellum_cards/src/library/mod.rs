@@ -8,6 +8,7 @@ use crate::{names, props};
 
 pub mod ability_costs;
 pub mod actions;
+pub mod aggregates;
 pub mod attackers_count;
 pub mod block_triggers;
 pub mod casting;
@@ -283,6 +284,16 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ),
     ("combat", props::VANILLA.card, combat::DECLARATIONS),
     ("combat_roles", names::SMITE, combat_roles::STILL_BLOCKED),
+    (
+        "aggregates",
+        names::FUNGAL_SPROUTING,
+        aggregates::GREATEST_POWER,
+    ),
+    (
+        "aggregates",
+        names::FIELD_OF_THE_DEAD,
+        aggregates::DIFFERENT_NAMES,
+    ),
     (
         "targets_filter",
         names::GNARLBACK_RHINO,

@@ -21,6 +21,7 @@ mod activation_costs;
 mod activation_limits;
 mod activation_locks;
 mod affinity;
+mod aggregates;
 mod alternative_cost_rule;
 mod amass;
 mod any_counters;

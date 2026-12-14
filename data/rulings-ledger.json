@@ -4222,6 +4222,27 @@
     }
   ],
   "Fencing Ace": [],
+  "Field of the Dead": [
+    {
+      "published_at": "2019-07-12",
+      "hash": "de254feeb0eb",
+      "scenario": [
+        "Field of the Dead makes a Zombie for itself and again for each later land"
+      ]
+    },
+    {
+      "published_at": "2019-07-12",
+      "hash": "bac554c9fb39",
+      "untestable": "A scenario would need an implemented card that puts several lands onto the battlefield at once, such as Scapeshift; each land's trigger reads the names as it resolves, with all of them there"
+    },
+    {
+      "published_at": "2019-07-12",
+      "hash": "dae0f7b40a2e",
+      "scenario": [
+        "Field of the Dead makes no Zombie when a second Plains enters"
+      ]
+    }
+  ],
   "Fiery Emancipation": [
     {
       "published_at": "2020-06-23",
@@ -4709,6 +4730,15 @@
       "published_at": "2010-08-15",
       "hash": "ce9680631781",
       "untestable": "A scenario would need an implemented card that changes the permanent's controller after Frost Titan's trigger resolves."
+    }
+  ],
+  "Fungal Sprouting": [
+    {
+      "published_at": "2012-07-01",
+      "hash": "60f32f6666d2",
+      "scenario": [
+        "Fungal Sprouting creates as many Saprolings as the greatest power among your creatures"
+      ]
     }
   ],
   "Furnace of Rath": [

@@ -320,7 +320,7 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     fn different_powers(&self, filter: Filter) -> usize {
         let rows = self.s.rows();
         let at = |slot| self.s.battlefield_position(slot).expect("a permanent");
-        crate::interpret::party::different_powers::<L, _>(self.select(filter), |slot| {
+        crate::interpret::party::different_values::<L, _>(self.select(filter), |slot| {
             rows[at(slot)].power
         })
     }

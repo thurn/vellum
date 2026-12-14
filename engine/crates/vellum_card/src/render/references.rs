@@ -12,8 +12,11 @@ use crate::index::SpecIx;
 use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 
+mod aggregate;
 mod counted;
 mod quantity;
+
+pub(super) use aggregate::with_different;
 
 impl Ctx {
     /// "For each charge counter on this artifact", as mana is counted by counters: "Add {C}
@@ -580,14 +583,8 @@ impl Ctx {
             Amount::Plus(n, amount) => format!("{} plus {n}", self.amount(*amount)),
             Amount::DividedBy { of, by } => self.divided_amount(*of, by),
             Amount::Half { of, round_up } => self.half(*of, round_up),
-            Amount::CardTypesAmong(objects) => format!(
-                "the number of card types among {}",
-                self.counted_objects(*objects)
-            ),
-            Amount::DifferentPowers(objects) => format!(
-                "the number of different powers among {}",
-                self.counted_objects(*objects)
-            ),
+            Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
+            Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
             Amount::Party(players) => {
                 format!(
                     "the number of creatures in {} party",
@@ -717,12 +714,15 @@ impl Ctx {
                 "{} for each time it was kicked",
                 super::words::with_article(singular)
             ),
+            // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
+            // greatest power among creatures you control".
+            other @ (Amount::Greatest(..) | Amount::Distinct(..)) => {
+                format!("X {plural}, where X is {}", self.amount(other))
+            }
             other @ (Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
-            | Amount::CardTypesAmong(_)
-            | Amount::DifferentPowers(_)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)

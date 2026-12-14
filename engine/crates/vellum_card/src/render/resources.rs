@@ -236,8 +236,8 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
-            | Amount::CardTypesAmong(_)
-            | Amount::DifferentPowers(_)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
@@ -285,8 +285,8 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
-            | Amount::CardTypesAmong(_)
-            | Amount::DifferentPowers(_)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
@@ -348,8 +348,8 @@ impl Ctx {
                         | Amount::Plus(..)
                         | Amount::DividedBy { .. }
                         | Amount::Half { .. }
-                        | Amount::CardTypesAmong(_)
-                        | Amount::DifferentPowers(_)
+                        | Amount::Greatest(..)
+                        | Amount::Distinct(..)
                         | Amount::Party(_)
                         | Amount::Power(_)
                         | Amount::Toughness(_)
@@ -545,8 +545,8 @@ impl Ctx {
                 | Amount::DividedBy { .. }
                 | Amount::Half { .. }
                 | Amount::Plus(..)
-                | Amount::CardTypesAmong(_)
-                | Amount::DifferentPowers(_)
+                | Amount::Greatest(..)
+                | Amount::Distinct(..)
                 | Amount::Party(_)
                 | Amount::Power(_)
                 | Amount::Toughness(_)
@@ -769,8 +769,8 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Plus(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
-            | Amount::CardTypesAmong(_)
-            | Amount::DifferentPowers(_)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
