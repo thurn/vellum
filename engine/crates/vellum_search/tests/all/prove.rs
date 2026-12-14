@@ -84,7 +84,7 @@ fn prover_cracks_a_pile_this_turn() {
     let settings = ProveSettings {
         turns: 0,
         // Twice what the prover spends.
-        steps: 14_000,
+        steps: 3_500,
         max_depth: 40,
     };
     let (proof, counts) = prove(&scenario, settings);
@@ -102,7 +102,7 @@ fn prover_builds_a_pile_now_for_next_turn() {
     let settings = ProveSettings {
         turns: 2,
         // Twice what the prover spends.
-        steps: 3_500_000,
+        steps: 6_500,
         max_depth: 40,
     };
     let (proof, counts) = prove(&scenario, settings);
@@ -156,7 +156,9 @@ fn a_table_that_wins_only_by_damage_has_no_win_goal() {
 }
 
 /// Thassa's Oracle wins on devotion against the library's size, so the Doomsday table has a
-/// win goal, and a card that changes more of what it reads ranks above one that changes less.
+/// win goal, and a card ranks by how many of the quantities it reads, and mana, the card
+/// changes: Thassa's Oracle adds to devotion and looks at the library, a land only makes mana,
+/// and Force of Will changes neither.
 #[test]
 fn a_table_with_a_win_ranks_cards_by_what_they_change() {
     let t = GameTable::new(
@@ -173,5 +175,8 @@ fn a_table_with_a_win_ranks_cards_by_what_they_change() {
             .expect("in the table");
         t.relevance(i)
     };
-    assert!(relevance(BRAINSTORM) > relevance(DARK_RITUAL));
+    assert_eq!(
+        [THASSAS_ORACLE, ISLAND, FORCE_OF_WILL].map(relevance),
+        [2, 1, 0]
+    );
 }

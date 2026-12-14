@@ -20,7 +20,11 @@
 //!   with nothing changed, so it is not tried.
 //! - **Top-first piles.** A choice of objects for a search that offers library cards is a pile
 //!   pick. The first `free` picks of a resolution are tried freely, and each later pick takes
-//!   the least relevant candidate. A choice whose candidates are all picks of the resolution
+//!   the most relevant candidate. Which filler is sound either way, since the pile is part of
+//!   the proof, and the line often draws into the filler: on the Doomsday positions of the
+//!   prover's tests, the most relevant filler needs a few thousand steps where the least
+//!   relevant (counterspells and discard the line never needs) needs over a hundred times as
+//!   many. A choice whose candidates are all picks of the resolution
 //!   (the order they go on top in) is answered in pick order, first pick on top. `free` grows
 //!   from 0 to the most picks a resolution has made: a pile card the line never reaches does
 //!   not change its outcome, and one it reaches is chosen freely at a larger `free`.
@@ -300,7 +304,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         let all = (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)));
         match role {
             Role::Pick if self.picks.len() - ctx.open >= ctx.free => {
-                order.extend(all.min_by_key(|&c| self.relevance_of(s, d, c)));
+                order.extend(all.min_by_key(|&c| std::cmp::Reverse(self.relevance_of(s, d, c))));
                 return;
             }
             Role::Arrange => {

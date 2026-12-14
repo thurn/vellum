@@ -165,3 +165,15 @@ fn quantities_combine_as_sets() {
     );
     assert!(Quantities::NONE.is_empty());
 }
+
+#[test]
+fn exiling_cards_from_your_library_changes_it() {
+    static REST: Objects = Objects::CardsIn {
+        players: &Players::You,
+        zones: &[Zone::Library, Zone::Graveyard],
+    };
+    assert_eq!(
+        exile(except_those(&REST)).changes(),
+        Quantities::OWN_LIBRARY
+    );
+}

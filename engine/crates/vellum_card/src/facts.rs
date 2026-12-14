@@ -376,7 +376,8 @@ impl Effect {
     ///
     /// - Drawing or taking cards from the top of its controller's library, as
     ///   [`Effect::takes_from_own_library`] counts, changes [`Quantities::OWN_LIBRARY`] and
-    ///   [`Quantities::OWN_HAND`]. A mill of its controller changes their library alone.
+    ///   [`Quantities::OWN_HAND`]. A mill of its controller, or an exile of cards from their
+    ///   library, changes their library alone.
     /// - Adding mana changes [`Quantities::MANA`].
     /// - Damage to an opponent or an opponent's loss of life changes
     ///   [`Quantities::OPPONENT_LIFE`].
@@ -437,6 +438,12 @@ impl Effect {
                 })
         ) {
             changed |= Quantities::OWN_LIBRARY;
+        }
+        if let Effect::Exile(objects) = self {
+            // Exiling cards from a library, as Doomsday exiles the rest of its controller's,
+            // shrinks it.
+            changed |= objects_read(objects)
+                .intersection(Quantities::OWN_LIBRARY.union(Quantities::OPPONENT_LIBRARY));
         }
         if let Effect::Mill { player, .. } = self {
             if includes_you(player) {
