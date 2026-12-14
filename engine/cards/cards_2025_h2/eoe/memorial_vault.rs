@@ -40,7 +40,10 @@ pub mod scenarios {
         Scenario::new("Memorial Vault sacrificing a mana value 2 artifact exiles three to play")
             .interaction(&[Card::ArcaneSignet])
             .battlefield(P0, &[VAULT, Card::ArcaneSignet])
-            .library(P0, &[Card::Forest, Card::Island, Card::Island, Card::Island])
+            .library(
+                P0,
+                &[Card::Forest, Card::Island, Card::Island, Card::Island],
+            )
             .actions(&[
                 ME.activates(VAULT, 0),
                 Resolve,

@@ -71,7 +71,9 @@ def test_equip_legendary_creature_is_the_legendary_quality() -> None:
 def test_equip_drops_the_attach_abilities_phase_spells_out() -> None:
     _, build = equips("Dúnedain Blade")
     abilities = cast(list[dict[str, object]], CARDS["Dúnedain Blade"]["abilities"])
-    assert all(any(drop("abilities", node) for drop in build.drops) for node in abilities)
+    assert all(
+        any(drop("abilities", node) for drop in build.drops) for node in abilities
+    )
 
 
 def test_equip_of_another_quality_is_rejected() -> None:
