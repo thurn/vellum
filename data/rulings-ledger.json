@@ -2616,6 +2616,38 @@
       ]
     }
   ],
+  "Consign to Dust": [
+    {
+      "published_at": "2014-04-26",
+      "hash": "044c800d475a",
+      "scenario": [
+        "Consign to Dust destroys the target still legal when the other is gone"
+      ]
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "0d42784f355c",
+      "scenario": [
+        "Consign to Dust cast with no targets costs {2}{G}",
+        "Consign to Dust with two targets costs {4}{G}{G}"
+      ]
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "f079c4b151d3",
+      "covered": "SpellCost::PerExtraTarget"
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "793bd2b704f4",
+      "covered": "Effect::CopySpell"
+    },
+    {
+      "published_at": "2014-04-26",
+      "hash": "a6b383d18d7d",
+      "covered": "SpellCost::PerExtraTarget"
+    }
+  ],
   "Consign to Memory": [
     {
       "published_at": "2024-06-07",
@@ -10683,6 +10715,28 @@
       "published_at": "2017-07-14",
       "hash": "f1c79319eff2",
       "covered": "Ability::embalm"
+    }
+  ],
+  "Sample Collector": [
+    {
+      "published_at": "2024-02-02",
+      "hash": "51513c97d58d",
+      "untestable": "No player receives priority while a cost is being paid, so no scenario can give the opponent a chance to remove graveyard cards in the middle of the payment."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "6241b69a09d3",
+      "scenario": [
+        "Sample Collector with a graveyard short of 3 collects no evidence"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "9180d3adba05",
+      "scenario": [
+        "Sample Collector collects evidence 3 when it attacks",
+        "Sample Collector collects evidence with a card of mana value 3"
+      ]
     }
   ],
   "Sandsteppe Scavenger": [

@@ -17,7 +17,8 @@ impl Ctx {
             | Measure::ForGeneric(_)
             | Measure::ForMana
             | Measure::CardTypes(_)
-            | Measure::UpTo(_) => return None,
+            | Measure::UpTo(_)
+            | Measure::TotalManaValue(_) => return None,
         };
         let cost = ability.cost();
         let mana = mana_text(cost.mana);

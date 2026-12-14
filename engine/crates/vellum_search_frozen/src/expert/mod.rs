@@ -1355,6 +1355,7 @@ impl Expert<'_> {
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
+                | CastingOption::Evidence(_)
                 | CastingOption::Aftermath => {}
                 // An alternative cost, instead of the mana cost.
                 CastingOption::Impending { cost: c, .. }

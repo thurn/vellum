@@ -336,7 +336,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::Bargain
-                | CastingOption::Casualty(_)
+                | CastingOption::Casualty(_) | CastingOption::Evidence(_)
                 | CastingOption::Conspire
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)

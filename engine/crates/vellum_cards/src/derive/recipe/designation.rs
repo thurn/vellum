@@ -1,7 +1,9 @@
 //! Reaching designations before generating the actions they enable.
 
 use vellum_card::definition::Shape;
-use vellum_card::{Ability, Amount, CardDef, Comparison, Condition, Designation, FaceIx, Rewrite};
+use vellum_card::{
+    Ability, Amount, CardDef, Castings, Comparison, Condition, Designation, FaceIx, Rewrite,
+};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0};
 
@@ -9,6 +11,7 @@ use super::opening::{Opening, open_recipe, source_name};
 use super::{Recipe, trigger};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN, preamble, with_filter_partners};
+use crate::names;
 
 /// The activations that take a Class from its initial level to `level`. The runner
 /// resolves each activation and any triggers it creates before taking the next one.
@@ -44,6 +47,7 @@ pub(super) fn openings(def: &'static CardDef, place: Place) -> Vec<Opening> {
         return cast_prepare_spell(def, place)
             .into_iter()
             .chain(special_action_then_cast(def, place))
+            .chain(cast_strive_free(def, place))
             .collect();
     }
     let Place::Battlefield(face) = place else {
@@ -83,6 +87,27 @@ pub(super) fn openings(def: &'static CardDef, place: Place) -> Vec<Opening> {
         openings.push(solve);
     }
     openings
+}
+
+/// Cast a strive spell from its owner's hand for free with Omniscience. Strive's increase is
+/// an additional cost, which a cast without paying the mana cost still pays (see CR 118.9d),
+/// so the targets beyond the first are limited by the mana left, where a free cast that
+/// dropped the increase would take any number.
+fn cast_strive_free(def: &'static CardDef, place: Place) -> Option<Opening> {
+    let strive = |a: &Ability| a.designation() == Designation::Strive;
+    if !def.front().abilities.iter().any(strive) {
+        return None;
+    }
+    let mut opening = Opening::new(def, place, "cast it for free with Omniscience");
+    opening.permanent(P0, names::OMNISCIENCE);
+    opening.admit(def, names::OMNISCIENCE);
+    opening.stimuli.push(Stimulus::Try(Action::Cast {
+        player: P0,
+        card: def.name,
+        face: FaceIx::FRONT,
+        costs: Castings::FREE,
+    }));
+    Some(opening)
 }
 
 /// The inset can be cast after the creature resolves and its entry replacement prepares it.

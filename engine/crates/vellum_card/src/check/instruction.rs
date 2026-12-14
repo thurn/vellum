@@ -60,8 +60,8 @@ const fn die_table(sides: u8, results: &[crate::DieResult]) -> Result<(), Malfor
 }
 
 /// Whether an [`Effect::MayPay`] offers a cost the engine can ask for as it resolves
-/// ([`Malformed::MayPayCost`]): mana alone, N life alone or with mana, or N of the payer's own
-/// counters with no mana.
+/// ([`Malformed::MayPayCost`]): mana alone, N life alone or with mana, N of the payer's own
+/// counters with no mana, or collecting evidence N with no mana.
 const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     use crate::cost::CostPart;
     let no_mana = super::no_mana(cost);
@@ -69,7 +69,7 @@ const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [] => Ok(()),
         [CostPart::Life(n)] if *n > 0 => Ok(()),
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
-        // Collecting evidence, with no mana, is the next shape a resolving payment offers.
+        [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         _ => Err(Malformed::MayPayCost),
     }
 }

@@ -494,6 +494,7 @@ impl Ctx {
                     noun.singular(Kind::Spell)
                 )
             }
+            SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
         }
     }
 
@@ -566,6 +567,10 @@ impl Ctx {
                 let n = number(n);
                 format!("this spell costs at least {n} mana to cast")
             }
+            SpellCost::PerExtraTarget(cost) => format!(
+                "this spell costs {} more to cast for each target beyond the first",
+                super::words::mana_text(*cost)
+            ),
         }
     }
 

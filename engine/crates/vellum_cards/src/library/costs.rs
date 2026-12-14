@@ -10,7 +10,9 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 mod cost_slots;
+mod evidence_strive;
 pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
+pub use evidence_strive::{EVIDENCE, STRIVE};
 
 const THIRST: &str = names::THIRST_FOR_DISCOVERY;
 

@@ -90,6 +90,8 @@ impl Ctx {
         let count = match (spec.optional, spec.count) {
             (true, _) if spec.up_to_x => "up to X ".to_owned(),
             (true, _) if spec.up_to_carried => "up to that many ".to_owned(),
+            // "Any number of target artifacts": none to as many as there are.
+            (true, u8::MAX) if spec.minimum == 0 => "any number of ".to_owned(),
             (true, n) => format!("up to {} ", crate::render::words::number(n)),
             (false, 1) => String::new(),
             (false, n) => format!("{} ", crate::render::words::number(n)),

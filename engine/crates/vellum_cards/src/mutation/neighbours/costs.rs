@@ -83,6 +83,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                 Measure::TotalPower(n) => (n, Measure::TotalPower),
                 Measure::ForGeneric(n) => (n, Measure::ForGeneric),
                 Measure::CardTypes(n) => (n, Measure::CardTypes),
+                Measure::TotalManaValue(n) => (n, Measure::TotalManaValue),
                 Measure::AtLeast(n) => (n, Measure::AtLeast),
                 // No printed cost has it: convoke's part is the rules', not a face's, and
                 // harmonize's "up to one" is its keyword's.

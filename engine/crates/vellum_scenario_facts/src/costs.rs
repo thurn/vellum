@@ -60,6 +60,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::Count(n) | Measure::AtLeast(n) => out.count = Some(n),
                 Measure::TotalPower(n) => out.total_power = Some(n),
                 Measure::CardTypes(n) => out.card_types = Some(n),
+                Measure::TotalManaValue(n) => out.total_mana_value = Some(n),
                 Measure::ForGeneric(n) => out.for_generic = Some(n),
                 Measure::UpTo(n) => out.up_to = Some(n),
                 // No printed cost has it: convoke's part is the rules', not a face's.

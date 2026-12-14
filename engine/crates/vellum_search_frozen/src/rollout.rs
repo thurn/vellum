@@ -413,6 +413,7 @@ impl Policy<'_> {
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
+                | CastingOption::Evidence(_)
                 | CastingOption::Buyback(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)

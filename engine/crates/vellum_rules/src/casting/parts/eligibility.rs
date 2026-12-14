@@ -143,11 +143,17 @@ pub(in crate::casting) fn payable_through<L: Layout>(
                 |slot| power_of(s, slot),
             ) >= u64::from(n)
         }
-        Measure::CardTypes(n) => super::card_types::payable(
+        Measure::CardTypes(n) => super::totals::payable(
             s,
             t,
             candidates_through(s, t, player, itself, action, chosen, words),
-            n,
+            super::Total::CardTypes(n),
+        ),
+        Measure::TotalManaValue(n) => super::totals::payable(
+            s,
+            t,
+            candidates_through(s, t, player, itself, action, chosen, words),
+            super::Total::ManaValue(n),
         ),
         // Up to some number is paid with none, as harmonize's tap.
         Measure::UpTo(_) | Measure::ForGeneric(_) | Measure::ForMana => true,
@@ -170,7 +176,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         (CostAction::Exile, Measure::Count(_) | Measure::CardTypes(_)) if chosen.other => {
             Purpose::ExileOtherCost
         }
-        (CostAction::Exile, Measure::Count(_) | Measure::CardTypes(_)) => Purpose::ExileCost,
+        (
+            CostAction::Exile,
+            Measure::Count(_) | Measure::CardTypes(_) | Measure::TotalManaValue(_),
+        ) => Purpose::ExileCost,
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
         (CostAction::Sacrifice, Measure::Count(_)) => Purpose::Sacrifice,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,

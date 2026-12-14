@@ -23,6 +23,7 @@ impl Ctx {
             Designation::Battalion => format!("Battalion — {text}"),
             Designation::Heroic => format!("Heroic — {text}"),
             Designation::Domain => format!("Domain — {text}"),
+            Designation::Strive => format!("Strive — {text}"),
             Designation::MaxSpeed => format!("Max speed — {text}"),
             Designation::Revolt => self
                 .revolt_alternative(ability)
@@ -125,6 +126,7 @@ impl Ctx {
             | Designation::Battalion
             | Designation::Heroic
             | Designation::Domain
+            | Designation::Strive
             | Designation::MaxSpeed
             | Designation::Siege => None,
         }

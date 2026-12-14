@@ -12,7 +12,7 @@ use crate::continuous::ability_cost;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::state::{CastStep, Casting, Pending, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
@@ -24,11 +24,14 @@ use super::steps::top;
 use super::targets::source_of;
 
 mod foretell;
+mod modes;
 mod only;
 mod payability;
 mod picks;
 mod x_range;
 pub(super) use foretell::foretold_sets;
+pub(super) use modes::add_mode_costs;
+use modes::chosen_mode_cost;
 pub(super) use only::only_sets;
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
@@ -264,6 +267,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
+                | CastingOption::Evidence(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::Blitz { .. }
@@ -335,7 +339,8 @@ pub(super) fn base_spell_cost(
     }
 }
 
-/// [`base_spell_cost`] with the rule changes in force, once the Phyrexian symbols the casting
+/// [`base_spell_cost`] with the rule changes in force, and with strive's increase for each of
+/// its `targets` beyond the first ([`super::strive`]), once the Phyrexian symbols the casting
 /// `c` chose to pay with life, if it has chosen, are gone (`phyrexian::paying_life`).
 #[allow(clippy::too_many_arguments)]
 #[inline]
@@ -350,6 +355,7 @@ pub(super) fn spell_cost<L: Layout>(
     increase: u64,
     free: bool,
     c: &Casting<L>,
+    targets: usize,
 ) -> Result<PaymentCost<L>, Full> {
     let mut cost = base_spell_cost(face, costs, x, increase, free);
     if c.cost_choice().is_some() {
@@ -360,6 +366,9 @@ pub(super) fn spell_cost<L: Layout>(
     }
     if t.can(Capability::Splice) {
         cost = super::splice::add_costs(s, t, spell, cost);
+    }
+    if t.can(Capability::SelfCostReduction) {
+        cost = super::strive::add_costs(face, targets, cost);
     }
     if u64::from(cost.phyrexian()) | c.replicates.to_u64() | c.activation_reduction.to_u64() != 0 {
         return optional_spell_cost(s, t, player, spell, face, x, cost, c);
@@ -395,37 +404,6 @@ fn optional_spell_cost<L: Layout>(
     let cost = rule_change::spell_cost(s, t, player, spell, face, x, cost)?;
     let generic = fit_generic::<L>(&cost)?;
     Ok(cost.map_generic(|_| generic))
-}
-
-/// Mode payments add to the base or alternative cost before taxes, discounts and minimums.
-#[cold]
-#[inline(never)]
-fn chosen_mode_cost<L: Layout>(
-    s: &State<L>,
-    spell: L::Slot,
-    face: &Face,
-    castings: Castings,
-    base: ManaCost<u64>,
-) -> ManaCost<u64> {
-    let picks = s.spell_modes(spell);
-    if picks.is_empty() {
-        return base;
-    }
-    face.spell_ability_with(castings)
-        .and_then(vellum_card::Ability::modes)
-        .map_or(base, |modal| add_mode_costs(base, modal, picks))
-}
-
-pub(super) fn add_mode_costs(
-    base: ManaCost<u64>,
-    modal: &vellum_card::Modal,
-    picks: vellum_card::ModePicks,
-) -> ManaCost<u64> {
-    modal.chosen(picks).fold(base, |cost, mode| {
-        cost.map_generic(|_| 0u8)
-            .plus(mode.cost)
-            .map_generic(|generic| cost.generic.saturating_add(u64::from(generic)))
-    })
 }
 
 /// Checks the adjusted generic requirement after decreases and the minimum have applied.
@@ -498,6 +476,22 @@ pub(super) fn total_cost<L: Layout>(
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> Result<PaymentCost<L>, Full> {
+    total_cost_with(s, t, entry, c, 0)
+}
+
+/// [`total_cost`] as it would be with `more` targets announced for a spell beyond those it
+/// has, which only a strive cost reads ([`super::strive`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the stack entry being paid for"
+)]
+pub(super) fn total_cost_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    more: u8,
+) -> Result<PaymentCost<L>, Full> {
     let face = t.def(entry.card()).face(entry.face());
     Ok(match (entry.item, entry.ability()) {
         (StackItem::Spell { object, costs, .. }, _) => {
@@ -505,6 +499,7 @@ pub(super) fn total_cost<L: Layout>(
             if State::<L>::KEEPS_COMMAND_ZONE && c.from == Zone::Command {
                 increase += super::commander::tax(s, object.slot);
             }
+            let targets = Queue::as_slice(&entry.targets).len() + usize::from(more);
             let mut cost = spell_cost(
                 s,
                 t,
@@ -516,6 +511,7 @@ pub(super) fn total_cost<L: Layout>(
                 increase,
                 c.free(),
                 c,
+                targets,
             )?;
             // Cards delve exiled pay for generic mana of the locked-in total (see CR 702.66a),
             // as do creatures tapped for convoke (see CR 702.51a) and artifacts tapped for

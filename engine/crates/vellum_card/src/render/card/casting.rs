@@ -174,6 +174,11 @@ pub(super) fn casting_line(
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).
         CastingOption::Conspire => (false, "Conspire".to_owned()),
+        // Collecting evidence as an additional cost (see CR 701.59c), in its Oracle words.
+        CastingOption::Evidence(n) => (
+            true,
+            format!("As an additional cost to cast this spell, you may collect evidence {n}."),
+        ),
         CastingOption::Buyback(cost) => (true, format!("Buyback {}", mana_text(cost))),
         CastingOption::Entwine { cost, parts } => (
             false,

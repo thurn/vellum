@@ -194,6 +194,9 @@ pub struct PartFacts {
     /// For "any number of cards with N or more card types among them", N.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub card_types: Option<u8>,
+    /// For "any number of cards with total mana value N or greater", collecting evidence's, N.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total_mana_value: Option<u8>,
     /// Chosen objects tapped each for one generic mana, up to this many, as waterbend's.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub for_generic: Option<u8>,
@@ -207,8 +210,7 @@ pub struct PartFacts {
     pub one_of: Vec<CostFacts>,
 }
 
-/// The mana a mana ability adds: `amount` mana of one of `colors`, a choice when there are
-/// several.
+/// The mana a mana ability adds: `amount` mana of one of `colors`, a choice among several.
 #[derive(Debug, Serialize)]
 pub struct ManaFacts {
     pub colors: Vec<String>,
@@ -318,8 +320,7 @@ pub struct Instruction {
     pub arrival: Option<String>,
 }
 
-/// The facts of each card `scenario` of `card` names: its own card, every card of its setup
-/// and every card its actions name, with the tokens each can create, by name.
+/// The facts, with their tokens, of `card` and each card `scenario`'s setup and actions name.
 pub fn named(
     cards: &[&'static CardDef],
     card: &str,

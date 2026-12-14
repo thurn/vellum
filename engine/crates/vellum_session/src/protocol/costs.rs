@@ -124,6 +124,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
+                | CastingOption::Evidence(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 // The half is cast only from a graveyard, and only this way.

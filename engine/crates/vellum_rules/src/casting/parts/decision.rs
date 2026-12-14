@@ -4,9 +4,9 @@
 use super::{
     Bitboard, Candidates, CastStep, Casting, CostAction, DELVE_PART, Decision, DecisionKind, Full,
     GameTable, Layout, Measure, PayingObjects, Pending, Prompt, Purpose, Queue, Sink, StackEntry,
-    StackItem, State, Zone, candidates_through, card_types, collapse, collapse_in_order, convoke,
-    event, graveyard_start, itself, keyword_purpose, materials, moving, part_at, part_being_paid,
-    pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_cost,
+    StackItem, State, Zone, candidates_through, collapse, collapse_in_order, convoke, event,
+    graveyard_start, itself, keyword_purpose, materials, moving, part_at, part_being_paid,
+    pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_cost, totals,
 };
 
 /// The objects the step may choose next, one of each set of interchangeable ones (§7.2).
@@ -126,9 +126,9 @@ pub(in crate::casting) fn decision<L: Layout>(
             }
             .most(u16::from(left)),
         ),
-        Measure::CardTypes(n) => (
+        Measure::CardTypes(n) | Measure::TotalManaValue(n) => (
             DecisionKind::ChooseUpTo,
-            Candidates::Options(card_types::answers(s, t, c)?),
+            Candidates::Options(totals::answers(s, t, c)?),
             prompt.count(u16::from(n)).most(u16::from(left)),
         ),
     };

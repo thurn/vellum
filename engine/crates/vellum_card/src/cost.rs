@@ -1,18 +1,19 @@
 //! Costs: what activating an ability takes, and the alternative and additional costs a spell
 //! may be cast with.
 
-use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
 
 mod casting;
+mod parts;
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
     CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, OptionKind, OptionTrigger,
     RETRACE_PARTS, ReducedBy, ReducingKeyword, RewritingKeyword,
 };
+use parts::{BLIGHT, CREW, EVIDENCE, LOYALTY, STATION};
 
 /// A cost ([CR 118.1](https://yawgatog.com/resources/magic-rules/#R1181)): "A cost is an
 /// action or payment necessary to take another action or to stop another action from taking
@@ -214,6 +215,13 @@ pub enum Measure {
     /// Any number up to this, none included, as harmonize's "tapping up to one untapped
     /// creature you control" (Mammoth Bellow, Channeled Dragonfire).
     UpTo(u8),
+    /// Any number with at least this much total mana value, as collecting evidence
+    /// ([CR 701.59a]): "To “collect evidence N” means to exile any number of cards from your
+    /// graveyard with total mana value N or greater." Forensic Researcher's "{T}, Collect
+    /// evidence 3" and Sample Collector's "you may collect evidence 3" ([`CostPart::collect_evidence`]).
+    ///
+    /// [CR 701.59a]: https://yawgatog.com/resources/magic-rules/#R70159a
+    TotalManaValue(u8),
 }
 
 impl Chosen {
@@ -234,332 +242,6 @@ impl Chosen {
         }
     }
 }
-
-impl CostPart {
-    /// Whether paying this part moves a chosen permanent off the battlefield.
-    pub const fn moves_permanent(&self) -> bool {
-        matches!(
-            self,
-            Self::Chosen(CostAction::Sacrifice | CostAction::ReturnToHand, _)
-        )
-    }
-
-    /// The action and the objects of a part that a permanent's controller may pay as it would
-    /// enter ([`crate::Rewrite::EntersUnless`]): a number of cards discarded from their hand,
-    /// or of permanents they control sacrificed. `None` for any other part.
-    pub const fn paid_to_enter(&self) -> Option<(CostAction, &Chosen)> {
-        match self {
-            Self::Chosen(
-                action @ CostAction::Discard,
-                chosen @ Chosen {
-                    zone: Zone::Hand,
-                    measure: Measure::Count(1..),
-                    ..
-                },
-            )
-            | Self::Chosen(
-                action @ CostAction::Sacrifice,
-                chosen @ Chosen {
-                    zone: Zone::Battlefield,
-                    measure: Measure::Count(1..),
-                    ..
-                },
-            ) => Some((*action, chosen)),
-            Self::This(_)
-            | Self::Chosen(..)
-            | Self::Loyalty(_)
-            | Self::Life(_)
-            | Self::OneOf(_)
-            | Self::DiscardHand
-            | Self::PayCounters(..)
-            | Self::Mill(_)
-            | Self::Materials(_) => None,
-        }
-    }
-
-    /// "{T}" (CR 107.5).
-    pub const TAP: CostPart = CostPart::This(CostAction::Tap);
-    /// "{Q}" (CR 107.6).
-    pub const UNTAP: CostPart = CostPart::This(CostAction::Untap);
-    /// "Sacrifice this permanent".
-    pub const SACRIFICE: CostPart = CostPart::This(CostAction::Sacrifice);
-    /// "Discard this card".
-    pub const DISCARD: CostPart = CostPart::This(CostAction::Discard);
-
-    /// "Remove a [kind] counter from this permanent".
-    pub const fn remove(kind: CounterKind) -> CostPart {
-        CostPart::This(CostAction::RemoveCounter(Some(kind)))
-    }
-
-    /// "Remove `n` [kind] counters from this permanent", for `n` of 2 or more.
-    pub const fn remove_n(kind: CounterKind, n: u8) -> CostPart {
-        assert!(n >= 2, "one counter is CostPart::remove");
-        CostPart::This(CostAction::RemoveCounters(Some(kind), n))
-    }
-
-    /// "Remove a counter from this creature": one counter of any kind, as Loch Mare's and
-    /// Flitterwing Nuisance's.
-    pub const fn remove_any() -> CostPart {
-        CostPart::This(CostAction::RemoveCounter(None))
-    }
-
-    /// "Remove `n` counters from this creature", of any kinds, for `n` of 2 or more, as Loch
-    /// Mare's "Remove two counters from this creature".
-    pub const fn remove_any_n(n: u8) -> CostPart {
-        assert!(n >= 2, "one counter is CostPart::remove_any");
-        CostPart::This(CostAction::RemoveCounters(None, n))
-    }
-
-    /// Station's cost ([CR 702.184a]): "Tap another untapped creature you control".
-    ///
-    /// [CR 702.184a]: https://yawgatog.com/resources/magic-rules/#R702184a
-    pub const fn station() -> CostPart {
-        CostPart::Chosen(
-            CostAction::Tap,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter: Filter::Types(Types::CREATURE),
-                other: true,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// Harmonize's tap of up to one untapped object that `filter` accepts, which its caster
-    /// controls (see [CR 702.180a]). Harmonize's own cards tap a creature.
-    ///
-    /// [CR 702.180a]: https://yawgatog.com/resources/magic-rules/#R702180a
-    pub const fn tap_up_to_one(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Tap,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter,
-                other: false,
-                measure: Measure::UpTo(1),
-            },
-        )
-    }
-
-    /// Crew's cost (CR 702.122a): "Tap any number of other untapped creatures you control
-    /// with total power N or greater".
-    pub const fn crew(n: u8) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Tap,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter: Filter::Types(Types::CREATURE),
-                other: true,
-                measure: Measure::TotalPower(n),
-            },
-        )
-    }
-
-    /// The part of "Waterbend [cost]" paid by tapping (CR 701.67a), for a cost with `n`
-    /// generic mana: "For each generic mana in that cost, you may tap an untapped artifact
-    /// or creature you control rather than pay that mana."
-    pub const fn waterbend(n: u8) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Tap,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter: Filter::Types(Types::ARTIFACT.union(Types::CREATURE)),
-                other: false,
-                measure: Measure::ForGeneric(n),
-            },
-        )
-    }
-
-    /// "Exile N [filter] cards from your [zone]".
-    pub const fn exile(count: u8, zone: Zone, filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Exile,
-            Chosen {
-                zone,
-                filter,
-                other: false,
-                measure: Measure::Count(count),
-            },
-        )
-    }
-
-    /// "Exile N other [filter] cards from your [zone]".
-    pub const fn exile_other(count: u8, zone: Zone, filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Exile,
-            Chosen {
-                zone,
-                filter,
-                other: true,
-                measure: Measure::Count(count),
-            },
-        )
-    }
-
-    /// "Exile any number of other [filter] cards from your [zone] with N or more card types
-    /// among them".
-    pub const fn exile_other_with_card_types(types: u8, zone: Zone, filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Exile,
-            Chosen {
-                zone,
-                filter,
-                other: true,
-                measure: Measure::CardTypes(types),
-            },
-        )
-    }
-
-    /// "Sacrifice a [filter]".
-    pub const fn sacrifice(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Sacrifice,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter,
-                other: false,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// "Sacrifice N [filter]s", sacrificed together as the cost is paid, as Dread Return's
-    /// flashback cost "Sacrifice three creatures". [`CostPart::sacrifice`] is one.
-    pub const fn sacrifice_n(filter: Filter, n: u8) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Sacrifice,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter,
-                other: false,
-                measure: Measure::Count(n),
-            },
-        )
-    }
-
-    /// "Return a [filter] you control to its owner's hand".
-    pub const fn return_to_hand(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::ReturnToHand,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter,
-                other: false,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// "Sacrifice another [filter]".
-    pub const fn sacrifice_another(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Sacrifice,
-            Chosen {
-                zone: Zone::Battlefield,
-                filter,
-                other: true,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// "Discard a [filter] card".
-    pub const fn discard(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Discard,
-            Chosen {
-                zone: Zone::Hand,
-                filter,
-                other: false,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// "Blight N" (CR 701.68a): N -1/-1 counters on one creature the payer controls, which
-    /// need not survive them.
-    pub const fn blight(n: u8) -> CostPart {
-        CostPart::Chosen(
-            CostAction::PutCounters(CounterKind::MinusOne, n),
-            Chosen {
-                zone: Zone::Battlefield,
-                filter: Filter::Types(Types::CREATURE),
-                other: false,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// The costs a [`CostPart::OneOf`] chooses among, or none for any other part.
-    pub const fn alternatives(&self) -> &'static [Cost] {
-        match self {
-            Self::OneOf(costs) => costs,
-            Self::This(_)
-            | Self::Chosen(..)
-            | Self::Loyalty(_)
-            | Self::Life(_)
-            | Self::DiscardHand
-            | Self::PayCounters(..)
-            | Self::Mill(_)
-            | Self::Materials(_) => &[],
-        }
-    }
-
-    /// "Reveal a [filter] card from your hand".
-    pub const fn reveal(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Reveal,
-            Chosen {
-                zone: Zone::Hand,
-                filter,
-                other: false,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-}
-
-/// [`CostPart::Loyalty`] for every loyalty cost, by its value as a byte, and
-/// [`CostPart::crew`] for every N. A cost holds its parts by reference, and a `const fn`
-/// cannot make a reference to a value it builds from an argument, so [`Cost::loyalty`] and
-/// [`Cost::crew`] point here instead.
-static LOYALTY: [[CostPart; 1]; 256] = {
-    let mut table = [[CostPart::Loyalty(0)]; 256];
-    let mut n = 0u8;
-    loop {
-        table[n as usize] = [CostPart::Loyalty(i8::from_ne_bytes([n]))];
-        if n == u8::MAX {
-            break;
-        }
-        n += 1;
-    }
-    table
-};
-static STATION: [CostPart; 1] = [CostPart::station()];
-static CREW: [[CostPart; 1]; 256] = {
-    let mut table = [[CostPart::crew(0)]; 256];
-    let mut n = 0u8;
-    loop {
-        table[n as usize] = [CostPart::crew(n)];
-        if n == u8::MAX {
-            break;
-        }
-        n += 1;
-    }
-    table
-};
-static BLIGHT: [[CostPart; 1]; 256] = {
-    let mut table = [[CostPart::blight(0)]; 256];
-    let mut n = 0u8;
-    loop {
-        table[n as usize] = [CostPart::blight(n)];
-        if n == u8::MAX {
-            break;
-        }
-        n += 1;
-    }
-    table
-};
 
 impl Cost {
     pub const NONE: Cost = Cost::of(ManaCost::NONE, &[]);
@@ -625,6 +307,12 @@ impl Cost {
     /// [CR 702.171a]: https://yawgatog.com/resources/magic-rules/#R702171a
     pub const fn saddle(n: u8) -> Cost {
         Cost::of_parts(&CREW[n as usize])
+    }
+
+    /// Collect evidence N's cost (CR 701.59a), alone: "Collect evidence 3", or the payment of
+    /// "you may collect evidence 3" ([`crate::prelude::may_pay_cost`]).
+    pub const fn collect_evidence(n: u8) -> Cost {
+        Cost::of_parts(&EVIDENCE[n as usize])
     }
 
     /// Station's cost (CR 702.184a).

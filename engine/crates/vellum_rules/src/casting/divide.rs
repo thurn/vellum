@@ -20,7 +20,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Number, Queue, UnsignedNumber};
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, StackEntry, State, Target, TargetPlace, placed};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 use super::steps::{advance, finish_announcing, top};
 
@@ -86,13 +86,17 @@ pub(super) fn target_count_decision<L: Layout>(
         .map_or(0, |i| i.amount.to_u8_saturating());
     let up_to = spec.most(entry.x.to_u8_saturating(), carried);
     let candidates = u8::try_from(candidates).unwrap_or(u8::MAX);
-    let most = candidates.min(up_to);
+    let mut most = candidates.min(up_to);
     let min = if spec.up_to_x && matches!(division(s, t, entry, c.spec), Some((_, DividedTotal::X)))
     {
         1.min(most)
     } else {
         spec.minimum
     };
+    // A strive spell offers only the numbers of targets whose total cost is payable.
+    if t.can(Capability::SelfCostReduction) && most > min {
+        most = super::strive::payable_most(s, t, entry, c, min, most)?;
+    }
     let mut list: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
     for n in min..=most {
         list.push(Opt::Number(L::Count::from(n)))?;

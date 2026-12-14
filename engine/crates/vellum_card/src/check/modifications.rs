@@ -69,6 +69,24 @@ impl Scope<'_> {
         {
             return self.filter(&filter);
         }
+        // Strive's increase is a spell's own: its static ability works only on the stack.
+        if let Governed::SpellCosts {
+            spells,
+            change: SpellCost::PerExtraTarget(_),
+        } = rule.what
+        {
+            let zones = self.ability.zones();
+            return if matches!(self.ability.kind(), crate::AbilityKind::Static)
+                && zones.contains(Zone::Stack)
+                && !zones.contains(Zone::Battlefield)
+                && matches!(spells, Filter::Any)
+                && matches!(rule.players, crate::Players::You)
+            {
+                Ok(())
+            } else {
+                Err(Malformed::Strive)
+            };
+        }
         if let Governed::SpellCosts {
             spells,
             change: SpellCost::MoreBy(amount),

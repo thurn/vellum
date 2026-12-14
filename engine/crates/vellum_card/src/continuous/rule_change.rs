@@ -434,6 +434,16 @@ pub enum SpellCost {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     AtLeast(u8),
+    /// Strive's "This spell costs {2}{U} more to cast for each target beyond the first.": a
+    /// cost increase of this cost, colored symbols too, once for each target the spell has
+    /// beyond its first, added to the total cost before reductions ([CR 601.2f]): "The total
+    /// cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all
+    /// additional costs and cost increases, and minus all cost reductions." It is said only by a
+    /// spell's own static ability, which works on the stack: Aerial Formation's and Consign to
+    /// Dust's ([`crate::Ability::strive`]).
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    PerExtraTarget(&'static ManaCost),
 }
 
 /// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast

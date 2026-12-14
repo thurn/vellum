@@ -434,6 +434,24 @@ pub(crate) fn pick_or_end_options<L: Layout>(
     Ok(list)
 }
 
+/// Asks `player` to take one of `list`, a pick that may end ([`Opt::Done`]) whose options the
+/// caller has worked out, as the cards that may still reach a total.
+pub(crate) fn pick_among<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    list: L::Queue<Opt<L>, OPTIONS>,
+    prompt: Prompt,
+) -> Result<Opt<L>, Stop> {
+    debug_assert!(
+        prompt.shape() == Shape::Pick,
+        "{prompt:?} has no pick that may end"
+    );
+    let d = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt);
+    let c = resolution.answer(game, &d)?;
+    Ok(d.candidates.option(c).expect("an answer among the options"))
+}
+
 /// Before the player has found any card in their library, the search also offers legal
 /// casts of cards that grant that permission. A cast is chosen in the search's question
 /// (see CR 608.2d) and performed by the caller. When `must_find` is set (a search with no

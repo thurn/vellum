@@ -294,6 +294,10 @@ impl Ctx {
                 },
                 self.this
             ),
+            // "collect evidence 3" (CR 701.59a).
+            CostPart::Chosen(..) if let Some(n) = part.evidence() => {
+                format!("collect evidence {n}")
+            }
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
             CostPart::Loyalty(_) => return None,
@@ -374,6 +378,7 @@ impl Ctx {
         // "with four or more card types among them" follows where the cards come from.
         let among = match chosen.measure {
             Measure::CardTypes(n) => format!(" with {} or more card types among them", number(n)),
+            Measure::TotalManaValue(n) => format!(" with total mana value {n} or greater"),
             Measure::Count(_)
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)
@@ -412,7 +417,7 @@ impl Ctx {
                 if chosen.other { "other " } else { "" },
                 noun.plural(kind)
             ),
-            Measure::CardTypes(_) => format!(
+            Measure::CardTypes(_) | Measure::TotalManaValue(_) => format!(
                 "any number of {}{}",
                 if chosen.other { "other " } else { "" },
                 noun.plural(kind)

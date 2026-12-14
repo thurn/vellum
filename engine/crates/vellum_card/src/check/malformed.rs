@@ -286,6 +286,10 @@ pub enum Malformed {
     /// or of an intrinsic mana ability of a basic land type ([`crate::Keywords::PLAINS_MANA`]),
     /// which is not a keyword ability a card can lose by name.
     LostKeywords,
+    /// A [`crate::SpellCost::PerExtraTarget`] anywhere but a spell's own static ability that
+    /// works on the stack, for its caster and every spell (strive's, [`crate::Ability::strive`]):
+    /// its colored increase is added only to the spell's own total cost.
+    Strive,
 }
 
 impl Malformed {
@@ -463,7 +467,7 @@ impl Malformed {
                 "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, one `CostPart::discard`, or one `CostPart::sacrifice` or `CostPart::sacrifice_n`, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
             }
             Malformed::MayPayCost => {
-                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, or one `CostPart::PayCounters(kind, n)` with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"
+                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, one `CostPart::PayCounters(kind, n)` with no mana, or one `CostPart::collect_evidence(n)` with no mana, with n above 0: escalate any other optional payment in `data/card-escalations.json`"
             }
             Malformed::ChangeTargets => {
                 "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"
@@ -509,6 +513,9 @@ impl Malformed {
             }
             Malformed::LostKeywords => {
                 "`Modification::LoseKeywords` and `Modification::CantHaveKeywords` name one or more keyword abilities and no intrinsic mana ability (`Keywords::INTRINSIC_MANA`): for \"loses all abilities\", use `Modification::LoseAllAbilities`"
+            }
+            Malformed::Strive => {
+                "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: escalate any other per-target cost change in `data/card-escalations.json`"
             }
             Malformed::NotYet(_) => {
                 "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or escalate the card in `data/card-escalations.json`"

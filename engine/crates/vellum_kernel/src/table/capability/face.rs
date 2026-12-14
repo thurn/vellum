@@ -621,6 +621,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Bestow(_) => Capability::AttachmentStateChecks.bit(),
                 CastingOption::Foretell(_)
                 | CastingOption::Bargain
+                | CastingOption::Evidence(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)

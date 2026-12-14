@@ -255,6 +255,16 @@ pub enum CastingOption {
     ///
     /// [CR 702.78a]: https://yawgatog.com/resources/magic-rules/#R70278a
     Conspire,
+    /// "As an additional cost to cast this spell, you may collect evidence N"
+    /// ([CR 701.59c]): "A spell that has an ability that allows a player to collect evidence
+    /// as an additional cost to cast it may have another ability that refers to whether
+    /// evidence was collected. These abilities are linked." The cost is [`Cost::collect_evidence`]'s part, and the kind
+    /// [`CastingKind::Evidence`] records it, which "if evidence was collected" reads
+    /// (`Condition::Paid(CastingKind::Evidence)`): Deadly Complication's and Crimestopper
+    /// Sprite's "if evidence was collected".
+    ///
+    /// [CR 701.59c]: https://yawgatog.com/resources/magic-rules/#R70159c
+    Evidence(u8),
 }
 
 mod parts;
@@ -303,6 +313,7 @@ pub enum OptionKind {
     Keyed(CostKeyword),
     Squad,
     Conspire,
+    Evidence,
 }
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -385,6 +396,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
             | CastingOption::Squad(_)
+            | CastingOption::Evidence(_)
             | CastingOption::Aftermath => None,
         }
     }
@@ -444,6 +456,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
             | CastingOption::Squad(_)
+            | CastingOption::Evidence(_)
             | CastingOption::Aftermath => None,
         }
     }
@@ -479,6 +492,7 @@ impl CastingOption {
             CastingOption::Foretell(_) => CastingKind::Foretell,
             CastingOption::Bargain => CastingKind::Bargain,
             CastingOption::Gift => CastingKind::Gift,
+            CastingOption::Evidence(_) => CastingKind::Evidence,
             CastingOption::Keyed { keyword, .. } => return keyword.kind(),
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
@@ -541,6 +555,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
             | CastingOption::Squad(_)
+            | CastingOption::Evidence(_)
             | CastingOption::Aftermath => None,
         }
     }
@@ -583,6 +598,7 @@ impl CastingOption {
             CastingOption::Keyed { keyword, .. } => OptionKind::Keyed(keyword),
             CastingOption::Squad(_) => OptionKind::Squad,
             CastingOption::Conspire => OptionKind::Conspire,
+            CastingOption::Evidence(_) => OptionKind::Evidence,
         }
     }
 
@@ -671,6 +687,7 @@ impl CastingOption {
             | CastingOption::Gift
             | CastingOption::Casualty(_)
             | CastingOption::Conspire
+            | CastingOption::Evidence(_)
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -690,6 +707,7 @@ impl CastingOption {
             CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,
             CastingOption::Conspire => &CONSPIRE_PARTS,
+            CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
             CastingOption::Casualty(n) => usize::from(n)
                 .checked_sub(1)
                 .and_then(|i| CASUALTY_PARTS.get(i))

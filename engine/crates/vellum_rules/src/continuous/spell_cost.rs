@@ -199,7 +199,10 @@ impl<L: Layout> SpellCosts<L> {
                     SpellCost::LessBy(_) | SpellCost::MoreBy(_) => {
                         count_of(s, t, *source, s.derived(*source).controller, player, change)?
                     }
-                    SpellCost::More(_) | SpellCost::Less(_) | SpellCost::AtLeast(_) => 0,
+                    SpellCost::More(_)
+                    | SpellCost::Less(_)
+                    | SpellCost::AtLeast(_)
+                    | SpellCost::PerExtraTarget(_) => 0,
                 };
                 add_cost_change(change, by, &mut more, &mut less, &mut floor);
             }
@@ -227,9 +230,10 @@ fn last_drop_in_filter(
             let after = accepts(whole, face, x);
             match change {
                 SpellCost::Less(_) | SpellCost::LessBy(_) => (!before && after).then_some(x),
-                SpellCost::More(_) | SpellCost::MoreBy(_) | SpellCost::AtLeast(_) => {
-                    (before && !after).then_some(x)
-                }
+                SpellCost::More(_)
+                | SpellCost::MoreBy(_)
+                | SpellCost::AtLeast(_)
+                | SpellCost::PerExtraTarget(_) => (before && !after).then_some(x),
             }
         }
         Filter::Not(inner) => last_drop_in_filter(*inner, whole, face, change),
@@ -318,6 +322,9 @@ fn add_cost_change(change: SpellCost, by: u32, more: &mut u64, less: &mut u64, f
         SpellCost::Less(n) => *less += u64::from(n),
         SpellCost::LessBy(_) => *less += u64::from(by),
         SpellCost::AtLeast(n) => *floor = (*floor).max(n),
+        // Strive's colored increase is added with the spell's other costs, before the rule
+        // changes (`casting::strive`), so it counts 0 here.
+        SpellCost::PerExtraTarget(_) => {}
     }
 }
 
@@ -338,7 +345,10 @@ fn count_of<L: Layout>(
             .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
             .to_u32_saturating()),
         SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),
-        SpellCost::More(_) | SpellCost::Less(_) | SpellCost::AtLeast(_) => Ok(0),
+        SpellCost::More(_)
+        | SpellCost::Less(_)
+        | SpellCost::AtLeast(_)
+        | SpellCost::PerExtraTarget(_) => Ok(0),
     }
 }
 

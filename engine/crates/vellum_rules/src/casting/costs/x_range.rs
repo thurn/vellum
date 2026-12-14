@@ -48,6 +48,7 @@ pub(in crate::casting) fn x_range_start(face: &Face, costs: Castings, free: bool
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
+                | CastingOption::Evidence(_)
                 | CastingOption::Buyback(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)

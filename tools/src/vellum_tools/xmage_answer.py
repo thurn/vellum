@@ -13,7 +13,7 @@ from .trigger_facts import (
     trigger_selector,
     xmage_trigger_text,
 )
-from . import xmage_classes, xmage_commander, xmage_exile
+from . import xmage_classes, xmage_commander, xmage_evidence, xmage_exile
 from .xmage_retarget import retargets, unchanged_targets
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import settled_blight as settled_blight
@@ -351,6 +351,8 @@ def queue_answer(
         return
     resolving = source or ""
     purpose = action.get("purpose", p.purpose)
+    if xmage_evidence.answered(exporter, who, action, p, card, source, purpose):
+        return
     # Only a clash's top-or-bottom choice goes through XMage's `ClashEffect`. Another card's,
     # such as Subtlety's "its owner puts it on the top or bottom of their library", is a plain
     # yes or no, answered below with no opponent chosen first.

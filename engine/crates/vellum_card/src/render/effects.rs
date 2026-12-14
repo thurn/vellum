@@ -407,6 +407,14 @@ impl Ctx {
                 self.paid_this_way = Some(format!("{counted} paid this way"));
                 vec![self.clause(player, ("pay", "pays"), |_| paid)]
             }
+            // "you may collect evidence 3" (CR 701.59a).
+            Effect::MayPay { player, cost }
+                if let [part] = cost.parts()
+                    && let Some(n) = part.evidence() =>
+            {
+                self.may = true;
+                vec![self.clause(player, ("collect", "collects"), |_| format!("evidence {n}"))]
+            }
             Effect::MayPay { player, cost } => {
                 self.may = true;
                 vec![self.clause(player, ("pay", "pays"), |_| super::costs::paid(cost))]

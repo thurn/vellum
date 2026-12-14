@@ -64,6 +64,10 @@ pub enum Designation {
     /// the basic land types among lands their controller controls ([`crate::Amount::Distinct`]
     /// of [`crate::Quality::BasicLandType`]), as Tribal Flames and Territorial Kavu do.
     Domain,
+    /// The strive ability word (see CR 207.2c), rendered "Strive — [text]", on a spell's own
+    /// cost increase for each target beyond the first ([`crate::SpellCost::PerExtraTarget`]):
+    /// Aerial Formation, Consign to Dust.
+    Strive,
 }
 
 const YOUR_END_STEP: Trigger = Trigger::step(TurnStep::End, Players::You);
@@ -309,6 +313,21 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Battalion,
+            ..self
+        }
+    }
+
+    /// Marks a spell's own static cost increase with the strive ability word (see CR 207.2c).
+    ///
+    /// # Panics
+    ///
+    /// If this is not a static ability or already has a designation.
+    #[must_use]
+    pub const fn strive(self) -> Self {
+        assert!(matches!(self.kind, AbilityKind::Static));
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Strive,
             ..self
         }
     }

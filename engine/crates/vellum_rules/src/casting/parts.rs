@@ -33,7 +33,8 @@ use super::costs::{graveyard_start, remember_cost_pick, total_cost};
 use super::delve::{DELVE, DELVE_PART, delve_candidates, delve_most, delves};
 use super::steps::{finish, pay_mana, top};
 
-mod card_types;
+mod totals;
+pub(crate) use totals::{Total, options as total_options, payable as total_payable};
 mod decision;
 pub(super) use decision::decision;
 use decision::{after_delve, end_substitutes, pay_with};
@@ -190,6 +191,7 @@ pub(super) fn substitute(
             | Measure::TotalPower(_)
             | Measure::ForMana
             | Measure::CardTypes(_)
+            | Measure::TotalManaValue(_)
             | Measure::AtLeast(_)
             | Measure::UpTo(_) => None,
         },
@@ -402,6 +404,7 @@ pub(super) fn pay<L: Layout>(
                 Measure::Count(n)
                 | Measure::TotalPower(n)
                 | Measure::CardTypes(n)
+                | Measure::TotalManaValue(n)
                 | Measure::AtLeast(n) => {
                     c.step = CastStep::Objects(PayingObjects::start(index, n));
                     s.ask(Pending::Casting(c));
@@ -525,6 +528,25 @@ pub(super) fn perform<L: Layout>(
     pay_with_object(s, t, sink, c, option, object)
 }
 
+/// Taps one creature for a part measured in total power, as crewing or saddling does, and
+/// returns the power still needed. See CR 702.122b: "A creature 'crews a Vehicle' when it's
+/// tapped to pay the cost to activate a Vehicle's crew ability." The power left floors at 0
+/// once met.
+fn pay_with_power<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    action: CostAction,
+    slot: L::Slot,
+    left: u8,
+) -> Result<u8, Full> {
+    let slot = crate::zones::tokens::stack::split_one(s, slot)?;
+    let power = power_of(s, slot);
+    pay_with(s, t, sink, action, slot)?;
+    crate::stack::trigger::tapped_for_mount(s, t, slot)?;
+    Ok(left - u8::try_from(power.min(u64::from(left))).expect("bounded by the remaining cost"))
+}
+
 /// Applies an answer to [`CastStep::Objects`] for a part paid with objects.
 fn pay_with_object<L: Layout>(
     s: &mut State<L>,
@@ -537,7 +559,9 @@ fn pay_with_object<L: Layout>(
     let (action, chosen) = part_being_paid(t, top(s), &c);
     let mut paying = step(&c);
     match chosen.measure {
-        Measure::CardTypes(_) => return card_types::perform(s, t, sink, c, option),
+        Measure::CardTypes(_) | Measure::TotalManaValue(_) => {
+            return totals::perform(s, t, sink, c, option);
+        }
         Measure::ForGeneric(_) | Measure::ForMana => {
             // See CR 701.67a: "you may tap an untapped artifact or creature you control rather
             // than pay that mana." see CR 702.66a: "you may exile a card from your graveyard
@@ -602,16 +626,8 @@ fn pay_with_object<L: Layout>(
             return Ok(());
         }
         Measure::TotalPower(_) => {
-            // See CR 702.122b: "A creature 'crews a Vehicle' when it's tapped to pay the cost to
-            // activate a Vehicle's crew ability."
-            let slot =
-                crate::zones::tokens::stack::split_one(s, object.expect("an object to pay with"))?;
-            let power = power_of(s, slot);
-            pay_with(s, t, sink, action, slot)?;
-            crate::stack::trigger::tapped_for_mount(s, t, slot)?;
-            // Remaining power requirement (crew/saddle) floors at 0 once met.
-            paying.left -= u8::try_from(power.min(u64::from(paying.left)))
-                .expect("bounded by the remaining cost");
+            let slot = object.expect("an object to pay with");
+            paying.left = pay_with_power(s, t, sink, action, slot, paying.left)?;
         }
         Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) => {
             // CR 601.2h: "The player pays the total cost." The cards stay where they are

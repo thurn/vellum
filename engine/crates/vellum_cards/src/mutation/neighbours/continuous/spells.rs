@@ -36,13 +36,25 @@ pub(super) fn spell_cost_neighbours(spells: Filter, change: SpellCost) -> Neighb
                 (name, Governed::SpellCosts { spells, change })
             })
             .collect(),
+        // Strive's increase for each target beyond the first: one generic mana more or less.
+        SpellCost::PerExtraTarget(per) => costs::unsigned(per.generic)
+            .map(|generic| {
+                let change =
+                    SpellCost::PerExtraTarget(leak(vellum_card::ManaCost { generic, ..*per }));
+                (
+                    format!("per target +{generic}"),
+                    Governed::SpellCosts { spells, change },
+                )
+            })
+            .collect(),
         SpellCost::More(n) | SpellCost::Less(n) | SpellCost::AtLeast(n) => {
             let build: fn(u8) -> SpellCost = match change {
                 SpellCost::More(_) => SpellCost::More,
                 SpellCost::Less(_) => SpellCost::Less,
-                SpellCost::AtLeast(_) | SpellCost::LessBy(_) | SpellCost::MoreBy(_) => {
-                    SpellCost::AtLeast
-                }
+                SpellCost::AtLeast(_)
+                | SpellCost::LessBy(_)
+                | SpellCost::MoreBy(_)
+                | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,
             };
             costs::unsigned(n)
                 .map(|n| {

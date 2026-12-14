@@ -64,11 +64,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // A count of graveyard cards, or collecting evidence (see CR 701.59a).
         | CostPart::Chosen(
             CostAction::Exile,
             Chosen {
                 zone: Zone::Graveyard,
-                measure: Measure::Count(_),
+                measure: Measure::Count(_) | Measure::TotalManaValue(_),
                 ..
             },
         )
