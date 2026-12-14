@@ -301,6 +301,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersPrepared
+            | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Devour { .. }
             | Rewrite::MayAddCounter { .. }

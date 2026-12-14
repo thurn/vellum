@@ -77,6 +77,9 @@ pub struct Entry<L: Layout = Small> {
     pub preparation: Preparation,
     /// Its controller chose to pay the life an "unless you pay N life" replacement asks.
     pub pay_life: bool,
+    /// The day or night designation it gives the game as it enters, if the game has neither
+    /// ([`vellum_card::Rewrite::BecomesDay`]).
+    pub time_of_day: Option<vellum_card::TimeOfDay>,
     /// Its controller paid, before the move, the cost a replacement that lets it enter only
     /// if paid asks: a land being played pays before it moves ([`replacement::cost_to_enter`]).
     pub cost_paid: bool,
@@ -142,6 +145,9 @@ pub(crate) fn arrive<L: Layout>(
             .current(crate::state::ObjectRef::from(permanent))
             .expect("just arrived");
         let _ = s.add_counters(object, kind, amount, false)?;
+    }
+    if let Some(time) = entry.time_of_day {
+        crate::turn::day_night::entered_making(s, t, time);
     }
     crate::keywords::echo::entered(s, t, permanent)?;
     if entry.saga_lore > L::Count::default() {

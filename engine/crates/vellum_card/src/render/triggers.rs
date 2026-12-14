@@ -345,6 +345,7 @@ impl Ctx {
                         | TriggerEvent::BecomesUntapped
                         | TriggerEvent::Transforms
                         | TriggerEvent::EntersOrTransformsInto
+                        | TriggerEvent::Acts(_)
                 ) {
                     "whenever"
                 } else {

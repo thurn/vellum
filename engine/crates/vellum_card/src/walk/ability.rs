@@ -186,6 +186,7 @@ impl Ability {
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::EntersPrepared
+                | Rewrite::BecomesDay
                 | Rewrite::Madness
                 | Rewrite::PreventAll
                 | Rewrite::RevealAndShuffleIntoLibrary => {}

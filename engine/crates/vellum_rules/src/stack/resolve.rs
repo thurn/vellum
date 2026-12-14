@@ -605,6 +605,9 @@ fn body<L: Layout>(
             if paused {
                 return Ok(question);
             }
+            if t.listens_anywhere().hears(event::EventKind::Acted) {
+                trigger::mount_resolved(game.state, t, &resolution.entry, ability)?;
+            }
             finish_spell(game.state, t, game.sink, &resolution.entry, def.shape)?;
         } else {
             finish_spell(s, t, sink, &entry, def.shape)?;

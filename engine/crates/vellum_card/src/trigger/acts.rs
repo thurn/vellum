@@ -1,6 +1,6 @@
 //! Triggers on what a player does: commits a crime, casts or copies a spell, sacrifices a
 //! permanent, cycles a card, and the acts of [`TriggerEvent::Acts`]: scrying, surveilling,
-//! searching one's library.
+//! searching one's library, crewing and saddling, day and night changing.
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -184,4 +184,43 @@ impl Trigger {
     pub const fn expends(whose: Players, n: u8) -> Trigger {
         Trigger::of(TriggerEvent::Expends(n), Subject::A(Filter::Any)).whose(whose)
     }
+}
+
+impl Trigger {
+    /// "Whenever [subject] crews a Vehicle" ([`Act::Crews`]): the subject is the creature
+    /// tapped to pay the crew cost, and "that Vehicle" ([`crate::Objects::TriggeredOn`]) the
+    /// Vehicle crewed. Speedway Fanatic's and Veteran Motorist's.
+    pub const fn crews(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Acts(Acts::of(Act::Crews)), subject)
+    }
+
+    /// "Whenever [subject] saddles a Mount or crews a Vehicle" ([`Act::Saddles`],
+    /// [`Act::Crews`]): Canyon Vaulter's and Reckless Velocitaur's.
+    pub const fn saddles_or_crews(subject: Subject) -> Trigger {
+        Trigger::of(
+            TriggerEvent::Acts(Acts::of(Act::Saddles).or(Acts::of(Act::Crews))),
+            subject,
+        )
+    }
+
+    /// "Whenever this Vehicle becomes crewed" ([`Act::BecomesCrewed`]): Ghost Ark's and
+    /// Mobilizer Mech's.
+    pub const BECOMES_CREWED: Trigger = Trigger::of(
+        TriggerEvent::Acts(Acts::of(Act::BecomesCrewed)),
+        Subject::This,
+    );
+
+    /// "Whenever this creature becomes saddled" ([`Act::BecomesSaddled`]): Alacrian Jaguar's
+    /// and Bounding Felidar's.
+    pub const BECOMES_SADDLED: Trigger = Trigger::of(
+        TriggerEvent::Acts(Acts::of(Act::BecomesSaddled)),
+        Subject::This,
+    );
+
+    /// "Whenever day becomes night or night becomes day" ([`Act::DayNightChanges`]):
+    /// Firmament Sage's and Vadrik, Astral Archmage's. Nobody acts, so it is for each player.
+    pub const DAY_NIGHT_CHANGES: Trigger = Trigger::of(
+        TriggerEvent::Acts(Acts::of(Act::DayNightChanges)),
+        Subject::A(Filter::Any),
+    );
 }

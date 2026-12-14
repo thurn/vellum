@@ -130,6 +130,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 Replaced::ThisEnters,
                 Rewrite::EntersTapped
                 | Rewrite::EntersPrepared
+                | Rewrite::BecomesDay
                 | Rewrite::Sunburst
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
@@ -251,6 +252,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::EntersTapped
                 | Rewrite::EntersPrepared
+                | Rewrite::BecomesDay
                 | Rewrite::Sunburst
                 | Rewrite::Devour { .. }
                 | Rewrite::MayAddCounter { .. }

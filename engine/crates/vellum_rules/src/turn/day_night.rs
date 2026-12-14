@@ -5,12 +5,12 @@
 //! is on the battlefield, and transforms the permanents whose face does not match it
 //! ([`settle`]). All of it runs only in a game whose table has `Capability::DayNight`.
 //!
-//! Implements: CR 502.2, CR 702.145, CR 732
+//! Implements: CR 502.2, CR 702.145, CR 732, CR 732.1a
 //!
 //! [CR 732.1]: https://yawgatog.com/resources/magic-rules/#R7321
 
-use vellum_card::TimeOfDay;
 use vellum_card::definition::Shape;
+use vellum_card::{Act, TimeOfDay};
 use vellum_kernel::{DayNight, Number as _};
 
 use crate::bitboard::Bitboard;
@@ -19,7 +19,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::{Entry, Sink};
+use crate::replacement::event::{Entry, EventKind, Sink};
 use crate::state::{Count, State};
 use crate::table::GameTable;
 
@@ -58,8 +58,15 @@ pub(crate) fn due<L: Layout>(s: &State<L>, t: &GameTable) -> Option<DayNight> {
 /// phased out is on no battlefield list, so it is not transformed until it phases in. No card
 /// has the keyword phasing, so no permanent phases out in the untap step.
 ///
+/// Once the permanents have transformed, the abilities that trigger "whenever day becomes
+/// night or night becomes day" trigger, only for a change from one to the other
+/// ([CR 732.1a]): "The phrases 'day becomes night' and 'night becomes day' refer to the game
+/// losing the first designation and gaining the second one." So it becoming day or night for
+/// the first time, or "it becomes day" while it is day, triggers nothing.
+///
 /// [CR 702.145b]: https://yawgatog.com/resources/magic-rules/#R702145b
 /// [CR 702.145e]: https://yawgatog.com/resources/magic-rules/#R702145e
+/// [CR 732.1a]: https://yawgatog.com/resources/magic-rules/#R7321a
 #[cold]
 #[inline(never)]
 pub(crate) fn becomes<L: Layout>(
@@ -68,8 +75,28 @@ pub(crate) fn becomes<L: Layout>(
     sink: &mut Sink<L>,
     to: DayNight,
 ) -> Result<(), Full> {
+    let from = s.day_night();
     s.set_day_night(t, to);
-    transform_mismatched(s, t, sink)
+    transform_mismatched(s, t, sink)?;
+    if from != DayNight::Neither && from != to && t.listens_anywhere().hears(EventKind::Acted) {
+        let active = s.turn().active();
+        crate::stack::trigger::player_acted(s, t, active, Act::DayNightChanges)?;
+    }
+    Ok(())
+}
+
+/// "If it's neither day nor night, it becomes day as this creature enters"
+/// ([`vellum_card::Rewrite::BecomesDay`]): the game becomes `time` as the permanent arrives,
+/// if it is neither. It is never neither
+/// again once it is day or night (see CR 732.2), and becoming day for the first time is no
+/// change that "whenever day becomes night or night becomes day" sees (CR 732.1a). A
+/// permanent whose face no longer matches transforms at the next check ([`settle`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn entered_making<L: Layout>(s: &mut State<L>, t: &GameTable, time: TimeOfDay) {
+    if s.day_night() == DayNight::Neither {
+        s.set_day_night(t, of_time(time));
+    }
 }
 
 /// [`Effect::ItBecomes`](vellum_card::Effect::ItBecomes): "it becomes night" or "it becomes

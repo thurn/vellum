@@ -84,6 +84,7 @@ impl Change {
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
             | Rewrite::EntersPrepared
+            | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Devour { .. }
             | Rewrite::MayAddCounter { .. }

@@ -1,0 +1,91 @@
+//! Openings in which a permanent acts or day and night change: a creature crews Smuggler's
+//! Copter or saddles Caustic Bronco, the card's own crew or saddle ability resolves, and day
+//! becomes night as the opponent's turn begins after a turn without spells (see CR 502.2).
+
+use vellum_card::{Act, Acts, CardDef, Seat, TimeOfDay};
+use vellum_engine::TurnStep;
+use vellum_scenario::{Action, P0};
+
+use super::Opening;
+use crate::derive::play::Stimulus;
+use crate::derive::position::{LAST_TURN, Place};
+use crate::{names, props};
+
+/// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act,
+/// which a spell performs ([`super::spells::act`]).
+///
+/// A permanent's acts are played by player 0 only. The opponent starts with creatures of their
+/// own, so their crew or saddle payment would be a choice among several creatures, which
+/// neither oracle harness answers yet; player 0's is the card alone, or a vanilla 2/2.
+pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
+    if player != P0 && Acts::OBJECTS.has(act) {
+        return None;
+    }
+    match act {
+        // Smuggler's Copter's third ability is crew 1, and Caustic Bronco's second saddle 3.
+        Act::Crews => Some(activate_other(
+            def,
+            place,
+            player,
+            ("crew a Vehicle", names::SMUGGLERS_COPTER, 2),
+        )),
+        Act::Saddles => Some(activate_other(
+            def,
+            place,
+            player,
+            ("saddle a Mount", names::CAUSTIC_BRONCO, 1),
+        )),
+        Act::BecomesCrewed => activate_own(def, place, player, "become crewed", |ability| {
+            ability.is_crew()
+        }),
+        Act::BecomesSaddled => activate_own(def, place, player, "become saddled", |ability| {
+            ability.saddle_value().is_some()
+        }),
+        Act::DayNightChanges => {
+            let mut out = Opening::new(def, place, "day becomes night");
+            out.start.setup.day_night = TimeOfDay::Day;
+            out.stimuli
+                .push(Stimulus::PassUntil(LAST_TURN, TurnStep::Upkeep));
+            Some(out)
+        }
+        Act::Scry | Act::Surveil | Act::SearchOwnLibrary | Act::Expend => None,
+    }
+}
+
+/// `player` activates ability `index` of `card`, a permanent of theirs, which the card can
+/// pay for by tapping: Smuggler's Copter's crew or Caustic Bronco's saddle.
+fn activate_other(
+    def: &'static CardDef,
+    place: Place,
+    player: Seat,
+    (label, card, index): (&str, &'static str, u8),
+) -> Opening {
+    let mut out = Opening::new(def, place, label);
+    out.own_turn(player);
+    out.permanent(player, card);
+    out.admit(def, card);
+    out.stimuli
+        .push(Stimulus::Try(Action::activate(player, card, index)));
+    out
+}
+
+/// `player` activates the card's own ability that `is` picks, a crew or saddle ability, with
+/// a vanilla 2/2 to tap for it.
+fn activate_own(
+    def: &'static CardDef,
+    place: Place,
+    player: Seat,
+    label: &str,
+    is: impl Fn(&vellum_card::Ability) -> bool,
+) -> Option<Opening> {
+    let index = def.faces.first()?.abilities.iter().position(is)?;
+    let mut out = Opening::new(def, place, label);
+    out.own_turn(player);
+    out.permanent(player, props::VANILLA.card);
+    out.stimuli.push(Stimulus::Try(Action::activate(
+        player,
+        def.name,
+        u8::try_from(index).ok()?,
+    )));
+    Some(out)
+}

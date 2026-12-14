@@ -607,6 +607,7 @@ fn pay_with_object<L: Layout>(
                 crate::zones::tokens::stack::split_one(s, object.expect("an object to pay with"))?;
             let power = power_of(s, slot);
             pay_with(s, t, sink, action, slot)?;
+            crate::stack::trigger::tapped_for_mount(s, t, slot)?;
             // Remaining power requirement (crew/saddle) floors at 0 once met.
             paying.left -= u8::try_from(power.min(u64::from(paying.left)))
                 .expect("bounded by the remaining cost");

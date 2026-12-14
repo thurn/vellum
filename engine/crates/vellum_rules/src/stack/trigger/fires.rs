@@ -8,7 +8,7 @@ use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, Tar
 
 use super::subject::MatchSubject;
 use super::{attack, begins, blocked, cast_number, counters, damage, graveyard};
-use crate::card::{CastingKinds, Castings, Trigger, Words};
+use crate::card::{Act, CastingKinds, Castings, Trigger, Words};
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -489,19 +489,37 @@ pub(super) fn fires<L: Layout>(
         }
         // The player who acted, and for a crew or saddle the Vehicle or Mount. An act of the
         // trigger's set by a player it is for, or an expend whose threshold was crossed
-        // (see CR 700.14).
+        // (see CR 700.14). The subject is the creature that crewed or saddled, or the Vehicle
+        // or Mount that became crewed or saddled; a player's act and day and night changing
+        // have none.
         MatchedEvent::Acted {
             act,
             player,
+            by,
             object,
             before,
             after,
             ..
         } => {
             if let ClassifiedTrigger::Acted(acts) = classified {
-                (acts.has(act) && whose(player)).then(|| info(object, player, L::Count::ZERO))
+                let about = match act {
+                    Act::Crews | Act::Saddles => Some(by),
+                    Act::BecomesCrewed | Act::BecomesSaddled => Some(object),
+                    Act::Scry
+                    | Act::Surveil
+                    | Act::SearchOwnLibrary
+                    | Act::DayNightChanges
+                    | Act::Expend => None,
+                };
+                let subject_matches = match about {
+                    Some(Some(about)) => subject.matches(about, words),
+                    Some(None) => false,
+                    None => true,
+                };
+                (acts.has(act) && whose(player) && subject_matches)
+                    .then(|| info(object, player, L::Count::ZERO))
             } else if let ClassifiedTrigger::Expended(n) = classified {
-                (act == crate::card::Act::Expend
+                (act == Act::Expend
                     && before.to_i64() < i64::from(n)
                     && i64::from(n) <= after.to_i64()
                     && whose(player))

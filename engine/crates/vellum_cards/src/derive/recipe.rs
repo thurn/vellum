@@ -16,6 +16,7 @@ use vellum_scenario::{Counters, P0, P1};
 use super::position::Place;
 
 mod ability_costs;
+mod acts;
 mod battles;
 mod delayed;
 mod designation;
@@ -302,13 +303,21 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
         TriggerEvent::RingTempts => on(event, Recipe::RingTempts),
-        // Each act of the set a player performs; a permanent's acts and day and night have no
-        // recipe yet.
-        TriggerEvent::Acts(acts) => [Act::Scry, Act::Surveil, Act::SearchOwnLibrary]
-            .into_iter()
-            .filter(|&act| acts.has(act))
-            .flat_map(|act| on(event, move |player| Recipe::Act(player, act)))
-            .collect(),
+        // Each act of the set: a player's, a permanent's, or day and night changing.
+        TriggerEvent::Acts(acts) => [
+            Act::Scry,
+            Act::Surveil,
+            Act::SearchOwnLibrary,
+            Act::Crews,
+            Act::Saddles,
+            Act::BecomesCrewed,
+            Act::BecomesSaddled,
+            Act::DayNightChanges,
+        ]
+        .into_iter()
+        .filter(|&act| acts.has(act))
+        .flat_map(|act| on(event, move |player| Recipe::Act(player, act)))
+        .collect(),
         TriggerEvent::Expends(n) => on(event, move |player| Recipe::Expend(player, n)),
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),

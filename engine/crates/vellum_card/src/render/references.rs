@@ -355,6 +355,10 @@ impl Ctx {
                 "that creature's".to_owned()
             }
             Objects::Paid(action) => format!("{}'s", self.paid_noun(action)),
+            // "That Vehicle's": the Vehicle or Mount a creature crewed or saddled.
+            Objects::TriggeredOn if let Some(its) = super::acts::act_possessive(self.trigger) => {
+                its
+            }
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => "its".to_owned(),
             Objects::This if self.this_is_it => "its".to_owned(),
             Objects::Target(n) => match self.target(n) {

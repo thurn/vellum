@@ -171,6 +171,9 @@ pub(super) fn entering<L: Layout>(
             // See CR 723.3a: "Some spells and abilities cause a permanent with a prepare
             // spell to become prepared or state that a permanent enters prepared."
             Rewrite::EntersPrepared => entry.preparation = Preparation::Prepared,
+            // It becomes day as the permanent arrives ([`super::event::arrive`]), which can
+            // change the game's designation.
+            Rewrite::BecomesDay => entry.time_of_day = Some(vellum_card::TimeOfDay::Day),
             Rewrite::EntersTappedUnlessFewLands(n) => {
                 if !few_other_lands(s, controller, n) {
                     entry.tapped = true;
@@ -358,6 +361,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::EntersTapped
                 | Rewrite::EntersPrepared
+                | Rewrite::BecomesDay
                 | Rewrite::Sunburst
                 | Rewrite::Devour { .. }
                 | Rewrite::MayAddCounter { .. }
@@ -505,6 +509,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
             | Rewrite::EntersPrepared
+            | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Devour { .. }
             | Rewrite::MayAddCounter { .. }
@@ -640,6 +645,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
             | Rewrite::EntersPrepared
+            | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Devour { .. }
             | Rewrite::MayAddCounter { .. }

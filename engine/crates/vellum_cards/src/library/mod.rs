@@ -21,6 +21,7 @@ pub mod continuous;
 pub mod copies;
 pub mod costs;
 pub mod counters;
+pub mod crew_and_day;
 pub mod crimes;
 pub mod damage;
 pub mod delayed_triggers;
@@ -536,6 +537,8 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         library_acts::SEARCH,
     ),
     ("expend", expend::BRUISER, expend::SCENARIOS),
+    ("crew_and_day", crew_and_day::FANATIC, crew_and_day::CREW),
+    ("crew_and_day", crew_and_day::SAGE, crew_and_day::DAY),
     (
         "devotion",
         names::PURPHOROS_GOD_OF_THE_FORGE,

@@ -88,6 +88,7 @@ impl Scope<'_> {
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::EntersTapped
                 | Rewrite::EntersPrepared
+                | Rewrite::BecomesDay
                 | Rewrite::Sunburst
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)

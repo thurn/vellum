@@ -38,6 +38,9 @@ impl Ctx {
         let mut clauses = match (replaces, rewrite) {
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
+            (_, Rewrite::BecomesDay) => vec![format!(
+                "if it's neither day nor night, it becomes day as {this} enters"
+            )],
             (_, Rewrite::Sunburst) => vec![self.sunburst_clause(&this)],
             (_, Rewrite::Devour { per, filter }) => self.devour_clauses(&this, per, filter),
             (_, Rewrite::MayAddCounter { kind, otherwise }) => {
@@ -493,6 +496,7 @@ impl Count {
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
             | Rewrite::EntersPrepared
+            | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)

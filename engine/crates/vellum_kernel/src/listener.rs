@@ -11,7 +11,7 @@
 //! Implements: none. Indexes supported triggers for the rules to match.
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, CardDef, CopyChange, DamageTaker, Face, FaceIx, Filter,
+    Ability, AbilityIx, AbilityKind, Act, CardDef, CopyChange, DamageTaker, Face, FaceIx, Filter,
     Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
@@ -170,6 +170,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::CombatDamageBatch
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy => (About::Filtered, true),
+        // The player who acts.
+        ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
+        // Nobody acts as day and night change.
+        ClassifiedTrigger::Acted(acts) if acts.has(Act::DayNightChanges) => (About::Nothing, false),
         // The permanent sacrificed, this one or any the filter accepts, and the player who
         // sacrificed it: it is matched as it leaves, looking back (see CR 603.10a), as "dies".
         ClassifiedTrigger::Sacrificed
@@ -188,11 +192,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Cycled
         // The creature declared, "this creature", "equipped creature" or the one a filter
         // accepts when it attacks alone, and the attacking player.
-        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWith(_)) => (About::Either, true),
-        // The player who acts. A permanent's acts are matched by the crew and saddle rules,
-        // which this table does not index yet, and nobody acts as day and night change.
-        ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
-        ClassifiedTrigger::Acted(_) => return Err(Unmatched::Subject),
+        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWith(_))
+        // The creature that crews or saddles, or the Vehicle or Mount crewed or saddled, and
+        // the player who activated the crew or saddle ability.
+        | ClassifiedTrigger::Acted(_) => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
         ClassifiedTrigger::Expended(_)
         | ClassifiedTrigger::Step(_)

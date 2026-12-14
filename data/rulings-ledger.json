@@ -4646,6 +4646,41 @@
       ]
     }
   ],
+  "Firmament Sage": [
+    {
+      "published_at": "2021-09-24",
+      "hash": "747f4d91a7e6",
+      "scenario": [
+        "Night falling transforms Brutal Cathar and Firmament Sage draws a card"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "7c1c85a80d33",
+      "scenario": [
+        "Night falling transforms Brutal Cathar and Firmament Sage draws a card"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "d242159e3acb",
+      "scenario": [
+        "Firmament Sage makes it day as it enters and draws nothing for it"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "530b503eab89",
+      "scenario": [
+        "Night becoming day after two spells draws a card"
+      ]
+    },
+    {
+      "published_at": "2021-09-24",
+      "hash": "9e0e52eabe15",
+      "covered": "Rewrite::BecomesDay"
+    }
+  ],
   "Flame of Anor": [
     {
       "published_at": "2023-06-16",
@@ -11423,6 +11458,15 @@
       "published_at": "2021-04-16",
       "hash": "ed3844dc418d",
       "untestable": "A card brought in from outside the game is an ordinary card of the game from then on, and no scenario can leave the game to check what happens to it afterwards."
+    }
+  ],
+  "Speedway Fanatic": [
+    {
+      "published_at": "2016-09-20",
+      "hash": "c8b785cd9fea",
+      "scenario": [
+        "Smuggler's Copter gains haste after Speedway Fanatic dies"
+      ]
     }
   ],
   "Spell Snare": [],

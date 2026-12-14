@@ -371,6 +371,14 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
     if matches!(replacement.rewrite, Rewrite::Sunburst) {
         found |= Capability::ColorsSpent.bit();
     }
+    // Making it day as a permanent enters starts day and night, which then change as each
+    // turn begins by the spells its previous active player cast (see CR 502.2); the
+    // designation is kept among the player marks.
+    if matches!(replacement.rewrite, Rewrite::BecomesDay) {
+        found |= Capability::DayNight.bit()
+            | Capability::SpellsCast.bit()
+            | Capability::PlayerMarks.bit();
+    }
     if matches!(
         replacement.replaces,
         Replaced::Draw(_, Draws::ExceptFirstInDrawStep)

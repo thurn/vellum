@@ -75,6 +75,7 @@ mod counter_removed;
 mod counter_replacements;
 mod counters_put;
 mod craft;
+mod crew_triggers;
 mod crimes;
 mod cycling_triggers;
 mod damage_additions;

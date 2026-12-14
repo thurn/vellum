@@ -42,6 +42,10 @@ impl Replacement {
     /// "This enters prepared" (see CR 723.3a).
     pub const ENTERS_PREPARED: Replacement = Replacement::this_enters(Rewrite::EntersPrepared);
 
+    /// "If it's neither day nor night, it becomes day as this creature enters"
+    /// ([`Rewrite::BecomesDay`]): Firmament Sage's and Brimstone Vandal's.
+    pub const BECOMES_DAY_AS_ENTERS: Replacement = Replacement::this_enters(Rewrite::BecomesDay);
+
     /// If you would begin your turn while this permanent is tapped, you may skip that turn
     /// instead. If you do, untap this permanent.
     pub const SKIP_TURN_TO_UNTAP: Replacement = Replacement {
@@ -586,6 +590,12 @@ pub enum Rewrite {
         kind: CounterKind,
         otherwise: Keywords,
     },
+    /// "If it's neither day nor night, it becomes day as this creature enters": the game
+    /// gets the day designation as the permanent enters, which it never does once it is day
+    /// or night (see CR 732.2). Becoming day for the first time is no change from night, so
+    /// "whenever day becomes night or night becomes day" does not trigger (Firmament Sage's
+    /// ruling). Firmament Sage and Brimstone Vandal have it.
+    BecomesDay,
 }
 
 impl Rewrite {

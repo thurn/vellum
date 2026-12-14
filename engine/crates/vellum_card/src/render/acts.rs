@@ -3,7 +3,7 @@
 //! creature crews a Vehicle", "whenever day becomes night or night becomes day".
 
 use super::Ctx;
-use crate::trigger::{Act, Acts, Trigger};
+use crate::trigger::{Act, Acts, Trigger, TriggerEvent};
 
 impl Ctx {
     /// "Whenever [who] [acts]" for a player's acts, given the player as the trigger names
@@ -61,6 +61,18 @@ pub(super) fn act_object(acts: Acts) -> &'static str {
         (true, true) => "that permanent",
         (false, false) => "it",
     }
+}
+
+/// Whose the object an act trigger records is: "that Vehicle's", "that Mount's", or "its";
+/// `None` when `trigger` is no act trigger.
+pub(super) fn act_possessive(trigger: Option<&Trigger>) -> Option<String> {
+    let TriggerEvent::Acts(acts) = trigger?.event else {
+        return None;
+    };
+    Some(match act_object(acts) {
+        "it" => "its".to_owned(),
+        object => format!("{object}'s"),
+    })
 }
 
 /// "scry", "surveils", "scries or surveils", "search their library": the verbs of a player's

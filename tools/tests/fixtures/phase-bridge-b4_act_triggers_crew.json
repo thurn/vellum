@@ -1,0 +1,387 @@
+{
+  "speedway fanatic": {
+    "oracle_text": "Haste\nWhenever this creature crews a Vehicle, that Vehicle gains haste until end of turn.",
+    "triggers": [
+      {
+        "mode": "Crews",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "Typed",
+                  "type_filters": [
+                    {
+                      "Subtype": "Vehicle"
+                    }
+                  ],
+                  "controller": null,
+                  "properties": []
+                },
+                "modifications": [
+                  {
+                    "type": "AddKeyword",
+                    "keyword": "Haste"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "gain haste"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever this creature crews a Vehicle, that Vehicle gains haste until end of turn.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ]
+  },
+  "firmament sage": {
+    "oracle_text": "If it's neither day nor night, it becomes day as this creature enters.\nWhenever day becomes night or night becomes day, draw a card.",
+    "triggers": [
+      {
+        "mode": "DayTimeChanges",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever day becomes night or night becomes day, draw a card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ]
+  },
+  "tiana, angelic mechanic": {
+    "oracle_text": "Flying\nWhen Tiana, Angelic Mechanic or another legendary creature you control crews a Vehicle, that Vehicle perpetually gets +1/+0.",
+    "triggers": [
+      {
+        "mode": "Crews",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Pump",
+            "power": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "target": {
+              "type": "Any"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Or",
+          "filters": [
+            {
+              "type": "SelfRef"
+            },
+            {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "You",
+              "properties": [
+                {
+                  "type": "HasSupertype",
+                  "value": "Legendary"
+                },
+                {
+                  "type": "Another"
+                }
+              ]
+            }
+          ]
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When Tiana, Angelic Mechanic or another legendary creature you control crews a Vehicle, that Vehicle perpetually gets +1/+0.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ]
+  },
+  "canyon vaulter": {
+    "oracle_text": "Whenever this creature saddles a Mount or crews a Vehicle during your main phase, that Mount or Vehicle gains flying until end of turn.",
+    "triggers": [
+      {
+        "mode": "SaddlesOrCrews",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "Or",
+                  "filters": [
+                    {
+                      "type": "Typed",
+                      "type_filters": [
+                        {
+                          "Subtype": "Mount"
+                        }
+                      ],
+                      "controller": null,
+                      "properties": []
+                    },
+                    {
+                      "type": "Typed",
+                      "type_filters": [
+                        {
+                          "Subtype": "Vehicle"
+                        }
+                      ],
+                      "controller": null,
+                      "properties": []
+                    }
+                  ]
+                },
+                "modifications": [
+                  {
+                    "type": "AddKeyword",
+                    "keyword": "Flying"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "gain flying"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever this creature saddles a Mount or crews a Vehicle during your main phase, that Mount or Vehicle gains flying until end of turn.",
+        "constraint": {
+          "type": "OnlyDuringYourMainPhase"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ]
+  },
+  "mighty servant of leuk-o": {
+    "oracle_text": "Trample\nWard—Discard a card.\nWhenever this Vehicle becomes crewed for the first time each turn, if it was crewed by exactly two creatures, it gains \"Whenever this creature deals combat damage to a player, draw two cards\" until end of turn.\nCrew 4",
+    "triggers": [
+      {
+        "mode": "BecomesCrewed",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "SelfRef"
+                },
+                "modifications": [
+                  {
+                    "type": "GrantTrigger",
+                    "trigger": {
+                      "mode": "DamageDone",
+                      "execute": {
+                        "kind": "Spell",
+                        "effect": {
+                          "type": "Draw",
+                          "count": {
+                            "type": "Fixed",
+                            "value": 2
+                          }
+                        },
+                        "cost": null,
+                        "sub_ability": null,
+                        "duration": null,
+                        "description": null,
+                        "target_prompt": null,
+                        "sorcery_speed": false,
+                        "condition": null,
+                        "optional_targeting": false,
+                        "optional": false,
+                        "forward_result": false
+                      },
+                      "valid_card": null,
+                      "origin": null,
+                      "destination": null,
+                      "trigger_zones": [
+                        "Battlefield"
+                      ],
+                      "phase": null,
+                      "optional": false,
+                      "damage_kind": "CombatOnly",
+                      "secondary": false,
+                      "valid_target": {
+                        "type": "Player"
+                      },
+                      "valid_source": {
+                        "type": "SelfRef"
+                      },
+                      "description": "whenever ~ deals combat damage to a player, draw two cards",
+                      "constraint": null,
+                      "condition": null,
+                      "batched": false
+                    }
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "gain \"whenever ~ deals combat damage to a player, draw two cards\""
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever this Vehicle becomes crewed for the first time each turn, if it was crewed by exactly two creatures, it gains \"Whenever this creature deals combat damage to a player, draw two cards\" until end of turn.",
+        "constraint": {
+          "type": "OncePerTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ]
+  }
+}
