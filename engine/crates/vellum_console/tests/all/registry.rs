@@ -1,0 +1,145 @@
+//! Registry tests: all commands registered, tools tier gating, stub runners, and `help`.
+
+use vellum_console::{Registry, Reply, Tier};
+
+const PLAYER_COMMANDS: &[&str] = &[
+    // Diagnostics
+    "history",
+    "status",
+    "decision",
+    "log",
+    "threads",
+    "version",
+    "help",
+    // Game state
+    "board",
+    "zone",
+    "object",
+    "stack",
+    "pending",
+    "effects",
+    "triggers",
+    "events",
+    "replay",
+    "find",
+    "check",
+    "diff",
+    "why",
+    // Decisions
+    "choose",
+    "pass",
+    "delegate",
+    "concede",
+    "undo",
+    // Time travel
+    "checkpoints",
+    "rewind decision",
+    "rewind turn",
+    // Surgery
+    "move",
+    "exile",
+    "destroy",
+    "bounce",
+    "remove",
+    "skip-trigger",
+    "life",
+    "counters",
+    "tap",
+    "untap",
+    "control",
+    "spawn",
+    "end-turn",
+    // Session and process
+    "saves",
+    "resume",
+    "abandon",
+    "restart",
+    "reload",
+    "safe-mode",
+    "version use",
+    "settings reset",
+    "cache clear",
+    "report",
+    "save export",
+    // Client
+    "ui reset",
+    "tree",
+    "png",
+    "do",
+];
+
+const TOOLS_COMMANDS: &[&str] = &["fixture", "playground"];
+
+#[test]
+fn all_design_commands_are_registered() {
+    let player_reg = Registry::<()>::with_defaults(false);
+    for &name in PLAYER_COMMANDS {
+        assert!(
+            player_reg.get(name).is_some(),
+            "missing player command '{name}'"
+        );
+    }
+    for &name in TOOLS_COMMANDS {
+        assert!(
+            player_reg.get(name).is_none(),
+            "tools command '{name}' should not register in non-tools build"
+        );
+    }
+
+    let tools_reg = Registry::<()>::with_defaults(true);
+    for &name in PLAYER_COMMANDS.iter().chain(TOOLS_COMMANDS.iter()) {
+        assert!(
+            tools_reg.get(name).is_some(),
+            "missing command '{name}' in tools registry"
+        );
+    }
+    for &name in TOOLS_COMMANDS {
+        assert_eq!(tools_reg.get(name).unwrap().tier, Tier::Tools);
+    }
+}
+
+#[test]
+fn stub_runners_answer_not_implemented() {
+    let reg = Registry::<()>::with_defaults(true);
+    let reply = reg.run_line("status", None, &mut ());
+    assert_eq!(reply, Reply::not_implemented());
+    assert!(!reply.ok);
+    assert_eq!(reply.to_plain_text(), "error: not implemented");
+}
+
+#[test]
+fn help_is_generated_from_specs() {
+    let reg = Registry::<()>::with_defaults(true);
+
+    let all = reg.run_line("help", None, &mut ());
+    assert!(all.ok);
+    let text = all.to_plain_text();
+    assert!(text.contains("exile"));
+    assert!(text.contains("rewind decision"));
+    assert!(text.contains("playground"));
+
+    let one = reg.run_line("help rewind", None, &mut ());
+    assert!(one.ok);
+    let one_text = one.to_plain_text();
+    assert!(one_text.contains("rewind decision"));
+    assert!(one_text.contains("rewind turn"));
+    assert!(one_text.contains("--reroll"));
+    assert!(one_text.contains("--reshuffle"));
+
+    let unknown = reg.run_line("help nonexistent", None, &mut ());
+    assert!(!unknown.ok);
+}
+
+#[test]
+fn custom_runner_can_be_installed() {
+    let mut reg = Registry::<u32>::with_defaults(false);
+    assert!(reg.set_runner("pass", |_reg, _cmd, count| {
+        *count += 1;
+        Reply::ok_text(format!("passed {count}"))
+    }));
+    let mut counter = 0u32;
+    let reply = reg.run_line("pass; pass", None, &mut counter);
+    assert!(reply.ok);
+    assert_eq!(counter, 2);
+    assert_eq!(reply.to_plain_text(), "passed 1\npassed 2");
+}

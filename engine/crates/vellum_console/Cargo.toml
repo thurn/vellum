@@ -1,0 +1,28 @@
+[package]
+name = "vellum_console"
+version = "0.1.0"
+description = "Console command grammar, registry, completion, highlighting, and line editor"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# Registers tools-only commands (`fixture`, `playground`) in the default registry.
+tools = []
+
+[dependencies]
+# Serializes console replies, spans, and completion items for the socket and UI.
+serde = { workspace = true }
+# Protocol view types used for object, candidate, and zone completion and resolution.
+vellum_protocol = { workspace = true }
+
+[dev-dependencies]
+# With the features the client's build turns on, so that a build of this package's tests
+# alone builds what the shared build does (tools/tests/test_shared_units.py).
+vellum_protocol = { workspace = true, features = ["testing"] }
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

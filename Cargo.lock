@@ -6030,6 +6030,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_console"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "vellum_protocol",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_desktop"
 version = "0.1.0"
 dependencies = [

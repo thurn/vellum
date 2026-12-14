@@ -65,6 +65,8 @@ license = "Apache-2.0"
 [workspace.dependencies]
 # The protocol types game and app crates adapt to the toolkit.
 vellum_protocol = { path = "engine/crates/vellum_protocol" }
+# The developer console grammar, command registry, completer, highlighter, and line editor.
+vellum_console = { path = "engine/crates/vellum_console" }
 # The message value that views carry in place of finished English.
 vellum_messages = { path = "engine/crates/vellum_messages", features = ["serde"] }
 # The formatter that turns those messages into the player's text, in place of the client's own
