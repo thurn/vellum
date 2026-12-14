@@ -1981,14 +1981,14 @@ def test_sunburst_and_bloodthirst_reminder_text_gives_no_starting_counters() -> 
 def test_a_tap_cost_is_what_taps_the_source_for_its_own_ability() -> None:
     # Mutavault's "{1}: becomes a creature" has no {T}, so Vellum may pay it by tapping
     # Mutavault for mana, which the exporter must replay rather than leave to XMage.
-    def card(cost: card_facts.Json) -> card_facts.Cards:
+    def card(cost: dict[str, object]) -> card_facts.Cards:
         ability = {"index": "Own 0", "kind": "Activated", "cost": cost}
         return card_facts.Cards(
             {"Card": {"faces": [{"name": "Card", "abilities": [ability]}]}}
         )
 
     assert not xmage_guards.taps_itself(card({"mana": "{1}"}), "Card", "Own", 0)
-    taps = {"parts": [{"action": "Tap", "of": "This"}]}
+    taps: dict[str, object] = {"parts": [{"action": "Tap", "of": "This"}]}
     assert xmage_guards.taps_itself(card(taps), "Card", "Own", 0)
 
 
