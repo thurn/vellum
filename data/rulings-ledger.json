@@ -3698,6 +3698,22 @@
       ]
     }
   ],
+  "Drowsing Tyrannodon": [
+    {
+      "published_at": "2020-06-23",
+      "hash": "5c782ac8228b",
+      "scenario": [
+        "Tyrannodon stays attacking when its 4-power ally dies"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "6766af8da9cb",
+      "scenario": [
+        "Tyrannodon can attack when its own power reaches 4"
+      ]
+    }
+  ],
   "Drudge Skeletons": [],
   "Dryad Arbor": [
     {
@@ -6629,6 +6645,17 @@
       "published_at": "2020-08-07",
       "hash": "7bac4855fe89",
       "covered": "Effect::ShuffleInto"
+    }
+  ],
+  "Juggernaut": [
+    {
+      "published_at": "2022-12-08",
+      "hash": "0c6c7ffe79d7",
+      "scenario": [
+        "A tapped Juggernaut stays out of combat",
+        "A summoning-sick Juggernaut stays out of combat",
+        "Juggernaut need not pay to attack"
+      ]
     }
   ],
   "Junkblade Bruiser": [
