@@ -86,4 +86,12 @@ pub enum Input {
     /// Nothing changes. A thread other than the host's sends it to wake a host that sleeps until
     /// an event, so that the host looks at what the thread left for it (`Feed::wake`).
     Nudge,
+    /// A command reply from `ConsoleService` for the debug console overlay.
+    ConsoleReply(vellum_console::Reply),
+    /// Saved debug console history (`console_history.txt`) loaded by the host at startup.
+    ConsoleHistory(String),
+    /// Available save file names for debug console tab completion (`resume <save>`).
+    ConsoleSaves(Vec<String>),
+    /// Suggested command shown as ghost text when the debug console opens with an empty line.
+    ConsoleSuggestion(Option<String>),
 }

@@ -136,6 +136,11 @@ pub enum Request {
     /// Bounce the dock icon or flash the taskbar button once, since a prompt is waiting for the
     /// player's answer while the window has no focus.
     Attention,
+    /// Submit a command line from the debug console overlay to `ConsoleService` without blocking
+    /// the frame thread. The host answers with `Input::ConsoleReply`.
+    ConsoleRun(String),
+    /// Save the debug console's command history (`console_history.txt`) in the data folder.
+    ConsoleSaveHistory(String),
 }
 
 /// The shape of the mouse pointer.

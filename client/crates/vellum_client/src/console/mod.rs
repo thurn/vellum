@@ -434,6 +434,7 @@ impl ConsoleService {
                     ServiceWork::Line(line, reply_tx) => {
                         let reply = execute_line(&registry, &line, &mut last_command, &mut ctx);
                         let _ = reply_tx.send(reply);
+                        ctx.inbox.wake();
                     }
                     ServiceWork::Complete(line, cursor, reply_tx) => {
                         let completions = complete_line(&registry, &line, cursor, &mut ctx);

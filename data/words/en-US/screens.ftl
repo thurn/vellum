@@ -61,6 +61,11 @@ screen-close = close
 # Composed: the button and the title of the bug report.
 screen-report-bug = Report bug
 
+# The debug console overlay's name, input placeholder, and reverse-search prompt.
+screen-console = Debug console
+screen-console-placeholder = Command...
+screen-console-reverse-search = (reverse-i-search)'{ $query }': 
+
 # Composed.
 screen-undo = Undo
 

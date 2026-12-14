@@ -48,6 +48,8 @@ pub(super) fn carry_out(
         | Request::Music(_)
         | Request::Audio { .. }
         | Request::Replay { .. }
+        | Request::ConsoleRun(_)
+        | Request::ConsoleSaveHistory(_)
         // The developer host leaves the pointer's shape and the dock icon alone.
         | Request::SetCursor(_)
         | Request::Attention

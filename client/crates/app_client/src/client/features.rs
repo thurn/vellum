@@ -54,6 +54,7 @@ mod start_screen;
 use slots::{SlotOwner, Slots};
 
 pub(super) const BUG_REPORT: &str = "bug-report";
+pub(super) const CONSOLE: &str = "console";
 const REGISTRY: &[Registration] = &[
     Registration::of::<SettingsSheet>("settings", Placement::Sheet(Sheet::Settings))
         .keys(&keys::SETTINGS_KEYS, keys::settings),
@@ -78,6 +79,8 @@ const REGISTRY: &[Registration] = &[
     Registration::routed::<StepRow>("steps"),
     Registration::routed::<FullControl>("full-control"),
     Registration::routed::<Viewer>("pile-viewer"),
+    Registration::routed::<super::console::Console>(CONSOLE)
+        .keys(&keys::CONSOLE_KEYS, keys::console),
     Registration::prompt::<PromptBar>("prompt-bar", Placement::PromptBar)
         .keys(&keys::PROMPT_BAR, keys::prompt_bar),
     Registration::prompt::<prompts::Pick>("prompt-pick", Placement::Shape(Shape::Pick)),
@@ -244,6 +247,8 @@ pub(super) struct Features {
     pub hold: super::hold::Hold,
     /// Capture, conflict and notice state for the settings sheet's Input tab.
     pub input_tab: super::input_tab::InputTab,
+    /// Debug console overlay state.
+    pub console: super::console::State,
     /// The supported language matching the host's system language (`DeviceInput::Language`),
     /// used while `settings.locale` is `None`.
     pub system_locale: Option<crate::settings::Locale>,
@@ -286,6 +291,7 @@ impl Default for Features {
             background: super::background::Background::default(),
             hold: super::hold::Hold::default(),
             input_tab: super::input_tab::InputTab::default(),
+            console: super::console::State::default(),
             system_locale: None,
         }
     }
@@ -370,6 +376,18 @@ impl Features {
 
     pub fn bug(&self) -> &bug_report::State {
         self.state_of::<BugReport>()
+    }
+
+    pub fn console(&self) -> &super::console::State {
+        &self.console
+    }
+
+    pub fn console_mut(&mut self) -> &mut super::console::State {
+        &mut self.console
+    }
+
+    pub fn testing_recordings(&self) -> &[String] {
+        &self.state_of::<TestingScreen>().recordings
     }
 
     pub fn reset_result(&mut self) {
@@ -685,6 +703,16 @@ impl Mounted for Viewer {
             viewer::Request::DismissRevealed => client.dismiss_revealed(),
         }
         false
+    }
+}
+
+impl Mounted for super::console::Console {
+    fn command(_: &mut Client, command: Self::Command) {
+        match command {}
+    }
+
+    fn request(client: &mut Client, request: Self::Request) -> bool {
+        client.console_request(request)
     }
 }
 

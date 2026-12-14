@@ -19,6 +19,7 @@
     { "id": "scroll_down", "label": "Scroll down", "context": "global", "key": "PageDown", "button": null },
     { "id": "full_control_hold", "label": "Hold Full Control", "context": "global", "key": "Control", "button": "right_trigger" },
     { "id": "bug_report", "label": "Report bug", "context": "global", "key": "Cmd+B", "key_aliases": ["Ctrl+B", "Cmd+Shift+B", "Ctrl+Shift+B"], "button": null },
+    { "id": "console", "label": "Debug console", "context": "global", "key": "Backquote", "key_aliases": ["`", "~"], "button": null },
     { "id": "settings", "label": "Settings", "context": "global", "key": null, "button": "start" },
     { "id": "undo", "label": "Undo", "context": "game", "key": "Cmd+Z", "button": "left_trigger" },
     { "id": "save_report", "label": "Save report", "context": "sheet", "key": "Cmd+Return", "button": null },

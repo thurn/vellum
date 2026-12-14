@@ -19,6 +19,8 @@ stories = ["game_probe/stories"]
 
 [dependencies]
 vellum_protocol.workspace = true
+# The command grammar, registry, highlighting, completion and line editor for the debug console.
+vellum_console.workspace = true
 # The messages that table errors and views carry; replaces reading their English.
 vellum_messages.workspace = true
 glam.workspace = true

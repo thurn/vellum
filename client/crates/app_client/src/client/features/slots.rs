@@ -94,6 +94,7 @@ feature_slots! {
         steps: StepRow,
         full_control: FullControl,
         viewer: Viewer,
+        console: super::super::console::Console,
     }
     prompts {
         prompt_bar: PromptBar,

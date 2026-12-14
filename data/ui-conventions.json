@@ -3927,6 +3927,16 @@
     },
     {
       "kind": "not-seen",
+      "name": "Debug console",
+      "rule": "Pressing the Backquote key, or typing ` or ~, opens the debug console from any screen, sheet or text field without sending the character to the field beneath. On desktop it drops down from the top over 40% of the window height with a 500-line scrollable transcript above the input field and a Tab-completion list below it; on phones it sits above the keyboard with a horizontal strip of tappable completions above the input field. While open it freezes the table clock, takes all keyboard input and ignores pointer input outside it. Arena has no debug console."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Debug console hint",
+      "rule": "When recovery mode starts or a failure detector fires (repeated panic, AI silence or a soft-locked prompt), the failure notice tells the player how to open the debug console (\"Something went wrong. Press ` for the debug console.\" on desktop, or \"Hold three fingers for the debug console.\" on phones) and prefills a suggested recovery command as ghost text. Arena has no debug console hint."
+    },
+    {
+      "kind": "not-seen",
       "name": "Defeating a battle",
       "rule": "A battle whose last defense counter is removed goes to exile with the exile verb, then its controller is asked \"Select Card to Cast\" over \"Cast it transformed without paying its mana cost?\", answered Cast or Decline, and a cast back face resolves as any spell does. A battle whose protector is not an opponent of its controller wears the protector on its note line, \"You protect\" or \"Opponent protects\"; no two-player game with Sieges shows it."
     },

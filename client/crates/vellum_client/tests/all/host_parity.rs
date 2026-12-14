@@ -36,6 +36,9 @@ fn request(request: &Request) -> HandledBy {
         ),
         Request::Music(_) | Request::Audio { .. } => Library("The feed owns audio."),
         Request::Replay { .. } => DeveloperHost("Switching recordings is a testing screen tool."),
+        Request::ConsoleRun(_) | Request::ConsoleSaveHistory(_) => {
+            Library("The feed owns the console service thread and history file.")
+        }
     }
 }
 
@@ -52,7 +55,13 @@ fn input(input: &Input) -> HandledBy {
         | Input::Stories(_)
         | Input::BugSaved(_)
         | Input::Calibrated { .. }
-        | Input::Nudge => Library("The library supplies the app's data and services."),
+        | Input::Nudge
+        | Input::ConsoleReply(_)
+        | Input::ConsoleHistory(_)
+        | Input::ConsoleSaves(_)
+        | Input::ConsoleSuggestion(_) => {
+            Library("The library supplies the app's data and services.")
+        }
         Input::Update(_)
         | Input::Cards(_)
         | Input::Reply(_)

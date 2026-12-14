@@ -26,6 +26,8 @@ impl Client {
     pub(super) fn table_open(&self) -> bool {
         if self.bug_open() {
             self.features.bug().screen_open
+        } else if self.console_open() {
+            self.features.console().screen_open
         } else {
             self.features.layer_open
         }
@@ -112,13 +114,20 @@ impl Client {
     /// at once while the picture is being taken, never for a frozen table, and when "Saved"
     /// closes.
     pub(super) fn bug_wake(&self, table: u64) -> Wake {
-        if !self.bug_open() {
-            return match self.show.wake(table) {
-                Wake::At(at) => Wake::At(self.features.bug().frame_time(at)),
-                wake => wake,
-            };
+        if self.bug_open() {
+            return self.features.bug().wake();
         }
-        self.features.bug().wake()
+        if self.console_open() {
+            return Wake::Never;
+        }
+        match self.show.wake(table) {
+            Wake::At(at) => Wake::At(
+                self.features
+                    .console()
+                    .frame_time(self.features.bug().frame_time(at)),
+            ),
+            wake => wake,
+        }
     }
 
     /// When the next thing that waits for a time acts, with nothing animating: the bug report's
@@ -126,13 +135,14 @@ impl Client {
     /// waiting to pick a card up, and the word a refused click put under a permanent going.
     pub(super) fn timed_wake(&self, table: u64) -> Wake {
         let wake = self.bug_wake(table).or_at(self.layer.tip_due());
-        let flip = if self.bug_open() {
+        let flip = if self.bug_open() || self.console_open() {
             None
         } else {
-            self.features
-                .opening
-                .spin_due()
-                .map(|at| self.features.bug().frame_time(at))
+            self.features.opening.spin_due().map(|at| {
+                self.features
+                    .console()
+                    .frame_time(self.features.bug().frame_time(at))
+            })
         };
         wake.or_at(self.gesture_due())
             .or_at(self.features.inspector().notice_until())

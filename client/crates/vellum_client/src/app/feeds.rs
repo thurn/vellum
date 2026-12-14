@@ -46,6 +46,7 @@ pub(crate) fn surface_fixture_feed(
             swap: None,
             quit_marker: None,
             console: None,
+            console_history_path: None,
         },
     )
 }
@@ -182,6 +183,12 @@ pub(crate) fn surface_live_feed(
         audio
     });
     let replays_dir = dirs.data.join("replays");
+    let console_history_path = Some(dirs.data.join(vellum_console::HISTORY_FILE_NAME));
+    if let Some(path) = &console_history_path
+        && let Ok(text) = std::fs::read_to_string(path)
+    {
+        inbox.send(app_client::Input::ConsoleHistory(text));
+    }
     let console_inbox = inbox.clone();
     let commands = session::spawn(
         vellum_host::Class::Default,
@@ -216,6 +223,7 @@ pub(crate) fn surface_live_feed(
         swap,
         quit_marker,
         console: Some(console),
+        console_history_path,
     };
     surface_app_feed(
         Source::Live(commands),
@@ -246,6 +254,8 @@ struct Parts {
     quit_marker: Option<PathBuf>,
     /// The debug console service thread for live feeds.
     console: Option<ConsoleService>,
+    /// Path to `console_history.txt` in the app's data folder, when running live.
+    console_history_path: Option<PathBuf>,
 }
 
 /// The feed of `source` that the C functions' host holds, writing its frame log in `log_dir`
@@ -268,6 +278,7 @@ fn surface_app_feed(
         swap,
         quit_marker,
         console,
+        console_history_path,
     } = parts;
     Box::new(AppFeed {
         source: Some(source),
@@ -305,6 +316,8 @@ fn surface_app_feed(
         tier,
         swap,
         console,
+        pending_console: Vec::new(),
+        console_history_path,
         last_screen: None,
         #[cfg(all(feature = "tools", any(unix, windows)))]
         live: None,

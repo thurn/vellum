@@ -38,6 +38,15 @@ impl Page {
             } else {
                 self.try_act(&parsed).map_err(|why| why.to_string())?;
             }
+            // In standalone stories without a live `ConsoleService`, answer `Request::ConsoleRun`
+            // through the default command registry so commands like `help` populate scrollback.
+            while let Some(request) = self.next_request() {
+                if let crate::command::Request::ConsoleRun(line) = request {
+                    let registry = vellum_console::Registry::with_defaults(true);
+                    let reply = registry.run_line(&line, None, &mut ());
+                    self.give_input(crate::Input::ConsoleReply(reply));
+                }
+            }
         }
         Ok(())
     }

@@ -237,6 +237,25 @@ impl Layer {
             node.set_scroll_offset(node.most_scroll());
         }
     }
+
+    /// Scrolls the screen's element named `name` according to `key` (such as `PageUp` or
+    /// `PageDown`), returning whether the offset changed.
+    pub fn scroll_named_by(&mut self, name: &str, key: Key, step_points: f32) -> bool {
+        fn find<'a>(node: &'a mut Node, name: &str) -> Option<&'a mut Node> {
+            if node.is_scroller() && node.element.name == name {
+                return Some(node);
+            }
+            node.children.iter_mut().find_map(|child| find(child, name))
+        }
+        let Some(node) = self.screen.as_mut().and_then(|node| find(node, name)) else {
+            return false;
+        };
+        let Some(next) = node.viewport().and_then(|view| view.key(key, step_points)) else {
+            return false;
+        };
+        node.set_scroll_offset(next);
+        true
+    }
 }
 
 impl Node {

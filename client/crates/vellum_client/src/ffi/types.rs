@@ -578,7 +578,10 @@ pub fn request_to_c(request: &Request, text: &mut CString) -> Option<VellumReque
         | Request::Music(_)
         | Request::Audio { .. }
         // The app has no testing screen outside a tools build, which replays in the app itself.
-        | Request::Replay { .. } => return None,
+        | Request::Replay { .. }
+        // The feed owns the console service thread and history file.
+        | Request::ConsoleRun(_)
+        | Request::ConsoleSaveHistory(_) => return None,
     }
     Some(out)
 }

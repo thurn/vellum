@@ -222,7 +222,7 @@ impl Client {
             view: self.show.shown().map(|update| &update.view),
             open: self.features.layer_open,
             screen: self.features.screen,
-            sheet: self.features.sheet.is_some(),
+            sheet: self.features.sheet.is_some() || self.console_open(),
         }
     }
 
@@ -237,7 +237,7 @@ impl Client {
             view: self.show.shown().map(|update| &update.view),
             open: self.features.layer_open,
             screen,
-            sheet: self.features.sheet.is_some(),
+            sheet: self.features.sheet.is_some() || self.console_open(),
         };
         let mut flat = None;
         let routed = self
@@ -374,6 +374,10 @@ impl Client {
                         != point.pressed.map(|target| target.node)))
         {
             self.suppress_press();
+        }
+        if self.console_open() {
+            self.console_point(point);
+            return;
         }
         if self.bug_open() {
             self.bug_point(point);

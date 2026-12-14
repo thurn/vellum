@@ -28,6 +28,19 @@ pub(super) fn none(_: &mut Client, _: Pressed) -> Option<KeyResponse<Action>> {
     None
 }
 
+/// The `console` row (Backquote, `` ` ``, `~`) opens the debug console on every screen.
+pub(super) const CONSOLE_KEYS: [Shortcut; 1] =
+    [Shortcut::action_said("console", MessageId::ScreenConsole).on_every_screen()];
+
+pub(super) fn console(client: &mut Client, pressed: Pressed) -> Option<KeyResponse<Action>> {
+    if !pressed.first || client.console_open() {
+        return None;
+    }
+    Some(KeyResponse::Action(Action::new(
+        crate::client::console::Message::Open,
+    )))
+}
+
 /// The `bug_report` row (Cmd+B and Ctrl+B, and the Shift forms) opens the bug report on every
 /// screen. The `save_report` row (Cmd+Return) saves the report.
 pub(super) const BUG_REPORT_KEYS: [Shortcut; 2] = [

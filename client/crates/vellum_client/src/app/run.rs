@@ -118,6 +118,8 @@ fn run_in(
         tier,
         swap: None,
         console: None,
+        pending_console: Vec::new(),
+        console_history_path: None,
         last_screen: None,
         #[cfg(all(feature = "tools", any(unix, windows)))]
         live: None,

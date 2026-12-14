@@ -127,6 +127,7 @@ impl Client {
             Some(_) => Some(bug_report::compose(under, sheet_view)),
             None => under,
         };
+        let shown = self.compose_console(shown);
         self.features.opening.show(opening, mulligan);
         // While the opening shows the hand, the table's hand waits below the window, as the web's
         // desktop board holds it away under the opening, a sheet open over it or not; the

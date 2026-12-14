@@ -35,6 +35,7 @@ mod combo;
 #[path = "../common/mod.rs"]
 mod common;
 mod compile_in_parts;
+mod console;
 mod contract;
 mod creature_row;
 mod drawn;

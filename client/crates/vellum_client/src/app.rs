@@ -126,6 +126,10 @@ struct AppFeed {
     /// The debug console service thread, owned by the client so console commands never block the
     /// frame thread.
     console: Option<ConsoleService>,
+    /// In-flight console command replies waiting to be delivered to the overlay without blocking.
+    pending_console: Vec<std::sync::mpsc::Receiver<vellum_console::Reply>>,
+    /// Path to `console_history.txt` in the app's data folder, when running live.
+    console_history_path: Option<PathBuf>,
     /// The screen last reported to `console`, so unchanged frames allocate nothing.
     last_screen: Option<app_screens::screens::Screen>,
     /// The socket `just client live` speaks to, in a build that has one.
@@ -169,6 +173,24 @@ enum Finish {
 type Logged = Result<FrameLog, String>;
 
 impl AppFeed {
+    /// Delivers any completed `ConsoleService` replies to the client without blocking the frame
+    /// thread.
+    fn drain_console_replies(&mut self, client: &mut Client) {
+        let mut idx = 0;
+        while idx < self.pending_console.len() {
+            match self.pending_console[idx].try_recv() {
+                Ok(reply) => {
+                    self.pending_console.swap_remove(idx);
+                    client.handle(Input::ConsoleReply(reply));
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => idx += 1,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.pending_console.swap_remove(idx);
+                }
+            }
+        }
+    }
+
     /// Connects the feed to the host's inbox: starts the session thread or the replay, and the
     /// live socket in a build that has one.
     fn attach(
@@ -351,6 +373,7 @@ impl Feed for AppFeed {
     fn before(&mut self, client: &mut Client, clock: u64) {
         self.clock = clock;
         self.telemetry.tell(client);
+        self.drain_console_replies(client);
         if let Some(Source::Fixture(fixture)) = &mut self.source {
             if let Some(cards) = fixture.cards() {
                 client.handle(Input::Cards(Box::new(cards)));
@@ -506,6 +529,22 @@ impl Feed for AppFeed {
             Request::SaveBug { .. } => timing::save(self, request),
             #[cfg(not(any(target_os = "ios", target_os = "android")))]
             Request::ExportBugs => self.bugs.export(),
+            Request::ConsoleRun(line) => {
+                if let Some(console) = &self.console {
+                    self.pending_console.push(console.submit(line.clone()));
+                } else {
+                    let registry = vellum_console::Registry::with_defaults(cfg!(feature = "tools"));
+                    let reply = registry.run_line(line, None, &mut ());
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    let _ = tx.send(reply);
+                    self.pending_console.push(rx);
+                }
+            }
+            Request::ConsoleSaveHistory(text) => {
+                if let Some(path) = &self.console_history_path {
+                    let _ = std::fs::write(path, text);
+                }
+            }
             _ => {}
         }
     }

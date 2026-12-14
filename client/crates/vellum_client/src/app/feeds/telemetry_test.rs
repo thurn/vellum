@@ -130,6 +130,7 @@ impl PlayedMatch {
                 swap: None,
                 quit_marker: None,
                 console: None,
+                console_history_path: None,
             },
         );
         let client = Client::new(test_data::data(), Config::LARGEST);

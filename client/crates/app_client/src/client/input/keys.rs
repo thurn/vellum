@@ -12,10 +12,13 @@ use kit_ui::widgets::STEP;
 use super::Client;
 
 impl Client {
-    /// Gives the open overlay and focused control the key before looking for shortcuts. The bug
-    /// report's key comes first on every screen and sheet, even over a text field being edited,
-    /// so that a bug can be reported from anywhere.
+    /// Gives the open overlay and focused control the key before looking for shortcuts. The debug
+    /// console key and the bug report's key come first on every screen and sheet, even over a text
+    /// field being edited, so that either can be opened from anywhere.
     pub(in crate::client) fn key(&mut self, key: Key) {
+        if self.console_key(key) {
+            return;
+        }
         if self.report_key(key) {
             return;
         }

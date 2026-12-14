@@ -23,10 +23,11 @@ impl Client {
         self.now = now;
         let hovered_pile = self.hovered_pile();
         self.features.begin_frame(now);
-        // The table plays on its own clock, which the bug report stops (`bug`).
-        let table_now = self.bug_frame(now);
+        // The table plays on its own clock, which the bug report and debug console stop.
+        let table_now = self.bug_frame(self.console_frame(now));
         self.prepare_table(table_now);
         let reporting = self.bug_open();
+        let console_open = self.console_open();
         self.advance_gesture(now);
         self.close_log_for_inspector();
         self.advance_prompt(table_now);
@@ -88,7 +89,7 @@ impl Client {
         // script that just finished playing, so Keep cannot be pressed before the opening
         // places the hand's cards in its boxes.
         let settled = self.show.settled() && !self.features.opening.view_pending(&self.show);
-        self.features.layer_open = reporting || settled || seen_cards;
+        self.features.layer_open = reporting || console_open || settled || seen_cards;
         own::focus_catalog_prompt(&mut self.features, &mut self.layer, settled);
         let faces = self.show.faces();
         // While scripts play only what waits for the table (`Element::waits`) is left out.
@@ -102,7 +103,7 @@ impl Client {
         };
         let plane = table.camera().screen_plane();
         let orbs = visible;
-        let open = layer_open(&self.features, reporting);
+        let open = layer_open(&self.features, reporting, console_open);
         self.layer
             .write_with(&mut builder, &plane, open, Some(&layers), |builder| {
                 draw_orb_effects(&self.show, &self.features, (table_now, orbs), builder);
@@ -302,10 +303,12 @@ impl features::Features {
     }
 }
 
-/// The bug report freezes the screen. Keep hidden prompts hidden until play resumes.
-fn layer_open(features: &features::Features, reporting: bool) -> bool {
+/// The bug report and debug console freeze the screen. Keep hidden prompts hidden until play resumes.
+fn layer_open(features: &features::Features, reporting: bool, console_open: bool) -> bool {
     if reporting {
         features.bug().screen_open
+    } else if console_open {
+        features.console().screen_open
     } else {
         features.layer_open
     }

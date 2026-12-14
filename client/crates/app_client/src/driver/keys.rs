@@ -47,6 +47,12 @@ impl Page {
         self.render();
     }
 
+    /// The client core driven by this page.
+    #[must_use]
+    pub fn client(&self) -> &crate::Client {
+        &self.client
+    }
+
     /// What the text field named `name` holds.
     #[must_use]
     pub fn field(&self, name: &str) -> kit_ui::widgets::FieldState {

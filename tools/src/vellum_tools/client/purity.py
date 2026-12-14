@@ -74,6 +74,9 @@ SCENE_DEPENDENCIES: set[str] = SCENE_CRATES | {
     # Formats messages with the English it compiles in. It starts no thread and reads no clock;
     # only `Words::load_folder` reads files, and no scene crate calls it.
     "vellum_words",
+    # Command grammar, registry, highlighting, completion, and line editor: pure data and serde,
+    # no clock or thread; only `History::load_file`/`save_file` touch files, and no scene crate calls them.
+    "vellum_console",
     "vellum_card_records",  # Reads the embedded card store; no clock, thread or file.
     "bytemuck",
     "glam",

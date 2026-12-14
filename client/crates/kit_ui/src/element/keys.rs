@@ -32,13 +32,14 @@ impl Chord {
             };
             *flag = true;
         }
-        // `+`, `<`, `>` and `?` are typed with Shift on the key that also types `=`, `,`, `.`
-        // and `/` (`shiftedPunctuation` in shortcuts.ts).
+        // `+`, `<`, `>`, `?` and `~` are typed with Shift on the key that also types `=`, `,`,
+        // `.`, `/` and `` ` `` (`shiftedPunctuation` in shortcuts.ts).
         let shifted = match name {
             "+" => Some(KeyCode::Equal),
             "<" => Some(KeyCode::Comma),
             ">" => Some(KeyCode::Period),
             "?" => Some(KeyCode::Slash),
+            "~" => Some(KeyCode::Backquote),
             _ => None,
         };
         if shifted.is_some() {
@@ -199,7 +200,7 @@ fn key_named(name: &str, mac: bool) -> Option<KeyCode> {
         "Command" => KeyCode::Command,
         ";" => KeyCode::Semicolon,
         "'" => KeyCode::Quote,
-        "`" => KeyCode::Backquote,
+        "Backquote" | "`" => KeyCode::Backquote,
         "Insert" => KeyCode::Insert,
         "Numpad0" => KeyCode::Numpad0,
         "Numpad1" => KeyCode::Numpad1,

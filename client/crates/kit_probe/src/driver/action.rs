@@ -418,6 +418,8 @@ pub fn key_code(name: &str) -> Option<KeyCode> {
         ("pageup", KeyCode::PageUp),
         ("pagedown", KeyCode::PageDown),
         ("back", KeyCode::Back),
+        ("backquote", KeyCode::Backquote),
+        ("`", KeyCode::Backquote),
         ("control", KeyCode::Control),
         ("f1", KeyCode::F1),
         ("f2", KeyCode::F2),

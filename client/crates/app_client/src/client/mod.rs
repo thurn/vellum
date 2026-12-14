@@ -5,6 +5,7 @@
 
 mod bug;
 mod carry;
+mod console;
 mod data;
 mod editing;
 mod effort;
@@ -297,6 +298,10 @@ impl Client {
                 self.show_failure(Failure::GameStopped);
             }
             Input::Reply(Reply::Started(Err(_))) => self.start_refused(),
+            Input::ConsoleReply(reply) => self.take_console_reply(reply),
+            Input::ConsoleHistory(text) => self.take_console_history(&text),
+            Input::ConsoleSaves(saves) => self.take_console_saves(saves),
+            Input::ConsoleSuggestion(suggestion) => self.take_console_suggestion(suggestion),
             // Any other refusal raises no notice: it is usually a stale click, which the next
             // view corrects. The host journals it (`Feed::failed`).
             Input::Reply(_) | Input::Nudge | Input::GameStarted { .. } | Input::AiMove { .. } => {}
@@ -364,7 +369,11 @@ impl Client {
                     safe_area,
                 });
             }
-            DeviceInput::Text(_) | DeviceInput::Paste(_) => self.type_into(&event),
+            DeviceInput::Text(_) | DeviceInput::Paste(_) => {
+                if !self.console_text(&event) {
+                    self.type_into(&event);
+                }
+            }
             DeviceInput::Tier(tier) => self.set_tier(tier),
             DeviceInput::Lifecycle(Lifecycle::LowMemory) => self.low_memory(),
             DeviceInput::Lifecycle(Lifecycle::Focused(focused)) => self.window_focused(focused),

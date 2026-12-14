@@ -1,0 +1,344 @@
+//! Tests for the debug console overlay: opening from a focused text field without leaking `` ` ``
+//! or `~` into the field, freezing the table, scrollback/history/Ctrl+L, and Tab completion +
+//! ghost text + cycling for every registered command.
+
+use app_client::Input;
+use app_client::command::Request;
+use app_client::driver::{Page, Recording};
+use kit_ui::input::Input as DeviceInput;
+use kit_ui::input::{Key, KeyCode, KeyPhase, Modifiers, Size, TextChange};
+use vellum_console::{Line, Registry, Reply};
+use vellum_messages::Msg;
+use vellum_protocol::ipc::FixtureMessage;
+use vellum_protocol::prompt::Purpose;
+use vellum_protocol::protocol::{
+    Candidate, CandidateView, DecisionId, DecisionView, Kind, ObjectId, SessionId, Side, StackItem,
+    Status, ZoneName,
+};
+use vellum_protocol::testing::{self, ScriptBuilder, ViewBuilder};
+
+const DESCRIPTION_FIELD: &str = "field \"description\"";
+
+fn window_size() -> Size {
+    Size {
+        width: 1600.0,
+        height: 900.0,
+    }
+}
+
+fn bug_report_page() -> Page {
+    let mut view = ViewBuilder::sample();
+    view.script(ScriptBuilder::reset().build());
+    let recording = Recording(vec![FixtureMessage::game_update(&view.update())]);
+    let mut page = Page::new(
+        crate::test_data::data(),
+        recording.into(),
+        Side::YOU,
+        window_size(),
+    )
+    .unwrap();
+    page.still();
+    page.chord("Cmd+B");
+    page.still();
+    page.key(KeyCode::Space);
+    page.still();
+    page
+}
+
+fn insert_text(page: &mut Page, text: &str) {
+    page.give_input(Input::Device(DeviceInput::Text(TextChange::Insert(
+        text.to_owned(),
+    ))));
+}
+
+fn press_key(page: &mut Page, code: KeyCode, modifiers: Modifiers) {
+    for phase in [KeyPhase::Down, KeyPhase::Up] {
+        page.give_input(Input::Device(DeviceInput::Key(Key {
+            code,
+            phase,
+            modifiers,
+        })));
+    }
+}
+
+#[test]
+fn backquote_typed_into_focused_text_field_opens_console_without_reaching_field() {
+    let mut page = bug_report_page();
+    page.type_text(DESCRIPTION_FIELD, "hello");
+    assert_eq!(page.field("description").text, "hello");
+    assert!(!page.client().console_open());
+
+    // Typing a literal backquote via Text input (e.g. non-US layout or programmatic text).
+    insert_text(&mut page, "`");
+    assert!(page.client().console_open(), "backquote opens the console");
+    assert_eq!(
+        page.field("description").text,
+        "hello",
+        "backquote must not reach the focused description field"
+    );
+    assert_eq!(page.client().console_buffer(), "");
+
+    // Escape on an empty console closes it and leaves the bug report untouched underneath.
+    page.key(KeyCode::Escape);
+    assert!(!page.client().console_open());
+    assert_eq!(page.field("description").text, "hello");
+
+    // Pressing physical Backquote followed by the OS Text(Insert("`")) event also opens cleanly
+    // without leaking into either the field or the console buffer.
+    page.key(KeyCode::Backquote);
+    insert_text(&mut page, "`");
+    assert!(page.client().console_open());
+    assert_eq!(page.field("description").text, "hello");
+    assert_eq!(page.client().console_buffer(), "");
+
+    // Closing via Backquote on empty line does not leak into the field either.
+    page.key(KeyCode::Backquote);
+    insert_text(&mut page, "`");
+    assert!(!page.client().console_open());
+    assert_eq!(page.field("description").text, "hello");
+
+    // Typed tilde (~) also opens the console without reaching the field.
+    insert_text(&mut page, "~");
+    assert!(page.client().console_open());
+    assert_eq!(page.field("description").text, "hello");
+}
+
+#[test]
+fn console_submit_scrollback_clear_and_history() {
+    let mut view = ViewBuilder::sample();
+    view.script(ScriptBuilder::reset().build());
+    let recording = Recording(vec![FixtureMessage::game_update(&view.update())]);
+    let mut page = Page::new(
+        crate::test_data::data(),
+        recording.into(),
+        Side::YOU,
+        window_size(),
+    )
+    .unwrap();
+    page.still();
+    // Drain startup requests.
+    while page.next_request().is_some() {}
+
+    page.key(KeyCode::Backquote);
+    assert!(page.client().console_open());
+    insert_text(&mut page, "status");
+    page.key(KeyCode::Enter);
+
+    let mut requests = Vec::new();
+    while let Some(req) = page.next_request() {
+        requests.push(req);
+    }
+    assert!(
+        requests.contains(&Request::ConsoleRun("status".to_owned())),
+        "submitting a command emits Request::ConsoleRun"
+    );
+    assert!(
+        requests
+            .iter()
+            .any(|req| matches!(req, Request::ConsoleSaveHistory(text) if text.contains("status"))),
+        "submitting a command saves history"
+    );
+
+    // Delivering a reply appends to scrollback.
+    let before = page.client().console_scrollback_len();
+    page.give_input(Input::ConsoleReply(Reply::ok(vec![
+        Line::plain("turn 1"),
+        Line::plain("screen: game"),
+    ])));
+    assert_eq!(page.client().console_scrollback_len(), before + 2);
+
+    // Ctrl+L clears scrollback.
+    press_key(
+        &mut page,
+        KeyCode::L,
+        Modifiers {
+            control: true,
+            ..Modifiers::default()
+        },
+    );
+    assert_eq!(page.client().console_scrollback_len(), 0);
+
+    // Up arrow on an empty line recalls the last command from history.
+    page.key(KeyCode::ArrowUp);
+    assert_eq!(page.client().console_buffer(), "status");
+}
+
+fn sample_decision() -> DecisionView {
+    let make_candidate = |label: &str, option: Candidate| CandidateView {
+        label: Msg::literal(label),
+        option,
+        payments: Vec::new(),
+        blocks: Vec::new(),
+        nth: None,
+        text: None,
+        targets: Vec::new(),
+    };
+    let prompt = testing::prompt(
+        Purpose::Priority,
+        "Priority",
+        Vec::new(),
+        testing::one_pick(),
+    );
+    DecisionView {
+        id: DecisionId {
+            session: SessionId(1),
+            seq: 1,
+        },
+        kind: Kind::Priority,
+        candidates: vec![
+            make_candidate("Pass", Candidate::Pass),
+            make_candidate(
+                "Play Island",
+                Candidate::PlayLand {
+                    slot: ObjectId(101),
+                },
+            ),
+        ],
+        resolving: None,
+        prompt: Box::new(prompt),
+        pass_to: None,
+        pass_on: None,
+        source: None,
+        halt: false,
+        cancellable: false,
+        undo: 0,
+        undo_depth: 0,
+        refused: Vec::new(),
+        acting_for: None,
+        combos: Vec::new(),
+    }
+}
+
+fn completion_test_page() -> Page {
+    let mut builder = ViewBuilder::sample();
+    builder.script(ScriptBuilder::reset().build());
+    let mut update = builder.update();
+
+    // Populate battlefield, hand, stack spell, stack trigger, and an open decision with 2
+    // candidates so every `ArgKind` (including `Object(Battlefield|Stack|StackTrigger)` and
+    // `Candidate`) has real entries in the view.
+    let make_obj = |slot: u16, name: &str, zone: ZoneName| {
+        let mut obj = update.view.objects[0].clone();
+        obj.slot = ObjectId(slot);
+        obj.name = Some(name.to_owned());
+        obj.zone = zone;
+        obj
+    };
+    let bf1 = make_obj(100, "Grizzly Bears", ZoneName::Battlefield);
+    let bf2 = make_obj(101, "Island", ZoneName::Battlefield);
+    let spell = make_obj(102, "Lightning Bolt", ZoneName::Stack);
+    update.view.objects.push(bf1);
+    update.view.objects.push(bf2);
+    update.view.objects.push(spell);
+    update.view.stack.push(StackItem::Spell {
+        slot: ObjectId(102),
+        targets: Vec::new(),
+        x: 0,
+        paid: Vec::new(),
+        count: 1,
+    });
+    update.view.stack.push(StackItem::Ability {
+        source: Some(ObjectId(100)),
+        ability: 0,
+        granted: false,
+        name: "Grizzly Bears trigger".to_owned(),
+        triggered: true,
+        taps_to_pay: None,
+        chapter: None,
+        crew: None,
+        cycling: false,
+        nth: 0,
+        text: None,
+        controller: Side::YOU,
+        targets: Vec::new(),
+        x: 0,
+        count: 1,
+    });
+    update.view.status = Status::Deciding {
+        decision: sample_decision(),
+    };
+
+    let recording = Recording(vec![FixtureMessage::game_update(&update)]);
+    let mut page = Page::new(
+        crate::test_data::data(),
+        recording.into(),
+        Side::YOU,
+        window_size(),
+    )
+    .unwrap();
+    page.still();
+    page.give_input(Input::Recordings(vec![
+        "sample-a".to_owned(),
+        "sample-b".to_owned(),
+    ]));
+    page.give_input(Input::ConsoleSaves(vec![
+        "game-1".to_owned(),
+        "game-2".to_owned(),
+    ]));
+    page
+}
+
+/// Acceptance item 7: for every registered command, Tab on an empty argument offers at least one
+/// completion, the ghost text is the first one, and a repeated Tab cycles through them.
+#[test]
+fn every_registered_command_completes_shows_ghost_text_and_cycles_on_tab() {
+    let mut page = completion_test_page();
+    page.key(KeyCode::Backquote);
+    assert!(page.client().console_open());
+
+    let registry = Registry::<()>::with_defaults(true);
+    let ctrl = Modifiers {
+        control: true,
+        ..Modifiers::default()
+    };
+
+    for spec in registry.specs() {
+        if spec.args.is_empty() {
+            continue;
+        }
+        // Clear line before testing this command.
+        press_key(&mut page, KeyCode::C, ctrl);
+        assert_eq!(page.client().console_buffer(), "");
+
+        insert_text(&mut page, &format!("{} ", spec.name));
+        let ghost = page.client().console_ghost();
+        assert!(
+            ghost.as_deref().is_some_and(|g| !g.is_empty()),
+            "command `{}` should show non-empty ghost text on empty first argument",
+            spec.name
+        );
+
+        page.key(KeyCode::Tab);
+        let items = page.client().console_completion_items();
+        let ghost_str = ghost.as_deref().unwrap();
+        if items.is_empty() {
+            // A unique completion is accepted directly into the buffer by `LineEditor` without
+            // leaving a multi-item menu open.
+            let expected = format!("{} {}", spec.name, ghost_str);
+            assert!(
+                page.client().console_buffer().starts_with(&expected),
+                "command `{}` single completion should insert `{}` (got `{}`)",
+                spec.name,
+                expected,
+                page.client().console_buffer()
+            );
+        } else {
+            assert_eq!(
+                ghost.as_deref(),
+                Some(items[0].as_str()),
+                "command `{}` ghost text should equal its first completion",
+                spec.name
+            );
+            if items.len() >= 2 {
+                let first_sel = page.client().console_completion_selected();
+                page.key(KeyCode::Tab);
+                let second_sel = page.client().console_completion_selected();
+                assert_ne!(
+                    first_sel, second_sel,
+                    "command `{}` repeated Tab should cycle completions (items: {:?})",
+                    spec.name, items
+                );
+            }
+        }
+    }
+}
