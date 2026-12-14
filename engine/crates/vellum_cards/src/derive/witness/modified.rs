@@ -13,11 +13,12 @@ use vellum_scenario_types::{ME, Resolve};
 use super::Witness;
 use crate::{names, props};
 
-/// Player 0's creature with a +1/+1 counter on it: modified, and not equipped.
+/// A creature with a +1/+1 counter on it for each player: modified, and not equipped. Player
+/// 1's is left out of "modified creatures you control".
 const COUNTER_ON_CREATURE: Witness = Witness {
     words: "with a +1/+1 counter on a creature",
     mine: &[Permanent::new(props::VANILLA.card).counters(CounterKind::PlusOne, 1)],
-    theirs: &[],
+    theirs: &[Permanent::new(props::VANILLA.card).counters(CounterKind::PlusOne, 1)],
     hand: &[],
     theirs_graveyard: &[],
     mine_graveyard: &[],
@@ -64,13 +65,15 @@ const OPPONENTS_AURA: Witness = Witness {
 };
 
 /// Player 0's green and white creature beside a green one: one multicolored, one only colored.
+/// Player 1 has a green and white creature too, which "multicolored creatures you control"
+/// leaves out.
 const TWO_COLORS_AND_ONE: Witness = Witness {
     words: "with a two-color creature and a one-color creature",
     mine: &[
         Permanent::new(props::GREEN_WHITE_CREATURE.card),
         Permanent::new(props::GREEN_CREATURE.card),
     ],
-    theirs: &[],
+    theirs: &[Permanent::new(props::GREEN_WHITE_CREATURE.card)],
     hand: &[],
     theirs_graveyard: &[],
     mine_graveyard: &[],
