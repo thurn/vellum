@@ -5,7 +5,7 @@
 
 use vellum_card::{Objects, Recipients, Stat, Subtype, Words};
 
-use super::{Evaluate, Filter, is_for};
+use super::{is_for, Evaluate, Filter};
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::query::zone_characteristics::SoFar;
@@ -216,7 +216,9 @@ fn targeted_is<L: Layout>(
         };
     }
     match (target.as_player(), what) {
-        (Some(player), Recipients::Players(players)) => is_for(players, player, you),
+        (Some(player), Recipients::Players(players)) => {
+            s.players().contains(player) && is_for(players, player, you)
+        }
         _ => false,
     }
 }

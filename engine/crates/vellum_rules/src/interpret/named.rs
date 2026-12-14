@@ -20,7 +20,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run, Scene, choices};
+use crate::interpret::{choices, Outcome, Run, Scene};
 use crate::layout::Layout;
 use crate::query::Copiable;
 use crate::table::GameTable;
@@ -139,7 +139,9 @@ impl<L: Layout> Scene<'_, L> {
             Filter::Chosen(ChosenKind::CardName) => self.has_the_chosen_name(slot),
             // Another value is compared as X ([`ChosenValue::x`]): the one this resolution
             // chose, else the one its source chose as it entered.
-            Filter::Chosen(_) => filter.matches_x(
+            Filter::Chosen(_)
+            | Filter::Whose(vellum_card::Players::Chosen)
+            | Filter::Owned(vellum_card::Players::Chosen) => filter.matches_x(
                 self.s,
                 self.t,
                 slot,
@@ -217,7 +219,10 @@ impl<L: Layout> Scene<'_, L> {
             Some(kind) => kind,
         };
         match self.registers.chosen.filter(|value| value.kind() == kind) {
-            Some(value) => value.x(),
+            Some(value) => match value.player() {
+                Some(seat) if !self.s.players().contains(seat) => 0,
+                _ => value.x(),
+            },
             None => self
                 .source()
                 .filter(|&source| self.s.is_current(source))

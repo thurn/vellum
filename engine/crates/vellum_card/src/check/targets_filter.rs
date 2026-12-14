@@ -18,6 +18,9 @@ impl Scope<'_> {
             Filter::Targets { what, .. } => what_read(what),
             Filter::Not(inner) => self.spell_filter(inner),
             Filter::All(filters) | Filter::AnyOf(filters) if filter.reads_spell_targets() => {
+                if filter.chosen_values() > 0 {
+                    return Err(Malformed::ChosenValues);
+                }
                 if filter.stat_values() > 1 {
                     return Err(Malformed::TwoStatValues);
                 }
@@ -95,6 +98,9 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if !cast || trigger.delayed || matches!(trigger.subject, Subject::ThisOr(_)) {
         return Err(Malformed::SpellTargets);
     }
+    if filter.chosen_values() > 0 {
+        return Err(Malformed::ChosenValues);
+    }
     if filter.stat_values() > 1 {
         return Err(Malformed::TwoStatValues);
     }
@@ -166,6 +172,7 @@ const fn what_read(what: &Recipients) -> Checked {
             filter,
         }) if !filter.reads_spell_targets()
             && filter.stat_values() == 0
+            && !filter.reads_chosen()
             && !filter.needs_a_resolution() =>
         {
             Ok(())

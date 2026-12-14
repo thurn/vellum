@@ -4062,3 +4062,29 @@ fixed in the same session. Newest first.
   neighbouring check for a player who has lost already does. It now skips a
   finished game (CR 104.1). Prevention: the generated scenarios of Jace run in
   every dump, and the dump fails if one of them breaks an invariant.
+
+- **`Filter::Targets` still matched a targeted player who had left the game, and
+  `check` allowed combining `Filter::Targets` with another X-using filter.** In
+  `vellum_kernel/src/filter/combined.rs`, `targeted_is` ignored object targets
+  that had changed zones (`s.is_current(object)`), but did not check
+  `s.players().contains(player)` for player targets, violating CR 115.9b. In
+  `vellum_card/src/check/targets_filter.rs`, `Scope::spell_filter` and
+  `trigger_subject` did not check `filter.chosen_values() > 0`, and `what_read`
+  did not refuse `filter.reads_chosen()`, allowing `Filter::Targets` and
+  `Filter::Chosen` in the same filter where only one X is passed. Fixed both
+  and added tests in `engine/crates/vellum_rules/tests/all/targets_filter.rs`.
+
+- **`Filter::Whose(&Players::Chosen)` / `Filter::Owned(&Players::Chosen)` and
+  target specs with `Filter::Chosen` did not read the chosen value.**
+  `vellum_kernel/src/filter.rs` rejected `Players::Chosen` in `reads_players_of`
+  and panicked in `is_for`, `Players::Chosen::needs_a_resolution()` returned
+  `true` (causing `CardDef::check()` to reject `Players::Chosen` in static
+  abilities like Nyxathid), `layers/apply/filtering.rs` and `interpret/named.rs`
+  did not evaluate `Players::Chosen` against the chosen player, and
+  `casting/targets.rs` (`compared_with`) passed `x = 0` instead of
+  `State::chosen_x` for target specs whose filter `reads_chosen()`. Wired
+  `Players::Chosen` through `needs_a_resolution() -> false`, `is_for_x`,
+  `reads_players_of`, layer filtering and resolution filtering, and passed
+  `State::chosen_x` in `compared_with` behind `Capability::ReadsChosen`.
+  Prevention: `chosen_player_filter_and_chosen_type_target_spec` in
+  `engine/crates/vellum_rules/tests/all/chosen_filters.rs`.

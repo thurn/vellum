@@ -31,6 +31,13 @@ pub(super) fn passes<L: Layout>(
         Filter::Colorless => d.colors.is_empty(),
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
+        Filter::Whose(vellum_card::Players::Chosen) => {
+            by.at.and_then(|at| s.chosen_player(s.battlefield()[at])) == Some(d.controller)
+        }
+        Filter::Owned(vellum_card::Players::Chosen) => {
+            let owner = s.object(s.battlefield()[i]).owner();
+            owner.is_some() && by.at.and_then(|at| s.chosen_player(s.battlefield()[at])) == owner
+        }
         Filter::Whose(players) => filter::is_for(players, d.controller, by.you),
         Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
             .is_some_and(|o| filter::is_for(players, o, by.you)),

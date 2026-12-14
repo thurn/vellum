@@ -5,8 +5,8 @@
 
 mod combined;
 
-pub use vellum_card::Filter;
 use vellum_card::definition::Shape;
+pub use vellum_card::Filter;
 use vellum_card::{
     CardDef, ChosenKind, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue,
     Words,
@@ -143,18 +143,19 @@ impl Evaluate for Filter {
             // A card in a shared library or graveyard has no owner and is each player's, as
             // for `Owned`. A permanent is in neither, so it is not asked.
             Filter::Whose(players) => match derived() {
-                Some(d) => is_for(players, d.controller, you),
+                Some(d) => is_for_x(players, d.controller, you, x),
                 None => {
-                    is_for(players, o.base_controller, you)
-                        || (s.zones.mask == 0 && owned_by_all(s, slot, players, you))
+                    is_for_x(players, o.base_controller, you, x)
+                        || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
                 }
             },
             // A card in a shared library or graveyard is each player's (the shared-deck
             // format: "Anything referring to 'your' graveyard or library is referencing the
             // shared zone").
             Filter::Owned(players) => {
-                o.owner.is_some_and(|owner| is_for(players, owner, you))
-                    || (s.zones.mask == 0 && owned_by_all(s, slot, players, you))
+                o.owner
+                    .is_some_and(|owner| is_for_x(players, owner, you, x))
+                    || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
             }
             Filter::Tapped => o.flags.has(Flag::Tapped),
             // See CR 508.1k: "Each chosen creature still controlled by the active player
@@ -408,8 +409,26 @@ pub const fn reads(players: &Players) -> bool {
 /// [`Filter::Owned`] and [`Filter::Whose`] stay as small as they were.
 #[cold]
 #[inline(never)]
-fn owned_by_all<L: Layout>(s: &State<L>, slot: L::Slot, players: &Players, you: Seat) -> bool {
-    crate::state::is_shared(s.object(slot).zone) && s.seated().any(|p| is_for(players, p, you))
+fn owned_by_all<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    players: &Players,
+    you: Seat,
+    x: u32,
+) -> bool {
+    crate::state::is_shared(s.object(slot).zone) && s.seated().any(|p| is_for_x(players, p, you, x))
+}
+
+/// [`is_for`] for a filter's [`Filter::Whose`] or [`Filter::Owned`], which also reads
+/// [`Players::Chosen`] against the chosen player's seat passed as `x` ([`crate::chosen::ChosenValue::x`]).
+#[inline]
+fn is_for_x(players: &Players, player: Seat, you: Seat, x: u32) -> bool {
+    match players {
+        Players::Chosen => x
+            .checked_sub(1)
+            .is_some_and(|seat| u32::from(player.get()) == seat),
+        other => is_for(other, player, you),
+    }
 }
 
 /// Whether `player` is one of the players `players` names, read for `you`. Every reading of
@@ -460,8 +479,10 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         } = filter
         {
             bound_casting_player = amount.counts_casters_lands();
-        } else if let Filter::Whose(players) = filter {
-            read &= std::mem::take(&mut bound_casting_player) || reads(players);
+        } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
+            read &= std::mem::take(&mut bound_casting_player)
+                || reads(players)
+                || matches!(players, Players::Chosen);
         }
     });
     read

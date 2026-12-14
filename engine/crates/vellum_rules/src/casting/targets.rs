@@ -3,21 +3,21 @@
 //!
 //! Implements: CR 115.3, CR 115.5, CR 702.11b, CR 702.11d, CR 702.18
 
-use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Abilities, Ability, Colors, FaceIx, TargetKind, TargetSpec, Words};
-use crate::decision::{Candidates, OPTIONS, Opt};
+use crate::decision::{Candidates, Opt, OPTIONS};
 use crate::engine::collapse;
 use crate::filter::{self, Evaluate, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, Small, index};
+use crate::layout::{index, Layout, Queue, Small};
 use crate::replacement::event::Sink;
 use crate::state::{
     AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, Target,
     Zone,
 };
 use crate::table::{Capability, GameTable};
+use crate::PlayerSet;
 
 mod change;
 pub(super) mod costs;
@@ -304,6 +304,10 @@ fn compared_with<L: Layout>(
         // A spell target "that targets this creature" reads the ability's source as its X
         // ([`vellum_card::Filter::Targets`]).
         Some(source.map_or(0, |r| crate::filter::source_as_x(r.slot)))
+    } else if t.can(Capability::ReadsChosen) && spec.filter.reads_chosen() {
+        // A target "of the chosen type" or "the chosen player controls" reads the value the
+        // ability's source chose as it entered ([`State::chosen_x`]).
+        Some(source.map_or(0, |r| s.chosen_x(t, r.slot, &spec.filter)))
     } else {
         Some(u32::from(x))
     }

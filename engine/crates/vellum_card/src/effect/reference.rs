@@ -377,13 +377,13 @@ impl Players {
             | Players::EachOpponent
             | Players::EachPlayer
             | Players::Enchanted
-            | Players::MostLife => false,
+            | Players::MostLife
+            | Players::Chosen => false,
             Players::Target(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen => true,
+            | Players::GiftRecipient => true,
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
                 objects.needs_a_resolution()
             }

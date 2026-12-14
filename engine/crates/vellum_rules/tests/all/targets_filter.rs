@@ -11,8 +11,8 @@ use vellum_card::{
     TargetKind, TargetSpec, Trigger, Types,
 };
 
+use super::cast::{cast, Game};
 use super::LAND;
-use super::cast::{Game, cast};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
@@ -349,11 +349,110 @@ fn the_check_refuses_targets_outside_a_spell_being_cast() {
             ))
             .effect(&gain_life(you(), 1))]),
     );
+    static MIXED_WITH_CHOSEN: CardDef = unchecked(
+        "Test Bad Chosen Target",
+        &Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::triggered(&Trigger::casts(
+                Players::You,
+                Filter::All(&[
+                    vellum_card::prelude::targets_this(),
+                    Filter::Chosen(vellum_card::ChosenKind::Color),
+                ]),
+            ))
+            .effect(&gain_life(you(), 1))]),
+    );
+    static MIXED_WITH_STAT_AMOUNT: CardDef = unchecked(
+        "Test Bad Amount Target",
+        &Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::triggered(&Trigger::casts(
+                Players::You,
+                Filter::All(&[
+                    vellum_card::prelude::targets_this(),
+                    Filter::Stat {
+                        stat: vellum_card::Stat::ManaValue,
+                        cmp: vellum_card::Comparison::Equal,
+                        value: vellum_card::StatValue::Amount(&vellum_card::Amount::Fixed(1)),
+                    },
+                ]),
+            ))
+            .effect(&gain_life(you(), 1))]),
+    );
+    static INNER_CHOSEN: CardDef = unchecked(
+        "Test Bad Inner Chosen",
+        &Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::triggered(&Trigger::casts(
+                Players::You,
+                Filter::Targets {
+                    what: &Recipients::Permanents(Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Chosen(vellum_card::ChosenKind::Color),
+                    }),
+                    only: false,
+                },
+            ))
+            .effect(&gain_life(you(), 1))]),
+    );
     assert_eq!(IN_AN_EFFECT.check(), Err(Malformed::SpellTargets));
     assert_eq!(ENTERS.check(), Err(Malformed::SpellTargets));
     assert_eq!(TARGETED_PLAYER.check(), Err(Malformed::SpellTargets));
+    assert_eq!(MIXED_WITH_CHOSEN.check(), Err(Malformed::ChosenValues));
+    assert_eq!(
+        MIXED_WITH_STAT_AMOUNT.check(),
+        Err(Malformed::TwoStatValues)
+    );
+    assert_eq!(INNER_CHOSEN.check(), Err(Malformed::SpellTargets));
     assert_eq!(HEROIC.check(), Ok(()));
     assert_eq!(LONE.check(), Ok(()));
+}
+
+/// CR 115.9b: a player target who has left the game is ignored when checking whether a spell
+/// targets an opponent.
+#[test]
+fn a_targeted_player_who_left_the_game_is_ignored() {
+    let decks = [DECK, DECK, DECK];
+    let sideboards: [&[(u8, &str)]; 3] = [&[], &[], &[]];
+    let t = crate::facade::GameTable::for_seats(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &CARDS,
+        &decks,
+        &sideboards,
+    )
+    .unwrap();
+    let mut s =
+        crate::facade::State::<vellum_kernel::layout::Large>::deal(&t, 1, Profile::EXACT).unwrap();
+    let me = s.turn().starting_player();
+    let opp = s.opponents_of(me).in_seat_order().next().unwrap();
+    let target = crate::facade::state::Target::player(vellum_card::SpecIx::new(0), opp);
+    let what = Recipients::Players(Players::EachOpponent);
+    assert!(vellum_kernel::filter::targets_match(
+        &s,
+        &t,
+        &[target],
+        &what,
+        false,
+        me,
+        &vellum_card::Words::NONE,
+        0,
+    ));
+    let mut x = crate::facade::scratch::Scratch::recording();
+    crate::facade::concede(&mut s, &t, &mut x, opp);
+    assert!(!s.players().contains(opp));
+    assert!(!vellum_kernel::filter::targets_match(
+        &s,
+        &t,
+        &[target],
+        &what,
+        false,
+        me,
+        &vellum_card::Words::NONE,
+        0,
+    ));
 }
 
 /// "Spells your opponents cast that target this creature cost {2} more to cast." (Icefall
