@@ -37,6 +37,7 @@ pub static CARD: CardDef = Printed::ThievingSkydiver
     .casting(&[CastingOption::Kicker {
         cost: ManaCost::X,
         min_x: 1,
+        parts: &[],
     }])
     .card();
 

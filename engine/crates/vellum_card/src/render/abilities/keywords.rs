@@ -5,7 +5,7 @@ use super::encore::encore_line;
 use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects};
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
 use crate::render::filters::Kind;
-use crate::render::words::counted;
+use crate::render::words::{counted, supertypes};
 
 impl Ctx {
     pub(super) fn keyword_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
@@ -126,8 +126,18 @@ impl Ctx {
         }
         // Equip's whole ability (CR 702.6a): "[Cost]: Attach this permanent to target creature
         // you control. Activate only as a sorcery."
-        if ability.is_equip() {
-            return Some(format!("Equip {}", mana_text(cost.mana)));
+        // With a quality (CR 702.6c): "Equip Human {1}", "Equip legendary creature {3}".
+        if let Some(quality) = ability.equip_quality_filter() {
+            let mana = mana_text(cost.mana);
+            return Some(match quality {
+                Some(Filter::SubtypeWord(word)) => {
+                    format!("Equip {} {mana}", word.read(&self.words).name())
+                }
+                Some(&Filter::Supertypes(set)) => {
+                    format!("Equip {} creature {mana}", supertypes(set).join(" "))
+                }
+                _ => format!("Equip {mana}"),
+            });
         }
         // Reconfigure's first ability, whose line says the second too (CR 702.151a).
         if ability.is_reconfigure() {

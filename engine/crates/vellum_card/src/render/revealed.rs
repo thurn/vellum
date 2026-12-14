@@ -12,7 +12,7 @@ impl Ctx {
         let [
             Effect::Reveal(Objects::LibraryTop {
                 players: Players::You,
-                count: 1,
+                count: Amount::Fixed(1),
             }),
             Effect::ReturnToHand(Objects::Those),
             rest @ ..,

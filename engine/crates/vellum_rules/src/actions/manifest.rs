@@ -130,6 +130,7 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let mut manifested = Bitboard::EMPTY;
     if let Objects::LibraryTop { players, count } = m.cards {
+        let count = run.scene().top_count(*count);
         let manifesters = run.scene().players(m.player);
         for owner in run.in_turn_order(*players) {
             let player = if manifesters.contains(owner) {

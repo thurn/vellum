@@ -34,10 +34,12 @@ pub static CARD: CardDef = Printed::WastescapeBattlemage
         CastingOption::Kicker {
             cost: mana("{G}"),
             min_x: 0,
+            parts: &[],
         },
         CastingOption::Kicker {
             cost: mana("{1}{U}"),
             min_x: 0,
+            parts: &[],
         },
     ])
     .card();

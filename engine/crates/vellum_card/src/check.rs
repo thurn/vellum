@@ -155,6 +155,10 @@ const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -
         if let Err(malformed) = both(scope.ability(), distinct::ability(&abilities[i])) {
             return Err(malformed);
         }
+        // An equip ability names at most one quality its line can say (see CR 702.6c).
+        if abilities[i].equip_qualities().is_some() && !abilities[i].is_equip() {
+            return Err(Malformed::EquipQuality);
+        }
         // Unearth names its delayed exile by index, which must be unearth's own.
         if let Some(exile) = abilities[i].unearth_exile_index()
             && !(exile.index() < abilities.len() && abilities[exile.index()].is_unearth_exile())

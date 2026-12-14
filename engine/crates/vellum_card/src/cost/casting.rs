@@ -218,10 +218,12 @@ mod tests {
             CastingOption::Kicker {
                 cost: mana("{G}"),
                 min_x: 0,
+                parts: &[],
             },
             CastingOption::Kicker {
                 cost: mana("{1}{U}"),
                 min_x: 0,
+                parts: &[],
             },
         ]);
         assert_eq!(Castings::NONE.kinds(&DUAL), CastingKinds::NONE);

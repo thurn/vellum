@@ -233,6 +233,9 @@ impl Ctx {
         if let Some(clauses) = self.draw_instead_if_blessed(condition, then, otherwise) {
             return clauses;
         }
+        if let Some(clauses) = self.instead_if_paid(condition, then, otherwise) {
+            return clauses;
+        }
         let cast_trigger = self.trigger.is_some_and(|trigger| trigger.event.is_cast());
         let did = matches!(condition, Condition::Did);
         // After a clause about another player, the outcome of a condition about a card says

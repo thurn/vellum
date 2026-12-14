@@ -648,6 +648,7 @@ fn cast_candidate<L: Layout>(
         let options = options.inspect(|&option| {
             let mana = match option {
                 vellum_engine::card::CastingOption::Flashback { cost, parts }
+                | vellum_engine::card::CastingOption::Kicker { cost, parts, .. }
                     if !parts.is_empty() =>
                 {
                     vellum_card::render::render_cost(&vellum_engine::card::Cost::of(cost, parts))

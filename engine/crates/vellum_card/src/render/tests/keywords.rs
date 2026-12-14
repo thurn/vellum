@@ -19,6 +19,7 @@ fn devoid_renders_before_kicker_and_other_keywords() {
             .casting(&[CastingOption::Kicker {
                 cost: mana("{1}{C}"),
                 min_x: 0,
+                parts: &[],
             }])],
     );
     let text = render(&CARD);
@@ -40,10 +41,12 @@ fn dual_kicker_renders_combined_line_and_cost_specific_conditions() {
                 CastingOption::Kicker {
                     cost: mana("{G}"),
                     min_x: 0,
+                    parts: &[],
                 },
                 CastingOption::Kicker {
                     cost: mana("{1}{U}"),
                     min_x: 0,
+                    parts: &[],
                 },
             ])
             .abilities(&[

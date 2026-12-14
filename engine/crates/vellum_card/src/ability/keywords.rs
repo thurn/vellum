@@ -47,16 +47,15 @@ use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone, ZoneSet};
 use crate::index::{ExceptIx, SpecIx};
 use crate::mana::ManaCost;
-use crate::target::{TargetKind, TargetSpec};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 use super::{Ability, AbilityKind, Behavior, OfKind, Timing};
 use crate::effect::build::nonland;
-use crate::phrases::creature_you_control;
 
 mod counters;
 mod encore;
 mod entry;
+mod equip;
 mod gift;
 pub(crate) use counters::{
     CounterKeyword, FADING_UPKEEP, GRAFT_MOVE, VANISHING_SACRIFICE, VANISHING_UPKEEP,
@@ -117,12 +116,6 @@ static ANNIHILATOR: [Effect; ANNIHILATOR_MOST as usize + 1] = {
     }
     effects
 };
-
-/// Equip's target: "target creature you control" (CR 702.6a).
-const EQUIP_TARGET: [TargetSpec; 1] = [TargetSpec::one(
-    TargetKind::Permanent,
-    creature_you_control(),
-)];
 
 /// Equip's effect: "Attach this permanent to target creature you control" (CR 702.6a).
 const ATTACH_TO_TARGET: Effect = Effect::Attach {
@@ -215,16 +208,6 @@ impl Ability {
             of_kind: super::OfKind::Keyword(super::mounts::ActivatedKeyword::Crew),
             ..Ability::activated(Cost::crew(n)).effect(&BECOME_ARTIFACT_CREATURE)
         }
-    }
-
-    /// Equip ([CR 702.6a](https://yawgatog.com/resources/magic-rules/#R7026a)): "Equip is an
-    /// activated ability of Equipment cards. 'Equip [cost]' means '[Cost]: Attach this
-    /// permanent to target creature you control. Activate only as a sorcery.'"
-    pub const fn equip(mana: ManaCost) -> Ability {
-        Ability::activated(Cost::mana(mana))
-            .targeting(&EQUIP_TARGET)
-            .effect(&ATTACH_TO_TARGET)
-            .as_a_sorcery()
     }
 
     /// Offspring's triggered ability

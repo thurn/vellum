@@ -169,7 +169,7 @@ impl Ctx {
                     duration: Duration::Indefinite,
                     terms,
                 },
-            ] if *count > 1 && *terms == CastTerms::PLAIN.played() => {
+            ] if !matches!(count, Amount::Fixed(0 | 1)) && *terms == CastTerms::PLAIN.played() => {
                 let mut clauses = self.effect(exile);
                 clauses.push("you may play them".to_owned());
                 return clauses;

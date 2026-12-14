@@ -15,7 +15,7 @@ use crate::mana::ManaCost;
 use crate::phrases::creature_you_control;
 use crate::target::{TargetKind, TargetSpec};
 
-use super::{ATTACH_TO_TARGET, Ability, Behavior, OfKind, Timing};
+use super::{ATTACH_TO_TARGET, Ability, Behavior, OfKind};
 
 /// Reconfigure's target: "another target creature you control".
 const RECONFIGURE_TARGET: [TargetSpec; 1] =
@@ -67,22 +67,5 @@ impl Ability {
     /// keyword line of the first says.
     pub const fn is_reconfigure_unattach(&self) -> bool {
         self.is_reconfigure() && matches!(self.body, Behavior::Data(Effect::Unattach(_)))
-    }
-
-    /// Whether this is an equip ability ([CR 702.6a]): "'Equip [cost]' means '[Cost]: Attach
-    /// this permanent to target creature you control. Activate only as a sorcery.'" Reconfigure's
-    /// first ability attaches its permanent too, but is not one.
-    ///
-    /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
-    pub const fn is_equip(&self) -> bool {
-        matches!(
-            self.body,
-            Behavior::Data(Effect::Attach {
-                objects: Objects::This,
-                to: Objects::Target(_),
-            })
-        ) && matches!(self.timing, Timing::Sorcery)
-            && self.cost.parts().is_empty()
-            && !self.is_reconfigure()
     }
 }

@@ -91,7 +91,7 @@ impl Effect {
     const fn face_down_top(players: &'static Players, count: u8, way: FaceDownWay) -> Effect {
         Effect::Manifest(Manifest {
             player: *players,
-            cards: Objects::LibraryTop { players, count },
+            cards: crate::effect::build::top_of_library(players, count),
             way,
         })
     }

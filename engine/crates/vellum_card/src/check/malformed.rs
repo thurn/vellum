@@ -239,6 +239,10 @@ pub enum Malformed {
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and
     /// [`crate::SUSPEND_CAST`] right after it, or one of those two without suspend before it.
     Suspend,
+    /// An equip ability ([`Ability::equip_quality`]) whose target names more than one
+    /// quality after "creature you control", or one other than a subtype or a supertype:
+    /// none its "Equip [quality]" line can say (see CR 702.6c).
+    EquipQuality,
     /// A craft ability ([`Ability::craft`]) of another shape than the rules give it, or
     /// [`crate::CostPart::Materials`] in the cost of any other ability.
     Craft,
@@ -450,6 +454,9 @@ impl Malformed {
             }
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"
+            }
+            Malformed::EquipQuality => {
+                "`Ability::equip_quality` targets `creature_you_control()`'s two parts followed by one quality, a `Filter::Subtype` (\"Equip Human\") or a `Filter::Supertypes` (\"Equip legendary creature\"): escalate any other equip quality in `data/card-escalations.json`"
             }
             Malformed::Craft => {
                 "craft is `Ability::craft(Cost::of(mana, &CostPart::craft(Chosen::materials(filter, measure))))` as written, and `CostPart::Materials` belongs only in it"

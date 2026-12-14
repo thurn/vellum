@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::SowingMycospawn
     .casting(&[CastingOption::Kicker {
         cost: mana("{1}{C}"),
         min_x: 0,
+        parts: &[],
     }])
     .card();
 

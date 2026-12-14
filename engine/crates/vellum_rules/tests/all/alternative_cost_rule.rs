@@ -118,6 +118,7 @@ static KICKED: CardDef = CardDef {
         casting: &[CastingOption::Kicker {
             cost: ManaCost::new(0, [1, 0, 0, 0, 0, 0]),
             min_x: 0,
+            parts: &[],
         }],
         has_mana_cost: true,
         ..Face::EMPTY

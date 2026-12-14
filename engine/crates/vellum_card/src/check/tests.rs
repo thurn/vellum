@@ -175,29 +175,35 @@ fn second_kicker_and_excess_kickers_are_checked() {
     const ONE_KICKER: &[CastingOption] = &[CastingOption::Kicker {
         cost: ManaCost::generic(1),
         min_x: 0,
+        parts: &[],
     }];
     const TWO_KICKERS: &[CastingOption] = &[
         CastingOption::Kicker {
             cost: ManaCost::generic(1),
             min_x: 0,
+            parts: &[],
         },
         CastingOption::Kicker {
             cost: ManaCost::generic(2),
             min_x: 0,
+            parts: &[],
         },
     ];
     const THREE_KICKERS: &[CastingOption] = &[
         CastingOption::Kicker {
             cost: ManaCost::generic(1),
             min_x: 0,
+            parts: &[],
         },
         CastingOption::Kicker {
             cost: ManaCost::generic(2),
             min_x: 0,
+            parts: &[],
         },
         CastingOption::Kicker {
             cost: ManaCost::generic(3),
             min_x: 0,
+            parts: &[],
         },
     ];
     const ONE_KICKER_FACE: &[Face] = &[Face::EMPTY
