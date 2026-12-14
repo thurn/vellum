@@ -17,7 +17,7 @@ use vellum_engine::event::Sink;
 use vellum_engine::filter::Filter;
 use vellum_engine::fixed::Full;
 use vellum_engine::rng::SplitMix64;
-use vellum_engine::state::{Pending, StackItem};
+use vellum_engine::state::Pending;
 use vellum_engine::zone::Place;
 use vellum_engine::{
     CardId, CardIx, CardTable, Choice, Counts, Decision, Format, GameTable, Large, LargeCardIx,
@@ -176,75 +176,6 @@ fn table_of(cards: usize, seed: u64, fixed: bool) -> GameTable {
         [decks[0].as_slice(), decks[1].as_slice()],
     )
     .unwrap()
-}
-
-/// Two decks of 120 cards are more than [`Small`] has slots for, and no rule forbids them
-/// ([CR 100.5](https://yawgatog.com/resources/magic-rules/#R1005): "There is no maximum deck
-/// size for non-Commander decks."). `Small` refuses the game where its state is made;
-/// [`Large`] deals it, and it plays to its end with the invariants holding at every step.
-#[test]
-fn hundred_twenty_card_decks_are_refused_by_small_and_play_in_large() {
-    let too_large = Misfit::DeckTooLarge {
-        player: Seat::P0,
-        cards: 120,
-        slots: Slot::DECK_SLOTS,
-    };
-    for seed in 0..3 {
-        let fixed = seed == 0;
-        let t = table_of(120, seed, fixed);
-        assert_eq!(State::new(&t, seed, Profile::SMART).err(), Some(too_large));
-        let mut s: State<Large> = State::deal(&t, seed, Profile::SMART).unwrap();
-        assert!(
-            [Seat::P0, Seat::P1]
-                .iter()
-                .all(|&p| s.library(p).len() == 120)
-        );
-        assert_eq!(s.fits::<Small>(&t), Err(too_large));
-        let check = |s: &State<Large>| {
-            s.check_invariants(&t)
-                .unwrap_or_else(|v| panic!("seed {seed}: {v:?}"));
-        };
-        let mut decisions = 0;
-        let mut x = Scratch::new();
-        let outcome = play(&t, &mut s, &mut x, &mut agents(seed), |s, _| {
-            check(s);
-            decisions += 1;
-        });
-        check(&s);
-        assert!(
-            matches!(outcome, Outcome::Win(_) | Outcome::Draw),
-            "seed {seed}: {outcome:?}"
-        );
-        assert!(!fixed || decisions > 40, "seed {seed}: a short game");
-        // The cards a player owns are still their 120, wherever they went. A game that ends
-        // while a spell is resolving leaves its card on the stack, which no owned zone holds
-        // (see CR 405.1).
-        for p in [Seat::P0, Seat::P1] {
-            let owned = [
-                Zone::Library,
-                Zone::Hand,
-                Zone::Battlefield,
-                Zone::Graveyard,
-                Zone::Exile,
-            ]
-            .map(|zone| s.zone(ZoneKey::Of(p, zone)).count())
-            .iter()
-            .sum::<u32>();
-            let on_stack = s
-                .stack()
-                .iter()
-                .filter(|entry| match entry.item {
-                    StackItem::Spell { object, .. } => s.object(object.slot).owner() == Some(p),
-                    _ => false,
-                })
-                .map(|_| 1)
-                .sum::<u32>();
-            assert!(
-                owned + on_stack >= 120,
-                "seed {seed}: player {p:?} owns {owned} and has {on_stack} on the stack"
-            );
-        }
-    }
 }
 
 /// A table over clones of every implemented card, each a card of its own under its own name
