@@ -13,6 +13,7 @@ use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 
 mod counted;
+mod quantity;
 
 impl Ctx {
     /// A player as the subject or object of a clause: "you", "each opponent", "target
@@ -727,61 +728,6 @@ impl Ctx {
             | Amount::ManaSpent(_)) => {
                 format!("a number of {plural} equal to {}", self.amount(other))
             }
-        }
-    }
-
-    /// An amount of something measured: "3 life", "X damage", "that much life", "2 damage
-    /// for each card in your hand", "damage equal to its power".
-    pub(super) fn quantity(&mut self, amount: Amount, unit: &str) -> String {
-        match amount {
-            Amount::Fixed(n) => format!("{n} {unit}"),
-            Amount::X => format!("X {unit}"),
-            Amount::ThatMany | Amount::Carried => format!("that much {unit}"),
-            Amount::Count(objects) => {
-                format!("1 {unit} for each {}", self.one_of_counted(*objects))
-            }
-            Amount::Times(n, Amount::Count(objects)) => {
-                format!("{n} {unit} for each {}", self.one_of_counted(**objects))
-            }
-            Amount::PlayersWho(players, condition) => {
-                format!(
-                    "1 {unit} for each {}",
-                    self.players_who(players, *condition).0
-                )
-            }
-            Amount::TimesKicked => format!("1 {unit} for each time it was kicked"),
-            Amount::Half {
-                of: Amount::Life(_),
-                ..
-            } if unit == "life" => self.amount(amount),
-            other @ (Amount::ThoseOf(_)
-            | Amount::Times(..)
-            | Amount::DividedBy { .. }
-            | Amount::Half { .. }
-            | Amount::Plus(..)
-            | Amount::CardTypesAmong(_)
-            | Amount::DifferentPowers(_)
-            | Amount::Party(_)
-            | Amount::Power(_)
-            | Amount::Toughness(_)
-            | Amount::Devoured(_)
-            | Amount::Blockers { .. }
-            | Amount::ManaValue(_)
-            | Amount::Counters(..)
-            | Amount::PlayerCounters(..)
-            | Amount::Life(_)
-            | Amount::Most(..)
-            | Amount::Fewest(..)
-            | Amount::Devotion { .. }
-            | Amount::If { .. }
-            | Amount::SpellsCast(_)
-            | Amount::SpellsCastThisGame(_)
-            | Amount::Speed(_)
-            | Amount::CardsDrawn(_)
-            | Amount::SpellsCastBefore
-            | Amount::TimesReplicated
-            | Amount::ColorsSpent
-            | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),
         }
     }
 }
