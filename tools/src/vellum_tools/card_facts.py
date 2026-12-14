@@ -248,6 +248,23 @@ class Cards:
             return self.grants[0][0]
         return card
 
+    def equip_line(self, card: str, how: str, keyword: str) -> str | None:
+        """The line of an equip ability, "Equip {7}", or with its quality, "Equip legendary
+        creature {3}" (CR 702.6c), which both oracles' descriptions repeat, on a card with
+        several equip lines; None on a card with one. `keyword` is "Equip" and the cost."""
+        lines = [
+            p.split(" (")[0]
+            for p in self.paragraphs(self.written_on(card, how))
+            if p.startswith("Equip ")
+        ]
+        if len(lines) < 2:
+            return None
+        mana = keyword[len("Equip ") :]
+        matching = [line for line in lines if line.endswith(" " + mana)]
+        if len(matching) != 1:
+            raise Unsupported("an equip ability not found by its cost in Oracle text")
+        return matching[0]
+
     def ability_text(self, card: str, how: str, index: int) -> str | None:
         """The start of an activated or loyalty ability's text in XMage, which its
         `activateAbility` matches, or None where the exporter cannot say it."""
@@ -274,6 +291,8 @@ class Cards:
             oracle = text.replace("-", "\u2212")
         elif ability["kind"] == "Activated":
             cost_written = cost_text(ability, cost, parts)
+            if cost_written is not None and cost_written.startswith("Equip "):
+                return self.equip_line(card, how, cost_written) or cost_written
             if cost_written is None or not cost_written.endswith(":"):
                 return cost_written
             text = oracle = cost_written
