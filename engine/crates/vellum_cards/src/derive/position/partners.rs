@@ -7,11 +7,22 @@ use vellum_card::{
     CardDef, CostAction, CostPart, Face, FaceIx, Filter, Node, Players, Seat, Stat, StatValue,
     Subtype, Types, Zone,
 };
+use vellum_card::{Condition, CounterKind, Objects};
 use vellum_scenario::{P0, P1, Permanent};
 
 use crate::{CARDS, props};
 
 use super::is_permanent;
+
+/// The kind of counter an ability of `face` needs its own permanent to have ("as long as it
+/// has a +1/+1 counter on it", unleash's "can't block"), so that the permanent starts with one
+/// and the ability applies from the first priority.
+pub(super) fn own_counter(face: &Face) -> Option<CounterKind> {
+    face.abilities.iter().find_map(|a| match a.condition() {
+        Some(&Condition::Is(Objects::This, Filter::WithCounter(kind))) => Some(kind),
+        _ => None,
+    })
+}
 
 pub(super) fn add(def: &CardDef, battlefield: &mut [Vec<Permanent>; 2], early: bool) -> bool {
     let mut filters = Vec::new();

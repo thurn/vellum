@@ -516,8 +516,30 @@ pub(super) fn walk(
             if picks.is_empty() {
                 return Err(format!("no scripted answer to a {:?} decision", d.kind));
             }
+            // Attackers are declared one question at a time, and the creatures left to
+            // declare can be the same after the second as after the third (two Balduvian
+            // Bears beside the card), so the questions are told apart by how many were
+            // declared already. Otherwise a declaration of three is never reached.
+            let declared = if d.kind == DecisionKind::Attacker {
+                walk.run
+                    .actions
+                    .iter()
+                    .rev()
+                    .take_while(|a| {
+                        matches!(
+                            a,
+                            Action::Answer {
+                                kind: DecisionKind::Attacker,
+                                ..
+                            }
+                        )
+                    })
+                    .count()
+            } else {
+                0
+            };
             let question = format!(
-                "{:?} {:?} {:?} {picks:?}",
+                "{:?} {:?} {:?} {declared} {picks:?}",
                 walk.trigger_order,
                 d.kind,
                 d.prompt.counter_cost(),

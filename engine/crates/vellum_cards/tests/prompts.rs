@@ -139,7 +139,12 @@ impl DecisionVisitor for CheckPrompt<'_> {
             && matches!(state.pending(), Pending::Casting(c) if c.triggered()))
             || (d.prompt.purpose == Purpose::Target
                 && matches!(state.pending(), Pending::Resolving(_)));
+        // The question and the choice must be put to the same player: provoke's "may" is
+        // answered by its controller, and the provoked creature's controller then declares
+        // blockers, which is a different decision of a different step.
+        let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         if *prev_yes_no
+            && same_player
             && !announces_trigger
             && d.prompt.purpose != Purpose::Mulligan
             && d.prompt.purpose != Purpose::Search

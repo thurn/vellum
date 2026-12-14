@@ -284,6 +284,8 @@ fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
         permanent = permanent.counters(kind, n);
     } else if let Some((kind, n)) = costs().find_map(Cost::removes) {
         permanent = permanent.counters(kind, n);
+    } else if let Some(kind) = partners::own_counter(face) {
+        permanent = permanent.counters(kind, 1);
     }
     // An ability with {Q} can be activated only while its permanent is tapped (see CR 107.6),
     // so a permanent with one starts tapped, as one that attacked would be.
