@@ -6,6 +6,11 @@ use kit_space::motion::pose_at;
 
 const SAME_MILLIMETRES: f32 = 0.01;
 const SAME_FRACTION: f32 = 1e-3;
+/// The shortest move of a pose's position that a jump reports: the distance is given in whole
+/// millimetres, so a smaller one would read as "jumped 0 mm". A layout that is computed again
+/// moves an object's resting pose by a fraction of a millimetre, a few hundredths of a point,
+/// which no one sees as a jump.
+const JUMP_MILLIMETRES: f32 = 0.5;
 
 /// A visible discontinuity and the distance it covered in whole millimetres.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,7 +47,19 @@ pub fn jumps(
 }
 
 fn visible_jump(from: Pose, to: Pose) -> Option<f32> {
-    (seen(from) && seen(to) && !same(from, to)).then(|| from.position.distance(to.position).round())
+    if !seen(from) || !seen(to) || same(from, to) {
+        return None;
+    }
+    let moved = from.position.distance(to.position);
+    // The same pose with the position of `from` says whether anything but the position changed.
+    let only_position = same(
+        from,
+        Pose {
+            position: from.position,
+            ..to
+        },
+    );
+    (moved >= JUMP_MILLIMETRES || !only_position).then(|| moved.round())
 }
 
 /// Whether two poses are the same to the eye.

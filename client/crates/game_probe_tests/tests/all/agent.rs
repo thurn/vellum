@@ -645,9 +645,19 @@ fn duplicate_ids_and_siblings_are_faults() {
     // A completed dungeon's plate stays drawn while it leaves, beside the plate of the next
     // dungeon of the same name.
     let departing = frame(vec![
-        layer(Role::Region, "Opponent's Lost Mine", 7, rect(37.0, 207.0, 74.0, 46.0))
-            .with(|e| e.state.0 |= StateBits::DEPARTING),
-        layer(Role::Region, "Opponent's Lost Mine", 8, rect(20.0, 197.0, 108.0, 67.0)),
+        layer(
+            Role::Region,
+            "Opponent's Lost Mine",
+            7,
+            rect(37.0, 207.0, 74.0, 46.0),
+        )
+        .with(|e| e.state.0 |= StateBits::DEPARTING),
+        layer(
+            Role::Region,
+            "Opponent's Lost Mine",
+            8,
+            rect(20.0, 197.0, 108.0, 67.0),
+        ),
     ]);
     assert_eq!(summary(&duplicates(&departing, &regular_context())), vec![]);
 }

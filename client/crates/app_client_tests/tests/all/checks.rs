@@ -329,6 +329,16 @@ fn two_segments_that_do_not_meet_fail_no_jumps() {
         ],
     );
     assert!(no_jumps(&meeting).is_empty());
+    // A layout computed again leaves a resting pose a fraction of a millimetre off: no one sees
+    // a jump, and a report would read "jumped 0 mm".
+    let drifted = script(
+        steps.clone(),
+        vec![
+            record(segment(0, 0.0, 50.0), 0),
+            record(segment(200, 50.2, 90.0), 1),
+        ],
+    );
+    assert!(no_jumps(&drifted).is_empty());
     let apart = script(
         steps,
         vec![
