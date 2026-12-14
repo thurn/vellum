@@ -501,7 +501,7 @@ impl<L: Layout> State<L> {
                 )?;
             }
         }
-        if self.pending == Pending::None {
+        if self.outcome.is_none() && self.pending == Pending::None {
             let mut stack_spells = Bitboard::EMPTY;
             for e in self.stack.iter() {
                 if let Some(r) = e.spell() {
