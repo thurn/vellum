@@ -396,6 +396,18 @@ def _extra_type_choices(name: str, text: str, mana: list[Json]) -> list[str]:
 ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset({"Bargain", "Casualty"})
 
 
+def sacrifices_to_kick(option: Json) -> bool:
+    """Whether `option` is a kicker with a cost other than mana, as Vicious Offering's
+    "Kicker—Sacrifice a creature": XMage asks it, as it asks bargain, only when it can be
+    paid."""
+    cost = option.get("cost")
+    return (
+        option["keyword"] == "Kicker"
+        and isinstance(cost, dict)
+        and bool(cast(Json, cost).get("parts"))
+    )
+
+
 def cast_answers(
     cards: Cards, card: str, face: int = 0
 ) -> list[tuple[str, str | None]]:
@@ -485,8 +497,11 @@ def cast_choices(
             if alternative is None or costs >> bit & 1:
                 alternative = answer
         elif answer:
-            keyword = cast(str, cards.casting(card, face)[bit]["keyword"])
-            if not costs >> bit & 1 and keyword in ASKED_ONLY_IF_PAYABLE:
+            option = cards.casting(card, face)[bit]
+            keyword = cast(str, option["keyword"])
+            if not costs >> bit & 1 and (
+                keyword in ASKED_ONLY_IF_PAYABLE or sacrifices_to_kick(option)
+            ):
                 # XMage asks "Bargain?" only when some permanent can be sacrificed, and
                 # Vellum offers the cost only then too, so an unpaid answer may go unasked.
                 lines.append(f"setOptionalChoice({who}, {at}, {java_string(answer)});")

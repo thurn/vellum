@@ -2985,12 +2985,16 @@ public final class VellumForgeHarness {
                         return super.visit(sacrifice);
                     }
                     JsonObject chosen = run.takeFor(player, "sacrifice");
-                    if (chosen == null) {
-                        return super.visit(sacrifice);
-                    }
                     CardCollection candidates = CardLists.getValidCards(player.getCardsIn(ZoneType.Battlefield),
                             sacrifice.getType().split(";"), player, sa.getHostCard(), sa);
                     candidates = CardLists.filter(candidates, CardPredicates.canBeSacrificedBy(sa, true));
+                    if (chosen == null) {
+                        // Vellum asks nothing when one permanent can pay, as for a kicker that
+                        // sacrifices a creature (Vicious Offering), and pays with it; Forge's AI
+                        // may decline to sacrifice it.
+                        return candidates.size() == 1 ? PaymentDecision.card(candidates.get(0))
+                                : super.visit(sacrifice);
+                    }
                     return PaymentDecision.card((Card) run.resolvePick(chosen, List.copyOf(candidates)));
                 }
             });
