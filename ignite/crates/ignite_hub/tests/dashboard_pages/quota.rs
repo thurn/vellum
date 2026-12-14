@@ -88,3 +88,49 @@ fn the_home_page_shows_each_providers_fullest_plan_window() {
         "{card}"
     );
 }
+
+#[test]
+fn agy_gemini_shows_weekly_in_the_strip_and_every_window_on_hover() {
+    let hub = seeded();
+    let sample = |window: &str, percent: f64, resets: &str| {
+        hub::provider_usage::record(
+            &hub.conn,
+            &ProviderSample {
+                machine: "m-j".parse().unwrap(),
+                provider: "agy-gemini".to_owned(),
+                at: "2026-11-17T11:00:00Z".parse().unwrap(),
+                status: "ok".to_owned(),
+                label: Some(window.to_owned()),
+                percent_used: Some(percent),
+                resets_at: Some(resets.to_owned()),
+                note: None,
+            },
+        )
+        .unwrap();
+    };
+    sample("5-hour", 84.0, "2026-11-17T14:00:00Z");
+    sample("Weekly · Argon", 0.0, "2026-11-20T00:00:00Z");
+    sample("Weekly · all models", 41.7, "2026-11-22T00:00:00Z");
+
+    let page = hub.text("/");
+    let start = page
+        .find("data-hovercard=\"quota-agy-gemini\"")
+        .unwrap_or_else(|| panic!("no item for agy-gemini: {page}"));
+    let end = start + page[start..].find("</a>").unwrap();
+    let item = page[..end].rsplit_once("<a ").unwrap().1;
+    assert!(item.contains("c-tone-green"), "{item}");
+    assert!(item.contains(">42%<"), "{item}");
+    assert!(!item.contains(">84%<"), "{item}");
+
+    let card = page
+        .split("<template id=\"quota-agy-gemini\">")
+        .nth(1)
+        .unwrap();
+    let card = card.split("</template>").next().unwrap();
+    assert!(
+        card.contains("5-hour")
+            && card.contains("Weekly · Argon")
+            && card.contains("Weekly · all models"),
+        "{card}"
+    );
+}

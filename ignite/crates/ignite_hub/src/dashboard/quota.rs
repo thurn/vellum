@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use rusqlite::Connection;
 
 use ignite_core::fleet::{FleetSettings, ProviderSample};
-use ignite_core::plan_usage::{is_monthly, parse_resets_at};
+use ignite_core::plan_usage::{is_five_hour, is_monthly, parse_resets_at};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::provider_usage;
 
@@ -49,15 +49,24 @@ pub(super) fn strip(
                 .iter()
                 .filter(|sample| sample.provider == name && sample.label.is_some())
                 .collect();
+            let summary: Vec<&ProviderSample> = if strip_ignores_five_hour(name) {
+                samples
+                    .iter()
+                    .copied()
+                    .filter(|sample| !sample.label.as_deref().is_some_and(is_five_hour))
+                    .collect()
+            } else {
+                samples.clone()
+            };
             let held = holds.get(name).is_some_and(|holds| !holds.is_empty());
-            let fullest = samples
+            let fullest = summary
                 .iter()
                 .filter_map(|sample| current_percent(sample, now))
                 .fold(None, |most: Option<f64>, used| {
                     Some(most.map_or(used, |most| most.max(used)))
                 });
             // How near the nearest window is to the percentage that stops dispatch to it.
-            let nearest_stop = samples
+            let nearest_stop = summary
                 .iter()
                 .filter_map(|sample| {
                     let label = sample.label.as_deref()?;
@@ -96,6 +105,12 @@ pub(super) fn strip(
     Ok(format!(
         "<nav class=\"c-quota-strip\" aria-label=\"Provider plan usage\">{items}</nav>{templates}"
     ))
+}
+
+/// Whether a provider's strip figure ignores its 5-hour window so only weekly windows appear in
+/// the strip, while the hovercard still lists every window.
+fn strip_ignores_five_hour(name: &str) -> bool {
+    name == "agy-gemini"
 }
 
 /// A window's percentage used, or 0 once the window has reset since it was sampled. `None` when
