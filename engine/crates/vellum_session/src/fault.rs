@@ -8,6 +8,8 @@
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
+use crate::replay::Entry;
+
 type BeforePlay = Box<dyn FnOnce() + Send>;
 
 thread_local! {
@@ -19,6 +21,31 @@ thread_local! {
     static PANIC_ON_REPLAY: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
 
     static BEFORE_PLAY: Cell<Option<BeforePlay>> = const { Cell::new(None) };
+
+    /// The human's answer, as the choice log records it, that panics each time it is applied
+    /// by a game this thread plays or starts.
+    static PANIC_ON_ANSWER: RefCell<Option<Entry>> = const { RefCell::new(None) };
+}
+
+/// Makes every game this thread plays or starts from now on panic each time the human's
+/// answer `answer` (its choice log entry) is applied to it, whether the human gives it or a
+/// replay of a record holding it does: what an engine bug set off by one answer does. Unlike
+/// the other faults, it stays armed, so that a resumed game panics again.
+/// [`disarm_panic_on_answer`] disarms it.
+pub fn panic_on_answer(answer: Entry) {
+    PANIC_ON_ANSWER.set(Some(answer));
+}
+
+/// Disarms [`panic_on_answer`] on this thread, for the games it starts from now on.
+pub fn disarm_panic_on_answer() {
+    PANIC_ON_ANSWER.set(None);
+}
+
+/// Panics if [`panic_on_answer`] armed a panic for `answer` on this thread. The game calls this
+/// as it applies each of the human's answers.
+pub(crate) fn after_answer(answer: &Entry) {
+    let armed = PANIC_ON_ANSWER.with_borrow(|armed| armed.as_ref() == Some(answer));
+    assert!(!armed, "a test fault: a panic applying the answer {answer:?}");
 }
 
 /// Makes the next load of the saved game at `path` panic before migration, as a save that
@@ -53,20 +80,24 @@ pub fn before_next_game_plays(action: impl FnOnce() + Send + 'static) {
 pub(crate) struct Armed {
     panic_in_next_decision: bool,
     before_play: Option<BeforePlay>,
+    panic_on_answer: Option<Entry>,
 }
 
 impl Armed {
-    /// Takes the faults armed on the calling thread, which are no longer armed there.
+    /// Takes the faults armed on the calling thread, which are no longer armed there, except
+    /// [`panic_on_answer`], which stays armed.
     pub(crate) fn take() -> Armed {
         Armed {
             panic_in_next_decision: PANIC_IN_NEXT_DECISION.take(),
             before_play: BEFORE_PLAY.take(),
+            panic_on_answer: PANIC_ON_ANSWER.with_borrow(Clone::clone),
         }
     }
 
     /// Arms the faults on the calling thread: the game thread, as it begins.
     pub(crate) fn arm_here(self) {
         PANIC_IN_NEXT_DECISION.set(self.panic_in_next_decision);
+        PANIC_ON_ANSWER.set(self.panic_on_answer);
         if let Some(before_play) = self.before_play {
             before_play();
         }

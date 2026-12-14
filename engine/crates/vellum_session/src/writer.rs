@@ -100,12 +100,19 @@ pub(crate) fn generation_path(base: &Path, generation: usize) -> PathBuf {
 
 /// Splits a `.json` save path into its primary save path (`<name>.json`) and its generation
 /// index (`0` for `<name>.json`, `1` for `<name>.1.json`, `2` for `<name>.2.json`). Returns
-/// `None` for non-`.json` paths.
+/// `None` for non-`.json` paths, and for the copy of a save kept before a rewind
+/// (`<name>.before-<n>.json`, [`crate::Sessions::rewind`]), which is no save of its own.
 pub(crate) fn split_generation(path: &Path) -> Option<(PathBuf, usize)> {
     if path.extension()? != "json" {
         return None;
     }
     let stem = path.file_stem()?.to_str()?;
+    if stem
+        .rsplit_once(".before-")
+        .is_some_and(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return None;
+    }
     for generation in 1..GENERATIONS {
         if let Some(base_stem) = stem.strip_suffix(&format!(".{generation}"))
             && !base_stem.is_empty()

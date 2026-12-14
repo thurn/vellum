@@ -143,6 +143,12 @@ impl Game {
         &self.combos.kept
     }
 
+    /// Keeps `kept`, the combo shortcuts another game of the same decks kept.
+    pub(super) fn keep_kept(&mut self, kept: &[&'static ComboDef]) {
+        self.combos.kept = kept.to_vec();
+        self.combos.offers = None;
+    }
+
     /// The combo shortcuts the human may start at their open decision `id`, a priority: each
     /// kept combo whose pieces are in place and whose trial run reaches its outcome
     /// ([`run::trial`]). A combo that runs until the game ends must end it with the human

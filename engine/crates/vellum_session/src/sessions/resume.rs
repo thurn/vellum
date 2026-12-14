@@ -54,7 +54,7 @@ enum Found {
 }
 
 /// Why one saved game file was not resumed.
-enum Unusable {
+pub(super) enum Unusable {
     /// It is left in place for a build that can read it: a newer build wrote it, or it could
     /// not be read from disk.
     Skip(SessionError),
@@ -307,7 +307,7 @@ impl Sessions {
 
 /// Resolves a console save name (`<name>` or `<name>.json`) inside `dir`, rejecting path
 /// traversal or directory separators.
-fn resolve_save_name(dir: &Path, save: &str) -> Result<PathBuf, SessionError> {
+pub(super) fn resolve_save_name(dir: &Path, save: &str) -> Result<PathBuf, SessionError> {
     if save.is_empty() {
         return Err(SessionError::BadReplay {
             reason: Msg::error_cause("save name is empty"),
@@ -385,7 +385,7 @@ impl LastResume {
 }
 
 /// Runs `replay`, turning a panic in it into [`Unusable::MoveAside`].
-fn contained<T>(replay: impl FnOnce() -> Result<T, SessionError>) -> Result<T, Unusable> {
+pub(super) fn contained<T>(replay: impl FnOnce() -> Result<T, SessionError>) -> Result<T, Unusable> {
     match catch_unwind(AssertUnwindSafe(replay)) {
         Ok(result) => result.map_err(Unusable::from),
         Err(panic) => Err(Unusable::MoveAside(format!(

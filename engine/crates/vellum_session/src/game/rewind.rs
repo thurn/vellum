@@ -1,0 +1,140 @@
+//! Rewinding a game: its record cut back to an earlier decision or to the beginning of a turn,
+//! and replayed from there ([`ReplayFile::rewound`], [`Game::rewound`],
+//! [`crate::Sessions::rewind`]).
+//!
+//! A rewind sits outside the rules: no rule lets a player take back a game's past. It is the
+//! tool for a game that cannot go on, such as one whose next answer sets off an engine panic,
+//! which undo ([`Game::undo`]) cannot reach once the game's thread has died. A rewind only
+//! shortens the choice log, so the rewound game replays exactly as the original played up to
+//! that point. Asked to, it then gives the agents new seeds (`Entry::Reseed`) or chance a fresh
+//! stream (`Entry::ChanceReset`), so that the game need not take the same path again.
+
+use vellum_engine::rng::SplitMix64;
+use vellum_messages::Msg;
+
+use crate::SessionError;
+use crate::protocol::{PlayerView, SessionId};
+use crate::replay::{Entry, ReplayFile};
+
+use super::Game;
+
+/// Where a rewind goes back to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RewindTo {
+    /// Back before the human's latest `n` answers: the decision they answered `n` answers ago
+    /// is open again. Zero rewinds nothing, which with [`Rewind::reroll`] or
+    /// [`Rewind::reshuffle`] changes only what comes next.
+    Decisions(u32),
+    /// Back to the beginning of the latest turn numbered `n`, as its checkpoint recorded it.
+    Turn(u16),
+}
+
+/// A rewind: where it goes back to, and what it changes from there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rewind {
+    pub to: RewindTo,
+    /// Gives each agent a new seed from the rewound point (`Entry::Reseed`), so that it may
+    /// choose differently than it did.
+    pub reroll: bool,
+    /// Gives the game's chance a new stream from the rewound point (`Entry::ChanceReset`), so
+    /// that what no player has seen yet, such as the library's order, may come out
+    /// differently.
+    pub reshuffle: bool,
+}
+
+impl ReplayFile {
+    /// This record cut back as `rewind` says, with the entries it asks for appended. Fails
+    /// where the record has fewer of the human's answers than it asks to take back, or no
+    /// checkpoint of the turn it names.
+    pub fn rewound(&self, rewind: &Rewind) -> Result<ReplayFile, SessionError> {
+        let end = match rewind.to {
+            RewindTo::Decisions(n) => self.before_answers(n)?,
+            RewindTo::Turn(turn) => self.turn_start(turn)?,
+        };
+        let mut file = self.clone();
+        file.log.truncate(end);
+        if rewind.reroll {
+            // Mixed with how many rerolls the record had, so that rerolling at one point again
+            // gives other seeds.
+            let rerolls = self.log.iter().filter(|e| matches!(e, Entry::Reseed { .. }));
+            let salt = file.seed ^ (file.log.len() as u64) << 20 ^ (rerolls.count() as u64) << 40;
+            for &(seat, _) in &self.agents {
+                let seed = SplitMix64::new(salt ^ u64::from(seat)).next_u64();
+                file.log.push(Entry::Reseed { seat, seed });
+            }
+        }
+        if rewind.reshuffle {
+            file.log.push(Entry::ChanceReset);
+        }
+        Ok(file)
+    }
+
+    /// The length of the log before the human's latest `n` answers.
+    fn before_answers(&self, n: u32) -> Result<usize, SessionError> {
+        if n == 0 {
+            return Ok(self.log.len());
+        }
+        (self.log.iter().enumerate().rev())
+            .filter(|(_, entry)| self.answered_by_human(entry))
+            .nth(n as usize - 1)
+            .map(|(index, _)| index)
+            .ok_or_else(|| SessionError::BadReplay {
+                reason: Msg::error_cause(format!(
+                    "the record has fewer than {n} answers to take back"
+                )),
+            })
+    }
+
+    /// Whether `entry` is one the human made at a decision of theirs: an answer (a follow-up
+    /// joined to the answer before it counts with that one), going on from a halt, passing
+    /// on, a combo, an undo, a concession or an edit. In a game with no human, every answer
+    /// counts.
+    fn answered_by_human(&self, entry: &Entry) -> bool {
+        match entry {
+            Entry::Choice(chosen) => {
+                let decider = chosen.what.as_ref().map(|w| w.decider.unwrap_or(w.player));
+                !chosen.continuation
+                    && (self.human.is_none() || decider.is_none() || decider == self.human)
+            }
+            Entry::Halt
+            | Entry::PassOn
+            | Entry::Combo(_)
+            | Entry::Undo
+            | Entry::Concede
+            | Entry::Edit(_) => true,
+            _ => false,
+        }
+    }
+
+    /// The length of the log up to and including the checkpoint of the latest turn numbered
+    /// `turn`, or none of it where that turn is the one the record was rebuilt from.
+    fn turn_start(&self, turn: u16) -> Result<usize, SessionError> {
+        let logged = self.log.iter().rposition(
+            |entry| matches!(entry, Entry::Checkpoint(checkpoint) if checkpoint.turn == turn),
+        );
+        match logged {
+            Some(index) => Ok(index + 1),
+            None if self.from.as_ref().is_some_and(|from| from.turn == turn) => Ok(0),
+            None => Err(SessionError::BadReplay {
+                reason: Msg::error_cause(format!("the record has no beginning of turn {turn}")),
+            }),
+        }
+    }
+}
+
+impl Game {
+    /// This game rewound as `rewind` says ([`ReplayFile::rewound`]), as a new game `session`
+    /// replayed to where its cut record ends, with the view there. This game is left as it
+    /// was.
+    pub fn rewound(
+        &self,
+        rewind: &Rewind,
+        session: SessionId,
+    ) -> Result<(Game, PlayerView), SessionError> {
+        let file = self.replay.rewound(rewind)?;
+        let kept = self.combos();
+        Game::from_replay_keeping(self.table.cards(), &file, session, self.budget, |game| {
+            game.keep_kept(kept);
+        })
+    }
+}
