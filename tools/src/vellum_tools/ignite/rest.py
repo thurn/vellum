@@ -583,7 +583,9 @@ def run_exhaust(names: Sequence[str], root: Path, results: Path) -> None:
         if pool:
             first, games = pool
             code, output = exhaust_test(
-                "exhaust::pool_positions", {"VELLUM_EXHAUST_POOL": f"{first}+{games}"}, root
+                "exhaust::pool_positions",
+                {"VELLUM_EXHAUST_POOL": f"{first}+{games}"},
+                root,
             )
         else:
             card, depth, nodes = parse_exhaust(name)
