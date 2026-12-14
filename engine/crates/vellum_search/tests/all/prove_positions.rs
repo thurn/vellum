@@ -71,14 +71,6 @@ fn doomsday(
 
 const DEEP: [&str; 30] = [ISLAND; 30];
 
-// Combat: the attackers go in, the opponent has no blockers left.
-const SEER_ATTACKS: &[Action] = &[
-    advance_to(1, TurnStep::BeginningOfCombat),
-    ME.passes(),
-    ME.attacks_with(THOUGHT_KNOT_SEER),
-    wins(ME),
-];
-
 const C1_LINE: &[Action] = &[
     ME.casts(SWORDS_TO_PLOWSHARES),
     ME.targets(GUIDE_OF_SOULS),
@@ -129,16 +121,15 @@ const JACE_LINE: &[Action] = &[
 
 const ORDER_LINE: &[Action] = &[
     ME.casts(NATURAL_ORDER),
-    ME.picks(LLANOWAR_ELVES),
     Resolve,
     ME.picks_up_to(CRATERHOOF_BEHEMOTH),
     Resolve,
     advance_to(1, TurnStep::BeginningOfCombat),
     ME.passes(),
     ME.attacks_with(CRATERHOOF_BEHEMOTH),
-    ME.attacks_with(ELVISH_MYSTIC),
-    ME.attacks_with(FYNDHORN_ELVES),
-    ME.attacks_with(QUIRION_RANGER),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
     wins(ME),
 ];
 
@@ -151,10 +142,11 @@ const ZENITH_LINE: &[Action] = &[
     advance_to(1, TurnStep::BeginningOfCombat),
     ME.passes(),
     ME.attacks_with(CRATERHOOF_BEHEMOTH),
-    ME.attacks_with(ELVISH_MYSTIC),
-    ME.attacks_with(FYNDHORN_ELVES),
-    ME.attacks_with(QUIRION_RANGER),
-    ME.attacks_with(LLANOWAR_ELVES),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
+    ME.attacks_with(FORMIDABLE_SPEAKER),
     wins(ME),
 ];
 
@@ -172,7 +164,6 @@ const fn free(card: &'static str) -> Action {
 const SHOW_LINE: &[Action] = &[
     ME.casts(SHOW_AND_TELL),
     ME.picks_up_to(OMNISCIENCE),
-    Resolve,
     ME.controls(OMNISCIENCE, 1),
     free(ACERERAK_THE_ARCHLICH),
     Resolve,
@@ -185,15 +176,17 @@ const OMNI_LINE: &[Action] = &[
     Resolve,
 ];
 
+/// Four Forests and four creatures with no abilities, so the Forests pay for the spell and the
+/// creatures are free to attack.
 const HOOF_MANA: [&str; 8] = [
     FOREST,
     FOREST,
     FOREST,
     FOREST,
-    LLANOWAR_ELVES,
-    ELVISH_MYSTIC,
-    FYNDHORN_ELVES,
-    QUIRION_RANGER,
+    FORMIDABLE_SPEAKER,
+    FORMIDABLE_SPEAKER,
+    FORMIDABLE_SPEAKER,
+    FORMIDABLE_SPEAKER,
 ];
 
 fn positions() -> Vec<Position> {
@@ -201,8 +194,7 @@ fn positions() -> Vec<Position> {
     let seer_vs_guide = main
         .battlefield(P0, &[THOUGHT_KNOT_SEER, PLAINS])
         .battlefield(P1, &[GUIDE_OF_SOULS])
-        .life(P1, 4);
-    let _ = (seer_vs_guide, SEER_ATTACKS);
+        .life(P1, 3);
     vec![
         // Win positions.
         Position {
@@ -219,7 +211,7 @@ fn positions() -> Vec<Position> {
                 ],
             ),
             line: None,
-            settings: settings(0, 28_000, 40),
+            settings: settings(0, 14_000, 40),
             want: Want::Win,
         },
         Position {
@@ -248,7 +240,7 @@ fn positions() -> Vec<Position> {
                 ],
             ),
             line: None,
-            settings: settings(0, 200_000, 40),
+            settings: settings(0, 45_000, 40),
             want: Want::Win,
         },
         Position {
@@ -258,7 +250,7 @@ fn positions() -> Vec<Position> {
                 .battlefield(P0, &[TROPICAL_ISLAND, ISLAND, SWAMP])
                 .hand(P0, &[SHOW_AND_TELL, OMNISCIENCE, ACERERAK_THE_ARCHLICH]),
             line: Some(SHOW_LINE),
-            settings: settings(0, 400_000, 12),
+            settings: settings(0, 3_000, 12),
             want: Want::Win,
         },
         Position {
@@ -268,7 +260,7 @@ fn positions() -> Vec<Position> {
                 .battlefield(P0, &[OMNISCIENCE, TROPICAL_ISLAND])
                 .hand(P0, &[ACERERAK_THE_ARCHLICH, ATRAXA_GRAND_UNIFIER]),
             line: Some(OMNI_LINE),
-            settings: settings(0, 400_000, 12),
+            settings: settings(0, 3_000, 12),
             want: Want::Win,
         },
         Position {
@@ -289,7 +281,7 @@ fn positions() -> Vec<Position> {
                     ],
                 ),
             line: Some(ORDER_LINE),
-            settings: settings(0, 600_000, 20),
+            settings: settings(0, 3_000, 20),
             want: Want::Win,
         },
         Position {
@@ -304,10 +296,11 @@ fn positions() -> Vec<Position> {
                         FOREST,
                         FOREST,
                         FOREST,
-                        LLANOWAR_ELVES,
-                        ELVISH_MYSTIC,
-                        FYNDHORN_ELVES,
-                        QUIRION_RANGER,
+                        FORMIDABLE_SPEAKER,
+                        FORMIDABLE_SPEAKER,
+                        FORMIDABLE_SPEAKER,
+                        FORMIDABLE_SPEAKER,
+                        FORMIDABLE_SPEAKER,
                     ],
                 )
                 .hand(P0, &[GREEN_SUNS_ZENITH])
@@ -323,7 +316,7 @@ fn positions() -> Vec<Position> {
                     ],
                 ),
             line: Some(ZENITH_LINE),
-            settings: settings(0, 1_000_000, 20),
+            settings: settings(0, 14_000, 20),
             want: Want::Win,
         },
         Position {
@@ -334,14 +327,14 @@ fn positions() -> Vec<Position> {
                 .library(P0, &[ISLAND, ISLAND])
                 .library(P1, &DEEP),
             line: Some(JACE_LINE),
-            settings: settings(0, 100_000, 12),
+            settings: settings(0, 100, 12),
             want: Want::Win,
         },
         Position {
             name: "Combat: Swords removes the only blocker",
             setup: seer_vs_guide.titled("Swords on the lone blocker").hand(P0, &[SWORDS_TO_PLOWSHARES]),
             line: Some(C1_LINE),
-            settings: settings(0, 200_000, 12),
+            settings: settings(0, 300, 12),
             want: Want::Win,
         },
         Position {
@@ -351,9 +344,9 @@ fn positions() -> Vec<Position> {
                 .battlefield(P0, &[THOUGHT_KNOT_SEER, REALITY_SMASHER, PLAINS, SWAMP])
                 .hand(P0, &[SWORDS_TO_PLOWSHARES, FATAL_PUSH])
                 .battlefield(P1, &[GUIDE_OF_SOULS, OCELOT_PRIDE])
-                .life(P1, 9),
+                .life(P1, 8),
             line: Some(C2_LINE),
-            settings: settings(0, 400_000, 16),
+            settings: settings(0, 7_000, 16),
             want: Want::Win,
         },
         Position {
@@ -364,7 +357,7 @@ fn positions() -> Vec<Position> {
                 .library(P0, &[])
                 .library(P1, &DEEP),
             line: Some(ORACLE_LINE),
-            settings: settings(0, 50_000, 8),
+            settings: settings(0, 100, 8),
             want: Want::Win,
         },
         Position {
@@ -375,7 +368,7 @@ fn positions() -> Vec<Position> {
                 .hand(P0, &[ORCISH_BOWMASTERS])
                 .life(P1, 1),
             line: Some(BOWMASTERS_LINE),
-            settings: settings(0, 50_000, 8),
+            settings: settings(0, 100, 8),
             want: Want::Win,
         },
         // No-win positions.
@@ -391,17 +384,19 @@ fn positions() -> Vec<Position> {
             want: Want::NoWin,
         },
         Position {
-            name: "No win: the blocker's removal is an unknown draw",
+            name: "No win: the haste attacker is an unknown draw",
             setup: main
-                .titled("Brainstorm might find Swords")
-                .battlefield(P0, &[THOUGHT_KNOT_SEER, PLAINS, ISLAND])
+                .titled("Brainstorm might find Reality Smasher")
+                .battlefield(
+                    P0,
+                    &[THOUGHT_KNOT_SEER, ISLAND, ANCIENT_TOMB, ANCIENT_TOMB, ANCIENT_TOMB],
+                )
                 .hand(P0, &[BRAINSTORM])
                 .library(
                     P0,
-                    &[SWORDS_TO_PLOWSHARES, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+                    &[REALITY_SMASHER, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
                 )
-                .battlefield(P1, &[GUIDE_OF_SOULS])
-                .life(P1, 4),
+                .life(P1, 9),
             line: None,
             settings: settings(0, 200_000, 12),
             want: Want::NoWin,
@@ -409,11 +404,12 @@ fn positions() -> Vec<Position> {
         Position {
             name: "No win: the only win is the opponent's",
             setup: main
-                .titled("The opponent holds the Oracle with no library")
+                .titled("The opponent holds the Oracle over a one-card library")
                 .battlefield(P0, &[ISLAND, ISLAND])
+                .hand(P0, &[ISLAND])
                 .battlefield(P1, &[ISLAND, ISLAND])
                 .hand(P1, &[THASSAS_ORACLE])
-                .library(P1, &[]),
+                .library(P1, &[ISLAND]),
             line: None,
             settings: settings(0, 100_000, 12),
             want: Want::NoWin,
@@ -477,12 +473,15 @@ fn prove(scenario: &Scenario, settings: ProveSettings) -> (bool, u64) {
 fn the_prover_proves_the_wins_and_only_the_wins() {
     let positions = positions();
     // First check each hand-played line wins, so that a miss below is the prover's.
+    let mut broken = Vec::new();
     for p in &positions {
-        if let Some(line) = p.line {
-            vellum_scenario::run(&CARDS, &p.setup.actions(line))
-                .unwrap_or_else(|e| panic!("{}: the hand-played line fails: {e}", p.name));
+        if let Some(line) = p.line
+            && let Err(e) = vellum_scenario::run(&CARDS, &p.setup.actions(line))
+        {
+            broken.push(format!("{}: {e}", p.name));
         }
     }
+    assert!(broken.is_empty(), "hand-played lines fail:\n{}", broken.join("\n"));
     let (mut proved, mut wins, mut false_proofs) = (0, 0, Vec::new());
     println!("{:<64} {:>7} {:>12} {:>12}", "position", "proved", "steps", "budget");
     for p in &positions {
