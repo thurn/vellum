@@ -74,7 +74,10 @@ pub(super) fn exchange(
 }
 
 pub(super) fn confirm_uncached(state: &State, uncached: &[ResultKey]) -> Result<()> {
-    if !state.status.completed.is_empty()
+    // A peer that reported `Blocked` only because it lacked listings or budget on its own
+    // machine leaves `pin_failed` false, so another canonical host that verified every check
+    // may still confirm and promote the pin. A peer failure or broken build sets `pin_failed`.
+    if state.pin_failed
         || uncached.iter().any(|key| {
             !state
                 .uncached_passes

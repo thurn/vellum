@@ -138,3 +138,98 @@ fn a_pin_with_a_failed_check_is_handed_on_to_the_newest_commit() {
     exhaust(&mut conn, 10, true);
     assert_eq!(poll(&mut conn, 120.0), Some(sha("cccc")));
 }
+
+#[test]
+fn a_non_failing_blocked_peer_does_not_block_confirm() {
+    let mut conn = open_in_memory().unwrap();
+    pinned_at_bbbb(&mut conn);
+    let macos = apply(
+        &mut conn,
+        &Command::Begin {
+            commit: sha("bbbb"),
+            platform: Os::Macos,
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap()
+    .serial
+    .unwrap();
+    apply(
+        &mut conn,
+        &Command::Blocked {
+            commit: sha("bbbb"),
+            platform: Os::Linux,
+            broken_build: false,
+            obstacles: vec![obstacle(&format!("{NO_RESULT}no listing"))],
+            omitted: 0,
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap();
+    apply(
+        &mut conn,
+        &Command::Attempt {
+            serial: macos,
+            request: Box::new(Command::Confirm {
+                commit: sha("bbbb"),
+                platform: Os::Macos,
+                uncached: Vec::new(),
+                waived: Vec::new(),
+                advisories: Vec::new(),
+                nightly: Vec::new(),
+            }),
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_failing_blocked_peer_still_blocks_confirm() {
+    let mut conn = open_in_memory().unwrap();
+    pinned_at_bbbb(&mut conn);
+    let macos = apply(
+        &mut conn,
+        &Command::Begin {
+            commit: sha("bbbb"),
+            platform: Os::Macos,
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap()
+    .serial
+    .unwrap();
+    apply(
+        &mut conn,
+        &Command::Blocked {
+            commit: sha("bbbb"),
+            platform: Os::Linux,
+            broken_build: false,
+            obstacles: vec![obstacle(FAILED_CHECK)],
+            omitted: 0,
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap();
+    let err = apply(
+        &mut conn,
+        &Command::Attempt {
+            serial: macos,
+            request: Box::new(Command::Confirm {
+                commit: sha("bbbb"),
+                platform: Os::Macos,
+                uncached: Vec::new(),
+                waived: Vec::new(),
+                advisories: Vec::new(),
+                nightly: Vec::new(),
+            }),
+        },
+        Timestamp::EPOCH,
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("candidate results changed before promotion"),
+        "unexpected error: {err}"
+    );
+}
