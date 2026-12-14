@@ -145,8 +145,11 @@ fn build_main(catalog: &'static Catalog, args: &[String]) -> Result<(), String> 
             out.display()
         ));
     }
+    crate::progress::report(&format!("game 0 of {} cut", b.games));
     let built = build(catalog, &b, |done| {
-        eprintln!("game {done} of {} cut", b.games);
+        let line = format!("game {done} of {} cut", b.games);
+        crate::progress::report(&line);
+        eprintln!("{line}");
     })?;
     write(&out, &built.positions)?;
     println!(

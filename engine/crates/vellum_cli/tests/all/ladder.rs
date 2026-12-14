@@ -387,3 +387,51 @@ fn a_decided_match_plays_nothing_when_run_again() {
     assert_eq!(fs::read_dir(out.join("logs")).unwrap().count(), 2);
     let _ = fs::remove_dir_all(&out);
 }
+
+/// `positions::main` writes `IGNITE_PROGRESS_FILE` before starting and after each game.
+#[test]
+#[allow(unsafe_code)]
+fn positions_build_reports_progress() {
+    struct RestoreEnv(Option<std::ffi::OsString>);
+    impl Drop for RestoreEnv {
+        fn drop(&mut self) {
+            unsafe {
+                match &self.0 {
+                    Some(prev) => std::env::set_var("IGNITE_PROGRESS_FILE", prev),
+                    None => std::env::remove_var("IGNITE_PROGRESS_FILE"),
+                }
+            }
+        }
+    }
+
+    let out = scratch("positions-progress");
+    let progress = std::env::temp_dir().join(format!(
+        "vellum-positions-progress-{}.txt",
+        std::process::id()
+    ));
+    let _ = fs::remove_file(&progress);
+    let _guard = RestoreEnv(std::env::var_os("IGNITE_PROGRESS_FILE"));
+    unsafe {
+        std::env::set_var("IGNITE_PROGRESS_FILE", &progress);
+    }
+
+    let args: Vec<String> = [
+        "build",
+        "--games",
+        "1",
+        "--work",
+        "1k",
+        "--out",
+        out.to_str().unwrap(),
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    vellum_cli::positions::main(&TEST, &args).unwrap();
+
+    let reported = fs::read_to_string(&progress).unwrap();
+    assert_eq!(reported, "game 1 of 1 cut\n");
+
+    let _ = fs::remove_file(&progress);
+    let _ = fs::remove_dir_all(&out);
+}
