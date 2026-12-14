@@ -471,6 +471,10 @@ impl<L: Layout> State<L> {
             "the battlefield index lists a slot off the battlefield",
             None,
         )?;
+        self.check_stack()
+    }
+
+    fn check_stack(&self) -> Result<(), Violation> {
         let mut next_position = 0;
         for row in self.stack_damage.iter() {
             check(
