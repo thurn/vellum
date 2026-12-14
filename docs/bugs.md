@@ -20,13 +20,7 @@ fixed in the same session. Newest first.
   characteristic-defining amount are separate matches over `Amount`, so no type
   ties them; a test of each amount the layers admit, read in a hand, is the
   guard.
-- **Mentor's counter was lost when the mentor left before its trigger resolved.**
-  Mentor's target is "attacking creature with lesser power", which compares with
-  the mentor's own power. Once the mentor had left the battlefield the target
-  rules looked for its last known power, but nothing had recorded it, so they
-  found none, called the target illegal and the trigger did nothing. Arcane
-  Proxy and Guardian Scalelord read their source's power the same way. A game
-  whose cards compare with a source's power now records the last known
+
 - **Mentor's counter was lost when the mentor left before its trigger
   resolved.** Mentor's target is "attacking creature with lesser power", which
   compares with the mentor's own power. Once the mentor had left the battlefield
@@ -66,6 +60,7 @@ fixed in the same session. Newest first.
   puts the same number in both kinds of entries and checks a replay. A separate
   retry test checks that replacing an ineligible pick in a search deal leaves
   the next player answer in place.
+
 - **Restarting a Commander game lost the commanders.** In a four-seat Commander
   tournament, P3 activated Karn Liberated's last ability after P1 had lost. The
   game ended on the invariant "a deck card is nowhere" at P0's commander slot.

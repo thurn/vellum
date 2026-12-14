@@ -7,6 +7,7 @@
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{dig_choose, gain_life, reveal_until_then, you};
 use vellum_card::phrases::when_enters;
+use vellum_card::prelude::mana_value_at_most;
 use vellum_card::{
     Ability, Amount, CardDef, Choose, Cost, Effect, Face, Filter, Found, LibraryOrder, LibraryRest,
     ManaCost, ObjectAbility, Players, Purpose, PutTo, Revealed, Types,
@@ -26,7 +27,7 @@ use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Scr
 static COMPANY: Choose = Choose {
     count: 2,
     up_to: true,
-    filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::ManaValueAtMost(3)]),
+    filter: Filter::All(&[Filter::Types(Types::CREATURE), mana_value_at_most(3)]),
     to: PutTo::Battlefield { tapped: false },
 };
 

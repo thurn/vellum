@@ -6,6 +6,7 @@ use super::render_creature_rule;
 use crate::continuous::{BlockedBy, Duration, RuleChange};
 use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
+use crate::filter::stat::power_at_most;
 use crate::ids::Zone;
 use crate::phrases::blocked_by;
 use crate::render::render_ability;
@@ -18,8 +19,7 @@ fn each_form_renders_as_oracle_prints_it() {
         Objects::This,
         BlockedBy::Matching(&Filter::Subtype(Subtype::Wall)),
     );
-    static SMALL: RuleChange =
-        blocked_by(Objects::This, BlockedBy::Matching(&Filter::PowerAtMost(2)));
+    static SMALL: RuleChange = blocked_by(Objects::This, BlockedBy::Matching(&power_at_most(2)));
     static FLIERS: RuleChange = blocked_by(
         Objects::This,
         BlockedBy::OnlyMatching(&Filter::Keywords(Keywords::FLYING)),

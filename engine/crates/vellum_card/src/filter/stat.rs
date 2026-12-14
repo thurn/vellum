@@ -118,6 +118,8 @@ impl Filter {
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::Renowned
             | Filter::Unpaired

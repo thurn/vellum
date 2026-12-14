@@ -138,9 +138,9 @@ pub mod prelude {
         Objects, OpeningHand, OptionKind, Place, PlayerDesignation, PlayerRules, Players,
         PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Recipients,
         Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP,
-        SizedTokens, SourceClass, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes,
-        Taken, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay,
-        Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card,
-        card_with_shape, mana,
+        SizedTokens, SourceClass, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes,
+        Supertypes, Taken, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords,
+        TimeOfDay, Trigger, TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone,
+        ZoneSet, card, card_with_shape, mana,
     };
 }

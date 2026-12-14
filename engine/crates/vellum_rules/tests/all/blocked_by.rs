@@ -5,6 +5,7 @@
 
 use vellum_card::continuous::{LayerSpec, Modification};
 use vellum_card::phrases::{blocked_by, creature_you_control};
+use vellum_card::prelude::power_at_most;
 use vellum_card::{BlockedBy, Governed, RuleChange, SpecIx, When};
 
 use super::cast::Game;
@@ -47,8 +48,7 @@ static NOT_WALLS: RuleChange = blocked_by(
     Objects::This,
     BlockedBy::Matching(&Filter::Subtype(Subtype::Wall)),
 );
-static NOT_SMALL: RuleChange =
-    blocked_by(Objects::This, BlockedBy::Matching(&Filter::PowerAtMost(2)));
+static NOT_SMALL: RuleChange = blocked_by(Objects::This, BlockedBy::Matching(&power_at_most(2)));
 static ONLY_FLIERS: RuleChange = blocked_by(
     Objects::This,
     BlockedBy::OnlyMatching(&Filter::Keywords(Keywords::FLYING)),

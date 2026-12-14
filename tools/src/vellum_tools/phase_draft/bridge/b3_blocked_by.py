@@ -14,7 +14,7 @@ import re
 
 from ..build import Ability, Build
 from ..node import Node, Unsupported
-from ..registry import PROPERTIES, STATIC_MODES
+from ..registry import STATIC_MODES
 from ..targets import filter_of
 
 COUNTS = {"one": 1, "two": 2, "three": 3}
@@ -133,17 +133,5 @@ def cant_be_blocked_except_by(node: Node, build: Build) -> Ability:
     return rule(about, EXCEPT_BY[text])
 
 
-def power_at_most(node: Node, build: Build) -> str:
-    """ "With power N or less": a fixed N."""
-    value = Node(node.take("value"), "PowerLE value")
-    value.expect("type", "Fixed", required=True)
-    n = value.take("value")
-    value.finish()
-    if not isinstance(n, int):
-        raise Unsupported(f"PowerLE: value {n!r}")
-    return f"Filter::PowerAtMost({n})"
-
-
 STATIC_MODES.register("CantBeBlockedBy", cant_be_blocked_by)
 STATIC_MODES.register("CantBeBlockedExceptBy", cant_be_blocked_except_by)
-PROPERTIES.register("PowerLE", power_at_most)

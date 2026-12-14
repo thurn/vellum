@@ -30,7 +30,7 @@ def test_juggernaut_cant_be_blocked_by_walls() -> None:
 def test_questing_beast_cant_be_blocked_by_power_two_or_less() -> None:
     assert static("Questing Beast") == (
         "Ability::rule_change(&blocked_by(Objects::This, "
-        "BlockedBy::Matching(&Filter::PowerAtMost(2))))"
+        "BlockedBy::Matching(&power_at_most(2))))"
     )
 
 

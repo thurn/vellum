@@ -32,7 +32,7 @@ def mana_value(monkeypatch: pytest.MonkeyPatch) -> None:
     so that these tests read only this module's rules."""
 
     def at_most(node: Node, build: Build) -> str:
-        return f"Filter::ManaValueAtMost({fixed(node.take('value'))})"
+        return f"mana_value_at_most({fixed(node.take('value'))})"
 
     monkeypatch.setitem(PROPERTIES.readers, "CmcLE", at_most)
 
@@ -47,7 +47,7 @@ def test_collected_company_puts_up_to_two_creatures_onto_the_battlefield(
 ) -> None:
     assert draft(phase["collected_company"]) == (
         "Ability::spell().effect(&dig_choose(you(), 6, &Choose { count: 2, up_to: true, "
-        "filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::ManaValueAtMost(3)]), "
+        "filter: Filter::All(&[Filter::Types(Types::CREATURE), mana_value_at_most(3)]), "
         "to: PutTo::Battlefield { tapped: false } }, "
         "LibraryRest::Bottom(LibraryOrder::Any)))"
     )
