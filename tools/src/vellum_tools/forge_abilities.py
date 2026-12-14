@@ -7,7 +7,13 @@ import re
 from typing import cast
 
 from .card_facts import Cards, Unsupported
-from .mana_symbols import cost_text, keyword_cost, limit_prefix, word_prefix
+from .mana_symbols import (
+    cost_text,
+    equip_line,
+    keyword_cost,
+    limit_prefix,
+    word_prefix,
+)
 
 JsonObject = dict[str, object]
 
@@ -58,7 +64,7 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     if keyword is not None and keyword.startswith("Equip "):
         # A card with several equip abilities, as Blackblade Reforged's "Equip legendary
         # creature {3}" and "Equip {7}", is told apart by its whole line.
-        line = cards.equip_line(card, how, keyword)
+        line = equip_line(cards.paragraphs(cards.written_on(card, how)), keyword)
         if line is not None:
             return line
     if keyword is not None:

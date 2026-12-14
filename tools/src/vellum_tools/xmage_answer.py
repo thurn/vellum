@@ -7,6 +7,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import KEEP_BY_TYPE, Cards, Json, Unsupported, printed_mode
+from .mana_symbols import equip_line
 from .trigger_facts import (
     first_trigger_text,
     is_batched_trigger,
@@ -612,12 +613,16 @@ def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     """The start of an activated ability's rule text in XMage, which `activateAbility`
     matches (`Cards.ability_text`). XMage's rule text of unearth, embalm and eternalize
     starts with the keyword and its cost, "Unearth {B}", where its Oracle text's reminder
-    says what the ability does."""
+    says what the ability does. Of a card with several equip lines, the line names one:
+    "Equip legendary creature {3}" (CR 702.6c)."""
     ability = cards.ability(card, how, index) or {}
     if keyword := ability.get("graveyard_keyword"):
         cost = cast(Json, ability.get("cost", {}))
         return f"{keyword} {cost.get('mana', '')}"
-    return cards.ability_text(card, how, index)
+    text = cards.ability_text(card, how, index)
+    if text is not None and text.startswith("Equip "):
+        return equip_line(cards.paragraphs(cards.written_on(card, how)), text) or text
+    return text
 
 
 def plays_offer(cards: Cards, card: str | None) -> bool:

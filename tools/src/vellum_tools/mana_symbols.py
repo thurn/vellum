@@ -333,3 +333,16 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # Waterbend {N}: each permanent tapped for it pays for {1}.
         return f"waterbend {cost.get('mana', '')}"
     return None
+
+
+def equip_line(paragraphs: list[str], keyword: str) -> str | None:
+    """The line of an equip ability among a card's Oracle `paragraphs`, "Equip {7}", or with
+    its quality, "Equip legendary creature {3}" (CR 702.6c), which both oracles'
+    descriptions repeat, on a card with several equip lines; None on a card with one, or
+    where no one line has the cost. `keyword` is "Equip" and the cost."""
+    lines = [p.split(" (")[0] for p in paragraphs if p.startswith("Equip ")]
+    if len(lines) < 2:
+        return None
+    mana = keyword[len("Equip ") :]
+    matching = [line for line in lines if line.endswith(" " + mana)]
+    return matching[0] if len(matching) == 1 else None
