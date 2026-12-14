@@ -672,6 +672,12 @@ impl Scheduler {
         self.lock().ledger.limits().cores
     }
 
+    /// The reserved cores agents may borrow now: the tip reserve while no tip round's work
+    /// holds or waits for it, and the express lane's while no express run is active.
+    pub(crate) fn idle_reserve_cores(&self) -> u32 {
+        self.lock().ledger.agent_reserve()
+    }
+
     fn advance(&self, state: &mut State) {
         let step = state.ledger.step(self.clock.now());
         for (id, blocker) in step.blocked {

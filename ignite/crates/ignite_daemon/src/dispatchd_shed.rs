@@ -2,9 +2,12 @@
 //! `ignite_core::protocol::hub::shed`).
 //!
 //! The hub's limit on build tickets applies only at hand-off. Each heartbeat reply with a
-//! sample says how many build tickets this machine holds and what its limit is. When the
-//! machine has held more than twice its limit for five minutes, the daemon sheds down to the
-//! limit by itself, and `ignite pool shed` sheds at once. For each ticket shed, newest claim
+//! sample says how many build tickets this machine holds, what its limit is, and the limit each
+//! was handed out under. When the machine has held more than twice the larger of those limits
+//! (`BuildHoldings::shed_limit`) for five minutes, the daemon sheds down to that limit by
+//! itself, and `ignite pool shed` sheds at once to the current limit. The limit falls while a
+//! tip round holds the reserved cores, which is why shedding by itself does not count from the
+//! current limit alone. For each ticket shed, newest claim
 //! first, the daemon does on the worker's behalf what `ignite release` does: it ends the
 //! CLI turn and its waits, or stops only the selected ticket's commands for a desktop session.
 //! It saves the tree's work on the remote, releases the tree and returns the ticket to open
@@ -98,13 +101,20 @@ impl HeadlessDispatch {
         if let Some(order) = &reply.shed {
             self.shed_and_log(ctx, order.to, &order.by);
         }
-        let due = self
-            .state()
-            .far_over_since
-            .is_some_and(|since| now.seconds_since(since) >= AUTO_SHED_AFTER_S);
-        if due {
-            self.state().far_over_since = None;
-            self.shed_and_log(ctx, None, AUTOMATIC);
+        let due = {
+            let mut state = self.state();
+            let due = state
+                .far_over_since
+                .is_some_and(|since| now.seconds_since(since) >= AUTO_SHED_AFTER_S);
+            if due {
+                state.far_over_since = None;
+            }
+            due.then(|| state.builds.as_ref().map(BuildHoldings::shed_limit))
+        };
+        if let Some(to) = due {
+            // Down to the limit it sheds from, not the current one: a ticket handed out under
+            // a limit since lowered for a tip round was within its limit when it started.
+            self.shed_and_log(ctx, to, AUTOMATIC);
         }
     }
 

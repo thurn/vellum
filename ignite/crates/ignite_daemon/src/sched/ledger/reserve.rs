@@ -181,7 +181,7 @@ impl Ledger {
 
     /// Treat both idle reserves as one source of loans. A waiting request on the tip reserve
     /// counts even if its memory or resources keep it from starting this step.
-    fn agent_reserve(&self) -> u32 {
+    pub(in crate::sched) fn agent_reserve(&self) -> u32 {
         let tip_active = self
             .held
             .values()

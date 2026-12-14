@@ -9,7 +9,7 @@ use ignite_core::ids::TicketId;
 use ignite_core::protocol::emergency::Emergency;
 use ignite_core::protocol::hub::shed::{BuildHoldings, HeldBuild};
 use ignite_core::time::Timestamp;
-use ignite_store::hub::{emergency, tickets};
+use ignite_store::hub::{emergency, fleet, tickets};
 use ignite_store::{Result, StoreError};
 
 use super::{Requirements, capacity, held, history, landed_files};
@@ -115,6 +115,7 @@ pub fn holdings(
             None
         };
         held_builds.push(HeldBuild {
+            limit: fleet::handoff_limit(conn, machine, &id)?,
             master_blocker: protected_from_stall_shed(conn, &id, active_emergency.as_ref(), now)?,
             ticket: TicketId::new(&id).map_err(|e| StoreError::Invalid(e.to_string()))?,
             session,

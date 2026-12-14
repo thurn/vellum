@@ -41,6 +41,11 @@ pub struct HeldBuild {
     /// verification asked for), so it is never shed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub master_blocker: bool,
+    /// The machine's build-ticket limit when the hub handed the ticket out, or `None` for one
+    /// handed out before the hub recorded it. The limit can fall afterwards, when a tip round
+    /// claims the reserved cores that raised it (see `crate::dispatch_pressure`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }
 
 /// The build tickets a machine holds and its limit, as the hub counts them at hand-off.
@@ -63,11 +68,22 @@ impl BuildHoldings {
         format!("held {} of limit {} build tickets", self.held(), self.limit)
     }
 
+    /// The limit shedding by itself counts from: the larger of the current limit and the limit
+    /// each held ticket was handed out under, so a limit that falls while a tip round holds the
+    /// reserved cores does not shed tickets that were within the limit when they started.
+    #[must_use]
+    pub fn shed_limit(&self) -> u32 {
+        self.tickets
+            .iter()
+            .filter_map(|held| held.limit)
+            .fold(self.limit, u32::max)
+    }
+
     /// Whether the machine holds enough more than its limit to shed by itself once that has
     /// lasted [`AUTO_SHED_AFTER_S`].
     #[must_use]
     pub fn far_over(&self) -> bool {
-        self.held() > self.limit.saturating_mul(AUTO_SHED_FACTOR)
+        self.held() > self.shed_limit().saturating_mul(AUTO_SHED_FACTOR)
     }
 
     /// The tickets to shed to bring the machine down to `to` build tickets, newest claim first.
@@ -115,6 +131,7 @@ mod tests {
             session: session.map(|s| SessionId::new(s).unwrap()),
             since: None,
             master_blocker,
+            limit: None,
         }
     }
 

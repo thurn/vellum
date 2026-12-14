@@ -289,6 +289,7 @@ fn free_from_capacity(
         build_slots,
         build_slots_free,
         shared_cores: Some(report.admit_cores.max(0.0).round() as u32),
+        idle_reserve_cores: ask_pressure.and_then(|pressure| pressure.idle_reserve_cores),
         free_gb: report.free_disk_gb,
         slot_holders: report.slot_holders.clone(),
         recovery_seconds: 0,

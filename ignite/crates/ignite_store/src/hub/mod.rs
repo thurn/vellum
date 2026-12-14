@@ -610,6 +610,13 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE results ADD COLUMN output_tail TEXT;",
         code: None,
     },
+    Migration {
+        version: 106,
+        // The build-ticket limit a machine had when a ticket was handed to it, which shedding
+        // counts from after the limit falls for a tip round.
+        sql: "ALTER TABLE handoffs ADD COLUMN build_limit INTEGER;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

@@ -479,26 +479,42 @@ pub fn lapse(conn: &Connection, now: Timestamp) -> Result<Vec<String>> {
 }
 
 /// Logs that `ticket` was handed to `machine`. `kind` is `regression`, `improvement` or
-/// `product`.
+/// `product`. `build_limit` is the machine's build-ticket limit at that moment.
 pub fn record_handoff(
     conn: &Connection,
     machine: &str,
     ticket: &str,
     kind: &str,
+    build_limit: Option<u32>,
     now: Timestamp,
 ) -> Result<()> {
     conn.execute(
-        "INSERT INTO handoffs (machine, ticket, kind, at) VALUES (?1, ?2, ?3, ?4)",
-        params![machine, ticket, kind, now.to_string()],
+        "INSERT INTO handoffs (machine, ticket, kind, build_limit, at)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![machine, ticket, kind, build_limit, now.to_string()],
     )?;
     Ok(())
+}
+
+/// The build-ticket limit `machine` had when `ticket` was last handed to it, or `None` when
+/// that hand-off recorded none.
+pub fn handoff_limit(conn: &Connection, machine: &str, ticket: &str) -> Result<Option<u32>> {
+    let limit = conn
+        .query_row(
+            "SELECT build_limit FROM handoffs WHERE machine = ?1 AND ticket = ?2
+             ORDER BY seq DESC LIMIT 1",
+            params![machine, ticket],
+            |row| row.get::<_, Option<u32>>(0),
+        )
+        .optional()?;
+    Ok(limit.flatten())
 }
 
 /// The last `n` hand-offs to a machine, newest first, not counting regression tickets: the
 /// improvement share is a share of these.
 pub fn recent_handoffs(conn: &Connection, machine: &str, n: u32) -> Result<Vec<rows::Handoff>> {
     let mut statement = conn.prepare(
-        "SELECT seq, machine, ticket, kind, at FROM handoffs
+        "SELECT seq, machine, ticket, kind, at, build_limit FROM handoffs
          WHERE machine = ?1 AND kind != 'regression' ORDER BY seq DESC LIMIT ?2",
     )?;
     let handoffs = statement
@@ -509,6 +525,7 @@ pub fn recent_handoffs(conn: &Connection, machine: &str, n: u32) -> Result<Vec<r
                 ticket: row.get(2)?,
                 kind: row.get(3)?,
                 at: row.get(4)?,
+                build_limit: row.get(5)?,
             })
         })?
         .collect::<std::result::Result<_, _>>()?;
@@ -713,8 +730,8 @@ mod tests {
                 1 => "improvement",
                 _ => "product",
             };
-            record_handoff(&conn, "m-7f3a", &format!("T{i}"), kind, now).unwrap();
-            record_handoff(&conn, "m-other", &format!("O{i}"), "product", now).unwrap();
+            record_handoff(&conn, "m-7f3a", &format!("T{i}"), kind, None, now).unwrap();
+            record_handoff(&conn, "m-other", &format!("O{i}"), "product", None, now).unwrap();
         }
         let recent = recent_handoffs(&conn, "m-7f3a", 20).unwrap();
         assert_eq!(recent.len(), 20);

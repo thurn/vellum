@@ -478,6 +478,7 @@ impl Host for DaemonHost {
             self.scheduler.dispatch_cpu_percent(),
         );
         pressure.shared_cores = Some(self.scheduler.shared_cores());
+        pressure.idle_reserve_cores = Some(self.scheduler.idle_reserve_cores());
         Some(pressure)
     }
 

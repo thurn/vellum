@@ -41,6 +41,17 @@ const INITIAL_BUILD_TICKETS: u32 = 3;
 // at 2, queueing for cores cost a ticket about 2 minutes, and the median tip round stayed at 13
 // to 16 minutes. At 2.2, an 11-core host holds 5, and a 6-core host still holds 2: multivac
 // already averages 79% CPU and 5 to 7 GB of swap with 2.
+//
+// The cores divided are the shared cores plus the reserved cores (the tip reserve and the
+// express lane's) whose owners have no work, which agents may borrow
+// (`DispatchPressure::idle_reserve_cores`). On 2026-12-14 cygnus, which keeps a large tip
+// reserve, held 3 build tickets, its limit from the shared cores alone, at 6% CPU while 29
+// tickets were ready. The shared cores alone remain the floor, so a busy tip round keeps its
+// cores. The limit falls back to that floor when a tip round claims its reserve, so shedding
+// does not count from the current limit alone: each build ticket carries the limit it was
+// handed out under (`HeldBuild::limit`), and a machine sheds only above twice the larger of
+// the current limit and those (`BuildHoldings::shed_limit`). A tip round therefore never sheds
+// work in progress that an idle reserve let in.
 const SHARED_CORES_PER_BUILD_TICKET: f64 = 2.2;
 // A worker reads its ticket for a few minutes before its first build, so the queue a build
 // ticket adds shows up late. 150 s between handoffs after the first three gives the host's
@@ -79,6 +90,11 @@ pub struct DispatchPressure {
     /// which do not include a `MachineFree`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_cores: Option<u32>,
+    /// Reserved cores (the tip reserve and the express lane's) whose owners have no work now,
+    /// which agents may borrow. They raise the build-ticket limit above what the shared cores
+    /// alone give. Older daemons send none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idle_reserve_cores: Option<u32>,
     /// Actual free space on the filesystem holding the worktrees, in GiB.
     pub free_gb: Option<u64>,
     /// Tickets whose leased trees already occupy a slot, including builds in progress.
@@ -196,9 +212,12 @@ impl<'a> Budget<'a> {
     ) -> Self {
         static UNREPORTED: LazyLock<DispatchPressure> = LazyLock::new(DispatchPressure::default);
         let pressure = pressure.unwrap_or(&UNREPORTED);
+        let idle_reserve = f64::from(pressure.idle_reserve_cores.unwrap_or(0));
         let build_limit = admit_cores
             .or_else(|| pressure.shared_cores.map(f64::from))
-            .map(|cores| ((cores / SHARED_CORES_PER_BUILD_TICKET).floor() as u32).max(1));
+            .map(|cores| {
+                (((cores + idle_reserve) / SHARED_CORES_PER_BUILD_TICKET).floor() as u32).max(1)
+            });
         Self {
             pressure,
             pending_slots: 0,
@@ -239,7 +258,7 @@ impl<'a> Budget<'a> {
     }
 
     /// How many build tickets the machine may hold: one per `SHARED_CORES_PER_BUILD_TICKET` of
-    /// its shared cores, or `None` when it reported no cores.
+    /// its shared cores and idle reserved cores, or `None` when it reported no cores.
     pub fn build_limit(&self) -> Option<u32> {
         self.build_limit
     }

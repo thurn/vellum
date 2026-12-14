@@ -91,7 +91,7 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
         &landed,
         now,
     )?;
-    if capacity::read(
+    let capacity = capacity::read(
         conn,
         machine.as_str(),
         &history,
@@ -99,11 +99,8 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
         now,
         &snapshot.requirements,
         Budget::new(pressure, None, now).with_stall_reserve(stall_reserve),
-    )?
-    .budget
-    .blocked(next, &name)
-    .is_some()
-    {
+    )?;
+    if capacity.budget.blocked(next, &name).is_some() {
         return Ok(None);
     }
     let candidate = Candidate {
@@ -112,6 +109,7 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
         session: Some(session.clone()),
         provider: (!app.is_empty()).then_some(app),
         master_blocker: held::holds_master(next),
+        build_limit: capacity.budget.build_limit(),
     };
     Ok(Some(candidate))
 }

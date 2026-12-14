@@ -66,6 +66,10 @@ pub struct Candidate {
     pub session: Option<SessionId>,
     pub provider: Option<String>,
     pub master_blocker: bool,
+    /// The machine's build-ticket limit when the ticket was chosen, recorded with the hand-off
+    /// so that shedding counts from it after the limit falls (see
+    /// `ignite_core::protocol::hub::shed`).
+    pub build_limit: Option<u32>,
 }
 
 /// The `max_workers` cap of the chosen ticket's epic, which the choice relied on: the epic was
@@ -256,6 +260,7 @@ pub(super) fn reserve(
     now: Timestamp,
 ) -> Result<Reservation> {
     let code = fleet::reservation_code()?;
+    let build_limit = candidate.build_limit;
     let session = match candidate.session {
         Some(session) => session,
         None => format!("reservation-{}", fleet::reservation_code()?)
@@ -282,6 +287,7 @@ pub(super) fn reserve(
         machine.as_str(),
         reservation.ticket.as_str(),
         kind,
+        build_limit,
         now,
     )?;
     Ok(reservation)

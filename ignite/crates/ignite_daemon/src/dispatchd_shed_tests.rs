@@ -29,6 +29,7 @@ fn hold_builds(rig: &Rig, count: usize) -> BuildHoldings {
                 super::tests::START + n as i64 * 1000,
             )),
             master_blocker: false,
+            limit: None,
         });
     }
     BuildHoldings { limit: 3, tickets }
@@ -150,6 +151,36 @@ fn holding_more_than_twice_the_limit_for_five_minutes_sheds_by_itself() {
     );
 }
 
+/// The limit falls from 4 to 3 while a tip round holds the reserved cores. Holding 7 build
+/// tickets, all handed out under 4, is not more than twice 4, so nothing is shed. Holding 9 is,
+/// and the machine sheds down to 4, not to the current 3.
+#[test]
+fn shedding_by_itself_counts_from_the_limit_the_tickets_were_handed_out_under() {
+    let rig = rig(&[]);
+    let pool = cli(&rig, 10);
+    let mut held = hold_builds(&rig, 7);
+    for ticket in &mut held.tickets {
+        ticket.limit = Some(4);
+    }
+    for _ in 0..3 {
+        rig.headless_dispatch
+            .heard_builds(&rig.ctx, &reply(Some(held.clone()), None));
+        rig.clock.advance(AUTO_SHED_AFTER_S);
+    }
+    assert!(released(&rig).is_empty());
+
+    let mut far_over = hold_builds(&rig, 9);
+    for ticket in &mut far_over.tickets {
+        ticket.limit = Some(4);
+    }
+    for _ in 0..2 {
+        rig.headless_dispatch
+            .heard_builds(&rig.ctx, &reply(Some(far_over.clone()), None));
+        rig.clock.advance(AUTO_SHED_AFTER_S);
+    }
+    assert_eq!(pool.retired(), sessions(&[9, 8, 7, 6, 5]));
+}
+
 #[test]
 fn holding_less_than_twice_the_limit_never_sheds_by_itself() {
     let rig = rig(&[]);
@@ -221,6 +252,7 @@ fn shedding_one_desktop_ticket_leaves_its_sessions_other_tree_and_landing_alone(
                     session: Some(desktop.clone()),
                     since: None,
                     master_blocker: false,
+                    limit: None,
                 }
             })
             .collect(),
@@ -274,6 +306,7 @@ fn a_persons_own_session_keeps_its_newest_ticket_and_an_older_workers_is_shed() 
             session: Some(person.clone()),
             since: Some(Timestamp::from_millis(super::tests::START + 60_000)),
             master_blocker: false,
+            limit: None,
         },
     );
     lock(&rig.host.verbs).insert(

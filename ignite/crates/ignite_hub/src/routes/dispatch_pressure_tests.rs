@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use ignite_core::dispatch_pressure::{BACKLOG_SECONDS, DispatchPressure};
 use ignite_core::ids::TicketId;
 use ignite_core::manifest::Manifest;
+use ignite_core::protocol::hub::shed::BuildHoldings;
 use ignite_store::hub;
 
 use super::tests::{
@@ -348,6 +349,81 @@ fn six_shared_cores_admit_two_builds_even_after_the_ramp_wait() {
         ask(&mut conn, "local_e", &pressure, 122.0)["ticket"],
         ids[2].as_str()
     );
+}
+
+/// Hands out and claims `count` build tickets on a machine with 7 shared cores (a limit of 3
+/// from those alone), one every 160 s (past the 150 s ramp, which counts from each claim) after
+/// the first three as the ramp allows. The fourth is refused until the daemon reports
+/// `idle_reserve` idle reserved cores. Returns the reply to the ask after the last.
+fn hand_out_with_idle_reserve(conn: &mut Connection, count: usize, idle_reserve: u32) -> Value {
+    let names: Vec<String> = (0..=count).map(|n| format!("build {n}")).collect();
+    let specs: Vec<(&str, &[&str], &[usize])> = names
+        .iter()
+        .map(|n| (n.as_str(), &[][..], &[][..]))
+        .collect();
+    let ids = file(conn, &specs);
+    for id in &ids {
+        classify(conn, id, 0.25, "Edit `app/src/main.rs`");
+    }
+    let mut pressure = DispatchPressure {
+        build_slots: 20,
+        build_slots_free: 20,
+        ..DispatchPressure::default()
+    };
+    let time = |n: usize| n.saturating_sub(2) as f64 * 160.0;
+    for (n, id) in ids.iter().enumerate().take(count) {
+        if n == 3 {
+            let refused = ask_with_cores(conn, "local_x", &pressure, time(n), Some(7.0));
+            let reason = refused["nothing"].as_str().unwrap_or_default();
+            assert!(
+                reason.contains("3 build tickets held, limit 3"),
+                "{refused}"
+            );
+            pressure.idle_reserve_cores = Some(idle_reserve);
+        }
+        let session = format!("local_{n}");
+        let reply = ask_with_cores(conn, &session, &pressure, time(n), Some(7.0));
+        assert_eq!(reply["ticket"], id.as_str(), "{reply}");
+        let claimed = claim_reserved(&reply, &session);
+        assert_eq!(post(conn, "/claims", &claimed, at(time(n) + 1.0)).0, 200);
+    }
+    ask_with_cores(conn, "local_y", &pressure, time(count), Some(7.0))
+}
+
+#[test]
+fn idle_reserved_cores_raise_the_build_limit_above_the_shared_cores_alone() {
+    let mut conn = open();
+    // 7 shared and 6 idle reserved cores make 13, a limit of 5 at 2.2 cores a ticket.
+    let refused = hand_out_with_idle_reserve(&mut conn, 5, 6);
+    let reason = refused["nothing"].as_str().unwrap();
+    assert!(reason.contains("5 build tickets held, limit 5"), "{reason}");
+}
+
+#[test]
+fn a_tip_round_that_takes_the_reserve_back_sheds_no_ticket_in_progress() {
+    let mut conn = open();
+    register(&mut conn);
+    // 7 shared and 13 idle reserved cores give a limit of 9: seven tickets are claimed under
+    // it and an eighth is reserved.
+    hand_out_with_idle_reserve(&mut conn, 7, 13);
+    // A tip round claims the reserve: the limit falls to 3, and 8 held is over twice that.
+    let pressure = DispatchPressure {
+        build_slots: 20,
+        build_slots_free: 13,
+        idle_reserve_cores: Some(0),
+        ..DispatchPressure::default()
+    };
+    let beat = json!({"machine": "m-1", "version": "d97ed0e", "workers": [], "sample": {
+        "pressure": pressure, "reclaimable": null, "cpu_percent": null, "queued_cores": 0,
+        "swap_used_mb": null, "idle_workers": 0, "room": {"start": 0, "providers": []},
+        "free_ticket_trees": 0, "admit_cores": 7, "draining": false, "shared_failure": null,
+    }});
+    let (status, reply) = post(&mut conn, "/machines/heartbeat", &beat, at(1000.0));
+    assert_eq!(status, 200, "{reply}");
+    let holdings: BuildHoldings = serde_json::from_value(reply["build_tickets"].clone()).unwrap();
+    assert_eq!((holdings.held(), holdings.limit), (8, 3), "{reply}");
+    assert_eq!(holdings.shed_limit(), 9);
+    assert!(!holdings.far_over(), "{reply}");
 }
 
 fn publish_build_checks(conn: &Connection) {

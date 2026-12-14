@@ -235,6 +235,7 @@ fn dispatch_ready(
             session,
             provider: Some(provider),
             master_blocker: held::holds_master(ticket),
+            build_limit: capacity.budget.build_limit(),
         })
     };
     let eligible = || dispatch::eligible_tickets(free, &ready, &epic_order, improvements);
