@@ -66,6 +66,11 @@ pub(crate) const LANDING_HOLDER: &str = "idle work";
 /// its tree (see `crate::trees::Trees::lease_landing_keeping`).
 pub(crate) const AUDIT_HOLDER: &str = "idle audit";
 
+/// The holder of a landing tree leased by a manual scoped rebuild (`ignite rebuild <name>
+/// --count-crates ... --at <sha>`). Not an idle holder: it is a foreground ticket command, so
+/// it may take the last free landing tree and is not preempted mid-measurement.
+pub(crate) const SCOPED_HOLDER: &str = "scoped rebuild";
+
 /// Whether `holder` is idle work: it holds a tree only while nothing else needs it.
 pub(crate) fn is_idle_holder(holder: Option<&str>) -> bool {
     matches!(holder, Some(LANDING_HOLDER | AUDIT_HOLDER))
@@ -128,6 +133,13 @@ pub trait IdleHost: Send + Sync {
     /// Only a lease under the idle job's handle can be stopped that way, so a host without one
     /// leases as [`IdleHost::lease`] does.
     fn lease_preemptible(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
+        self.lease(commit)
+    }
+    /// Leases any free landing tree checked out at `commit` for a manual scoped rebuild,
+    /// without leaving a spare tree free. Unlike background idle work, a scoped rebuild is a
+    /// foreground ticket command and otherwise starves whenever tip verification holds the
+    /// non-reserved landing trees.
+    fn lease_scoped(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
         self.lease(commit)
     }
     /// Frees a tree that [`IdleHost::lease`] gave; `built_at` is the commit its builds match.
@@ -280,6 +292,13 @@ impl IdleHost for LiveHost {
         Ok(self
             .trees
             .lease_spare_landing(LANDING_HOLDER, commit)?
+            .map(|lease| (lease.tree, lease.path)))
+    }
+
+    fn lease_scoped(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
+        Ok(self
+            .trees
+            .lease_landing(SCOPED_HOLDER, commit)?
             .map(|lease| (lease.tree, lease.path)))
     }
 

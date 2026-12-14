@@ -745,3 +745,33 @@ fn a_stuck_command_without_a_handle_or_step_is_released() {
     assert!(reason.contains("m-1"), "{reason}");
     assert!(reason.contains("ignite test"), "{reason}");
 }
+
+#[test]
+fn a_rebuild_with_an_advancing_step_keeps_its_ticket_past_the_command_limit() {
+    let (rig, fake) = waiting_on_test(
+        "rebuild",
+        Some("waiting for a free landing tree (0/60 min)"),
+    );
+    let worker = session("cli-claude-00000001");
+    fake.set_check(&worker, SessionCheck::WaitingForVerb);
+    lock(&rig.host.commands).get_mut(&worker).unwrap().running = false;
+    lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].verb = "rebuild".to_owned();
+    rig.headless_dispatch
+        .note_turn_end(&worker, true, rig.clock.now());
+    // Step advances past STUCK_COMMAND_S (45 min) and STUCK_COMMAND_S + IDLE_AFTER_MESSAGE_S (60 min).
+    for minute in 1..=65 {
+        rig.clock.advance(60.0);
+        lock(&rig.host.verbs).get_mut(&worker).unwrap()[0].step = Some((
+            format!("waiting for a free landing tree ({minute}/60 min)"),
+            rig.clock.now(),
+        ));
+        tick(&rig);
+    }
+    assert!(lock(&rig.host.releases).is_empty());
+    // If the step stops advancing for STUCK_STEP_S + IDLE_AFTER_MESSAGE_S, it is released.
+    rig.clock.advance(STUCK_STEP_S);
+    tick(&rig);
+    rig.clock.advance(IDLE_AFTER_MESSAGE_S);
+    tick(&rig);
+    assert_eq!(lock(&rig.host.releases).len(), 1);
+}

@@ -59,6 +59,11 @@ impl IdleHost for RemoteIdleHost {
         self.lease_keeping(super::AUDIT_HOLDER, commit, 0)
     }
 
+    /// Takes any free landing tree under [`super::SCOPED_HOLDER`] for a manual scoped rebuild.
+    fn lease_scoped(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
+        self.lease_keeping(super::SCOPED_HOLDER, commit, 0)
+    }
+
     fn release(&self, tree: &TreeId, built_at: Option<&Commit>) -> Result<()> {
         let call = ReleaseLanding {
             handle: self.remote.link.handle().clone(),

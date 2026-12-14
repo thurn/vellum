@@ -231,6 +231,7 @@ impl Idle {
                 .counted(tree, product, if edited { crates } else { &[] }),
         };
         for product in &edit.products {
+            crate::steps::step(format!("building {product} before edit"));
             if let BuildResult::Failed { output, .. } = build(product, false)? {
                 return Err(build_failure(
                     &format!("{product} failed to build before the edit"),
@@ -260,6 +261,7 @@ impl Idle {
             applied?;
             let mut units = Vec::new();
             for product in &edit.products {
+                crate::steps::step(format!("measuring {product} after edit"));
                 match build(product, true)? {
                     BuildResult::Current if selected.is_some() => {
                         return Err(Error::Io(format!(

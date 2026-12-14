@@ -499,6 +499,22 @@ fn a_verb_process_leases_idle_trees_through_the_daemon_leaving_one_free() {
     assert_eq!(leases.len(), 2);
     assert_eq!(leases[1].1["keep_free"], 0);
     assert_eq!(leases[1].1["holder"], crate::idle::AUDIT_HOLDER);
+    // A manual scoped rebuild takes any free tree under a non-idle holder.
+    host.script_lease(LeaseLandingReply::Busy);
+    assert!(
+        idle_host
+            .lease_scoped(&commit("aaaaaaa"))
+            .unwrap()
+            .is_none()
+    );
+    let calls = host.calls();
+    let leases: Vec<_> = calls
+        .iter()
+        .filter(|(verb, _)| verb == "host-lease-landing")
+        .collect();
+    assert_eq!(leases.len(), 3);
+    assert_eq!(leases[2].1["keep_free"], 0);
+    assert_eq!(leases[2].1["holder"], crate::idle::SCOPED_HOLDER);
     assert_eq!(
         idle_host
             .commits_between(&commit("aaaa"), &commit("bbbb"))

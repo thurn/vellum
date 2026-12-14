@@ -148,7 +148,7 @@ fn wait_for_tree(idle: &Idle, commit: &Commit) -> Result<(TreeId, PathBuf)> {
     let mut waiting = None;
     let mut reported_minute = None;
     for poll in 0..=TREE_POLLS {
-        if let Some(tree) = idle.host.lease(commit)? {
+        if let Some(tree) = idle.host.lease_scoped(commit)? {
             return Ok(tree);
         }
         if steps::stop_requested() {
@@ -172,7 +172,7 @@ fn wait_for_tree(idle: &Idle, commit: &Commit) -> Result<(TreeId, PathBuf)> {
         }
     }
     Err(Error::Conflict(format!(
-        "no landing tree was free beside the one kept for landings for {TREE_WAIT_MINUTES} minutes; try again"
+        "no landing tree was free for {TREE_WAIT_MINUTES} minutes; try again"
     )))
 }
 
