@@ -1,6 +1,8 @@
 //! The templates of a change to a rule of the game ([`RuleChange`]) and of a restriction on
 //! the mana a mana ability makes ([`ManaRestriction`]).
 
+mod clauses;
+
 use super::Ctx;
 use super::filters::Kind;
 use super::words::number;
@@ -9,6 +11,7 @@ use crate::effect::{Amount, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaRestriction;
+use clauses::{abilities_of, combat_limit, zone_list};
 
 impl Ctx {
     /// Oracle puts the turn after an opponent's restriction ("your opponents can't cast
@@ -743,66 +746,4 @@ impl Ctx {
         }
         format!("Spend this mana only to cast {spell}{rider}.")
     }
-}
-
-/// "Activated abilities of sources with the chosen name can't be activated unless they're mana
-/// abilities", "activated abilities of artifacts can't be activated": of the abilities, not of
-/// who would activate them. `sources` says whose abilities they are.
-fn abilities_of(sources: &str, when: When, mana_abilities: bool) -> String {
-    match (when, mana_abilities) {
-        (When::Never, false) => {
-            format!("{sources} can't be activated unless they're mana abilities")
-        }
-        (When::Never, true) => format!("{sources} can't be activated"),
-        (When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally, _) => {
-            format!("{sources} can be activated only at a changed time")
-        }
-    }
-}
-
-/// "No more than one creature can attack each combat", "no more than two creatures can block
-/// each combat" ([CR 508.1c](https://yawgatog.com/resources/magic-rules/#R5081c)).
-fn combat_limit(attackers: Option<u8>, blockers: Option<u8>) -> String {
-    let limit = |n: u8, verb: &str| {
-        let creatures = if n == 1 { "creature" } else { "creatures" };
-        format!(
-            "no more than {} {creatures} can {verb} each combat",
-            number(n)
-        )
-    };
-    let limits: Vec<String> = [(attackers, "attack"), (blockers, "block")]
-        .into_iter()
-        .filter_map(|(n, verb)| n.map(|n| limit(n, verb)))
-        .collect();
-    if limits.is_empty() {
-        "creatures attack and block as usual".to_owned()
-    } else {
-        limits.join(" and ")
-    }
-}
-
-fn zone_list(zones: crate::ZoneSet, conjunction: &str) -> String {
-    use crate::Zone;
-
-    let names: Vec<_> = [Zone::Graveyard, Zone::Library]
-        .into_iter()
-        .chain(
-            zones
-                .iter()
-                .filter(|zone| !matches!(zone, Zone::Graveyard | Zone::Library)),
-        )
-        .filter(|&zone| zones.contains(zone))
-        .map(|zone| match zone {
-            Zone::Graveyard => "graveyards".to_owned(),
-            Zone::Library => "libraries".to_owned(),
-            Zone::Hand => "hands".to_owned(),
-            Zone::Battlefield
-            | Zone::Exile
-            | Zone::Stack
-            | Zone::Nowhere
-            | Zone::Merged
-            | Zone::Command => super::filters::zone_name(zone).to_owned(),
-        })
-        .collect();
-    super::words::list(&names, conjunction)
 }
