@@ -168,6 +168,7 @@ impl GameSession {
             latest,
             ledger,
             finished: Cell::new(finished),
+            left_saved: Cell::new(false),
         };
         let session = game.session();
         let mut thread = None;
@@ -396,6 +397,8 @@ struct Shared {
     writer: Option<ReplayWriter>,
     /// Taken at the first view of the game's end, so that it is called once.
     finished: Cell<Option<Finished>>,
+    /// Whether the replay was saved at a decision after the human left the game.
+    left_saved: Cell<bool>,
 }
 
 impl Drop for GameSession {
@@ -593,7 +596,16 @@ fn publish_view(
 ) -> bool {
     let open = game.open();
     let over = matches!(view.status, Status::Over { .. });
-    let decides = open.is_some() || over;
+    // A human who loses or concedes a game of more than two leaves it, and the game goes on
+    // without them, so no decision of theirs follows to save at. The replay is saved at the
+    // first agent's decision after they leave, so that it records that they left and the next
+    // launch does not resume the game from their decision before it
+    // (`Sessions::resume_latest`). A replay saved between decisions, part way through a step,
+    // does not replay.
+    let leaving = view.players.you().left.is_some()
+        && matches!(view.status, Status::Thinking | Status::Stopped)
+        && !shared.left_saved.replace(true);
+    let decides = open.is_some() || over || leaving;
     let mut completion = shared.ledger.as_ref().and_then(|ledger| {
         let finished = FinishedGame::new(replay, game.replay(), &view)?;
         Some((Arc::clone(ledger), finished))
@@ -612,7 +624,7 @@ fn publish_view(
                 false
             }
         };
-        if over {
+        if over || leaving {
             replay_saved = submitted && writer.flush();
         }
     }

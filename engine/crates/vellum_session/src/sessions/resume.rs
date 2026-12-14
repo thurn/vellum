@@ -57,7 +57,7 @@ impl Sessions {
     /// inside `catch_unwind`, so a save that sets off an engine bug cannot kill the calling
     /// thread, which at launch is the session thread.
     ///
-    /// The first game found over ends the search. Starting a game concedes the one in progress,
+    /// The first game found over, or left by the human, ends the search. Starting a game concedes the one in progress,
     /// so a game older than an ended one is unfinished only if the app crashed, and looking for
     /// one would mean replaying every game ever played. Pending ledger records are reconciled
     /// before this search, including records for games older than the newest save.
@@ -124,7 +124,8 @@ impl Sessions {
         }
     }
 
-    /// Resumes the saved game at `path` if it is unfinished. `Ok(None)` if it is over.
+    /// Resumes the saved game at `path` if it is unfinished. `Ok(None)` if it is over, or the
+    /// human has left it.
     fn try_resume(&self, path: &Path) -> Result<Option<SessionId>, Unusable> {
         contained(|| {
             // The oldest format migrations replay the game as part of loading it.
@@ -137,7 +138,11 @@ impl Sessions {
                 self.budget,
                 self.combos,
             )?;
-            if matches!(view.status, Status::Over { .. }) {
+            // A game the human has left goes on without them in a game of more than two, but
+            // it is over for them: resuming it would only show them the others playing, and
+            // with each launch resuming it again they could never get back to the start screen.
+            let left = file.human.is_some() && view.players.you().left.is_some();
+            if matches!(view.status, Status::Over { .. }) || left {
                 return Ok(None);
             }
             self.resume_file(&file, path, Some(path)).map(Some)

@@ -6,8 +6,11 @@ use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::Duration;
 
 use vellum_cards::CARDS;
-use vellum_session::replay::FORMAT_VERSION;
-use vellum_session::{PlayerView, Resumed, Sessions, Status, StopsSetting, fault};
+use vellum_cards::names::ISLAND;
+use vellum_session::replay::{Entry, FORMAT_VERSION};
+use vellum_session::{
+    Format, PlayerView, ReplayFile, Resumed, Seat, Sessions, StartGame, Status, StopsSetting, fault,
+};
 
 use crate::sessions::{answer, only_replay, start, to_decision};
 
@@ -305,5 +308,70 @@ fn truncated_replays_and_leftover_partials_never_panic_or_delete_files() {
             files(&beside_good),
             ["1000-1.json", "2000-2.partial"].map(PathBuf::from)
         );
+    }
+}
+
+/// A human who leaves a game of four, by conceding or by drawing from an empty library, while
+/// the agents play on. The save records that they left at once, though they have no decision
+/// left to save at, and the next launch resumes nothing: the game is over for the human.
+/// Before, the save stayed at the human's last decision, so every launch put them back into a
+/// game they had left.
+#[test]
+fn a_game_of_four_the_human_left_is_saved_and_never_resumed() {
+    for concede in [true, false] {
+        // The agents' libraries are long enough that they still play when the save is read.
+        let human = if concede { 200 } else { 8 };
+        let start = StartGame {
+            seed: 1,
+            format: Format::CONSTRUCTED,
+            decks: [human, 200, 200, 200]
+                .map(|n| vec![(n, ISLAND.to_owned())])
+                .to_vec(),
+            human: Some(Seat::P0),
+            agents: StartGame::others(4, Some(Seat::P0), "greedy"),
+            stops: StopsSetting::SMART,
+            sideboards: Vec::new(),
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let (sent, views) = channel();
+        let sessions = Sessions::new(&CARDS, Some(dir.path().to_owned()), move |u| {
+            sent.send(u).unwrap();
+        });
+        let session = sessions.start_game(&start, None).unwrap();
+        let mut view = to_decision(&views);
+        if concede {
+            sessions.concede(session).unwrap();
+        }
+        // The save is flushed before the view of the first agent's decision after the human
+        // left goes out.
+        while view.players.you().left.is_none() || view.status != Status::Thinking {
+            // A conceding human's open decision is closed, so only the other one answers.
+            if let Status::Deciding { decision } = &view.status
+                && !concede
+            {
+                let index = vellum_session::CandidateIndex(0);
+                sessions.choose(decision.id, index).unwrap();
+            }
+            view = views.recv_timeout(Duration::from_secs(120)).unwrap().view;
+        }
+        let path = only_replay(dir.path());
+        let saved = ReplayFile::load(&path, &CARDS).unwrap();
+        assert_eq!(
+            saved.log.contains(&Entry::Concede),
+            concede,
+            "the save is the one the human left"
+        );
+        sessions.close();
+
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::copy(&path, folder.path().join("1000-1.json")).unwrap();
+        let sessions = Sessions::new(&CARDS, Some(folder.path().to_owned()), |_| {});
+        assert_eq!(
+            sessions.resume_latest(),
+            Resumed::default(),
+            "a game the human left is not resumed, nor moved aside (conceded: {concede})"
+        );
+        sessions.close();
+        assert_eq!(files(folder.path()), [PathBuf::from("1000-1.json")]);
     }
 }

@@ -6,6 +6,28 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Conceding a Commander game locked the app in that game on every launch.** On
+  the owner's Mac, the player conceded a four-player Commander game, chose
+  "Leave" on the defeat screen and quit. Every later launch put them back into
+  the same game at the decision before the concession. Conceding again only left
+  them watching the three AI players. In a game of more than two, a player who
+  concedes or loses leaves the game and the others play on (CR 800.4a). The
+  session saved the replay only at the human's open decision or at the game's
+  end (`publish_view` in `vellum_session/src/session.rs`), and after the human
+  leaves there is neither, so the file never recorded that they left. A human
+  who lost on an AI player's turn had the same problem. On launch,
+  `Sessions::resume_latest` resumed any saved game that was not over, and a game
+  the human had left was not over. The session now saves and flushes the replay
+  at the first AI decision after the human leaves (a save part way through a
+  step does not replay), and `resume_latest` treats a saved game the human has
+  left as finished. Prevention: the test
+  `a_game_of_four_the_human_left_is_saved_and_never_resumed` in
+  `vellum_session/tests/resume_folder.rs` leaves a four-player game by
+  concession and by drawing from an empty library through `Sessions`, reads the
+  save and resumes from it. No type or check stops this class: each way a game
+  can stop for the human needs its own save and resume test, and the app smokes
+  never relaunch with a saved game.
+
 - **A spell payable only by tapping an Eldrazi Spawn to Springleaf Drum and then
   sacrificing it was not offered.** With Springleaf Drum ("{T}, Tap an untapped
   creature you control: Add one mana of any color"), an Eldrazi Spawn
