@@ -135,7 +135,7 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
         &landed,
         now,
         &snapshot.requirements,
-        Budget::new(free.pressure.as_ref(), free.admit_cores, now),
+        snapshot.budget(conn, free.pressure.as_ref(), &free, &landed, now)?,
     )?;
     let fallback = (state == MachineState::ChecksOnly)
         .then(|| held::Fallback::load(conn, &settings, &snapshot.heard, &free, now))
@@ -260,11 +260,18 @@ fn dispatch_ready(
         )
     })?;
     let pick = match chosen {
-        Some(Ok(candidate)) => Pick::New {
-            machine: free.machine.clone(),
-            cap: epic_cap(snapshot, &candidate.ticket),
-            candidate,
-        },
+        Some(Ok(candidate)) => {
+            let reserved_slot_note = ready
+                .iter()
+                .find(|ticket| ticket.id == candidate.ticket)
+                .and_then(|ticket| capacity.budget.reserved_slot_note(ticket, name));
+            Pick::New {
+                machine: free.machine.clone(),
+                cap: epic_cap(snapshot, &candidate.ticket),
+                candidate,
+                reserved_slot_note,
+            }
+        }
         Some(Err(reason)) => Pick::Wait(reason),
         // Only master blockers enter admission during a backlog. If none can be offered,
         // explain the pressure on the next ordinary ticket the machine could otherwise take.
@@ -351,6 +358,7 @@ pub(super) fn peer_free_build_handoffs(
 ) -> Result<u32> {
     let worked = history(conn, machine)?;
     let landed = landed_files(conn)?;
+    let stall_reserve = held::stall_reserve_for_machine(conn, machine, requirements, &landed, now)?;
     let held = capacity::read(
         conn,
         machine,
@@ -358,7 +366,7 @@ pub(super) fn peer_free_build_handoffs(
         &landed,
         now,
         requirements,
-        Budget::new(Some(pressure), Some(admit_cores), now),
+        Budget::new(Some(pressure), Some(admit_cores), now).with_stall_reserve(stall_reserve),
     )?;
     Ok(held.budget.free_build_handoffs())
 }
@@ -374,6 +382,7 @@ struct Node {
     source: Option<Source>,
     max_workers: Option<u32>,
     in_progress: bool,
+    closed: bool,
 }
 
 /// Every ticket's place in the tree, the reservations and the chains of waiting tickets.
@@ -387,6 +396,7 @@ struct Snapshot {
     requirements: Requirements,
     tip_blockers: HashSet<String>,
     ready: Vec<TicketId>,
+    top_epic_weight: Option<u32>,
     landing_freeze: Option<ignite_core::protocol::emergency::Emergency>,
     parked_recovery: Option<TicketId>,
     /// The names, in lower case, of machines heard from within the fallback interval.
@@ -433,6 +443,7 @@ impl Snapshot {
                     source,
                     max_workers,
                     in_progress: status == "in_progress",
+                    closed: status == "closed",
                 },
             );
         }
@@ -462,12 +473,39 @@ impl Snapshot {
             requirements: Requirements::load(conn)?,
             tip_blockers: held::tip_blockers(conn)?,
             ready: releases::offerable(conn, tickets::ready(conn, now)?)?,
+            top_epic_weight: held::top_epic_weight(conn)?,
             landing_freeze: super::releasing::landing_freeze(conn, now)?,
             parked_recovery: crate::upkeep::freeze::parked_recovery(conn, now)?,
             heard,
             landers,
             machines: pins::machine_capabilities(conn)?,
         })
+    }
+
+    /// Builds a [`Budget`] for `free`, reserving one build slot when `master` is held back by a
+    /// ticket that `free` can run. Ephemeral cloud containers hold one ticket each and have no
+    /// shared machine build pool to reserve a slot in.
+    pub(super) fn budget<'a>(
+        &self,
+        conn: &Connection,
+        pressure: Option<&'a DispatchPressure>,
+        free: &MachineFree,
+        landed: &[String],
+        now: Timestamp,
+    ) -> Result<Budget<'a>> {
+        if free.cloud {
+            return Ok(Budget::new(pressure, free.admit_cores, now));
+        }
+        let name = free.name.as_deref().unwrap_or(free.machine.as_str());
+        let reserve = held::stall_reserve_for(
+            conn,
+            &self.requirements,
+            landed,
+            &self.heard,
+            (name, free.os, &free.families),
+            now,
+        )?;
+        Ok(Budget::new(pressure, free.admit_cores, now).with_stall_reserve(reserve))
     }
 
     /// The cap on a group's workers: the smallest `max_workers` of the group's own ticket and
@@ -621,11 +659,21 @@ impl Snapshot {
         };
         let group = self.group(&ticket.id);
         let own = ticket.local_allocation();
+        let top_epic_p0 = shares::priority_band(own) == 0
+            && self.top_epic_weight.is_some_and(|top| {
+                matches!(
+                    &group,
+                    Group::Epic(epic)
+                        if self.allocation(&group) == Some(top)
+                            && self.nodes.get(epic).is_some_and(|node| !node.closed)
+                )
+            });
         ReadyTicket {
             pins,
             needs_os,
             kind,
             holds_tip: self.tip_blockers.contains(ticket.id.as_str()),
+            top_epic_p0,
             baseline_verification: ticket.metadata.contains_key(VERIFICATION_KEY),
             // The caller sets it from `allocation::saved_work`, which reads the records.
             saved_work: SavedWork::None,

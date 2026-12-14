@@ -60,6 +60,8 @@ mod usage;
 
 #[path = "dispatch_queue.rs"]
 mod queue;
+pub(crate) use queue::held::is_stall_priority;
+pub(crate) use queue::shed::stall_shed_candidate;
 #[path = "dispatch_slices.rs"]
 mod slices;
 #[path = "dispatch_stacks.rs"]

@@ -215,6 +215,7 @@ impl Offer<'_> {
                 TicketKind::Ordinary
             },
             holds_tip: false,
+            top_epic_p0: false,
             baseline_verification: false,
             saved_work: if self.book.finished(ticket) {
                 SavedWork::Finished

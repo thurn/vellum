@@ -106,7 +106,7 @@ fn project_next_start(
         &landed,
         now,
         &queue.requirements,
-        Budget::new(Some(&sample.pressure), free.admit_cores, now),
+        queue.budget(conn, Some(&sample.pressure), &free, &landed, now)?,
     )?;
     free.free_cores = dispatch::room(&free, &capacity.cores);
     let fallback = (state == MachineState::ChecksOnly)

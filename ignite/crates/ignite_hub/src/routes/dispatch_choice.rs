@@ -54,6 +54,7 @@ pub enum Pick {
         machine: MachineId,
         candidate: Candidate,
         cap: Option<Cap>,
+        reserved_slot_note: Option<String>,
     },
 }
 
@@ -118,14 +119,46 @@ pub fn commit(conn: &Connection, choice: Choice, now: Timestamp) -> Result<Commi
             machine,
             candidate,
             cap,
+            reserved_slot_note,
         } => {
             if free(conn, &candidate, cap.as_ref(), now)? {
-                Committed::Answer(Ok(reserve(conn, &machine, candidate, now)?))
+                let ticket = candidate.ticket.clone();
+                let reservation = reserve(conn, &machine, candidate, now)?;
+                if let Some(note) = reserved_slot_note {
+                    record_reserved_slot_note(conn, &ticket, &note, now)?;
+                }
+                Committed::Answer(Ok(reservation))
             } else {
                 Committed::Taken
             }
         }
     })
+}
+
+/// Records on a stall ticket that it used a reserved build slot, avoiding duplicate consecutive
+/// comments if a reservation expires and is re-issued on the same machine.
+fn record_reserved_slot_note(
+    conn: &Connection,
+    ticket: &TicketId,
+    note: &str,
+    now: Timestamp,
+) -> Result<()> {
+    let last: Option<String> = conn
+        .query_row(
+            "SELECT text FROM comments WHERE ticket = ?1 ORDER BY n DESC LIMIT 1",
+            [ticket.as_str()],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if last.as_deref() == Some(note) {
+        return Ok(());
+    }
+    conn.execute(
+        "INSERT INTO comments (ticket, n, author, at, text)
+         SELECT ?1, COALESCE(MAX(n), 0) + 1, ?2, ?3, ?4 FROM comments WHERE ticket = ?1",
+        params![ticket.as_str(), "ignite-dispatch", now.to_string(), note],
+    )?;
+    Ok(())
 }
 
 /// Whether the live reservation of `ticket` still has `code` and has not been launched, as a

@@ -1,0 +1,248 @@
+use ignite_core::config::Os;
+use ignite_core::dispatch_pressure::{BUILD_LIMIT_WAIT, BUILD_SLOT_WAIT};
+use ignite_core::ids::TicketId;
+use ignite_core::protocol::emergency::{Allowance, Emergency, EmergencyScope};
+use ignite_core::protocol::machine_state::{MachineSnapshot, StartBlock};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, TicketFields, TicketType};
+use ignite_store::hub::{self, batch, emergency, shed, tickets};
+use rusqlite::{Connection, params};
+
+use super::{Upkeep, at, healthy, machine, record};
+
+fn create_ticket(conn: &mut Connection, fields: TicketFields, parent: Option<&str>) -> TicketId {
+    let batch::BatchOutcome::Applied(reply) = batch::apply(
+        conn,
+        &BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Create {
+                request_key: None,
+                fields,
+                parent: parent.map(str::to_owned),
+                deps: Vec::new(),
+            }],
+        },
+        "tester",
+        "",
+        at(0),
+    )
+    .unwrap() else {
+        panic!("batch create conflicted");
+    };
+    reply.results[0].id.clone()
+}
+
+fn claim_on(conn: &Connection, id: &TicketId, machine: &str, session: &str, minute: u32) {
+    conn.execute(
+        "UPDATE tickets SET status = 'in_progress', machine = ?2, session = ?3, claimed_at = ?4
+         WHERE id = ?1",
+        params![id.as_str(), machine, session, at(minute).to_string()],
+    )
+    .unwrap();
+}
+
+fn create_build(conn: &mut Connection, title: &str, path: &str) -> TicketId {
+    create_ticket(
+        conn,
+        TicketFields {
+            title: Some(title.to_owned()),
+            body: Some(format!("Edit `{path}`")),
+            ..TicketFields::default()
+        },
+        None,
+    )
+}
+
+fn impose_freeze(conn: &Connection, ticket: TicketId, allowed: Vec<Allowance>) {
+    emergency::impose(
+        conn,
+        &Emergency {
+            ticket,
+            session: "ignite-upkeep".parse().unwrap(),
+            machine: "hub".parse().unwrap(),
+            declared_at: at(0),
+            renewed_at: at(0),
+            scope: EmergencyScope::Landings,
+            allowed,
+            until_master_holds: None,
+        },
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_regression_waiting_fifteen_minutes_sheds_newest_unlandable_build_and_reports_it() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    machine(&conn, "m-cygnus", Os::Linux);
+
+    let freeze_id = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Freeze recovery".to_owned()),
+            labels: Some(vec!["justiciar".to_owned()]),
+            ..TicketFields::default()
+        },
+        None,
+    );
+    let reg_id = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Fix failing regression".to_owned()),
+            labels: Some(vec!["regression".to_owned()]),
+            body: Some("Edit `app/src/main.rs`".to_owned()),
+            ..TicketFields::default()
+        },
+        None,
+    );
+    conn.execute(
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+         VALUES ('unit:one', ?1, 'bbbb', 'aaaa', 'open')",
+        [reg_id.as_str()],
+    )
+    .unwrap();
+    let old_build = create_build(&mut conn, "Old P2 build", "app/src/old.rs");
+    let new_build = create_build(&mut conn, "New P2 build", "app/src/new.rs");
+    let allowed_build = create_build(&mut conn, "Allowed build", "app/src/allowed.rs");
+
+    claim_on(&conn, &old_build, "m-cygnus", "cli-1", 1);
+    claim_on(&conn, &new_build, "m-cygnus", "cli-2", 2);
+    // Claimed newest, but explicitly allowed to land under the freeze so it must not be shed.
+    claim_on(&conn, &allowed_build, "m-cygnus", "cli-3", 3);
+
+    impose_freeze(
+        &conn,
+        freeze_id,
+        vec![
+            Allowance {
+                ticket: reg_id.clone(),
+                verb: None,
+            },
+            Allowance {
+                ticket: allowed_build,
+                verb: Some("land".to_owned()),
+            },
+        ],
+    );
+
+    let waiting = MachineSnapshot {
+        next_ticket: Some(reg_id.clone()),
+        start_block: Some(StartBlock::Trees),
+        start_reason: Some(format!(
+            "{reg_id} {BUILD_SLOT_WAIT} on m-cygnus: no slot available to tickets (3 configured)"
+        )),
+        idle_workers: 1,
+        ready_tickets: 1,
+        ..healthy()
+    };
+
+    record(&conn, "m-cygnus", 0..=14, waiting.clone());
+    upkeep.pass(&mut conn, at(14)).unwrap();
+    assert!(shed::take(&conn, "m-cygnus").unwrap().is_none());
+    assert!(
+        tickets::comments(&conn, reg_id.as_str())
+            .unwrap()
+            .is_empty()
+    );
+
+    record(&conn, "m-cygnus", 15..=15, waiting.clone());
+    upkeep.pass(&mut conn, at(15)).unwrap();
+    let order = shed::take(&conn, "m-cygnus")
+        .unwrap()
+        .expect("stall shed should queue a shed order at 15 minutes");
+    assert_eq!(order.machine, "m-cygnus");
+    assert_eq!(order.to, Some(2));
+    assert!(order.by.contains(reg_id.as_str()), "{order:?}");
+
+    let comments = tickets::comments(&conn, reg_id.as_str()).unwrap();
+    assert_eq!(comments.len(), 1, "{comments:?}");
+    assert!(
+        comments[0].text.contains(new_build.as_str()),
+        "{}",
+        comments[0].text
+    );
+    assert!(
+        comments[0].text.contains("m-cygnus"),
+        "{}",
+        comments[0].text
+    );
+
+    // Repeating upkeep within the 15-minute cooldown does not double-order or double-comment.
+    record(&conn, "m-cygnus", 16..=16, waiting);
+    upkeep.pass(&mut conn, at(16)).unwrap();
+    assert!(shed::take(&conn, "m-cygnus").unwrap().is_none());
+    assert_eq!(tickets::comments(&conn, reg_id.as_str()).unwrap().len(), 1);
+}
+
+#[test]
+fn a_top_epic_p0_waiting_fifteen_minutes_over_the_limit_triggers_a_shed() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    machine(&conn, "m-jarvis", Os::Macos);
+
+    let epic = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Top epic".to_owned()),
+            ticket_type: Some(TicketType::Epic),
+            workers: Some(Some(1000)),
+            ..TicketFields::default()
+        },
+        None,
+    );
+    let top_p0 = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Top epic P0".to_owned()),
+            priority: Some(0),
+            body: Some("Edit `app/src/p0.rs`".to_owned()),
+            ..TicketFields::default()
+        },
+        Some(epic.as_str()),
+    );
+    let incident = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Active incident".to_owned()),
+            labels: Some(vec!["incident".to_owned()]),
+            body: Some("Edit `app/src/inc.rs`".to_owned()),
+            ..TicketFields::default()
+        },
+        None,
+    );
+    let ordinary = create_ticket(
+        &mut conn,
+        TicketFields {
+            title: Some("Ordinary build".to_owned()),
+            body: Some("Edit `app/src/ord.rs`".to_owned()),
+            ..TicketFields::default()
+        },
+        None,
+    );
+    claim_on(&conn, &incident, "m-jarvis", "cli-1", 1);
+    claim_on(&conn, &ordinary, "m-jarvis", "cli-2", 2);
+
+    let waiting = MachineSnapshot {
+        next_ticket: Some(top_p0.clone()),
+        start_block: Some(StartBlock::Pacing),
+        start_reason: Some(format!(
+            "{top_p0} {BUILD_LIMIT_WAIT} on m-jarvis: 2 build tickets held, limit 1"
+        )),
+        idle_workers: 1,
+        ready_tickets: 1,
+        ..healthy()
+    };
+    record(&conn, "m-jarvis", 0..=15, waiting);
+    upkeep.pass(&mut conn, at(15)).unwrap();
+
+    let order = shed::take(&conn, "m-jarvis")
+        .unwrap()
+        .expect("top-epic P0 should trigger a shed after 15 minutes while master is held back");
+    assert_eq!(order.to, Some(1));
+    let comments = tickets::comments(&conn, top_p0.as_str()).unwrap();
+    assert_eq!(comments.len(), 1, "{comments:?}");
+    assert!(
+        comments[0].text.contains(ordinary.as_str()),
+        "{}",
+        comments[0].text
+    );
+}

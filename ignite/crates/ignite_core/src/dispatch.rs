@@ -68,6 +68,9 @@ pub struct ReadyTicket {
     pub kind: TicketKind,
     /// A repair that tip verification reported as blocking an unfinished tip.
     pub holds_tip: bool,
+    /// A P0 ticket under the active top-weight epic, which may use the stall build slot while
+    /// `master` is held back.
+    pub top_epic_p0: bool,
     /// A request from a cloud landing to confirm a check failure at staging (its metadata
     /// carries `baseline_verification`). A checks-only machine takes one, as it takes a ticket
     /// that holds `master` back.
@@ -433,7 +436,10 @@ pub fn unfit_families<'a>(ticket: &'a ReadyTicket, os: Os, families: &[String]) 
 pub fn cores_fit(free: &MachineFree, ticket: &ReadyTicket) -> bool {
     ticket.kind == TicketKind::Regression
         || ticket.holds_tip
-        || ticket.labels.iter().any(|l| l == JUSTICIAR)
+        || ticket
+            .labels
+            .iter()
+            .any(|l| l == JUSTICIAR || l == crate::protocol::tickets::INCIDENT_LABEL)
         || admission::fits(free.free_cores, ticket.expected_cores)
 }
 

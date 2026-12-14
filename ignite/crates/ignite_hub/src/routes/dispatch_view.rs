@@ -163,7 +163,7 @@ pub fn available(conn: &Connection, now: Timestamp) -> Result<Available> {
             &landed,
             now,
             &snapshot.requirements,
-            Budget::new(pressure, free.admit_cores, now),
+            snapshot.budget(conn, pressure, &free, &landed, now)?,
         )?;
         free.free_cores = dispatch::room(&free, &held_now.cores);
         let state = settings.machine(name).state;

@@ -5,17 +5,20 @@ use std::collections::{BTreeMap, HashSet};
 use rusqlite::{Connection, params};
 
 use ignite_core::config::Os;
-use ignite_core::dispatch::{JUSTICIAR, ReadyTicket, TicketKind, label};
+use ignite_core::dispatch::{JUSTICIAR, ReadyTicket, TicketKind, families_fit, label};
 use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::ids::MachineId;
 use ignite_core::mix::{self, ProviderLoad};
 use ignite_core::plan_usage::{Hold, model_for_tier};
 use ignite_core::protocol::hub::{MachineFree, ProviderOffer, Reservation};
+use ignite_core::protocol::tickets::{INCIDENT_LABEL, Status, Ticket};
+use ignite_core::shares::{Group, group_of, priority_band};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{capacity, fleet, provider_usage, tickets};
+use ignite_store::hub::{capacity, emergency, fleet, provider_usage, tickets};
 
 use super::super::releasing::{landing_freeze, landing_retry_blocked};
+use super::{Requirements, named_implementation_files, pins, resolved_files};
 use crate::routes::checks::baseline::VERIFICATION_KEY;
 use crate::routes::dispatch::mix as dispatch_mix;
 use crate::upkeep::filing::BLOCKED_TIPS_KEY;
@@ -257,6 +260,151 @@ fn has_blocker(conn: &Connection, filter: &str, key: &str) -> Result<bool> {
 /// Whether the ticket with ID `id` holds `master` back, as [`holds_master`] says of a ready one.
 pub(super) fn holds_master_id(conn: &Connection, id: &str) -> Result<bool> {
     has_blocker(conn, "t.id = ?5", id)
+}
+
+/// The highest positive worker allocation among open or in-progress epics.
+pub fn top_epic_weight(conn: &Connection) -> Result<Option<u32>> {
+    let mut query = conn.prepare_cached(
+        "SELECT MAX(workers) FROM tickets
+         WHERE type = 'epic' AND status != 'closed' AND workers > 0",
+    )?;
+    Ok(query.query_row([], |row| row.get(0))?)
+}
+
+/// Whether `ticket` is a P0 ticket under an active epic with the top worker allocation.
+pub fn is_top_epic_p0(conn: &Connection, ticket: &Ticket) -> Result<bool> {
+    if priority_band(ticket.local_allocation()) != 0 {
+        return Ok(false);
+    }
+    let Some(top_weight) = top_epic_weight(conn)? else {
+        return Ok(false);
+    };
+    let mut seen = HashSet::new();
+    let mut parent = ticket.parent.clone();
+    let mut ancestors = Vec::new();
+    while let Some(id) = parent.take() {
+        if !seen.insert(id.clone()) {
+            break;
+        }
+        let Some(node) = tickets::load(conn, id.as_str())? else {
+            break;
+        };
+        let active = node.status != Status::Closed;
+        let workers = node.workers.filter(|_| active);
+        ancestors.push((id, workers));
+        parent = node.parent;
+    }
+    let Group::Epic(epic) = group_of(&ancestors) else {
+        return Ok(false);
+    };
+    Ok(ancestors
+        .iter()
+        .any(|(id, workers)| id == &epic && *workers == Some(top_weight)))
+}
+
+/// Non-closed tickets holding `master` back: failing regressions, tip blockers, justiciar or
+/// incident tickets, and the active emergency or freeze ticket.
+pub fn master_held_ids(conn: &Connection, now: Timestamp) -> Result<Vec<String>> {
+    let mut select = conn.prepare_cached(&format!(
+        "SELECT t.id FROM tickets t WHERE t.status != 'closed'
+         AND ({HOLDS_TIP}
+           OR t.id IN (SELECT ticket FROM regressions WHERE state IN (?2, ?3))
+           OR EXISTS (SELECT 1 FROM json_each(t.labels) WHERE value IN (?4, ?5)))"
+    ))?;
+    let mut ids: Vec<String> = select
+        .query_map(
+            params![
+                BLOCKED_TIPS_KEY,
+                FAILING[0],
+                FAILING[1],
+                JUSTICIAR,
+                INCIDENT_LABEL
+            ],
+            |row| row.get(0),
+        )?
+        .collect::<rusqlite::Result<_>>()?;
+    if let Some(active) = emergency::in_force(conn, now)? {
+        let id = active.ticket.to_string();
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    Ok(ids)
+}
+
+/// Whether `master` is held back by any regression, incident, justiciar or freeze ticket.
+pub fn master_is_held(conn: &Connection, now: Timestamp) -> Result<bool> {
+    Ok(!master_held_ids(conn, now)?.is_empty())
+}
+
+/// Whether `ticket` may use a reserved stall build slot or trigger a 15-minute stall shed:
+/// a regression, tip blocker, justiciar, incident, freeze ticket, or (while `master` is held
+/// back) a P0 ticket of the active top-weight epic.
+pub fn is_stall_priority(conn: &Connection, ticket: &Ticket, now: Timestamp) -> Result<bool> {
+    if ticket
+        .labels
+        .iter()
+        .any(|l| l == JUSTICIAR || l == INCIDENT_LABEL)
+        || holds_master_id(conn, ticket.id.as_str())?
+    {
+        return Ok(true);
+    }
+    if emergency::in_force(conn, now)?.is_some_and(|e| e.ticket == ticket.id) {
+        return Ok(true);
+    }
+    Ok(master_is_held(conn, now)? && is_top_epic_p0(conn, ticket)?)
+}
+
+/// Whether `machine` (`name`, `os`, `families`) can run any ticket currently holding `master`
+/// back, so one build slot should be kept free on it.
+pub(super) fn stall_reserve_for(
+    conn: &Connection,
+    requirements: &Requirements,
+    landed: &[String],
+    heard: &HashSet<String>,
+    (name, os, families): (&str, Os, &[String]),
+    now: Timestamp,
+) -> Result<bool> {
+    for id in master_held_ids(conn, now)? {
+        let Some(ticket) = tickets::load(conn, &id)? else {
+            continue;
+        };
+        let pins = pins::effective(conn, &ticket, heard, now)?;
+        if !pins.admits_machine(name) || ticket.needs_os.is_some_and(|needed| needed != os) {
+            continue;
+        }
+        let text = format!("{}\n{}", ticket.body, ticket.acceptance);
+        let files = named_implementation_files(&text, landed);
+        let resolved = resolved_files(&files, landed);
+        let required = requirements.for_ticket(&ticket, ticket.needs_os, &resolved);
+        if families_fit(&required.families, os, families) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether the registered `machine` (by ID) should reserve a build slot while `master` is held
+/// back.
+pub(super) fn stall_reserve_for_machine(
+    conn: &Connection,
+    machine: &str,
+    requirements: &Requirements,
+    landed: &[String],
+    now: Timestamp,
+) -> Result<bool> {
+    let Some((name, os, families)) = fleet::dispatch_capabilities(conn, machine)? else {
+        return Ok(false);
+    };
+    let heard = pins::heard_machines(conn, now)?;
+    stall_reserve_for(
+        conn,
+        requirements,
+        landed,
+        &heard,
+        (&name, os, &families),
+        now,
+    )
 }
 
 /// What [`retry_reservation`] found among the idle workers' live reservations.

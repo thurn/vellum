@@ -6,6 +6,7 @@ fn ready() -> ReadyTicket {
         id: "ticket".parse().unwrap(),
         kind: TicketKind::Ordinary,
         holds_tip: false,
+        top_epic_p0: false,
         baseline_verification: false,
         saved_work: SavedWork::None,
         epic: crate::shares::Group::General,

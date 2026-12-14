@@ -689,3 +689,57 @@ fn landing_reserves_the_chain_and_its_brief_carries_the_note() {
     assert_eq!(status, 200);
     assert!(retry["next"].is_null());
 }
+
+#[test]
+fn a_regression_takes_the_reserved_slot_at_the_build_limit_and_reports_it() {
+    let mut conn = open();
+    register(&mut conn);
+    let ids = file(
+        &mut conn,
+        &[
+            ("one", &[], &[]),
+            ("two", &[], &[]),
+            ("three", &[], &[]),
+            ("fix", &["regression"], &[]),
+        ],
+    );
+    for id in &ids {
+        classify(&conn, id, 0.25, "Edit `app/src/main.rs`");
+    }
+    conn.execute(
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state) VALUES ('unit:one', ?1, 'bbbb', 'aaaa', 'open')",
+        [ids[3].as_str()],
+    )
+    .unwrap();
+    for (n, id) in ids[..2].iter().enumerate() {
+        let mut body = claim(id.as_str(), &format!("local_{n}"));
+        body["tree"] = json!(format!("tree-0{n}"));
+        assert_eq!(post(&mut conn, "/claims", &body, at(n as f64)).0, 200);
+    }
+    let pressure = DispatchPressure {
+        build_slots: 6,
+        build_slots_free: 4,
+        slot_holders: ids[..2].iter().cloned().collect(),
+        ..DispatchPressure::default()
+    };
+    let reserved = ask_with_cores(&mut conn, "local_c", &pressure, 10.0, Some(6.0));
+    assert_eq!(reserved["ticket"], ids[3].as_str(), "{reserved}");
+    let comments = hub::tickets::comments(&conn, ids[3].as_str()).unwrap();
+    assert!(
+        comments.iter().any(|c| c
+            .text
+            .contains("Used the reserved stall build slot on jarvis")),
+        "{comments:?}"
+    );
+    let waiting = ask_with_cores(&mut conn, "local_d", &pressure, 11.0, Some(6.0));
+    assert!(
+        waiting["nothing"]
+            .as_str()
+            .unwrap()
+            .contains("1 slot reserved while master is held back"),
+        "{waiting}"
+    );
+}
+
+#[path = "dispatch_pressure_stall_tests.rs"]
+mod stall_tests;

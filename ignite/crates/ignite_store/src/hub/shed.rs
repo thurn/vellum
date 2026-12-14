@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::hub::shed::ShedOrder;
 use ignite_core::protocol::hub::stop::StopOrder;
 use ignite_core::time::Timestamp;
@@ -96,6 +97,28 @@ pub fn forget_upkeep_stops(conn: &Connection, keep: &BTreeSet<String>) -> Result
         }
     }
     Ok(())
+}
+
+/// When upkeep ordered a machine to shed a held build ticket for a waiting stall ticket.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StallShed {
+    pub waiting: TicketId,
+    pub victim: TicketId,
+    pub at: Timestamp,
+}
+
+fn stall_shed_key(machine: &str) -> String {
+    format!("stall_shed:{machine}")
+}
+
+/// Records the last stall-triggered shed ordered on `machine`.
+pub fn record_stall_shed(conn: &Connection, machine: &str, record: &StallShed) -> Result<()> {
+    meta::put(conn, &stall_shed_key(machine), record)
+}
+
+/// The last stall-triggered shed ordered on `machine`, if any.
+pub fn stall_shed(conn: &Connection, machine: &str) -> Result<Option<StallShed>> {
+    meta::get(conn, &stall_shed_key(machine))
 }
 
 /// Records a shed in the fleet's recent changes. The row keeps the settings in force, which a

@@ -16,7 +16,7 @@ use ignite_core::capacity::CapacityReport;
 use ignite_core::config::Os;
 use ignite_core::dispatch::{self, ReadyTicket, SavedWork, TicketKind};
 use ignite_core::dispatch_pressure::{
-    BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, Budget, DispatchPressure,
+    BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, DispatchPressure,
 };
 use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::ids::{MachineId, TicketId};
@@ -148,7 +148,7 @@ fn build_seat<'a>(
         landed,
         now,
         &snapshot.requirements,
-        Budget::new(pressure, free.admit_cores, now),
+        snapshot.budget(conn, pressure, &free, landed, now)?,
     )?;
     free.free_cores = dispatch::room(&free, &held_now.cores);
     let mut master_reason = super::master_reason(paused, state, pressure);
@@ -374,6 +374,7 @@ fn ordinary_probe(now: Timestamp) -> ReadyTicket {
         id: TicketId::new("T-PROBE").expect("valid synthetic ticket ID"),
         kind: TicketKind::Ordinary,
         holds_tip: false,
+        top_epic_p0: false,
         baseline_verification: false,
         saved_work: SavedWork::None,
         epic: Group::General,

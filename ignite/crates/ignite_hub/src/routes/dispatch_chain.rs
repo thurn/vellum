@@ -84,6 +84,13 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
     if mix::continuation_blocked(conn, machine.as_str(), &app, next, now)? {
         return Ok(None);
     }
+    let stall_reserve = held::stall_reserve_for_machine(
+        conn,
+        machine.as_str(),
+        &snapshot.requirements,
+        &landed,
+        now,
+    )?;
     if capacity::read(
         conn,
         machine.as_str(),
@@ -91,7 +98,7 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
         &landed,
         now,
         &snapshot.requirements,
-        Budget::new(pressure, None, now),
+        Budget::new(pressure, None, now).with_stall_reserve(stall_reserve),
     )?
     .budget
     .blocked(next, &name)

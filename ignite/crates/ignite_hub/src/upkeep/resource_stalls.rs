@@ -5,19 +5,25 @@ use ignite_core::config::Os;
 use ignite_core::dispatch_pressure::{
     BUILD_LIMIT_WAIT, BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, BUILD_SLOT_WAIT,
 };
+use ignite_core::protocol::hub::shed::ShedOrder;
 use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, StartBlock};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{fleet, machine_snapshots, rows};
+use ignite_store::hub::{batch, fleet, machine_snapshots, rows, shed, tickets};
 use rusqlite::Connection;
 
 use super::clearing::HOLD_SECONDS;
-use super::filing::Filed;
+use super::filing::{Filed, UPKEEP};
 use super::justiciar;
+use crate::routes::dispatch::{is_stall_priority, stall_shed_candidate};
 
 const IDLE_SECONDS: f64 = 10.0 * 60.0;
 const DISK_SECONDS: f64 = 15.0 * 60.0;
 const PRESSURE_SECONDS: f64 = 30.0 * 60.0;
+/// How long a stall-priority ticket may wait with no free build slot before upkeep sheds a held
+/// build ticket that cannot land under the current freeze or hold.
+const STALL_SHED_SECONDS: f64 = 15.0 * 60.0;
 
 /// A minute is expected between samples. Allow heartbeat jitter and one missed sample.
 const SAMPLE_GAP_SECONDS: f64 = 120.0;
@@ -108,6 +114,7 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
         let Some(latest) = fresh_latest(&samples, now) else {
             continue;
         };
+        shed_for_stall(conn, &machine, &samples, latest, now)?;
 
         let disk_short = tail_since(&samples, disk_short);
         let reclaimable = tail_since(&samples, enough_to_reclaim);
@@ -190,6 +197,85 @@ pub(super) fn recovered(
     };
     Ok(tail_since(&samples, healthy)
         .is_some_and(|since| latest.at.seconds_since(since) >= HOLD_SECONDS))
+}
+
+/// When a stall-priority ticket has waited [`STALL_SHED_SECONDS`] with no free build slot on
+/// `machine`, orders `machine` to shed the newest claimed build ticket that cannot land under
+/// the current freeze or hold and records the shed on the waiting ticket.
+fn shed_for_stall(
+    conn: &mut Connection,
+    machine: &rows::Machine,
+    samples: &[MachineSnapshot],
+    latest: &MachineSnapshot,
+    now: Timestamp,
+) -> Result<()> {
+    let Some(waiting_id) = latest.next_ticket.as_ref() else {
+        return Ok(());
+    };
+    if !starts_held_at_limit(latest) {
+        return Ok(());
+    }
+    let Some(waiting) = tickets::load(conn, waiting_id.as_str())? else {
+        return Ok(());
+    };
+    if waiting.status != Status::Open || !is_stall_priority(conn, &waiting, now)? {
+        return Ok(());
+    }
+    let Some(since) = tail_since(samples, |sample| {
+        sample.next_ticket.as_ref() == Some(waiting_id) && starts_held_at_limit(sample)
+    }) else {
+        return Ok(());
+    };
+    let waited = latest.at.seconds_since(since);
+    if waited < STALL_SHED_SECONDS {
+        return Ok(());
+    }
+    let Some(candidate) = stall_shed_candidate(conn, &machine.id, now)? else {
+        return Ok(());
+    };
+    if let Some(previous) = shed::stall_shed(conn, &machine.id)?
+        && previous.waiting == *waiting_id
+        && previous.victim == candidate.victim
+        && now.seconds_since(previous.at) < STALL_SHED_SECONDS
+    {
+        return Ok(());
+    }
+    let target = candidate.held_count.saturating_sub(1);
+    let order = ShedOrder {
+        machine: machine.name.clone(),
+        to: Some(target),
+        by: format!("ignite-upkeep for {waiting_id}"),
+    };
+    shed::order(conn, &machine.id, &order)?;
+    shed::record_stall_shed(
+        conn,
+        &machine.id,
+        &shed::StallShed {
+            waiting: waiting_id.clone(),
+            victim: candidate.victim.clone(),
+            at: now,
+        },
+    )?;
+    let minutes = waited / 60.0;
+    let comment = format!(
+        "Ordered {} to shed {} (bringing held build tickets from {} to {}) after {} waited \
+         {minutes:.0} minutes for a build slot with no reserved slot free.",
+        machine.name, candidate.victim, candidate.held_count, target, waiting_id
+    );
+    batch::apply_automatic(
+        conn,
+        &BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Comment {
+                id: waiting_id.to_string(),
+                text: comment,
+            }],
+        },
+        UPKEEP.actor,
+        "",
+        now,
+    )?;
+    Ok(())
 }
 
 fn samples(conn: &Connection, machine: &str, now: Timestamp) -> Result<Vec<MachineSnapshot>> {
