@@ -34,6 +34,7 @@ def searching(exporter: Exporter, top: str | None) -> bool:
         )
     return top is not None and exporter.cards.choices_as_targets(top)
 
+
 def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     """A question with one answer that Vellum answered silently: queued like a scripted
     answer where XMage asks it too, optional where it may not."""
@@ -53,9 +54,7 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     if kind == "Attacker":
         exporter.answer(
             answer,
-            replace(
-                p, turn=cast(int, answer["turn"]), step=cast(str, answer["step"])
-            ),
+            replace(p, turn=cast(int, answer["turn"]), step=cast(str, answer["step"])),
         )
         return
     asked = kind in FORCED_ASKED or answer.get("purpose") in FORCED_COSTS
@@ -63,7 +62,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     # answer belongs to the position after it, where the spell may have resolved and what
     # it put onto the battlefield triggered: then it answers the spell the last answer did.
     top = cast(str, p.stack[-1]["name"]) if p.stack else None
-    hiding = [c for c in (top, exporter.last_answer[0]) if exporter.cards.hidden_pick(c)]
+    hiding = [
+        c for c in (top, exporter.last_answer[0]) if exporter.cards.hidden_pick(c)
+    ]
     if kind == "ChooseUpTo" and hiding:
         exporter.answer(answer, p, hiding[0])
         return

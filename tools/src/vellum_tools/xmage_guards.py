@@ -31,7 +31,9 @@ def refuse_tapped_by_xmage(exporter: Exporter, who: str, card: str) -> None:
         exporter.cards.change_land_types()
         or any(a["kind"] == "Mana" for a in exporter.cards.abilities(card))
     ):
-        raise Unsupported(f"{card}'s {{T}} ability after XMage chose a payment's sources")
+        raise Unsupported(
+            f"{card}'s {{T}} ability after XMage chose a payment's sources"
+        )
 
 
 def refuse_targeted_step_trigger(exporter: Exporter, step: str) -> None:
