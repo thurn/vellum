@@ -204,6 +204,8 @@ impl Scope<'_> {
                 | Modification::ModifyPt(..)
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
+                | Modification::LoseKeywords(_)
+                | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)
                 | Modification::AddChosenColor

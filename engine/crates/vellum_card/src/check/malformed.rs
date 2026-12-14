@@ -271,6 +271,10 @@ pub enum Malformed {
     /// More than four target specs of one ability or mode are linked by
     /// [`crate::TargetSpec::distinct`]: from the first through the last distinct one.
     TooManyDistinct,
+    /// A [`Modification::LoseKeywords`] or [`Modification::CantHaveKeywords`] of no keyword,
+    /// or of an intrinsic mana ability of a basic land type ([`crate::Keywords::PLAINS_MANA`]),
+    /// which is not a keyword ability a card can lose by name.
+    LostKeywords,
 }
 
 impl Malformed {
@@ -484,6 +488,9 @@ impl Malformed {
             }
             Malformed::TooManyDistinct => {
                 "at most four target specs of one ability or mode are linked by `TargetSpec::distinct()` (from the first through the last distinct one): escalate the card in `data/card-escalations.json`"
+            }
+            Malformed::LostKeywords => {
+                "`Modification::LoseKeywords` and `Modification::CantHaveKeywords` name one or more keyword abilities and no intrinsic mana ability (`Keywords::INTRINSIC_MANA`): for \"loses all abilities\", use `Modification::LoseAllAbilities`"
             }
             Malformed::NotYet(_) => {
                 "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or escalate the card in `data/card-escalations.json`"

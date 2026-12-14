@@ -259,6 +259,8 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities
             | Modification::LoseAbility(_)
+            | Modification::LoseKeywords(_)
+            | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
             | Modification::AddChosenColor

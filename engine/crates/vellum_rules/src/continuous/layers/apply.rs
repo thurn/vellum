@@ -237,6 +237,8 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseAbility(_)
+        | LayerChange::LoseKeywords(_)
+        | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
@@ -340,6 +342,8 @@ fn read<L: Layout>(
         | Modification::ModifyPt(..)
         | Modification::LoseAllAbilities
         | Modification::LoseAbility(_)
+        | Modification::LoseKeywords(_)
+        | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)
         | Modification::AddChosenColor
@@ -390,6 +394,8 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::SetColors(_)
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
+        | LayerChange::LoseKeywords(_)
+        | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
@@ -513,6 +519,13 @@ fn modify<L: Layout>(
             d.granted = L::AbilityMask::default();
         }
         LayerChange::LoseAbility(_) => unreachable!("applied by `apply`"),
+        // CR 613.1f: "Layer 6: ... ability-removing effects, and effects that say an object
+        // can't have an ability are applied." Losing hexproof loses every "hexproof from"
+        // too (see CR 702.11e). The key puts a "can't have or gain" after every grant
+        // ([`super::Apply::key`]), so it removes what any grant gave, a keyword counter's too.
+        LayerChange::LoseKeywords(k) | LayerChange::ForbidKeywords(k) => {
+            d.keywords = d.keywords.minus(k.removed());
+        }
         // CR 613.4a: "Layer 7a: Effects from characteristic-defining abilities that define
         // power and/or toughness are applied."
         LayerChange::DefinedPower(power) => d.power = power,

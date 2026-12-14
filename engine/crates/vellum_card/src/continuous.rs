@@ -172,6 +172,24 @@ pub enum Modification {
     /// Layer 6: "loses [ability]", the ability at this index of the affected permanent's
     /// own face, as a static ability of that permanent says it of itself.
     LoseAbility(AbilityIx),
+    /// Layer 6: "[objects] lose [keywords]" ([CR 613.1f]), applied in timestamp order with
+    /// the effects that grant keywords, so a grant with a later timestamp gives a keyword back.
+    /// Shadowspear's "Permanents your opponents control lose hexproof and indestructible until
+    /// end of turn" and Archetype of Courage's "lose first strike". Losing hexproof loses every
+    /// "hexproof from" too ([CR 702.11e]): "Any effect that causes an object to lose hexproof
+    /// will cause an object to lose all 'hexproof from [quality]' abilities."
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 702.11e]: https://yawgatog.com/resources/magic-rules/#R70211e
+    LoseKeywords(Keywords),
+    /// Layer 6: "[objects] can't have or gain [keywords]" ([CR 101.2]): "When a rule or effect
+    /// allows or directs something to happen, and another effect states that it can't happen,
+    /// the 'can't' effect takes precedence." It removes the keywords after every grant in
+    /// layer 6, whatever their timestamps, keyword counters included. Archetype of Courage and
+    /// Archetype of Endurance say it beside a [`Modification::LoseKeywords`] of the same set.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    CantHaveKeywords(Keywords),
     /// Layer 5: "is [colors]", replacing its colors ([CR 613.1e]): "Layer 5: Color-changing
     /// effects are applied."
     ///
@@ -348,6 +366,8 @@ impl Modification {
             | Modification::ModifyPtBy { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseAbility(_)
+            | Modification::LoseKeywords(_)
+            | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
             | Modification::AddChosenColor
@@ -383,6 +403,8 @@ impl Modification {
             | Modification::DefinePt { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseAbility(_)
+            | Modification::LoseKeywords(_)
+            | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
             | Modification::AddChosenColor
@@ -418,6 +440,8 @@ impl Modification {
             | Modification::ModifyPt(..)
             | Modification::LoseAllAbilities
             | Modification::LoseAbility(_)
+            | Modification::LoseKeywords(_)
+            | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
             | Modification::AddChosenColor
