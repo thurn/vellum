@@ -10,7 +10,7 @@
     "expect": "down"
   },
   {
-    "label": "Sharing compiled rules between the scenario runner and frozen opponent cut a kernel rebuild from 32.38 to 15.39 billion instructions across both packages, the engine facade and scenario binaries.",
+    "label": "Sharing compiled rules between the scenario runner and frozen opponent cut a kernel rebuild from 30.95 to 15.61 billion instructions (49.6%) across both packages and the engine facade; the two packages alone fell from 29.67 to 10.63 billion while the engine facade rose from 1.28 to 4.98 billion.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
