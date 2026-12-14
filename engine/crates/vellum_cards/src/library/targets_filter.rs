@@ -5,8 +5,8 @@
 //! [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
 
 use vellum_engine::Zone;
-use vellum_scenario::{P0, Scenario};
-use vellum_scenario_types::{ME, Resolve};
+use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM};
 
 use crate::{names, props};
 
@@ -38,5 +38,21 @@ pub const TARGETS_THIS: &[Scenario] = &[
             Resolve,
             ME.pt(OTHER, 5, 4),
             ME.has_cards(Zone::Hand, 0),
+        ]),
+    // "Targets", not "targets only": a spell with two different targets, one of them the
+    // Rhino, triggers it.
+    Scenario::new("Gnarlback Rhino draws a card when Prey Upon targets it and another creature")
+        .interaction(&[names::PREY_UPON])
+        .battlefield(P0, &[names::GNARLBACK_RHINO, names::FOREST])
+        .hand(P0, &[names::PREY_UPON])
+        .battlefield(P1, &[OTHER])
+        .actions(&[
+            // The Rhino is the only creature of mine and the Elk the only other, so Prey Upon
+            // takes both without asking.
+            ME.casts(names::PREY_UPON),
+            Resolve,
+            ME.has(Zone::Hand, names::ISLAND, 1),
+            Resolve,
+            THEM.has(Zone::Graveyard, OTHER, 1),
         ]),
 ];
