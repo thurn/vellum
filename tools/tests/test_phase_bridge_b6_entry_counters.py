@@ -41,7 +41,7 @@ def read(
 ) -> tuple[str, list[str], str]:
     build = build or build_of(name)
     result = phase_draft.keywords.keyword(keyword_of(name, keyword), build)
-    assert not isinstance(result, str)
+    assert result is not None and not isinstance(result, str)
     return result.expression(), build.following, build.description
 
 
