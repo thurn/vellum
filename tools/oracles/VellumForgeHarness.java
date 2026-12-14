@@ -295,6 +295,8 @@ public final class VellumForgeHarness {
         // Where the last priority pass of the scenario was taken.
         int passTurn = -1;
         PhaseType passPhase;
+        // How many objects the stack held when that pass was given.
+        int passStack;
         // Whether the game has stopped at a priority decision a step asked for (after a Resolve
         // or an AdvanceTo), where asserts apply even if passing is all the player can do.
         boolean stopped;
@@ -826,6 +828,20 @@ public final class VellumForgeHarness {
                 case "resolve" -> {
                     next++;
                     stopped = false;
+                    PhaseHandler now = game.getPhaseHandler();
+                    if (game.getStack().isEmpty() && passStack > 0 && passTurn == now.getTurn()
+                            && passPhase == now.getPhase()) {
+                        // Forge already resolved what this step resolves, with the pair of passes
+                        // before it. Vellum gives priority in the regular combat damage step even
+                        // where no creature deals damage (the second combat damage step of CR
+                        // 510.4 after a first-strike step), and Forge skips that priority, so
+                        // Forge's scripted passes run one step ahead of Vellum's and the pair that
+                        // Vellum spent in the main phase is Forge's pair at the end step, on the
+                        // stack. Stop here with the stack resolved, where the asserts apply.
+                        mode = Mode.PLAY;
+                        stopped = true;
+                        return priority(player);
+                    }
                     if (game.getStack().isEmpty()) {
                         throw new StepFailed("Resolve with an empty stack at step " + (next - 1));
                     }
@@ -872,6 +888,7 @@ public final class VellumForgeHarness {
                     // A priority pass: note where Forge gave it (see the "advance" step).
                     passTurn = game.getPhaseHandler().getTurn();
                     passPhase = game.getPhaseHandler().getPhase();
+                    passStack = game.getStack().size();
                     yield null;
                 }
                 case "play_land" -> List.of(landPlay(player, step));
