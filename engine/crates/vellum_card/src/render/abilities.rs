@@ -374,37 +374,21 @@ impl Ctx {
         list(&clauses, "and")
     }
 
-    /// One part of a static ability's continuous effect, said of `who`.
-    fn layered_part(&mut self, modification: Modification, who: &str, plural: bool) -> Part {
-        let verb =
-            |single: &'static str, several: &'static str| if plural { several } else { single };
-        let (has, is) = (verb("has", "have"), verb("is", "are"));
-        Part::Predicate(match modification {
-            Modification::Control => return Part::Clause(format!("you control {who}")),
-            Modification::DefinePt {
-                power: Some(power),
-                toughness: None,
-            } => {
-                return Part::Clause(format!(
-                    "{} power is equal to {}",
-                    possessive(who),
-                    self.amount(*power)
-                ));
+    /// "[Its] power is equal to [amount]", "[its] toughness is equal to [amount]", or both, of
+    /// a characteristic-defining [`Modification::DefinePt`].
+    fn definition(
+        &mut self,
+        who: &str,
+        power: Option<&'static Amount>,
+        toughness: Option<&'static Amount>,
+    ) -> String {
+        let whose = possessive(who);
+        match (power, toughness) {
+            (Some(power), None) => format!("{whose} power is equal to {}", self.amount(*power)),
+            (None, Some(toughness)) => {
+                format!("{whose} toughness is equal to {}", self.amount(*toughness))
             }
-            Modification::DefinePt {
-                power: None,
-                toughness: Some(toughness),
-            } => {
-                return Part::Clause(format!(
-                    "{} toughness is equal to {}",
-                    possessive(who),
-                    self.amount(*toughness)
-                ));
-            }
-            Modification::DefinePt {
-                power: Some(power),
-                toughness: Some(toughness),
-            } => {
+            (Some(power), Some(toughness)) => {
                 // "Its toughness is equal to that number plus 1": a toughness said from the
                 // power names it as "that number".
                 let toughness = if let Amount::Plus(n, of) = *toughness
@@ -414,16 +398,27 @@ impl Ctx {
                 } else {
                     self.amount(*toughness)
                 };
-                return Part::Clause(format!(
-                    "{} power is equal to {} and its toughness is equal to {toughness}",
-                    possessive(who),
+                format!(
+                    "{whose} power is equal to {} and its toughness is equal to {toughness}",
                     self.amount(*power)
-                ));
+                )
             }
-            Modification::DefinePt {
-                power: None,
-                toughness: None,
-            } => unreachable!("the definition check refuses a definition of neither number"),
+            (None, None) => {
+                unreachable!("the definition check refuses a definition of neither number")
+            }
+        }
+    }
+
+    /// One part of a static ability's continuous effect, said of `who`.
+    fn layered_part(&mut self, modification: Modification, who: &str, plural: bool) -> Part {
+        let verb =
+            |single: &'static str, several: &'static str| if plural { several } else { single };
+        let (has, is) = (verb("has", "have"), verb("is", "are"));
+        Part::Predicate(match modification {
+            Modification::Control => return Part::Clause(format!("you control {who}")),
+            Modification::DefinePt { power, toughness } => {
+                return Part::Clause(self.definition(who, power, toughness));
+            }
             Modification::AddTypes(set) => {
                 format!("{is} {} in addition to its other types", a_types(set))
             }
