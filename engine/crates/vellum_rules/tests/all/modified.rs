@@ -1,0 +1,245 @@
+//! Modified, equipped, enchanted and multicolored permanents: `Filter::Modified` (CR 700.9),
+//! `Filter::Equipped` (CR 301.5a), `Filter::Enchanted` (CR 303.4) and `Filter::Multicolored`
+//! (CR 105.2b). Each test shows one edge the rules fix: an opponent's Aura does not modify, a
+//! -1/-1 counter does, an attached artifact that is no Equipment does not equip, a static
+//! ability over modified creatures follows counters as they come and go, and a creature an
+//! effect makes two colors is multicolored while a colorless one is neither.
+
+use vellum_card::effect::build::permanents;
+use vellum_card::words::ColorWords;
+use vellum_card::{
+    Ability, CardDef, Colors, CounterKind, Face, Filter, Keywords, LayerSpec, ManaCost,
+    Modification, Players, Subtype, Subtypes, Types, Words,
+};
+use vellum_kernel::filter::Evaluate;
+
+use super::LAND;
+use super::cast::Game;
+use crate::facade::ids::{Seat, Slot};
+use crate::facade::replacement::event::Sink;
+use crate::facade::state::Zone;
+use crate::facade::zones::counters;
+use crate::facade::{CardTable, Decklist, Profile};
+
+const fn card(name: &'static str, face: &'static Face) -> CardDef {
+    vellum_card::prelude::card(name, std::slice::from_ref(face))
+}
+
+/// "Creature you control" with `filter`.
+const fn yours(filter: &'static Filter) -> Filter {
+    Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+        *filter,
+    ])
+}
+
+/// A green 2/2.
+static BEAR: CardDef = card(
+    "Test Modified Bear",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .colors(Colors::GREEN)
+        .power_toughness(2, 2),
+);
+
+/// A colorless 1/1.
+static GOLEM: CardDef = card(
+    "Test Modified Golem",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT.union(Types::CREATURE))
+        .power_toughness(1, 1),
+);
+
+/// An Equipment with no abilities.
+static GEAR: CardDef = card(
+    "Test Modified Gear",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .subtypes(Subtypes::of(&[Subtype::Equipment])),
+);
+
+/// An artifact that is no Equipment, as an Equipment an effect made lose its subtype is.
+static TRINKET: CardDef = card(
+    "Test Modified Trinket",
+    &Face::EMPTY.cost(ManaCost::NONE).types(Types::ARTIFACT),
+);
+
+/// An Aura with no abilities.
+static AURA: CardDef = card(
+    "Test Modified Aura",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .subtypes(Subtypes::of(&[Subtype::Aura])),
+);
+
+/// "Modified creatures you control have trample.", Kodama of the West Tree's static ability.
+static TRAMPLER: CardDef = card(
+    "Test Modified Trampler",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(yours(&Filter::Modified)),
+            condition: None,
+            modifications: &[Modification::AddKeywords(Keywords::TRAMPLE)],
+        })]),
+);
+
+/// "Creatures you control are white in addition to their other colors."
+static PAINT: CardDef = card(
+    "Test Modified Paint",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(vellum_card::prelude::creature_you_control()),
+            condition: None,
+            modifications: &[Modification::AddColorWords(ColorWords::new(Colors::WHITE))],
+        })]),
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BEAR, &GOLEM, &GEAR, &TRINKET, &AURA, &TRAMPLER, &PAINT,
+]);
+
+const DECK: &Decklist = &[
+    (30, LAND.name),
+    (2, BEAR.name),
+    (1, GOLEM.name),
+    (1, GEAR.name),
+    (1, TRINKET.name),
+    (2, AURA.name),
+    (1, TRAMPLER.name),
+    (1, PAINT.name),
+];
+
+fn game() -> Game {
+    Game::with(&CARDS, DECK, Profile::EXACT)
+}
+
+fn put(g: &mut Game, player: Seat, name: &str) -> Slot {
+    g.give(player, name, Zone::Battlefield)
+}
+
+fn passes(g: &Game, filter: Filter, slot: Slot) -> bool {
+    filter.matches(&g.s, &g.t, slot, g.me, &Words::NONE)
+}
+
+fn refresh(g: &mut Game) {
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::default()).unwrap();
+}
+
+fn attach(g: &mut Game, attachment: Slot, host: Slot) {
+    let attachment = g.s.permanent(g.s.object_ref(attachment)).unwrap();
+    let host = g.s.permanent(g.s.object_ref(host)).unwrap();
+    g.s.attach(attachment, host);
+    refresh(g);
+}
+
+fn add_counter(g: &mut Game, slot: Slot, kind: CounterKind) {
+    let permanent = g.s.permanent(g.s.object_ref(slot)).unwrap();
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    counters::add(&mut game, permanent, kind, 1, true).unwrap();
+    refresh(g);
+}
+
+fn remove_counter(g: &mut Game, slot: Slot, kind: CounterKind) {
+    let permanent = g.s.permanent(g.s.object_ref(slot)).unwrap();
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    counters::remove(&mut game, permanent, kind, 1).unwrap();
+    refresh(g);
+}
+
+#[test]
+fn a_counter_of_any_kind_modifies_a_creature() {
+    let mut g = game();
+    let bear = put(&mut g, g.me, BEAR.name);
+    assert!(!passes(&g, Filter::Modified, bear));
+    // A -1/-1 counter is a counter like any other (see CR 700.9).
+    add_counter(&mut g, bear, CounterKind::MinusOne);
+    assert!(passes(&g, Filter::Modified, bear));
+    assert!(!passes(&g, Filter::Equipped, bear));
+    remove_counter(&mut g, bear, CounterKind::MinusOne);
+    assert!(!passes(&g, Filter::Modified, bear));
+}
+
+#[test]
+fn an_equipment_equips_and_modifies_and_an_attached_artifact_that_is_none_does_not() {
+    let mut g = game();
+    let bear = put(&mut g, g.me, BEAR.name);
+    let trinket = put(&mut g, g.me, TRINKET.name);
+    attach(&mut g, trinket, bear);
+    assert!(!passes(&g, Filter::Equipped, bear));
+    assert!(!passes(&g, Filter::Modified, bear));
+    // An Equipment an opponent controls equips it too.
+    let gear = put(&mut g, g.them, GEAR.name);
+    attach(&mut g, gear, bear);
+    assert!(passes(&g, Filter::Equipped, bear));
+    assert!(passes(&g, Filter::Modified, bear));
+    assert!(!passes(&g, Filter::Equipped, gear));
+}
+
+#[test]
+fn only_an_aura_its_controller_controls_modifies_a_creature() {
+    let mut g = game();
+    let bear = put(&mut g, g.me, BEAR.name);
+    let aura = put(&mut g, g.them, AURA.name);
+    attach(&mut g, aura, bear);
+    assert!(passes(&g, Filter::Enchanted { ours: false }, bear));
+    assert!(!passes(&g, Filter::Enchanted { ours: true }, bear));
+    assert!(!passes(&g, Filter::Modified, bear));
+    // The Aura changes control: now its controller is the creature's.
+    g.s.board().set_controller(aura, g.me);
+    refresh(&mut g);
+    assert!(passes(&g, Filter::Enchanted { ours: true }, bear));
+    assert!(passes(&g, Filter::Modified, bear));
+}
+
+#[test]
+fn trample_for_modified_creatures_follows_a_counter_as_it_comes_and_goes() {
+    let mut g = game();
+    put(&mut g, g.me, TRAMPLER.name);
+    let bear = put(&mut g, g.me, BEAR.name);
+    let theirs = put(&mut g, g.them, BEAR.name);
+    refresh(&mut g);
+    let trample = |g: &Game, slot| g.s.keywords(&g.t, slot).matches(Keywords::TRAMPLE);
+    assert!(!trample(&g, bear));
+    add_counter(&mut g, bear, CounterKind::PlusOne);
+    assert!(trample(&g, bear));
+    add_counter(&mut g, theirs, CounterKind::PlusOne);
+    assert!(!trample(&g, theirs), "only creatures the ability's controller controls");
+    remove_counter(&mut g, bear, CounterKind::PlusOne);
+    assert!(!trample(&g, bear));
+    // An Equipment attached and then unattached.
+    let gear = put(&mut g, g.me, GEAR.name);
+    attach(&mut g, gear, bear);
+    assert!(trample(&g, bear));
+    let permanent = g.s.permanent(g.s.object_ref(gear)).unwrap();
+    g.s.unattach(permanent);
+    refresh(&mut g);
+    assert!(!trample(&g, bear));
+}
+
+#[test]
+fn a_creature_made_two_colors_is_multicolored_and_a_colorless_one_is_neither() {
+    let mut g = game();
+    let bear = put(&mut g, g.me, BEAR.name);
+    let golem = put(&mut g, g.me, GOLEM.name);
+    refresh(&mut g);
+    assert!(passes(&g, Filter::Colored, bear));
+    assert!(!passes(&g, Filter::Multicolored, bear));
+    put(&mut g, g.me, PAINT.name);
+    refresh(&mut g);
+    assert!(passes(&g, Filter::Multicolored, bear));
+    // White alone is one color.
+    assert!(!passes(&g, Filter::Multicolored, golem));
+    let unpainted = put(&mut g, g.them, GOLEM.name);
+    refresh(&mut g);
+    assert!(!passes(&g, Filter::Colored, unpainted));
+    assert!(!passes(&g, Filter::Multicolored, unpainted));
+}

@@ -42,6 +42,7 @@ pub mod library_acts;
 pub mod life;
 pub mod linked;
 pub mod mana;
+pub mod modified;
 pub mod multiplayer;
 pub mod paid;
 pub mod replacement;
@@ -301,6 +302,12 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "targets_filter",
         names::GNARLBACK_RHINO,
         targets_filter::TARGETS_THIS,
+    ),
+    ("modified", names::KODAMA_OF_THE_WEST_TREE, modified::MODIFIED),
+    (
+        "modified",
+        names::GLASS_OF_THE_GUILDPACT,
+        modified::MULTICOLORED,
     ),
     (
         "combat_roles",
