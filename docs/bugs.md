@@ -22,6 +22,18 @@ fixed in the same session. Newest first.
   `vellum_rules/tests/all/combat_triggers.rs` verifies that the defending
   player, not the attacker's controller, loses life when an afflict creature is
   blocked.
+- **Resolving tokens created "tapped and attacking" panicked in debug builds.**
+  Folding `Effect::CreateAttackingTokens` into `Effect::CreateTokens` with an
+  `Arrival` removed the old variant's line from `Effect::asks`
+  (`vellum_card/src/effect/asks.rs`), so Hero of Bladehold's Soldiers asked
+  which defender to attack while their ability declared that it never pauses,
+  and `debug_assert!(self.ability.asks())` in `vellum_rules/src/resolution.rs`
+  fired in the specs and oracle scenario dumps. `Effect::asks` now matches
+  `CreateTokens`, `CreateCopies` and `PutOnto` whose arrival attacks named
+  players. Prevention: `an_arrival_attacking_named_players_may_ask` in
+  `vellum_rules/tests/all/token_arrival.rs`. When a variant is folded into a
+  more general one, each exhaustive `match` that listed it in an arm apart from
+  the general one needs a pattern on the new field, not a deleted line.
 
 - **A target filter comparing a stat against `StatValue::Amount` passed
   `CardDef::check()` and compared against 0.** When `Filter::Stat` replaced the
