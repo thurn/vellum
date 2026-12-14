@@ -93,6 +93,7 @@ mod regression_stalls;
 pub(crate) use regression_stalls::INACTIVE_SECONDS as REGRESSION_INACTIVE_SECONDS;
 pub mod reclaim;
 pub mod regressions;
+pub mod release_lag;
 mod resource_stalls;
 pub mod returning;
 pub mod reverted;
@@ -672,6 +673,12 @@ fn lapse_and_release(
         )
         .map(|released| report.released_claims = released),
     );
+    if let Some(check) = staging.as_deref_mut() {
+        steps.keep(
+            "release_lag::file",
+            release_lag::file(conn, check, now).map(|filed| note(report, filed)),
+        );
+    }
     steps.keep(
         "verifications::close_superseded",
         verifications::close_superseded(conn, staging, now)

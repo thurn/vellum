@@ -920,6 +920,15 @@ How the executable is installed and kept current:
   release itself, so neither is queued. On 2026-12-04 and 2026-12-05 two cloud
   landings were refused with HTTP 403, and daemons ran the old release until a
   fleet landing of Ignite's source moved the ref past them.
+- Upkeep compares the release ref with every landing of the last day that
+  changed Ignite's released source and is on `staging`. When the ref still lacks
+  one 30 minutes after it landed, upkeep files one `needs:fleet` ticket
+  (category `release-lag`) that lists each such landing, says whether it was a
+  cloud landing and whether its commit is still queued, and adds a newer one as
+  a sighting. On 2026-12-13 a cloud landing of a fix to the hub's verification
+  filing queued no release, and the hub ran without the fix for two hours, in
+  which the problem it fixed came back. No cloud landing of Ignite's source had
+  queued its release since 2026-12-11, and nothing reported it.
 - Each build is stored under its commit, so a new executable never replaces a
   file that is running. Supervisors and verb processes finish under the version
   that started them, except a landing that has not begun its push when the

@@ -164,6 +164,7 @@ impl HubServer {
             remote: self.config.repository.remote.clone(),
             staging: self.config.repository.staging.clone(),
             test_paths: self.config.repository.test_paths.clone(),
+            release: crate::staging_landings::ReleaseRef::of(&self.config.repository),
         };
         self.start_with(Listener::Private, None, Some(staging), github_repository)
     }

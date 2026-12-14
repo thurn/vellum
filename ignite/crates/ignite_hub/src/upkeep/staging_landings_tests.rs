@@ -76,6 +76,7 @@ impl GitRepos {
             remote: "origin".to_owned(),
             staging: "staging".to_owned(),
             test_paths: Vec::new(),
+            release: None,
         }
     }
 

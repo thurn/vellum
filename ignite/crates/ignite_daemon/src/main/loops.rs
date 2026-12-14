@@ -602,6 +602,7 @@ pub fn serve_hub_at(
             remote: config.repository.remote.clone(),
             staging: config.repository.staging.clone(),
             test_paths: config.repository.test_paths.clone(),
+            release: ignite_hub::staging_landings::ReleaseRef::of(&config.repository),
         })
         .with_attachments(ignite_hub::attachments::AttachmentFiles::beside(
             &database,

@@ -29,6 +29,28 @@ pub struct StagingRepo {
     pub remote: String,
     pub staging: String,
     pub test_paths: Vec<String>,
+    /// The release ref daemons build Ignite from and the check family that must pass before a
+    /// landing moves it (`repository.release` and `release_family` in `ignite.toml`), or `None`
+    /// when the repository names no release. Upkeep compares it with recent landings of Ignite's
+    /// source (see `upkeep::release_lag`).
+    pub release: Option<ReleaseRef>,
+}
+
+/// The release ref and the check family that guards it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReleaseRef {
+    pub name: String,
+    pub family: String,
+}
+
+impl ReleaseRef {
+    /// The release `repository` names, when it names both the ref and its family.
+    pub fn of(repository: &ignite_core::config::Repository) -> Option<Self> {
+        Some(Self {
+            name: repository.release.clone()?,
+            family: repository.release_family.clone()?,
+        })
+    }
 }
 
 /// Fetches `staging` at most once per upkeep pass or request so multiple lapsed claims share one
@@ -60,6 +82,11 @@ impl<'a> StagingCheck<'a> {
             Ok(commit) => Ok(commit.clone()),
             Err(message) => Err(StoreError::Invalid(message.clone())),
         }
+    }
+
+    /// The checkout, remote and refs this check reads.
+    pub(crate) fn config(&self) -> &StagingRepo {
+        self.config
     }
 }
 
