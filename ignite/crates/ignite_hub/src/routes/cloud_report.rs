@@ -85,7 +85,7 @@ pub(super) fn baseline_failure(
         Err(error) if error.is_busy() => return Response::busy(&error),
         Err(error) => return failure(500, &error.to_string()),
     }
-    match super::checks::baseline::resolve(conn, target, &report, now) {
+    match super::checks::baseline::resolve(conn, target, grant.ticket.as_str(), &report, now) {
         Ok(answer) => {
             // A fleet result at the same commit and inputs passed the check the container
             // failed, so the failure is the container's. A failure to note it loses one row

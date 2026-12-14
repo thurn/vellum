@@ -115,6 +115,8 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
 
 /// The tokens of one cloud session.
 pub struct Tokens {
+    /// The session's ticket.
+    pub ticket: String,
     pub work: String,
     pub report: String,
 }
@@ -257,6 +259,7 @@ impl Hubs {
         assert_eq!(reply["ticket"], ticket);
         assert_eq!(reply["machine"], format!("cloud-{SESSION}"));
         Tokens {
+            ticket: ticket.to_owned(),
             work: reply["work_token"].as_str().unwrap().to_owned(),
             report: reply["report_token"].as_str().unwrap().to_owned(),
         }
