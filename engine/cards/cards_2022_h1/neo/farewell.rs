@@ -61,15 +61,14 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        BASE.titled("Farewell can exile creatures only")
-            .actions(&[
-                ME.casts(SPELL),
-                mode(1),
-                ME.answers(DecisionKind::Mode, Pick::Pass),
-                Resolve,
-                THEM.controls(CREATURE, 0),
-                THEM.controls(ARTIFACT, 1),
-            ]),
+        BASE.titled("Farewell can exile creatures only").actions(&[
+            ME.casts(SPELL),
+            mode(1),
+            ME.answers(DecisionKind::Mode, Pick::Pass),
+            Resolve,
+            THEM.controls(CREATURE, 0),
+            THEM.controls(ARTIFACT, 1),
+        ]),
         BASE.titled("Farewell exiles artifacts, creatures, enchantments and graveyards")
             .graveyard(P1, &[Card::Island])
             .actions(&[

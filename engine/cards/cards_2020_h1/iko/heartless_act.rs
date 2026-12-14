@@ -41,9 +41,7 @@ pub mod scenarios {
     const CREATURE: &str = Prop::GreenWhiteCreature;
     const LANDS: &[&str] = &[Card::Swamp, Card::Swamp, Card::Forest];
 
-    const BASE: Scenario = Scenario::setup()
-        .hand(P0, &[SPELL])
-        .battlefield(P0, LANDS);
+    const BASE: Scenario = Scenario::setup().hand(P0, &[SPELL]).battlefield(P0, LANDS);
 
     const fn mode(n: u8) -> Action {
         ME.answers(DecisionKind::Mode, Pick::Number { n: n as u64 })
