@@ -804,14 +804,14 @@ families = [
   "counts", "allocations", "card-text", "script", "scale", "fuzz", "exhaust",
   "oracle", "oracle-generated", "recording-references",
   "client-clippy", "client-validation", "client-test", "client-interface", "client-autoplay", "client-autoplay-explore", "client-completion", "client-corpus",
-  "client-gate", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
+  "client-gate", "client-interface-nightly", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
   "client-startup-counts", "client-windows-build", "client-windows-test", "client-windows-smoke",
   "client-windows-package", "client-windows-swap",
 ]
 tip_families = [
   "counts", "ignite-platform", "ignite-clippy", "native-app", "native-swap", "native-android", "pyre",
   "client-clippy", "client-validation", "client-test", "client-interface", "client-autoplay", "client-autoplay-explore", "client-completion", "client-corpus",
-  "client-gate", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
+  "client-gate", "client-interface-nightly", "client-interface-frame-limits", "client-frame-trend", "client-frame-counts",
   "client-startup-counts", "client-windows-build", "client-windows-test", "client-windows-smoke",
   "client-windows-package", "client-windows-swap",
 ]
