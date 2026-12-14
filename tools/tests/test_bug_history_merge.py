@@ -11,6 +11,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
+pytestmark: pytest.MarkDecorator = pytest.mark.usefixtures("isolated_git")
+
 ROOT: Path = Path(__file__).resolve().parents[2]
 
 HEADER: str = "# Bug history\n\nNewest first.\n\n"
@@ -49,4 +53,8 @@ def test_two_new_entries_rebase_with_both_kept(tmp_path: Path) -> None:
     rebase = git(repo, "rebase", "staging")
 
     assert rebase.returncode == 0, rebase.stdout + rebase.stderr
-    assert bugs.read_text() == HEADER + entry("two") + entry("one") + OLD
+    # Git's union merge keeps every added line but, depending on its version, puts the blank line
+    # that ends each new entry on either side of the other entry, so blank lines are not compared.
+    kept = [line for line in bugs.read_text().splitlines() if line]
+    expected = HEADER + entry("two") + entry("one") + OLD
+    assert kept == [line for line in expected.splitlines() if line]

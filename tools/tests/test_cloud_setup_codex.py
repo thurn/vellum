@@ -25,9 +25,10 @@ ALSA_VERSION: str = "1.2.11-1"
 
 RUNS_AS_ROOT: bool = hasattr(os, "geteuid") and os.geteuid() == 0
 
-pytestmark: pytest.MarkDecorator = pytest.mark.skipif(
-    sys.platform == "win32", reason="the setup runs on Linux"
-)
+pytestmark: list[pytest.MarkDecorator] = [
+    pytest.mark.skipif(sys.platform == "win32", reason="the setup runs on Linux"),
+    pytest.mark.usefixtures("isolated_git"),
+]
 
 
 def executable(path: Path, text: str) -> Path:

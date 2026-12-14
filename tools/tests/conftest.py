@@ -1,3 +1,4 @@
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -42,3 +43,23 @@ def outside_the_cloud(
     monkeypatch.setenv(
         "IGNITE_CLOUD_DIR", str(tmp_path_factory.mktemp("no-cloud-session"))
     )
+
+
+@pytest.fixture
+def isolated_git(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Git commands in a test see only what the test configures. A cloud landing runs pytest
+    under a caller that may export `GIT_DIR`, `GIT_INDEX_FILE` or `GIT_WORK_TREE` (they would
+    point every test repository at the caller's) and whose global or system config may sign
+    commits or add hooks, so a test that makes its own repository would fail only there.
+    """
+    for name in list(os.environ):
+        if name.startswith("GIT_") and name not in ("GIT_EDITOR", "GIT_EXEC_PATH"):
+            monkeypatch.delenv(name)
+    empty = tmp_path_factory.mktemp("git-config") / "config"
+    empty.write_text("[commit]\n\tgpgsign = false\n[tag]\n\tgpgsign = false\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_EDITOR", "true")
