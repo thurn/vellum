@@ -36,8 +36,8 @@ def test_a_bridge_module_cannot_take_a_family_module_key() -> None:
 
 def test_a_missing_key_raises_unsupported_with_its_node_kind() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
-        registry.TRIGGERS.reader("SpellCast")
-    assert raised.value.node_kind == "trigger:SpellCast"
+        registry.TRIGGERS.reader("NotAPhaseTrigger")
+    assert raised.value.node_kind == "trigger:NotAPhaseTrigger"
     with pytest.raises(phase_draft.Unsupported) as raised:
         registry.EFFECTS.reader("Unimplemented")
     assert raised.value.node_kind == ""
