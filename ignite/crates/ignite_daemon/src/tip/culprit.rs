@@ -28,7 +28,7 @@ use crate::server::Context;
 /// Outcome of a culprit probe at an earlier commit. When a check's family listed cleanly there
 /// without the check, the check did not exist yet (it was added by a later landing) and was not
 /// failing, so treat it as passing rather than stopping bisection early.
-fn probe_outcome(run: &TipRun) -> Outcome {
+pub(super) fn probe_outcome(run: &TipRun) -> Outcome {
     if run.outcome == Outcome::Incomplete && run.reason == Some(IncompleteReason::NotListed) {
         Outcome::Pass
     } else {
@@ -457,7 +457,7 @@ impl TipVerifier {
         let report = if ctx.config.revert_first() && matches!(culprit, Ok(None)) {
             RegressionReport {
                 search: Some(CulpritSearch::NotRun {
-                    why: "The candidate search could not confirm one failing landing and a \
+                    why: "The candidate search could not confirm a failing range and a \
                           passing predecessor. Fix this regression forward."
                         .into(),
                 }),

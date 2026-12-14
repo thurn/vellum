@@ -6,7 +6,6 @@ use std::collections::{BTreeMap, HashMap};
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
-use ignite_core::protocol::hub::IncompleteReason;
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Result;
 
@@ -117,13 +116,7 @@ impl Search<'_> {
             .probe(self.ctx, at, names, fresh)
             .into_iter()
             .map(|run| {
-                let outcome = if run.outcome == Outcome::Incomplete
-                    && run.reason == Some(IncompleteReason::NotListed)
-                {
-                    Outcome::Pass
-                } else {
-                    run.outcome
-                };
+                let outcome = super::culprit::probe_outcome(&run);
                 (run.check, outcome)
             })
             .collect())
@@ -161,18 +154,18 @@ impl Search<'_> {
         let runs = depth + 2 + u32::from(original.is_some());
         let suspects = self.landings[first..=last].to_vec();
         let search = match stopped {
-            None if suspects.len() == 1 => CulpritSearch::Bisected { runs },
-            why => CulpritSearch::EndedEarly {
+            None => CulpritSearch::Bisected { runs },
+            Some(why) => CulpritSearch::EndedEarly {
                 runs,
                 candidates: u32::try_from(suspects.len()).unwrap_or(u32::MAX),
-                why: why.unwrap_or_else(|| "the search ended with a bounded range".to_owned()),
+                why,
             },
         };
         for name in names {
             if original
                 .as_ref()
                 .is_some_and(|results| results.get(name) != Some(&Outcome::Fail))
-                || !matches!(prior.get(name), Some(Outcome::Pass | Outcome::Flaky))
+                || prior.get(name) != Some(&Outcome::Pass)
                 || fresh.get(name) != Some(&Outcome::Fail)
             {
                 continue;

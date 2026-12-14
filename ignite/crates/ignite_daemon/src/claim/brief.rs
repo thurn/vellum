@@ -369,6 +369,17 @@ fn append_scoped_design(text: &mut String, ticket: &Ticket, design: &EpicDesign)
 fn reverted_line(ticket: &Ticket) -> Option<String> {
     let reverted = ticket.metadata.get("reverted")?;
     let revert = reverted.get("revert")?.as_str()?;
+    let restore = if reverted.get("range").and_then(Value::as_bool) == Some(true) {
+        let commits = reverted
+            .get("landed")?
+            .as_array()?
+            .iter()
+            .map(|sha| Commit::new(sha.as_str()?).ok().map(|c| c.to_string()))
+            .collect::<Option<Vec<_>>>()?;
+        format!("git cherry-pick {}", commits.join(" "))
+    } else {
+        format!("git revert --no-edit {revert}")
+    };
     let checks: Vec<&str> = reverted
         .get("checks")
         .and_then(Value::as_array)
@@ -376,7 +387,7 @@ fn reverted_line(ticket: &Ticket) -> Option<String> {
         .unwrap_or_default();
     Some(format!(
         "{} undid your landing: checks failed at the tip ({}); apply your work again with: \
-         git revert --no-edit {revert}",
+         {restore}",
         revert.get(..7).unwrap_or(revert),
         checks.join(", ")
     ))
@@ -570,6 +581,20 @@ pub fn not_held(
 #[cfg(test)]
 mod resolve_tests {
     use super::resolved;
+
+    #[test]
+    fn the_brief_restores_only_this_landing_from_a_range() {
+        let mut ticket = crate::claim::fakes::ticket("Tq.48", "Counter names", "");
+        ticket.metadata.insert(
+            "reverted".into(),
+            serde_json::json!({
+                "revert": "abcdef0", "range": true, "landed": ["1111111", "2222222"],
+                "checks": ["rust:a::b"]
+            }),
+        );
+        let line = super::reverted_line(&ticket).unwrap();
+        assert!(line.ends_with("git cherry-pick 1111111 2222222"), "{line}");
+    }
 
     #[test]
     fn short_paths_become_the_tracked_files_they_mean() {

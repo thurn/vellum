@@ -11,8 +11,9 @@ checks that the revert passes before pushing it.
 Your own ticket came back reverted (its brief has a reverted line):
 - Run ignite start <ticket>. The tree starts without your work: the
   revert commit removed it.
-- Apply the work again with the command the reverted line gives:
-  git revert --no-edit <revert commit>.
+- Apply the work again with the command on the reverted line. When one
+  revert undid a range of landings, use the listed git cherry-pick command.
+  Undoing the whole revert would restore the other tickets too.
 - Read the failing check's output on the ticket, fix the failure, commit,
   and run the failing check with ignite test before you land.
 - Land with ignite land. A reverted ticket's landing rebases onto the

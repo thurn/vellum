@@ -1,47 +1,16 @@
-//! Reverting the landing that broke a build or held back master (see "A broken build is
-//! reverted" in `docs/ignite.md`).
+//! A broken build or a protected or proven check can trigger an automatic revert.
+//! With revert-first enabled, the candidate search must confirm a passing predecessor
+//! and a fresh failure at the end of a contiguous range of at most [`MAX_RANGE_REVERTS`]
+//! landings. Other rounds require a single culprit and wait for `stall_revert_at`
+//! on non-build failures.
 //!
-//! A landing no longer type-checks on the exact tip, so two landings that each compile alone can
-//! leave a tip that does not compile. Until someone fixes it, `green` cannot move and tip rounds
-//! cannot build anything, while every later landing piles onto code nobody can compile. A fix
-//! written by an agent takes tens of minutes; removing the landing takes one round.
+//! A revert must apply cleanly, clear the failure and pass build and corpus preflights.
+//! Only the older single-culprit policy can expand a revert to include dependent landings.
+//! Neither policy undoes Ignite's own source or a previous automatic revert.
 //!
-//! With `[revert] broken_build` set, a failing check of the round's build group (the families
-//! declared `builds = true`, see `green`) can trigger a revert. With `[revert] stall_minutes`
-//! set, a required non-build check that is either `[rules] protected` or has a recorded product
-//! catch (`check_fix_outcomes`, outside `[rules] budgets`) can also trigger one once the oldest
-//! unverified landing has waited that long; unproven non-build checks are reported so
-//! `upkeep::unproven_holds` can switch them off instead of reverting product landings. The round
-//! reports a regression unless all of these hold:
-//!
-//! - the culprit search ended at one landing ([`CulpritSearch::OneCandidate`] or
-//!   [`CulpritSearch::Bisected`]);
-//! - the check fails again when this machine runs it at the tip once more, ignoring cached
-//!   results, so that a fault of one run never reopens a ticket;
-//! - the landing changed none of Ignite's own source. Ignite's releases are judged and moved by
-//!   the landing itself, and a revert from a tip round would have to move the release branch on
-//!   the judgement of code that may be the broken part;
-//! - the landing is not made only of reverts a round made (subjects starting `revert: `, with no
-//!   landing recorded at the hub), so a round never reverts a revert;
-//! - the round has reverted fewer than [`MAX_REVERTS`] landings;
-//! - one commit on the tip undoes all the landing's commits without a conflict, and the failing
-//!   check passes at that commit (a cached pass for its inputs counts);
-//! - the affected build checks this machine can run and the configured preflight checks pass
-//!   at that commit too. A later landing might use a function or refer to data the culprit
-//!   added. If a preflight check fails or the revert conflicts, the later landings that use
-//!   what the culprit added are undone in the same commit and checked again (see
-//!   `dependents`). If a preflight check still fails or gives no verdict, the regression is
-//!   reported with a note naming the landings and checks involved.
-//!
-//! The revert commit is pushed to `staging` under the hub's lease, as a landing pushes. When the
-//! tip moved meanwhile, the revert is built again on the new tip, [`MAX_ATTEMPTS`] times at most.
-//! When the new tip changed what the check reads, the check runs there first: where it no longer
-//! fails (a fix, or another machine's revert, landed), nothing is undone and the next round runs
-//! it at that tip. Another check blamed on a landing
-//! the round reverted already needs only to pass at that revert.
-//! The hub is then told with [`Hub::reverted`](ignite_core::traits::Hub::reverted), once for
-//! each landing the commit undid, which reopens each landing's ticket. A report the hub did not take is kept in the verifier's memory
-//! and sent again at the start of the next round.
+//! If staging moves, check for a fix and rebuild on the new tip before taking the lease.
+//! Report each undone landing to the hub so its ticket reopens. Keep unacknowledged
+//! reports for the next round.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -61,8 +30,7 @@ use crate::land::lease::{self, HeldLease};
 use crate::server::Context;
 use crate::update::scope::{Source, checks_dir, ignite_change};
 
-/// The most landings one round reverts. A round that finds more culprits than this is looking
-/// at something other than a bad landing, so the rest are reported.
+/// Once this many landings have been undone the round starts no further reverts.
 pub const MAX_REVERTS: usize = 3;
 
 /// The most landings undone together in one bounded range revert under revert-first.
@@ -184,19 +152,23 @@ impl TipVerifier {
         output: Option<&str>,
         why: Option<&str>,
     ) -> Result<Handled, String> {
-        let suspects = match (culprit.suspects.as_slice(), &culprit.search) {
-            ([landing], CulpritSearch::OneCandidate | CulpritSearch::Bisected { .. }) => {
-                std::slice::from_ref(landing)
-            }
-            (range, CulpritSearch::EndedEarly { .. })
-                if ctx.config.revert_first()
-                    && !range.is_empty()
-                    && range.len() <= MAX_RANGE_REVERTS =>
-            {
-                range
-            }
-            _ => return Err("the search did not end at one landing".to_owned()),
-        };
+        let suspects = culprit.suspects.as_slice();
+        let single = suspects.len() == 1
+            && matches!(
+                culprit.search,
+                CulpritSearch::OneCandidate | CulpritSearch::Bisected { .. }
+            );
+        let range = ctx.config.revert_first()
+            && suspects.len() > 1
+            && matches!(culprit.search, CulpritSearch::EndedEarly { .. });
+        if range && suspects.len() > MAX_RANGE_REVERTS {
+            return Err(format!(
+                "the failing range exceeds {MAX_RANGE_REVERTS} landings"
+            ));
+        }
+        if !single && !range {
+            return Err("the search did not end at one landing".to_owned());
+        }
         if suspects.iter().any(|l| l.commits.is_empty()) {
             return Err("the landing has no commits".to_owned());
         }
@@ -348,9 +320,7 @@ impl TipVerifier {
             }
         }
         // The shared search probes both sides uncached, even for one suspect or a bounded range.
-        let confirmed_search = matches!(culprit.search, CulpritSearch::Bisected { .. })
-            || (suspects.len() > 1 && matches!(culprit.search, CulpritSearch::EndedEarly { .. }));
-        if !confirmed_search || culprit.unconfirmed.is_some() {
+        if matches!(culprit.search, CulpritSearch::OneCandidate) || culprit.unconfirmed.is_some() {
             return Err("the shared search did not confirm this boundary".into());
         }
         for landing in suspects {
@@ -363,7 +333,7 @@ impl TipVerifier {
         }
         let first_bad = &culprit.first_bad;
         let preceding = &culprit.last_good;
-        let commits: Vec<Commit> = suspects.iter().flat_map(|l| l.commits.clone()).collect();
+        let commits = suspects.iter().flat_map(|l| &l.commits);
         if suspects.last().and_then(TipLanding::last) != Some(first_bad)
             || !ctx
                 .git
@@ -377,7 +347,8 @@ impl TipVerifier {
                 .work
                 .candidate_history(ctx, preceding, first_bad)
                 .map_err(|e| e.to_string())?
-                != commits
+                .iter()
+                .ne(commits)
         {
             return Err(
                 "the passing predecessor does not immediately precede the suspect landing".into(),
@@ -415,8 +386,8 @@ impl TipVerifier {
     ///
     /// When the revert conflicts or fails preflight, the later landings that use what
     /// `landing` added are undone in the same commit, once (see `dependents`). The push
-    /// requires a passing preflight. Return [`Pushed::NextRound`] if a newer tip
-    /// changed the inputs under revert-first or the failure did not repeat there.
+    /// requires a passing preflight. Under revert-first, a newer tip needs its
+    /// own round if the failure disappears or this revert no longer fixes it.
     #[allow(clippy::too_many_lines)]
     fn push_revert(
         &self,
@@ -462,7 +433,7 @@ impl TipVerifier {
                 }
             }
             let commits: Vec<Commit> = undone.iter().flat_map(|l| l.commits.clone()).collect();
-            let message = message(ctx, tip, check, &undone)?;
+            let message = message(ctx, tip, check, &undone, suspects.len())?;
             let revert = match ctx
                 .git
                 .revert(&ctx.repo, &base, &commits, &message)
@@ -509,7 +480,7 @@ impl TipVerifier {
                     }
                 }
                 return Ok(Pushed::PreflightBlocked(preflight_report(
-                    check, landing, &undone, &failure, &revert,
+                    check, suspects, &undone, &failure, &revert,
                 )));
             }
             let held = self.take_lease(ctx, &holder, landing, tip)?;
@@ -690,19 +661,19 @@ fn commit_lines(ctx: &Context, landing: &TipLanding) -> Result<Vec<String>, Stri
         .collect())
 }
 
-/// The revert commit's message: `revert: <the culprit's first subject>`, cut to
-/// [`SUBJECT_CHARS`], then a body naming the check and the commits it undoes. `undone` starts
-/// with the culprit; any landings after it were undone because they use what it added.
+/// List the full suspect range separately from any dependent landings.
 fn message(
     ctx: &Context,
     tip: &Commit,
     check: &TipCheck,
     undone: &[TipLanding],
+    count: usize,
 ) -> Result<String, String> {
-    let Some((culprit, later)) = undone.split_first() else {
-        return Err("there is nothing to undo".to_owned());
-    };
-    let culprit_lines = commit_lines(ctx, culprit)?;
+    let (suspects, later) = undone.split_at(count);
+    let mut culprit_lines = Vec::new();
+    for suspect in suspects {
+        culprit_lines.extend(commit_lines(ctx, suspect)?);
+    }
     let first = culprit_lines
         .first()
         .and_then(|line| line.split_once(' '))
@@ -711,10 +682,11 @@ fn message(
         .chars()
         .take(SUBJECT_CHARS)
         .collect();
-    let landed = match &culprit.ticket {
-        Some(ticket) => format!("the landing of {ticket}"),
-        None => "commits no landing recorded".to_owned(),
-    };
+    let landed = suspects
+        .iter()
+        .map(landing_name)
+        .collect::<Vec<_>>()
+        .join(", ");
     let mut text = format!(
         "{subject}\n\nThe check {} failed at {tip} with {landed}, and passed with \
          them undone. This commit undoes:\n\n{}\n",
@@ -740,7 +712,7 @@ fn message(
 /// no verdict.
 fn preflight_report(
     check: &TipCheck,
-    landing: &TipLanding,
+    suspects: &[TipLanding],
     undone: &[TipLanding],
     failure: &PreflightFailure,
     revert: &Commit,
@@ -751,6 +723,18 @@ fn preflight_report(
         PreflightFailure::Fails(names) => format!("{} then fails", join(names)),
         PreflightFailure::Unknown(names) => format!("{} gave no verdict", join(names)),
     };
+    if suspects.len() > 1 {
+        let names = suspects
+            .iter()
+            .map(landing_name)
+            .collect::<Vec<_>>()
+            .join(", ");
+        return format!(
+            "Undoing {names} fixed {}, but {reason} at {revert}.",
+            check.check
+        );
+    }
+    let landing = &suspects[0];
     let mut text = format!(
         "Ignite did not revert {} ({}) automatically. The check {} passes with it undone, but \
          {reason} at the revert {revert}.",

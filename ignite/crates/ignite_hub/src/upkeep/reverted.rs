@@ -21,6 +21,7 @@ use ignite_core::protocol::tickets::{
     BatchRequest, EdgeKind, Operation, REVERTED_KEY, Status, TicketFields, TicketType,
 };
 use ignite_core::time::Timestamp;
+use ignite_core::tipround::CulpritSearch;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::{edges, tickets};
 use ignite_store::{Result, StoreError};
@@ -34,6 +35,17 @@ pub use ignite_core::protocol::tickets::REVERTED_KEY as KEY;
 /// The ticket metadata key that holds the number of the comment `ignite tell` delivers.
 const TELL_KEY: &str = "tell";
 
+/// Reverting the shared revert would restore other tickets' changes too.
+fn is_range(report: &Reverted) -> bool {
+    matches!(
+        report.search,
+        CulpritSearch::EndedEarly {
+            candidates: 2..,
+            ..
+        }
+    )
+}
+
 /// Reopens the ticket of a reverted landing, or files a new ticket for commits no landing
 /// recorded. Returns the ticket.
 pub fn file(
@@ -43,7 +55,8 @@ pub fn file(
     now: Timestamp,
 ) -> Result<String> {
     let revert = report.revert.to_string();
-    let text = details(report);
+    let range = is_range(report);
+    let text = details(report, range);
     let mut ops = Vec::new();
     let existing = match &report.ticket {
         None => None,
@@ -64,6 +77,7 @@ pub fn file(
     };
     let meta = json!({
         "revert": revert,
+        "range": range,
         "landed": report.landed.iter().map(ToString::to_string).collect::<Vec<_>>(),
         "checks": report.checks.iter().map(ToString::to_string).collect::<Vec<_>>(),
     });
@@ -120,7 +134,10 @@ pub fn file(
             },
             parent: None,
             deps: Vec::new(),
-            request_key: Some(format!("reverted:{revert}")),
+            request_key: Some(match report.landed.first() {
+                Some(first) if range => format!("reverted:{revert}:{first}"),
+                _ => format!("reverted:{revert}"),
+            }),
         }),
     }
     let request = BatchRequest {
@@ -140,9 +157,14 @@ pub fn file(
 }
 
 /// The ticket text: what happened, where, the end of the output and how to get the work back.
-fn details(report: &Reverted) -> String {
+fn details(report: &Reverted, range: bool) -> String {
     let checks: Vec<String> = report.checks.iter().map(ToString::to_string).collect();
     let landed: Vec<String> = report.landed.iter().map(ToString::to_string).collect();
+    let restore = if range {
+        format!("git cherry-pick {}", landed.join(" "))
+    } else {
+        format!("git revert --no-edit {}", report.revert)
+    };
     let lines: Vec<&str> = report.output.lines().collect();
     let tail = lines[lines.len().saturating_sub(OUTPUT_LINES)..].join("\n");
     format!(
@@ -152,7 +174,7 @@ fn details(report: &Reverted) -> String {
          reverted by {revert}, found on {machine}\n\
          rerun: ignite test {first}\n\n\
          output (last {OUTPUT_LINES} lines):\n{tail}\n\n\
-         apply your work again with: git revert --no-edit {revert}",
+         apply your work again with: {restore}",
         checks = checks.join(", "),
         search = report.search.words(),
         landed = landed.join(", "),

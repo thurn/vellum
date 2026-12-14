@@ -172,3 +172,27 @@ fn a_session_holding_a_dependent_ticket_is_told_to_release_it() {
     // A dependent nobody holds gets nothing: it waits for the reopened ticket by itself.
     assert!(!load(&conn, &idle).metadata.contains_key("tell"));
 }
+
+#[test]
+fn each_untracked_landing_in_a_range_gets_its_own_repair() {
+    let (mut conn, now, _) = setup();
+    let mut request = report(None, "abc1234");
+    request.search = CulpritSearch::EndedEarly {
+        candidates: 2,
+        runs: 3,
+        why: "the midpoint did not build".into(),
+    };
+    for commit in ["def5678", "abc5678"] {
+        request.landed = vec![Commit::new(commit).unwrap()];
+        let id = reverted::file(&mut conn, AUTHOR, &request, now).unwrap();
+        let ticket = load(&conn, &id);
+        assert_eq!(ticket.metadata[KEY]["range"], json!(true));
+        assert!(ticket.body.contains(&format!("git cherry-pick {commit}")));
+        assert!(!ticket.body.contains("git revert"));
+        assert_eq!(
+            reverted::file(&mut conn, AUTHOR, &request, now).unwrap(),
+            id
+        );
+    }
+    assert_eq!(all_tickets(&conn, now).len(), 3);
+}

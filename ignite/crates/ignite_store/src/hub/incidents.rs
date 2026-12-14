@@ -165,13 +165,13 @@ impl Incident {
             }
             format!("sha256:{:x}", hash.finalize())
         };
-        // A new failure signature on the same oldest outstanding landing is the
-        // same stall, not a fresh incident. Replace any prior active, closing or
-        // superseded row for this landing so one row tracks the stall.
+        // Keep one active diagnosis per stall. A late close can race a new
+        // pin, so it may only replace the diagnosis it started closing.
         conn.execute(
             "DELETE FROM incidents
-              WHERE oldest_outstanding_landing=?1 AND failure_signature!=?2 AND state!='resolved'",
-            params![v.oldest.as_str(), signature],
+              WHERE oldest_outstanding_landing=?1 AND failure_signature!=?2
+                AND (state='active' AND ?3!='resolved' OR state='closing' AND ?3='resolved')",
+            params![v.oldest.as_str(), signature, state],
         )?;
         conn.execute(
             "INSERT INTO incidents (oldest_outstanding_landing, failure_signature, state,
@@ -307,7 +307,6 @@ pub(super) fn start(
     issue.path = history[index..].to_vec();
     issue.view.master = master.clone();
     issue.view.candidate = candidate.clone();
-    issue.refresh_repairs(conn)?;
     issue.view.next_action = "Verify the remaining candidate checks.".into();
     issue.running = true;
     issue.pinned_at = now;

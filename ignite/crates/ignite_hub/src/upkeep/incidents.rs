@@ -292,7 +292,6 @@ fn inspect(conn: &Connection, issue: &mut Incident, now: Timestamp) -> Result<bo
         .join(", ");
     v.resource = format!("an unavailable canonical verifier among {missing}");
     v.next_action = "Restore a verifier for the required platform.".into();
-    v.owner = None;
     if v.ticket.is_none() {
         issue.note(now, &summary);
     }

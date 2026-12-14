@@ -16,7 +16,7 @@ fn dec14_sequence_advances_master_within_two_rounds_via_reverts() {
     // Round 1 candidate has 6 landings; `bbbb004` introduces a failure in `unit:a`.
     for i in 1..=6 {
         let sha = commit(&format!("bbbb00{i}"));
-        let path = if i == 4 { "src/a" } else { "src/other" };
+        let path = if i % 2 == 0 { "src/a" } else { "src/other" };
         world
             .work
             .add_landing(&format!("tk.{i}"), &[sha.as_str()], &[path]);
@@ -93,7 +93,7 @@ fn dec14_sequence_advances_master_within_two_rounds_via_reverts() {
     let check_b_v2 = check("b", 'd');
     world.work.set_checks(
         &revert_a,
-        vec![check_a.clone(), check_b_v2.clone(), check_ok.clone()],
+        vec![check("a", 'e'), check_b_v2.clone(), check_ok.clone()],
     );
     world
         .work
@@ -125,10 +125,9 @@ fn dec14_sequence_advances_master_within_two_rounds_via_reverts() {
         .work
         .add_landing("rev.2", &[revert_b.as_str()], &["src/b"]);
     assert_eq!(verifier.next_target(&ctx).unwrap(), Some(revert_b.clone()));
-    world.work.set_checks(
-        &revert_b,
-        vec![check_a.clone(), check_b.clone(), check_ok.clone()],
-    );
+    world
+        .work
+        .set_checks(&revert_b, vec![check("a", 'f'), check_b, check_ok]);
     let promoted = verifier.verify(&ctx, &revert_b).unwrap();
     assert_eq!(promoted, TipOutcome::Verified);
     assert_eq!(world.master(), revert_b);
@@ -178,9 +177,8 @@ fn candidate_bisect_handles_not_listed_and_reverts_bounded_range() {
         assert_eq!(reverts[0].landed, vec![adder]);
     }
 
-    // Part 2: incomplete midpoint leaves a bounded 2-landing range; revert-first
-    // confirms its passing predecessor and failing end and reverts the range.
-    {
+    // Only a fresh pass before the range permits undoing both landings.
+    for prior in [Outcome::Pass, Outcome::Flaky, Outcome::Fail] {
         let world = World::new();
         let good = commit("bbbb001");
         let mid = commit("bbbb002");
@@ -195,6 +193,7 @@ fn candidate_bisect_handles_not_listed_and_reverts_bounded_range() {
         let (ctx, mut verifier, _) = recovery(&world);
         let failing = check("a", 'a');
         world.work.set_checks(&tip, vec![failing.clone()]);
+        world.work.set_outcome(&good, &failing.check, prior);
         world.work.set_outcome(&tip, &failing.check, Outcome::Fail);
         world
             .work
@@ -205,6 +204,10 @@ fn candidate_bisect_handles_not_listed_and_reverts_bounded_range() {
         assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
         verifier.verify(&ctx, &tip).unwrap();
         let reverts = world.hub.reverted_landings();
+        if prior != Outcome::Pass {
+            assert!(reverts.is_empty(), "{prior:?}: {reverts:?}");
+            continue;
+        }
         assert_eq!(reverts.len(), 2, "{reverts:?}");
         assert_eq!(reverts[0].landed, vec![mid]);
         assert_eq!(reverts[1].landed, vec![tip]);
