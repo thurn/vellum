@@ -84,6 +84,12 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         p[len(word) + len(" \u2014 ") :]
         for p in cards.paragraphs(cards.written_on(card, how))
         if not keyword and (word := word_prefix(p, text))
+    ] + [
+        # An ability a permanent grants, written in quotation marks: All Slivers have
+        # "{2}, Sacrifice this permanent: ...".
+        p.partition('"')[2]
+        for p in cards.paragraphs(cards.written_on(card, how))
+        if not keyword and how == "Granted" and f'"{text}' in p
     ]
     if len(written) != 1:
         raise Unsupported("an activated ability not found by its cost in Oracle text")

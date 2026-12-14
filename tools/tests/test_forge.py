@@ -965,6 +965,33 @@ def test_an_effect_that_starts_with_its_card_is_picked_by_its_cost() -> None:
     assert forge.ability_selector(cards, "Made-Up Relic", "Own", 1) == "{2}, {T}:"
 
 
+def test_a_granted_ability_written_in_quotation_marks_is_found_by_its_cost() -> None:
+    oracle = {
+        "Made-Up Relic": 'All Slivers have "{2}, Sacrifice this permanent: This permanent '
+        'deals 2 damage to any target."'
+    }
+    sample = {
+        "Made-Up Relic": {
+            "faces": [
+                {
+                    "name": "Made-Up Relic",
+                    "grants": [
+                        {
+                            "kind": "Activated",
+                            "cost": {
+                                "mana": "{2}",
+                                "parts": [{"action": "Sacrifice", "of": "This"}],
+                            },
+                        }
+                    ],
+                }
+            ]
+        }
+    }
+    cards = Cards(sample, oracle)
+    assert forge.ability_selector(cards, "Made-Up Relic", "Granted", 0) == "{2}, Sacrifice"
+
+
 def test_an_ability_without_a_paragraph_is_unsupported() -> None:
     with pytest.raises(Unsupported):
         forge.ability_selector(Cards(SAMPLE, {}), "Made-Up Relic", "Own", 1)
