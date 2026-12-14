@@ -56,15 +56,16 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             }) {
                 found |= Capability::OtherZoneCharacteristics.bit();
             }
-            if effect.any(&|instruction| match instruction {
-                Effect::AddPlayerCounters { .. }
-                | Effect::Proliferate
-                | Effect::MayPayAnyCounters { .. } => true,
-                Effect::MayPay { cost, .. } => cost
+            if effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::AddPlayerCounters { .. }
+                        | Effect::Proliferate
+                        | Effect::MayPayAnyCounters { .. }
+                ) || matches!(instruction, Effect::MayPay { cost, .. } if cost
                     .parts()
                     .iter()
-                    .any(|part| matches!(part, vellum_card::CostPart::PayCounters(..))),
-                _ => false,
+                    .any(|part| matches!(part, vellum_card::CostPart::PayCounters(..))))
             }) {
                 found |= Capability::PlayerCounters.bit();
             }

@@ -37,7 +37,15 @@ pub(super) fn paid(cost: Cost) -> String {
         paid.push(match *part {
             CostPart::Life(n) => format!("{n} life"),
             CostPart::PayCounters(kind, n) => counter_payment(kind, n),
-            _ => unreachable!("the load check accepts only mana, life and counters"),
+            CostPart::This(_)
+            | CostPart::Chosen(..)
+            | CostPart::Loyalty(_)
+            | CostPart::OneOf(_)
+            | CostPart::DiscardHand
+            | CostPart::Mill(_)
+            | CostPart::Materials(_) => {
+                unreachable!("the load check accepts only mana, life and counters")
+            }
         });
     }
     super::words::list(&paid, "and")
