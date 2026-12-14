@@ -127,7 +127,7 @@ def test_counting_holds_the_vm_lock_and_dirs_of_its_own() -> None:
     script = bench.count_script(
         "provision\n", ["cargo", "bench"], "by-1", "/repo/.worktrees/by-1", ["by-1"]
     )
-    lock, count = script.index("flock 9"), script.index("cargo bench")
+    lock, count = script.index("flock -w 300 9"), script.index("cargo bench")
     assert lock < script.index("provision") < script.index("cargo clean") < count
     assert (
         "CARGO_TARGET_DIR=$HOME/targets/by-1 CARGO_BUILD_BUILD_DIR=$HOME/targets/by-1"
@@ -417,6 +417,7 @@ def test_a_run_someone_waits_for_goes_before_a_background_run() -> None:
     assert (
         waited.index("flock -s 8") < waited.index("flock -n 9") < waited.index("work")
     )
+    assert "flock -w 300 9" in waited
     assert bench.VM_TURN in waited and bench.VM_LOCK in waited
     swept = bench.locked("work", background=True)
     loop = swept[swept.index("while :") : swept.index("done")]

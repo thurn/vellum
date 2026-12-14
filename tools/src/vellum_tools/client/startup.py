@@ -148,7 +148,6 @@ def script(*, wait: bool = True) -> str:
         "build",
         "--locked",
         "--release",
-        "-q",
         "-p",
         "vellum_client",
         "--bin",
@@ -178,7 +177,8 @@ def script(*, wait: bool = True) -> str:
     grant = max(1, int(os.environ.get("IGNITE_CORES") or vm.CPUS))
     work = f"""{counts.runtime_script(channel)}{source.take_in_script()}cd {source.SOURCE}/client
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
-{vm.LAVAPIPE_SCRIPT}CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {shlex.join(build)}
+{vm.LAVAPIPE_SCRIPT}echo "startup: building {PROGRAM}" >&2
+CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {shlex.join(build)}
 # This script holds the machine's lock, so a directory a former run left is stale.
 rm -rf "$HOME"/client-startup.*
 out=$(mktemp -d "$HOME/client-startup.XXXXXX")
@@ -192,8 +192,10 @@ fresh() {{
     HOME="$1/home" VELLUM_CACHE="$1/cache" VELLUM_CLIENT_SCANS="$out/scans" \\
     MESA_SHADER_CACHE_DIR="$out/mesa" "${{@:2}}"
 }}
+echo "startup: warming shader cache" >&2
 fresh "$out/warm" {counts.TARGET}/release/{PROGRAM} {shlex.join(app)} >/dev/null 2>&1 || true
 status=0
+echo "startup: counting under Callgrind" >&2
 fresh "$out" {shlex.join(callgrind)} --callgrind-out-file="$out/startup.out" \\
   {counts.TARGET}/release/{PROGRAM} {shlex.join(app)} >"$out/stdout" 2>"$out/log" || status=$?
 if [ "$status" != 0 ] || ! grep -q 'first frame shown' "$out/stdout" \\

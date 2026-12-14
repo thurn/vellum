@@ -487,7 +487,9 @@ flock -s 8
 exec 9>"{VM_LOCK}"
 if ! flock -n 9; then
   echo "bench: another bench-count run is using the VM; waiting for it" >&2
-  flock 9
+  while ! flock -w 300 9; do
+    echo "bench: still waiting for the VM lock" >&2
+  done
 fi
 {script}"""
     return f"""exec 8>"{VM_TURN}"
