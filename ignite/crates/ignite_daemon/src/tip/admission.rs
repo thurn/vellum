@@ -336,6 +336,29 @@ impl TipVerifier {
             .iter()
             .map(|record| (&record.check, record))
             .collect();
+        let value = |c: &&TipCheck| {
+            records
+                .get(&c.check)
+                .and_then(|r| r.share)
+                .map_or(0., |s| s.value)
+        };
+        // Under a tight budget, cover displaced gate catches first, then failure retries and
+        // cache-disabled checks, then stage-history witnesses ranked by value.
+        plan.recheck.sort_by(|a, b| {
+            let tier = |c: &TipCheck| {
+                if self.displaced_catches.contains(&c.check) {
+                    0u8
+                } else if !c.witness() {
+                    1u8
+                } else {
+                    2u8
+                }
+            };
+            tier(a)
+                .cmp(&tier(b))
+                .then_with(|| value(b).total_cmp(&value(a)))
+                .then_with(|| a.check.cmp(&b.check))
+        });
         if ctx.config.family_shares() && !plan.queued.is_empty() {
             let required: HashSet<_> = plan
                 .recheck
@@ -363,15 +386,17 @@ impl TipVerifier {
                     overflow.contains(&c.check) && accepted.contains(&c.key)
                 }));
             }
-            let value = |c: &&TipCheck| {
-                records
-                    .get(&c.check)
-                    .and_then(|r| r.share)
-                    .map_or(0., |s| s.value)
-            };
-            plan.queued
-                .sort_by(|a, b| value(b).total_cmp(&value(a)).then(a.check.cmp(&b.check)));
-            asked = plan.recheck.iter().chain(&plan.queued).copied().collect();
+            plan.queued.sort_by(|a, b| {
+                let protected = |c: &TipCheck| {
+                    c.is_build()
+                        || ctx.config.rules.is_protected(c.check.as_str())
+                        || self.carried.contains(&c.check)
+                };
+                protected(b)
+                    .cmp(&protected(a))
+                    .then_with(|| value(b).total_cmp(&value(a)))
+                    .then_with(|| a.check.cmp(&b.check))
+            });
             report.within = count(plan.queued.len());
             report.after = count(plan.nightly.len());
             report.after_billions = plan
@@ -381,6 +406,7 @@ impl TipVerifier {
                 .map(|s| s.seconds * budget.rate)
                 .sum();
         }
+        asked = plan.recheck.iter().chain(&plan.queued).copied().collect();
         let mut families = HashSet::new();
         let mut costs = Vec::with_capacity(asked.len());
         for (index, check) in asked.iter().enumerate() {

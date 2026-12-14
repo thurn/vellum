@@ -365,6 +365,9 @@ max_wait_minutes = 90
 budget_cpu_minutes = 180
 revert_first = true
 canonical_hosts = { linux = "cygnus", macos = "jarvis" }
+# Divide the candidate CPU allowance between canonical hosts by demand so one
+# host's forced checks cannot starve the other host to zero queued checks.
+platform_shares = true
 
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.

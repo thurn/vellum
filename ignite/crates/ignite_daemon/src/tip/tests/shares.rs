@@ -143,3 +143,109 @@ fn without_family_shares_a_candidate_runs_the_checks_past_the_tip_budget_after_p
     let ran: usize = world.work.runs().iter().map(|run| run.2.len()).sum();
     assert_eq!(ran, 4);
 }
+
+fn record_build_and_peer_reserve(db: &std::sync::Mutex<rusqlite::Connection>, tip: &Commit) {
+    use ignite_core::config::Os;
+    use ignite_core::tipround::shared::Command;
+    use ignite_store::hub::candidate_round;
+
+    let mut conn = db.lock().unwrap();
+    conn.execute(
+        "INSERT INTO records(machine,verb,class,queued_s,wall_s,cpu_s,peak_mb,ignite,at)
+         VALUES ('m-1','build','tip',0,0,2800.0,0,'x','now')",
+        [],
+    )
+    .unwrap();
+    let begin = Command::Begin {
+        commit: tip.clone(),
+        platform: Os::Macos,
+    };
+    let serial = candidate_round::apply(&mut conn, &begin, Timestamp::EPOCH)
+        .unwrap()
+        .serial
+        .unwrap();
+    let peer_forced = (0..600)
+        .map(|i| {
+            (
+                CheckName::new(format!("client-interface:{i}")).unwrap(),
+                10.0,
+            )
+        })
+        .collect();
+    let reserve = Command::Attempt {
+        serial,
+        request: Box::new(Command::Reserve {
+            commit: tip.clone(),
+            platform: Os::Macos,
+            checks: peer_forced,
+        }),
+    };
+    let mac = candidate_round::apply(&mut conn, &reserve, Timestamp::EPOCH).unwrap();
+    assert!(mac.shortfall.is_some());
+}
+
+#[test]
+fn high_build_cpu_and_large_peer_forced_checks_do_not_starve_queued_checks() {
+    use crate::checks::Scoring;
+    use ignite_core::config::Os;
+    use ignite_core::tipround::shared::Policy;
+    use ignite_store::hub::candidate_round;
+
+    let world = World::new();
+    let tip = commit("bbbb001");
+    world.land(&tip);
+    world.work.add_landing("tk.1", &[tip.as_str()], &["src/a"]);
+    let (mut ctx, mut verifier, db) = shared::shared(&world);
+    ctx.config.candidate.budget_cpu_minutes = 180;
+    ctx.config.candidate.platform_shares = true;
+    ctx.config
+        .candidate
+        .canonical_hosts
+        .insert(Os::Macos, "peer".into());
+    ctx.config.gate.zero_extra_builds = true;
+    ctx.config.gate.family_shares = true;
+    {
+        let conn = db.lock().unwrap();
+        conn.execute_batch(
+            "INSERT OR REPLACE INTO machines (id, name, os, cores, memory_mb, version, last_seen) VALUES
+               ('m-1','local','linux',32,131072,'x','now'),
+               ('m-peer','peer','macos',28,98304,'x','now');",
+        )
+        .unwrap();
+        let mut policy = Policy::from_config(&ctx.config);
+        policy.protected = Some(std::collections::BTreeSet::new());
+        candidate_round::publish(&conn, &policy).unwrap();
+    }
+    assert_eq!(verifier.next_target(&ctx).unwrap(), Some(tip.clone()));
+    record_build_and_peer_reserve(&db, &tip);
+
+    let mut witness = check("witness", 'a');
+    witness.kind = crate::tip::TipCheckKind::Witness;
+    let mut all = vec![witness];
+    all.extend((0..20).map(|i| check(&format!("queued-{i}"), 'b')));
+    let costs = all
+        .iter()
+        .map(|c| {
+            let mut score = budget::scored(c.check.as_str(), 1);
+            score.share = Some(ignite_core::score::shares::Share {
+                value: 1.0,
+                seconds: 20.0,
+                limit: 1_000.0,
+            });
+            score
+        })
+        .collect();
+    *world.work.scoring.lock().unwrap() = Some(Scoring {
+        areas: vec![],
+        checks: costs,
+    });
+    world.work.set_checks(&tip, all);
+
+    let _outcome = verifier.verify(&ctx, &tip).unwrap();
+    let budget = world.hub.tip_rounds().pop().unwrap().budget.unwrap();
+    assert_eq!(budget.forced, 1);
+    assert_eq!(
+        budget.within, 20,
+        "local queued checks should not be starved by peer forced checks or build CPU"
+    );
+}

@@ -82,12 +82,17 @@ fn reserve(conn: &mut Connection, platform: Os, checks: Vec<(CheckName, f64)>) -
     .unwrap()
 }
 
-/// Records CPU seconds that a host's tip round spent.
+/// Records CPU seconds that a host's tip round spent on checks (`verb = 'tip'`).
 fn spend(conn: &Connection, machine: &str, cpu_s: f64) {
+    spend_verb(conn, machine, "tip", cpu_s);
+}
+
+/// Records CPU seconds that a host's tip round spent on `verb` (`"tip"` or `"build"`).
+fn spend_verb(conn: &Connection, machine: &str, verb: &str, cpu_s: f64) {
     conn.execute(
         "INSERT INTO records(machine,verb,class,queued_s,wall_s,cpu_s,peak_mb,ignite,at)
-         VALUES (?1,'tip','tip',0,0,?2,0,'x','now')",
-        rusqlite::params![machine, cpu_s],
+         VALUES (?1,?2,'tip',0,0,?3,0,'x','now')",
+        rusqlite::params![machine, verb, cpu_s],
     )
     .unwrap();
 }
@@ -276,4 +281,92 @@ fn reservations_follow_the_measured_cost_down_and_up() {
     // 800 measured for 1,000 estimated raises the price to 0.8.
     assert!((state(&conn).prices[&Os::Macos] - 0.8).abs() < 1e-9);
     assert!((round(&mut conn, 1_000.0, 800.0) - 800.0).abs() < 1e-9);
+}
+
+#[test]
+fn build_cpu_does_not_inflate_check_price_or_starve_queued_checks() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn, true);
+    assert_eq!(poll(&mut conn), Some(sha(PIN)));
+
+    // Round 1: cygnus reserves a small build phase, then spends 2,800 CPU seconds building.
+    let linux_build = reserve(&mut conn, Os::Linux, checks("build", 0..1, 10.0));
+    assert_eq!((linux_build.admitted, linux_build.shortfall), (1, None));
+    spend_verb(&conn, "m-cygnus", "build", 2_800.0);
+
+    // While cygnus builds, jarvis asks for a large forced-check batch plus queued work.
+    // cygnus's small build-phase reservation must not let jarvis take almost the whole allowance.
+    let mac = reserve(
+        &mut conn,
+        Os::Macos,
+        checks("client-interface", 0..7_000, 1.0),
+    );
+    assert!(mac.shortfall.is_some());
+    assert!(
+        state(&conn).reserved_by[&Os::Macos] <= LIMIT_S / 2.0 + 1e-6,
+        "jarvis reserved {} of {}",
+        state(&conn).reserved_by[&Os::Macos],
+        LIMIT_S
+    );
+
+    // cygnus now asks for 46 forced checks (27 s) followed by 200 queued checks (10 s each).
+    let mut linux_checks = checks("forced", 0..46, 27.0 / 46.0);
+    linux_checks.extend(checks("queued", 0..200, 10.0));
+    let linux = reserve(&mut conn, Os::Linux, linux_checks);
+    assert!(
+        linux.admitted > 46,
+        "cygnus was starved to only forced checks: admitted={}",
+        linux.admitted
+    );
+
+    // cygnus spends 150 s on checks alongside its 2,800 s of builds, and both hosts settle.
+    spend(&conn, "m-cygnus", 150.0);
+    spend(&conn, "m-jarvis", 2_000.0);
+    report(&mut conn, Os::Linux, 1);
+    report(&mut conn, Os::Macos, 1);
+
+    // Price reflects only check CPU (`verb = 'tip'`), never the 2,800 s of build CPU.
+    let linux_price = state(&conn).prices[&Os::Linux];
+    assert!(
+        linux_price < 1.0,
+        "build CPU inflated Linux check price to {linux_price}"
+    );
+
+    // Round 2: cygnus repeats the build phase and 2,800 s build; its settled full-pin demand
+    // carries over and its clean check price admits all queued checks.
+    assert_eq!(poll(&mut conn), Some(sha(PIN)));
+    let linux_build = reserve(&mut conn, Os::Linux, checks("build", 0..1, 10.0));
+    assert_eq!((linux_build.admitted, linux_build.shortfall), (1, None));
+    spend_verb(&conn, "m-cygnus", "build", 2_800.0);
+    let _mac = reserve(
+        &mut conn,
+        Os::Macos,
+        checks("client-interface", 0..7_000, 1.0),
+    );
+    let mut linux_checks = checks("forced", 0..46, 27.0 / 46.0);
+    linux_checks.extend(checks("queued", 0..200, 10.0));
+    let linux = reserve(&mut conn, Os::Linux, linux_checks);
+    assert_eq!(
+        (linux.admitted, linux.shortfall),
+        (246, None),
+        "cygnus should admit all forced and queued checks on round 2"
+    );
+}
+
+#[test]
+fn legacy_build_inflated_prices_are_cleared_on_upgrade() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn, true);
+    assert_eq!(poll(&mut conn), Some(sha(PIN)));
+    // Simulate a hub state persisted before build CPU was excluded from check prices.
+    let mut persisted = state(&conn);
+    persisted.prices.insert(Os::Linux, 20.0);
+    persisted.price_version = 0;
+    meta::put(&conn, KEY, &persisted).unwrap();
+
+    let reply = reserve(&mut conn, Os::Linux, checks("queued", 0..10, 100.0));
+    assert_eq!((reply.admitted, reply.shortfall), (10, None));
+    let updated = state(&conn);
+    assert_eq!(updated.price_version, super::CHECK_ONLY_PRICES);
+    assert!(!updated.prices.contains_key(&Os::Linux));
 }

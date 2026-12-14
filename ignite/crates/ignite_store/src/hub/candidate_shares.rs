@@ -10,10 +10,12 @@
 //! - With `[candidate] platform_shares`, each canonical host may reserve only its share of the
 //!   allowance. Shares follow the cost of the checks each host last asked for, and each is at
 //!   least a quarter of an equal split, so neither host can take the whole allowance.
-//! - Each host's reservations are priced at what its checks measured: the CPU seconds its
-//!   records show, divided by what its verifier estimated for the checks it ran. A host whose
-//!   estimates run high pays less on the next round, and one whose estimates run low pays more.
-//! - When a host finishes its part of a pin, its reservation falls to what it measured.
+//! - Each host's reservations are priced at what its checks measured: the check CPU seconds
+//!   (`verb = 'tip'`) its records show, excluding product builds (`verb = 'build'`), divided by
+//!   what its verifier estimated for the checks it ran. A host whose estimates run high pays less
+//!   on the next round, and one whose estimates run low pays more.
+//! - When a host finishes its part of a pin, its reservation falls to what it measured (including
+//!   builds) and its full-pin demand is recorded for the next pin.
 
 use std::collections::BTreeMap;
 
@@ -32,12 +34,22 @@ const PRICE_SAMPLE_S: f64 = 60.0;
 const PRICE_RANGE: (f64, f64) = (0.05, 20.0);
 /// Each host's smallest share, as a fraction of an equal split of the allowance.
 const SHARE_FLOOR: f64 = 0.25;
+/// Version of `State::prices` that excludes product build CPU (`verb = 'build'`).
+pub(super) const CHECK_ONLY_PRICES: u8 = 1;
 
 impl State {
     fn limit(&self) -> f64 {
         #[allow(clippy::cast_precision_loss)]
         let minutes = self.status.policy.candidate.budget_cpu_minutes as f64;
         minutes * 60.0
+    }
+
+    /// Clears legacy prices that included build CPU so they do not starve a host after upgrade.
+    pub(super) fn migrate_prices(&mut self) {
+        if self.price_version < CHECK_ONLY_PRICES {
+            self.prices.clear();
+            self.price_version = CHECK_ONLY_PRICES;
+        }
     }
 
     /// A new pin starts with a fresh allowance. Prices and demands carry over from earlier pins.
@@ -48,7 +60,9 @@ impl State {
         self.reserved_by.clear();
         self.estimated_by.clear();
         self.measured_by.clear();
+        self.measured_checks_by.clear();
         self.attempt_base.clear();
+        self.pin_demand.clear();
         self.last_record = Some(attempt::latest_record(conn)?);
         Ok(())
     }
@@ -62,18 +76,30 @@ impl State {
         if !candidate.platform_shares || hosts.len() < 2 || !hosts.contains_key(&platform) {
             return limit;
         }
-        let known: Vec<f64> = hosts
-            .keys()
-            .filter_map(|os| self.demand.get(os).copied())
-            .collect();
-        // A host that has not asked yet is assumed to need what the others need on average.
+        // Only settled full-pin demands shrink a host's weight across pins. Before a host has
+        // settled its first pin, its partial build-phase reservation does not let a peer take
+        // more than an equal share.
+        let effective = |os: &Os| -> Option<f64> {
+            let reserved = self.reserved_by.get(os).copied().unwrap_or_default();
+            let pin = self.pin_demand.get(os).copied().unwrap_or_default();
+            if let Some(settled) = self.demand.get(os).copied() {
+                Some(settled.max(pin).max(reserved))
+            } else if *os == platform {
+                let current = pin.max(reserved);
+                (current > 0.0).then_some(current)
+            } else {
+                None
+            }
+        };
+        let known: Vec<f64> = hosts.keys().filter_map(effective).collect();
+        // A host that has not settled yet is assumed to need what the others need on average.
         #[allow(clippy::cast_precision_loss)]
         let fill = if known.is_empty() {
             1.0
         } else {
             known.iter().sum::<f64>() / known.len() as f64
         };
-        let weight = |os: &Os| self.demand.get(os).copied().unwrap_or(fill);
+        let weight = |os: &Os| effective(os).unwrap_or(fill);
         let total: f64 = hosts.keys().map(weight).sum();
         #[allow(clippy::cast_precision_loss)]
         let floor = SHARE_FLOOR / hosts.len() as f64;
@@ -116,8 +142,9 @@ impl State {
                 .get(&platform)
                 .copied()
                 .unwrap_or_default();
-            self.demand
-                .insert(platform, (*spent - base).max(0.0) + asked);
+            let current = (*spent - base).max(0.0) + asked;
+            let pin = self.pin_demand.entry(platform).or_default();
+            *pin = pin.max(current);
         }
         let share = self.share(platform);
         let reserved = self.reserved.entry(platform).or_default();
@@ -161,18 +188,21 @@ impl State {
             |r| r.get(0),
         )?;
         let mut query = conn.prepare_cached(
-            "SELECT r.machine, (SELECT name FROM machines WHERE id = r.machine), sum(r.cpu_s)
+            "SELECT r.machine, (SELECT name FROM machines WHERE id = r.machine),
+                    sum(r.cpu_s),
+                    sum(CASE WHEN r.verb = 'tip' THEN r.cpu_s ELSE 0.0 END)
              FROM records r
              WHERE r.id>?1 AND r.id<=?2 AND r.class='tip' AND r.verb IN ('tip','build')
                AND r.machine NOT LIKE 'cloud-%'
              GROUP BY r.machine",
         )?;
         let mut rows = query.query([last, end])?;
-        let mut by_host: BTreeMap<Os, f64> = BTreeMap::new();
+        let mut by_host: BTreeMap<Os, (f64, f64)> = BTreeMap::new();
         let mut seconds = 0.0;
         while let Some(row) = rows.next()? {
             let name: Option<String> = row.get(1)?;
             let cpu_s: f64 = row.get(2)?;
+            let check_cpu_s: f64 = row.get(3)?;
             seconds += cpu_s;
             if let Some(name) = name
                 && let Some((os, _)) = self
@@ -183,15 +213,19 @@ impl State {
                     .iter()
                     .find(|(_, host)| host.eq_ignore_ascii_case(&name))
             {
-                *by_host.entry(*os).or_default() += cpu_s;
+                let entry = by_host.entry(*os).or_default();
+                entry.0 += cpu_s;
+                entry.1 += check_cpu_s;
             }
         }
         self.last_record = Some(end);
         self.measured_cpu_s += seconds;
         self.status.reserved_cpu_s = self.status.reserved_cpu_s.max(self.measured_cpu_s);
-        for (os, cpu_s) in by_host {
+        for (os, (cpu_s, check_cpu_s)) in by_host {
             let measured = self.measured_by.entry(os).or_default();
             *measured += cpu_s;
+            let checks = self.measured_checks_by.entry(os).or_default();
+            *checks += check_cpu_s;
             let spent = self.reserved_by.entry(os).or_default();
             *spent = spent.max(*measured);
         }
@@ -199,8 +233,12 @@ impl State {
     }
 
     /// Called when `platform` reports that its part of the pin is over. What its records show it
-    /// spent replaces its reservation, and sets the price of its next reservations.
+    /// spent replaces its reservation, and its check CPU (`verb = 'tip'`, excluding product
+    /// builds) sets the price of its next reservations.
     pub(super) fn settle_costs(&mut self, platform: Os) {
+        if let Some(pin_demand) = self.pin_demand.remove(&platform) {
+            self.demand.insert(platform, pin_demand);
+        }
         let Some(measured) = self
             .measured_by
             .get(&platform)
@@ -209,15 +247,20 @@ impl State {
         else {
             return;
         };
+        let measured_checks = self
+            .measured_checks_by
+            .get(&platform)
+            .copied()
+            .unwrap_or_default();
         let estimated = self
             .estimated_by
             .get(&platform)
             .copied()
             .unwrap_or_default();
-        if estimated >= PRICE_SAMPLE_S {
+        if measured_checks > 0.0 && estimated >= PRICE_SAMPLE_S {
             self.prices.insert(
                 platform,
-                (measured / estimated).clamp(PRICE_RANGE.0, PRICE_RANGE.1),
+                (measured_checks / estimated).clamp(PRICE_RANGE.0, PRICE_RANGE.1),
             );
         }
         let spent = self.reserved_by.entry(platform).or_default();

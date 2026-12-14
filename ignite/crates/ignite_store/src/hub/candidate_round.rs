@@ -75,14 +75,22 @@ struct State {
     reserved_by: BTreeMap<Os, f64>,
     /// The verifiers' own estimates for the checks admitted on this pin, before pricing.
     estimated_by: BTreeMap<Os, f64>,
-    /// CPU seconds the records show each canonical host spent on this pin.
+    /// CPU seconds the records show each canonical host spent on this pin (checks and builds).
     measured_by: BTreeMap<Os, f64>,
+    /// CPU seconds the records show each canonical host spent running checks (`verb = 'tip'`)
+    /// on this pin, excluding product builds (`verb = 'build'`). Used to price check estimates.
+    measured_checks_by: BTreeMap<Os, f64>,
     /// `reserved_by` when each platform's current attempt began.
     attempt_base: BTreeMap<Os, f64>,
+    /// Largest priced demand each platform has asked for on this pin. Finalized into `demand`
+    /// when the platform settles so a small build-phase reservation cannot shrink its share.
+    pin_demand: BTreeMap<Os, f64>,
     /// The priced cost of the checks each platform last asked for. Kept across pins.
     demand: BTreeMap<Os, f64>,
-    /// Measured CPU seconds per estimated CPU second, per platform. Kept across pins.
+    /// Measured check CPU seconds per estimated CPU second, per platform. Kept across pins.
     prices: BTreeMap<Os, f64>,
+    /// Schema version of `prices`; `0` means legacy prices that included build CPU.
+    price_version: u8,
 }
 
 /// Preserve the original acceptance time for staging landings that predate receipts.
@@ -470,6 +478,7 @@ fn execute(
     }
     let mut state = prior.clone();
     state.status.policy = policy;
+    state.migrate_prices();
     if matches!(
         command,
         Command::Probe { .. }
