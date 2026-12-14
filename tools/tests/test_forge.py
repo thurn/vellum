@@ -970,7 +970,7 @@ def test_a_granted_ability_written_in_quotation_marks_is_found_by_its_cost() -> 
         "Made-Up Relic": 'All Slivers have "{2}, Sacrifice this permanent: This permanent '
         'deals 2 damage to any target."'
     }
-    sample = {
+    sample: dict[str, object] = {
         "Made-Up Relic": {
             "faces": [
                 {
