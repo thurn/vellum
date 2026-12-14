@@ -27,7 +27,6 @@ const LIFELINKER_AND_BLOCKERS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -42,7 +41,6 @@ const RED_DEVOTION_FOUR: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -60,7 +58,6 @@ const RED_DEVOTION_FIVE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[ME.casts(names::MONSS_GOBLIN_RAIDERS), Resolve],
 };
 

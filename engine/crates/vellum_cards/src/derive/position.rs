@@ -382,7 +382,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     let mut scenario = Scenario::new(PREFIX)
         .at(at.0, at.1, at.2)
         .interaction(leak(interactions));
-    let life = witness.and_then(|w| w.life);
+    let life = witness.and_then(super::witness::life_of);
     scenario.setup.players[0] = PlayerSetup {
         life: life.unwrap_or(PlayerSetup::NEW.life),
         hand: leak(hand),

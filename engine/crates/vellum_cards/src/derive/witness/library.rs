@@ -19,7 +19,6 @@ const fn top(words: &'static str, library: &'static [&'static str]) -> Witness {
         theirs_graveyard: &[],
         mine_graveyard: &[],
         mine_library: library,
-        life: None,
         prelude: &[],
     }
 }

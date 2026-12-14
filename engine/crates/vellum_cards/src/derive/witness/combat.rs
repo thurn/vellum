@@ -23,7 +23,6 @@ pub(super) const FIGHT_PAIR: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -42,7 +41,6 @@ const FLANKING_BLOCKER: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -58,7 +56,6 @@ const SECOND_ATTACKER: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -100,7 +97,6 @@ const EVASION_BLOCKERS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -120,7 +116,6 @@ const DAMAGE_COUNTER_BLOCKERS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -143,7 +138,6 @@ const BLOCKED_BY_BLOCKERS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -162,7 +156,6 @@ const CREATURES_TO_DAMAGE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 

@@ -56,8 +56,6 @@ pub(super) struct Witness {
     pub(super) mine_graveyard: &'static [&'static str],
     /// Player 0's added cards on top of their library, top first.
     pub(super) mine_library: &'static [&'static str],
-    /// Player 0's starting life, when the witness changes it.
-    pub(super) life: Option<i16>,
     /// What player 0 does before the opening, every question answered.
     pub(super) prelude: &'static [Action],
 }
@@ -80,7 +78,6 @@ const REGENERATION_SHIELD: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[
         ME.casts(props::REGENERATION.card),
         ME.targets(names::DRYAD_ARBOR),
@@ -103,7 +100,6 @@ const SHIELD_COUNTER: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -121,7 +117,6 @@ const ABILITY_TO_TARGET: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -140,7 +135,6 @@ const STOLEN: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[
         Action::Cast {
             player: P0,
@@ -167,7 +161,6 @@ const OWN_ARTIFACT: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -190,7 +183,6 @@ const KEEP_CHOICES: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -204,7 +196,6 @@ pub(super) const ATTACHED_AURA: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[
         ME.casts(names::HOLY_STRENGTH),
         ME.targets(props::THIEF.card),
@@ -232,7 +223,6 @@ const CREATURE_CARD_IN_GRAVEYARD: Witness = Witness {
     theirs_graveyard: &[props::VANILLA.card],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -247,7 +237,6 @@ const CREATURE_CARD_IN_YOUR_GRAVEYARD: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[props::VANILLA.card],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -262,7 +251,6 @@ const SPIRIT_CARD_IN_YOUR_GRAVEYARD: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[props::FLIER.card],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -316,7 +304,6 @@ const OWN_CREATURE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -332,7 +319,6 @@ const TAPPED_CREATURE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -351,7 +337,6 @@ const COUNTERS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -366,7 +351,6 @@ const DAMAGED_OPPONENT: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[
         ME.casts(names::LIGHTNING_BOLT),
         ME.targets_player(THEM),
@@ -417,7 +401,6 @@ const THREE_TARGETS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
-    life: None,
     prelude: &[],
 };
 
@@ -432,7 +415,6 @@ const fn exile_witness(words: &'static str, hand: &'static [&'static str]) -> Wi
         theirs_graveyard: &[],
         mine_graveyard: &[],
         mine_library: &[],
-        life: None,
         prelude: &[],
     }
 }
@@ -536,7 +518,6 @@ fn counter_on_creature(kind: CounterKind) -> &'static Witness {
         theirs_graveyard: &[],
         mine_graveyard: &[],
         mine_library: &[],
-        life: None,
         prelude: &[],
     }))
 }
@@ -555,25 +536,47 @@ fn counted_kinds(def: &CardDef) -> Vec<CounterKind> {
     kinds
 }
 
+/// A witness that only changes player 0's starting life, which [`life_of`] reads from its
+/// place in [`PAYER_EXACT`] or [`PAYER_SHORT`].
+const fn payer_at(words: &'static str) -> Witness {
+    Witness {
+        words,
+        mine: &[],
+        theirs: &[],
+        hand: &[],
+        theirs_graveyard: &[],
+        mine_graveyard: &[],
+        mine_library: &[],
+        prelude: &[],
+    }
+}
+
+/// The most life an optional payment has a witness for.
+const MOST_PAID_LIFE: usize = 20;
+const EXACT: Witness = payer_at("with the payer at exactly the life it pays");
+const SHORT: Witness = payer_at("with the payer one life short of it");
+/// Player 0 at the life of each entry's index.
+static PAYER_EXACT: [Witness; MOST_PAID_LIFE + 1] = [EXACT; MOST_PAID_LIFE + 1];
+static PAYER_SHORT: [Witness; MOST_PAID_LIFE + 1] = [SHORT; MOST_PAID_LIFE + 1];
+
 /// `Effect::MayPay`'s life: its payer, player 0, at exactly the life it asks, who may pay it
 /// and then loses the game, and at one less, who is not asked ([CR 119.4]): "the player may
 /// do so only if their life total is greater than or equal to the amount of the payment."
 ///
 /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
-fn payer_life(life: u8) -> [&'static Witness; 2] {
-    [life, life - 1].map(|at| {
-        let words = format!("with the payer at {at} life");
-        &*Box::leak(Box::new(Witness {
-            words: Box::leak(words.into_boxed_str()),
-            mine: &[],
-            theirs: &[],
-            hand: &[],
-            theirs_graveyard: &[],
-            mine_graveyard: &[],
-            mine_library: &[],
-            life: Some(i16::from(at)),
-            prelude: &[],
-        }))
+fn payer_life(life: u8) -> Vec<&'static Witness> {
+    let life = usize::from(life);
+    if life == 0 || life > MOST_PAID_LIFE {
+        return Vec::new();
+    }
+    vec![&PAYER_EXACT[life], &PAYER_SHORT[life - 1]]
+}
+
+/// Player 0's starting life under `witness`, when it is one of [`payer_life`]'s.
+pub(super) fn life_of(witness: &Witness) -> Option<i16> {
+    [&PAYER_EXACT, &PAYER_SHORT].into_iter().find_map(|lives| {
+        let at = lives.iter().position(|w| std::ptr::eq(w, witness))?;
+        i16::try_from(at).ok()
     })
 }
 
@@ -652,7 +655,6 @@ const LIBRARY_TOPS: [Witness; 4] = {
             theirs_graveyard: &[],
             mine_graveyard: &[],
             mine_library: card,
-            life: None,
             prelude: &[],
         }
     }
