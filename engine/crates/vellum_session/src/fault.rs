@@ -56,6 +56,9 @@ thread_local! {
 
     /// If armed, makes the game thread spin in [`before_step`] once `after_answers` reaches 0.
     static SPIN_STEP: RefCell<Option<SpinFault>> = const { RefCell::new(None) };
+
+    /// Card name that panics at the start of any step while on the battlefield.
+    static PANIC_ON_BATTLEFIELD_STEP: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 /// Makes every game this thread plays or starts from now on panic each time the human's
@@ -70,6 +73,18 @@ pub fn panic_on_answer(answer: Entry) {
 /// Disarms [`panic_on_answer`] on this thread, for the games it starts from now on.
 pub fn disarm_panic_on_answer() {
     PANIC_ON_ANSWER.set(None);
+}
+
+/// Makes every game this thread plays or starts from now on panic at the start of a step
+/// whenever an object named `name` is on the battlefield. Stays armed until
+/// [`disarm_panic_on_battlefield_step`] is called.
+pub fn panic_on_battlefield_step(name: &str) {
+    PANIC_ON_BATTLEFIELD_STEP.set(Some(name.to_owned()));
+}
+
+/// Disarms [`panic_on_battlefield_step`] on this thread, for the games it starts from now on.
+pub fn disarm_panic_on_battlefield_step() {
+    PANIC_ON_BATTLEFIELD_STEP.set(None);
 }
 
 /// Panics if [`panic_on_answer`] armed a panic for `answer` on this thread. The game calls this
@@ -139,17 +154,19 @@ pub(crate) struct Armed {
     before_play: Option<BeforePlay>,
     panic_on_answer: Option<Entry>,
     spin_step: Option<SpinFault>,
+    panic_on_battlefield_step: Option<String>,
 }
 
 impl Armed {
     /// Takes the faults armed on the calling thread, which are no longer armed there, except
-    /// [`panic_on_answer`], which stays armed.
+    /// [`panic_on_answer`] and [`panic_on_battlefield_step`], which stay armed.
     pub(crate) fn take() -> Armed {
         Armed {
             panic_in_next_decision: PANIC_IN_NEXT_DECISION.take(),
             before_play: BEFORE_PLAY.take(),
             panic_on_answer: PANIC_ON_ANSWER.with_borrow(Clone::clone),
             spin_step: SPIN_STEP.take(),
+            panic_on_battlefield_step: PANIC_ON_BATTLEFIELD_STEP.with_borrow(Clone::clone),
         }
     }
 
@@ -158,6 +175,7 @@ impl Armed {
         PANIC_IN_NEXT_DECISION.set(self.panic_in_next_decision);
         PANIC_ON_ANSWER.set(self.panic_on_answer);
         SPIN_STEP.set(self.spin_step);
+        PANIC_ON_BATTLEFIELD_STEP.set(self.panic_on_battlefield_step);
         if let Some(before_play) = self.before_play {
             before_play();
         }
@@ -196,4 +214,23 @@ pub(crate) fn before_step() {
             std::thread::sleep(Duration::from_millis(5));
         }
     }
+}
+
+/// Panics if [`panic_on_battlefield_step`] armed a card name on this thread and an object with
+/// that name is currently on the battlefield.
+pub(crate) fn on_step_start<L: vellum_engine::Layout>(
+    state: &vellum_engine::State<L>,
+    table: &vellum_engine::GameTable,
+) {
+    PANIC_ON_BATTLEFIELD_STEP.with_borrow(|armed| {
+        if let Some(name) = armed.as_deref()
+            && state.battlefield().iter().any(|&slot| {
+                state
+                    .definition_name(table, slot)
+                    .eq_ignore_ascii_case(name)
+            })
+        {
+            panic!("a test fault: {name} is on the battlefield at the start of a step");
+        }
+    });
 }

@@ -11,6 +11,7 @@ mod autoplay;
 mod bugs;
 mod close;
 mod complete;
+mod console_game;
 mod console_service;
 mod delegate;
 mod drive;

@@ -7,6 +7,9 @@
 //! command, and write the updated save back to disk.
 
 mod commands;
+mod complete;
+mod game_commands;
+mod surgery;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -16,9 +19,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use app_client::Input;
-use vellum_console::{ParsedCommand, Registry, Reply, Scope, parse_line};
+use vellum_console::{Completer, Completions, ParsedCommand, Registry, Reply, Scope, parse_line};
 use vellum_host::{Handle, Inbox, spawn_named};
-use vellum_session::{Game, PauseError, PauseGuard, ReplayFile, SessionId, Sessions};
+use vellum_session::{Game, PauseError, PauseGuard, ReplayFile, SessionId, Sessions, list_saves};
 
 use crate::session::{SharedSessions, decklist_records};
 
@@ -167,6 +170,55 @@ impl ConsoleContext {
         run_on_offline_save(&path, f)
     }
 
+    /// Runs `f` against the live game (publishing any returned [`vellum_session::PlayerView`]) or
+    /// loads `offline_save`, runs `f`, and writes the updated replay back to disk.
+    ///
+    /// # Errors
+    ///
+    /// Returns a console [`Reply`] on timeout, missing game/save, or save load/write failure.
+    pub fn edit_game_or_save<R: Send + 'static>(
+        &mut self,
+        f: impl FnOnce(&mut Game) -> (R, Option<vellum_session::PlayerView>) + Send + 'static,
+    ) -> Result<R, Reply> {
+        if let Some(sessions) = self.sessions()
+            && sessions.status().session.is_some()
+        {
+            return sessions
+                .with_game_and_publish(self.game_timeout, f)
+                .map_err(pause_error_reply);
+        }
+        let Some(path) = self.offline_save.clone() else {
+            return Err(Reply::err(
+                "no game in progress; run `resume` to load a saved game",
+            ));
+        };
+        run_on_offline_save(&path, |game| f(game).0)
+    }
+
+    /// Runs a read-only query `f` against the live game or `offline_save` without writing the
+    /// save back to disk.
+    ///
+    /// # Errors
+    ///
+    /// Returns a console [`Reply`] on timeout, missing game/save, or save load failure.
+    pub fn read_game_or_save<R: Send + 'static>(
+        &mut self,
+        f: impl FnOnce(&mut Game) -> R + Send + 'static,
+    ) -> Result<R, Reply> {
+        let has_live = self
+            .sessions()
+            .is_some_and(|sessions| sessions.status().session.is_some());
+        if has_live {
+            return self.with_game(f);
+        }
+        let Some(path) = self.offline_save.clone() else {
+            return Err(Reply::err(
+                "no game in progress; run `resume` to load a saved game",
+            ));
+        };
+        read_offline_save(&path, f)
+    }
+
     /// Sends card records for the current game's decklists to the host inbox so resumed games
     /// have their card faces prepared.
     pub(crate) fn send_current_cards(&self) {
@@ -220,6 +272,21 @@ fn pause_error_reply(err: PauseError) -> Reply {
     }
 }
 
+/// Loads `path` into a synchronous [`Game`] on the service thread and runs read-only `f`.
+fn read_offline_save<R>(path: &Path, f: impl FnOnce(&mut Game) -> R) -> Result<R, Reply> {
+    let file = ReplayFile::load(path, &vellum_cards::CARDS)
+        .map_err(|err| Reply::err(format!("could not load {}: {err}", path.display())))?;
+    let (mut game, _view) = Game::from_replay_with_combos(
+        &vellum_cards::CARDS,
+        &file,
+        SessionId(0),
+        crate::sync::BUDGET,
+        vellum_cards::COMBOS,
+    )
+    .map_err(|err| Reply::err(format!("could not replay {}: {err}", path.display())))?;
+    Ok(f(&mut game))
+}
+
 /// Loads `path` into a synchronous [`Game`] on the service thread, runs `f`, and atomically
 /// writes the replay back to `path`.
 fn run_on_offline_save<R>(path: &Path, f: impl FnOnce(&mut Game) -> R) -> Result<R, Reply> {
@@ -251,6 +318,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 
 enum ServiceWork {
     Line(String, Sender<Reply>),
+    Complete(String, usize, Sender<Completions>),
     WithGame(Box<dyn FnOnce(&mut ConsoleContext) + Send>),
 }
 
@@ -367,6 +435,10 @@ impl ConsoleService {
                         let reply = execute_line(&registry, &line, &mut last_command, &mut ctx);
                         let _ = reply_tx.send(reply);
                     }
+                    ServiceWork::Complete(line, cursor, reply_tx) => {
+                        let completions = complete_line(&registry, &line, cursor, &mut ctx);
+                        let _ = reply_tx.send(completions);
+                    }
                     ServiceWork::WithGame(f) => {
                         f(&mut ctx);
                     }
@@ -398,6 +470,16 @@ impl ConsoleService {
         self.submit(line.to_owned())
             .recv()
             .unwrap_or_else(|_| Reply::err("console service thread stopped"))
+    }
+
+    /// Computes grammar and game-state completions for `line` at byte offset `cursor`.
+    #[must_use]
+    pub fn complete(&self, line: &str, cursor: usize) -> Completions {
+        let (tx, rx) = channel();
+        if let Some(sender) = &self.sender {
+            let _ = sender.send(ServiceWork::Complete(line.to_owned(), cursor, tx));
+        }
+        rx.recv().unwrap_or_else(|_| Completions::empty(cursor))
     }
 
     /// Runs `f` against the live game (or offline save) on the service thread, subject to the
@@ -513,4 +595,29 @@ fn execute_line(
         }
     }
     Reply { ok: true, lines }
+}
+
+fn complete_line(
+    registry: &Registry<ConsoleContext>,
+    line: &str,
+    cursor: usize,
+    ctx: &mut ConsoleContext,
+) -> Completions {
+    let saves: Vec<String> = if let Some(sessions) = ctx.sessions() {
+        sessions.saves().into_iter().map(|s| s.name).collect()
+    } else if let Some(dir) = ctx.replays_dir() {
+        list_saves(dir).into_iter().map(|s| s.name).collect()
+    } else {
+        Vec::new()
+    };
+    let saves_for_game = saves.clone();
+    let completion_ctx = ctx
+        .read_game_or_save(move |game| {
+            complete::ConsoleCompletionContext::from_game(game, saves_for_game)
+        })
+        .unwrap_or_else(|_| complete::ConsoleCompletionContext {
+            saves,
+            ..Default::default()
+        });
+    Completer::new(registry).complete(line, cursor, &completion_ctx)
 }

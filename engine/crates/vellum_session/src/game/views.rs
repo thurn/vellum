@@ -18,7 +18,8 @@ impl Game {
     /// events of that, once: the card a loot draws comes into the hand before the discard is
     /// asked, not after. The body executes them again whenever it runs on, after an answer,
     /// and those repeats go unreported.
-    pub(super) fn view(&mut self) -> PlayerView {
+    /// Builds the human's current [`PlayerView`] without advancing the game.
+    pub fn view(&mut self) -> PlayerView {
         let (fresh, paused) = self.unreported_events();
         self.note_hurt(&fresh);
         self.note_exiled(&fresh);

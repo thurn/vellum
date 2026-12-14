@@ -22,6 +22,8 @@ pub(super) fn register(registry: &mut Registry<ConsoleContext>) {
     registry.set_runner("abandon", abandon);
     registry.set_runner("saves", saves);
     registry.set_runner("resume", resume);
+    super::game_commands::register(registry);
+    super::surgery::register(registry);
 }
 
 fn kv_line(key: &str, value_class: TokenClass, value: impl Into<String>) -> Line {

@@ -130,6 +130,32 @@ impl Sessions {
         crate::session::with_game_channel(&sender, timeout, f)
     }
 
+    /// Runs `f` with exclusive `&mut Game` access and publishes any returned [`crate::PlayerView`]
+    /// to the session's latest view, status tracker, and save writer.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PauseError::NoGame`], [`PauseError::TimedOut`], or [`PauseError::Ended`].
+    pub fn with_game_and_publish<R: Send + 'static>(
+        &self,
+        timeout: Duration,
+        f: impl FnOnce(&mut Game) -> (R, Option<crate::PlayerView>) + Send + 'static,
+    ) -> Result<R, PauseError> {
+        let sender = {
+            let current = self.lock();
+            let Some((_, game)) = current.game.as_ref() else {
+                return Err(PauseError::NoGame);
+            };
+            if let Some(sender) = game.command_sender() {
+                Some(sender)
+            } else {
+                return game.edit_inline_game(f);
+            }
+        };
+        let sender = sender.expect("threaded branch returned Some");
+        crate::session::edit_game_channel(&sender, timeout, f)
+    }
+
     /// Stops and detaches the current game. Sets the game's stop flag (ending both AI search
     /// iterations and engine step/apply loops), forgets the game from this session, and waits
     /// up to `timeout` for its thread to exit. If the thread is still running after `timeout`,

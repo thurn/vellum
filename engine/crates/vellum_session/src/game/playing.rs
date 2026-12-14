@@ -166,19 +166,7 @@ impl Game {
             }
             self.at = match step {
                 None => {
-                    let turn = self.board.turn();
-                    let began = turn.number() != 0
-                        && turn.number() != self.seen.turn
-                        && self.board.subgame_depth() == depth;
-                    self.seen = self.board.step_position();
-                    self.answered = None;
-                    if began {
-                        let checkpoint =
-                            on_board!(&self.board, b => Checkpoint::of(&self.table, &b.state));
-                        self.replay
-                            .log
-                            .push(Entry::Checkpoint(Box::new(checkpoint)));
-                    }
+                    self.on_step_entered(depth, replaying);
                     if self.halts() {
                         self.seq += 1;
                         At::Human(self.decision_id(), Open::Halt)
@@ -224,6 +212,24 @@ impl Game {
                 self.passing = None;
             }
             return;
+        }
+    }
+
+    fn on_step_entered(&mut self, depth: usize, replaying: bool) {
+        let turn = self.board.turn();
+        let began = turn.number() != 0
+            && turn.number() != self.seen.turn
+            && self.board.subgame_depth() == depth;
+        self.seen = self.board.step_position();
+        self.answered = None;
+        if began {
+            let checkpoint = on_board!(&self.board, b => Checkpoint::of(&self.table, &b.state));
+            self.replay
+                .log
+                .push(Entry::Checkpoint(Box::new(checkpoint)));
+        }
+        if !replaying {
+            on_board!(&self.board, b => crate::fault::on_step_start(&b.state, &self.table));
         }
     }
 

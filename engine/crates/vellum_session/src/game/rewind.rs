@@ -109,6 +109,29 @@ impl ReplayFile {
         }
     }
 
+    /// Returns the number of human answers recorded in the choice log (each valid for
+    /// `rewind decision 1..=count`).
+    pub fn human_answer_count(&self) -> usize {
+        self.log
+            .iter()
+            .filter(|entry| self.answered_by_human(entry))
+            .count()
+    }
+
+    /// Returns the turn numbers that have checkpoints in this replay, in chronological order.
+    pub fn turn_checkpoints(&self) -> Vec<u16> {
+        let mut turns = Vec::new();
+        if let Some(from) = &self.from {
+            turns.push(from.turn);
+        }
+        for entry in &self.log {
+            if let Entry::Checkpoint(cp) = entry {
+                turns.push(cp.turn);
+            }
+        }
+        turns
+    }
+
     /// The length of the log up to and including the checkpoint of the latest turn numbered
     /// `turn`, or none of it where that turn is the one the record was rebuilt from.
     fn turn_start(&self, turn: u16) -> Result<usize, SessionError> {

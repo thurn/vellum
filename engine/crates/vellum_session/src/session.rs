@@ -101,6 +101,8 @@ pub struct Progress {
     pub stalls: usize,
 }
 
+pub(crate) type GameEdit = Box<dyn FnOnce(&mut Game) -> Option<PlayerView> + Send>;
+
 pub(crate) enum Command {
     Choose(Answer),
     Click(ClickRequest, Sender<Result<ClickReply, SessionError>>),
@@ -122,6 +124,8 @@ pub(crate) enum Command {
     },
     /// Runs a console callback with exclusive `&mut Game` access while paused.
     WithGame(Box<dyn FnOnce(&mut Game) + Send>),
+    /// Runs `f` on `&mut Game` and publishes any returned [`PlayerView`] to the session.
+    Edit(GameEdit),
 }
 
 /// Sends a pause request down `sender` and waits up to `timeout` for the game thread to pause.
@@ -139,6 +143,28 @@ pub(crate) fn pause_channel(
         .map_err(|_| PauseError::Ended)?;
     match ack_rx.recv_timeout(timeout) {
         Ok(()) => Ok(PauseGuard::new(Some(resume_tx))),
+        Err(RecvTimeoutError::Timeout) => Err(PauseError::TimedOut),
+        Err(RecvTimeoutError::Disconnected) => Err(PauseError::Ended),
+    }
+}
+
+/// Sends `f` to run on the game thread, publishes any returned [`PlayerView`], and waits up to
+/// `timeout` for its result.
+pub(crate) fn edit_game_channel<R: Send + 'static>(
+    sender: &Sender<Command>,
+    timeout: Duration,
+    f: impl FnOnce(&mut Game) -> (R, Option<PlayerView>) + Send + 'static,
+) -> Result<R, PauseError> {
+    let (reply_tx, reply_rx) = channel();
+    sender
+        .send(Command::Edit(Box::new(move |game| {
+            let (value, view) = f(game);
+            let _ = reply_tx.send(value);
+            view
+        })))
+        .map_err(|_| PauseError::Ended)?;
+    match reply_rx.recv_timeout(timeout) {
+        Ok(value) => Ok(value),
         Err(RecvTimeoutError::Timeout) => Err(PauseError::TimedOut),
         Err(RecvTimeoutError::Disconnected) => Err(PauseError::Ended),
     }
@@ -342,6 +368,23 @@ impl GameSession {
         let mut play = play.lock().unwrap_or_else(PoisonError::into_inner);
         let playing = play.as_mut().ok_or(PauseError::Ended)?;
         Ok(f(&mut playing.game))
+    }
+
+    /// Runs `f` directly against an inline game and publishes any returned [`PlayerView`].
+    pub(crate) fn edit_inline_game<R>(
+        &self,
+        f: impl FnOnce(&mut Game) -> (R, Option<PlayerView>),
+    ) -> Result<R, PauseError> {
+        let Driver::Inline(play) = &self.driver else {
+            return Err(PauseError::Ended);
+        };
+        let mut play = play.lock().unwrap_or_else(PoisonError::into_inner);
+        let playing = play.as_mut().ok_or(PauseError::Ended)?;
+        let (value, view) = f(&mut playing.game);
+        if let Some(view) = view {
+            playing.publish(view, true);
+        }
+        Ok(value)
     }
 
     /// Hands `command` to the game: down the thread's channel, or played at once on this thread.
@@ -555,6 +598,13 @@ fn run<E: FnMut(PlayerView)>(
                 f(&mut play.game);
                 play.shared.status.note_answer();
             }
+            Command::Edit(f) => {
+                play.shared.status.set_state(ThreadState::Paused);
+                if let Some(view) = f(&mut play.game) {
+                    play.publish(view, true);
+                }
+                play.shared.status.note_answer();
+            }
             other => {
                 play.shared.status.set_state(ThreadState::Playing);
                 if let Some(end) = play.command(other) {
@@ -709,7 +759,7 @@ impl<E: FnMut(PlayerView)> Play<E> {
                 .map_err(|e| refused(&e))
                 .ok()
                 .map(|v| (v, false)),
-            Command::Pause { .. } | Command::WithGame(_) => None,
+            Command::Pause { .. } | Command::WithGame(_) | Command::Edit(_) => None,
         };
         if let Some((view, reopen)) = shown
             && self.publish(view, reopen)
