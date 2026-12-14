@@ -455,6 +455,8 @@ def cast_answers(
             "JumpStart",
             # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
             "Harmonize",
+            # Cleave, as overload, is a spell ability XMage's cast command selects.
+            "Cleave",
         ):
             answers.append(("", None))
         elif not option["alternative"]:

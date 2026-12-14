@@ -685,6 +685,7 @@ fn paid_word(cost: PaidCost) -> Msg {
         PaidCost::WebSlinging => Msg::hud_inspector_paid_web_slinging(),
         PaidCost::Sneak => Msg::hud_inspector_paid_sneak(),
         PaidCost::JumpStart => Msg::hud_inspector_paid_jump_start(),
+        PaidCost::Cleave => Msg::hud_inspector_paid_cleave(),
         PaidCost::Squad => Msg::hud_inspector_paid_squad(),
         PaidCost::Harmonize => Msg::hud_inspector_paid_harmonize(),
     }

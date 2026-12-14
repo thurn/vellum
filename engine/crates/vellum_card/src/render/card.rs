@@ -1,6 +1,7 @@
 //! A face's rules text: its paragraphs in Oracle's order, each on its own line.
 
 mod casting;
+mod cleave;
 use casting::casting_line;
 pub(super) use casting::dashed_cost;
 
@@ -32,7 +33,8 @@ pub fn render(def: &CardDef) -> String {
 /// One face's rules text, a paragraph to a line: its additional cost, the casting options
 /// printed first (kicker, offspring, impending), its keyword abilities, its abilities in the
 /// order the definition writes them, and the casting options printed last (overload,
-/// evoke). A Rust body renders as "[custom ability]".
+/// evoke). A cleave spell's two texts are one paragraph, with the bracketed words. A Rust
+/// body renders as "[custom ability]".
 pub fn render_face(def: &CardDef, face: FaceIx) -> String {
     render_face_read(def, face, &Words::NONE)
 }
@@ -176,7 +178,11 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
                 last.push(' ');
                 last.push_str(&ctx.paragraph(ability));
             }
-            _ => lines.push(with_flavor_word(face, index, ctx.paragraph(ability))),
+            _ => {
+                let text = ctx.paragraph(ability);
+                let text = cleave::bracketed(&mut ctx, face, index, text);
+                lines.push(with_flavor_word(face, index, text));
+            }
         }
         previous = Some(ability);
     }

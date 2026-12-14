@@ -1147,7 +1147,9 @@ public final class VellumForgeHarness {
                 boolean conditional = "ConditionalAlternative".equals(cost);
                 if (alternative && cost != null && (conditional
                         ? sa.canPlay()
-                        : unnamed ? cost.equalsIgnoreCase("Alternative")
+                        // Forge has no alternative cost named for cleave: its cleave cast is
+                        // another spell of the card, unnamed as Force of Will's.
+                        : unnamed ? cost.equalsIgnoreCase("Alternative") || cost.equals("Cleave")
                         : sa.getAlternativeCost().name().equalsIgnoreCase(cost.equals("Foretell") ? "Foretold" : cost))) {
                     chosen = sa;
                 }

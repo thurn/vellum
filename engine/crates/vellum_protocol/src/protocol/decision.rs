@@ -1,7 +1,7 @@
 //! The decision types: what the viewer is asked and what they may answer.
 
 use serde::{Deserialize, Serialize};
-use vellum_card::{CastingOption, CostKeyword, ReducingKeyword};
+use vellum_card::{CastingOption, CostKeyword, ReducingKeyword, RewritingKeyword};
 use vellum_messages::Msg;
 
 use super::{DecisionId, Kind, Mana, ObjectId, Side, StackItem, Step, TargetRef};
@@ -50,6 +50,7 @@ pub enum CastingName {
     WebSlinging,
     Sneak,
     JumpStart,
+    Cleave,
     Squad,
     Harmonize,
 }
@@ -61,7 +62,10 @@ impl From<CastingOption> for CastingName {
             CastingOption::Offspring(_) => CastingName::Offspring,
             CastingOption::Replicate(_) => CastingName::Replicate,
             CastingOption::Impending { .. } => CastingName::Impending,
-            CastingOption::Overload { .. } => CastingName::Overload,
+            CastingOption::Rewritten { keyword, .. } => match keyword {
+                RewritingKeyword::Overload => CastingName::Overload,
+                RewritingKeyword::Cleave => CastingName::Cleave,
+            },
             CastingOption::Evoke { .. } => CastingName::Evoke,
             CastingOption::Dash(_) => CastingName::Dash,
             CastingOption::Warp(_) => CastingName::Warp,

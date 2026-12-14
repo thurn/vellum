@@ -23,7 +23,8 @@ FACE_DOWN = 255
 FACE_DOWN_WARD = 254
 
 # Every keyword a casting option's description may have, in the order of `OptionKind`. A
-# keyed option (`OptionKind::Keyed`) is named by its `CostKeyword`.
+# keyed option (`OptionKind::Keyed`) is named by its `CostKeyword`, and a rewritten one
+# (`OptionKind::Rewritten`) by its `RewritingKeyword`.
 OPTION_KEYWORDS: tuple[str, ...] = (
     "Kicker",
     "Offspring",
@@ -63,6 +64,8 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "WebSlinging",
     "Sneak",
     "JumpStart",
+    # `OptionKind::Rewritten` is named by its `RewritingKeyword`: overload above, cleave here.
+    "Cleave",
     "Squad",
     # `OptionKind::Reduced` is named by its `ReducingKeyword`: emerge above, harmonize here.
     "Harmonize",

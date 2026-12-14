@@ -1151,7 +1151,7 @@ impl Expert<'_> {
         // Overloaded, a removal spell is a sweeper, weighed as the rollout policy does.
         let overloaded = costs
             .paid(f)
-            .any(|o| matches!(o, CastingOption::Overload { .. }));
+            .any(|o| o.kind() == Some(vellum_engine::card::CastingKind::Overload));
         if !overloaded && let Some(removal) = self.removal_score(slot, name, face, -1) {
             // Instant-speed removal waits for an attacker or the end step unless its target
             // is urgent, Jace, Telepath Unbound's −3 lets us cast it this turn only, or the
@@ -1357,7 +1357,7 @@ impl Expert<'_> {
                 | CastingOption::Aftermath => {}
                 // An alternative cost, instead of the mana cost.
                 CastingOption::Impending { cost: c, .. }
-                | CastingOption::Overload { cost: c, .. }
+                | CastingOption::Rewritten { cost: c, .. }
                 | CastingOption::Evoke { cost: c, .. }
                 | CastingOption::Dash(c)
                 | CastingOption::Warp(c)

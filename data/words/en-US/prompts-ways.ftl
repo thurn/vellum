@@ -156,6 +156,8 @@ prompt-way-web-slinging = Web-slinging
 prompt-way-sneak = Sneak
 # Composed: as `prompt-way-spectacle`.
 prompt-way-jump-start = Jump-start
+# Composed: no recording shows a cleave cast; the keyword, as the other captions name theirs.
+prompt-way-cleave = Cleave
 # Composed: as `prompt-way-spectacle`.
 prompt-way-squad = Squad
 # Composed: as `prompt-way-spectacle`.

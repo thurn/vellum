@@ -16,7 +16,7 @@ use crate::render::render_casting_option;
 /// Temper, Tenacious Underdog, Elder Deep-Fiend, Crabomination, Nyxborn
 /// Courser, Beloved Beggar, Raven's Crime, Torch the Tower, Make Disappear, Capsize, Tooth
 /// and Nail, Everflowing Chalice and Spring // Mind.
-static LINES: [(Types, CastingOption, &str); 19] = [
+static LINES: [(Types, CastingOption, &str); 21] = [
     (
         Types::INSTANT,
         CastingOption::Madness(mana("{R}")),
@@ -117,6 +117,17 @@ static LINES: [(Types, CastingOption, &str); 19] = [
         "Harmonize {5}{G}{U}{R} (You may cast this card from your graveyard for its harmonize \
          cost. You may tap a creature you control to reduce that cost by {X}, where X is its \
          power. Then exile this spell.)",
+    ),
+    (
+        Types::INSTANT,
+        CastingOption::cleave(mana("{5}{W}"), 1),
+        "Cleave {5}{W} (You may cast this spell for its cleave cost. If you do, remove the \
+         words in square brackets.)",
+    ),
+    (
+        Types::SORCERY,
+        CastingOption::overload(mana("{2}{W}{W}"), 1),
+        "Overload {2}{W}{W}",
     ),
 ];
 

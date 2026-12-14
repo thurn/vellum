@@ -605,7 +605,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
                 | CastingOption::Impending { .. }
-                | CastingOption::Overload { .. }
+                | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Alternative { .. }
                 | CastingOption::Fuse

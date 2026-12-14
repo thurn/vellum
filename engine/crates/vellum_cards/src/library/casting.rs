@@ -414,6 +414,24 @@ pub const IMPENDING: &[Scenario] =
             ]),
     ];
 
+/// A spell cast for its cleave cost has its text without the words in square brackets
+/// ([CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a)): Fierce
+/// Retribution's "attacking" is gone, so it destroys a creature that never attacked.
+pub const CLEAVE: &[Scenario] = &[Scenario::new("A cleaved spell loses its bracketed words")
+    .hand(P0, &[names::FIERCE_RETRIBUTION])
+    .battlefield(P0, &[names::PLAINS; 6])
+    .battlefield(P1, &[props::VANILLA.card])
+    .actions(&[
+        Action::Cast {
+            player: P0,
+            card: names::FIERCE_RETRIBUTION,
+            face: FaceIx::FRONT,
+            costs: Castings::only(0),
+        },
+        Resolve,
+        THEM.controls(props::VANILLA.card, 0),
+    ])];
+
 const TEFERI: &str = names::TEFERI_TIME_RAVELER;
 
 pub const LOYALTY_TIMING: &[Scenario] =

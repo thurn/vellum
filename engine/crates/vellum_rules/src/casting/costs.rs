@@ -236,7 +236,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
                 CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
                 | CastingOption::Impending { .. }
-                | CastingOption::Overload { .. }
+                | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
                 | CastingOption::Warp(_)

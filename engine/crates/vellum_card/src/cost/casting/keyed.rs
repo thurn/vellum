@@ -7,6 +7,7 @@ use crate::cost::{CostAction, CostPart};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::index::AbilityIx;
 use crate::mana::ManaCost;
 
 use super::{CastingKind, CastingOption};
@@ -314,6 +315,77 @@ impl CastingOption {
             keyword: ReducingKeyword::Harmonize,
             cost,
             parts: &HARMONIZE_PARTS,
+        }
+    }
+}
+
+/// A keyword whose cost, paid rather than the mana cost, changes the spell's text. The changed
+/// text is another spell ability the face lists, which [`CastingOption::Rewritten`] names, so
+/// one arm in each reader serves both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RewritingKeyword {
+    /// Overload ([CR 702.96a]): "Overload [cost]" means "You may choose to pay [cost] rather
+    /// than pay this spell's mana cost" and "If you chose to pay this spell's overload cost,
+    /// change its text by replacing all instances of the word 'target' with the word
+    /// 'each.'" Damn and Winds of Abandon have it.
+    ///
+    /// [CR 702.96a]: https://yawgatog.com/resources/magic-rules/#R70296a
+    Overload,
+    /// Cleave ([CR 702.148a]): "“Cleave [cost]” means “You may cast this spell by paying
+    /// [cost] rather than paying its mana cost” and “If this spell’s cleave cost was paid,
+    /// change its text by removing all text found within square brackets in the spell’s
+    /// rules text.”" Fierce Retribution, Path of Peril and Wash Away have it.
+    ///
+    /// [CR 702.148a]: https://yawgatog.com/resources/magic-rules/#R702148a
+    Cleave,
+}
+
+impl RewritingKeyword {
+    /// The kind a card asks about later: "if it was overloaded" reads
+    /// [`CastingKind::Overload`]. Nothing asks whether a cleave cost was paid.
+    pub const fn kind(self) -> Option<CastingKind> {
+        match self {
+            RewritingKeyword::Overload => Some(CastingKind::Overload),
+            RewritingKeyword::Cleave => None,
+        }
+    }
+
+    /// The keyword's name, the reminder text the card store prints after its cost, and
+    /// whether its line is the first of the text (cleave) or the last (overload).
+    pub const fn words(self) -> (&'static str, Option<&'static str>, bool) {
+        match self {
+            RewritingKeyword::Overload => ("Overload", None, false),
+            RewritingKeyword::Cleave => (
+                "Cleave",
+                Some(
+                    "You may cast this spell for its cleave cost. If you do, remove the words \
+                     in square brackets.",
+                ),
+                true,
+            ),
+        }
+    }
+}
+
+impl CastingOption {
+    /// "Overload [cost]", whose changed text is the face's ability at `ability`, counting
+    /// from 0, as a card file writes it.
+    pub const fn overload(cost: ManaCost, ability: u8) -> CastingOption {
+        CastingOption::Rewritten {
+            keyword: RewritingKeyword::Overload,
+            cost,
+            ability: AbilityIx::new(ability),
+        }
+    }
+
+    /// "Cleave [cost]", whose text without its bracketed words is the face's ability at
+    /// `ability`, counting from 0, as a card file writes it: Fierce Retribution's "Cleave
+    /// {5}{W}" is `CastingOption::cleave(mana("{5}{W}"), 1)`.
+    pub const fn cleave(cost: ManaCost, ability: u8) -> CastingOption {
+        CastingOption::Rewritten {
+            keyword: RewritingKeyword::Cleave,
+            cost,
+            ability: AbilityIx::new(ability),
         }
     }
 }

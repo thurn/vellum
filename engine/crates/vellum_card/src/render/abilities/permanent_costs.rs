@@ -4,7 +4,7 @@
 use super::super::card::dashed_cost;
 use super::super::words::capitalized;
 use super::{Ability, Ctx, mana_text};
-use crate::cost::{CastingOption, CostPart, OptionKind, ReducingKeyword};
+use crate::cost::{CastingOption, CostPart, OptionKind, ReducingKeyword, RewritingKeyword};
 use crate::definition::Face;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -78,7 +78,8 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Kicker => "kicker",
         OptionKind::Offspring => "offspring",
         OptionKind::Impending => "impending",
-        OptionKind::Overload => "overload",
+        OptionKind::Rewritten(RewritingKeyword::Overload) => "overload",
+        OptionKind::Rewritten(RewritingKeyword::Cleave) => "cleave",
         OptionKind::Evoke => "evoke",
         OptionKind::Alternative => "alternative cost",
         OptionKind::Escape => "escape",

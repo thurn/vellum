@@ -1,0 +1,331 @@
+{
+  "Path of Peril": {
+    "keywords": [
+      {
+        "Cleave": {
+          "type": "Cost",
+          "shards": [
+            "White",
+            "Black"
+          ],
+          "generic": 4
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DestroyAll",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Destroy all creatures [with mana value 2 or less].",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "oracle_text": "Cleave {4}{W}{B} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nDestroy all creatures [with mana value 2 or less]."
+  },
+  "Fierce Retribution": {
+    "keywords": [
+      {
+        "Cleave": {
+          "type": "Cost",
+          "shards": [
+            "White"
+          ],
+          "generic": 5
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": null,
+            "properties": []
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Destroy target [attacking] creature.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "oracle_text": "Cleave {5}{W} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nDestroy target [attacking] creature."
+  },
+  "Alchemist's Retrieval": {
+    "keywords": [
+      {
+        "Cleave": {
+          "type": "Cost",
+          "shards": [
+            "Blue"
+          ],
+          "generic": 1
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Bounce",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "destination": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Return target nonland permanent [you control] to its owner's hand.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "oracle_text": "Cleave {1}{U} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nReturn target nonland permanent [you control] to its owner's hand."
+  },
+  "Dread Fugue": {
+    "keywords": [
+      {
+        "Cleave": {
+          "type": "Cost",
+          "shards": [
+            "Black"
+          ],
+          "generic": 2
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RevealHand",
+          "target": {
+            "type": "Player"
+          },
+          "card_filter": {
+            "type": "Typed",
+            "type_filters": [
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "count": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Discard",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Player"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Target player reveals their hand. You choose a nonland card from it [with mana value 2 or less]. That player discards that card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "oracle_text": "Cleave {2}{B} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nTarget player reveals their hand. You choose a nonland card from it [with mana value 2 or less]. That player discards that card."
+  },
+  "Dig Up": {
+    "keywords": [
+      {
+        "Cleave": {
+          "type": "Cost",
+          "shards": [
+            "Black",
+            "Black",
+            "Green"
+          ],
+          "generic": 1
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "SearchLibrary",
+          "filter": {
+            "type": "Typed",
+            "type_filters": [],
+            "controller": null,
+            "properties": []
+          },
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "reveal": false
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": "Library",
+            "destination": "Hand",
+            "target": {
+              "type": "Any"
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "under_your_control": false,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Shuffle",
+              "target": {
+                "type": "Controller"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "Search your library for a [basic land] card, [reveal it,] put it into your hand, then shuffle.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "oracle_text": "Cleave {1}{B}{B}{G} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nSearch your library for a [basic land] card, [reveal it,] put it into your hand, then shuffle."
+  },
+  "Wash Away": {
+    "keywords": [
+      {
+        "Cleave": {
+          "type": "Cost",
+          "shards": [
+            "Blue",
+            "Blue"
+          ],
+          "generic": 1
+        }
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Counter",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Card"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Stack"
+              }
+            ]
+          },
+          "source_static": null,
+          "unless_payment": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Counter target spell [that wasn't cast from its owner's hand].",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "oracle_text": "Cleave {1}{U}{U} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)\nCounter target spell [that wasn't cast from its owner's hand]."
+  }
+}

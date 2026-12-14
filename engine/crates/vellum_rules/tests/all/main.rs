@@ -54,6 +54,7 @@ mod chosen_filters;
 mod chosen_players;
 mod class_level;
 mod class_protection;
+mod cleave;
 mod colors_spent;
 mod combat;
 mod combat_requirements;

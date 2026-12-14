@@ -2,7 +2,7 @@
 
 use vellum_engine::card::{
     Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
-    ReducingKeyword,
+    ReducingKeyword, RewritingKeyword,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
@@ -38,7 +38,10 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             }),
             CastingOption::Offspring(_) => Some(PaidCost::Offspring),
             CastingOption::Impending { .. } => Some(PaidCost::Impending),
-            CastingOption::Overload { .. } => Some(PaidCost::Overload),
+            CastingOption::Rewritten { keyword, .. } => Some(match keyword {
+                RewritingKeyword::Overload => PaidCost::Overload,
+                RewritingKeyword::Cleave => PaidCost::Cleave,
+            }),
             CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
             CastingOption::Replicate(_) => Some(PaidCost::Replicate),
             CastingOption::Squad(_) => Some(PaidCost::Squad),

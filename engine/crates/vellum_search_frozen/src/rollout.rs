@@ -420,7 +420,7 @@ impl Policy<'_> {
                 | CastingOption::Aftermath => 0,
                 // Dash trades a lasting blocker for an immediate attacker and keeps the card.
                 CastingOption::Impending { .. }
-                | CastingOption::Overload { .. }
+                | CastingOption::Rewritten { .. }
                 | CastingOption::Dash(_)
                 | CastingOption::Warp(_) => -10,
                 // A card from hand and the permanent itself, for its enters ability alone.
@@ -434,7 +434,7 @@ impl Policy<'_> {
         // text by replacing all instances of the word 'target' with the word 'each.'"
         let overloaded = costs
             .paid(f)
-            .any(|o| matches!(o, CastingOption::Overload { .. }));
+            .any(|o| o.kind() == Some(vellum_engine::card::CastingKind::Overload));
         if overloaded
             && let Some(spec) = f.spell_ability().and_then(|a| a.targets().first())
             && self.sweep(spec) < REMOVAL_MIN

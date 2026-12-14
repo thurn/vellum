@@ -5,7 +5,7 @@
 
 use vellum_engine::card::{
     CastingOption, Colors, Cost, CostAction, CostKeyword, CostPart, ManaCost, Measure,
-    ReducingKeyword,
+    ReducingKeyword, RewritingKeyword,
 };
 use vellum_engine::filter::Filter;
 use vellum_messages::{Arg, Msg};
@@ -53,9 +53,10 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 CastingOption::Impending { cost, counters } => {
                     Msg::prompt_candidate_with_impending(Arg::Number(counters.into()), mana(cost))
                 }
-                CastingOption::Overload { cost, .. } => {
-                    Msg::prompt_candidate_with_overload(mana(cost))
-                }
+                CastingOption::Rewritten { keyword, cost, .. } => match keyword {
+                    RewritingKeyword::Overload => Msg::prompt_candidate_with_overload(mana(cost)),
+                    RewritingKeyword::Cleave => Msg::prompt_candidate_with_cleave(mana(cost)),
+                },
                 CastingOption::Evoke { cost, parts } => {
                     let mut words = Vec::new();
                     if cost != ManaCost::NONE {

@@ -4333,6 +4333,30 @@
       ]
     }
   ],
+  "Fierce Retribution": [
+    {
+      "published_at": "2021-11-19",
+      "hash": "1948938a6901",
+      "covered": "CastingOption::Rewritten"
+    },
+    {
+      "published_at": "2021-11-19",
+      "hash": "dc66e0f3eaa7",
+      "scenario": [
+        "Fierce Retribution cleaved destroys a creature that isn't attacking"
+      ]
+    },
+    {
+      "published_at": "2021-11-19",
+      "hash": "d8ec825f45b6",
+      "covered": "CastingOption::Rewritten"
+    },
+    {
+      "published_at": "2021-11-19",
+      "hash": "0a867a96681c",
+      "covered": "CastingOption::Rewritten"
+    }
+  ],
   "Fiery Emancipation": [
     {
       "published_at": "2020-06-23",

@@ -151,6 +151,17 @@ def phase_candidates(
                 continue
             if reading.dropped(field_name, raw):
                 continue
+            nodes = reading.split(field_name, raw)
+            if nodes is not None:
+                if not nodes:
+                    continue
+                reading.attempt(
+                    str(cast(Json, raw).get("description") or ""),
+                    lambda nodes=nodes, convert=convert: [
+                        drafted for node in nodes for drafted in convert(node)
+                    ],
+                )
+                continue
             node = phase_draft.Node(raw, field_name)
             description = node.take("description")
             try:
@@ -205,6 +216,9 @@ class Reading:
         # matched it.
         self.drop_names: list[str] = []
         self.drop_matched: list[bool] = []
+        # Likewise for each of `build.splits`.
+        self.split_names: list[str] = []
+        self.split_matched: list[bool] = []
 
     def attempt(
         self,
@@ -234,7 +248,7 @@ class Reading:
         build = self.build
         mark, uses = build.mark(), set(build.uses)
         build.description = ""
-        drops = len(build.drops)
+        drops, splits = len(build.drops), len(build.splits)
         try:
             result = phase_draft.keywords.keyword(value, build)
         except Unsupported as error:
@@ -244,6 +258,9 @@ class Reading:
         added = len(build.drops) - drops
         self.drop_names.extend([name] * added)
         self.drop_matched.extend([False] * added)
+        added = len(build.splits) - splits
+        self.split_names.extend([name] * added)
+        self.split_matched.extend([False] * added)
         if result is None:
             return
         if isinstance(result, str):
@@ -318,7 +335,37 @@ class Reading:
                     hit = True
         return hit
 
+    def split(self, field_name: str, raw: object) -> list[Json] | None:
+        """The nodes a keyword reader rewrote this node into, if one did: none when the
+        reader rejected the node, which is then recorded as rejected."""
+        if not isinstance(raw, dict):
+            return None
+        for index, split in enumerate(self.build.splits):
+            try:
+                nodes = split(field_name, cast(Json, raw))
+            except Unsupported as error:
+                self.split_matched[index] = True
+                description = str(cast(Json, raw).get("description") or "")
+                self.rejected.append(Clause(description, str(error), error.node_kind))
+                return []
+            if nodes is not None:
+                self.split_matched[index] = True
+                return nodes
+        return None
+
     def unmatched_drops(self) -> None:
+        for name in dict.fromkeys(
+            name
+            for name, matched in zip(self.split_names, self.split_matched, strict=True)
+            if not matched
+        ):
+            self.rejected.append(
+                Clause(
+                    "",
+                    f"keyword:{name}: no Phase node it rewrites",
+                    f"keyword:{name}.split",
+                )
+            )
         for name in dict.fromkeys(
             name
             for name, matched in zip(self.drop_names, self.drop_matched, strict=True)

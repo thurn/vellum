@@ -392,8 +392,8 @@ impl Face {
             .map(|(_, a)| a)
     }
 
-    /// The spell ability of this face cast with the options `costs`: its overloaded one when
-    /// its overload cost is paid ([`CastingOption::Overload`]), its mutating one when its
+    /// The spell ability of this face cast with the options `costs`: its changed text when its
+    /// overload or cleave cost is paid ([`CastingOption::Rewritten`]), its mutating one when its
     /// mutate cost is ([`CastingOption::Mutate`]), else [`Face::spell_ability`].
     pub fn spell_ability_with(&self, costs: Castings) -> Option<&'static Ability> {
         if !costs.is_empty()

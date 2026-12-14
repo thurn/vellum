@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use vellum_engine::card::{CastingOption, ObjectAbility, Types};
+use vellum_engine::card::{CastingOption, ObjectAbility, RewritingKeyword, Types};
 use vellum_engine::event::{Event, Reason, Recipient};
 use vellum_engine::state::ObjectRef;
 use vellum_engine::{
@@ -463,7 +463,10 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Offspring(_) => " with offspring",
         CastingOption::Replicate(_) => " replicated",
         CastingOption::Impending { .. } => " for impending",
-        CastingOption::Overload { .. } => " overloaded",
+        CastingOption::Rewritten { keyword, .. } => match keyword {
+            RewritingKeyword::Overload => " overloaded",
+            RewritingKeyword::Cleave => " for cleave",
+        },
         CastingOption::Evoke { .. } => " for evoke",
         CastingOption::Dash(_) => " for dash",
         CastingOption::Warp(_) => " for warp",

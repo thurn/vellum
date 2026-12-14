@@ -35,7 +35,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Buyback(_) => {}
                 CastingOption::Miracle(_)
                 | CastingOption::Impending { .. }
-                | CastingOption::Overload { .. }
+                | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
                 | CastingOption::Warp(_)

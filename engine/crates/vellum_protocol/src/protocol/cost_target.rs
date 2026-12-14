@@ -29,6 +29,9 @@ pub enum PaidCost {
     /// Cast from a graveyard with jump-start
     /// ([CR 702.133a](https://yawgatog.com/resources/magic-rules/#R702133a)).
     JumpStart,
+    /// Cast for its cleave cost, without the words in square brackets
+    /// ([CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a)).
+    Cleave,
     /// A creature spell whose squad cost was paid at least once
     /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)).
     Squad,

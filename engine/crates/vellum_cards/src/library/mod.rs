@@ -263,6 +263,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         casting::CONDITIONAL_ALTERNATIVE,
     ),
     ("casting", names::SHATTERING_SPREE, casting::REPLICATE),
+    ("casting", names::FIERCE_RETRIBUTION, casting::CLEAVE),
     ("copies", names::SYNDIC_OF_TITHES, copies::EXTORT),
     ("copies", names::POWDER_GANGER, copies::SQUAD),
     ("casting", names::MAMMOTH_BELLOW, casting::HARMONIZE),

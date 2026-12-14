@@ -648,6 +648,7 @@ SPELL_SUFFIX = {
     "WebSlinging": " with Web-slinging",
     "Sneak": " with Sneak",
     "JumpStart": " with jump-start",
+    "Cleave": " with cleave",
 }
 
 

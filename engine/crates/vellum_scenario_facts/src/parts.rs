@@ -14,6 +14,8 @@ pub(crate) fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
         keyword: match option {
             CastingOption::Keyed { keyword, .. } => variant(&keyword),
             CastingOption::Reduced { keyword, .. } => variant(&keyword),
+            // Overload and cleave are named by their keyword (`RewritingKeyword`).
+            CastingOption::Rewritten { keyword, .. } => variant(&keyword),
             _ => variant(&option.option_kind()),
         },
         alternative: option.is_alternative(),
@@ -34,7 +36,7 @@ pub(crate) fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
             None
         },
         ability: match option {
-            CastingOption::Overload { ability, .. } => Some(format!("Own {}", ability.get())),
+            CastingOption::Rewritten { ability, .. } => Some(format!("Own {}", ability.get())),
             _ => None,
         },
     }

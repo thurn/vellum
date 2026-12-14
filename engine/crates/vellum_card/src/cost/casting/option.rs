@@ -10,7 +10,7 @@ use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
 
-use super::{CastingKind, CostKeyword, ReducingKeyword};
+use super::{CastingKind, CostKeyword, ReducingKeyword, RewritingKeyword};
 
 /// An alternative or additional cost printed on a face, which its caster may choose to pay as
 /// they cast it ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)).
@@ -33,12 +33,14 @@ pub enum CastingOption {
     /// cost,' 'If you chose to pay this permanent's impending cost, it enters with N time
     /// counters on it,'".
     Impending { cost: ManaCost, counters: u8 },
-    /// [CR 702.96a](https://yawgatog.com/resources/magic-rules/#R70296a): "Overload [cost]"
-    /// means "You may choose to pay [cost] rather than pay this spell's mana cost" and "If you
-    /// chose to pay this spell's overload cost, change its text by replacing all instances of
-    /// the word 'target' with the word 'each.'" The changed text is the face's spell ability
-    /// at index `ability`, an untargeted [`AbilityKind::Spell`](crate::AbilityKind::Spell) the face lists after its own.
-    Overload { cost: ManaCost, ability: AbilityIx },
+    /// A cost paid rather than the mana cost that changes the spell's text: overload or cleave
+    /// ([`RewritingKeyword`]). The changed text is the face's spell ability at index `ability`,
+    /// which the face lists after its own.
+    Rewritten {
+        keyword: RewritingKeyword,
+        cost: ManaCost,
+        ability: AbilityIx,
+    },
     /// [CR 702.74a](https://yawgatog.com/resources/magic-rules/#R70274a): "Evoke [cost]" means
     /// "You may cast this card by paying [cost] rather than paying its mana cost" and "When
     /// this permanent enters, if its evoke cost was paid, its controller sacrifices it." The
@@ -339,7 +341,8 @@ pub enum OptionKind {
     Kicker,
     Offspring,
     Impending,
-    Overload,
+    /// Overload or cleave, by its keyword.
+    Rewritten(RewritingKeyword),
     Evoke,
     Alternative,
     Escape,
@@ -426,7 +429,7 @@ impl CastingOption {
             | CastingOption::Offspring(_)
             | CastingOption::Replicate(_)
             | CastingOption::Impending { .. }
-            | CastingOption::Overload { .. }
+            | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
             | CastingOption::Escape { .. }
@@ -461,15 +464,6 @@ impl CastingOption {
         CastingOption::Keyed { keyword, cost }
     }
 
-    /// "Overload [cost]", whose changed text is the face's ability at `ability`, counting
-    /// from 0: [`CastingOption::Overload`], as a card file writes it.
-    pub const fn overload(cost: ManaCost, ability: u8) -> CastingOption {
-        CastingOption::Overload {
-            cost,
-            ability: AbilityIx::new(ability),
-        }
-    }
-
     /// "Mutate [cost]", whose mutating creature spell's ability is the face's ability at
     /// `ability`, counting from 0: [`CastingOption::Mutate`], as a card file writes it.
     pub const fn mutate(cost: ManaCost, ability: u8) -> CastingOption {
@@ -479,11 +473,11 @@ impl CastingOption {
         }
     }
 
-    /// The face's ability that only a spell cast with this option paid has: an overloaded
-    /// spell's changed text, or a mutating creature spell's target and merge.
+    /// The face's ability that only a spell cast with this option paid has: an overloaded or
+    /// cleaved spell's changed text, or a mutating creature spell's target and merge.
     pub const fn ability(self) -> Option<AbilityIx> {
         match self {
-            CastingOption::Overload { ability, .. } | CastingOption::Mutate { ability, .. } => {
+            CastingOption::Rewritten { ability, .. } | CastingOption::Mutate { ability, .. } => {
                 Some(ability)
             }
             CastingOption::Kicker { .. }
@@ -538,7 +532,7 @@ impl CastingOption {
             CastingOption::Offspring(_) => CastingKind::Offspring,
             CastingOption::Replicate(_) => CastingKind::Replicate,
             CastingOption::Impending { .. } => CastingKind::Impending,
-            CastingOption::Overload { .. } => CastingKind::Overload,
+            CastingOption::Rewritten { keyword, .. } => return keyword.kind(),
             CastingOption::Evoke { .. } => CastingKind::Evoke,
             CastingOption::Dash(_) => CastingKind::Dash,
             CastingOption::Warp(_) => CastingKind::Warp,
@@ -586,7 +580,7 @@ impl CastingOption {
             | CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
             | CastingOption::Impending { .. }
-            | CastingOption::Overload { .. }
+            | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
             | CastingOption::Escape { .. }
@@ -622,7 +616,7 @@ impl CastingOption {
             CastingOption::Kicker { .. } => OptionKind::Kicker,
             CastingOption::Offspring(_) => OptionKind::Offspring,
             CastingOption::Impending { .. } => OptionKind::Impending,
-            CastingOption::Overload { .. } => OptionKind::Overload,
+            CastingOption::Rewritten { keyword, .. } => OptionKind::Rewritten(keyword),
             CastingOption::Evoke { .. } => OptionKind::Evoke,
             CastingOption::Alternative { .. } => OptionKind::Alternative,
             CastingOption::Escape { .. } => OptionKind::Escape,
@@ -663,7 +657,7 @@ impl CastingOption {
         matches!(
             self,
             CastingOption::Impending { .. }
-                | CastingOption::Overload { .. }
+                | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
                 | CastingOption::Warp(_)
@@ -710,7 +704,7 @@ impl CastingOption {
             | CastingOption::Offspring(cost)
             | CastingOption::Replicate(cost)
             | CastingOption::Impending { cost, .. }
-            | CastingOption::Overload { cost, .. }
+            | CastingOption::Rewritten { cost, .. }
             | CastingOption::Evoke { cost, .. }
             | CastingOption::Dash(cost)
             | CastingOption::Warp(cost)
@@ -765,7 +759,7 @@ impl CastingOption {
             CastingOption::Offspring(_)
             | CastingOption::Replicate(_)
             | CastingOption::Impending { .. }
-            | CastingOption::Overload { .. }
+            | CastingOption::Rewritten { .. }
             | CastingOption::Dash(_)
             | CastingOption::Warp(_)
             | CastingOption::Mutate { .. }

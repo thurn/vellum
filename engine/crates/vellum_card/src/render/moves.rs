@@ -78,9 +78,15 @@ impl Ctx {
     /// regenerated."
     fn not_regenerated(&mut self, objects: Objects) -> String {
         let overloaded = self.face.is_some_and(|face| {
-            face.casting
-                .iter()
-                .any(|option| matches!(option, crate::CastingOption::Overload { .. }))
+            face.casting.iter().any(|option| {
+                matches!(
+                    option,
+                    crate::CastingOption::Rewritten {
+                        keyword: crate::RewritingKeyword::Overload,
+                        ..
+                    }
+                )
+            })
         });
         if overloaded
             && let Objects::Target(n) = objects

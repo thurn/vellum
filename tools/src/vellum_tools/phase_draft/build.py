@@ -9,6 +9,9 @@ from .node import Json, Unsupported
 
 # A predicate over (Phase field, raw node) that a keyword reader adds to `Build.drops`.
 Drop = Callable[[str, Json], bool]
+# A keyword reader's rewrite of one Phase node (field, raw node) into the several nodes the
+# face lists as abilities in its place, or None for a node it does not rewrite.
+Split = Callable[[str, Json], list[Json] | None]
 
 
 @dataclass(frozen=True)
@@ -74,6 +77,11 @@ class Build:
     # matches, and rejects the card with `keyword:<Name>.expansion` when one matches
     # nothing.
     drops: list[Drop] = field(default_factory=list)
+    # A keyword reader that makes one Phase node into several abilities adds a `Split`.
+    # `draft.phase_candidates` drafts each node it returns, the first as the candidate and
+    # the rest placed right after it, and rejects the card with `keyword:<Name>.split`
+    # when it matches no node. Cleave's reader makes the bracketed and the cleaved text.
+    splits: list[Split] = field(default_factory=list)
     # The face's Oracle text split into lines after `render_diff.strip_reminder_text`.
     # A reader uses it only to find its own node's line.
     oracle_lines: list[str] = field(default_factory=list)
@@ -121,6 +129,7 @@ class Build:
                 self.flags,
                 self.statics,
                 self.drops,
+                self.splits,
                 self.following,
             )
         )
@@ -136,6 +145,7 @@ class Build:
                 self.flags,
                 self.statics,
                 self.drops,
+                self.splits,
                 self.following,
             ),
             mark,

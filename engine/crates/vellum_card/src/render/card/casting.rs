@@ -12,13 +12,14 @@ use crate::filter::Filter;
 use crate::mana::ManaCost;
 
 /// A casting option's keyword line, if it is printed `first` (kicker, offspring,
-/// impending, an alternative cost no keyword names) or last (overload, evoke): "Kicker {X}.
-/// X can't be 0.", "Impending 4—{2}{W}{W}", "Evoke—Exile a blue card from your hand.", "You
+/// impending, cleave, an alternative cost no keyword names) or last (overload, evoke):
+/// "Kicker {X}. X can't be 0.", "Impending 4—{2}{W}{W}", "Evoke—Exile a blue card from your hand.", "You
 /// may pay 1 life and exile a blue card from your hand rather than pay this spell's mana
 /// cost."
 /// ([CR 702.33a](https://yawgatog.com/resources/magic-rules/#R70233a),
 /// [CR 702.176a](https://yawgatog.com/resources/magic-rules/#R702176a),
 /// [CR 702.96a](https://yawgatog.com/resources/magic-rules/#R70296a),
+/// [CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a),
 /// [CR 702.74a](https://yawgatog.com/resources/magic-rules/#R70274a),
 /// [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)).
 #[allow(clippy::too_many_lines)] // One exhaustive match, a line or a few per option.
@@ -53,7 +54,14 @@ pub(super) fn casting_line(
             true,
             format!("Impending {counters}\u{2014}{}", mana_text(cost)),
         ),
-        CastingOption::Overload { cost, .. } => (false, format!("Overload {}", mana_text(cost))),
+        CastingOption::Rewritten { keyword, cost, .. } => {
+            let (name, reminder, first) = keyword.words();
+            let line = match reminder {
+                Some(reminder) => format!("{name} {} ({reminder})", mana_text(cost)),
+                None => format!("{name} {}", mana_text(cost)),
+            };
+            (first, line)
+        }
         // CR 702.140a: "Mutate [cost]", the first line of a mutating creature card.
         CastingOption::Mutate { cost, .. } => (true, format!("Mutate {}", mana_text(cost))),
         CastingOption::Morph(cost) => (false, face_down_line(ctx, "Morph", cost)),

@@ -23,7 +23,7 @@ pub(in crate::casting) fn x_range_start(face: &Face, costs: Castings, free: bool
                 CastingOption::Offspring(_)
                 | CastingOption::Replicate(_)
                 | CastingOption::Impending { .. }
-                | CastingOption::Overload { .. }
+                | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
                 | CastingOption::Warp(_)
