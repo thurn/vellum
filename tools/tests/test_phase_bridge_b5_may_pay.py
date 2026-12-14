@@ -77,9 +77,17 @@ def test_when_you_do_moves_the_target_onto_the_reflexive_ability() -> None:
 
 
 def test_the_keystones_payments_read_and_only_their_effects_are_missing() -> None:
-    # The payment and the trigger's two "may" flags are read; what the payment allows
-    # waits for other readers: a Treasure token, an untap, a granted keyword.
-    assert rejection("zhentarim bandit") == "effect:Token"
+    # The payment and the trigger's two "may" flags are read; Zhentarim Bandit now
+    # reads end-to-end with the Token reader, while the others still wait on
+    # their remaining readers (a granted keyword and a Phase trigger).
+    assert read("zhentarim bandit") == (
+        [
+            "whenever_attacks(&sequence(&[may_pay_cost(you(), "
+            "Cost::of(ManaCost::NONE, &[CostPart::Life(1)])), "
+            "if_then(if_you_do(), &create_tokens(you(), &TREASURE, 1))]))"
+        ],
+        [],
+    )
     assert rejection("arrogant poet") == ""
     assert rejection("mana vault") == "trigger:Phase"
 

@@ -32,7 +32,7 @@ def test_report_counts_tiers_blockers_and_compares(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    records = [spell("Scryer", "Scry 1."), spell("Tokener", "Create a Cat token.")]
+    records = [spell("Scryer", "Scry 1."), spell("Blocked", "Do something new.")]
     store = tmp_path / "store"
     card_store.write(
         store, [card_store.line("card", str(r["name"]), r) for r in records]
@@ -52,7 +52,7 @@ def test_report_counts_tiers_blockers_and_compares(
             "scryer": translation(
                 "Scry 1.", {"type": "Scry", "count": {"type": "Fixed", "value": 1}}
             ),
-            "tokener": translation("Create a Cat token.", {"type": "Token"}),
+            "blocked": translation("Do something new.", {"type": "Placeholder"}),
         },
     )
     destination = tmp_path / "out" / "report.json"
@@ -61,11 +61,11 @@ def test_report_counts_tiers_blockers_and_compares(
     report = json.loads(destination.read_text())
     assert report["counts"]["complete_drafts"] == 1
     assert report["cards"]["Scryer"] == {"tier": "drafted", "blockers": []}
-    assert report["cards"]["Tokener"] == {
+    assert report["cards"]["Blocked"] == {
         "tier": "vocabulary",
-        "blockers": ["effect:Token"],
+        "blockers": ["effect:Placeholder"],
     }
-    assert "effect:Token" in capsys.readouterr().out
+    assert "effect:Placeholder" in capsys.readouterr().out
 
     older = json.loads(destination.read_text())
     older["counts"]["complete_drafts"] = 0
