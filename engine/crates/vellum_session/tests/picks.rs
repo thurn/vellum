@@ -214,8 +214,9 @@ fn a_pick_of_cards_for_any_purpose_is_answered_by_clicks() {
         button: ButtonId::Confirm,
     };
     for &purpose in Purpose::ALL {
-        // A priority, targets and a division of combat damage are answered in forms of their
-        // own, from candidates of their own.
+        // A priority, targets, a division of combat damage and a chosen player are answered in
+        // forms of their own, from candidates of their own (a player is picked on the avatar,
+        // not among cards).
         let own_form = matches!(
             purpose,
             Purpose::Priority
@@ -223,6 +224,7 @@ fn a_pick_of_cards_for_any_purpose_is_answered_by_clicks() {
                 | Purpose::Retarget
                 | Purpose::ChangeTarget
                 | Purpose::CombatDamage
+                | Purpose::ChoosePlayer
         );
         if purpose.shape() != Shape::Pick || own_form {
             continue;
