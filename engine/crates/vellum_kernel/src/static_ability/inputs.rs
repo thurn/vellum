@@ -96,7 +96,7 @@ impl Inputs {
             // mark the results stale.
             if spec.modifications.iter().any(|m| {
                 m.pt_amounts().is_some_and(|(power, toughness)| {
-                    reads_life(power) || toughness.is_some_and(reads_life)
+                    power.is_some_and(reads_life) || toughness.is_some_and(reads_life)
                 })
             }) {
                 inputs = inputs.union(Inputs::LIFE);
