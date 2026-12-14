@@ -593,6 +593,8 @@ pub struct LongSearch<L: Layout = Small> {
     kept: Option<Kept<L, Tree<L>>>,
     /// The proven win the agent is following ([`Options::prove`]), dropped where `kept` is.
     plan: Option<plan::Plan<L>>,
+    /// The planning points of this turn where the prover found no win, and its steps so far.
+    proving: plan::Proving,
     last: Option<Search>,
     /// A time limit on each decision, for an AI seat of an interactive game
     /// ([`LongSearch::with_deadline`]); none for a search that only its step budget ends.
@@ -628,6 +630,7 @@ impl<L: Layout> LongSearch<L> {
             decision,
             kept: None,
             plan: None,
+            proving: plan::Proving::default(),
             last: None,
             timing: None,
             adaptive: None,
@@ -1184,6 +1187,7 @@ impl Widen for LongSearch<Small> {
             decision: self.decision,
             kept: None,
             plan: None,
+            proving: self.proving.widened(),
             last: None,
             timing: self.timing.clone(),
             adaptive: self.adaptive.as_ref().map(Adaptive::widened),
@@ -1247,8 +1251,8 @@ impl<L: Layout> LongSearch<L> {
             return c;
         }
         let mut proving = 0;
-        if self.plans_here(obs, d) {
-            match self.prove_root(obs, d, decision) {
+        if let Some(share) = self.plans_here(obs, d) {
+            match self.prove_root(obs, d, decision, share) {
                 Ok(c) => return c,
                 Err(spent) => proving = spent,
             }

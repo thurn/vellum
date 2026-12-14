@@ -19,6 +19,11 @@ use vellum_engine::{Choice, Decision, GameTable, Layout, Opt, Scratch, Seat, Sta
 
 use search::Attempt;
 
+/// The life at or below which an opponent is in reach of a win by damage, such as an attack
+/// with a creature that pumps the team or a storm of life loss: in a table with no other way
+/// to win ([`GameTable::has_win_goal`]), the agent looks for a proof only then.
+pub const LETHAL_WATCH: i64 = 10;
+
 /// How far a proof may look and how much it may spend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProveSettings {

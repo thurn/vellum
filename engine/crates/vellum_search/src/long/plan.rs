@@ -9,13 +9,16 @@
 //! the agent now knows to be that card. Each such slot is then the real slot found for it for
 //! the rest of the plan, so a pile picked by card is put in order by the same cards.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, Layout, Observation, Scratch, State, TurnStep,
+    Candidates, Choice, Decision, DecisionKind, Layout, Number, Observation, Scratch, SlotId,
+    State, TurnStep, Zone,
 };
 
 use super::{LongSearch, names_slot, with_slot};
 use crate::AgentDecision;
-use crate::prove::{Planned, Proof, ProveSettings, Prover, find};
+use crate::prove::{LETHAL_WATCH, Planned, Proof, ProveSettings, Prover, find};
 
 /// The rest of a proven line, and how its slots map to the real game's.
 #[derive(Debug)]
@@ -120,13 +123,75 @@ fn retarget<L: Layout>(planned: &Planned<L>, to: L::Slot) -> Planned<L> {
     }
 }
 
-/// The share of a decision's work the prover may spend at a planning point: an eighth.
+/// The share of a decision's work the prover may spend at a planning point: an eighth where
+/// the table holds a way to win other than damage, a thirty-second where only an opponent's
+/// low life makes a win by damage worth looking for.
 pub(super) const PROVE_SHARE: u64 = 8;
+const LETHAL_SHARE: u64 = 32;
 
 /// The prover's settings at a planning point: through the agent's next turn in a two-player
 /// game, in at most 40 of its own decisions.
 const PLAN_TURNS: u16 = 2;
 const PLAN_DEPTH: u16 = 40;
+
+/// What the agent remembers of its prover: the planning points of the current turn where it
+/// found no win, so that it does not spend the same steps again when nothing of its own has
+/// changed, and the steps it has spent in the whole game.
+#[derive(Debug, Default)]
+pub(super) struct Proving {
+    /// The turn the failures are from.
+    turn: u16,
+    /// Each failed planning point's key ([`resources`]) and the most steps it was given.
+    failed: Vec<(u64, u64)>,
+    /// The prover's steps in the game so far.
+    spent: u64,
+}
+
+impl Proving {
+    /// The same record for the agent in [`vellum_engine::Large`], whose slots key differently:
+    /// only the steps spent carry over.
+    pub(super) fn widened(&self) -> Self {
+        Self {
+            spent: self.spent,
+            ..Self::default()
+        }
+    }
+
+    /// Whether a planning point keyed `key` on turn `turn` already failed with at least
+    /// `steps`. A new turn forgets the failures of the last.
+    fn failed(&mut self, turn: u16, key: u64, steps: u64) -> bool {
+        if turn != self.turn {
+            self.turn = turn;
+            self.failed.clear();
+        }
+        (self.failed.iter()).any(|&(k, given)| k == key && given >= steps)
+    }
+}
+
+/// The key of the agent's own resources at a planning point: the turn and its step, the
+/// agent's life, mana and lands played, and each card it holds in hand, controls on the
+/// battlefield, owns in its graveyard or knows in its library, with its status (tapped,
+/// counters and the rest). An opponent's cards are left out: the prover answers every
+/// opponent decision with a pass, so a change on their side rarely makes a win appear.
+fn resources<L: Layout>(obs: Observation<'_, L>, me: vellum_engine::Seat) -> u64 {
+    let mut h = DefaultHasher::new();
+    obs.turn().number().hash(&mut h);
+    obs.turn().step().hash(&mut h);
+    obs.player(me).hash(&mut h);
+    for slot in L::Slot::all() {
+        let object = obs.object(slot);
+        let mine = match object.zone() {
+            Zone::Hand | Zone::Battlefield | Zone::Graveyard => true,
+            Zone::Library => obs.knows(slot),
+            _ => false,
+        };
+        if mine && obs.controller_or_owner(slot) == Some(me) {
+            slot.hash(&mut h);
+            object.hash(&mut h);
+        }
+    }
+    h.finish()
+}
 
 impl<L: Layout> LongSearch<L> {
     /// The plan's next answer, where it is among the candidates of `d`. The plan is dropped
@@ -148,11 +213,14 @@ impl<L: Layout> LongSearch<L> {
         choice
     }
 
-    /// Whether `d` is a planning point: with [`Options::prove`](super::Options::prove) and no
-    /// plan, the agent's own priority in a main phase of its own turn with an empty stack, the
-    /// turn search's root.
-    pub(super) fn plans_here(&self, obs: Observation<'_, L>, d: &Decision<L>) -> bool {
-        self.settings.family.options.prove
+    /// The share of the decision's work the prover gets if `d` is a planning point: with
+    /// [`Options::prove`](super::Options::prove) and no plan, the agent's own priority in a
+    /// main phase of its own turn with an empty stack, the turn search's root. A table with
+    /// no way to win but damage ([`vellum_engine::GameTable::has_win_goal`]) has planning
+    /// points only while an opponent's life is at most [`LETHAL_WATCH`], so a game in which
+    /// nobody is near a win never runs the prover.
+    pub(super) fn plans_here(&self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<u64> {
+        let root = self.settings.family.options.prove
             && self.plan.is_none()
             && d.kind == DecisionKind::Priority
             && d.decider == d.player
@@ -161,12 +229,29 @@ impl<L: Layout> LongSearch<L> {
                 obs.turn().step(),
                 TurnStep::PrecombatMain | TurnStep::PostcombatMain
             )
-            && obs.stack().is_empty()
+            && obs.stack().is_empty();
+        if !root {
+            return None;
+        }
+        if self.table.has_win_goal() {
+            return Some(PROVE_SHARE);
+        }
+        let low = (obs.players().in_seat_order())
+            .any(|p| p != d.player && obs.player(p).life().to_i64() <= LETHAL_WATCH);
+        low.then_some(LETHAL_SHARE)
     }
 
-    /// The first answer of a win proven from `d` in a world dealt from `obs` as
-    /// [`LongSearch::combo_root`] deals its world, which makes the proof the agent's plan.
-    /// Without a proof, the steps the prover spent, which the decision's search does not get.
+    /// The engine steps the agent's prover has spent in the game so far
+    /// ([`Options::prove`](super::Options::prove)).
+    pub fn prover_steps(&self) -> u64 {
+        self.proving.spent
+    }
+
+    /// The first answer of a win proven from `d` with `1 / share` of the decision's work, in a
+    /// world dealt from `obs` as [`LongSearch::combo_root`] deals its world, which makes the
+    /// proof the agent's plan. Without a proof, the steps the prover spent, which the
+    /// decision's search does not get: none where the agent's resources are those of a
+    /// planning point this turn that already failed with as many steps.
     #[cold]
     #[inline(never)]
     pub(super) fn prove_root(
@@ -174,17 +259,27 @@ impl<L: Layout> LongSearch<L> {
         obs: Observation<'_, L>,
         d: &Decision<L>,
         decision: AgentDecision,
+        share: u64,
     ) -> Result<Choice, u64> {
-        let world = obs.determinize(&self.table, &mut decision.rng(self.seed));
         let settings = ProveSettings {
             turns: PLAN_TURNS,
-            steps: self.settings.work / PROVE_SHARE,
+            steps: self.settings.work / share,
             max_depth: PLAN_DEPTH,
         };
+        let key = resources(obs, d.decider);
+        if (self.proving).failed(obs.turn().number(), key, settings.steps) {
+            return Err(0);
+        }
+        let world = obs.determinize(&self.table, &mut decision.rng(self.seed));
         let mut x = Scratch::new();
         let proof = Prover::new(&self.table, d.decider, settings).prove(&world, d, &mut x);
         let spent = x.counts.decision_work();
-        let mut plan = Plan::new(proof.ok_or(spent)?, &world, obs);
+        self.proving.spent += spent;
+        let Some(proof) = proof else {
+            self.proving.failed.push((key, settings.steps));
+            return Err(spent);
+        };
+        let mut plan = Plan::new(proof, &world, obs);
         let Some(choice) = plan.follow(obs, d) else {
             // The proof's first answer is always to `d`, in the same world.
             debug_assert!(false, "a proof's first answer is among the candidates");
