@@ -14,13 +14,18 @@ use kit_space::motion::Track;
 /// new place from that time on.
 const MOVE: u64 = 16_666_667;
 
-/// Sends every segment of the object in `slot` that lands at `was` and has not ended by
-/// `from` to `to` instead, and says whether there was one. When several cards are drawn in
-/// one beat, each later draw makes room in the hand while the cards before it are still in
-/// flight, or have not left yet. A slide from `from` would be cut off by a flight that
-/// begins after it, or would cut short one under way, and the card would end the script
-/// at the place it had before the room was made and jump as the script ends; so the
-/// flight lands at the new place.
+/// Sends the last segment of the object in `slot` to `to` instead of `was` if it is a moving
+/// segment that lands at `was` and has not ended by `from`, and says whether it did. When several
+/// cards are drawn in one beat, each later draw makes room in the hand while the cards before it
+/// are still in flight, or have not left yet. A slide from `from` would be cut off by a flight
+/// that begins after it, or would cut short one under way, and the card would end the script at
+/// the place it had before the room was made and jump as the script ends; so the flight lands at
+/// the new place.
+///
+/// Only the last segment is redirected, and only if it has non-zero duration: rewriting an
+/// earlier segment breaks continuity with the segment that follows it (for instance, a
+/// zero-duration `show_or_hide` change appended at the end of the step), and rewriting a
+/// zero-duration segment would turn an instant change into a teleport.
 pub(super) fn retarget(
     track: Option<&mut Track>,
     records: &mut [SegmentRecord],
@@ -32,21 +37,24 @@ pub(super) fn retarget(
     let Some(track) = track else {
         return false;
     };
-    let mut found = false;
-    for segment in track.segments_mut() {
-        if segment.end() > from && &segment.to == was {
-            segment.to = *to;
-            found = true;
-        }
+    let Some(last) = track.segments_mut().last_mut() else {
+        return false;
+    };
+    if last.duration == 0 || last.end() <= from || &last.to != was {
+        return false;
     }
-    // The same segments in the records, which the interface checks read.
-    for record in records {
-        let segment = &mut record.segment;
-        if record.slot == slot && segment.end() > from && &segment.to == was {
-            segment.to = *to;
-        }
+    let start = last.start;
+    let duration = last.duration;
+    last.to = *to;
+    // The same segment in the records, which the interface checks read.
+    if let Some(record) = records.iter_mut().rev().find(|record| record.slot == slot)
+        && record.segment.start == start
+        && record.segment.duration == duration
+        && &record.segment.to == was
+    {
+        record.segment.to = *to;
     }
-    found
+    true
 }
 
 /// What `regroup_fade` did to a card fading in where it rests.

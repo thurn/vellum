@@ -494,3 +494,113 @@ fn a_relayed_script_hiding_and_revealing_a_scrolled_card_does_not_jump() {
         assert_eq!(card_faults(&frame, window, reachable), Vec::<String>::new());
     }
 }
+
+#[test]
+fn tapping_many_lands_in_one_beat_in_a_scrolled_row_does_not_jump() {
+    let window = window(1000.0, 900.0);
+    let row = Scroller::Row(Side::YOU, RowName::Lands);
+    // Sweep scroll offsets so that in at least one case "Zzforest" sits at the left edge of the
+    // visible window after tapping: tapping the last untapped Wasteland pulls Zzforest out of
+    // view, untapping it brings Zzforest back to the edge, and untapping Mountain pushes Zzforest
+    // inward in the same beat.
+    let mut saw_change = false;
+    for first in 1..10_isize {
+        let mut view = ViewBuilder::new();
+        for index in 0..2 {
+            let filler = view.card(ZoneName::Battlefield, Side::YOU, &format!("Aland {index}"));
+            filler.types = vec![CardType::Land];
+        }
+
+        let wasteland_tapped = view.card(ZoneName::Battlefield, Side::YOU, "Wasteland");
+        wasteland_tapped.types = vec![CardType::Land];
+        wasteland_tapped.tapped = true;
+
+        let wasteland_untapped = view.card(ZoneName::Battlefield, Side::YOU, "Wasteland");
+        wasteland_untapped.types = vec![CardType::Land];
+        let wasteland_slot = wasteland_untapped.slot;
+
+        let mountain = view.card(ZoneName::Battlefield, Side::YOU, "Mountain");
+        mountain.types = vec![CardType::Land];
+        mountain.tapped = true;
+        let mountain_slot = mountain.slot;
+
+        let mountain_stay = view.card(ZoneName::Battlefield, Side::YOU, "Mountain");
+        mountain_stay.types = vec![CardType::Land];
+        mountain_stay.tapped = true;
+
+        let forest = view.card(ZoneName::Battlefield, Side::YOU, "Zzforest");
+        forest.types = vec![CardType::Land];
+        let forest_slot = forest.slot;
+
+        for index in 0..12 {
+            let extra = view.card(
+                ZoneName::Battlefield,
+                Side::YOU,
+                &format!("Zzzextra {index}"),
+            );
+            extra.types = vec![CardType::Land];
+            extra.tapped = true;
+        }
+
+        view.script(ScriptBuilder::reset().build());
+        let before = view.update();
+
+        let actions = [
+            (forest_slot, true),
+            (wasteland_slot, true),
+            (wasteland_slot, false),
+            (mountain_slot, false),
+        ];
+        let mut after_view = before.view.clone();
+        let mut acts = Vec::new();
+        for (slot, tapped) in actions {
+            let object = after_view
+                .objects
+                .iter_mut()
+                .find(|object| object.slot == slot)
+                .expect("land exists");
+            object.tapped = tapped;
+            acts.push(Act::Tap {
+                object: object.clone(),
+            });
+        }
+        let mut script = ScriptBuilder::default();
+        script.beat(acts);
+        after_view.script = Some(script.build());
+        let after = GameUpdate {
+            session: before.session,
+            view: after_view,
+        };
+
+        let mut show = Show::new(Table::new(crate::test_data::data(), window));
+        show.record();
+        let mut scratch = empty_frame();
+        show.push(Box::new(before.clone()), Vec::new());
+        frame(&mut show, &mut scratch, 0);
+        assert!(show.table().row_window(row).scrolls());
+        let _ = show.scroll_row(row, first);
+        show.advance_slide(0);
+        let script = after.view.script.as_ref().expect("a script");
+        let timings = time_script(script, &Played::of(&before.view));
+        show.push(Box::new(after), timings);
+        frame(&mut show, &mut scratch, 10_000 * MS);
+
+        assert!(!show.history().is_empty());
+        for record in show.history() {
+            let forest_slot_idx = usize::from(forest_slot.0);
+            if record
+                .track(forest_slot_idx)
+                .iter()
+                .any(|seg| matches!(seg.cause, game_play::play::record::Cause::Change(_)))
+            {
+                saw_change = true;
+            }
+            assert_eq!(no_jumps(record), Vec::new(), "first={first}");
+            assert_eq!(rest_equals_placement(record), Vec::new(), "first={first}");
+        }
+    }
+    assert!(
+        saw_change,
+        "at least one case hid or revealed Zzforest at the scrolled edge"
+    );
+}
