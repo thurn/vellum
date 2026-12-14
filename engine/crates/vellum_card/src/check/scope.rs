@@ -441,6 +441,12 @@ impl Scope<'_> {
             Objects::Each if self.for_an_object => Ok(()),
             Objects::Each => Err(Malformed::Each),
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => match self.ability.trigger() {
+                Some(trigger)
+                    if trigger.batched
+                        && matches!(trigger.event, crate::TriggerEvent::Discards) =>
+                {
+                    Err(Malformed::TriggeredOn)
+                }
                 Some(_) => Ok(()),
                 None => Err(Malformed::TriggeredOn),
             },

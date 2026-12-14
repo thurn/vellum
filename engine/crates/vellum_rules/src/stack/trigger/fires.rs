@@ -35,8 +35,10 @@ pub(super) fn fires<L: Layout>(
     e: &MatchedEvent<L>,
     words: Option<Words>,
 ) -> Result<Option<TriggerInfo<L>>, Full> {
-    let Ok(classified) = ClassifiedTrigger::classify(trigger.event) else {
-        return Ok(None);
+    let classified = match ClassifiedTrigger::classify(trigger.event) {
+        Ok(ClassifiedTrigger::Discard) if trigger.batched => ClassifiedTrigger::DiscardBatch,
+        Ok(classified) => classified,
+        Err(_) => return Ok(None),
     };
     // An "enters or transforms into" ability is indexed under entries and also matched
     // against a transform.
@@ -311,6 +313,12 @@ pub(super) fn fires<L: Layout>(
             discarder
                 .filter(|&discarder| whose(discarder) && subject.matches(object, words))
                 .map(|discarder| info(Some(object), discarder, L::Count::ZERO))
+        }
+        MatchedEvent::DiscardBatch { player, count } => {
+            let ClassifiedTrigger::DiscardBatch = classified else {
+                return Ok(None);
+            };
+            whose(player).then(|| info(None, player, count))
         }
         MatchedEvent::PutIntoGraveyard { object, from, .. } => {
             let ClassifiedTrigger::PutIntoGraveyard { from: wanted } = classified else {

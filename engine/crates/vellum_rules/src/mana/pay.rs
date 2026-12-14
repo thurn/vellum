@@ -736,9 +736,13 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     if ability.cost().discards_hand() {
         let hand = s.zone(ZoneKey::Of(controller, Zone::Hand));
         if !hand.is_empty() {
+            let count = hand.count();
             let entry = event::Entry::default();
             let reason = event::Reason::Discard;
             event::move_batch_by(s, t, sink, controller, hand, Zone::Graveyard, reason, entry)?;
+            if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
+                crate::stack::trigger::discard_batch(s, t, controller, count)?;
+            }
         }
     }
     if ability.cost().does(CostAction::Sacrifice) {

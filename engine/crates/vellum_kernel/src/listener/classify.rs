@@ -122,7 +122,10 @@ pub enum ClassifiedTrigger {
     Step(StepTrigger),
     Tokens,
     Cast(CastTrigger),
+    /// A player discards a card ([`TriggerEvent::Discards`], per card).
     Discard,
+    /// A player discards one or more cards ([`TriggerEvent::Discards`], batched).
+    DiscardBatch,
     PutIntoGraveyard {
         from: Option<Zone>,
     },
@@ -281,6 +284,7 @@ impl ClassifiedTrigger {
             Self::Tokens => EventKind::Tokens,
             Self::Cast(_) => EventKind::Cast,
             Self::Discard => EventKind::Discard,
+            Self::DiscardBatch => EventKind::DiscardBatch,
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard => EventKind::LeavesGraveyard,
             Self::Draw(_) => EventKind::Draw,

@@ -91,6 +91,7 @@ mod devotion_condition;
 mod dice;
 mod dies_keywords;
 mod discard;
+mod discard_batches;
 mod distinct_targets;
 mod disturb;
 mod divided_amount;

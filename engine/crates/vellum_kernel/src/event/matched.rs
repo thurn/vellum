@@ -62,6 +62,10 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         multiplicity: L::Multiplicity,
     },
+    DiscardBatch {
+        player: Seat,
+        count: L::Count,
+    },
     PutIntoGraveyard {
         object: ObjectRef<L>,
         from: Zone,
@@ -223,6 +227,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Tokens { .. } => EventKind::Tokens,
             Self::Cast { .. } => EventKind::Cast,
             Self::Discard { .. } => EventKind::Discard,
+            Self::DiscardBatch { .. } => EventKind::DiscardBatch,
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
             Self::Draw { .. } => EventKind::Draw,

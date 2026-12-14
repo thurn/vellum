@@ -40,6 +40,11 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileSource(SourceBound),
+    /// "Until your next end step": it ends as the next end step of the ability's controller
+    /// begins (if created during that end step or the cleanup step, it lasts until the next
+    /// one). Inti, Seneschal of the Sun; Dragonhawk, Fate's Tempest; Ob Nixilis, Captive
+    /// Kingpin; Questing Druid; Unlucky Witness.
+    UntilYourNextEndStep,
 }
 
 /// What a [`Duration::WhileSource`] asks of the source, besides staying on the battlefield.

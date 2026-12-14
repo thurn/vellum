@@ -551,6 +551,9 @@ pub(crate) fn permit_instruction<L: Layout>(
     let cards = run.scene().objects(cards);
     let duration = match duration {
         vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
+        vellum_card::Duration::UntilYourNextEndStep => {
+            Duration::until_your_next_end_step(run.you())
+        }
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         vellum_card::Duration::UntilYourNextTurn
         | vellum_card::Duration::WhileControlled

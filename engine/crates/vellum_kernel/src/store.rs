@@ -84,6 +84,13 @@ impl Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::NextTurn, seat))
     }
 
+    /// "Until your next end step", of the player in `seat`.
+    #[inline]
+    #[must_use]
+    pub const fn until_your_next_end_step(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::NextEndStep, seat))
+    }
+
     /// The kind and the player of a duration that names one.
     #[inline]
     #[must_use]

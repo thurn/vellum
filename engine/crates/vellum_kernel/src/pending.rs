@@ -171,8 +171,9 @@ pub enum Pending<L: Layout = Small> {
     PlayOrDraw { chooser: Seat },
     /// The London mulligan (see CR 103.5). Who is asked follows from the players' statuses.
     Mulligans,
-    /// The active player discards down to their maximum hand size (see CR 514.1).
-    Discard,
+    /// The active player discards down to their maximum hand size (see CR 514.1), carrying
+    /// the number of cards already discarded in this cleanup step.
+    Discard(u16),
     /// The legend rule (see CR 704.5j): `kept` holds the permanent each player chose to keep so
     /// far.
     LegendRule { kept: Bitboard<L::Slot> },
@@ -323,7 +324,7 @@ impl<L: Layout> Pending<L> {
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
-            | Pending::Discard
+            | Pending::Discard(_)
             | Pending::LegendRule { .. }
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }

@@ -17,7 +17,7 @@ impl<L: Layout> Relayout for Pending<L> {
             Pending::None => Pending::None,
             &Pending::PlayOrDraw { chooser } => Pending::PlayOrDraw { chooser },
             Pending::Mulligans => Pending::Mulligans,
-            Pending::Discard => Pending::Discard,
+            Pending::Discard(count) => Pending::Discard(*count),
             &Pending::LegendRule { kept } => Pending::LegendRule { kept: bits(kept) },
             &Pending::OrderEntered { group } => Pending::OrderEntered { group: bits(group) },
             &Pending::EnterPayingLife { slot: s, life } => Pending::EnterPayingLife {

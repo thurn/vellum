@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .amounts import amount
 from .build import Build, Scope, Target
 from .node import Node, Unsupported, fixed
 from .registry import DURATIONS, EFFECTS, Reader, Registry, duration_key
@@ -169,11 +170,17 @@ def put_counter(code: Node, build: Build) -> str:
     if counter_kind not in ("P1P1", "M1M1"):
         raise Unsupported(f"effect.counter_type: unsupported value {counter_kind!r}")
     counter = "PlusOne" if counter_kind == "P1P1" else "MinusOne"
-    return targeted(
-        build,
-        subject,
-        f"add_counters({subject.objects}, CounterKind::{counter}, {fixed(code.take('count'))})",
-    )
+    count = code.take("count")
+    if isinstance(count, dict) and count.get("type") == "Fixed":
+        expression = (
+            f"add_counters({subject.objects}, CounterKind::{counter}, {fixed(count)})"
+        )
+    else:
+        expression = (
+            f"Effect::AddCounters {{ objects: {subject.objects}, "
+            f"kind: CounterKind::{counter}, count: {amount(count, build)} }}"
+        )
+    return targeted(build, subject, expression)
 
 
 def change_zone(code: Node, build: Build) -> str:

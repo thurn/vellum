@@ -62,6 +62,14 @@ pub fn discard_cards<L: Layout>(
         };
         discarded.insert(card);
     }
+    if !discarded.is_empty()
+        && game
+            .table
+            .listens_anywhere()
+            .hears(event::EventKind::DiscardBatch)
+    {
+        crate::stack::trigger::discard_batch(game.state, game.table, player, discarded.count())?;
+    }
     Ok(discarded)
 }
 
@@ -74,7 +82,16 @@ pub fn discard_one_of<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
 ) -> Result<Option<L::Slot>, Stop> {
-    discard_of(game, resolution, player, cards, 1)
+    let discarded = discard_of(game, resolution, player, cards, 1)?;
+    if discarded.is_some()
+        && game
+            .table
+            .listens_anywhere()
+            .hears(event::EventKind::DiscardBatch)
+    {
+        crate::stack::trigger::discard_batch(game.state, game.table, player, 1)?;
+    }
+    Ok(discarded)
 }
 
 /// One discard of `left` still to make, among `cards`.
@@ -117,6 +134,13 @@ pub(crate) fn optional_one<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     discard_picked(game, slot)?;
+    if game
+        .table
+        .listens_anywhere()
+        .hears(event::EventKind::DiscardBatch)
+    {
+        crate::stack::trigger::discard_batch(game.state, game.table, player, 1)?;
+    }
     Ok(Outcome::acted_on(game.state, [slot].into_iter().collect()))
 }
 
@@ -142,6 +166,9 @@ pub(crate) fn instruction<L: Layout>(
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
         let (to, reason, entry) = (Zone::Graveyard, Reason::Discard, Entry::default());
         event::move_batch_by(s, t, sink, you, cards, to, reason, entry)?;
+        if !cards.is_empty() && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
+            crate::stack::trigger::discard_batch(s, t, you, cards.count())?;
+        }
         return Ok(Outcome::acted_on(run.state(), cards));
     }
     let count = run.scene().count_amount(count)?;
@@ -214,6 +241,12 @@ pub(crate) fn at_random_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let you = run.you();
+    let listens = run
+        .game()
+        .table
+        .listens_anywhere()
+        .hears(event::EventKind::DiscardBatch);
+    let mut per_player = [0u32; Seat::MAX];
     let mut ordered = L::Queue::<L::Slot, 128>::default();
     let mut discarded = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -222,16 +255,29 @@ pub(crate) fn at_random_instruction<L: Layout>(
         crate::chance::track_discard_candidates(
             game.state, game.table, game.sink, player, hand, count,
         );
-        for _ in 0..count.min(i64::from(hand.count())) {
+        let picked = count.min(i64::from(hand.count()));
+        for _ in 0..picked {
             let slot = crate::chance::pick_at_random(game.state, game.table, game.sink, hand)?;
             hand.remove(slot);
             ordered.push(slot)?;
             discarded.insert(slot);
+            if listens {
+                per_player[player as usize] += 1;
+            }
         }
     }
     if !discarded.is_empty() {
         let game = run.game();
         event::discard_in_order(game.state, game.table, game.sink, you, ordered.as_slice())?;
+        if listens {
+            for player in run.in_turn_order(players) {
+                let n = per_player[player as usize];
+                if n > 0 {
+                    let game = run.game();
+                    crate::stack::trigger::discard_batch(game.state, game.table, player, n)?;
+                }
+            }
+        }
     }
     Ok(Outcome::acted_on(run.state(), discarded))
 }
@@ -243,8 +289,29 @@ fn discard_batch<L: Layout>(
     cards: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     if !cards.is_empty() {
+        let listens = run
+            .game()
+            .table
+            .listens_anywhere()
+            .hears(event::EventKind::DiscardBatch);
+        let mut per_player = [0u32; Seat::MAX];
+        if listens {
+            for player in run.in_turn_order(Players::EachPlayer) {
+                let hand = run.state().zone(ZoneKey::Of(player, Zone::Hand));
+                per_player[player as usize] = (cards & hand).count();
+            }
+        }
         let you = run.you();
         zones::move_all_by(run.game(), you, cards, Zone::Graveyard, Reason::Discard)?;
+        if listens {
+            for player in run.in_turn_order(Players::EachPlayer) {
+                let n = per_player[player as usize];
+                if n > 0 {
+                    let game = run.game();
+                    crate::stack::trigger::discard_batch(game.state, game.table, player, n)?;
+                }
+            }
+        }
     }
     Ok(Outcome::acted_on(run.state(), cards))
 }

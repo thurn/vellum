@@ -692,7 +692,7 @@ pub fn cost_being_cast<L: Layout>(
         Pending::None
         | Pending::PlayOrDraw { .. }
         | Pending::Mulligans
-        | Pending::Discard
+        | Pending::Discard(_)
         | Pending::LegendRule { .. }
         | Pending::EnterPayingLife { .. }
         | Pending::DeclareAttackers { .. }

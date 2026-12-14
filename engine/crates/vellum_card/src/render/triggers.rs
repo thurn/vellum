@@ -253,17 +253,21 @@ impl Ctx {
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),
             TriggerEvent::RingTempts => format!("whenever the Ring tempts {who}"),
             TriggerEvent::Discards => {
-                let card = match trigger.subject {
-                    Subject::Another(filter) => {
-                        let kind = Kind::Card(None);
-                        format!("another {}", self.noun(filter, kind).singular(kind))
+                let card = if trigger.batched {
+                    "one or more cards".to_owned()
+                } else {
+                    match trigger.subject {
+                        Subject::Another(filter) => {
+                            let kind = Kind::Card(None);
+                            format!("another {}", self.noun(filter, kind).singular(kind))
+                        }
+                        Subject::This
+                        | Subject::AttachedTo
+                        | Subject::Carried(_)
+                        | Subject::AttackingYouOrYourPlaneswalkers
+                        | Subject::ThisOr(_)
+                        | Subject::A(_) => "a card".to_owned(),
                     }
-                    Subject::This
-                    | Subject::AttachedTo
-                    | Subject::Carried(_)
-                    | Subject::AttackingYouOrYourPlaneswalkers
-                    | Subject::ThisOr(_)
-                    | Subject::A(_) => "a card".to_owned(),
                 };
                 format!("whenever {} {card}", player_verb("discard"))
             }

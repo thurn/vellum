@@ -425,6 +425,9 @@
     "tools/tests/test_phase_bridge_b4_act_triggers_expend.py": [
       "tools/tests/fixtures/phase-bridge-b4_act_triggers_expend.json"
     ],
+    "tools/tests/test_phase_bridge_b4_trigger_limits_discards.py": [
+      "tools/tests/fixtures/phase-bridge-b4_trigger_limits_discards.json"
+    ],
     "tools/tests/test_phase_bridge_b5_may_pay.py": [
       "tools/tests/fixtures/phase-bridge-b5-may-pay.json"
     ],

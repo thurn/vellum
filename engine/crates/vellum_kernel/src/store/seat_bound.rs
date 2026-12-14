@@ -12,8 +12,7 @@ use crate::ids::Seat;
 pub enum SeatBoundKind {
     /// "Until your next turn": it ends as that player's next turn begins.
     NextTurn,
-    /// "Until your next end step": it ends as that player's next end step begins. No effect
-    /// lasts for it yet.
+    /// "Until your next end step": it ends as that player's next end step begins.
     NextEndStep,
     /// "For as long as you control [the source]": it ends once that player no longer
     /// controls the effect's source (`State::end_unbound`).

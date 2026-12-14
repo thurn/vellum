@@ -119,6 +119,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         return Err(Unmatched::CastNumber);
     }
     let classified = match ClassifiedTrigger::classify(trigger.event) {
+        Ok(ClassifiedTrigger::Discard) if trigger.batched => ClassifiedTrigger::DiscardBatch,
         Ok(classified) => classified,
         // Miracle's triggered ability waits for no event: the draw that reveals the card from
         // its owner's hand makes it trigger (see CR 702.94a), so no object listens for it.
@@ -201,6 +202,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::LifeLost
         // The criminal.
         | ClassifiedTrigger::Crime
+        // The player who discarded one or more cards.
+        | ClassifiedTrigger::DiscardBatch
         // The player the Ring tempted.
         | ClassifiedTrigger::RingTempted => (About::Nothing, true),
         ClassifiedTrigger::State(_) => (About::Nothing, false),
@@ -567,7 +570,8 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::LeavesGraveyard
             | EventKind::Transformed
             | EventKind::RingTempted
-            | EventKind::DesignationTaken),
+            | EventKind::DesignationTaken
+            | EventKind::DiscardBatch),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(Some(kind @ EventKind::Sacrificed))
@@ -588,8 +592,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
                 | EventKind::ClassLevel
                 | EventKind::BecomesMonstrous
                 | EventKind::CountersRemoved
-                | EventKind::TappedForMana
-                | EventKind::DiscardBatch,
+                | EventKind::TappedForMana,
             )
             | None,
         )

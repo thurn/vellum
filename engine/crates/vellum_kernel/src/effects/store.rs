@@ -250,6 +250,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                     Some((SeatBoundKind::NextTurn, theirs)) if theirs == player => {
                         "until their next turn".to_owned()
                     }
+                    Some((SeatBoundKind::NextEndStep, theirs)) if theirs == player => {
+                        "until their next end step".to_owned()
+                    }
                     _ => e.duration.words(),
                 };
                 Some(format!(

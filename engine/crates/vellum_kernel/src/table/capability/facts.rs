@@ -29,7 +29,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             ability.trigger().map(|trigger| trigger.event),
         );
     }
-    if ability.trigger().is_some_and(|trigger| trigger.batched) {
+    if ability
+        .trigger()
+        .is_some_and(|trigger| trigger.batched && !matches!(trigger.event, TriggerEvent::Discards))
+    {
         found |= Capability::BatchedZoneTriggers.bit();
     }
     if ability.copies_permanent_source() {

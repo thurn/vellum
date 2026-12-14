@@ -82,7 +82,7 @@ pub fn decision<L: Layout>(
                 .about(turn::hand(s, p)))
             }
         },
-        Pending::Discard => {
+        Pending::Discard(_) => {
             let p = s.turn().active();
             let count = turn::cleanup_discards(s, t);
             Ok(Decision::objects(
@@ -612,7 +612,7 @@ pub(super) fn perform_machine<L: Layout>(
                 .expect("a card in hand");
             start::put_on_bottom(s, t, x, a, d.player, card)
         }
-        Pending::Discard => turn::cleanup_discard(s, t, &mut x.events, object()),
+        Pending::Discard(_) => turn::cleanup_discard(s, t, &mut x.events, object()),
         Pending::LegendRule { mut kept } => {
             kept.insert(object());
             if sba::unresolved_legends(s, t, kept).is_some() {

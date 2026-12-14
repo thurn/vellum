@@ -186,9 +186,8 @@ pub(super) fn modify_neighbours(
         }
     }
     // Only a temporary effect has a duration whose neighbours a scenario can tell apart without
-    // a turn structure of its own: one that ends at end of turn lasts longer under either of
-    // the other durations, which shows in the next turn; one that ends with combat or with its
-    // source lasts longer under the duration after it.
+    // a turn structure of its own: end-of-turn lasts longer into the next turn, and combat- or
+    // source-bound durations last longer under the next duration.
     let others: &[Duration] = match duration {
         Duration::EndOfTurn => &[Duration::UntilYourNextTurn, Duration::Indefinite],
         // "Until end of combat" lasting the turn shows in the second main phase.
@@ -196,6 +195,7 @@ pub(super) fn modify_neighbours(
         // A duration bound to the source lasting for good shows once the source leaves.
         Duration::WhileSource(_) => &[Duration::Indefinite],
         Duration::UntilYourNextTurn
+        | Duration::UntilYourNextEndStep
         | Duration::Indefinite
         | Duration::WhileControlled
         | Duration::WhileAttached => &[],

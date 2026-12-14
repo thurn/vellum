@@ -165,6 +165,17 @@ pub fn begin_step<L: Layout>(
     sink: &mut Sink<L>,
     step: TurnStep,
 ) -> Result<(), Full> {
+    if step == TurnStep::End {
+        // See CR 611.2a: an effect lasting "until your next end step" ends as that player's
+        // next end step begins. One created during that end step or the cleanup step lasts
+        // until the following one.
+        let ended = Duration::until_your_next_end_step(s.turn().active());
+        s.expire(ended);
+        if !s.delayed().is_empty() {
+            crate::stack::delayed_triggers::expire(s, t, ended);
+        }
+        layers::refresh(s, t, sink)?;
+    }
     let began = s.begin_step(step);
     event::settle(s, t, sink, began)?;
     step_actions(s, t, sink)
@@ -622,7 +633,7 @@ pub(crate) fn finish_planned_cleanup<L: Layout>(
 /// time; [`finish_cleanup`] follows them.
 fn cleanup<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<(), Full> {
     if cleanup_discards(s, t) > 0 {
-        s.ask(Pending::Discard);
+        s.ask(Pending::Discard(0));
     } else {
         finish_cleanup(s, t, sink)?;
     }
@@ -653,6 +664,11 @@ pub(crate) fn cleanup_discard<L: Layout>(
     let Some(discarder) = s.object(slot).owner() else {
         return Ok(());
     };
+    let count = if let Pending::Discard(n) = s.pending() {
+        n.saturating_add(1)
+    } else {
+        1
+    };
     event::move_one_by(
         s,
         t,
@@ -664,7 +680,12 @@ pub(crate) fn cleanup_discard<L: Layout>(
     )?;
     if cleanup_discards(s, t) == 0 {
         s.settle_question();
+        if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
+            crate::stack::trigger::discard_batch(s, t, discarder, u32::from(count))?;
+        }
         finish_cleanup(s, t, sink)?;
+    } else {
+        s.ask(Pending::Discard(count));
     }
     Ok(())
 }

@@ -12,7 +12,12 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::None => 0_isize.hash(state),
             Self::PlayOrDraw { chooser } => (1_isize, chooser).hash(state),
             Self::Mulligans => 2_isize.hash(state),
-            Self::Discard => 3_isize.hash(state),
+            Self::Discard(count) => {
+                3_isize.hash(state);
+                if *count != 0 {
+                    count.hash(state);
+                }
+            }
             Self::LegendRule { kept } => (4_isize, kept).hash(state),
             Self::EnterPayingLife { slot, life } => (5_isize, slot, life).hash(state),
             Self::DeclareAttackers { attacker } => (6_isize, attacker).hash(state),

@@ -113,7 +113,7 @@ fn resolve_top<L: Layout>(
         Pending::None
         | Pending::PlayOrDraw { .. }
         | Pending::Mulligans
-        | Pending::Discard
+        | Pending::Discard(_)
         | Pending::LegendRule { .. }
         | Pending::EnterPayingLife { .. }
         | Pending::DeclareAttackers { .. }

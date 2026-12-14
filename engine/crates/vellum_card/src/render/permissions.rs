@@ -108,6 +108,7 @@ impl Ctx {
         match duration {
             Duration::EndOfTurn => "until end of turn, ".to_owned(),
             Duration::UntilYourNextTurn => "until your next turn, ".to_owned(),
+            Duration::UntilYourNextEndStep => "until your next end step, ".to_owned(),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
             }
@@ -385,6 +386,17 @@ impl Ctx {
             }
             Duration::EndOfTurn => (String::new(), what, " this turn"),
             Duration::UntilYourNextTurn => (String::new(), what, " until your next turn"),
+            Duration::UntilYourNextEndStep if what == "it" && cards == Objects::Those => (
+                String::new(),
+                "that card".to_owned(),
+                " until your next end step",
+            ),
+            Duration::UntilYourNextEndStep if what == "them" && cards == Objects::Those => (
+                String::new(),
+                "those cards".to_owned(),
+                " until your next end step",
+            ),
+            Duration::UntilYourNextEndStep => (String::new(), what, " until your next end step"),
             Duration::WhileControlled => (
                 String::new(),
                 what,

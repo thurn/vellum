@@ -94,14 +94,21 @@ impl Scope<'_> {
             Amount::Blockers { .. } => Err(Malformed::NotYet("Amount::Blockers of another object")),
             Amount::Carried => match self.ability.trigger() {
                 Some(trigger) if trigger.delayed => Ok(()),
-                Some(Trigger {
-                    event:
-                        TriggerEvent::DealsDamage { .. }
-                        | TriggerEvent::IsDealtDamage { .. }
-                        | TriggerEvent::GainsLife
-                        | TriggerEvent::LosesLife,
-                    ..
-                }) => Ok(()),
+                Some(
+                    Trigger {
+                        event:
+                            TriggerEvent::DealsDamage { .. }
+                            | TriggerEvent::IsDealtDamage { .. }
+                            | TriggerEvent::GainsLife
+                            | TriggerEvent::LosesLife,
+                        ..
+                    }
+                    | Trigger {
+                        event: TriggerEvent::Discards,
+                        batched: true,
+                        ..
+                    },
+                ) => Ok(()),
                 _ => Err(Malformed::Carried),
             },
             Amount::SpellsCastBefore | Amount::TimesReplicated => match self.ability.trigger() {
