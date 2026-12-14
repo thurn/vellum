@@ -29,6 +29,15 @@ pub fn settings(conn: &Connection) -> Result<FleetSettings> {
     Ok(meta::get(conn, KEY)?.unwrap_or_default())
 }
 
+fn parse_os(os: &str) -> Option<Os> {
+    match os {
+        "macos" => Some(Os::Macos),
+        "windows" => Some(Os::Windows),
+        "linux" => Some(Os::Linux),
+        _ => None,
+    }
+}
+
 /// Each platform with registered machines, all of which are explicitly off.
 pub fn off_machines(
     conn: &Connection,
@@ -36,10 +45,8 @@ pub fn off_machines(
 ) -> Result<BTreeMap<Os, Vec<String>>> {
     let mut platforms: BTreeMap<Os, Vec<_>> = BTreeMap::new();
     for machine in fleet::machines(conn)? {
-        let os = match machine.os.as_str() {
-            "macos" => Os::Macos,
-            "windows" => Os::Windows,
-            _ => continue,
+        let Some(os) = parse_os(&machine.os) else {
+            continue;
         };
         platforms.entry(os).or_default().push(machine.name);
     }
@@ -153,10 +160,8 @@ pub fn unavailable_machines(
     let mut available = BTreeSet::new();
     let mut registered: BTreeMap<Os, Vec<String>> = BTreeMap::new();
     for machine in fleet::machines(conn)? {
-        let os = match machine.os.as_str() {
-            "macos" => Os::Macos,
-            "windows" => Os::Windows,
-            _ => continue,
+        let Some(os) = parse_os(&machine.os) else {
+            continue;
         };
         if machine_online_and_active(&machine, settings, &stuck, now) {
             available.insert(os);
@@ -179,10 +184,8 @@ pub fn checks_only_platforms(
     let mut active = BTreeSet::new();
     let mut checks_only = BTreeSet::new();
     for machine in fleet::machines(conn)? {
-        let os = match machine.os.as_str() {
-            "macos" => Os::Macos,
-            "windows" => Os::Windows,
-            _ => continue,
+        let Some(os) = parse_os(&machine.os) else {
+            continue;
         };
         if online(&machine, now) {
             match settings.machine(&machine.name).state {
@@ -212,14 +215,8 @@ pub fn waited_platforms(conn: &Connection) -> Result<BTreeSet<Os>> {
     let rows = query.query_map([], |row| row.get::<_, String>(0))?;
     let mut platforms = BTreeSet::new();
     for row in rows {
-        match row?.as_str() {
-            "macos" => {
-                platforms.insert(Os::Macos);
-            }
-            "windows" => {
-                platforms.insert(Os::Windows);
-            }
-            _ => {}
+        if let Some(os) = parse_os(&row?) {
+            platforms.insert(os);
         }
     }
     Ok(platforms)
@@ -286,13 +283,7 @@ fn validate_tree_settings(
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()?;
-        let os = registered
-            .as_ref()
-            .and_then(|(os, _, _)| match os.as_str() {
-                "macos" => Some(Os::Macos),
-                "windows" => Some(Os::Windows),
-                _ => None,
-            });
+        let os = registered.as_ref().and_then(|(os, _, _)| parse_os(os));
         let root = trees.trees_root.as_deref();
         if root.is_some_and(|root| !absolute_trees_root(root, os)) {
             return Err(StoreError::Rejected(format!(
@@ -661,6 +652,42 @@ mod tests {
         assert_eq!(
             unavailable_platforms(&conn, &settings, recovered).unwrap(),
             BTreeSet::from([Os::Macos])
+        );
+
+        // A silent or off Linux machine makes Linux unavailable too.
+        conn.execute(
+            "INSERT INTO machines (id, name, os, cores, memory_mb, families, version, last_seen)
+             VALUES ('m-l', 'linux-box', 'linux', 20, 64000, '[]', 'aaaa000', '2026-11-25T05:00:00.000Z')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(
+            unavailable_platforms(&conn, &settings, recovered).unwrap(),
+            BTreeSet::from([Os::Macos, Os::Linux])
+        );
+        conn.execute(
+            "UPDATE machines SET last_seen = ?1 WHERE id = 'm-l'",
+            [recovered.to_string()],
+        )
+        .unwrap();
+        assert_eq!(
+            unavailable_platforms(&conn, &settings, recovered).unwrap(),
+            BTreeSet::from([Os::Macos])
+        );
+        settings.machines.insert(
+            "linux-box".to_owned(),
+            ignite_core::fleet::MachineSetting {
+                state: MachineState::Off,
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            unavailable_platforms(&conn, &settings, recovered).unwrap(),
+            BTreeSet::from([Os::Macos, Os::Linux])
+        );
+        assert_eq!(
+            off_machines(&conn, &settings).unwrap().get(&Os::Linux),
+            Some(&vec!["linux-box".to_owned()])
         );
     }
 

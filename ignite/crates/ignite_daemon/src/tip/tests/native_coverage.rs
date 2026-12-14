@@ -121,6 +121,62 @@ fn a_witness_still_defers_a_platform_with_no_machine_that_runs_its_family() {
 }
 
 #[test]
+fn a_displaced_witness_defers_an_offline_deferred_platform() {
+    use crate::tip::coverage::Scope;
+    use ignite_core::fleet::FleetNotice;
+    let world = World::new();
+    let mut ctx = world.ctx("m-1");
+    ctx.config.candidate.enabled = true;
+    ctx.config
+        .candidate
+        .canonical_hosts
+        .insert(Os::Macos, "local".to_owned());
+    ctx.config
+        .candidate
+        .canonical_hosts
+        .insert(Os::Windows, "windows".to_owned());
+    let mut verifier = world.verifier();
+    let local = check("a", 'a');
+    verifier.displaced_catches.insert(local.check.clone());
+    let mut peer = local.clone();
+    peer.key.platform = Some(Os::Windows);
+    peer.runnable = false;
+    let missing = Unlisted {
+        family: local.family.clone(),
+        name: name("unit:listing"),
+        message: "missing Windows listing".into(),
+        reportable: false,
+        platforms: vec![Os::Windows],
+    };
+    let platforms = [(local.family.clone(), vec![Os::Windows])].into();
+    let notice = FleetNotice {
+        off_platforms: [Os::Windows].into(),
+        ..FleetNotice::default()
+    };
+    let conn = ignite_store::local::open_in_memory().unwrap();
+    crate::fleet_notice::write(&conn, &notice).unwrap();
+    verifier = verifier.with_memory(conn);
+    let coverage = ctx.hub.tip_coverage().unwrap();
+    let scope = Scope::new(
+        &ctx,
+        &verifier,
+        &commit("aaaa000"),
+        &commit("bbbb000"),
+        &coverage,
+    )
+    .unwrap();
+    let set = scope
+        .required(&ctx, vec![local.clone(), peer], vec![missing], &platforms)
+        .unwrap();
+    assert_eq!(set.checks, [local]);
+    assert!(set.unlisted.is_empty());
+    assert_eq!(
+        set.deferred.get(&Os::Windows),
+        Some(&vec![name("unit:a"), name("unit:listing")])
+    );
+}
+
+#[test]
 fn native_schedules_keep_eligible_cross_builds_and_drop_only_unassigned_deferred_hosts() {
     use ignite_core::{manifest::Manifest, tipround::native::schedules};
     let mut config = World::new().ctx("m-1").config;

@@ -39,6 +39,7 @@ pub(super) struct Required {
 pub(super) struct Scope<'a> {
     coverage: &'a TipCoverage,
     fleet_deferred: BTreeSet<Os>,
+    off_platforms: BTreeSet<Os>,
     pub local: Option<Os>,
     pub catching_up: Option<(Os, &'a DeferredPlatform)>,
     only: Option<Os>,
@@ -53,6 +54,9 @@ impl<'a> Scope<'a> {
         tip: &Commit,
         coverage: &'a TipCoverage,
     ) -> Result<Self> {
+        let off_platforms = verifier
+            .fleet_notice()
+            .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
         let mut fleet_deferred = verifier
             .fleet_notice()
             .map_or_else(BTreeSet::new, |notice| {
@@ -82,6 +86,7 @@ impl<'a> Scope<'a> {
         Ok(Self {
             coverage,
             fleet_deferred,
+            off_platforms,
             local,
             catching_up,
             only,
@@ -216,6 +221,9 @@ impl<'a> Scope<'a> {
                     && !passed
                     && (defers_family(os, &check.family) || self.fleet_deferred.contains(&os))
                     && (unrunnable(os, &check.family)
+                        || (self.off_platforms.contains(&os)
+                            && defers_family(os, &check.family)
+                            && !check.witness())
                         || (!check.witness() && !self.witnesses.contains(&check.check)))
                 {
                     deferred.entry(os).or_default().push(check.check.clone());
@@ -233,7 +241,9 @@ impl<'a> Scope<'a> {
             let witnessed = self.witnesses.iter().any(|w| w.family() == missing.family);
             missing.platforms.retain(|os| {
                 if (defers_family(*os, &missing.family) || self.fleet_deferred.contains(os))
-                    && (!witnessed || unrunnable(*os, &missing.family))
+                    && (!witnessed
+                        || unrunnable(*os, &missing.family)
+                        || (self.off_platforms.contains(os) && defers_family(*os, &missing.family)))
                 {
                     deferred.entry(*os).or_default().push(missing.name.clone());
                     return false;
