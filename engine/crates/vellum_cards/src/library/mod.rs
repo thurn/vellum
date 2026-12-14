@@ -263,6 +263,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         choices::PAY_ANY_COUNTERS,
     ),
     ("choices", names::OVERWHELMING_SURGE, choices::MODE_RANGE),
+    ("choices", names::BOND_OF_PASSION, choices::DISTINCT_TARGETS),
     ("coins", names::MANA_CRYPT, coins::SCENARIOS),
     ("coins", names::ARCANE_INVESTIGATOR, coins::ROLL_D20_TABLE),
     (

@@ -359,6 +359,9 @@
     "tools/tests/test_phase_bridge_b1_stat_filter.py": [
       "tools/tests/fixtures/phase-bridge-b1-stat-filter.json"
     ],
+    "tools/tests/test_phase_bridge_b1_distinct_targets.py": [
+      "tools/tests/fixtures/phase-bridge-b1-distinct-targets.json"
+    ],
     "tools/tests/test_phase_bridge_b1_that_player.py": [
       "tools/tests/fixtures/phase-bridge-b1-that-player.json"
     ],

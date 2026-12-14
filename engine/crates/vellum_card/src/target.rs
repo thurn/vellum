@@ -122,7 +122,7 @@ pub enum Takes {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "each flag is a separate word of Oracle text: up to, other, put with this, up to X, up to that many, with a single target"
+    reason = "each flag is a separate word of Oracle text: up to, other, another of the targets, put with this, up to X, up to that many, with a single target"
 )]
 pub struct TargetSpec {
     pub kind: TargetKind,
@@ -137,6 +137,16 @@ pub struct TargetSpec {
     pub minimum: u8,
     /// "Other target": not the object whose ability this is.
     pub other: bool,
+    /// "Another target [kind]" in an ability with several target words: not an object or
+    /// player chosen for an earlier spec of the same ability, or of the same mode of a modal
+    /// spell (see [CR 115.3]): "If the spell or ability uses the word "target" in multiple
+    /// places, the same object or player can be chosen once for each instance of the word
+    /// "target" (as long as it fits the targeting criteria)." The word "another" takes that
+    /// freedom away. Consume Strength, Bond of Passion ("any other target"), Leeching Bite
+    /// ([`TargetSpec::distinct`]).
+    ///
+    /// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
+    pub distinct: bool,
     /// Only a permanent an ability of the object with this spec put onto the battlefield,
     /// as Animate Dead's "enchant creature put onto the battlefield with this Aura" says.
     pub put_with_this: bool,
@@ -170,6 +180,7 @@ impl TargetSpec {
             optional: false,
             minimum: 0,
             other: false,
+            distinct: false,
             put_with_this: false,
             up_to_x: false,
             up_to_carried: false,
@@ -357,6 +368,18 @@ impl TargetSpec {
     pub const fn other(self) -> TargetSpec {
         TargetSpec {
             other: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "another target" among a spell's targets ([`TargetSpec::distinct`]):
+    /// nothing chosen for an earlier spec of its ability or mode can be chosen for it. Bond
+    /// of Passion's "any other target" after "target creature", and Consume Strength's
+    /// "another target creature".
+    #[must_use]
+    pub const fn distinct(self) -> TargetSpec {
+        TargetSpec {
+            distinct: true,
             ..self
         }
     }

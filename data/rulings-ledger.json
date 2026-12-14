@@ -1412,6 +1412,20 @@
       ]
     }
   ],
+  "Bond of Passion": [
+    {
+      "published_at": "2019-05-03",
+      "hash": "5e576b28a511",
+      "scenario": [
+        "Bond of Passion still deals its damage when its creature is gone"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "a98c57f5a4fb",
+      "untestable": "No implemented card makes a permanent or player an illegal target when another creature changes control, such as a creature that gives its controller's other creatures shroud, so no scenario can make the damage target illegal during resolution."
+    }
+  ],
   "Bonecrusher Giant // Stomp": [
     {
       "published_at": "2019-10-04",

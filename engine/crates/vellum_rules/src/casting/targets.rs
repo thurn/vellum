@@ -20,6 +20,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 mod change;
+pub(super) mod distinct;
 mod face_down;
 mod protected;
 
@@ -506,12 +507,17 @@ pub(super) fn targetable<L: Layout>(
     source: Option<ObjectRef<L>>,
 ) -> bool {
     ability.is_none_or(|ability| match ability.targets_or_modes() {
-        Ok(specs) => specs.iter().all(|spec| {
-            (spec.optional && spec.minimum == 0)
-                || enough_candidates(s, t, spec, you, itself, x, source, || {
-                    printed_on(s, itself, source)
-                })
-        }),
+        Ok(specs) => {
+            specs.iter().all(|spec| {
+                (spec.optional && spec.minimum == 0)
+                    || enough_candidates(s, t, spec, you, itself, x, source, || {
+                        printed_on(s, itself, source)
+                    })
+            }) && distinct::linked(specs).is_none_or(|n| {
+                let words = printed_on(s, itself, source);
+                distinct::fillable(s, t, specs, n, you, itself, x, source, words)
+            })
+        }
         Err(modal) => {
             debug_assert!(t.can(Capability::ModalSpells));
             super::modal::can_choose(s, t, modal, you, itself, x)
@@ -532,10 +538,12 @@ pub(super) fn targetable_through<L: Layout>(
     words: impl Fn() -> Words,
 ) -> bool {
     ability.is_none_or(|a| {
-        a.targets().iter().all(|spec| {
+        let specs = a.targets();
+        specs.iter().all(|spec| {
             (spec.optional && spec.minimum == 0)
                 || enough_candidates(s, t, spec, you, itself, x, source, &words)
-        })
+        }) && distinct::linked(specs)
+            .is_none_or(|n| distinct::fillable(s, t, specs, n, you, itself, x, source, words()))
     })
 }
 
@@ -671,18 +679,34 @@ fn entry_candidates<L: Layout>(
 }
 
 /// The objects or players the current target spec can still choose: not one already chosen
-/// for it.
+/// for it, and for a spec linked to others by "another target", what [`distinct::announce`]
+/// leaves.
 pub(super) fn target_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
 ) -> TargetSet<L> {
     let entry = top(s);
-    let spec = target_spec(s, t, entry, c.spec).expect("the pending target spec");
+    // The spec, and whether a later spec of its ability is "another target", from one lookup
+    // of the ability's specs. A modal spell's spec, or a spliced card's, is found apart.
+    let own = match entry.ability_in(t).map(Ability::targets_or_modes) {
+        Some(Ok(specs)) => specs.get(c.spec.index()).map(|spec| {
+            let later = distinct::linked(specs).is_some_and(|n| c.spec.index() + 1 < n);
+            (spec, later)
+        }),
+        Some(Err(_)) | None => None,
+    };
+    let (spec, later) = own.unwrap_or_else(|| {
+        let spec = target_spec(s, t, entry, c.spec).expect("the pending target spec");
+        (spec, distinct::later(s, t, entry, c.spec))
+    });
     let itself = Itself::top(entry);
     let mut set = entry_candidates(s, t, entry, spec, itself);
     for &target in entry.targets.iter().filter(|x| x.spec() == c.spec) {
         set.remove(target);
+    }
+    if spec.distinct || later {
+        distinct::announce(s, t, entry, c.spec, itself, &mut set);
     }
     set
 }

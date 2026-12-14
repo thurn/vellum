@@ -40,6 +40,7 @@ pub(crate) fn target_facts(spec: &TargetSpec) -> TargetFacts {
         count: spec.count,
         optional: spec.optional,
         other: spec.other,
+        distinct: spec.distinct,
     }
 }
 

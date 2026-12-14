@@ -107,3 +107,28 @@ pub const MODE_RANGE: &[Scenario] =
                 THEM.controls(props::ARTIFACT.card, 0),
             ]),
     ];
+
+/// A spell's "another target" can't choose what its earlier target chose (see
+/// [CR 115.3](https://yawgatog.com/resources/magic-rules/#R1153)): "If the spell or ability
+/// uses the word "target" in multiple places, the same object or player can be chosen once for
+/// each instance of the word "target" (as long as it fits the targeting criteria)." Bond of
+/// Passion takes the opponent's only creature, so its 2 damage goes to a player: the damage
+/// target offers the two players and no creature.
+pub const DISTINCT_TARGETS: &[Scenario] =
+    &[
+        Scenario::new("Bond of Passion's damage can't go to the creature it takes")
+            .hand(P0, &[names::BOND_OF_PASSION])
+            .permanents(P0, &[Permanent::new(names::MOUNTAIN); 6])
+            .battlefield(P1, &[props::VANILLA.card])
+            .library(P0, &[names::MOUNTAIN])
+            .library(P1, &[names::MOUNTAIN])
+            .actions(&[
+                ME.casts(names::BOND_OF_PASSION),
+                ME.deciding(DecisionKind::Target, 2),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.controls(props::VANILLA.card, 1),
+                THEM.life(18),
+                ME.life(20),
+            ]),
+    ];

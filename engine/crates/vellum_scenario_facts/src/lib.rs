@@ -242,6 +242,10 @@ pub struct TargetFacts {
     pub optional: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub other: bool,
+    /// "Another target" among a spell's targets: never what an earlier target of the same
+    /// ability or mode chose.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub distinct: bool,
 }
 
 /// One instruction of effect data. "May", "if", "each player" and sequences are not

@@ -249,6 +249,15 @@ pub enum Malformed {
     /// is a mana ability if it meets all of the following criteria: ... its cost and effect
     /// don't move any card to or from a library."
     MillingManaAbility,
+    /// The first target spec of an ability or of a mode is [`crate::TargetSpec::distinct`]:
+    /// no earlier target for it to differ from.
+    DistinctFirst,
+    /// A spell's target spec is [`crate::TargetSpec::other`], which excludes the ability's
+    /// source, and a spell has no source on the battlefield to exclude.
+    OtherOnSpell,
+    /// More than four target specs of one ability or mode are linked by
+    /// [`crate::TargetSpec::distinct`]: from the first through the last distinct one.
+    TooManyDistinct,
 }
 
 impl Malformed {
@@ -444,6 +453,15 @@ impl Malformed {
             }
             Malformed::MillingManaAbility => {
                 "an ability whose cost mills is no mana ability (CR 605.1a): write it `Ability::activated(cost)` with `.effect(&add_mana_of_kind(...))`, which uses the stack"
+            }
+            Malformed::DistinctFirst => {
+                "`TargetSpec::distinct()` (\"another target\") excludes what earlier specs of its ability or mode chose, so it never goes on the first spec: drop it there"
+            }
+            Malformed::OtherOnSpell => {
+                "a spell has no source on the battlefield for `TargetSpec::other()` to exclude: for \"another target\" after an earlier target of the spell, use `TargetSpec::distinct()`"
+            }
+            Malformed::TooManyDistinct => {
+                "at most four target specs of one ability or mode are linked by `TargetSpec::distinct()` (from the first through the last distinct one): escalate the card in `data/card-escalations.json`"
             }
             Malformed::NotYet(_) => {
                 "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or escalate the card in `data/card-escalations.json`"

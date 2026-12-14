@@ -27,6 +27,8 @@ mod costs;
 mod scope;
 use costs::{no_mana, valid_rule};
 mod craft;
+mod distinct;
+pub use distinct::MOST_LINKED;
 mod everywhere;
 mod expressions;
 mod flanking;
@@ -149,7 +151,7 @@ const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -
             has_source: has_source && abilities[i].room_of().is_none(),
             moved: Moved::NONE,
         };
-        if let Err(malformed) = scope.ability() {
+        if let Err(malformed) = both(scope.ability(), distinct::ability(&abilities[i])) {
             return Err(malformed);
         }
         // Unearth names its delayed exile by index, which must be unearth's own.

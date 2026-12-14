@@ -24,7 +24,8 @@ use crate::casting::steps::target_spec;
 /// has for the same spec: the same target can't be chosen twice for one instance of the word
 /// "target" (see [CR 115.3]). The target at `place` itself is among them only if it is still
 /// legal; the caller offers to keep it, or takes it out. An entry on the stack reads its
-/// candidates through its own source and wording, as it chose them.
+/// candidates through its own source and wording, as it chose them. Specs linked by "another
+/// target" keep their targets different ([`super::distinct::change`]).
 ///
 /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
 /// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
@@ -59,6 +60,9 @@ pub(crate) fn new_targets<L: Layout>(
         if other != place && target.spec() == spec_ix {
             set.remove(target);
         }
+    }
+    if spec.distinct || super::distinct::later(s, t, entry, spec_ix) {
+        super::distinct::change(s, t, entry, spec_ix, place, &mut set);
     }
     set
 }

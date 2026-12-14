@@ -45,7 +45,11 @@ impl Ctx {
             Kind::Permanent
         };
         let noun = self.noun(spec.filter, kind);
-        let other = if spec.other { "other " } else { "" };
+        let other = if spec.other || spec.distinct {
+            "other "
+        } else {
+            ""
+        };
         // A prompt for "up to that many target creatures" names the number its ability
         // carries in figures: "up to 2 creatures".
         if spec.up_to_carried && !with_target && total > 1 {

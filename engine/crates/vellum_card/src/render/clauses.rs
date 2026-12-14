@@ -511,6 +511,20 @@ impl Ctx {
                     otherwise,
                 },
             ) => self.conditional(*condition, then, *otherwise, previous),
+            // "Gain control of target creature until end of turn. Untap that creature." (Bond of
+            // Passion): the creature just taken is "that creature".
+            (
+                Some(Effect::Modify {
+                    objects: Objects::Target(taken),
+                    modifications: [crate::Modification::Control],
+                    ..
+                }),
+                Effect::Untap(Objects::Target(untapped)),
+            ) if taken == untapped
+                && self.targets.get(taken.index()) == Some(&crate::TargetSpec::creature()) =>
+            {
+                vec!["untap that creature".to_owned()]
+            }
             _ => self.effect(effect),
         }
     }

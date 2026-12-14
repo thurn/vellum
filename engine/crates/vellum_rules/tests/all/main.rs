@@ -83,6 +83,7 @@ mod devotion_condition;
 mod dice;
 mod dies_keywords;
 mod discard;
+mod distinct_targets;
 mod disturb;
 mod divided_amount;
 mod divided_damage;

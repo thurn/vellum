@@ -30,8 +30,9 @@ impl Ctx {
         if spec == TargetSpec::any_target() {
             return "any target".to_owned();
         }
-        // "Any other target" (Screaming Nemesis): any target but the ability's source.
-        if spec == TargetSpec::any_target().other() {
+        // "Any other target": any target but the ability's source (Screaming Nemesis), or but
+        // what an earlier target of the spell chose (Bond of Passion).
+        if spec == TargetSpec::any_target().other() || spec == TargetSpec::any_target().distinct() {
             return "any other target".to_owned();
         }
         let several = spec.several();
@@ -77,7 +78,7 @@ impl Ctx {
             };
             (prefix, named)
         };
-        let other = if spec.other {
+        let other = if spec.other || spec.distinct {
             if spec.count == 1 && !spec.optional {
                 "another "
             } else {
