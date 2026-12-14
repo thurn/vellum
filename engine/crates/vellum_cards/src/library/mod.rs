@@ -303,7 +303,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::GNARLBACK_RHINO,
         targets_filter::TARGETS_THIS,
     ),
-    ("modified", names::KODAMA_OF_THE_WEST_TREE, modified::MODIFIED),
+    (
+        "modified",
+        names::KODAMA_OF_THE_WEST_TREE,
+        modified::MODIFIED,
+    ),
     (
         "modified",
         names::GLASS_OF_THE_GUILDPACT,

@@ -213,7 +213,10 @@ fn trample_for_modified_creatures_follows_a_counter_as_it_comes_and_goes() {
     add_counter(&mut g, bear, CounterKind::PlusOne);
     assert!(trample(&g, bear));
     add_counter(&mut g, theirs, CounterKind::PlusOne);
-    assert!(!trample(&g, theirs), "only creatures the ability's controller controls");
+    assert!(
+        !trample(&g, theirs),
+        "only creatures the ability's controller controls"
+    );
     remove_counter(&mut g, bear, CounterKind::PlusOne);
     assert!(!trample(&g, bear));
     // An Equipment attached and then unattached.

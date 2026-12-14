@@ -83,7 +83,8 @@ const TWO_COLORS_AND_ONE: Witness = Witness {
 
 /// The witnesses for the modification and color-count filters `def` names.
 pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
-    let (mut modified, mut equipped, mut enchanted, mut multicolored) = (false, false, false, false);
+    let (mut modified, mut equipped, mut enchanted, mut multicolored) =
+        (false, false, false, false);
     def.walk(&mut |node| match node {
         Node::Filter(Filter::Modified) => modified = true,
         Node::Filter(Filter::Equipped) => equipped = true,
