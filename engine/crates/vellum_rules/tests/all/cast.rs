@@ -394,6 +394,7 @@ pub(crate) static DIVER: CardDef = CardDef {
         casting: &[CastingOption::Kicker {
             cost: ManaCost::X,
             min_x: 1,
+            parts: &[],
         }],
         has_mana_cost: true,
         ..Face::EMPTY

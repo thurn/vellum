@@ -180,9 +180,7 @@ impl Ctx {
             Objects::ExiledWithThis => format!("the cards exiled with {}", self.this),
             // Soulbond's "each of those creatures": the creature and the one it is paired with.
             Objects::Pair => "each of those creatures".to_owned(),
-            Objects::LibraryTop { players, count } => {
-                self.top_cards(*players, Amount::Fixed(count))
-            }
+            Objects::LibraryTop { players, count } => self.top_cards(*players, *count),
             Objects::ExceptThose(&Objects::ExiledWithThis) => {
                 format!("other cards exiled with {}", self.this)
             }
@@ -482,7 +480,7 @@ impl Ctx {
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)
             | Objects::ExceptThose(_) => true,
-            Objects::LibraryTop { count, .. } => count != 1,
+            Objects::LibraryTop { count, .. } => *count != Amount::Fixed(1),
             // "Each nonland card in your graveyard has": one at a time.
             Objects::Everywhere(filter) => zone_of(filter).is_none(),
             // "Each other creature is" and "each of those creatures gets": one at a time.

@@ -373,6 +373,10 @@ impl Ctx {
             Duration::EndOfTurn if what == "it" && cards == Objects::Those => {
                 (String::new(), "that card".to_owned(), " this turn")
             }
+            // "Exile the top X cards of your library ... You may play those cards this turn."
+            Duration::EndOfTurn if what == "them" && cards == Objects::Those => {
+                (String::new(), "those cards".to_owned(), " this turn")
+            }
             Duration::EndOfTurn => (String::new(), what, " this turn"),
             Duration::UntilYourNextTurn => (String::new(), what, " until your next turn"),
             Duration::WhileControlled => (

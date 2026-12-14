@@ -273,6 +273,7 @@ const KICKABLE: Face = Face::EMPTY
     .casting(&[CastingOption::Kicker {
         cost: ManaCost::generic(1),
         min_x: 0,
+        parts: &[],
     }]);
 const ON_CAST: Ability = Ability::triggered(&Trigger::CAST).on_the_stack();
 static KICKER: CardDef = card(
@@ -328,10 +329,12 @@ static DUAL_KICKER: CardDef = card(
             CastingOption::Kicker {
                 cost: ManaCost::new(0, [0, 0, 0, 0, 1, 0]),
                 min_x: 0,
+                parts: &[],
             },
             CastingOption::Kicker {
                 cost: ManaCost::new(1, [0, 1, 0, 0, 0, 0]),
                 min_x: 0,
+                parts: &[],
             },
         ])
         .abilities(&[

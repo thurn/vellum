@@ -30,10 +30,12 @@ pub static CARD: CardDef = Printed::ThornscapeBattlemage
         CastingOption::Kicker {
             cost: mana("{R}"),
             min_x: 0,
+            parts: &[],
         },
         CastingOption::Kicker {
             cost: mana("{W}"),
             min_x: 0,
+            parts: &[],
         },
     ])
     .card();

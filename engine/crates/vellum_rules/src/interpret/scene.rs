@@ -425,7 +425,7 @@ impl<L: Layout> Scene<'_, L> {
             Objects::ExceptThose(objects) => {
                 self.objects(*objects) & !self.registers.outcome.objects
             }
-            Objects::LibraryTop { players, count } => self.library_top(*players, count),
+            Objects::LibraryTop { players, count } => self.library_top(*players, *count),
             // "A creature card from among them": the members of the set, as the set says them,
             // that pass the filter.
             Objects::Matching(objects, filter) => self.passing(self.objects(*objects), filter),
@@ -524,23 +524,6 @@ impl<L: Layout> Scene<'_, L> {
             }
         }
     }
-
-    /// The top cards of each player's library, in their original zone. See [CR 401.2]:
-    /// "Each library must be kept in a single face-down pile."
-    ///
-    /// [CR 401.2]: https://yawgatog.com/resources/magic-rules/#R4012
-    fn library_top(&self, players: Players, count: u8) -> Bitboard<L::Slot> {
-        let mut cards = Bitboard::EMPTY;
-        for player in self.players(players).in_seat_order() {
-            cards |= self
-                .s
-                .library_cards_from_top(player)
-                .take(usize::from(count))
-                .collect();
-        }
-        cards
-    }
-
     /// The permanents these players control, or the cards in their own zones.
     ///
     /// See [CR 110.2]: "Every permanent has a controller." The controller can differ

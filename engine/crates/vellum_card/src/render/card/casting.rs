@@ -32,7 +32,13 @@ pub(super) fn casting_line(
         // Gift's line is its second ability's ([`super::abilities::gift`]), which says what the
         // gift is.
         CastingOption::Fuse | CastingOption::Gift => return None,
-        CastingOption::Kicker { cost, min_x } => {
+        // A kicker with parts other than mana is written after a dash, its mana first:
+        // "Kicker—Sacrifice a creature."
+        CastingOption::Kicker { cost, parts, .. } if !parts.is_empty() => (
+            true,
+            format!("Kicker\u{2014}{}.", dashed_cost(ctx, cost, parts)),
+        ),
+        CastingOption::Kicker { cost, min_x, .. } => {
             let mut line = format!("Kicker {}", mana_text(cost));
             if min_x > 0 && cost.x > 0 {
                 line.push_str(". X can't be ");

@@ -34,6 +34,16 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
     let parts = options
         .filter_map(|option| {
             Some(match option {
+                // "Kicker—Sacrifice a creature": the cost as Oracle text writes it, lowercased
+                // after "with kicker" as evoke's exiled card is.
+                CastingOption::Kicker { cost, parts, .. } if !parts.is_empty() => {
+                    let text = vellum_card::render::render_cost(&Cost::of(cost, parts));
+                    let mut chars = text.chars();
+                    let text = chars.next().map_or_else(String::new, |first| {
+                        first.to_lowercase().chain(chars).collect()
+                    });
+                    Msg::prompt_candidate_with_kicker(text)
+                }
                 CastingOption::Kicker { cost, .. } => Msg::prompt_candidate_with_kicker(mana(cost)),
                 CastingOption::Offspring(cost) => Msg::prompt_candidate_with_offspring(mana(cost)),
                 CastingOption::Dash(cost) => Msg::prompt_candidate_with_dash(mana(cost)),

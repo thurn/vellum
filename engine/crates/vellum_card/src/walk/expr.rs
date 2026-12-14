@@ -91,8 +91,10 @@ impl Objects {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Objects::CardsIn { players, .. } | Objects::LibraryTop { players, .. } => {
+            Objects::CardsIn { players, .. } => players.walk(visit),
+            Objects::LibraryTop { players, count } => {
                 players.walk(visit);
+                count.walk(visit);
             }
             Objects::Other(objects) | Objects::ExceptThose(objects) => objects.walk(visit),
             Objects::Matching(objects, filter) => {

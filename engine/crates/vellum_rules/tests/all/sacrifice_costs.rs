@@ -85,6 +85,7 @@ static MANY: CardDef = CardDef {
             CastingOption::Kicker {
                 cost: ManaCost::generic(1),
                 min_x: 0,
+                parts: &[],
             },
             CastingOption::Buyback(ManaCost::generic(3)),
             CastingOption::Bargain,

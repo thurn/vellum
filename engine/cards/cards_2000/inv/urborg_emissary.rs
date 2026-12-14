@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::UrborgEmissary
     .casting(&[CastingOption::Kicker {
         cost: ManaCost::new(1, [0, 1, 0, 0, 0, 0]),
         min_x: 0,
+        parts: &[],
     }])
     .card();
 

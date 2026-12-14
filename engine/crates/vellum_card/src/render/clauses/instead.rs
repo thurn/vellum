@@ -1,11 +1,61 @@
 //! "[Instruction]. If [condition], you may [alternative] instead." written from the three
 //! instructions that carry it: the first sentence's instruction, a conditional "may"
-//! alternative, and the first instruction again when the alternative was not done.
+//! alternative, and the first instruction again when the alternative was not done. And
+//! "[Instruction]. If this spell was kicked, [alternative] instead." of an instruction that
+//! depends on a cost paid as the spell was cast.
 
 use super::super::Ctx;
+use crate::cost::CastingKind;
 use crate::effect::{Condition, Effect, KeywordEffect, Objects, Players};
 
 impl Ctx {
+    /// "[Instruction]. If this spell was kicked, [alternative] instead." of "if kicked,
+    /// [alternative], otherwise [instruction]": the instruction is written first, so that it
+    /// introduces the target, and the alternative names it again as "that creature" with
+    /// "instead" last (Vicious Offering). An alternative that names no target leads with
+    /// "instead": "If this spell was kicked, instead search your library for up to two basic
+    /// land cards ..." (Primal Growth).
+    pub(super) fn instead_if_paid(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (Condition::Paid(CastingKind::Kicker | CastingKind::SecondKicker), Some(instruction)) =
+            (condition, otherwise)
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(instruction);
+        let condition = self.condition(condition);
+        let mut alternative = self.effect(then);
+        let first = alternative.first_mut()?;
+        // The target was named in the instruction, so the alternative's "it" is "that
+        // creature".
+        if let Some(rest) = first.strip_prefix("it ")
+            && let Some(&spec) = self.targets.first()
+        {
+            let noun = self.target_phrase(spec);
+            let noun = noun.strip_prefix("target ").unwrap_or(&noun).to_owned();
+            *first = format!("that {noun} {rest}");
+            alternative.last_mut()?.push_str(" instead");
+            prefix_first(&mut alternative, &format!("if {condition}, "));
+        } else {
+            // Before an alternative that leads with "instead", Oracle text names the card
+            // the instruction found: "put that card onto the battlefield" (Primal Growth).
+            for clause in &mut clauses {
+                *clause = clause.replacen(
+                    " it onto the battlefield",
+                    " that card onto the battlefield",
+                    1,
+                );
+            }
+            prefix_first(&mut alternative, &format!("if {condition}, instead "));
+        }
+        clauses.extend(alternative);
+        Some(clauses)
+    }
+
     /// After a won clash, "you may [alternative] instead": the sequence "clash, if you win
     /// you may [alternative], if you didn't [instruction]" (Whirlpool Whelm) reads as
     /// "Clash with an opponent, then [instruction]. If you win, you may [alternative]
@@ -48,5 +98,12 @@ impl Ctx {
         let mut clauses = vec![format!("{clash}, then {instruction_text}")];
         clauses.extend(alternative);
         Some(clauses)
+    }
+}
+
+/// Puts `words` before the first of `clauses`.
+fn prefix_first(clauses: &mut [String], words: &str) {
+    if let Some(first) = clauses.first_mut() {
+        first.insert_str(0, words);
     }
 }

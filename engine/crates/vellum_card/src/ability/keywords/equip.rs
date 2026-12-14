@@ -1,0 +1,104 @@
+//! Equip ([CR 702.6a]): "Equip is an activated ability of Equipment cards. 'Equip [cost]'
+//! means '[Cost]: Attach this permanent to target creature you control. Activate only as a
+//! sorcery.'" And the equip abilities that name a quality ([CR 702.6c]): "Such restrictions
+//! usually appear in the form "Equip [quality]" or "Equip [quality] creature." These equip
+//! abilities may legally target only a creature that's controlled by the player activating
+//! the ability and that has the chosen quality. Additional restrictions for an equip ability
+//! don't restrict what the Equipment may be attached to."
+//!
+//! [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
+//! [CR 702.6c]: https://yawgatog.com/resources/magic-rules/#R7026c
+
+use crate::characteristics::Types;
+use crate::cost::Cost;
+use crate::effect::{Effect, Objects, Players};
+use crate::filter::Filter;
+use crate::mana::ManaCost;
+use crate::phrases::creature_you_control;
+use crate::target::{TargetKind, TargetSpec};
+
+use super::{ATTACH_TO_TARGET, Ability, Behavior, Timing};
+
+/// Equip's target: "target creature you control" (CR 702.6a).
+const EQUIP_TARGET: [TargetSpec; 1] = [TargetSpec::one(
+    TargetKind::Permanent,
+    creature_you_control(),
+)];
+
+impl Ability {
+    /// Equip ([CR 702.6a](https://yawgatog.com/resources/magic-rules/#R7026a)): "Equip is an
+    /// activated ability of Equipment cards. 'Equip [cost]' means '[Cost]: Attach this
+    /// permanent to target creature you control. Activate only as a sorcery.'"
+    pub const fn equip(mana: ManaCost) -> Ability {
+        Ability::equip_quality(&EQUIP_TARGET, mana)
+    }
+
+    /// "Equip [quality] [cost]" (see CR 702.6c): equip whose target is `target`, the creature
+    /// you control of [`creature_you_control`] with one quality added after its two parts in
+    /// its [`Filter::All`]: a creature subtype, as Dúnedain Blade's "Equip Human {1}", or a
+    /// supertype, as Blackblade Reforged's "Equip legendary creature {3}". The card declares
+    /// the target as a static, since a `const fn` can't build the filter's slice from a
+    /// parameter. The quality limits only the target: an Equipment stays attached to a
+    /// creature that later loses it.
+    pub const fn equip_quality(target: &'static [TargetSpec; 1], mana: ManaCost) -> Ability {
+        Ability::activated(Cost::mana(mana))
+            .targeting(target)
+            .effect(&ATTACH_TO_TARGET)
+            .as_a_sorcery()
+    }
+
+    /// Whether this is an equip ability ([CR 702.6a]): "'Equip [cost]' means '[Cost]: Attach
+    /// this permanent to target creature you control. Activate only as a sorcery.'", with no
+    /// quality or one its line can say ([`Ability::equip_quality_filter`]). Reconfigure's
+    /// first ability attaches its permanent too, but is not one.
+    ///
+    /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
+    pub const fn is_equip(&self) -> bool {
+        self.equip_quality_filter().is_some()
+    }
+
+    /// The quality an equip ability names (see CR 702.6c): `Some(None)` for "Equip [cost]",
+    /// `Some(Some(quality))` for "Equip Human" or "Equip legendary creature", and `None` for
+    /// an ability that is no equip ability, or names a quality its line can't say.
+    pub const fn equip_quality_filter(&self) -> Option<Option<&'static Filter>> {
+        match self.equip_qualities() {
+            Some([]) => Some(None),
+            Some([quality @ (Filter::SubtypeWord(_) | Filter::Supertypes(_))]) => {
+                Some(Some(quality))
+            }
+            Some(_) | None => None,
+        }
+    }
+
+    /// The parts of an equip ability's target filter after "creature you control", or `None`
+    /// for an ability of another shape. The definition check refuses parts that
+    /// [`Ability::equip_quality_filter`] can't say ([`crate::Malformed::EquipQuality`]).
+    pub(crate) const fn equip_qualities(&self) -> Option<&'static [Filter]> {
+        if !(matches!(
+            self.body,
+            Behavior::Data(Effect::Attach {
+                objects: Objects::This,
+                to: Objects::Target(_),
+            })
+        ) && matches!(self.timing, Timing::Sorcery)
+            && self.cost.parts().is_empty()
+            && !self.is_reconfigure())
+        {
+            return None;
+        }
+        let [spec] = self.targets() else {
+            return None;
+        };
+        match spec.filter {
+            Filter::All(parts) => match parts.split_at_checked(2) {
+                Some(([Filter::Types(creature), Filter::Whose(Players::You)], qualities))
+                    if creature.0 == Types::CREATURE.0 =>
+                {
+                    Some(qualities)
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+}

@@ -460,9 +460,12 @@ impl Scope<'_> {
                     Err(Malformed::ZoneOf)
                 }
             },
-            Objects::CardsIn { players, .. }
-            | Objects::LibraryTop { players, .. }
-            | Objects::DrawnThisTurn(players) => self.players(players),
+            Objects::CardsIn { players, .. } | Objects::DrawnThisTurn(players) => {
+                self.players(players)
+            }
+            Objects::LibraryTop { players, count } => {
+                both(self.players(players), self.amount(count))
+            }
             Objects::Everywhere(_) => Err(Malformed::Everywhere),
             Objects::Other(objects) | Objects::ExceptThose(objects) => self.objects(objects),
             Objects::Matching(objects, filter) => both(self.objects(objects), self.filter(filter)),

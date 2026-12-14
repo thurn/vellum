@@ -41,8 +41,35 @@ pub const fn exiled_with_this() -> Objects {
     Objects::ExiledWithThis
 }
 
-/// The top `count` cards of each named player's library.
+/// The most cards [`top_of_library`] counts: no printed card names a fixed number above 20.
+pub const TOP_OF_LIBRARY_MOST: u8 = 20;
+
+/// `Amount::Fixed(n)` at index `n`, for [`top_of_library`]'s fixed counts.
+static TOP_COUNTS: [Amount; TOP_OF_LIBRARY_MOST as usize + 1] = {
+    let mut amounts = [Amount::Fixed(0); TOP_OF_LIBRARY_MOST as usize + 1];
+    let mut n: u8 = 0;
+    while n <= TOP_OF_LIBRARY_MOST {
+        amounts[n as usize] = Amount::Fixed(n);
+        n += 1;
+    }
+    amounts
+};
+
+/// The top `count` cards of each named player's library: "the top three cards of your
+/// library". For an amount that is not a fixed number, [`top_of_library_amount`].
 pub const fn top_of_library(players: &'static Players, count: u8) -> Objects {
+    assert!(
+        count <= TOP_OF_LIBRARY_MOST,
+        "top_of_library counts at most 20 cards: use top_of_library_amount"
+    );
+    top_of_library_amount(players, &TOP_COUNTS[count as usize])
+}
+
+/// The top `count` cards of each named player's library, `count` read as the instruction
+/// applies: "the top X cards of your library, where X is one plus the mana value of the
+/// sacrificed artifact" (Memorial Vault), "the top X plus one cards of your library"
+/// (Epiphany at the Drownyard).
+pub const fn top_of_library_amount(players: &'static Players, count: &'static Amount) -> Objects {
     Objects::LibraryTop { players, count }
 }
 

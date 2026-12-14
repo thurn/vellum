@@ -17,9 +17,14 @@ use super::{CastingKind, CostKeyword};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CastingOption {
     /// [CR 702.33a](https://yawgatog.com/resources/magic-rules/#R70233a): "'Kicker [cost]'
-    /// means 'You may pay an additional [cost] as you cast this spell.'" `min_x` is the
+    /// means 'You may pay an additional [cost] as you cast this spell.'" The cost is `cost`
+    /// and `parts`, as Vicious Offering's "Kicker--Sacrifice a creature." `min_x` is the
     /// least X a kicker of {X} allows, 1 for "X can't be 0".
-    Kicker { cost: ManaCost, min_x: u8 },
+    Kicker {
+        cost: ManaCost,
+        min_x: u8,
+        parts: &'static [CostPart],
+    },
     /// [CR 702.175a](https://yawgatog.com/resources/magic-rules/#R702175a): "'Offspring
     /// [cost]' means 'You may pay an additional [cost] as you cast this spell'".
     Offspring(ManaCost),
@@ -737,7 +742,8 @@ impl CastingOption {
             | CastingOption::Flashback { parts, .. }
             | CastingOption::Blitz { parts, .. }
             | CastingOption::Emerge { parts, .. }
-            | CastingOption::Entwine { parts, .. } => parts,
+            | CastingOption::Entwine { parts, .. }
+            | CastingOption::Kicker { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,
@@ -745,8 +751,7 @@ impl CastingOption {
                 .checked_sub(1)
                 .and_then(|i| CASUALTY_PARTS.get(i))
                 .map_or(&[], |parts| parts.as_slice()),
-            CastingOption::Kicker { .. }
-            | CastingOption::Offspring(_)
+            CastingOption::Offspring(_)
             | CastingOption::Replicate(_)
             | CastingOption::Impending { .. }
             | CastingOption::Overload { .. }

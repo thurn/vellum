@@ -1,6 +1,7 @@
 //! References: which objects and which players an instruction means.
 
 use crate::cost::CostAction;
+use crate::effect::Amount;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;
@@ -62,10 +63,13 @@ pub enum Objects {
     /// instruction to exile them in the first ability." Known whether or not this is still
     /// where it was.
     ExiledWithThis,
-    /// The top `count` cards of each named player's library.
+    /// The top `count` cards of each named player's library: "the top three cards", "the top
+    /// X cards of your library, where X is one plus the mana value of the sacrificed
+    /// artifact" (Memorial Vault). The amount is read once, as the instruction applies (see
+    /// CR 608.2h), and a library with fewer cards gives them all.
     LibraryTop {
         players: &'static Players,
-        count: u8,
+        count: &'static Amount,
     },
     /// Objects in the set except those the preceding instruction acted on.
     ExceptThose(&'static Objects),

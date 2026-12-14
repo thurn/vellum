@@ -337,7 +337,10 @@ impl Ctx {
         let clause = if let Objects::LibraryTop { players, .. } = objects
             && (self.group.is_some() || *players != Players::ThatPlayer)
         {
-            self.clause(*players, ("exile", "exiles"), |c| c.objects(objects))
+            let clause = self.clause(*players, ("exile", "exiles"), |c| c.objects(objects));
+            // What was exiled is "those cards" next, or "that card" of one.
+            self.plural = self.is_plural(objects);
+            clause
         } else if objects == Objects::TriggeredOnIn(Zone::Stack)
             && self.trigger.is_some_and(|trigger| trigger.event.is_cast())
         {
@@ -450,8 +453,25 @@ impl Ctx {
         Some(vec![format!("{reveal}, then {put}")])
     }
 
-    /// "The top card of your library", "the top four cards of target player's library".
+    /// "The top card of your library", "the top four cards of target player's library", "the
+    /// top X cards of your library, where X is one plus the mana value of the sacrificed
+    /// artifact".
     pub(super) fn top_cards(&mut self, player: Players, count: Amount) -> String {
+        // A sum is said after the library, as X: "the top X cards of your library, where X is
+        // one plus the mana value of the sacrificed artifact".
+        if let Amount::Plus(n, amount) = count {
+            let whose = self.possessive(player);
+            let amount = match *amount {
+                Amount::ManaValue(objects) => {
+                    format!("the mana value of {}", self.objects(objects))
+                }
+                other => self.amount(other),
+            };
+            return format!(
+                "the top X cards of {whose} library, where X is {} plus {amount}",
+                number(n)
+            );
+        }
         let cards = match count {
             Amount::Fixed(1) => "card".to_owned(),
             Amount::Fixed(n) => format!("{} cards", number(n)),

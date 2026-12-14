@@ -1491,7 +1491,7 @@ impl<L: Layout> Expert<'_, L> {
         let mut cost = i32::from(f.cost.mana_value());
         for option in costs.paid(f) {
             match option {
-                CastingOption::Kicker { cost: c, min_x } => {
+                CastingOption::Kicker { cost: c, min_x, .. } => {
                     cost += i32::from(c.mana_value() + min_x);
                 }
                 CastingOption::Offspring(c)
