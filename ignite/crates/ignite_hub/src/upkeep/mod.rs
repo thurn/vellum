@@ -344,6 +344,10 @@ impl Upkeep {
                 .map(|jobs| report.tickets_filed.extend(jobs)),
         );
         steps.keep(
+            "explore::shortfalls",
+            explore::shortfalls(conn, now).map(|filed| report.tickets_filed.extend(filed)),
+        );
+        steps.keep(
             "schedules::file_due",
             schedules::file_due(conn, now).map(|copies| report.tickets_filed.extend(copies)),
         );

@@ -135,31 +135,66 @@ pub fn status(conn: &Connection) -> Result<(f64, f64)> {
     )?)
 }
 
+/// What a nightly ticket's request for its next batch gets.
+pub(super) enum Claim {
+    Assigned(Box<Assignment>),
+    /// The allocation is spent, or its matrix passed this night.
+    Finished,
+    /// Why no batch was given although the allocation is not finished. On 2026-12-13 the
+    /// `oracle-nightly` and `exhaust` tickets were closed as "ran 0 batches" with no cause,
+    /// because a refusal and a finished allocation looked the same to the command.
+    Declined(String),
+}
+
 pub(super) fn claim(
     conn: &Connection,
     machine: &str,
     ticket: &TicketId,
     now: Timestamp,
-) -> Result<Option<Assignment>> {
+) -> Result<Claim> {
+    let declined = |why: String| Ok(Claim::Declined(why));
     if !capacity(conn)? {
-        return Ok(None);
+        return declined("the fleet's cloud pool is off, so no nightly work is given out".into());
     }
-    let row: Option<(String, String, f64, String, bool)> = conn
+    let row: Option<(String, String, f64, f64, String, bool)> = conn
         .query_row(
-            "SELECT family,commit_sha,limit_s-spent_s,expires,matrix FROM audit_nights
-         WHERE ticket=?1 AND expires>?2 AND limit_s-spent_s>=1
-           AND NOT EXISTS (SELECT 1 FROM audit_runs WHERE ticket=?1 AND finished_at IS NULL)",
-            params![ticket.as_str(), now.to_string()],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            "SELECT family,commit_sha,limit_s,spent_s,expires,matrix FROM audit_nights
+             WHERE ticket=?1",
+            params![ticket.as_str()],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                ))
+            },
         )
         .optional()?;
-    let Some((family, sha, left, expires, is_matrix)) = row else {
-        return Ok(None);
+    let Some((family, sha, limit_s, spent_s, expires, is_matrix)) = row else {
+        return declined(format!("no nightly allocation names {ticket}"));
     };
+    let expires = parse::<Timestamp>("night expiry", &expires)?;
+    let remain = expires.seconds_since(now);
+    if remain < 1. {
+        return declined(format!(
+            "the {family} allocation expired at {expires} with {:.0} of {limit_s:.0} CPU seconds unspent",
+            (limit_s - spent_s).max(0.)
+        ));
+    }
+    abandon(conn, ticket, now)?;
+    let left = limit_s - spent_s;
+    if left < 1. {
+        return Ok(Claim::Finished);
+    }
     let config = policy(conn)?;
     let lane = if is_matrix {
         if !funded(conn)?.contains_key(&family) {
-            return Ok(None);
+            return declined(format!(
+                "the {family} matrix is no longer funded: no active cloud schedule or nightly minutes name it"
+            ));
         }
         Lane::Matrix
     } else if config.differential_families.contains(&family) {
@@ -167,20 +202,17 @@ pub(super) fn claim(
     } else if config.ui_families.contains(&family) {
         Lane::Ui
     } else {
-        return Ok(None);
+        return declined(format!(
+            "{family} is no longer an audit family in `[audits]`"
+        ));
     };
     let commit = sha.parse().map_err(|e| invalid(&e))?;
-    let expires = parse::<Timestamp>("night expiry", &expires)?;
-    let remain = expires.seconds_since(now);
     // One allowance covers the whole batch. Independent commands share it and
     // the worker also applies the civil deadline to each command.
     let limit = if is_matrix { left } else { left.min(1800.) }.floor() as u32;
-    if remain < 1. || limit == 0 || config.nightly_cloud_cpu_hours == 0. {
-        return Ok(None);
-    }
     let matrix = if is_matrix {
         let Some(job) = native_coverage::claim_cloud(conn, &family, &commit, now)? else {
-            return Ok(None);
+            return matrix_idle(conn, &family, expires, now);
         };
         Some(job)
     } else {
@@ -208,7 +240,7 @@ pub(super) fn claim(
             packed
         ],
     )?;
-    Ok(Some(Assignment {
+    Ok(Claim::Assigned(Box::new(Assignment {
         id: conn.last_insert_rowid(),
         commit,
         lane,
@@ -218,7 +250,130 @@ pub(super) fn claim(
         max_cpu_s: Some(limit),
         expires: Some(expires),
         matrix,
-    }))
+    })))
+}
+
+/// Ends the ticket's runs that never reported. Only the session holding the ticket may ask
+/// for its work, and it asks only after sending any result it saved, so an open run belongs
+/// to a process that is gone. On 2026-12-13 the cloud session of `oracle-generated` was
+/// stopped at its 2-hour limit mid-batch, and that open run would have refused every later
+/// request of the ticket for the rest of the night.
+fn abandon(conn: &Connection, ticket: &TicketId, now: Timestamp) -> Result<()> {
+    let mut open =
+        conn.prepare("SELECT id,machine FROM audit_runs WHERE ticket=?1 AND finished_at IS NULL")?;
+    let runs = open
+        .query_map([ticket.as_str()], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (id, machine) in runs {
+        let done = ignite_core::explore::Completion {
+            id,
+            cpu_s: 0.,
+            outcome: None,
+            finds: Vec::new(),
+            report: None,
+            stopped: true,
+        };
+        super::finish(conn, &machine, &done, now)?;
+    }
+    Ok(())
+}
+
+/// Why a funded matrix has no job to give: it passed this night, it waits to retry after
+/// a run without a result, or it is not due.
+fn matrix_idle(
+    conn: &Connection,
+    family: &str,
+    expires: Timestamp,
+    now: Timestamp,
+) -> Result<Claim> {
+    let night_start = expires.plus_seconds(-9.0 * 3600.);
+    let Some(row) = native_coverage::active(conn)?
+        .into_iter()
+        .find(|r| r.schedule.cloud && r.schedule.family == family)
+    else {
+        return Ok(Claim::Declined(format!(
+            "the {family} matrix has no active cloud schedule"
+        )));
+    };
+    if row.passed_at.is_some_and(|at| at >= night_start) {
+        return Ok(Claim::Finished);
+    }
+    let why = if row.next_try > now {
+        format!(
+            "the {family} matrix's last run ended without a result ({}); it may run again after {}",
+            row.failure.as_deref().unwrap_or("no reason recorded"),
+            row.next_try
+        )
+    } else {
+        format!("the {family} matrix is not due until {}", row.due)
+    };
+    Ok(Claim::Declined(why))
+}
+
+/// A family that a finished night left unverified.
+#[derive(Debug, PartialEq)]
+pub struct Shortfall {
+    pub night: String,
+    pub family: String,
+    pub commit: String,
+    pub matrix: bool,
+    /// The nightly ticket that held the allocation, if a cloud session ever claimed it.
+    pub ticket: Option<String>,
+    pub limit_s: f64,
+    /// CPU seconds of runs that ended with a result.
+    pub executed_s: f64,
+    pub batches: i64,
+    /// Runs that ended without a result, and the CPU seconds they used.
+    pub empty: i64,
+    pub empty_s: f64,
+}
+
+/// Families whose night expired in the 24 hours before `now` with the work undone. A matrix
+/// is short without a result. An exploration is short when it left more than one batch's
+/// allowance (1800 CPU seconds) unexecuted. On 2026-12-13 three of the five families ran
+/// almost nothing, and their tickets closed as ordinary work.
+pub fn shortfalls(conn: &Connection, now: Timestamp) -> Result<Vec<Shortfall>> {
+    let mut query = conn.prepare(
+        "SELECT n.night,n.family,n.commit_sha,n.matrix,n.ticket,n.limit_s,
+            total(CASE WHEN r.outcome IS NOT NULL THEN r.cpu_s END),
+            count(r.outcome),
+            count(r.id)-count(r.outcome),
+            total(CASE WHEN r.outcome IS NULL THEN r.cpu_s END)
+         FROM audit_nights n LEFT JOIN audit_runs r ON r.ticket=n.ticket
+         WHERE n.expires<=?1 AND n.expires>?2 AND n.limit_s>=1
+         GROUP BY n.night,n.family ORDER BY n.night,n.family",
+    )?;
+    let rows = query.query_map(
+        params![now.to_string(), now.plus_seconds(-86_400.).to_string()],
+        |r| {
+            Ok(Shortfall {
+                night: r.get(0)?,
+                family: r.get(1)?,
+                commit: r.get(2)?,
+                matrix: r.get(3)?,
+                ticket: r.get(4)?,
+                limit_s: r.get(5)?,
+                executed_s: r.get(6)?,
+                batches: r.get(7)?,
+                empty: r.get(8)?,
+                empty_s: r.get(9)?,
+            })
+        },
+    )?;
+    let mut short = Vec::new();
+    for row in rows {
+        let row = row?;
+        if if row.matrix {
+            row.batches == 0
+        } else {
+            row.executed_s + 1800. < row.limit_s
+        } {
+            short.push(row);
+        }
+    }
+    Ok(short)
 }
 
 const MATRIX_MINUTES: &str = "nightly_matrix_minutes";

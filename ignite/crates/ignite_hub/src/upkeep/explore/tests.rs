@@ -261,6 +261,56 @@ fn nightly_dispatch_creates_one_bound_ticket_per_active_family_only_when_funded(
 }
 
 #[test]
+fn a_family_that_a_night_left_unverified_gets_one_open_ticket() {
+    use ignite_core::explore::Audits;
+    use ignite_core::fleet::{CloudPolicy, FleetSettings};
+    use ignite_core::time::Timestamp;
+    let mut db = hub::open_in_memory().unwrap();
+    let now = Timestamp::parse("2026-12-13T05:00:00.000Z").unwrap();
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params!["a".repeat(40), now.to_string()],
+    )
+    .unwrap();
+    let config = Audits {
+        persistent_percent: 2.,
+        differential_families: vec!["random".into()],
+        ui_families: vec!["seeds".into()],
+        ..Audits::default()
+    };
+    hub::audits::publish(&db, &config).unwrap();
+    let fleet = FleetSettings {
+        cloud: Some(CloudPolicy {
+            enabled: true,
+            max_sessions: 2,
+            codex_sessions: 0,
+        }),
+        ..FleetSettings::default()
+    };
+    db.execute(
+        "INSERT OR REPLACE INTO meta(key,value) VALUES ('fleet',?1)",
+        [serde_json::to_string(&fleet).unwrap()],
+    )
+    .unwrap();
+    let nightly = super::schedule(&mut db, now, -480).unwrap();
+    assert!(super::shortfalls(&mut db, now).unwrap().is_empty());
+    let after = now.plus_seconds(9. * 3600.);
+    let filed = super::shortfalls(&mut db, after).unwrap();
+    assert_eq!(filed.len(), 2);
+    for id in &filed {
+        let row = ticket(&db, id);
+        assert_eq!(row.status, Status::Open);
+        assert!(row.title.starts_with("Nightly "));
+        assert!(nightly.iter().any(|n| row.body.contains(n.as_str())));
+    }
+    assert!(
+        super::shortfalls(&mut db, after.plus_seconds(60.))
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
 fn a_finding_from_a_fleet_mac_goes_wherever_its_family_can_run() {
     use std::path::PathBuf;
 

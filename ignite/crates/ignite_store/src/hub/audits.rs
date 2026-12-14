@@ -390,15 +390,19 @@ pub fn work(
                 reply.assigned = choose(&tx, &worker, &config, &budget, now)?;
                 reply.debt_cpu_s = budget.due.iter().map(|v| v.max(0.)).sum();
             }
-            AuditRequest::Nightly { ticket } => {
-                reply.assigned = nightly::claim(&tx, machine, ticket, now)?;
-            }
+            AuditRequest::Nightly { ticket } => match nightly::claim(&tx, machine, ticket, now)? {
+                nightly::Claim::Assigned(job) => reply.assigned = Some(*job),
+                nightly::Claim::Finished => {}
+                nightly::Claim::Declined(why) => reply.declined = Some(why),
+            },
             AuditRequest::Credits => progress::credits(&tx, &mut reply)?,
             AuditRequest::Health | AuditRequest::Status | AuditRequest::Finish(_) => {}
         }
         (reply.healthy, reply.overdue) = health(&tx, now)?;
         (reply.nightly_cpu_s, reply.nightly_shortfall_s) = nightly::status(&tx)?;
         (reply.matrix_cpu_s, reply.matrix_shortfall_s) = nightly::matrix_status(&tx)?;
+    } else if matches!(request, AuditRequest::Nightly { .. }) {
+        reply.declined = Some("audits are off: `[audits] persistent_percent` is zero".to_owned());
     }
     tx.commit()?;
     Ok(reply)

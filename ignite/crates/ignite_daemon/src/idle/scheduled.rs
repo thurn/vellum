@@ -22,6 +22,22 @@ mod meter;
 /// landing tree, or was stopped so that a landing could take its tree.
 const NO_TREE_WAIT_S: f64 = 300.0;
 
+/// How long `ignite audit --nightly` asks for new batches. A cloud session stops a command
+/// after 2 hours, and on 2026-12-13 the `oracle-generated` audit ran 26 batches in that time
+/// and was stopped before it printed anything. A batch already running when this passes
+/// finishes first, and a nightly batch is at most 1800 CPU seconds on four cores.
+const NIGHTLY_WALL_S: f64 = 75.0 * 60.0;
+
+/// What one scheduled audit run did.
+pub(crate) struct Ran {
+    /// CPU seconds its supervised commands and builds used.
+    pub cpu_s: f64,
+    /// `None` when the run has no result, such as a failed build or a stopped command.
+    pub outcome: Option<Outcome>,
+    /// Why it has no result, when the reason is known.
+    pub why: Option<String>,
+}
+
 pub(crate) fn audit_options() -> RunOptions {
     RunOptions {
         verb: "audit".into(),
@@ -72,8 +88,10 @@ impl Idle {
     }
 
     /// The work token names the same ticket. Each new batch needs a fresh allocation
-    /// from the shared nightly balance. A stopped container leaves its shortfall visible.
-    pub(super) fn nightly(&self, ctx: &Context, req: &Request) -> Result<String> {
+    /// from the shared nightly balance. The reply's exit status is a failure when the hub
+    /// gave no work without the allocation being finished, or a batch ended without a
+    /// result, and the text says why.
+    pub(super) fn nightly(&self, ctx: &Context, req: &Request) -> Result<(bool, String)> {
         let Some(id) = req.args.get(1) else {
             return Err(Error::Invalid("missing nightly ticket".into()));
         };
@@ -94,28 +112,71 @@ impl Idle {
             ));
         };
         cloud.nightly_tree(tree, &ticket)?;
+        // A matrix report is refused when the policy the daemon started with differs from
+        // the one on the staging tip (`candidate_policy_changed`). On 2026-12-13 the
+        // `oracle-nightly` matrix failed that way in 17 seconds, with "the checkout does not
+        // match its assigned master", because this verb, unlike the others that run checks,
+        // never read the tip's policy.
+        let mut current = ctx.clone();
+        crate::manifests::refresh_tip_policy(&mut current);
+        let ctx = &current;
         self.flush_audit(ctx)?;
         let request = AuditRequest::Nightly { ticket };
         let _work = self.work()?;
-        let mut executed = 0.;
-        let mut completed = 0;
+        let started = self.clock.now();
+        let (mut executed, mut batches, mut failing) = (0., 0, 0);
         loop {
-            let reply = ctx.hub.audit_work(&request)?;
-            let Some(job) = reply.assigned else {
-                return Ok(format!(
-                    "Completed {completed} batches using {executed:.2} CPU seconds. The fleet has {:.2} CPU seconds of the nightly budget unspent.",
-                    reply.nightly_shortfall_s
-                ));
-            };
-            let (spent, ran) = self.run_assignment(ctx, &job)?;
-            executed += spent;
-            if !ran {
-                return Ok(format!(
-                    "Stopped after {completed} batches and {executed:.2} CPU seconds. No complete result for {}. The remaining allocation is unspent.",
-                    job.family
+            let tally = format!(
+                "{batches} batches with a result ({failing} with failures) used {executed:.0} CPU seconds"
+            );
+            if self.clock.now().seconds_since(started) >= NIGHTLY_WALL_S {
+                return Ok((
+                    true,
+                    format!(
+                        "Unfinished: {tally}. The command stops asking for batches after {} minutes so that it ends before the 2-hour limit on a cloud command. Run `ignite audit --nightly {}` again to continue.",
+                        NIGHTLY_WALL_S / 60.,
+                        req.args[1]
+                    ),
                 ));
             }
-            completed += 1;
+            let reply = ctx.hub.audit_work(&request)?;
+            let Some(job) = reply.assigned else {
+                if let Some(why) = reply.declined {
+                    return Ok((false, format!("Not run: {why}. {tally}.")));
+                }
+                return Ok((
+                    true,
+                    format!(
+                        "Finished: nothing is left of this allocation. {tally}. The fleet has {:.0} CPU seconds of the nightly budget unspent.",
+                        reply.nightly_shortfall_s
+                    ),
+                ));
+            };
+            let ran = self.run_assignment(ctx, &job)?;
+            executed += ran.cpu_s;
+            let Some(outcome) = ran.outcome else {
+                return Ok((
+                    false,
+                    format!(
+                        "No result: a batch of {} ended without a result after {:.0} CPU seconds: {}. {tally}.",
+                        job.family,
+                        ran.cpu_s,
+                        ran.why.as_deref().unwrap_or("no reason recorded")
+                    ),
+                ));
+            };
+            batches += 1;
+            failing += usize::from(outcome == Outcome::Fail);
+            crate::steps::step(format!(
+                "batch {batches} of {}: {}, {:.0} CPU seconds; {executed:.0} CPU seconds so far",
+                job.family,
+                if outcome == Outcome::Fail {
+                    "failures found"
+                } else {
+                    "passed"
+                },
+                ran.cpu_s
+            ));
         }
     }
 
@@ -128,7 +189,7 @@ impl Idle {
         Ok(())
     }
 
-    pub(super) fn run_assignment(&self, ctx: &Context, job: &Assignment) -> Result<(f64, bool)> {
+    pub(super) fn run_assignment(&self, ctx: &Context, job: &Assignment) -> Result<Ran> {
         let mut result = Completion {
             id: job.id,
             cpu_s: 0.,
@@ -140,8 +201,10 @@ impl Idle {
         let (measured, meter) = meter::measure(ctx, job, self.parallel(job));
         let ran = self.run_pinned(&measured, job, &mut result);
         result.cpu_s = meter.seconds();
-        let completed = result.outcome.is_some() && result.cpu_s > 0.;
-        let cpu_s = result.cpu_s;
+        let mut why = match &ran {
+            Ok(why) => why.clone(),
+            Err(error) => Some(error.to_string()),
+        };
         if ran.is_err() {
             result.outcome = None;
             result.finds.clear();
@@ -149,6 +212,14 @@ impl Idle {
         }
         result.stopped = result.outcome.is_none() && crate::steps::stop_requested();
         let stopped = result.stopped;
+        if stopped {
+            why.get_or_insert_with(|| "the machine stopped the run".into());
+        }
+        let outcome = result.outcome.filter(|_| result.cpu_s > 0.);
+        if result.outcome.is_some() && outcome.is_none() {
+            why = Some("the run used no measured CPU time".into());
+        }
+        let cpu_s = result.cpu_s;
         self.update(|state| {
             state.pending_audit = Some(result);
             // A landing that stopped this run to take its tree builds there for minutes, and
@@ -159,10 +230,21 @@ impl Idle {
         })?;
         self.flush_audit(ctx)?;
         ran?;
-        Ok((cpu_s, completed))
+        Ok(Ran {
+            cpu_s,
+            outcome,
+            why: why.filter(|_| outcome.is_none()),
+        })
     }
 
-    fn run_pinned(&self, ctx: &Context, job: &Assignment, result: &mut Completion) -> Result<()> {
+    /// Runs the job and returns why it has no outcome, when it has none and the reason is
+    /// known.
+    fn run_pinned(
+        &self,
+        ctx: &Context,
+        job: &Assignment,
+        result: &mut Completion,
+    ) -> Result<Option<String>> {
         if let Some(ticket) = &job.ticket {
             let Some((cloud, tree)) = self.cloud.get().zip(ctx.tree.as_ref()) else {
                 return Err(Error::Invalid("missing cloud checkout".into()));
@@ -170,6 +252,7 @@ impl Idle {
             return cloud.on_master(tree, ticket, &job.commit, |path| {
                 if let Some(matrix) = &job.matrix {
                     let report = self.rerun.matrix(ctx, tree, matrix)?;
+                    let mut why = None;
                     if let ignite_core::tipround::native::Request::Report {
                         passed,
                         total,
@@ -183,11 +266,14 @@ impl Idle {
                         } else if incomplete.is_none() && *total > 0 && passed == total {
                             Some(Outcome::Pass)
                         } else {
+                            why = Some(incomplete.clone().unwrap_or_else(|| {
+                                format!("{passed} of {total} checks of the matrix passed")
+                            }));
                             None
                         };
                     }
                     result.report = Some(report);
-                    return Ok(());
+                    return Ok(why);
                 }
                 self.play_batch(ctx, job, tree, path, result)
             });
@@ -202,7 +288,8 @@ impl Idle {
             // each in a verb process that ran nothing, while the idle work that keeps a tree
             // built waited behind them.
             let until = self.clock.now().plus_seconds(NO_TREE_WAIT_S);
-            return self.update(|state| state.scheduled_wait = Some(until));
+            self.update(|state| state.scheduled_wait = Some(until))?;
+            return Ok(Some("no landing tree was free".into()));
         };
         let ran = if let Some(key) = &job.omitted {
             if let Some((outcome, output)) = self.rerun.omitted(ctx, &tree, key) {
@@ -217,15 +304,19 @@ impl Idle {
                         output,
                     });
                 }
+                Ok(None)
+            } else {
+                Ok(Some(format!("{} did not run", key.check)))
             }
-            Ok(())
         } else {
             self.play_batch(ctx, job, &tree, &path, result)
         };
         let released = self
             .host
             .release(&tree, result.outcome.is_some().then_some(&job.commit));
-        ran.and(released)
+        let why = ran?;
+        released?;
+        Ok(why)
     }
 
     // At the highest possible four-family share (55%), the busiest worker
@@ -259,6 +350,12 @@ impl Idle {
         Ok(family)
     }
 
+    /// Plays the next batch of the family's new checks and returns why it has no outcome, if
+    /// it has none. A command stopped at its time limit keeps the results of the checks it
+    /// finished, and the checks it did not reach stay first in the saved batch. On 2026-12-13
+    /// the nightly `exhaust` and `fuzz` batches built their products out of the same
+    /// allowance, so each command's share of what was left ran out mid-batch. Every finished
+    /// check was then thrown away, and 3878 CPU seconds produced no result.
     fn play_batch(
         &self,
         ctx: &Context,
@@ -266,7 +363,9 @@ impl Idle {
         tree: &TreeId,
         path: &Path,
         result: &mut Completion,
-    ) -> Result<()> {
+    ) -> Result<Option<String>> {
+        use super::state::NewCheck;
+
         let name = &job.family;
         let family = &self.audit_family(ctx, path, name)?;
         self.rerun.prepare_audit(ctx, tree, name, &family.needs)?;
@@ -277,7 +376,7 @@ impl Idle {
         } else {
             let batch = self.ask_next(ctx, name, family, tree, path)?;
             if batch.is_empty() {
-                return Ok(());
+                return Ok(Some(format!("{name} printed no new checks to play")));
             }
             self.update(|state| state.batches.insert(key.clone(), batch.clone()))?;
             batch
@@ -286,7 +385,9 @@ impl Idle {
         let parallel = self.parallel(job) as usize;
         let count = batch.len().min(parallel * 128);
         let command = family.run.as_deref().unwrap_or_default();
-        let play = |index: usize, batch: &[super::state::NewCheck]| {
+        let play = |index: usize,
+                    batch: &[NewCheck]|
+         -> std::result::Result<(Vec<NewCheck>, Vec<ExplorationFind>), String> {
             let file = self
                 .settings
                 .outputs
@@ -303,66 +404,122 @@ impl Idle {
             );
             spec.cores = 1;
             let run = ctx.launcher.run(&spec);
-            let reports = adapters::jsonl_results(&fs::read_to_string(&file).unwrap_or_default());
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            // A command cut short may have been inside the check of its last line.
+            let reports = if run.hung || run.exit.is_none() {
+                adapters::jsonl_results_cut_short(&text)
+            } else {
+                adapters::jsonl_results(&text)
+            };
             let _ = fs::remove_file(file);
-            if run.hung
-                || run.exit.is_none()
-                || crate::supervise::ResultFile::ended_from_outside(&run.output)
-            {
-                return None;
-            }
-            let mut finds = Vec::new();
-            for item in batch {
-                let report = reports.iter().find(|r| r.check == item.check)?;
-                match report.outcome {
-                    Outcome::Fail => finds.push(ExplorationFind {
-                        check: item.check.clone(),
-                        machine: ctx.machine.clone(),
-                        host: self.settings.hostname.clone(),
-                        commit: job.commit.clone(),
-                        replay: adapters::jsonl_run(command, &[&item.check]).join(" "),
-                        output: super::explore::failure_text(
-                            report,
-                            &super::explore::tail(&run.output),
-                        ),
-                    }),
-                    Outcome::Pass => {}
-                    _ => return None,
-                }
-            }
-            Some(finds)
+            self.chunk_results(ctx, job, command, batch, &run, &reports)
         };
         let chunks = batch[..count].chunks(count.div_ceil(parallel));
-        let Some(groups) = std::thread::scope(|scope| {
+        let groups: Vec<_> = std::thread::scope(|scope| {
             let workers: Vec<_> = chunks
                 .enumerate()
                 .map(|(i, chunk)| scope.spawn(move || play(i, chunk)))
                 .collect();
             workers
                 .into_iter()
-                .map(|worker| worker.join().ok().flatten())
-                .collect::<Option<Vec<_>>>()
-        }) else {
-            return Ok(());
-        };
-        let finds: Vec<_> = groups.into_iter().flatten().collect();
+                .map(|worker| {
+                    worker
+                        .join()
+                        .unwrap_or_else(|_| Err("a batch thread panicked".into()))
+                })
+                .collect()
+        });
+        let mut played = std::collections::HashSet::new();
+        let (mut finds, mut why) = (Vec::new(), None);
+        for group in groups {
+            match group {
+                Ok((done, found)) => {
+                    played.extend(done.iter().map(NewCheck::identity));
+                    finds.extend(found);
+                }
+                Err(error) => {
+                    why.get_or_insert(error);
+                }
+            }
+        }
+        if played.is_empty() {
+            return Ok(why);
+        }
         result.outcome = Some(if finds.is_empty() {
             Outcome::Pass
         } else {
             Outcome::Fail
         });
         result.finds = finds;
+        let left: Vec<_> = batch
+            .iter()
+            .filter(|c| !played.contains(&c.identity()))
+            .cloned()
+            .collect();
         self.update(|state| {
-            if count == batch.len() {
+            if left.is_empty() {
                 state.batches.remove(&key);
             } else {
-                state.batches.insert(key, batch[count..].to_vec());
+                state.batches.insert(key, left);
             }
-            state
-                .played
-                .entry(name.clone())
-                .or_default()
-                .extend(batch[..count].iter().map(super::state::NewCheck::identity));
-        })
+            state.played.entry(name.clone()).or_default().extend(played);
+        })?;
+        Ok(None)
+    }
+
+    /// The checks of one command of a batch that reported, and the failures among them, or
+    /// why none did.
+    fn chunk_results(
+        &self,
+        ctx: &Context,
+        job: &Assignment,
+        command: &str,
+        batch: &[super::state::NewCheck],
+        run: &ignite_core::traits::RunResult,
+        reports: &[adapters::Reported],
+    ) -> std::result::Result<(Vec<super::state::NewCheck>, Vec<ExplorationFind>), String> {
+        if crate::supervise::ResultFile::ended_from_outside(&run.output) {
+            return Err("the machine stopped the command".into());
+        }
+        let (mut played, mut finds) = (Vec::new(), Vec::new());
+        for item in batch {
+            let Some(report) = reports.iter().find(|r| r.check == item.check) else {
+                continue;
+            };
+            match report.outcome {
+                Outcome::Fail => finds.push(ExplorationFind {
+                    check: item.check.clone(),
+                    machine: ctx.machine.clone(),
+                    host: self.settings.hostname.clone(),
+                    commit: job.commit.clone(),
+                    replay: adapters::jsonl_run(command, &[&item.check]).join(" "),
+                    output: super::explore::failure_text(
+                        report,
+                        &super::explore::tail(&run.output),
+                    ),
+                }),
+                Outcome::Pass => {}
+                // An incomplete check stays in the saved batch and is played again.
+                _ => continue,
+            }
+            played.push(item.clone());
+        }
+        if played.is_empty() {
+            return Err(if run.hung {
+                format!(
+                    "the command was stopped at its time limit before any of its {} checks finished",
+                    batch.len()
+                )
+            } else if run.exit.is_none() {
+                "the command did not start, or a signal ended it before any check finished".into()
+            } else {
+                format!(
+                    "the command exited with {:?} and reported none of its {} checks",
+                    run.exit,
+                    batch.len()
+                )
+            });
+        }
+        Ok((played, finds))
     }
 }

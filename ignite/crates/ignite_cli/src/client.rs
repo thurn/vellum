@@ -89,7 +89,7 @@ pub fn send(request: &Request) -> Reply {
 
 /// The verbs whose client prints each step as it starts, and each check found failing, before
 /// the reply. A failure in a family that ends early is then seen while slower families still run.
-pub const SHOWS_STEPS: &[&str] = &["check", "land", "test", "wait"];
+pub const SHOWS_STEPS: &[&str] = &["audit", "check", "land", "test", "wait"];
 
 /// [`send`], printing each step of the verb on its own `step` line, and each check found failing
 /// on a `failing` line, as the daemon reports them. Once a line cannot be written (the reader of a

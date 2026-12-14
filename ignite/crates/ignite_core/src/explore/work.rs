@@ -83,6 +83,9 @@ pub struct AuditReply {
     pub drawn: i64,
     /// Persistent runs assigned in the last 24 hours.
     pub recent: RecentRuns,
+    /// Why a nightly ticket got no batch although its allocation is not finished. A reply
+    /// with neither an assignment nor this means the allocation is finished.
+    pub declined: Option<String>,
 }
 
 /// What became of the persistent runs assigned in the last 24 hours. Only an executed run

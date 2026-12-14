@@ -168,7 +168,7 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
         let fields = TicketFields {
             title: Some(format!("Run the nightly {family} {kind} for {}",offer.night)),
             body: Some(format!(
-                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in the claimed cloud tree.  It checks out verified commit {} and accounts for up to {:.0} CPU seconds.  The command reports failures and the remaining allowance. Keep the tree clean, make no code changes and close the ticket with the actual result, including any shortfall.",
+                "Run `ignite audit --nightly <ticket>` with this ticket's own ID in the claimed cloud tree.  It checks out verified commit {} and accounts for up to {:.0} CPU seconds.  It prints one line per batch and stops by itself after about 75 minutes, before the 2-hour limit on a command, saying how to continue: run the same command again until it says the allocation is finished.  If it fails, it says why; do not try to fix that here, because the hub files a ticket for a family the night leaves unverified.  Keep the tree clean, make no code changes and close the ticket with the executed CPU, the failures and any shortfall with its reason.",
                 offer.commit,offer.cpu_s)),
             acceptance: Some("Record executed CPU time and any shortfall. An expired or disabled allocation runs no work.".into()),
             metadata: Some([("nightly_audit".to_owned(),serde_json::json!({"commit":offer.commit,"family":family,"night":offer.night}))].into()),
@@ -193,6 +193,71 @@ pub(super) fn schedule(conn: &mut Connection, now: Timestamp, offset: i32) -> Re
             let id = &reply.results[0].id;
             nightly::mark(conn, &offer, id)?;
             filed.push(id.to_string());
+        }
+    }
+    Ok(filed)
+}
+
+/// Files one ticket per family that a finished night left unverified, so that a family going
+/// without its audit is repaired rather than closed away with its nightly ticket. A family
+/// short again while its ticket is open adds the night to that ticket.
+pub(super) fn shortfalls(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
+    use ignite_store::hub::audits::nightly;
+
+    let mut filed = Vec::new();
+    for short in nightly::shortfalls(conn, now)? {
+        let family = &short.family;
+        let held = short.ticket.as_deref().map_or_else(
+            || "No cloud session claimed it.".to_owned(),
+            |id| {
+                format!(
+                    "Its nightly ticket was {id}; its close note says what the command printed."
+                )
+            },
+        );
+        let body = format!(
+            "The nightly {family} audit for {night} at commit {commit} left the family unverified. \
+             It executed {executed:.0} of the {limit:.0} CPU seconds allowed in {batches} batches \
+             with a result{matrix}. {empty} runs ended without a result after {empty_s:.0} CPU \
+             seconds. {held}\n\n\
+             Find why the work did not run, fix it, and check that the next night's audit of \
+             {family} runs in full (`ignite audit --status`, and the `audit_nights` and \
+             `audit_runs` tables of the hub).",
+            night = short.night,
+            commit = short.commit,
+            executed = short.executed_s,
+            limit = short.limit_s,
+            batches = short.batches,
+            matrix = if short.matrix {
+                " (a matrix needs one)"
+            } else {
+                ""
+            },
+            empty = short.empty,
+            empty_s = short.empty_s,
+        );
+        let filing = Filing {
+            signature: Signature::of_subject(&format!("nightly {family}"), "audit-shortfall"),
+            evidence: short.night.clone(),
+            fields: TicketFields {
+                title: Some(format!("Nightly {family} audit went unverified")),
+                body: Some(body),
+                acceptance: Some(format!(
+                    "A night's audit of {family} runs its whole allowance, or its matrix, with a result."
+                )),
+                ticket_type: Some(TicketType::Bug),
+                priority: Some(1),
+                labels: Some(vec!["audit".to_owned(), "tier:high".to_owned()]),
+                ..TicketFields::default()
+            },
+            deps: Vec::new(),
+            released: true,
+            person: false,
+            any_machine: true,
+        };
+        let done = filing::file(conn, filing::UPKEEP, &filing, now)?;
+        if done.change != filing::Change::Unchanged {
+            filed.push(done.ticket);
         }
     }
     Ok(filed)

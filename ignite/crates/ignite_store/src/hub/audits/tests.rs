@@ -278,15 +278,20 @@ fn one_nightly_budget_survives_restarts_stops_and_duplicate_completions() {
     nightly::mark(&db, &offers[0], &ticket).unwrap();
     assert_eq!(nightly::offers(&db, t, -480).unwrap().len(), 3);
     let req = AuditRequest::Nightly { ticket };
+    let lost = work(&mut db, "cloud-a", &req, t).unwrap().assigned.unwrap();
+    assert_eq!(lost.commit, pin());
+    assert_eq!(lost.expires, Some(t.plus_seconds(9. * 3600.)));
+    // Only the session holding the ticket asks for its work, so a run still open when it
+    // asks again belongs to a process that was stopped, and is ended without a result.
     let run = work(&mut db, "cloud-a", &req, t).unwrap().assigned.unwrap();
-    assert_eq!(run.commit, pin());
-    assert_eq!(run.expires, Some(t.plus_seconds(9. * 3600.)));
-    assert!(
-        work(&mut db, "cloud-a", &req, t)
-            .unwrap()
-            .assigned
-            .is_none()
-    );
+    assert_ne!(run.id, lost.id);
+    work(
+        &mut db,
+        "cloud-a",
+        &finish_run(lost.id, 900., Some(Outcome::Pass)),
+        t,
+    )
+    .unwrap();
     let done = finish_run(run.id, 155., Some(Outcome::Pass));
     for _ in 0..2 {
         work(&mut db, "cloud-a", &done, t).unwrap();
@@ -294,27 +299,60 @@ fn one_nightly_budget_survives_restarts_stops_and_duplicate_completions() {
     let (spent, left) = nightly::status(&db).unwrap();
     assert!((spent - 155.).abs() < 1e-8);
     assert!((spent + left - 216_000.).abs() < 1e-8);
+    let declined = |db: &mut Connection, at: Timestamp| {
+        let reply = work(db, "cloud-a", &req, at).unwrap();
+        assert!(reply.assigned.is_none());
+        reply.declined
+    };
     capacity(&db, false);
-    assert!(
-        work(&mut db, "cloud-a", &req, t)
-            .unwrap()
-            .assigned
-            .is_none()
-    );
+    assert!(declined(&mut db, t).unwrap().contains("cloud pool is off"));
     capacity(&db, true);
     assert!(
-        work(&mut db, "cloud-a", &req, t.plus_seconds(9. * 3600.))
+        declined(&mut db, t.plus_seconds(9. * 3600.))
             .unwrap()
-            .assigned
-            .is_none()
+            .contains("expired")
     );
     db.execute("UPDATE audit_nights SET spent_s = limit_s", [])
         .unwrap();
+    assert_eq!(declined(&mut db, t), None);
+}
+
+#[test]
+fn a_night_that_leaves_a_family_unverified_reports_it_once_it_expires() {
+    let mut db = setup();
+    capacity(&db, true);
+    let t = start();
+    let offers = nightly::offers(&db, t, -480).unwrap();
+    let names: Vec<_> = offers.iter().map(|o| o.family.clone()).collect();
+    for (i, offer) in offers.iter().enumerate() {
+        nightly::mark(&db, offer, &TicketId::new(format!("W{i}")).unwrap()).unwrap();
+    }
+    // The first family runs nearly all of its allowance; the others run one batch that has
+    // no result.
+    for (i, offer) in offers.iter().enumerate() {
+        let req = AuditRequest::Nightly {
+            ticket: TicketId::new(format!("W{i}")).unwrap(),
+        };
+        let job = work(&mut db, "cloud-a", &req, t).unwrap().assigned.unwrap();
+        let (cpu, outcome) = if i == 0 {
+            (offer.cpu_s - 100., Some(Outcome::Pass))
+        } else {
+            (400., None)
+        };
+        work(&mut db, "cloud-a", &finish_run(job.id, cpu, outcome), t).unwrap();
+    }
+    assert!(nightly::shortfalls(&db, t).unwrap().is_empty());
+    let after = t.plus_seconds(9. * 3600.);
+    let short = nightly::shortfalls(&db, after).unwrap();
+    let short_names: Vec<_> = short.iter().map(|s| s.family.clone()).collect();
+    assert_eq!(short_names, names[1..]);
+    assert_eq!(short[0].empty, 1);
+    assert!((short[0].empty_s - 400.).abs() < 1e-8);
+    assert_eq!(short[0].batches, 0);
     assert!(
-        work(&mut db, "cloud-a", &req, t)
+        nightly::shortfalls(&db, after.plus_seconds(86_400.))
             .unwrap()
-            .assigned
-            .is_none()
+            .is_empty()
     );
 }
 
@@ -430,12 +468,9 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
         native_coverage::active(&db).unwrap()[0].verified,
         Some(pin())
     );
-    assert!(
-        work(&mut db, "cloud-a", &req, t)
-            .unwrap()
-            .assigned
-            .is_none()
-    );
+    let again = work(&mut db, "cloud-a", &req, t).unwrap();
+    assert!(again.assigned.is_none());
+    assert_eq!(again.declined, None);
     assert!(
         work(&mut db, "cloud-a", &AuditRequest::Credits, t)
             .unwrap()

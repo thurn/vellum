@@ -662,7 +662,10 @@ impl Verb for AuditVerb {
         }
         if req.args.first().is_some_and(|arg| arg == "--nightly") {
             return match self.idle.nightly(ctx, req) {
-                Ok(text) => Reply::text(Exit::Success, text),
+                Ok((true, text)) => Reply::text(Exit::Success, text),
+                // The family went without its audit: a cloud session must not read this as
+                // ordinary completed work.
+                Ok((false, text)) => Reply::text(Exit::CheckFailed, text),
                 Err(error) => error_reply(&error),
             };
         }

@@ -212,3 +212,94 @@ fn a_landing_stops_a_scheduled_audit_on_the_last_free_tree_and_takes_it() {
     assert!(status.contains("1 stopped without a result"), "{status}");
     assert!(status.contains("0 never started"), "{status}");
 }
+
+/// The family's `run` command, stopped at its time limit after it wrote both of its checks'
+/// results: the last one written may be unfinished, so only the first counts.
+struct CutShort {
+    seeds: Arc<dyn Launcher>,
+}
+
+impl Launcher for CutShort {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        if spec.args.get(1).map(String::as_str) != Some("run") {
+            return self.seeds.run(spec);
+        }
+        let (_, file) = spec
+            .env
+            .iter()
+            .find(|(k, _)| k == "IGNITE_RESULTS")
+            .unwrap();
+        let lines: Vec<_> = spec.args[2..]
+            .iter()
+            .map(|name| format!(r#"{{"check": "{name}", "outcome": "pass"}}"#))
+            .collect();
+        std::fs::write(file, lines.join("\n")).unwrap();
+        RunResult {
+            exit: None,
+            output: std::path::PathBuf::from("hung.log"),
+            usage: Usage {
+                cpu_s: 450.0,
+                ..Usage::default()
+            },
+            hung: true,
+        }
+    }
+}
+
+/// A batch command stopped at its time limit keeps the results of the checks it finished, and
+/// the check it was inside stays in the saved batch. Before, the whole batch had no result: on
+/// 2026-12-13 the nightly `exhaust` and `fuzz` audits spent 3878 CPU seconds that way.
+#[test]
+fn a_batch_cut_short_keeps_the_checks_it_finished_and_plays_the_rest_later() {
+    use ignite_core::explore::{Assignment, AuditRequest, Lane};
+    use ignite_core::protocol::Outcome;
+
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(0, 2, 1);
+    let tip = trees.tip();
+    f.seeds.next.lock().unwrap().extend(super::next_lines(&[
+        r#"{"check": "seeds:s1", "inputs": ["src/**"]}"#,
+        r#"{"check": "seeds:s2", "inputs": ["src/**"]}"#,
+    ]));
+    let owner = Handle::new("I-1").unwrap();
+    trees.record_handle(owner.as_str(), "running");
+    let mut ctx = f.ctx.clone();
+    ctx.launcher = Arc::new(CutShort {
+        seeds: f.seeds.clone(),
+    });
+    let mut idle = f.idle();
+    idle.host = Box::new(JobTrees {
+        trees: trees.trees.clone(),
+        owner,
+    });
+    idle.rerun = Arc::new(NothingToBuild);
+    let job = Assignment {
+        id: 7,
+        commit: tip.clone(),
+        lane: Lane::Differential,
+        family: "seeds".to_owned(),
+        omitted: None,
+        ticket: None,
+        max_cpu_s: None,
+        expires: None,
+        matrix: None,
+    };
+
+    let ran = idle.run_assignment(&ctx, &job).unwrap();
+
+    assert_eq!(ran.outcome, Some(Outcome::Pass), "{:?}", ran.why);
+    let left = idle.state().batches[&format!("audit:{tip}:seeds")].clone();
+    let names: Vec<_> = left.iter().map(|c| c.check.to_string()).collect();
+    assert_eq!(names, ["seeds:s2"]);
+    let finished: Vec<_> = f
+        .hub
+        .audit_work_requests()
+        .into_iter()
+        .filter_map(|request| match request {
+            AuditRequest::Finish(done) => Some(done),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(finished.len(), 1);
+    assert_eq!(finished[0].outcome, Some(Outcome::Pass));
+}
