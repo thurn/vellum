@@ -574,6 +574,7 @@ pub fn store(ctx: &Context, key: &ResultKey, outcome: Outcome) {
         machine: ctx.machine.clone(),
         record: RecordId(0),
         output: None,
+        tail: None,
         cost: ignite_core::protocol::hub::ResultCost::default(),
         areas: Vec::new(),
         stage: None,

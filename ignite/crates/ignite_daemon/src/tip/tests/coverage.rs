@@ -367,6 +367,7 @@ fn a_check_that_passed_at_master_reverts_despite_an_older_gap() {
                     machine: world.ctx("m-2").machine.clone(),
                     record: RecordId(1),
                     output: None,
+                    tail: None,
                     cost: ResultCost::default(),
                     areas: Vec::new(),
                     stage: None,

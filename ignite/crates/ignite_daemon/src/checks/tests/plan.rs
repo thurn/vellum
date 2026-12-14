@@ -152,6 +152,7 @@ fn store_cached(world: &World) {
             machine: MachineId::new("m-2").unwrap(),
             record: ignite_core::ids::RecordId(1),
             output: None,
+            tail: None,
             cost: ignite_core::protocol::hub::ResultCost::default(),
             areas: Vec::new(),
             stage: None,

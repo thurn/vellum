@@ -178,8 +178,9 @@ pub fn store(conn: &mut Connection, results: &[NewResult], now: Timestamp) -> Re
         )?;
         let mut insert = tx.prepare_cached(
             "INSERT OR REPLACE INTO results
-               (check_name, hash, platform, outcome, machine, record, at, last_lookup, output)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
+               (check_name, hash, platform, outcome, machine, record, at, last_lookup, output,
+                output_tail)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)",
         )?;
         for result in results {
             let Some(outcome) = outcome_text(result.outcome) else {
@@ -209,6 +210,7 @@ pub fn store(conn: &mut Connection, results: &[NewResult], now: Timestamp) -> Re
                 record,
                 now.to_string(),
                 result.output,
+                result.tail,
             ])?;
             if !repeat {
                 // CPU time is measured on every machine, whereas instructions are counted only
@@ -285,6 +287,7 @@ mod tests {
             machine: MachineId::new("m-1").unwrap(),
             record: RecordId(7),
             output: (outcome == Outcome::Fail).then(|| "out/1.log".to_owned()),
+            tail: None,
             cost: ignite_core::protocol::hub::ResultCost::default(),
             areas: Vec::new(),
             stage: None,

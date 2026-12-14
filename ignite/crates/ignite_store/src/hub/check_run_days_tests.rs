@@ -26,6 +26,7 @@ fn result(
         machine: MachineId::new(format!("m-{machine}")).unwrap(),
         record: RecordId(1),
         output: None,
+        tail: None,
         cost: ResultCost {
             cpu_ms: 1_500,
             ..ResultCost::default()

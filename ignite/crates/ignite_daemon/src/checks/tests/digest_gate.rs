@@ -123,6 +123,7 @@ fn store_platform_result(w: &World, key: ResultKey, outcome: Outcome, output: Op
             machine: MachineId::new("mac-1").unwrap(),
             record: ignite_core::ids::RecordId(1),
             output: output.map(str::to_owned),
+            tail: None,
             cost: ignite_core::protocol::hub::ResultCost::default(),
             areas: Vec::new(),
             stage: None,

@@ -14,7 +14,7 @@ use ignite_store::hub::{
     tickets,
 };
 use ignite_store::{Result, StoreError};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::BTreeMap;
 
 impl Upkeep {
@@ -61,6 +61,23 @@ impl Upkeep {
                 .obstacles
                 .iter()
                 .any(|o| o.infrastructure && o.repair.is_none());
+            let orphaned = orphaned(&tx, &issue)?;
+            if !orphaned.is_empty() {
+                unowned = true;
+                let names: Vec<String> = orphaned
+                    .iter()
+                    .map(|(check, ticket)| format!("{check} ({ticket})"))
+                    .collect();
+                issue.view.resource = format!(
+                    "failures whose regression tickets closed without a fix: {}",
+                    names.join(", ")
+                );
+                issue.view.next_action =
+                    "Fix or revert the failures that still hold master back.".into();
+                if issue.view.ticket.is_none() {
+                    issue.note(now, &format!("No ticket owns {}.", names.join(", ")));
+                }
+            }
             if now >= issue.view.deadline
                 && issue
                     .inspected_at
@@ -102,6 +119,41 @@ fn contains(
         ignite_git::refs::remote_tip(&repo.repo, &repo.remote, &repo.staging).map_err(git_error)?;
     }
     ignite_git::refs::is_ancestor(&repo.repo, &issue.view.oldest, &head).map_err(git_error)
+}
+
+/// The failing checks of the last completed round whose regression ticket closed with no
+/// landed fix, such as one closed as not reproducible, each with that ticket.
+///
+/// On 2026-12-13 a worker ran one of 14 failing oracle checks on another machine, saw it pass
+/// and closed its regression as not reproducible. The candidate still listed all 14 failures,
+/// so `master` stayed put, but nothing owned them any more. Such a failure makes the incident
+/// unowned, so the hub files its one priority zero ticket, which stays open until `master`
+/// contains the oldest landing. A regression closed by a landed fix is left to the next round:
+/// a failure that outlives the fix reopens it.
+fn orphaned(conn: &Connection, issue: &Incident) -> Result<Vec<(String, String)>> {
+    let mut query = conn.prepare_cached(
+        "SELECT r.ticket FROM regressions r JOIN tickets t ON t.id = r.ticket
+         WHERE r.check_name = ?1 AND t.status = 'closed'
+           AND t.landed_at IS NULL AND t.landed IS NULL",
+    )?;
+    let mut found = Vec::new();
+    for obstacle in &issue.view.obstacles {
+        if obstacle.repair.is_some()
+            || obstacle.infrastructure
+            || ignite_core::tipround::shared::missing_result(&obstacle.cause)
+        {
+            continue;
+        }
+        let check = obstacle.check.as_str();
+        if let Some(ticket) = query
+            .query_row([check], |row| row.get::<_, String>(0))
+            .optional()?
+            && !found.iter().any(|(seen, _)| seen == check)
+        {
+            found.push((check.to_owned(), ticket));
+        }
+    }
+    Ok(found)
 }
 
 /// Check real owners and expire only this candidate's abandoned work.

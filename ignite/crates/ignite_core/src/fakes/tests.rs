@@ -26,6 +26,7 @@ fn the_hub_caches_what_it_stores_and_fails_when_down() {
         machine,
         record: RecordId(1),
         output: None,
+        tail: None,
         cost: crate::protocol::hub::ResultCost::default(),
         areas: Vec::new(),
         stage: None,

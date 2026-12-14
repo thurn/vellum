@@ -7,6 +7,32 @@ use crate::config::Os;
 use crate::ids::{CheckName, Commit, InputHash, MachineId, RecordId, TicketId};
 use crate::time::Timestamp;
 
+/// How many lines of a failure's output [`NewResult::tail`] keeps.
+pub const OUTPUT_TAIL_LINES: usize = 40;
+
+/// The most bytes [`NewResult::tail`] keeps, so that one check printing very long lines cannot
+/// make the hub store megabytes per failure.
+pub const OUTPUT_TAIL_BYTES: usize = 16 * 1024;
+
+/// The last [`OUTPUT_TAIL_LINES`] lines of `text`, cut to at most [`OUTPUT_TAIL_BYTES`] bytes
+/// from the end, or `None` when `text` holds nothing but whitespace.
+#[must_use]
+pub fn output_tail(text: &str) -> Option<String> {
+    if text.trim().is_empty() {
+        return None;
+    }
+    let lines: Vec<&str> = text.lines().collect();
+    let kept = lines[lines.len().saturating_sub(OUTPUT_TAIL_LINES)..].join("\n");
+    if kept.len() <= OUTPUT_TAIL_BYTES {
+        return Some(kept);
+    }
+    let mut start = kept.len() - OUTPUT_TAIL_BYTES;
+    while !kept.is_char_boundary(start) {
+        start += 1;
+    }
+    Some(kept[start..].to_owned())
+}
+
 /// A result cache key. `platform` is `None` for a check with `platforms = "any"`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ResultKey {
@@ -114,6 +140,11 @@ pub struct NewResult {
     pub machine: MachineId,
     pub record: RecordId,
     pub output: Option<String>,
+    /// The last [`OUTPUT_TAIL_LINES`] lines of a failure's output. `output` is a path on the
+    /// machine that ran the check, so without this a failure stored by one machine could not
+    /// be read from any other. `None` for a pass, or from a daemon built before it was sent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail: Option<String>,
     /// What the check cost on this run. The hub adds it to the check's cost history, so scores
     /// follow live runs and not only the imported history.
     #[serde(default)]

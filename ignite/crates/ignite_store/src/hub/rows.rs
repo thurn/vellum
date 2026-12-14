@@ -274,6 +274,8 @@ crate::tables! {
         at: String,
         last_lookup: String,
         output: Option<String>,
+        /// The last lines of a failure's output, from the machine that stored it.
+        output_tail: Option<String>,
     }
 
     Check = "checks" {

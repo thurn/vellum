@@ -39,9 +39,20 @@ pub struct Streak {
     pub last_good: Commit,
     /// How many consecutive tips failed the check.
     pub tips: usize,
-    /// The machine that stored the failed result at the newest tip, and where it saved the
-    /// output, when the result cache still holds it.
-    pub output: Option<(MachineId, String)>,
+    /// The failed result at the newest tip as the result cache still holds it.
+    pub output: Option<FailedOutput>,
+}
+
+/// Where a stored failure's output is, and its last lines when the machine sent them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FailedOutput {
+    /// The machine that stored the failed result.
+    pub machine: MachineId,
+    /// Where that machine saved the whole output, a path on its own disk.
+    pub path: String,
+    /// The output's last lines, which the hub keeps so that any machine can read them. `None`
+    /// from a daemon built before it sent them.
+    pub tail: Option<String>,
 }
 
 /// A check failing at the newest tip, as the walk back through older tips sees it.
@@ -189,11 +200,11 @@ fn walk(conn: &Connection, commit: &Commit, start: Start) -> Result<Vec<Streak>>
         .collect()
 }
 
-/// The machine that stored `key`'s failure and where it saved the output.
-fn failed_output(conn: &Connection, key: &ResultKey) -> Result<Option<(MachineId, String)>> {
-    let row: Option<(String, String)> = conn
+/// The machine that stored `key`'s failure, where it saved the output, and its last lines.
+pub fn failed_output(conn: &Connection, key: &ResultKey) -> Result<Option<FailedOutput>> {
+    let row: Option<(String, String, Option<String>)> = conn
         .query_row(
-            "SELECT machine, output FROM results
+            "SELECT machine, output, output_tail FROM results
              WHERE check_name = ?1 AND hash = ?2 AND platform = ?3
                AND outcome = 'fail' AND output IS NOT NULL",
             params![
@@ -201,11 +212,17 @@ fn failed_output(conn: &Connection, key: &ResultKey) -> Result<Option<(MachineId
                 key.hash.as_str(),
                 key.platform.map_or("", Os::as_str)
             ],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .optional()?;
-    row.map(|(machine, output)| Ok((parse("machine", &machine)?, output)))
-        .transpose()
+    row.map(|(machine, path, tail)| {
+        Ok(FailedOutput {
+            machine: parse("machine", &machine)?,
+            path,
+            tail,
+        })
+    })
+    .transpose()
 }
 
 #[cfg(test)]

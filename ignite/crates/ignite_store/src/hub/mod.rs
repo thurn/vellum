@@ -604,6 +604,12 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("repair_evidence.sql"),
         code: None,
     },
+    Migration {
+        version: 105,
+        // The last lines of a stored failure's output, readable from any machine.
+        sql: "ALTER TABLE results ADD COLUMN output_tail TEXT;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

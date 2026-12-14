@@ -503,3 +503,195 @@ fn a_candidate_that_keeps_failing_gets_the_landings_freeze() {
         "{titles:?}"
     );
 }
+
+const STALL_CHECK: &str = "oracle:baloth-prime";
+const STALL_TAIL: &str = "assertion failed: the opponent sacrificed no land";
+
+/// Records `aaaa` as the last verified tip and stores a failure of [`STALL_CHECK`] with the
+/// last lines of its output, as the machine that ran it does. Returns the failure's key.
+fn seed_stall(conn: &mut Connection, now: Timestamp) -> ignite_core::protocol::hub::ResultKey {
+    use ignite_core::ids::{InputHash, MachineId, RecordId};
+    use ignite_core::protocol::Outcome;
+    use ignite_core::protocol::hub::{NewResult, ResultCost, ResultKey, TipState, TipVerified};
+    use ignite_store::hub::{results, tips};
+    tips::seen(conn, "aaaa", now).unwrap();
+    let verified = TipVerified {
+        commit: sha("aaaa"),
+        machine: MachineId::new("m-1").unwrap(),
+        state: TipState::Verified,
+        regression_passes: Some(Vec::new()),
+        regression_absences: None,
+        regression_listed: None,
+        failure: None,
+        failed_descendant: None,
+    };
+    tips::verified(conn, &verified, now).unwrap();
+    let key = ResultKey {
+        check: CheckName::new(STALL_CHECK).unwrap(),
+        hash: InputHash::new("b".repeat(64)).unwrap(),
+        platform: Some(Os::Linux),
+    };
+    results::store(
+        conn,
+        &[NewResult {
+            key: key.clone(),
+            outcome: Outcome::Fail,
+            machine: MachineId::new("m-1").unwrap(),
+            record: RecordId(7),
+            output: Some("/home/someone/runs/7/output.log".into()),
+            tail: Some(format!("running {STALL_CHECK}\n{STALL_TAIL}")),
+            cost: ResultCost::default(),
+            areas: Vec::new(),
+            stage: None,
+        }],
+        now,
+    )
+    .unwrap();
+    key
+}
+
+/// A newer landing `commit` becomes the candidate, and its round fails `key` again.
+fn fail_round(
+    conn: &mut Connection,
+    history: &[&str],
+    key: &ignite_core::protocol::hub::ResultKey,
+    now: Timestamp,
+) -> ignite_core::protocol::hub::TipCheckFailures {
+    use ignite_store::hub::tips;
+    let commit = *history.last().unwrap();
+    tips::seen(conn, commit, now).unwrap();
+    pin(conn, history, now);
+    let failures = ignite_core::protocol::hub::TipCheckFailures {
+        commit: sha(commit),
+        checks: vec![key.clone()],
+    };
+    tips::note_check_failures(conn, &failures).unwrap();
+    let report = Command::Blocked {
+        commit: sha(commit),
+        platform: Os::Linux,
+        broken_build: false,
+        omitted: 0,
+        obstacles: vec![Obstacle {
+            check: key.check.clone(),
+            cause: "failed".into(),
+            inputs: vec!["engine/cards".into()],
+            broken_green: false,
+            infrastructure: false,
+            repair: None,
+        }],
+    };
+    candidate_round::apply(conn, &report, now).unwrap();
+    failures
+}
+
+/// A worker who cannot reproduce the failure on their own machine closes its regression.
+fn close_as_not_reproducible(conn: &mut Connection, id: &str, now: Timestamp) {
+    let close = ignite_core::protocol::tickets::BatchRequest {
+        preconditions: Vec::new(),
+        ops: vec![Operation::Close {
+            id: id.to_owned(),
+            reason: "Not reproducible".into(),
+            include_ready: false,
+        }],
+    };
+    ignite_store::hub::batch::apply(conn, &close, "worker", "m-2", now).unwrap();
+}
+
+/// Reproduces the stall of 2026-12-13: one oracle check failed at three consecutive tips while
+/// landings kept arriving, no round's own search ran, and its regression ticket was closed as
+/// not reproducible while the candidate still failed it. The pool must still search the first
+/// failing range, the failure's output must be readable from the hub, and the incident must
+/// keep an owner until `master` moves.
+#[test]
+fn a_repeated_failure_is_searched_and_stays_owned_after_its_regression_closes() {
+    let author = crate::upkeep::filing::Author {
+        actor: "m-1",
+        machine: "m-1",
+    };
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let key = seed_stall(&mut conn, clock.now());
+    let mut history = Vec::new();
+    let mut regression: Option<String> = None;
+    for commit in ["bbbb", "cccc", "dddd"] {
+        clock.advance(600.0);
+        let now = clock.now();
+        history.push(commit);
+        let failures = fail_round(&mut conn, &history, &key, now);
+        crate::upkeep::regressions::file_streaks(
+            &mut conn,
+            author,
+            &failures,
+            now.plus_seconds(2.0),
+        )
+        .unwrap();
+        if regression.is_none() {
+            regression = conn
+                .query_row(
+                    "SELECT ticket FROM regressions WHERE check_name = ?1",
+                    [STALL_CHECK],
+                    |row| row.get(0),
+                )
+                .optional()
+                .unwrap();
+            if let Some(id) = &regression {
+                // Its ticket shows the failure's last lines, not only a path on another
+                // machine's disk.
+                let filed = ticket(&conn, id);
+                assert!(filed.body.contains(STALL_TAIL), "{}", filed.body);
+                close_as_not_reproducible(&mut conn, id, now.plus_seconds(3.0));
+            }
+        }
+        upkeep.pass(&mut conn, now.plus_seconds(4.0)).unwrap();
+        if commit == "cccc" {
+            // Two rounds have failed, short of the three that file a ticket anyway, but the
+            // closed regression left the failure unowned, so the incident filed its ticket.
+            let live = incidents::current(&conn).unwrap().unwrap();
+            assert_eq!(live.view.empty_rounds, 2);
+            let id = live
+                .view
+                .ticket
+                .clone()
+                .expect("the incident filed a ticket");
+            assert_eq!(live.view.owner.as_deref(), Some(id.as_str()));
+            let incident = ticket(&conn, &id);
+            assert_eq!(incident.status, Status::Open);
+            assert_eq!(incident.priority, 0);
+            assert!(incident.body.contains(STALL_CHECK), "{}", incident.body);
+        }
+    }
+    let now = clock.now().plus_seconds(4.0);
+    assert!(regression.is_some(), "the streak filed a regression");
+    // The streak queued a culprit search of the first failing range, `aaaa..bbbb`, which no
+    // newer tip can replace.
+    let (attribution, first_bad, last_good): (Option<String>, String, String) = conn
+        .query_row(
+            "SELECT landing_attribution, first_bad, last_good FROM regressions
+             WHERE check_name = ?1",
+            [STALL_CHECK],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    let attribution = attribution.expect("a culprit search is queued");
+    assert!(attribution.contains("engine/cards"), "{attribution}");
+    assert_eq!((first_bad.as_str(), last_good.as_str()), ("bbbb", "aaaa"));
+    // The incident stays owned by its ticket until `master` moves.
+    let live = incidents::current(&conn).unwrap().unwrap();
+    let id = live
+        .view
+        .ticket
+        .clone()
+        .expect("the incident keeps its ticket");
+    assert!(live.view.owner.is_some());
+    upkeep.pass(&mut conn, now).unwrap();
+    assert_eq!(ticket(&conn, &id).status, Status::Open);
+    // Once `master` contains the oldest landing, the incident and its ticket close.
+    conn.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES ('bbbb','dddd',?1)",
+        [now.to_string()],
+    )
+    .unwrap();
+    upkeep.pass(&mut conn, now).unwrap();
+    assert_eq!(ticket(&conn, &id).status, Status::Closed);
+}

@@ -72,6 +72,7 @@ fn store_result(
             machine: "m-1".parse().unwrap(),
             record: ignite_core::ids::RecordId(conn.last_insert_rowid().try_into().unwrap()),
             output: None,
+            tail: None,
             cost: ResultCost::default(),
             areas: Vec::new(),
             stage: None,

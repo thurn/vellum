@@ -9,17 +9,17 @@
 use rusqlite::{Connection, OptionalExtension, params};
 
 use ignite_core::ids::Commit;
-use ignite_core::protocol::hub::{FoundBy, RegressionReport, TipCheckFailures};
+use ignite_core::protocol::hub::{FoundBy, LandingRegression, RegressionReport, TipCheckFailures};
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{CulpritSearch, TipCandidateUpdate};
 use ignite_store::Result;
 use ignite_store::hub::tip_streaks::{self, Streak};
-use ignite_store::hub::tips;
+use ignite_store::hub::{incidents, tips};
 
 use super::super::filing::Author;
 use super::super::parse_time;
-use super::file;
+use super::landing;
 
 /// Files a regression for each check that `failures` shows failing at the last
 /// [`tip_streaks::STREAK`] tips, unless its regression is already open. `author` is the
@@ -105,20 +105,43 @@ fn file_all(
         let machine = streak
             .output
             .as_ref()
-            .map_or(author.machine, |(machine, _)| machine.as_str())
+            .map_or(author.machine, |output| output.machine.as_str())
             .to_owned();
         let report = report(newest, &streak, why);
-        file(
+        // The pool searches the first failing range, whatever lands meanwhile: a round's own
+        // search never ran, because each newer tip replaced the round before it got there.
+        let baseline = LandingRegression {
+            inputs: obstacle_inputs(conn, report.check.as_str())?,
+            report,
+            input_hash: None,
+        };
+        landing::file_handoff(
             conn,
             Author {
                 actor: author.actor,
                 machine: &machine,
             },
-            &report,
+            &baseline,
             now,
         )?;
     }
     Ok(())
+}
+
+/// The inputs that the current candidate incident lists for `check`, so that the pooled
+/// search probes only landings that changed them. Empty, which makes every landing in the
+/// range a suspect, when no incident lists the check.
+fn obstacle_inputs(conn: &Connection, check: &str) -> Result<Vec<String>> {
+    Ok(incidents::current(conn)?
+        .and_then(|issue| {
+            issue
+                .view
+                .obstacles
+                .into_iter()
+                .find(|obstacle| obstacle.check.as_str() == check)
+        })
+        .map(|obstacle| obstacle.inputs)
+        .unwrap_or_default())
 }
 
 pub(super) fn tip_seen(conn: &Connection, commit: &Commit) -> Result<Option<Timestamp>> {
@@ -187,8 +210,15 @@ fn report(newest: &Commit, streak: &Streak, why: Why) -> RegressionReport {
         ),
     };
     let output = match &streak.output {
-        Some((machine, path)) => {
-            format!("The failing run at {newest} saved its output on {machine} at {path}.")
+        Some(output) => {
+            let saved = format!(
+                "The failing run at {newest} saved its output on {} at {}.",
+                output.machine, output.path
+            );
+            match &output.tail {
+                Some(tail) => format!("{tail}\n\n{saved}"),
+                None => saved,
+            }
         }
         None => String::new(),
     };

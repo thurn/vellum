@@ -69,6 +69,7 @@ fn an_output_path_in_a_cached_result_is_printed_and_not_opened() {
             machine: MachineId::new("m-1").unwrap(),
             record: RecordId(1),
             output: Some(private.display().to_string()),
+            tail: None,
             cost: ignite_core::protocol::hub::ResultCost::default(),
             areas: Vec::new(),
             stage: None,

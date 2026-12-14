@@ -9,7 +9,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use ignite_core::ids::{CheckName, Commit, RecordId};
 use ignite_core::manifest::{Adapter, Family};
-use ignite_core::protocol::hub::{CachedResult, IncompleteReason, NewResult, ResultCost};
+use ignite_core::protocol::hub::{
+    CachedResult, IncompleteReason, NewResult, ResultCost, output_tail,
+};
 use ignite_core::protocol::{Class, Outcome, Usage};
 use ignite_core::traits::{CommandSpec, Error, Reserve, RunResult};
 
@@ -489,7 +491,13 @@ impl Checks {
                         machine: ctx.machine.clone(),
                         // 0 when the hub has not numbered the run's record: it was queued.
                         record: record.unwrap_or(RecordId(0)),
-                        output: output.map(|o| o.display().to_string()),
+                        output: output.as_ref().map(|o| o.display().to_string()),
+                        // The hub keeps a failure's last lines, so that a machine other
+                        // than this one can read why it failed.
+                        tail: (outcome == Outcome::Fail)
+                            .then(|| output.as_ref().and_then(|o| fs::read_to_string(o).ok()))
+                            .flatten()
+                            .and_then(|text| output_tail(&text)),
                         cost,
                         areas: areas.clone(),
                         stage: Some(options.stage),

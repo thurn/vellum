@@ -572,6 +572,7 @@ fn store_pass(ctx: &Context, key: &ResultKey) {
             machine: ctx.machine.clone(),
             record: RecordId(2),
             output: None,
+            tail: None,
             cost: ignite_core::protocol::hub::ResultCost::default(),
             areas: Vec::new(),
             stage: None,

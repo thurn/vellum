@@ -782,6 +782,7 @@ fn promotion_rechecks_the_pin_cache_and_lease_after_another_verifier_finishes() 
                             machine: MachineId::new("m-2").unwrap(),
                             record: RecordId(1),
                             output: None,
+                            tail: None,
                             cost: ResultCost::default(),
                             areas: Vec::new(),
                             stage: None,

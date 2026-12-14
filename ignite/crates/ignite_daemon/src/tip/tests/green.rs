@@ -217,6 +217,7 @@ fn wait_for_ordinary_listing(phases: &mpsc::Receiver<ListingPhase>) {
 /// can publish green while the first is still listing ordinary checks. Master still needs
 /// the ordinary listing and its results from both platforms.
 #[test]
+#[allow(clippy::too_many_lines)]
 fn native_builds_publish_green_while_another_listing_is_held() {
     let (world, tip) = world();
     let (server, _, mut mac) = running_hub(&world, "green-before-listing");
@@ -263,6 +264,7 @@ fn native_builds_publish_green_while_another_listing_is_held() {
             machine: windows.machine.clone(),
             record: RecordId(1),
             output: None,
+            tail: None,
             cost: ignite_core::protocol::hub::ResultCost::default(),
             areas: Vec::new(),
             stage: None,

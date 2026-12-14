@@ -135,6 +135,7 @@ fn record_repair(
                 machine: ctx.machine.clone(),
                 record: RecordId(1),
                 output: None,
+                tail: None,
                 cost: ResultCost::default(),
                 areas: Vec::new(),
                 stage: None,
