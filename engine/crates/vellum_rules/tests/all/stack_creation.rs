@@ -153,42 +153,49 @@ static MAKE_HUNDRED_SOLDIERS: Effect = Effect::CreateTokens {
     player: Players::You,
     token: &SOLDIER_TOKEN,
     count: Amount::Fixed(100),
+    arrival: vellum_card::Arrival::NONE,
 };
 
 static MAKE_TEN_CONSTRUCTS: Effect = Effect::CreateTokens {
     player: Players::You,
     token: &SELF_STATIC_TOKEN,
     count: Amount::Fixed(10),
+    arrival: vellum_card::Arrival::NONE,
 };
 
 static MAKE_THREE_ANTHEMS: Effect = Effect::CreateTokens {
     player: Players::You,
     token: &NON_SELF_STATIC_TOKEN,
     count: Amount::Fixed(3),
+    arrival: vellum_card::Arrival::NONE,
 };
 
 static MAKE_THREE_REPLACEMENTS: Effect = Effect::CreateTokens {
     player: Players::You,
     token: &REPLACEMENT_TOKEN,
     count: Amount::Fixed(3),
+    arrival: vellum_card::Arrival::NONE,
 };
 
 static MAKE_THREE_RULES: Effect = Effect::CreateTokens {
     player: Players::You,
     token: &RULE_TOKEN,
     count: Amount::Fixed(3),
+    arrival: vellum_card::Arrival::NONE,
 };
 
 static MAKE_TWO_AURAS: Effect = Effect::CreateTokens {
     player: Players::You,
     token: &AURA_TOKEN,
     count: Amount::Fixed(2),
+    arrival: vellum_card::Arrival::NONE,
 };
 
 static MAKE_HUNDRED_TREASURES: Effect = Effect::CreateTokens {
     player: Players::You,
     token: &TREASURE_TOKEN,
     count: Amount::Fixed(100),
+    arrival: vellum_card::Arrival::NONE,
 };
 
 static SPAWNER_ARTIFACT: CardDef = CardDef {

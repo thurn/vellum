@@ -41,10 +41,7 @@ impl Ctx {
         }
         matches!(
             effect,
-            crate::Effect::CreateCopies { .. }
-                | crate::Effect::CreateTokens { .. }
-                | crate::Effect::CreateTappedTokens { .. }
-                | crate::Effect::CreateAttackingTokens { .. }
+            crate::Effect::CreateCopies { .. } | crate::Effect::CreateTokens { .. }
         )
     }
 

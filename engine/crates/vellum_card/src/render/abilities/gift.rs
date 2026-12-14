@@ -26,13 +26,9 @@ impl Ctx {
         let (noun, reminder) = match *gift {
             Effect::Draw { .. } => ("a card".to_owned(), String::new()),
             Effect::ExtraTurn(..) => ("an extra turn".to_owned(), String::new()),
-            Effect::CreateTokens { token, .. } | Effect::CreateTappedTokens { token, .. } => {
+            Effect::CreateTokens { token, arrival, .. } => {
                 let subtype = token.name.trim_end_matches(" Token");
-                let tapped = if matches!(gift, Effect::CreateTappedTokens { .. }) {
-                    "tapped "
-                } else {
-                    ""
-                };
+                let tapped = if arrival.tapped { "tapped " } else { "" };
                 let article = if subtype.starts_with(['A', 'E', 'I', 'O', 'U']) && tapped.is_empty()
                 {
                     "an"

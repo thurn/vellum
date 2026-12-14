@@ -281,6 +281,7 @@ static MAKER: CardDef = CardDef {
                 player: Players::You,
                 token: &BETA,
                 count: vellum_card::Amount::Fixed(1),
+                arrival: vellum_card::Arrival::NONE,
             }),
         ],
         has_mana_cost: true,

@@ -480,6 +480,7 @@ fn no_token_or_control_goes_to_a_player_who_has_left() {
             player: Players::You,
             token: &MYR,
             count: Amount::Fixed(1),
+            arrival: vellum_card::Arrival::NONE,
         });
     let mut g = pod(4);
     let source = g.put(Seat::P0, "Test Land");

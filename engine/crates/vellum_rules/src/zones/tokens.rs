@@ -2,24 +2,22 @@
 //!
 //! [CR 111]: https://yawgatog.com/resources/magic-rules/#R111
 //!
-//! Implements: CR 111, CR 506.3b, CR 506.3c, CR 508.4, CR 701.7a, CR 707.8a
+//! Implements: CR 111, CR 701.7a, CR 707.8a
 
 pub(crate) mod stack;
 
-use vellum_card::{Amount, ExceptIx, Objects, Players};
+use vellum_card::{Amount, Arrival, Attacking, ExceptIx, Objects, Players};
 
 use vellum_kernel::Number as _;
 
+use super::arrival;
 use crate::PlayerSet;
 use crate::additions::Addition;
 use crate::bitboard::Bitboard;
-use crate::card::{CardDef, FaceIx, Part, Prompt, Purpose, Stop, Types};
-use crate::combat;
-use crate::decision::Opt;
+use crate::card::{CardDef, FaceIx, Stop};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::{Seat, SlotId};
-use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
@@ -160,24 +158,8 @@ fn create_batch<L: Layout>(
 }
 
 /// Creates `count` tokens with the copiable values `what` under `controller`'s control, tapped and
-/// attacking one of `defending`, or a planeswalker one of them controls. As they enter, their
-/// controller chooses which ([CR 508.4]): "If a creature is put onto the battlefield attacking, its
-/// controller chooses which defending player, planeswalker a defending player controls, or battle a
-/// defending player protects it's attacking as it enters the battlefield". Only the attacking
-/// player's creatures can be ([CR 506.3b]): "If an effect would put a creature onto the battlefield
-/// attacking under the control of any player except an attacking player, that creature does enter
-/// the battlefield, but it's never considered to be an attacking creature."
-/// See [CR 506.2]: "During the combat phase, the active player is the attacking player". Nor can they attack a player who is
-/// not a defending player ([CR 506.3c]): the creature "does enter the battlefield, but it's never
-/// considered to be an attacking creature."
-///
-/// The controller chooses for each token from the defending players it may attack and the
-/// planeswalkers of the defending players ([`combat::attack_targets`]). Returns the tokens.
-///
-/// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
-/// [CR 506.3b]: https://yawgatog.com/resources/magic-rules/#R5063b
-/// [CR 506.2]: https://yawgatog.com/resources/magic-rules/#R5062
-/// [CR 506.3c]: https://yawgatog.com/resources/magic-rules/#R5063c
+/// attacking one of `defending`, or a planeswalker or battle of theirs, as their controller
+/// chooses ([`arrival::plan`], see CR 508.4). Returns the tokens.
 pub fn create_attacking<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -186,79 +168,22 @@ pub fn create_attacking<L: Layout>(
     count: L::Count,
     defending: PlayerSet,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let s = &*game.state;
-    let attacking = (combat::in_combat(s.turn().step()) && s.turn().active() == controller)
-        .then(|| {
-            let attackable = defending.filter(|player| s.defending_players().contains(player));
-            s.players_in_turn_order(attackable).next()
-        })
-        .flatten();
-    let how = TokenEntry {
-        tapped: true,
-        attacking,
-    };
-    let opts = attacking
-        .map(|_| {
-            let mut opts = combat::attack_targets(game.state)?;
-            // Only `defending` may be attacked (see CR 506.2: "that player, planeswalkers they
-            // control, and battles they protect may be attacked"), so a planeswalker another
-            // defending player controls is not offered either.
-            opts.retain(|opt| {
-                if let Opt::AttackPlayer(p) = opt {
-                    return defending.contains(*p);
-                }
-                if let Opt::Defender(Some(slot)) = opt {
-                    let walker = s.types(game.table, *slot).contains(Types::PLANESWALKER);
-                    return !walker || defending.contains(s.controller(*slot));
-                }
-                true
-            });
-            Ok::<_, Full>(opts)
-        })
-        .transpose()?;
-    let choices = opts.as_ref().filter(|opts| opts.len() > 1);
-    // With several defenders, each token needs its own slot so it can attack independently.
-    let tokens = create_batch(
+    let arrival = Arrival::attacking(Players::EachOpponent);
+    arrival::arrive(
         game,
+        resolution,
         controller,
-        what,
-        count,
-        how.entry(),
-        choices.is_none(),
-    )?;
-    if let Some(opts) = choices {
-        // Show the tokens while their controller chooses. As with other choices during
-        // resolution, the engine replays the instruction with each answer as it arrives.
-        let aim = Prompt::new(Purpose::Attack).part(Part::Aim);
-        for &slot in game.state.in_game_order(game.table, tokens)?.iter() {
-            let aimed = Bitboard::single(slot);
-            let chosen = choices::aim(game, resolution, controller, aimed, opts.as_slice(), aim)?;
-            let target = if let Opt::AttackPlayer(player) = chosen {
-                AttackTarget::Player(player)
-            } else {
-                let Opt::Defender(walker) = chosen else {
-                    unreachable!("a defender")
-                };
-                // The player it was created attacking.
-                let Some(walker) = walker else {
-                    continue;
-                };
-                combat::battles::attacked(game.state, walker)
-            };
-            let token = game
-                .state
-                .permanent_at(slot)
-                .expect("a token created attacking");
-            game.state.choose_attacked(token, target);
-        }
-    }
-    Ok(tokens)
+        arrival,
+        defending,
+        |game, entry, stack| create_batch(game, controller, what, count, entry, stack),
+    )
 }
 
 /// [`Effect::CreateTokens`](vellum_card::Effect::CreateTokens): "[Player] creates [count] [token]
 /// tokens" ([CR 701.7a]): "To create one or more tokens with certain characteristics, put the
-/// specified number of tokens with the specified characteristics onto the battlefield." The outcome
-/// is the tokens.
+/// specified number of tokens with the specified characteristics onto the battlefield." They
+/// arrive tapped, attacking or with counters as `arrival` says ([`arrival::arrive`]). The
+/// outcome is the tokens.
 ///
 /// [CR 701.7a]: https://yawgatog.com/resources/magic-rules/#R7017a
 pub(crate) fn create_instruction<L: Layout>(
@@ -266,28 +191,35 @@ pub(crate) fn create_instruction<L: Layout>(
     players: Players,
     token: &'static CardDef,
     count: Amount,
-) -> Result<Outcome<L>, Full> {
-    create_entering_instruction(run, players, token, count, TokenEntry::default())
+    arrival: Arrival,
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().amount(count)?;
+    if count.is_zero() {
+        return Ok(Outcome::NOTHING);
+    }
+    let defending = attacked_players(run, arrival);
+    let mut tokens = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let (game, resolution) = run.resolving();
+        let what = predefined(game.table, token);
+        tokens |= arrival::arrive(
+            game,
+            resolution,
+            player,
+            arrival,
+            defending,
+            |game, entry, may_stack| create_batch(game, player, what, count, entry, may_stack),
+        )?;
+    }
+    Ok(Outcome::acted_on(run.state(), tokens))
 }
 
-/// [`Effect::CreateTappedTokens`](vellum_card::Effect::CreateTappedTokens): "[Player] creates
-/// [count] tapped [token] tokens". The tokens enter the battlefield tapped, so no permanent
-/// becomes tapped (see [CR 603.2e]): "An ability that triggers when a permanent “becomes
-/// tapped” or “becomes untapped” doesn't trigger if the permanent enters the battlefield in
-/// that state." The outcome is the tokens.
-///
-/// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
-pub(crate) fn create_tapped_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-    token: &'static CardDef,
-    count: Amount,
-) -> Result<Outcome<L>, Full> {
-    let how = TokenEntry {
-        tapped: true,
-        attacking: None,
-    };
-    create_entering_instruction(run, players, token, count, how)
+/// The players that permanents arriving as `arrival` says may attack, or none.
+fn attacked_players<L: Layout>(run: &mut Run<'_, '_, L>, arrival: Arrival) -> PlayerSet {
+    match arrival.attacking {
+        Some(Attacking::Players(defenders)) => run.scene().players(*defenders.players()),
+        Some(Attacking::WhatCostAttacked) | None => PlayerSet::NOBODY,
+    }
 }
 
 /// [`Effect::CreateSizedTokens`](vellum_card::Effect::CreateSizedTokens): "[Player] creates
@@ -333,27 +265,6 @@ fn create_sized<L: Layout>(
     create_batch(game, controller, what, count, entry, x.is_zero())
 }
 
-/// Each of `players`, in turn order, creates `count` tokens of `token`, entering as `how` says.
-fn create_entering_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-    token: &'static CardDef,
-    count: Amount,
-    how: TokenEntry,
-) -> Result<Outcome<L>, Full> {
-    let count = run.scene().amount(count)?;
-    if count.is_zero() {
-        return Ok(Outcome::NOTHING);
-    }
-    let mut tokens = Bitboard::EMPTY;
-    for player in run.in_turn_order(players) {
-        let game = run.game();
-        let what = predefined(game.table, token);
-        tokens |= create(game, player, what, count, how)?;
-    }
-    Ok(Outcome::acted_on(run.state(), tokens))
-}
-
 /// [`Effect::CreateCopies`](vellum_card::Effect::CreateCopies): "[Player] creates [count] tokens
 /// that are copies of [object]" (see [CR 707.2]): "the copy acquires the copiable values of the
 /// original object's characteristics". Once the ability's source leaves or the effect
@@ -368,7 +279,8 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     of: Objects,
     count: Amount,
     except: Option<ExceptIx>,
-) -> Result<Outcome<L>, Full> {
+    arrival: Arrival,
+) -> Result<Outcome<L>, Stop> {
     // See CR 707.9b: "The final set of values for that characteristic becomes part of the
     // copiable values of the copy." The exception is one the ability's own face lists, and
     // the copy takes it after those of what it copies (see CR 707.9b).
@@ -386,22 +298,32 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let who = run.scene().players(players);
+    let defending = attacked_players(run, arrival);
     let mut created = Bitboard::EMPTY;
-    let mut copy =
-        |game: &mut Game<'_, L>, what: Copiable<L>, copies: L::Count, x| -> Result<(), Full> {
-            let what = what.with_flipped_status(game.table, false);
-            for player in game.state.players_in_turn_order(who) {
-                created |= create_sized(game, player, excepted(what)?, copies, x)?;
-            }
-            Ok(())
-        };
+    let mut copy = |(game, resolution): (&mut Game<'_, L>, &mut Resolution<'_, L>),
+                    what: Copiable<L>,
+                    copies: L::Count,
+                    x: L::Count|
+     -> Result<(), Stop> {
+        let what = what.with_flipped_status(game.table, false);
+        for player in game.state.players_in_turn_order(who) {
+            let what = excepted(what)?;
+            // An X/X token's copies remember its X, and so are not one stack.
+            let make = |game: &mut Game<'_, L>, entry: Entry<L>, may_stack: bool| {
+                let entry = Entry { x, ..entry };
+                create_batch(game, player, what, copies, entry, may_stack && x.is_zero())
+            };
+            created |= arrival::arrive(game, resolution, player, arrival, defending, make)?;
+        }
+        Ok(())
+    };
     let mut originals = run.permanents(of);
     if originals.is_empty() && matches!(of, Objects::This) {
         let what = run
             .scene()
             .departed_source_copiable()
             .unwrap_or_else(|| Copiable::of_card(run.resolution().entry.card()));
-        copy(run.game(), what, count, L::Count::ZERO)?;
+        copy(run.resolving(), what, count, L::Count::ZERO)?;
     }
     let scale_by_stack = !matches!(of, Objects::This);
     while let Some(object) = run.state().next_permanent(&mut originals) {
@@ -420,7 +342,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
             count
         };
         let x = sized_x(table, what, run.state().x_of(object.slot()));
-        copy(run.game(), what, copies, x)?;
+        copy(run.resolving(), what, copies, x)?;
     }
     // A target for each place at most, in the order they were chosen.
     let mut moved: L::Queue<_, TARGETS> = Default::default();
@@ -430,33 +352,9 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         }
     }
     for &(what, x) in moved.as_slice() {
-        copy(run.game(), what, count, x)?;
+        copy(run.resolving(), what, count, x)?;
     }
     Ok(Outcome::acted_on(run.state(), created))
-}
-
-/// [`Effect::CreateAttackingTokens`](vellum_card::Effect::CreateAttackingTokens): "[Player]
-/// creates [count] [token] tokens that are tapped and attacking [players] or a planeswalker
-/// they control" (CR 508.4): [`create_attacking`]. The outcome is the tokens.
-pub(crate) fn create_attacking_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-    token: &'static CardDef,
-    count: Amount,
-    attacking: Players,
-) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().amount(count)?;
-    if count.is_zero() {
-        return Ok(Outcome::NOTHING);
-    }
-    let defending = run.scene().players(attacking);
-    let mut tokens = Bitboard::EMPTY;
-    for player in run.in_turn_order(players) {
-        let (game, resolution) = run.resolving();
-        let what = predefined(game.table, token);
-        tokens |= create_attacking(game, resolution, player, what, count, defending)?;
-    }
-    Ok(Outcome::acted_on(run.state(), tokens))
 }
 
 /// The X a copy of a permanent whose copiable values are `what` and which remembers `x`

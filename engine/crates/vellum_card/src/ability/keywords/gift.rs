@@ -108,10 +108,5 @@ fn gives_gift(effect: &Effect) -> bool {
                 count: Amount::Fixed(1),
                 ..
             }
-            | Effect::CreateTappedTokens {
-                player: Players::GiftRecipient,
-                count: Amount::Fixed(1),
-                ..
-            }
     )
 }

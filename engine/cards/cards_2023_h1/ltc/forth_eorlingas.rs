@@ -20,6 +20,7 @@ pub static CARD: CardDef = Printed::ForthEorlingas
                 player: you(),
                 token: &HUMAN_KNIGHT,
                 count: Amount::X,
+                arrival: Arrival::NONE,
             },
             grant_trigger(1),
         ])),

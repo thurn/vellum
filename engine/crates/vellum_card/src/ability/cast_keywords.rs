@@ -35,6 +35,7 @@ static SQUAD_COPIES: Effect = Effect::CreateCopies {
     of: Objects::This,
     count: Amount::TimesKicked,
     except: None,
+    arrival: crate::Arrival::NONE,
 };
 
 impl Ability {

@@ -61,9 +61,9 @@ pub use stack::{StackEffect, TargetChange};
 pub use tally::{Span, Tally};
 pub(crate) use terms::INTO_HAND;
 pub use terms::{
-    Attacking, CastFace, CastTerms, CopyChange, CopyException, ExileMatch, Found, LibraryOrder,
-    LibraryPosition, LibraryRest, PermitStatus, PreventSide, Prevention, PutOnto, Regeneration,
-    SizedTokens, Stop, Taken, TimeOfDay,
+    Arrival, Attacking, CastFace, CastTerms, CopyChange, CopyException, Defenders, ExileMatch,
+    Found, LibraryOrder, LibraryPosition, LibraryRest, PermitStatus, PreventSide, Prevention,
+    PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
 };
 pub use terms::{Choose, PutTo, Revealed};
 pub(crate) use traversal::Branches;

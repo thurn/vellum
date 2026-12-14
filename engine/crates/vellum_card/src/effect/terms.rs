@@ -480,6 +480,68 @@ pub struct PutOnto {
     pub counters: Option<(CounterKind, u8)>,
 }
 
+impl PutOnto {
+    /// How each permanent arrives: tapped, attacking and with counters, as for a token
+    /// ([`Arrival`]).
+    pub const fn arrival(&self) -> Arrival {
+        Arrival {
+            tapped: self.tapped,
+            attacking: self.attacking,
+            counters: self.counters,
+        }
+    }
+}
+
+/// How a permanent arrives on the battlefield: a created token
+/// ([`crate::Effect::CreateTokens`], [`crate::Effect::CreateCopies`]) or one put there
+/// ([`PutOnto::arrival`]). A token's creator is its owner and controls it
+/// ([CR 111.2](https://yawgatog.com/resources/magic-rules/#R1112)): "The player who creates a
+/// token is its owner. The token enters the battlefield under that player's control." Generous
+/// Plunderer's opponent's tapped Treasure, Hero of Bladehold's tapped and attacking Soldiers
+/// and Flamerush Rider's tapped and attacking copy arrive this way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Arrival {
+    /// "Tapped": it enters tapped, so it never becomes tapped (see CR 603.2e).
+    pub tapped: bool,
+    /// "And attacking": what it attacks as it enters (see CR 508.4), or `None` for not in
+    /// combat.
+    pub attacking: Option<Attacking>,
+    /// "With [n] [kind] counters on it": counters it is given as it enters (see CR 122.6).
+    pub counters: Option<(CounterKind, u8)>,
+}
+
+impl Arrival {
+    /// Untapped, not attacking and with no counters.
+    pub const NONE: Arrival = Arrival {
+        tapped: false,
+        attacking: None,
+        counters: None,
+    };
+    /// "Tapped": Magda, the Hoardmaster's Treasure and Baloth Prime's Beast.
+    pub const TAPPED: Arrival = Arrival {
+        tapped: true,
+        ..Arrival::NONE
+    };
+
+    /// "Tapped and attacking [players]": `players` is whom, or a planeswalker or battle of
+    /// theirs, as the controller chooses (see CR 508.4). Hero of Bladehold's Soldiers attack
+    /// any opponent, and Adeline, Resplendent Cathar's Human attacks "that player". `players`
+    /// is one [`Defenders::of`] accepts.
+    pub const fn attacking(players: Players) -> Arrival {
+        Arrival {
+            tapped: true,
+            attacking: Some(Attacking::Players(Defenders::of(players))),
+            counters: None,
+        }
+    }
+
+    /// Whether it arrives as a permanent does by default: untapped, not attacking and with no
+    /// counters.
+    pub const fn is_none(&self) -> bool {
+        !self.tapped && self.attacking.is_none() && self.counters.is_none()
+    }
+}
+
 /// What a permanent put onto the battlefield attacking attacks ([`PutOnto::attacking`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Attacking {
@@ -491,6 +553,53 @@ pub enum Attacking {
     ///
     /// [CR 702.49c]: https://yawgatog.com/resources/magic-rules/#R70249c
     WhatCostAttacked,
+    /// One of these players, or a planeswalker one of them controls or a battle one of them
+    /// protects, as its controller chooses ([CR 508.4]): "its controller chooses which
+    /// defending player, planeswalker a defending player controls, or battle a defending
+    /// player protects it's attacking". "Tapped and attacking" is [`Defenders::EachOpponent`]
+    /// (Hero of Bladehold); "attacking that player" is [`Defenders::ThatPlayer`] (Adeline,
+    /// Resplendent Cathar).
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    Players(Defenders),
+}
+
+/// The players a permanent put onto the battlefield attacking may attack
+/// ([`Attacking::Players`]): the [`Players`] an attack names, held in one byte rather than
+/// the 48 of a [`Players`] so that [`crate::Effect`] keeps its size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Defenders {
+    /// [`Players::EachOpponent`]: any opponent, as Hero of Bladehold's Soldiers attack.
+    EachOpponent,
+    /// [`Players::ThatPlayer`]: Adeline, Resplendent Cathar's "that player".
+    ThatPlayer,
+    /// [`Players::DefendingPlayer`]: "the defending player".
+    DefendingPlayer,
+}
+
+impl Defenders {
+    /// The players `players` names, which must be one an attack can name.
+    ///
+    /// # Panics
+    ///
+    /// At compile time, in a card's constant, for any other [`Players`].
+    pub const fn of(players: Players) -> Defenders {
+        match players {
+            Players::EachOpponent => Defenders::EachOpponent,
+            Players::ThatPlayer => Defenders::ThatPlayer,
+            Players::DefendingPlayer => Defenders::DefendingPlayer,
+            _ => panic!("a token can attack only an opponent or that player"),
+        }
+    }
+
+    /// The players these are.
+    pub const fn players(self) -> &'static Players {
+        match self {
+            Defenders::EachOpponent => &Players::EachOpponent,
+            Defenders::ThatPlayer => &Players::ThatPlayer,
+            Defenders::DefendingPlayer => &Players::DefendingPlayer,
+        }
+    }
 }
 
 /// How much damage a prevention shield prevents

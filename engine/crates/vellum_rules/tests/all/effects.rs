@@ -515,6 +515,7 @@ fn counters_amounts_and_conditions_are_read_as_each_instruction_is_reached() {
                 player: you(),
                 token: &INSECT,
                 count: STORY,
+                arrival: vellum_card::Arrival::NONE,
             },
         ),
         // The tokens just created are creatures.
@@ -577,6 +578,7 @@ fn the_most_any_player_has_is_read_with_each_in_your_place() {
                 player: you(),
                 token: &INSECT,
                 count: Amount::Fixed(1),
+                arrival: vellum_card::Arrival::NONE,
             },
         ),
         // One each now.
@@ -665,6 +667,7 @@ fn an_instruction_out_of_room_stops_the_resolution_at_once() {
             player: you(),
             token: &INSECT,
             count: Amount::Fixed(200),
+            arrival: vellum_card::Arrival::NONE,
         },
         gain_life(you(), 1),
     ]));

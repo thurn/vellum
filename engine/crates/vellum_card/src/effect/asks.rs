@@ -31,7 +31,6 @@ impl Effect {
             | Effect::UntapUpTo { .. }
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
-            | Effect::CreateAttackingTokens { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
@@ -155,7 +154,6 @@ impl Effect {
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::CreateTokens { .. }
-            | Effect::CreateTappedTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
@@ -309,9 +307,7 @@ impl Effect {
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::CreateTokens { .. }
-            | Effect::CreateTappedTokens { .. }
             | Effect::CreateSizedTokens(_)
-            | Effect::CreateAttackingTokens { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)

@@ -561,8 +561,6 @@ impl Scope<'_> {
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::CreateTokens { .. }
-            | Effect::CreateTappedTokens { .. }
-            | Effect::CreateAttackingTokens { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)

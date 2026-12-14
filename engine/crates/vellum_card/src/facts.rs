@@ -190,9 +190,7 @@ impl Effect {
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::CreateTokens { .. }
-            | Effect::CreateTappedTokens { .. }
             | Effect::CreateSizedTokens(_)
-            | Effect::CreateAttackingTokens { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
@@ -403,9 +401,7 @@ impl Effect {
             || matches!(
                 self,
                 Effect::CreateTokens { .. }
-                    | Effect::CreateTappedTokens { .. }
                     | Effect::CreateSizedTokens(_)
-                    | Effect::CreateAttackingTokens { .. }
                     | Effect::Amass { .. }
                     | Effect::Search {
                         found: Found::OntoBattlefield

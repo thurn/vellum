@@ -28,6 +28,7 @@ pub static CARD: CardDef = Printed::FertileImagination
                         Filter::Chosen(ChosenKind::CardType),
                     )),
                 ),
+                arrival: Arrival::NONE,
             },
         ]))])
     .card()

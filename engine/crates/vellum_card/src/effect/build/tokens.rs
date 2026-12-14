@@ -1,7 +1,7 @@
 //! Builders for tokens, copies and emblems.
 
 use crate::definition::CardDef;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Arrival, Effect, Objects, Players};
 use crate::index::ExceptIx;
 
 /// [`Effect::CreateTokens`]: "[player] creates [count] [token] tokens"
@@ -13,24 +13,37 @@ use crate::index::ExceptIx;
 /// The token's definition is its text
 /// ([CR 111.3](https://yawgatog.com/resources/magic-rules/#R1113)).
 pub const fn create_tokens(player: Players, token: &'static CardDef, count: u8) -> Effect {
+    create_tokens_arriving(player, token, Amount::Fixed(count), Arrival::NONE)
+}
+
+/// [`Effect::CreateTokens`] arriving as `arrival` says: "[player] creates [count] tapped
+/// [token] tokens", "... that are tapped and attacking", or "... with [n] [kind] counters on
+/// them". Tokens that enter tapped never became tapped
+/// ([CR 603.2e](https://yawgatog.com/resources/magic-rules/#R6032e)): "An ability that
+/// triggers when a permanent “becomes tapped” or “becomes untapped” doesn't trigger if the
+/// permanent enters the battlefield in that state."
+pub const fn create_tokens_arriving(
+    player: Players,
+    token: &'static CardDef,
+    count: Amount,
+    arrival: Arrival,
+) -> Effect {
     Effect::CreateTokens {
         player,
         token,
-        count: Amount::Fixed(count),
+        count,
+        arrival,
     }
 }
 
-/// [`Effect::CreateTappedTokens`]: "[player] creates [count] tapped [token] tokens", which
-/// enter the battlefield tapped (see CR 701.7a).
+/// [`Effect::CreateTokens`]: "[player] creates [count] tapped [token] tokens", which
+/// enter the battlefield tapped (see CR 701.7a). Baloth Prime's Beast and Magda, the
+/// Hoardmaster's Treasure.
 pub const fn create_tapped_tokens(player: Players, token: &'static CardDef, count: u8) -> Effect {
-    Effect::CreateTappedTokens {
-        player,
-        token,
-        count: Amount::Fixed(count),
-    }
+    create_tokens_arriving(player, token, Amount::Fixed(count), Arrival::TAPPED)
 }
 
-/// [`Effect::CreateAttackingTokens`]: "[player] creates [count] [token] tokens that are tapped
+/// [`Effect::CreateTokens`]: "[player] creates [count] [token] tokens that are tapped
 /// and attacking [attacking] or a planeswalker they control"
 /// ([CR 508.4](https://yawgatog.com/resources/magic-rules/#R5084)):
 /// "If a creature is put onto the battlefield attacking, its controller chooses which defending
@@ -44,12 +57,8 @@ pub const fn create_attacking_tokens(
     count: u8,
     attacking: Players,
 ) -> Effect {
-    Effect::CreateAttackingTokens {
-        player,
-        token,
-        count: Amount::Fixed(count),
-        attacking,
-    }
+    let arrival = Arrival::attacking(attacking);
+    create_tokens_arriving(player, token, Amount::Fixed(count), arrival)
 }
 
 /// [`Effect::CreateCopies`] of one exact copy: "[player] creates a token that's a copy of
@@ -60,22 +69,32 @@ pub const fn create_attacking_tokens(
 /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the effect uses
 /// the object's last known information."
 pub const fn create_copy(player: Players, of: Objects) -> Effect {
-    Effect::CreateCopies {
-        player,
-        of,
-        count: Amount::Fixed(1),
-        except: None,
-    }
+    create_copies_arriving(player, of, Amount::Fixed(1), None, Arrival::NONE)
 }
 
 /// [`Effect::CreateCopies`] of one copy made with the exception at `except` among those the
 /// ability's face lists: "[player] creates a token that's a copy of [object], except ...".
 pub const fn create_copy_except(player: Players, of: Objects, except: ExceptIx) -> Effect {
+    create_copies_arriving(player, of, Amount::Fixed(1), Some(except), Arrival::NONE)
+}
+
+/// [`Effect::CreateCopies`] arriving as `arrival` says: "[player] creates [count] tokens that
+/// are copies of [object][, except ...][, tapped and attacking]". Flamerush Rider's "create a
+/// token that's a copy of another target attacking creature and that's tapped and attacking"
+/// and myriad's copies, "tapped and attacking that player" (see CR 702.116a).
+pub const fn create_copies_arriving(
+    player: Players,
+    of: Objects,
+    count: Amount,
+    except: Option<ExceptIx>,
+    arrival: Arrival,
+) -> Effect {
     Effect::CreateCopies {
         player,
         of,
-        count: Amount::Fixed(1),
-        except: Some(except),
+        count,
+        except,
+        arrival,
     }
 }
 

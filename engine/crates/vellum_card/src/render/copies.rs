@@ -5,7 +5,7 @@ use super::Ctx;
 use super::abilities::other_types;
 use super::filters::Kind;
 use super::words::with_article;
-use crate::effect::{Amount, CopyChange, Objects, Players};
+use crate::effect::{Amount, Arrival, CopyChange, Objects, Players};
 use crate::filter::Filter;
 use crate::index::{ExceptIx, GrantIx};
 
@@ -17,6 +17,7 @@ impl Ctx {
         of: Objects,
         count: Amount,
         except: Option<ExceptIx>,
+        arrival: Arrival,
     ) -> String {
         self.clause(player, ("create", "creates"), |c| {
             let of = c.objects(of);
@@ -52,6 +53,17 @@ impl Ctx {
             if exceptions.peek().is_some() {
                 text.push_str(", except ");
                 text.push_str(&exceptions.collect::<Vec<_>>().join(" and "));
+            }
+            // "A token that's a copy of another target attacking creature and that's tapped
+            // and attacking", and "a tapped token that's a copy of ...".
+            if let Some(words) = c.arrival_words(arrival, count) {
+                text.push_str(" and ");
+                text.push_str(&words);
+            } else if arrival.tapped {
+                text = match text.strip_prefix("a token") {
+                    Some(rest) => format!("a tapped token{rest}"),
+                    None => text.replacen(" token", " tapped token", 1),
+                };
             }
             text
         })

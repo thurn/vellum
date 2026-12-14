@@ -8,7 +8,8 @@
 use crate::PutOnto;
 use crate::cost::{Chosen, Cost, CostPart};
 use crate::effect::{
-    Amount, Branches, Choose, Condition, Effect, Objects, Players, Recipients, Taken,
+    Amount, Arrival, Attacking, Branches, Choose, Condition, Effect, Objects, Players, Recipients,
+    Taken,
 };
 use crate::filter::Filter;
 
@@ -282,8 +283,15 @@ impl Effect {
                 player,
                 amount: count,
             }
-            | Effect::CreateTokens { player, count, .. }
-            | Effect::CreateTappedTokens { player, count, .. }
+            | Effect::CreateTokens {
+                player,
+                count,
+                arrival: Arrival {
+                    attacking: None | Some(Attacking::WhatCostAttacked),
+                    ..
+                },
+                ..
+            }
             | Effect::Amass { player, count, .. }
             | Effect::AddManaOfKind {
                 player,
@@ -307,13 +315,17 @@ impl Effect {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
             },
-            Effect::CreateAttackingTokens {
+            Effect::CreateTokens {
                 player,
                 count,
-                attacking,
+                arrival:
+                    Arrival {
+                        attacking: Some(Attacking::Players(attacking)),
+                        ..
+                    },
                 ..
             } => Operands {
-                others: Some(attacking),
+                others: Some(attacking.players()),
                 ..Operands::of_players(player).amount(count)
             },
             Effect::ShuffleInto {

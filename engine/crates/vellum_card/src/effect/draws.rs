@@ -92,10 +92,8 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::Counter(_)
             | Effect::CounterInto { .. }
-            | Effect::CreateAttackingTokens { .. }
             | Effect::CreateCopies { .. }
             | Effect::CreateTokens { .. }
-            | Effect::CreateTappedTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

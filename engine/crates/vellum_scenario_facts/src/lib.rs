@@ -309,6 +309,9 @@ pub struct Instruction {
     /// `objects`: an oracle makes a block a requirement forces without being asked.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rule: Option<String>,
+    /// How a created token arrives: `Tapped`, `TappedAndAttacking` or `WithCounters`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arrival: Option<String>,
 }
 
 /// The facts of each card `scenario` of `card` names: its own card, every card of its setup
@@ -666,6 +669,18 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         }
         Effect::OnStack(vellum_card::StackEffect::ChangeTargets { how, .. }) => {
             out.change = Some(variant(&how));
+        }
+        Effect::CreateTokens { arrival, .. } | Effect::CreateCopies { arrival, .. }
+            if !arrival.is_none() =>
+        {
+            let attacking = arrival.attacking.is_some();
+            let name = [
+                (attacking, "TappedAndAttacking"),
+                (arrival.tapped, "Tapped"),
+            ]
+            .into_iter()
+            .find_map(|(is, name)| is.then_some(name));
+            out.arrival = Some(name.unwrap_or("WithCounters").to_owned());
         }
         Effect::KeepByTypeSacrificeRest { types, .. } => {
             out.keep_categories = Some(types.len());
