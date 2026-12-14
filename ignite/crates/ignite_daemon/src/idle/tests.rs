@@ -372,6 +372,7 @@ impl Fixture {
             outputs: self.dir.join("outputs"),
             hostname: "host-1".to_owned(),
             cores: 2,
+            shared_cores: 4,
             ignite: "0000000".to_owned(),
         };
         Idle::new(

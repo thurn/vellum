@@ -435,3 +435,131 @@ fn a_cold_build_past_the_batch_cap_still_builds_and_runs_checks() {
         finished[0].cpu_s
     );
 }
+
+/// Runs nightly slices across four workers: the first slice waits until all four workers have
+/// started and until the other workers have drained the remaining slices, proving both that a
+/// 4-core container runs four parallel workers (not `max_per_command()` = 2) and that a slow
+/// slice does not stall the other three cores behind a static chunk barrier.
+struct FourWayQueue {
+    seeds: Arc<dyn Launcher>,
+    started: Arc<std::sync::Barrier>,
+    remaining: Arc<std::sync::atomic::AtomicUsize>,
+    drained: (Mutex<bool>, std::sync::Condvar),
+}
+
+impl Launcher for FourWayQueue {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        if spec.args.get(1).map(String::as_str) != Some("run") {
+            return self.seeds.run(spec);
+        }
+        let checks = &spec.args[2..];
+        if checks.iter().any(|c| c == "seeds:s0") {
+            // Wait until all 4 workers are active concurrently.
+            self.started.wait();
+            // Then wait until the other 3 workers have finished every other check in the batch.
+            let (lock, cv) = &self.drained;
+            let mut done = lock.lock().unwrap();
+            while !*done {
+                let (guard, timeout) = cv.wait_timeout(done, Duration::from_secs(10)).unwrap();
+                done = guard;
+                assert!(
+                    !timeout.timed_out(),
+                    "other workers did not drain the queue"
+                );
+            }
+        } else if checks
+            .iter()
+            .any(|c| matches!(c.as_str(), "seeds:s1" | "seeds:s2" | "seeds:s3"))
+        {
+            self.started.wait();
+        }
+        let (_, file) = spec
+            .env
+            .iter()
+            .find(|(k, _)| k == "IGNITE_RESULTS")
+            .unwrap();
+        let lines: Vec<_> = checks
+            .iter()
+            .map(|name| format!(r#"{{"check": "{name}", "outcome": "pass"}}"#))
+            .collect();
+        std::fs::write(file, lines.join("\n")).unwrap();
+        if !checks.iter().any(|c| c == "seeds:s0")
+            && self
+                .remaining
+                .fetch_sub(checks.len(), std::sync::atomic::Ordering::SeqCst)
+                == checks.len()
+        {
+            let (lock, cv) = &self.drained;
+            *lock.lock().unwrap() = true;
+            cv.notify_all();
+        }
+        RunResult {
+            exit: Some(0),
+            output: std::path::PathBuf::from("ok.log"),
+            usage: Usage {
+                cpu_s: checks.len() as f64,
+                ..Usage::default()
+            },
+            hung: false,
+        }
+    }
+}
+
+#[test]
+fn nightly_batch_uses_all_four_shared_cores_and_steals_slices_around_a_slow_check() {
+    use ignite_core::explore::{Assignment, Lane};
+    use ignite_core::ids::TicketId;
+    use ignite_core::protocol::Outcome;
+
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 1);
+    let lease = trees.lease("T.1", false);
+    let tip = trees.tip();
+    let land = Arc::new(crate::cloud_trees::CloudLandTrees::new(
+        crate::land::env::MachineTrees {
+            trees: trees.trees.clone(),
+        },
+    ));
+    let lines: Vec<String> = (0..12)
+        .map(|i| format!(r#"{{"check": "seeds:s{i}", "inputs": ["src/**"]}}"#))
+        .collect();
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    f.seeds
+        .next
+        .lock()
+        .unwrap()
+        .extend(super::next_lines(&refs));
+
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.launcher = Arc::new(FourWayQueue {
+        seeds: f.seeds.clone(),
+        started: Arc::new(std::sync::Barrier::new(4)),
+        remaining: Arc::new(std::sync::atomic::AtomicUsize::new(11)),
+        drained: (Mutex::new(false), std::sync::Condvar::new()),
+    });
+    let mut idle = f.idle();
+    idle.cloud_checkout(land);
+    idle.rerun = Arc::new(NothingToBuild);
+    let job = Assignment {
+        id: 8,
+        commit: tip.clone(),
+        lane: Lane::Ui,
+        family: "seeds".to_owned(),
+        omitted: None,
+        ticket: Some(TicketId::new("T.1").unwrap()),
+        max_cpu_s: Some(1800),
+        expires: Some(ignite_core::traits::Clock::now(f.clock.as_ref()).plus_seconds(3600.0)),
+        matrix: None,
+    };
+
+    let ran = idle.run_assignment(&ctx, &job).unwrap();
+
+    assert_eq!(ran.outcome, Some(Outcome::Pass), "{:?}", ran.why);
+    assert!(
+        !idle
+            .state()
+            .batches
+            .contains_key(&format!("audit:{tip}:seeds"))
+    );
+}

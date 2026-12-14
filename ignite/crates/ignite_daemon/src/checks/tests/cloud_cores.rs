@@ -91,3 +91,28 @@ fn two_land_builds_in_a_container_run_at_once_on_two_cores_each() {
     let granted: Vec<u32> = ledger.step(T0).granted.iter().map(|g| g.cores).collect();
     assert_eq!(granted, [2, 2]);
 }
+
+#[test]
+fn four_nightly_audit_workers_in_a_container_run_at_once_on_one_core_each() {
+    let limits = cloud_limits();
+    let mut ledger = Ledger::new(limits);
+    for _ in 0..4 {
+        ledger.enqueue(
+            GrantRequest {
+                class: Class::Batch,
+                cores: 1,
+                resources: Vec::new(),
+                memory_mb: None,
+                shrinks: false,
+                grows: false,
+                cores_file: None,
+                reserve: None,
+                priority_ticket: None,
+                urgency: None,
+            },
+            T0,
+        );
+    }
+    let granted: Vec<u32> = ledger.step(T0).granted.iter().map(|g| g.cores).collect();
+    assert_eq!(granted, [1, 1, 1, 1]);
+}

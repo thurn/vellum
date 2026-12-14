@@ -1312,6 +1312,7 @@ platforms = ["macos", "windows", "linux"]
 defer_platforms = ["windows", "linux"]
 needs = ["python-env", "client"]
 list_needs = ["python-env"]
+grows = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.autoplay client-autoplay-explore list"
 next = "uv run --quiet --project tools python -m vellum_tools.ignite.autoplay client-autoplay-explore next"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.autoplay client-autoplay-explore run {checks}"

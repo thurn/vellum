@@ -321,9 +321,11 @@ impl Idle {
 
     // At the highest possible four-family share (55%), the busiest worker
     // can spend up to 33 CPU hours between 9 PM and 6 AM on four cores.
+    // Use the machine's shared schedulable cores (`Limits::cores`), not
+    // `max_per_command()` (which is 2 on a 4-core cloud container).
     fn parallel(&self, job: &Assignment) -> u32 {
         if job.ticket.is_some() && job.matrix.is_none() {
-            self.settings.cores.clamp(1, 4)
+            self.settings.shared_cores.clamp(1, 4)
         } else {
             1
         }
@@ -414,21 +416,7 @@ impl Idle {
             let _ = fs::remove_file(file);
             self.chunk_results(ctx, job, command, batch, &run, &reports)
         };
-        let chunks = batch[..count].chunks(count.div_ceil(parallel));
-        let groups: Vec<_> = std::thread::scope(|scope| {
-            let workers: Vec<_> = chunks
-                .enumerate()
-                .map(|(i, chunk)| scope.spawn(move || play(i, chunk)))
-                .collect();
-            workers
-                .into_iter()
-                .map(|worker| {
-                    worker
-                        .join()
-                        .unwrap_or_else(|_| Err("a batch thread panicked".into()))
-                })
-                .collect()
-        });
+        let groups = play_slices(&batch[..count], parallel, play);
         let mut played = std::collections::HashSet::new();
         let (mut finds, mut why) = (Vec::new(), None);
         for group in groups {
@@ -522,4 +510,68 @@ impl Idle {
         }
         Ok((played, finds))
     }
+}
+
+type SliceResult = std::result::Result<(Vec<super::state::NewCheck>, Vec<ExplorationFind>), String>;
+
+/// Distributes `batch` across up to `parallel` worker threads in small slices so that one slow
+/// check does not leave the other cores idle behind a static chunk barrier.
+fn play_slices<F>(batch: &[super::state::NewCheck], parallel: usize, play: F) -> Vec<SliceResult>
+where
+    F: Fn(usize, &[super::state::NewCheck]) -> SliceResult + Sync,
+{
+    let count = batch.len();
+    let workers_n = parallel.min(count);
+    let slice = if workers_n == 1 {
+        count
+    } else {
+        (count / (workers_n * 4)).clamp(1, 4)
+    };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..workers_n)
+            .map(|i| {
+                let next = &next;
+                let play = &play;
+                scope.spawn(move || {
+                    let (mut done, mut found, mut error) = (Vec::new(), Vec::new(), None);
+                    loop {
+                        let start = next.fetch_add(slice, std::sync::atomic::Ordering::Relaxed);
+                        if start >= count {
+                            break;
+                        }
+                        let end = (start + slice).min(count);
+                        match play(i, &batch[start..end]) {
+                            Ok((slice_done, slice_found)) => {
+                                let partial = slice_done.len() < end - start;
+                                done.extend(slice_done);
+                                found.extend(slice_found);
+                                if partial {
+                                    break;
+                                }
+                            }
+                            Err(err) => {
+                                error = Some(err);
+                                break;
+                            }
+                        }
+                    }
+                    if done.is_empty()
+                        && let Some(err) = error
+                    {
+                        return Err(err);
+                    }
+                    Ok((done, found))
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|worker| {
+                worker
+                    .join()
+                    .unwrap_or_else(|_| Err("a batch thread panicked".into()))
+            })
+            .collect()
+    })
 }

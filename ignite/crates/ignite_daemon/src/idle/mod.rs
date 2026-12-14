@@ -327,8 +327,11 @@ pub struct IdleSettings {
     pub outputs: PathBuf,
     /// The machine's hostname, which exploration reports name.
     pub hostname: String,
-    /// Cores an idle command asks for.
+    /// Cores an idle command asks for (at most `Limits::max_per_command`).
     pub cores: u32,
+    /// The machine's shared schedulable cores (`Limits::cores`), which nightly exploration
+    /// divides across parallel single-core commands.
+    pub shared_cores: u32,
     /// The Ignite commit, for records.
     pub ignite: String,
 }

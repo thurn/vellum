@@ -358,6 +358,7 @@ pub fn checking_with(
             outputs: base.home("outputs"),
             hostname: base.options.hostname.clone(),
             cores: per_command,
+            shared_cores: base.limits.cores,
             ignite: base.options.version.clone(),
         },
         base.clock.clone(),
