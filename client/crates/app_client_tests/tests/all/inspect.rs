@@ -514,3 +514,132 @@ fn inspected_card_with_long_ability_text_clears_the_next_button() {
         .collect();
     assert!(text_overlaps.is_empty(), "{text_overlaps:?}");
 }
+
+fn choose_permanent_decision(
+    slot: vellum_protocol::protocol::ObjectId,
+) -> vellum_protocol::protocol::Status {
+    use vellum_messages::Msg;
+    use vellum_protocol::DecisionId;
+    use vellum_protocol::prompt::{ButtonId, ButtonKind, PromptButton, Purpose};
+    use vellum_protocol::protocol::{Candidate, CandidateView, DecisionView, Kind, Status};
+    use vellum_protocol::testing;
+
+    let prompt = testing::prompt(
+        Purpose::Choose,
+        "Sacrifice a permanent.",
+        vec![PromptButton {
+            id: ButtonId::Confirm,
+            label: Msg::literal("Submit 0"),
+            caption: Msg::literal(""),
+            enabled: false,
+            primary: true,
+            kind: ButtonKind::Other,
+        }],
+        testing::one_pick(),
+    );
+    Status::Deciding {
+        decision: DecisionView {
+            id: DecisionId {
+                session: vellum_protocol::SessionId(1),
+                seq: 1,
+            },
+            kind: Kind::Target,
+            candidates: vec![CandidateView {
+                label: Msg::literal("Glacial Chasm"),
+                option: Candidate::Object { slot },
+                payments: Vec::new(),
+                blocks: Vec::new(),
+                nth: None,
+                text: None,
+                targets: Vec::new(),
+            }],
+            resolving: None,
+            prompt: Box::new(prompt),
+            pass_to: None,
+            pass_on: None,
+            source: None,
+            halt: false,
+            cancellable: false,
+            undo: 0,
+            undo_depth: 0,
+            refused: Vec::new(),
+            acting_for: None,
+            combos: Vec::new(),
+        },
+    }
+}
+
+#[test]
+fn tall_inspector_clears_revealed_cards_over_targets() {
+    use vellum_protocol::protocol::StackItem;
+    use vellum_protocol::script::Act;
+    use vellum_protocol::testing::{self, timing};
+
+    let mut view = ViewBuilder::new();
+    let saga = view.card(ZoneName::Battlefield, Side::OPPONENT, "Urza's Saga");
+    saga.types = vec![CardType::Enchantment, CardType::Land];
+    saga.text = Some(
+        "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\n\
+         I — This land gains \"{T}: Add {C}.\"\n\
+         II — This land gains \"{2}, {T}: Create a 0/0 colorless Construct artifact creature token with 'This token gets +1/+1 for each artifact you control.'\"\n\
+         III — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle."
+            .to_owned(),
+    );
+    let chasm = view.card(ZoneName::Battlefield, Side::YOU, "Glacial Chasm");
+    chasm.types = vec![CardType::Land];
+    let chasm_slot = chasm.slot;
+    let shown = view
+        .card(ZoneName::Graveyard, Side::OPPONENT, "Boseiju, Who Endures")
+        .clone();
+
+    let start = view.update();
+    let mut script = ScriptBuilder::default();
+    script.beat([Act::Showcase { object: shown }]);
+    let mut after = start.clone();
+    after.view.script = Some(testing::script(
+        None,
+        script.build().beats,
+        vec![timing(300.0)],
+    ));
+    after.view.stack.push(StackItem::Ability {
+        source: Some(chasm_slot),
+        ability: 0,
+        granted: false,
+        name: "Glacial Chasm".to_owned(),
+        triggered: true,
+        taps_to_pay: None,
+        chapter: None,
+        crew: None,
+        cycling: false,
+        nth: 0,
+        text: None,
+        controller: Side::YOU,
+        targets: Vec::new(),
+        x: 0,
+        count: 1,
+    });
+    after.view.status = choose_permanent_decision(chasm_slot);
+
+    let size = Size {
+        width: 1440.0,
+        height: 900.0,
+    };
+    let mut messages = vec![
+        FixtureMessage::game_update(&start),
+        FixtureMessage::game_update(&after),
+    ];
+    messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+    let mut page = Page::new(
+        crate::test_data::data(),
+        Recording(messages).into(),
+        Side::YOU,
+        size,
+    )
+    .expect("the view can be read");
+    page.still();
+    page.step(Duration::from_millis(1000));
+    hover(&mut page, "card \"Urza's Saga\"");
+    page.check();
+    let faults = page.faults();
+    assert!(faults.is_empty(), "{faults:?}");
+}

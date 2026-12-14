@@ -247,13 +247,13 @@ impl<'a> CardInputs<'a> {
             }),
             _ => None,
         };
-        let clear = clear_rects(inspected, controls);
+        let fixed = fixed_rects(controls, log_toggle);
         let place = stage_place_with_extra(
             area,
             (data, card),
             (inspected.x, inspected.origin),
             taken,
-            (&clear, log_toggle.as_slice()),
+            (&inspected.targets, &fixed),
             transformed_from.is_some(),
             0.0,
         );
@@ -340,13 +340,13 @@ impl<'a> CardInputs<'a> {
             return false;
         }
         self.extra_height = extra;
-        let clear = clear_rects(self.inspected, controls);
+        let fixed = fixed_rects(controls, self.log_toggle);
         let next = stage_place_with_extra(
             self.area,
             (self.data, self.card),
             (self.inspected.x, self.inspected.origin),
             self.taken,
-            (&clear, self.log_toggle.as_slice()),
+            (&self.inspected.targets, &fixed),
             self.transformed_from.is_some(),
             self.extra_height,
         );
@@ -358,13 +358,15 @@ impl<'a> CardInputs<'a> {
     }
 }
 
-/// The boxes the inspector keeps clear of. The log toggle is placed apart from these, because
-/// the slot search never covers it in preference to another control.
-fn clear_rects(inspected: &Inspected, controls: &[Rect]) -> Vec<Rect> {
-    let mut clear = Vec::with_capacity(inspected.targets.len() + controls.len());
-    clear.extend_from_slice(&inspected.targets);
-    clear.extend_from_slice(controls);
-    clear
+/// The fixed HUD controls the inspector keeps clear of, so the slot search never covers an
+/// interactive button in preference to a battlefield card target.
+fn fixed_rects(controls: &[Rect], log_toggle: Option<Rect>) -> Vec<Rect> {
+    let mut fixed = Vec::with_capacity(controls.len() + usize::from(log_toggle.is_some()));
+    fixed.extend_from_slice(controls);
+    if let Some(toggle) = log_toggle {
+        fixed.push(toggle);
+    }
+    fixed
 }
 
 fn face_box(face: FaceId, name: &str, inner: f32, card: Card) -> Element {
