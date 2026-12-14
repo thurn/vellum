@@ -101,8 +101,25 @@ static BEAR: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// A creature with its own "When you sacrifice this creature, each opponent loses 1 life.",
+/// matched by the same look-back as the granted one.
+static MARTYR: CardDef = vellum_card::definition::card(
+    "Test Martyr",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[
+            Ability::triggered(&const { Trigger::sacrifices(Players::You, Subject::This) })
+                .effect(&DRAIN),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &BOND, &TAPPING, &UNTAPPING, &BLEEDING, &HURT, &BRAND, &OFFERING,
+    &LAND, &BEAR, &BOND, &TAPPING, &UNTAPPING, &BLEEDING, &HURT, &BRAND, &OFFERING, &MARTYR,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -114,6 +131,7 @@ const DECK: &Decklist = &[
     (1, HURT.name),
     (1, BRAND.name),
     (1, OFFERING.name),
+    (1, MARTYR.name),
 ];
 
 fn game() -> Game {
@@ -413,4 +431,20 @@ fn a_table_refuses_a_grant_the_engine_cannot_match() {
             Subject::A(vellum_card::Filter::Types(Types::CREATURE)),
         ),
     );
+}
+
+/// A creature's own "when you sacrifice this creature" triggers as it is sacrificed, and not
+/// as it is destroyed.
+#[test]
+fn a_printed_sacrifice_trigger_of_this_creature_triggers() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let martyr = g.give(me, MARTYR.name, Zone::Battlefield);
+    act(&mut g, |game| {
+        let it = game.state().object_ref(martyr);
+        let permanent = game.state().permanent(it).unwrap();
+        crate::facade::actions::sacrifice::sacrifice(game, permanent).unwrap();
+    });
+    resolve(&mut g);
+    assert_eq!(life(&g, them), 19);
 }
