@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::number;
+use crate::continuous::DamageMatch;
 use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 
@@ -123,17 +124,81 @@ impl Ctx {
     }
 }
 
-/// The clause of a replacement that multiplies damage ([`crate::Rewrite::Multiply`]): "if a
-/// source would deal damage to a permanent or player, it deals double that damage to that
-/// permanent or player instead".
-pub(super) fn multiplied(n: u8) -> String {
-    let times = match n {
-        2 => "double".to_owned(),
-        3 => "triple".to_owned(),
-        n => format!("{} times", number(n)),
-    };
-    format!(
-        "if a source would deal damage to a permanent or player, it deals {times} that damage \
-         to that permanent or player instead"
-    )
+/// What a replacement of damage has a source deal instead.
+#[derive(Clone, Copy)]
+pub(super) enum Dealt {
+    /// "That much damage plus N."
+    Plus(u8),
+    /// "Double (triple, N times) that damage."
+    Times(u8),
+}
+
+impl Ctx {
+    /// The clause of a replacement that changes how much damage is dealt
+    /// ([`crate::Replaced::Damage`]): "if a source would deal damage to a permanent or player,
+    /// it deals double that damage to that permanent or player instead" (Furnace of Rath), "if
+    /// a red source you control would deal damage to an opponent or a permanent an opponent
+    /// controls, it deals that much damage plus 2 instead" (Torbran, Thane of Red Fell).
+    pub(super) fn replaced_damage(&mut self, matching: DamageMatch, dealt: Dealt) -> String {
+        let source = if matching.source == Filter::Any {
+            "a source".to_owned()
+        } else {
+            self.noun(matching.source, Kind::Source)
+                .indefinite(Kind::Source)
+        };
+        let damage = match matching.combat {
+            None => "damage",
+            Some(true) => "combat damage",
+            Some(false) => "noncombat damage",
+        };
+        let to = matching.to.map_or_else(
+            || "a permanent or player".to_owned(),
+            |to| self.one_recipient(to),
+        );
+        let that = if matching.to.is_none() {
+            " to that permanent or player"
+        } else {
+            ""
+        };
+        let dealt = match dealt {
+            Dealt::Plus(n) => format!("that much damage plus {n}"),
+            Dealt::Times(2) => "double that damage".to_owned(),
+            Dealt::Times(3) => "triple that damage".to_owned(),
+            Dealt::Times(n) => format!("{} times that damage", number(n)),
+        };
+        format!("if {source} would deal {damage} to {to}, it deals {dealt}{that} instead")
+    }
+
+    /// One player or permanent of `to`, as a replacement of damage names who would be dealt
+    /// it: "an opponent", "a creature you control", "an opponent or a permanent an opponent
+    /// controls".
+    fn one_recipient(&mut self, to: Recipients) -> String {
+        let player = |players: Players| {
+            if players == Players::You {
+                "you"
+            } else if players == Players::EachOpponent {
+                "an opponent"
+            } else {
+                "a player"
+            }
+            .to_owned()
+        };
+        let mut permanent = |objects: Objects| {
+            if let Objects::All { filter, .. } = objects {
+                self.noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent)
+            } else {
+                "a permanent".to_owned()
+            }
+        };
+        match to {
+            Recipients::Players(players) => player(players),
+            Recipients::Permanents(objects) => permanent(objects),
+            Recipients::Both(players, objects) => {
+                let permanents = permanent(objects);
+                format!("{} or {permanents}", player(players))
+            }
+            Recipients::Divided { .. } => String::new(),
+        }
+    }
 }

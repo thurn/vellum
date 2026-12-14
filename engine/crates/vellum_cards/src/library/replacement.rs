@@ -374,3 +374,22 @@ pub const SELF_SHUFFLE: &[Scenario] = &[
             THEM.controls(COLOSSUS, 0),
         ]),
 ];
+
+/// A replacement that multiplies the damage a source its controller controls would deal
+/// ([CR 614.1a]): "Effects that use the word 'instead' are replacement effects." Fiery
+/// Emancipation triples Lightning Bolt's 3 damage to 9.
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+pub const TRIPLED_DAMAGE: &[Scenario] =
+    &[
+        Scenario::new("Fiery Emancipation triples Lightning Bolt to 9 damage")
+            .interaction(&[names::LIGHTNING_BOLT])
+            .battlefield(P0, &[names::FIERY_EMANCIPATION, names::MOUNTAIN])
+            .hand(P0, &[names::LIGHTNING_BOLT])
+            .actions(&[
+                ME.casts(names::LIGHTNING_BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(11),
+            ]),
+    ];

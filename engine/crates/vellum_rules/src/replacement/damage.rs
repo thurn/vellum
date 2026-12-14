@@ -1,16 +1,16 @@
 //! Damage proposed before it is dealt, and the replacement and prevention effects that
 //! modify it ([CR 616.1]): protection, prevention shields from the Effects store, the
 //! prevention effect of shield counters ([CR 122.1c]), static abilities that prevent all
-//! damage to players, and static abilities that multiply damage.
+//! damage to players, and static abilities that multiply damage or add to it
+//! ([`modifiers`]).
 //!
 //! Implements: CR 122.1c, CR 615.6, CR 615.9, CR 615.12, CR 702.16e, CR 702.16j
 //!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
-use crate::card::{Ability, AbilityKind, Effect, ObjectAbility, Replaced, Replacement, Rewrite};
+use crate::card::{AbilityKind, Effect, ObjectAbility};
 use crate::continuous::rule_change;
-use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -24,8 +24,9 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
-use vellum_card::prompt::Purpose;
-use vellum_card::{Filter, Prompt, Words};
+use vellum_card::{Filter, Words};
+
+mod modifiers;
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
 /// of damage rewrite ([`damage`]).
@@ -179,6 +180,8 @@ enum Change {
     PreventSome,
     /// Multiplies it by N.
     Multiply(u8),
+    /// Adds N to it: "it deals that much damage plus N instead".
+    Plus(u8),
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
     /// one counter however many the permanent has, unless [`Damage::shielded`] says one was
@@ -227,7 +230,7 @@ fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Damage<L>) -> Result<Damag
     let mut applied = L::Queue::<Option<Key<L::Slot>>, MOST>::default();
     while p.amount > L::Count::default() {
         let found = candidates(game.state(), game.table(), &p, applied.as_slice())?;
-        let Some(c) = choose(game, &p, found.as_slice())? else {
+        let Some(c) = modifiers::choose(game, &p, found.as_slice())? else {
             break;
         };
         applied.push(Some(c.key))?;
@@ -238,6 +241,9 @@ fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Damage<L>) -> Result<Damag
             }
             Change::Multiply(n) => {
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
+            }
+            Change::Plus(n) => {
+                vellum_kernel::Number::checked_add(p.amount, n.into()).ok_or(Full::here())?
             }
             Change::ShieldCounter { prevents } => {
                 if !p.shielded
@@ -307,7 +313,7 @@ fn candidates<L: Layout>(
             && s.replacing()
                 .is_some_and(|r| r.replaces(ReplacementKind::Damage))
         {
-            prevented_to_player(s, t, player, &mut add)?;
+            modifiers::prevented_to_player(s, t, player, &mut add)?;
         }
         if s.has_prevention_shields() {
             for shield in s.shields_for(subject(p.to), p.source, p.combat) {
@@ -334,59 +340,9 @@ fn candidates<L: Layout>(
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
-        let multiplies = |_, a: &Ability, r: &Replacement| match *r {
-            Replacement {
-                replaces: Replaced::Damage,
-                rewrite: Rewrite::Multiply(n),
-            } if a.kind() == AbilityKind::Replacement => Some(n),
-            _ => None,
-        };
-        for (slot, ability, a, n) in super::replacements(s, t, ReplacementKind::Damage, multiplies)
-        {
-            crate::coverage::hit(a);
-            add(Candidate {
-                key: Key::Ability(slot, ability),
-                change: Change::Multiply(n),
-                at: 0,
-                shown: Some(slot),
-            })?;
-        }
+        modifiers::changed(s, t, p, &mut add)?;
     }
     Ok(found)
-}
-
-/// Adds the static abilities that prevent all damage that would be dealt to `player`
-/// ([`Replaced::DamageTo`]): "Prevent all damage that would be dealt to you." Its players are
-/// read for the controller of the permanent with the ability. Out of line: only a game with
-/// such a card or a damage multiplier comes here.
-#[cold]
-#[inline(never)]
-fn prevented_to_player<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
-) -> Result<(), Full> {
-    let prevents = |_, a: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::DamageTo(players),
-            rewrite: Rewrite::PreventAll,
-        } if a.kind() == AbilityKind::Replacement => Some(players),
-        _ => None,
-    };
-    for (slot, ability, a, players) in super::replacements(s, t, ReplacementKind::Damage, prevents)
-    {
-        if crate::filter::is_for(&players, player, s.controller(slot)) {
-            crate::coverage::hit(a);
-            add(Candidate {
-                key: Key::Ability(slot, ability),
-                change: Change::PreventAll,
-                at: 0,
-                shown: Some(slot),
-            })?;
-        }
-    }
-    Ok(())
 }
 
 /// Whether a rule change makes damage unpreventable for everyone. It is in force for the
@@ -394,59 +350,6 @@ fn prevented_to_player<L: Layout>(
 fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let of_kind = t.rules_of(RuleKind::CantPreventDamage);
     !of_kind.is_empty() && !s.rules_for(s.turn().active()).common(of_kind).is_empty()
-}
-
-/// The effect of `found` to apply next, or none when none applies.
-///
-/// One that prevents all the damage is applied first, favoring effects that persist,
-/// without asking: every order then ends with no damage dealt, and this one uses up the fewest
-/// shields, which is what the affected player would choose. A shield counter that prevents
-/// damage counts as using nothing up once it has removed a counter for damage dealt at the
-/// same time, and otherwise comes after a shield that prevents the next damage, which ends
-/// with the turn while the counter stays. Shields of an amount are applied
-/// in the order they began, and multipliers in the order found, which give the same damage in
-/// any order. The one choice that changes how much damage is dealt is a multiplier against a
-/// shield of an amount (Furnace of Rath's ruling: "That player can either (a) prevent 4
-/// damage first and then let Furnace of Rath double the remaining 1 damage, taking 2 damage,
-/// or (b) double the damage to 10 and then prevent 4 damage, taking 6 damage."): the affected
-/// player is asked which applies first, the shield first by default. A shield whose card is
-/// in no public zone cannot be shown, and is applied first without asking.
-fn choose<L: Layout>(
-    game: &mut Game<'_, L>,
-    p: &Damage<L>,
-    found: &[Option<Candidate<L::Slot>>],
-) -> Result<Option<Candidate<L::Slot>>, Full> {
-    let found = || found.iter().flatten().copied();
-    let counter = Change::ShieldCounter { prevents: true };
-    if let Some(all) = found()
-        .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
-        .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
-        .or_else(|| found().find(|c| c.change == counter))
-    {
-        return Ok(Some(all));
-    }
-    let shield = found().find(|c| c.change == Change::PreventSome);
-    let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
-    let (Some(shield), Some(multiplier)) = (shield, multiplier) else {
-        return Ok(found().next());
-    };
-    let (Some(shown), Some(permanent)) = (shield.shown, multiplier.shown) else {
-        return Ok(Some(shield));
-    };
-    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-    options.push_bounded(Opt::Object(shown));
-    options.push_bounded(Opt::Object(permanent));
-    let d = Decision::options(
-        affected(game.state(), p.to),
-        DecisionKind::ChooseObject,
-        options,
-        Prompt::new(Purpose::Replace),
-    );
-    let c = super::answer(game.state, game.sink, &d)?;
-    Ok(Some(match d.candidates.option(c) {
-        Some(Opt::Object(slot)) if slot == permanent => multiplier,
-        _ => shield,
-    }))
 }
 
 /// Whether `shield` applies to `p`: a shield against any source does, and one for a chosen

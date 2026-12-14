@@ -1,0 +1,63 @@
+//! The rollout policy's answer to the affected player's choice of which modifier of damage
+//! applies next ([`Purpose::Replace`] among a prevention shield, a multiplier such as Furnace
+//! of Rath's and an addition such as Torbran, Thane of Red Fell's).
+//!
+//! A pick among objects is scored by their value, which says nothing of the damage each order
+//! deals. The policy takes the order that deals the least damage to the deciding player or
+//! their permanent, which it can tell from the kinds of modifier alone: a shield's card first,
+//! then a multiplier, then an addition. Preventing before multiplying never deals more
+//! (`(a - s) * n <= a * n - s`), nor before adding, and multiplying before adding never deals
+//! more (`a * n + k <= (a + k) * n`). It reads only the objects offered, which are public.
+//!
+//! [`Purpose::Replace`]: vellum_engine::card::Purpose::Replace
+
+use vellum_engine::card::{Ability, AbilityKind, Purpose, Replaced, Rewrite};
+use vellum_engine::{Choice, Decision, Layout, Opt};
+
+use super::Pick;
+use super::policy::Policy;
+
+impl<L: Layout> Policy<'_, L> {
+    /// Whether `d` asks which modifier of damage applies next: a replacement choice among
+    /// objects, one of them a permanent whose static ability multiplies or adds to damage.
+    pub(super) fn orders_damage(&self, d: &Decision<L>) -> bool {
+        d.prompt.purpose == Purpose::Replace
+            && (0..d.len()).filter_map(|i| u16::try_from(i).ok()).any(|i| {
+                matches!(d.candidates.option(Choice(i)),
+                    Some(Opt::Object(slot)) if self.damage_change(slot).is_some())
+            })
+    }
+
+    /// The answer to a choice [`Policy::orders_damage`] holds of: the least damage.
+    pub(super) fn damage_order(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        pick.choose_fixed(d, |c| {
+            let slot = c.object()?;
+            Some(match self.damage_change(slot) {
+                None => 2,
+                Some(Rewrite::Multiply(_)) => 1,
+                Some(_) => 0,
+            })
+        })
+    }
+
+    /// The rewrite of the first static ability of the object in `slot` that multiplies or
+    /// adds to damage ([`Replaced::Damage`]), if it has one.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the static abilities of a permanent's face as it shows"
+    )]
+    fn damage_change(&self, slot: L::Slot) -> Option<Rewrite> {
+        let card = self.obs.card(slot)?;
+        let face = self.t.def(card).face(self.obs.object(slot).face());
+        face.abilities
+            .iter()
+            .filter(|a| a.kind() == AbilityKind::Replacement)
+            .filter_map(Ability::replacement)
+            .find_map(|r| match (r.replaces, r.rewrite) {
+                (Replaced::Damage(_), rewrite @ (Rewrite::Multiply(_) | Rewrite::Plus(_))) => {
+                    Some(rewrite)
+                }
+                _ => None,
+            })
+    }
+}

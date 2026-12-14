@@ -1,0 +1,169 @@
+{
+  "Torbran, Thane of Red Fell": {
+    "name": "Torbran, Thane of Red Fell",
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.",
+        "condition": null,
+        "damage_modification": {
+          "type": "Plus",
+          "value": 2
+        },
+        "damage_source_filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "HasColor",
+              "color": "Red"
+            }
+          ]
+        },
+        "damage_target_filter": "OpponentOrTheirPermanents"
+      }
+    ]
+  },
+  "Fiery Emancipation": {
+    "name": "Fiery Emancipation",
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "If a source you control would deal damage to a permanent or player, it deals triple that damage to that permanent or player instead.",
+        "condition": null,
+        "damage_modification": {
+          "type": "Triple"
+        },
+        "damage_source_filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": []
+        }
+      }
+    ]
+  },
+  "Furnace of Rath": {
+    "name": "Furnace of Rath",
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.",
+        "condition": null,
+        "damage_modification": {
+          "type": "Double"
+        }
+      }
+    ]
+  },
+  "Benevolent Unicorn": {
+    "name": "Benevolent Unicorn",
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "If a spell would deal damage to a permanent or player, it deals that much damage minus 1 to that permanent or player instead.",
+        "condition": null,
+        "damage_modification": {
+          "type": "Minus",
+          "value": 1
+        }
+      }
+    ]
+  },
+  "Fire Servant": {
+    "name": "Fire Servant",
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "If a red instant or sorcery spell you control would deal damage, it deals double that damage instead.",
+        "condition": null,
+        "damage_modification": {
+          "type": "Double"
+        },
+        "damage_source_filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": []
+        }
+      }
+    ]
+  },
+  "Torture Pit": {
+    "name": "Torture Pit",
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead.",
+        "condition": null,
+        "damage_modification": {
+          "type": "Plus",
+          "value": 2
+        },
+        "damage_source_filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": []
+        },
+        "damage_target_filter": "OpponentOnly",
+        "combat_scope": "NoncombatOnly"
+      }
+    ]
+  },
+  "City on Fire": {
+    "name": "City on Fire",
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "If a source you control would deal damage to a permanent or player, it deals triple that damage instead.",
+        "condition": null,
+        "damage_modification": {
+          "type": "Triple"
+        },
+        "damage_source_filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "You",
+          "properties": []
+        }
+      }
+    ]
+  }
+}

@@ -570,6 +570,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         replacement::PLUS_ONE_COUNTER,
     ),
     (
+        "replacement",
+        names::FIERY_EMANCIPATION,
+        replacement::TRIPLED_DAMAGE,
+    ),
+    (
         "tokens",
         names::ADELINE_RESPLENDENT_CATHAR,
         tokens::ATTACKING,

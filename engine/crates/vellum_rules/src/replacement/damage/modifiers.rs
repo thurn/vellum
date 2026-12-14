@@ -1,0 +1,210 @@
+//! The static abilities that modify damage ([`Replaced::Damage`], [`Replaced::DamageTo`]), and
+//! the affected player's choice of which modifier of the damage applies next.
+//!
+//! Implements: none. Gathers the damage modifiers that its parent module applies.
+
+use super::{Candidate, Change, Damage, Key, affected};
+use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::filter::Evaluate;
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::{Recipient, ReplacementKind};
+use crate::state::State;
+use crate::table::GameTable;
+
+use vellum_card::prompt::Purpose;
+use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients};
+
+/// Adds the static abilities that change how much damage `p` deals: "it deals double that
+/// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
+/// ([`Rewrite::Plus`]), each where its [`DamageMatch`] accepts the source, the recipient and
+/// whether it is combat damage (see CR 614.1a). Out of line: only a game with such a card or
+/// one that prevents damage to players comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn changed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
+) -> Result<(), Full> {
+    let changes = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::Multiply(n),
+        } if a.kind() == AbilityKind::Replacement => Some((matching, Change::Multiply(n))),
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::Plus(n),
+        } if a.kind() == AbilityKind::Replacement => Some((matching, Change::Plus(n))),
+        _ => None,
+    };
+    for (slot, ability, a, (matching, change)) in
+        super::super::replacements(s, t, ReplacementKind::Damage, changes)
+    {
+        if accepts(s, t, matching, slot, p) {
+            crate::coverage::hit(a);
+            add(Candidate {
+                key: Key::Ability(slot, ability),
+                change,
+                at: 0,
+                shown: Some(slot),
+            })?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether the damage replacement of the permanent in `slot` applies to `p`: its filter of the
+/// source, its recipients and its kind of damage, all read for that permanent's controller. A
+/// source that has left the zone it dealt damage from (a creature sacrificed to pay for its
+/// own ability) is read where it is now, where its colors and owner are those it had (see
+/// CR 608.2h).
+fn accepts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    matching: &DamageMatch,
+    slot: L::Slot,
+    p: &Damage<L>,
+) -> bool {
+    if matching.combat.is_some_and(|combat| combat != p.combat) {
+        return false;
+    }
+    let (you, words) = (s.controller(slot), s.words_of(slot));
+    if matching.source != Filter::Any && !matching.source.matches(s, t, p.source.slot, you, &words)
+    {
+        return false;
+    }
+    let Some(to) = matching.to else {
+        return true;
+    };
+    let permanents = |objects: Objects, r: L::Slot| {
+        if let Objects::All { filter, .. } = objects {
+            filter.matches(s, t, r, you, &words)
+        } else {
+            false
+        }
+    };
+    match (to, p.to) {
+        (
+            Recipients::Players(players) | Recipients::Both(players, _),
+            Recipient::Player(player),
+        ) => crate::filter::is_for(&players, player, you),
+        (
+            Recipients::Permanents(objects) | Recipients::Both(_, objects),
+            Recipient::Permanent(r),
+        ) => s.is_current(r) && permanents(objects, r.slot),
+        _ => false,
+    }
+}
+
+/// Adds the static abilities that prevent all damage that would be dealt to `player`
+/// ([`Replaced::DamageTo`]): "Prevent all damage that would be dealt to you." Its players are
+/// read for the controller of the permanent with the ability. Out of line: only a game with
+/// such a card or a damage modifier comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn prevented_to_player<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
+) -> Result<(), Full> {
+    let prevents = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::DamageTo(players),
+            rewrite: Rewrite::PreventAll,
+        } if a.kind() == AbilityKind::Replacement => Some(players),
+        _ => None,
+    };
+    for (slot, ability, a, players) in
+        super::super::replacements(s, t, ReplacementKind::Damage, prevents)
+    {
+        if crate::filter::is_for(&players, player, s.controller(slot)) {
+            crate::coverage::hit(a);
+            add(Candidate {
+                key: Key::Ability(slot, ability),
+                change: Change::PreventAll,
+                at: 0,
+                shown: Some(slot),
+            })?;
+        }
+    }
+    Ok(())
+}
+
+/// The effect of `found` to apply next, or none when none applies.
+///
+/// One that prevents all the damage is applied first, favoring effects that persist,
+/// without asking: every order then ends with no damage dealt, and this one uses up the fewest
+/// shields, which is what the affected player would choose. A shield counter that prevents
+/// damage counts as using nothing up once it has removed a counter for damage dealt at the
+/// same time, and otherwise comes after a shield that prevents the next damage, which ends
+/// with the turn while the counter stays.
+///
+/// What is left are shields of an amount, multipliers and additions. Effects of one of those
+/// kinds give the same damage in any order, so shields are applied in the order they began,
+/// and multipliers and additions in the order found. Effects of two kinds give different
+/// damage in different orders (Furnace of Rath's ruling: "That player can either (a) prevent 4
+/// damage first and then let Furnace of Rath double the remaining 1 damage, taking 2 damage,
+/// or (b) double the damage to 10 and then prevent 4 damage, taking 6 damage."; Torbran,
+/// Thane of Red Fell's: "If another effect modifies how much damage your red source would
+/// deal, including preventing some of it, the player being dealt damage or the controller of
+/// the permanent being dealt damage chooses an order in which to apply those effects."). So
+/// the affected player chooses which applies next (see CR 616.1), offered the first of each
+/// kind: a shield, a multiplier, an addition, the first offered by default. A shield whose
+/// card is in no public zone cannot be shown, and is applied first without asking.
+pub(super) fn choose<L: Layout>(
+    game: &mut Game<'_, L>,
+    p: &Damage<L>,
+    found: &[Option<Candidate<L::Slot>>],
+) -> Result<Option<Candidate<L::Slot>>, Full> {
+    let found = || found.iter().flatten().copied();
+    let counter = Change::ShieldCounter { prevents: true };
+    if let Some(all) = found()
+        .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
+        .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
+        .or_else(|| found().find(|c| c.change == counter))
+    {
+        return Ok(Some(all));
+    }
+    let shield = found().find(|c| c.change == Change::PreventSome);
+    let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
+    let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
+    let kinds = [shield, multiplier, plus];
+    let mut offered = kinds.iter().flatten().copied();
+    let (Some(first), Some(_)) = (offered.next(), offered.next()) else {
+        return Ok(found().next());
+    };
+    if let Some(shield) = shield
+        && shield.shown.is_none()
+    {
+        return Ok(Some(shield));
+    }
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    for c in kinds.iter().flatten() {
+        if let Some(slot) = c.shown
+            && !options.as_slice().contains(&Opt::Object(slot))
+        {
+            options.push_bounded(Opt::Object(slot));
+        }
+    }
+    if options.len() < 2 {
+        return Ok(Some(first));
+    }
+    let d = Decision::options(
+        affected(game.state(), p.to),
+        DecisionKind::ChooseObject,
+        options,
+        Prompt::new(Purpose::Replace),
+    );
+    let c = super::super::answer(game.state, game.sink, &d)?;
+    let chosen = match d.candidates.option(c) {
+        Some(Opt::Object(slot)) => kinds.iter().flatten().find(|c| c.shown == Some(slot)),
+        _ => None,
+    };
+    Ok(Some(chosen.copied().unwrap_or(first)))
+}

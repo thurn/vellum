@@ -45,7 +45,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             Recipe::PlayLand(P0, *objects),
             Recipe::ReturnCreature,
         ],
-        Replaced::Damage => vec![
+        Replaced::Damage(_) => vec![
             Recipe::DamagePlayer,
             Recipe::DamageCreature,
             Recipe::Attack(P0),

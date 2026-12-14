@@ -13,7 +13,8 @@
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
 use vellum_card::{
-    Ability, Behavior, CardDef, Draws, Effect, Players, Replaced, Replacement, Rewrite, Zone,
+    Ability, Behavior, CardDef, Draws, Effect, Objects, Players, Recipients, Replaced, Replacement,
+    Rewrite, Zone,
 };
 
 use crate::event::{ReplacementKind, Replaces};
@@ -29,6 +30,43 @@ pub enum Unreplaced {
     /// Players are read for other than "you", "each opponent" and "each player": a static
     /// ability has no targets, and nothing before it to name one.
     Players,
+}
+
+/// Whether the rules can read who a damage replacement's damage would be dealt to
+/// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, and
+/// permanents on the battlefield a filter accepts. A division is made by a spell as it is
+/// cast, which a static ability never is.
+fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
+    let permanents = |objects: Objects| {
+        if let Objects::All {
+            zone: Zone::Battlefield,
+            ..
+        } = objects
+        {
+            Ok(())
+        } else {
+            Err(Unreplaced::Rewrite)
+        }
+    };
+    match to {
+        None => Ok(()),
+        Some(Recipients::Players(players)) => reads_players(players),
+        Some(Recipients::Permanents(objects)) => permanents(objects),
+        Some(Recipients::Both(players, objects)) => {
+            reads_players(players)?;
+            permanents(objects)
+        }
+        Some(Recipients::Divided { .. }) => Err(Unreplaced::Rewrite),
+    }
+}
+
+/// [`reads`] as a result.
+fn reads_players(players: Players) -> Result<(), Unreplaced> {
+    if reads(&players) {
+        Ok(())
+    } else {
+        Err(Unreplaced::Players)
+    }
 }
 
 /// What a replacement of a draw has happen instead, as the engine does it.
@@ -162,7 +200,12 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => {
                 mask = mask | ReplacementKind::BeginTurn;
             }
-            (Replaced::Damage, Rewrite::Multiply(n)) if n > 1 => {
+            (Replaced::Damage(matching), Rewrite::Multiply(n)) if n > 1 => {
+                damage_recipients(matching.to)?;
+                mask = mask | ReplacementKind::Damage;
+            }
+            (Replaced::Damage(matching), Rewrite::Plus(n)) if n > 0 => {
+                damage_recipients(matching.to)?;
                 mask = mask | ReplacementKind::Damage;
             }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
@@ -199,7 +242,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Replaced::Discarded
                 | Replaced::ThisPutInto(_)
                 | Replaced::BeginTurn
-                | Replaced::Damage
+                | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::Tokens { .. }
                 | Replaced::Counters { .. },

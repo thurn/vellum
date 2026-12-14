@@ -93,7 +93,12 @@ impl Ctx {
             (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => vec![format!(
                 "if you would begin your turn while {this} is tapped, you may skip that turn instead. If you do, untap {this}"
             )],
-            (Replaced::Damage, Rewrite::Multiply(n)) => vec![super::prevention::multiplied(n)],
+            (Replaced::Damage(matching), Rewrite::Multiply(n)) => {
+                vec![self.replaced_damage(*matching, super::prevention::Dealt::Times(n))]
+            }
+            (Replaced::Damage(matching), Rewrite::Plus(n)) => {
+                vec![self.replaced_damage(*matching, super::prevention::Dealt::Plus(n))]
+            }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
@@ -111,7 +116,7 @@ impl Ctx {
                 | Replaced::Discarded
                 | Replaced::ThisPutInto(_)
                 | Replaced::BeginTurn
-                | Replaced::Damage
+                | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::Tokens { .. }
                 | Replaced::Counters { .. },
@@ -319,7 +324,7 @@ impl Ctx {
             | Replaced::Discarded
             | Replaced::ThisPutInto(_)
             | Replaced::BeginTurn
-            | Replaced::Damage
+            | Replaced::Damage(_)
             | Replaced::DamageTo(_) => String::new(),
         }
     }

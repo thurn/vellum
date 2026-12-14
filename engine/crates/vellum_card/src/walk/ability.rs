@@ -131,11 +131,22 @@ impl Ability {
             ) => {
                 filter.walk(visit);
             }
+            Some(Replaced::Damage(matching)) => {
+                matching.source.walk(visit);
+                match matching.to {
+                    Some(crate::Recipients::Players(players)) => players.walk(visit),
+                    Some(crate::Recipients::Permanents(objects)) => objects.walk(visit),
+                    Some(crate::Recipients::Both(players, objects)) => {
+                        players.walk(visit);
+                        objects.walk(visit);
+                    }
+                    Some(crate::Recipients::Divided { .. }) | None => {}
+                }
+            }
             Some(
                 Replaced::None
                 | Replaced::ThisEnters
                 | Replaced::BeginTurn
-                | Replaced::Damage
                 | Replaced::Discarded
                 | Replaced::ThisPutInto(_),
             )

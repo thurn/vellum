@@ -73,6 +73,7 @@ mod counters_put;
 mod craft;
 mod crimes;
 mod cycling_triggers;
+mod damage_additions;
 mod damage_counters;
 mod damage_dealt_to;
 mod damage_to_player;

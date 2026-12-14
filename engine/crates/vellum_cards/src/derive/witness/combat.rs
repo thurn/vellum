@@ -233,5 +233,39 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     if has_any(def, Keywords::DAMAGE_AS_COUNTERS) {
         found.push(&DAMAGE_COUNTER_BLOCKERS);
     }
+    if changes_matched_damage(def) {
+        found.push(&DAMAGE_SOURCES);
+    }
     found
+}
+
+/// A damage replacement's `DamageMatch` (Torbran, Thane of Red Fell's "a red source you
+/// control would deal damage to an opponent or a permanent an opponent controls"): player 0
+/// gets a red Hill Giant and a blue Wetland Sambar, which attack together, and player 1 gets a
+/// creature of their own that blocks one of them. Whether the source is red, whose it is and
+/// who is dealt the damage then each change how much is dealt.
+const DAMAGE_SOURCES: Witness = Witness {
+    words: "with a red and a nonred attacker",
+    mine: &[
+        Permanent::new(names::HILL_GIANT),
+        Permanent::new(crate::props::VANILLA.card),
+    ],
+    theirs: &[Permanent::new(names::BALDUVIAN_BEARS)],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Whether `def` has a damage replacement that applies only to some sources, recipients or
+/// kinds of damage ([`DAMAGE_SOURCES`]).
+fn changes_matched_damage(def: &CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities)
+        .filter_map(Ability::replacement)
+        .any(|r| {
+            matches!(r.replaces, vellum_card::Replaced::Damage(matching)
+                if *matching != vellum_card::DamageMatch::ANY)
+        })
 }

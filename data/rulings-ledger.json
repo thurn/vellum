@@ -4222,6 +4222,30 @@
     }
   ],
   "Fencing Ace": [],
+  "Fiery Emancipation": [
+    {
+      "published_at": "2020-06-23",
+      "hash": "618ad78bc2d3",
+      "scenario": [
+        "Fiery Emancipation triples divided damage from Fire"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "10b3537e1c2e",
+      "scenario": [
+        "Fiery Emancipation triples trample damage after assignment"
+      ]
+    },
+    {
+      "published_at": "2023-09-01",
+      "hash": "19860be0531a",
+      "scenario": [
+        "preventing first, Mending Hands stops a Bolt under Fiery Emancipation",
+        "tripling first, a Bolt under Fiery Emancipation gets 5 past Mending Hands"
+      ]
+    }
+  ],
   "Fiery Temper": [
     {
       "published_at": "2022-12-08",

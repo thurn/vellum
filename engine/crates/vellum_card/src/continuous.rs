@@ -23,7 +23,7 @@ pub use rule_change::{
 };
 
 mod replacement;
-pub use replacement::{ChosenKind, Draws, Replaced, Replacement, Rewrite};
+pub use replacement::{ChosenKind, DamageMatch, Draws, Replaced, Replacement, Rewrite};
 
 /// A static ability's continuous effect: what it affects, when, and how
 /// ([CR 604.1](https://yawgatog.com/resources/magic-rules/#R6041)): "Static abilities do

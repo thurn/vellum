@@ -11,6 +11,9 @@ use crate::ids::Zone;
 use crate::index::ExceptIx;
 use crate::prompt::Purpose;
 
+mod damage_match;
+pub use damage_match::DamageMatch;
+
 /// A replacement effect of a static ability
 /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)): "Some continuous effects
 /// are replacement effects." It is what it replaces ([`Replaced`]) and what happens instead
@@ -302,7 +305,7 @@ impl Replacement {
     /// to that permanent or player instead." (Furnace of Rath)
     pub const fn multiplies_damage(n: u8) -> Replacement {
         Replacement {
-            replaces: Replaced::Damage,
+            replaces: Replaced::Damage(&DamageMatch::ANY),
             rewrite: Rewrite::Multiply(n),
         }
     }
@@ -377,10 +380,14 @@ pub enum Replaced {
     },
     /// The controller of this permanent beginning their turn.
     BeginTurn,
-    /// Damage a source would deal to a permanent or a player, whichever the source and the
-    /// recipient ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects
-    /// that use the word 'instead' are replacement effects."
-    Damage,
+    /// Damage a source would deal to a permanent or a player, of the sources, recipients and
+    /// kind of damage the [`DamageMatch`] accepts
+    /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use
+    /// the word 'instead' are replacement effects." With [`Rewrite::Multiply`], "it deals
+    /// double (triple) that damage instead" (Furnace of Rath, Fiery Emancipation); with
+    /// [`Rewrite::Plus`], "it deals that much damage plus N instead" (Torbran, Thane of Red
+    /// Fell).
+    Damage(&'static DamageMatch),
     /// Damage any source would deal to these players, "you" being the permanent's controller.
     /// With [`Rewrite::PreventAll`], a prevention effect
     /// ([CR 615.1a](https://yawgatog.com/resources/magic-rules/#R6151a)): "Effects that use
@@ -511,8 +518,8 @@ pub enum Rewrite {
     /// Multiplies the replaced number by N, whatever it counts (damage dealt, tokens created or
     /// counters placed): "twice that many" or "double that damage" is 2.
     Multiply(u8),
-    /// Adds N to the replaced number (tokens created or counters placed): "that many plus one"
-    /// is 1.
+    /// Adds N to the replaced number (cards drawn, tokens created, counters placed or damage
+    /// dealt): "that many plus one" is 1, "that much damage plus 2" is 2.
     Plus(u8),
     /// "You may have this enter as a copy of [a permanent the filter accepts] on the
     /// battlefield", with the exception at `except` of the face's list

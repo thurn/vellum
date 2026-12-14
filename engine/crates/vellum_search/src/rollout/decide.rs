@@ -104,6 +104,8 @@ impl RolloutPolicy {
             // when nothing else is left, so that a pick of six costs six passes and the seat
             // keeps its mana. Its scores are fixed, even in a softmax rollout.
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Blight => p.blight(d, pick),
+            // Which modifier of damage applies next: the order that deals the least damage.
+            DecisionKind::ChooseObject if p.orders_damage(d) => p.damage_order(d, pick),
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Sacrifice => pick
                 .choose_fixed(d, |c| {
                     let slot = c.object()?;

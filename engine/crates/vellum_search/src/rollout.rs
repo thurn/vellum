@@ -30,6 +30,7 @@
 mod catalog;
 mod costs;
 mod counters;
+mod damage_order;
 mod decide;
 mod dungeon;
 mod learn;

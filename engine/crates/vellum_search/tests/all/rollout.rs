@@ -679,3 +679,39 @@ fn a_backup_trigger_targets_the_rollout_seats_own_creature() {
     );
     assert!(chosen.is_some(), "a creature of its own was chosen");
 }
+
+/// Lightning Bolt at its own caster under Furnace of Rath and Mending Hands' shield of 4: the
+/// caster chooses which applies first. Preventing first deals nothing; doubling first deals 2.
+/// The rollout policy takes the order that deals the least damage to the deciding player.
+#[test]
+fn the_rollout_policy_orders_damage_modifiers_for_the_least_damage() {
+    const ORDER: Scenario = Scenario::new("Furnace of Rath and Mending Hands")
+        .battlefield(
+            P0,
+            &[names::FURNACE_OF_RATH, names::PLAINS, names::MOUNTAIN],
+        )
+        .hand(
+            P0,
+            &[names::MENDING_HANDS, names::LIGHTNING_BOLT, names::PLAINS],
+        );
+    let mut live = Live::new(&CARDS, &ORDER).unwrap();
+    for action in [
+        ME.casts(names::MENDING_HANDS),
+        ME.targets_player(ME),
+        Resolve,
+        ME.casts(names::LIGHTNING_BOLT),
+        ME.targets_player(ME),
+        Resolve,
+    ] {
+        live.act(action).unwrap();
+    }
+    let Step::Decide(d) = live.position(ME.picks(names::MENDING_HANDS)).unwrap() else {
+        panic!("the game ended");
+    };
+    assert_eq!(d.prompt.purpose, vellum_engine::card::Purpose::Replace);
+    let t = live.table();
+    let mut x = Scratch::new();
+    let obs = observe(live.state(), t, &mut x, d.decider);
+    let c = RolloutPolicy::new(t).choose(t, obs, &d);
+    assert_eq!(live.name_of(&d, c), Some(names::MENDING_HANDS));
+}
