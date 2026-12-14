@@ -44,6 +44,15 @@ fixed in the same session. Newest first.
   steps and the scenario generator all read the same most. No spree card has
   enough targets to have hit it.
 
+- **An enters trigger's intervening "if" read X as 0.** A creature cast with X
+  whose enters trigger said "if X is 5 or more" never triggered, because the
+  condition was read as the trigger fired with no resolving spell, so with no X.
+  Its stack entry already carried the spell's X (CR 107.3m). Both now read X
+  from one function, `stack::trigger::trigger_x`, so the condition as it
+  triggers and the ability as it resolves cannot disagree.
+  `entry_choices_counters::ravenous_with_x_five_draws_a_card` casts a ravenous
+  creature with X = 5 and checks the draw.
+
 - **Exiling a stolen permanent could give its controller a token instead of
   returning the permanent.** The test for who controlled it read the owner after
   exile. It now reads the controller saved when the effect moved it. Two

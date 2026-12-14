@@ -3,6 +3,7 @@
 
 use super::{Ability, Behavior, Ctx, Effect, Filter, TriggerEvent};
 use crate::ability::devour_of;
+use crate::continuous::Replacement;
 use crate::effect::KeywordEffect;
 use crate::render::filters::Kind;
 use crate::render::words::{counted, number};
@@ -16,6 +17,12 @@ impl Ctx {
     ) -> Option<String> {
         if let Some((per, filter)) = ability.replacement().and_then(devour_of) {
             return Some(self.devour_line(per, filter, reminder));
+        }
+        if let Some(line) = ability
+            .replacement()
+            .and_then(|replacement| choice_keyword_line(replacement, reminder))
+        {
+            return Some(line);
         }
         if let Some(line) = self.backup_line(ability, reminder) {
             return Some(line);
@@ -105,6 +112,55 @@ impl Ctx {
         let quality = (!creatures).then(|| noun.singular(Kind::Permanent));
         (quality, noun.plural(Kind::Permanent))
     }
+}
+
+/// The keyword line of riot, unleash or ravenous, recognized by the address of the keyword's
+/// replacement, with Oracle's reminder text.
+fn choice_keyword_line(replacement: &Replacement, reminder: bool) -> Option<String> {
+    let (keyword, text) = if core::ptr::eq(replacement, &raw const crate::ability::RIOT) {
+        (
+            "Riot",
+            "This creature enters with your choice of a +1/+1 counter or haste.",
+        )
+    } else if core::ptr::eq(replacement, &raw const crate::ability::UNLEASH) {
+        (
+            "Unleash",
+            "You may have this creature enter with a +1/+1 counter on it. It can't block as long \
+             as it has a +1/+1 counter on it.",
+        )
+    } else if core::ptr::eq(replacement, &raw const crate::ability::RAVENOUS_COUNTERS) {
+        (
+            "Ravenous",
+            "This creature enters with X +1/+1 counters on it. If X is 5 or more, draw a card \
+             when it enters.",
+        )
+    } else {
+        return None;
+    };
+    Some(if reminder {
+        format!("{keyword} ({text})")
+    } else {
+        keyword.to_owned()
+    })
+}
+
+/// Riot's or unleash's rule as clauses, for a replacement no keyword line says: "you may
+/// have this creature enter with an additional +1/+1 counter on it", and "if you don't, it
+/// gains haste" for keywords given otherwise.
+pub(in crate::render) fn may_add_counter_clauses(
+    this: &str,
+    kind: crate::CounterKind,
+    otherwise: crate::Keywords,
+) -> Vec<String> {
+    let mut clauses = vec![format!(
+        "you may have {this} enter with an additional {} counter on it",
+        kind.name()
+    )];
+    if !otherwise.is_empty() {
+        let gains = crate::render::words::list(&crate::render::words::keywords(otherwise), "and");
+        clauses.push(format!("if you don't, it gains {}", gains.to_lowercase()));
+    }
+    clauses
 }
 
 /// "that many", "twice that many", "three times that many".

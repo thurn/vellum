@@ -1,0 +1,3 @@
+# Creatures that enter with a choice of counters, and a counter moved onto a creature entering
+# later (Grizzly Bears).
+cards = ["Ghor-Clan Wrecker", "Dead Reveler", "Aquastrand Spider", "Grizzly Bears"]

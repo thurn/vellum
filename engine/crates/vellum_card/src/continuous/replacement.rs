@@ -2,6 +2,7 @@
 //! instead.
 
 use crate::Amount;
+use crate::characteristics::Keywords;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
 use crate::effect::Players;
@@ -116,6 +117,24 @@ impl Replacement {
     /// [`crate::Ability::devour_filtered`]; plain devour is [`crate::Ability::devour`].
     pub const fn devour(per: u8, filter: &'static Filter) -> Replacement {
         Replacement::this_enters(Rewrite::Devour { per, filter })
+    }
+
+    /// Riot ([`Rewrite::MayAddCounter`]): "You may have this permanent enter with an
+    /// additional +1/+1 counter on it. If you don't, it gains haste."
+    pub const fn riot() -> Replacement {
+        Replacement::this_enters(Rewrite::MayAddCounter {
+            kind: CounterKind::PlusOne,
+            otherwise: Keywords::HASTE,
+        })
+    }
+
+    /// Unleash's first ability ([`Rewrite::MayAddCounter`]): "You may have this permanent
+    /// enter with an additional +1/+1 counter on it."
+    pub const fn unleash() -> Replacement {
+        Replacement::this_enters(Rewrite::MayAddCounter {
+            kind: CounterKind::PlusOne,
+            otherwise: Keywords::NONE,
+        })
     }
 
     /// "As this enters, choose a color" (or a creature type, or a card name)
@@ -519,6 +538,22 @@ pub enum Rewrite {
     ///
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     RevealAndShuffleIntoLibrary,
+    /// "You may have this permanent enter with an additional [kind] counter on it", and if its
+    /// controller doesn't, it gains the keywords `otherwise` for as long as it stays on the
+    /// battlefield. Riot is a +1/+1 counter or haste ([CR 702.136a]): "“Riot” means “You may
+    /// have this permanent enter with an additional +1/+1 counter on it. If you don't, it gains
+    /// haste.”" Unleash's first ability is a +1/+1 counter or nothing ([CR 702.98a]): "“Unleash”
+    /// means “You may have this permanent enter with an additional +1/+1 counter on it” and
+    /// “This permanent can't block as long as it has a +1/+1 counter on it.”" Ghor-Clan
+    /// Wrecker and Burning-Tree Vandal have riot; Dead Reveler and Rakdos Cackler have unleash.
+    /// The choice is made before the permanent enters (see CR 614.12a).
+    ///
+    /// [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
+    /// [CR 702.98a]: https://yawgatog.com/resources/magic-rules/#R70298a
+    MayAddCounter {
+        kind: CounterKind,
+        otherwise: Keywords,
+    },
 }
 
 impl Rewrite {
@@ -533,6 +568,7 @@ impl Rewrite {
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::Devour { .. }
+                | Rewrite::MayAddCounter { .. }
         )
     }
 }
@@ -655,6 +691,8 @@ impl ChosenKind {
             | Purpose::Splice
             | Purpose::Madness
             | Purpose::Exert
+            | Purpose::EntryCounter
+            | Purpose::Graft
             | Purpose::Fight
             | Purpose::KeepByType
             | Purpose::TakeByType

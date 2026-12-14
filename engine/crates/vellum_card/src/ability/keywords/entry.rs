@@ -1,10 +1,13 @@
-//! Keywords whose permanent makes a choice about other permanents as it enters, or as its
-//! enters trigger resolves: devour and exploit. Fabricate names the Servo token, which this
+//! Keywords whose permanent makes a choice as it enters, or as its enters trigger resolves:
+//! devour, exploit, riot and unleash, and ravenous, whose counters read the X its spell was
+//! cast with. Fabricate names the Servo token, which this
 //! crate cannot see, so its builder is `fabricate` in `vellum_card_shared`'s `tokens`.
 
+use crate::Amount;
 use crate::characteristics::Types;
-use crate::continuous::{Replacement, Rewrite};
-use crate::effect::{Effect, KeywordEffect};
+use crate::continuous::{Governed, Replacement, Rewrite, RuleChange, When};
+use crate::counter::CounterKind;
+use crate::effect::{Comparison, Condition, Effect, KeywordEffect, Objects, Players};
 use crate::filter::Filter;
 use crate::trigger::Trigger;
 
@@ -28,6 +31,36 @@ pub(crate) static DEVOUR: [Replacement; ENTRIES] = {
     }
     replacements
 };
+
+/// Riot's replacement (CR 702.136a).
+pub(crate) static RIOT: Replacement = Replacement::riot();
+
+/// Unleash's replacement (CR 702.98a).
+pub(crate) static UNLEASH: Replacement = Replacement::unleash();
+
+/// Unleash's "This permanent can't block as long as it has a +1/+1 counter on it"
+/// (CR 702.98a).
+pub(crate) static UNLEASHED_CANT_BLOCK: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Block(Objects::This),
+    when: When::Never,
+};
+
+/// Unleash's "as long as it has a +1/+1 counter on it" (CR 702.98a).
+static HAS_PLUS_ONE: Condition =
+    Condition::Is(Objects::This, Filter::WithCounter(CounterKind::PlusOne));
+
+/// Ravenous's "This permanent enters with X +1/+1 counters on it" (CR 702.156a).
+pub(crate) static RAVENOUS_COUNTERS: Replacement =
+    Replacement::enters_with_counters(CounterKind::PlusOne, &Amount::X);
+
+/// Ravenous's "if X is 5 or more" (CR 702.156a), the X its spell was cast with (see
+/// CR 107.3m).
+static X_FIVE_OR_MORE: Condition =
+    Condition::Compare(Amount::X, Comparison::AtLeast, Amount::Fixed(5));
+
+/// Ravenous's "draw a card" (CR 702.156a).
+pub(crate) static RAVENOUS_DRAW: Effect = crate::effect::build::draw(Players::You, 1);
 
 /// Exploit's effect (CR 702.110a).
 pub(crate) static EXPLOIT: Effect = Effect::Keyword(&KeywordEffect::Exploit);
@@ -60,6 +93,43 @@ impl Ability {
         );
         Ability::replacing(replacement)
     }
+
+    /// Riot ([CR 702.136a]): "Riot is a static ability. “Riot” means “You may have this
+    /// permanent enter with an additional +1/+1 counter on it. If you don't, it gains
+    /// haste.”" Ghor-Clan Wrecker, Burning-Tree Vandal and Zhur-Taa Goblin have it.
+    ///
+    /// [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
+    pub const fn riot() -> Ability {
+        Ability::replacing(&RIOT)
+    }
+
+    /// Unleash ([CR 702.98a]): "Unleash is a keyword that represents two static abilities.
+    /// “Unleash” means “You may have this permanent enter with an additional +1/+1 counter on
+    /// it” and “This permanent can't block as long as it has a +1/+1 counter on it.”" Both
+    /// abilities, which a face spreads into its list: `Ability::UNLEASH[0],
+    /// Ability::UNLEASH[1]`. Dead Reveler, Rakdos Cackler and Gore-House Chainwalker have it.
+    ///
+    /// [CR 702.98a]: https://yawgatog.com/resources/magic-rules/#R70298a
+    pub const UNLEASH: [Ability; 2] = [
+        Ability::replacing(&UNLEASH),
+        Ability::rule_change(&UNLEASHED_CANT_BLOCK).only_if(&HAS_PLUS_ONE),
+    ];
+
+    /// Ravenous ([CR 702.156a]): "Ravenous is a keyword found on some creature cards with {X}
+    /// in their mana cost. Ravenous represents both a replacement effect and a triggered
+    /// ability. “Ravenous” means “This permanent enters with X +1/+1 counters on it” and “When
+    /// this permanent enters, if X is 5 or more, draw a card.”" Both abilities, which a face
+    /// spreads into its list: `Ability::RAVENOUS[0], Ability::RAVENOUS[1]`. X is the X of the
+    /// spell that became the permanent, and zero for one that was not cast or that entered as
+    /// a copy (see CR 107.3m). Jacked Rabbit, Tyrranax Rex and Sabertooth Mauler have it.
+    ///
+    /// [CR 702.156a]: https://yawgatog.com/resources/magic-rules/#R702156a
+    pub const RAVENOUS: [Ability; 2] = [
+        Ability::replacing(&RAVENOUS_COUNTERS),
+        Ability::triggered(&Trigger::ENTERS)
+            .only_if(&X_FIVE_OR_MORE)
+            .effect(&RAVENOUS_DRAW),
+    ];
 
     /// Exploit ([CR 702.110a]): "Exploit is a triggered ability. “Exploit” means “When this
     /// creature enters, you may sacrifice a creature.”" Sidisi, Undead Vizier and Silumgar

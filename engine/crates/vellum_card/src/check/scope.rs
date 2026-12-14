@@ -106,6 +106,7 @@ impl Scope<'_> {
                 | Rewrite::PreventAll
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::Devour { .. }
+                | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary => Ok(()),
                 Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),

@@ -100,8 +100,11 @@ def phase_candidates(
         source_text, context
     ) != render_diff.normalize(oracle.text, context):
         return PhaseCandidates(note="The Phase and card store Oracle texts differ.")
+    cost = entry.get("mana_cost")
+    shards = cost.get("shards", []) if isinstance(cost, dict) else []
     build = Build(
-        oracle_lines=render_diff.strip_reminder_text(oracle.text, context).splitlines()
+        oracle_lines=render_diff.strip_reminder_text(oracle.text, context).splitlines(),
+        has_x="X" in shards,
     )
     reading = Reading(build)
     known = store_cards.keywords()

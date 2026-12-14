@@ -2997,6 +2997,32 @@
       "covered": "CastingOption::Alternative"
     }
   ],
+  "Dead Reveler": [
+    {
+      "published_at": "2013-04-15",
+      "hash": "d56b23ce3c33",
+      "covered": "Replaced::ThisEnters"
+    },
+    {
+      "published_at": "2013-04-15",
+      "hash": "1f8872444267",
+      "scenario": [
+        "Dead Reveler keeps blocking after it gets a +1/+1 counter"
+      ]
+    },
+    {
+      "published_at": "2013-04-15",
+      "hash": "83fe4e1eada2",
+      "covered": "Rewrite::MayAddCounter"
+    },
+    {
+      "published_at": "2013-04-15",
+      "hash": "700d2d3185ac",
+      "scenario": [
+        "Dead Reveler given a +1/+1 counter by a spell can't block"
+      ]
+    }
+  ],
   "Deafening Silence": [
     {
       "published_at": "2019-10-04",
@@ -4688,6 +4714,25 @@
       "published_at": "2024-11-08",
       "hash": "710aaf83f2a7",
       "untestable": "a joke, not a rule"
+    }
+  ],
+  "Ghor-Clan Wrecker": [
+    {
+      "published_at": "2019-01-25",
+      "hash": "5198cf3636ec",
+      "scenario": [
+        "Ghor-Clan Wrecker keeps haste under another player's control"
+      ]
+    },
+    {
+      "published_at": "2019-01-25",
+      "hash": "d2add2be813c",
+      "covered": "Rewrite::MayAddCounter"
+    },
+    {
+      "published_at": "2019-01-25",
+      "hash": "bd62e9c357a7",
+      "untestable": "Vellum has no effect that stops a permanent from having counters put on it yet (Solemnity's \"Counters can't be put on artifacts, creatures, enchantments, or lands\"), so no scenario can make a riot creature unable to take the counter."
     }
   ],
   "Ghost Quarter": [

@@ -83,7 +83,7 @@ impl Said {
     }
 
     /// A "may", with its question.
-    fn may(title: Msg) -> Said {
+    pub(super) fn may(title: Msg) -> Said {
         Said {
             title,
             yes: Msg::prompt_take_action(),

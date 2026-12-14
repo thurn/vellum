@@ -7,7 +7,7 @@ use std::cell::OnceCell;
 
 use super::ability;
 use crate::bitboard::Bitboard;
-use crate::card::{FaceAbility, TriggerEvent};
+use crate::card::FaceAbility;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, index};
@@ -248,23 +248,10 @@ pub fn put_on_stack<L: Layout>(
     } else {
         s.take_trigger(idx)
     };
-    // An enters ability's X is its spell's (see CR 107.3m), a "becomes monstrous" ability's
-    // is the monstrosity's (see CR 701.37c), and a "when you cycle" ability's is the X paid
-    // in the cycling cost (see CR 702.29c), captured as it triggered.
-    let entering = (ability(t, &tr.of).trigger()).is_some_and(|trigger| {
-        trigger.is_this(TriggerEvent::Enters)
-            || trigger.is_this(TriggerEvent::EntersUntapped)
-            || trigger.is_this(TriggerEvent::BecomesMonstrous)
-            || trigger.event == TriggerEvent::Cycles
-    });
     s.put_on_stack_with_words(
         sink,
         StackEntry {
-            x: if entering {
-                tr.info.amount
-            } else {
-                <L::Count as vellum_kernel::Number>::ZERO
-            },
+            x: super::trigger_x(t, &tr),
             batch: tr.batch,
             ..StackEntry::new(StackItem::Triggered {
                 of: tr.of,

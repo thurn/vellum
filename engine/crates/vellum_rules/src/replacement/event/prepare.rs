@@ -66,6 +66,7 @@ pub(super) fn prepare_move<L: Layout>(
             return Ok(None);
         };
         m = replacement::devouring(s, t, sink, paid)?;
+        m = replacement::adding_counter(s, t, sink, m)?;
     }
     // An Aura token created attached to an object it may not enchant is not created
     // (see CR 303.4i).

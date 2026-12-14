@@ -173,6 +173,7 @@ impl Effect {
             | Effect::RemoveCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
+            | Effect::MoveCounter { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed

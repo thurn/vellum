@@ -121,6 +121,7 @@ impl Effect {
                 | Effect::RemoveCounters { .. }
                 | Effect::RemoveAllCounters(_)
                 | Effect::DoubleCounters { .. }
+                | Effect::MoveCounter { .. }
                 | Effect::Monstrosity(_)
                 | Effect::Adapt(_)
                 | Effect::MarkAbilityUsed
@@ -178,6 +179,7 @@ impl Effect {
                 Some(CounterKind::PlusOne)
             }
             Effect::PutOntoBattlefield(put) => put.counters.map(|(kind, _)| kind),
+            Effect::MoveCounter { kind, .. } => Some(*kind),
             // Doubling counters only adds counters of a kind already present; removing or paying
             // counters places none.
             Effect::DoubleCounters { .. }

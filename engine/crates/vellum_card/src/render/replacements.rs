@@ -27,6 +27,10 @@ impl Ctx {
     /// A replacement effect's clauses, such as "this land enters tapped" or "if you would
     /// draw a card while your library has no cards in it, you win the game instead"
     /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, an arm per pair of event and rewrite"
+    )]
     pub(super) fn replacement(&mut self, ability: &Ability) -> Vec<String> {
         let this = self.this.clone();
         let &Replacement { replaces, rewrite } =
@@ -36,6 +40,9 @@ impl Ctx {
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
             (_, Rewrite::Sunburst) => vec![self.sunburst_clause(&this)],
             (_, Rewrite::Devour { per, filter }) => self.devour_clauses(&this, per, filter),
+            (_, Rewrite::MayAddCounter { kind, otherwise }) => {
+                super::abilities::may_add_counter_clauses(&this, kind, otherwise)
+            }
             (_, Rewrite::EntersTappedUnlessFewLands(n)) => vec![format!(
                 "{this} enters tapped unless you control {} or fewer other lands",
                 number(n)
@@ -465,6 +472,7 @@ impl Count {
             | Rewrite::PreventAll
             | Rewrite::EntersUnless { .. }
             | Rewrite::Devour { .. }
+            | Rewrite::MayAddCounter { .. }
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::RevealAndShuffleIntoLibrary => Count::Plus(0),
         }

@@ -126,6 +126,10 @@ pub(crate) fn entering_player<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the face the permanent enters with (see CR 614.12)"
 )]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per rewrite of entering"
+)]
 pub(super) fn entering<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -221,6 +225,7 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EnterAsCopy { .. }
             | Rewrite::EntersUnless { .. }
             | Rewrite::Devour { .. }
+            | Rewrite::MayAddCounter { .. }
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
@@ -407,6 +412,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::EntersPrepared
                 | Rewrite::Sunburst
                 | Rewrite::Devour { .. }
+                | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)
@@ -553,6 +559,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::EntersPrepared
             | Rewrite::Sunburst
             | Rewrite::Devour { .. }
+            | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::EntersWithCounters(..)
@@ -666,6 +673,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::EntersPrepared
             | Rewrite::Sunburst
             | Rewrite::Devour { .. }
+            | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::EntersTappedUnlessPayLife(_)

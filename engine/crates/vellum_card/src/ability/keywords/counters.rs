@@ -1,5 +1,5 @@
 //! Keywords that put counters on a permanent as it enters, and those that count them down in
-//! its controller's upkeep: fading, vanishing, sunburst and bloodthirst.
+//! its controller's upkeep: fading, vanishing, sunburst, bloodthirst and graft.
 //!
 //! Fading and vanishing are several abilities each, written as consecutive abilities from
 //! separate builders. The first one says the keyword line with its reminder text, and the
@@ -50,6 +50,28 @@ pub(crate) static VANISHING: [Replacement; ENTRIES] = entering_with(CounterKind:
 
 /// Bloodthirst's replacements, by N (CR 702.54a).
 pub(crate) static BLOODTHIRST: [Replacement; ENTRIES] = entering_with(CounterKind::PlusOne);
+
+/// Graft's replacements, by N (CR 702.58a).
+pub(crate) static GRAFT: [Replacement; ENTRIES] = entering_with(CounterKind::PlusOne);
+
+/// Graft's "you may move a +1/+1 counter from this permanent onto that creature"
+/// (CR 702.58a).
+pub(crate) static GRAFT_MOVE: Effect = Effect::May {
+    player: Players::You,
+    effect: &MOVE_PLUS_ONE,
+};
+
+const MOVE_PLUS_ONE: Effect =
+    crate::effect::build::move_counter(CounterKind::PlusOne, Objects::This, Objects::TriggeredOn);
+
+/// Graft's "Whenever another creature enters" (CR 702.58a).
+const ANOTHER_CREATURE_ENTERS: Trigger = Trigger::of(
+    TriggerEvent::Enters,
+    Subject::Another(crate::effect::build::creature()),
+);
+
+/// Graft's intervening "if this permanent has a +1/+1 counter on it" (CR 702.58a).
+static HAS_PLUS_ONE_COUNTER: Condition = has_counter(CounterKind::PlusOne);
 
 /// Sunburst's replacement (CR 702.44a).
 pub(crate) static SUNBURST: Replacement = Replacement::this_enters(Rewrite::Sunburst);
@@ -156,6 +178,29 @@ impl Ability {
         Ability::triggered(&LAST_TIME_COUNTER).effect(&VANISHING_SACRIFICE)
     }
 
+    /// Graft N's replacement ([CR 702.58a]): "Graft represents both a static ability and a
+    /// triggered ability. “Graft N” means “This permanent enters with N +1/+1 counters on it”
+    /// and “Whenever another creature enters, if this permanent has a +1/+1 counter on it, you
+    /// may move a +1/+1 counter from this permanent onto that creature.”" The face lists
+    /// [`Ability::graft_move`] right after it. Aquastrand Spider, Cytoplast Manipulator and
+    /// Vigean Hydropon have graft. N runs from 0 to [`COUNTERS_MOST`].
+    ///
+    /// [CR 702.58a]: https://yawgatog.com/resources/magic-rules/#R70258a
+    pub const fn graft(n: u8) -> Ability {
+        assert!(n <= COUNTERS_MOST, "graft runs from 0 to 10");
+        Ability::replacing(&GRAFT[n as usize])
+    }
+
+    /// Graft's trigger (CR 702.58a): "Whenever another creature enters, if this permanent has
+    /// a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that
+    /// creature." It follows [`Ability::graft`]; each instance of graft works separately (see
+    /// CR 702.58b).
+    pub const fn graft_move() -> Ability {
+        Ability::triggered(&ANOTHER_CREATURE_ENTERS)
+            .only_if(&HAS_PLUS_ONE_COUNTER)
+            .effect(&GRAFT_MOVE)
+    }
+
     /// Sunburst ([`Rewrite::Sunburst`]): "This permanent enters with a +1/+1 counter on it
     /// for each color of mana spent to cast it" if it enters as a creature, and with that
     /// many charge counters otherwise. Pentad Prism and Arcbound Wanderer have it.
@@ -191,6 +236,7 @@ pub(crate) fn counter_keyword(replacement: &Replacement) -> Option<(CounterKeywo
         (CounterKeyword::Fading, &FADING),
         (CounterKeyword::Vanishing, &VANISHING),
         (CounterKeyword::Bloodthirst, &BLOODTHIRST),
+        (CounterKeyword::Graft, &GRAFT),
     ]
     .into_iter()
     .find_map(|(keyword, table)| Some((keyword, index(table)?)))
@@ -203,4 +249,5 @@ pub(crate) enum CounterKeyword {
     Vanishing,
     Sunburst,
     Bloodthirst,
+    Graft,
 }

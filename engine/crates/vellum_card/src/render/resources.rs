@@ -178,6 +178,22 @@ impl Ctx {
         vec![self.clause(Players::You, verb, |_| rest.clone())]
     }
 
+    /// "Move a +1/+1 counter from this creature onto that creature".
+    pub(super) fn move_counter(
+        &mut self,
+        kind: CounterKind,
+        from: Objects,
+        to: Objects,
+    ) -> Vec<String> {
+        let rest = format!(
+            "{} counter from {} onto {}",
+            with_article(kind.name()),
+            self.objects(from),
+            self.objects(to)
+        );
+        vec![self.clause(Players::You, ("move", "moves"), |_| rest.clone())]
+    }
+
     /// The objects affected individually, as in "to each creature" and
     /// "on each creature you control".
     pub(super) fn each_of(&mut self, objects: Objects) -> String {

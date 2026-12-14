@@ -35,7 +35,7 @@ mod keywords;
 mod permanent_costs;
 mod soulbond;
 pub(super) use commander::says_the_next;
-pub(super) use entry::fabricate_choice;
+pub(super) use entry::{fabricate_choice, may_add_counter_clauses};
 pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using};
 
 impl Ctx {

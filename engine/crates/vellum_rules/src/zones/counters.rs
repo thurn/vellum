@@ -1,6 +1,6 @@
 //! Counters (see [CR 122](https://yawgatog.com/resources/magic-rules/#R122)).
 //!
-//! Implements: CR 122.1d, CR 122.6, CR 701.10e
+//! Implements: CR 122.1d, CR 122.5, CR 122.6, CR 701.10e
 
 use vellum_kernel::Number as _;
 
@@ -285,6 +285,45 @@ fn double_with<L: Layout>(
     Ok(Outcome::of_count(
         permanents.slots(),
         L::Count::try_from_u64(after.abs_diff(before)).ok_or(Full::here())?,
+    ))
+}
+
+/// [`Effect::MoveCounter`](vellum_card::Effect::MoveCounter): "Move a [kind] counter from
+/// [from] onto [to]" ([CR 122.5]): "If an effect says to “move” a counter, it means to remove
+/// that counter from the object it’s currently on and put it onto a second object. If either of
+/// these actions isn’t possible, it’s not possible to move a counter, and no counter is removed
+/// from or put onto anything. This may occur if the first and second objects are the same
+/// object; if the first object doesn’t have the appropriate kind of counter on it; ... or if
+/// either object is no longer in the correct zone." Each side names one permanent. The counter
+/// put is put by an effect, so the replacement effects of counters apply to it. The outcome is
+/// the permanent given the counter. Out of line: only graft and the few cards that move
+/// counters come here.
+///
+/// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
+#[cold]
+#[inline(never)]
+pub(crate) fn move_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    kind: CounterKind,
+    from: Objects,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let mut sources = run.permanents(from);
+    let mut onto = run.permanents(to);
+    let (Some(source), Some(onto)) = (
+        run.state().next_permanent(&mut sources),
+        run.state().next_permanent(&mut onto),
+    ) else {
+        return Ok(Outcome::NOTHING);
+    };
+    if source.slot() == onto.slot() || run.state().counters_of(source.slot(), kind).is_zero() {
+        return Ok(Outcome::NOTHING);
+    }
+    remove(run.game(), source, kind, L::Count::ONE)?;
+    add(run.game(), onto, kind, L::Count::ONE, true)?;
+    Ok(Outcome::of_count(
+        Bitboard::single(onto.slot()),
+        L::Count::ONE,
     ))
 }
 

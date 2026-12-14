@@ -48,6 +48,16 @@ impl Ctx {
                 "Sunburst".to_owned(),
                 format!("{}.", sunburst_reminder(&this, noun == "creature")),
             ),
+            CounterKeyword::Graft => {
+                let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
+                (
+                    format!("Graft {n}"),
+                    format!(
+                        "{this} enters with {counters} on it. Whenever another creature enters, \
+                     you may move a +1/+1 counter from this {noun} onto it."
+                    ),
+                )
+            }
             CounterKeyword::Bloodthirst => {
                 let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
                 (
@@ -115,15 +125,24 @@ fn sunburst_reminder(this: &str, creature: bool) -> String {
 }
 
 /// Whether the face says `ability` in the keyword line of an ability before it: fading's
-/// upkeep trigger, and vanishing's upkeep and last-counter triggers, after their keyword's
-/// replacement. Vanishing's upkeep trigger says the keyword itself on a face with no vanishing
+/// upkeep trigger, vanishing's upkeep and last-counter triggers, graft's trigger and
+/// ravenous's draw, after their keyword's replacement. Vanishing's upkeep trigger says the keyword itself on a face with no vanishing
 /// replacement (see CR 702.63b), and its last-counter trigger is said by it.
 pub(in crate::render) fn said_by_counter_keyword(face: &Face, ability: &Ability) -> bool {
+    // Unleash's "can't block as long as it has a +1/+1 counter on it" follows its replacement.
+    if ability
+        .rule()
+        .is_some_and(|rule| core::ptr::eq(rule, &raw const crate::ability::UNLEASHED_CANT_BLOCK))
+    {
+        return true;
+    }
     let Behavior::Data(effect) = ability.body() else {
         return false;
     };
     if core::ptr::eq(effect, &raw const crate::ability::FADING_UPKEEP)
         || core::ptr::eq(effect, &raw const crate::ability::VANISHING_SACRIFICE)
+        || core::ptr::eq(effect, &raw const crate::ability::GRAFT_MOVE)
+        || core::ptr::eq(effect, &raw const crate::ability::RAVENOUS_DRAW)
     {
         return true;
     }

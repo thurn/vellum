@@ -68,6 +68,16 @@ prompt-mutate =
     .yes = OVER
     .no = UNDER
 
+# Composed: no recording shows riot or unleash. A yes or no worded as the other optional
+# questions are, over Take Action and Decline. `$kind` is the counter kind's name, as "+1/+1".
+prompt-entry-counter =
+    .title = Put a { $kind } counter?
+
+# Composed: no recording shows graft. A yes or no worded as the other optional questions are,
+# over Take Action and Decline. `$kind` is the counter kind's name, as "+1/+1".
+prompt-graft =
+    .title = Move a { $kind } counter?
+
 # Arena: HZqIS7wFshc 9:03.5 ("Fabricate 1" over the two choices). Composed: `.yes` and `.no`, the
 # counters and the Servo tokens, cut to the noun of each. `$most` is N.
 prompt-fabricate =

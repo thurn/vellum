@@ -398,4 +398,15 @@ purposes! {
     ///
     /// [CR 701.43d]: https://yawgatog.com/resources/magic-rules/#R70143d
     Exert = "exert" => YesNo,
+    /// Whether a permanent enters with an additional counter of the kind [`Prompt::most`]
+    /// indexes into [`CounterKind::ALL`](crate::CounterKind::ALL), as riot and unleash ask
+    /// before it enters (see CR 614.12a). The question is about the entering permanent. A riot
+    /// permanent that enters without it gains haste.
+    EntryCounter = "entry-counter" => YesNo,
+    /// Whether to move a counter of the kind [`Prompt::most`] indexes from one permanent onto
+    /// another, as graft's trigger asks ([CR 702.58a]): "you may move a +1/+1 counter from this
+    /// permanent onto that creature." The question is about the permanent that would get it.
+    ///
+    /// [CR 702.58a]: https://yawgatog.com/resources/magic-rules/#R70258a
+    Graft = "graft" => YesNo,
 }

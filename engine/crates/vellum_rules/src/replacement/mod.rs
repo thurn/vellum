@@ -48,6 +48,7 @@ pub(crate) mod devour;
 mod draws;
 mod enchant;
 mod entering;
+mod entry_choice;
 pub mod event;
 mod own_move;
 mod paid_entry;
@@ -66,6 +67,7 @@ pub(crate) use entering::{
     pay_life_to_enter,
 };
 use entering::{entering, entering_copy, entering_destinations, selected_copy};
+pub(crate) use entry_choice::adding_counter;
 pub use paid_entry::entering_cost;
 pub(crate) use paid_entry::{
     cost_to_enter, enough as enough_to_enter, pay as pay_to_enter, payable_with, paying_to_enter,

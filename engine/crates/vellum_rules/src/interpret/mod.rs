@@ -402,9 +402,10 @@ fn ability_of<L: Layout>(
     }
 }
 
-/// What `read` finds of a scene of `subject` with no resolution: no resolving spell's costs,
-/// X or targets, nothing done yet, and its source's words as they are now. A cast trigger
-/// carries its source's paid costs in `subject`.
+/// What `read` finds of a scene of `subject` with no resolution: no resolving spell's costs or
+/// targets, nothing done yet, and its source's words as they are now. A cast trigger carries
+/// its source's paid costs in `subject`, and an enters trigger the X its stack entry will have
+/// ([`crate::stack::trigger::trigger_x`]).
 #[inline]
 fn without_resolution<L: Layout, R>(
     s: &State<L>,
@@ -418,7 +419,7 @@ fn without_resolution<L: Layout, R>(
         t,
         subject,
         costs: None,
-        x: <L::Count as vellum_kernel::Number>::ZERO,
+        x: crate::stack::trigger::trigger_x(t, subject),
         targets: &[],
         registers: &Registers::default(),
         words: subject.words.unwrap_or(crate::state::READ_NOW),

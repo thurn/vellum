@@ -539,6 +539,24 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
+        // The counter moves the other way, or from or onto other objects.
+        Effect::MoveCounter { kind, from, to } => {
+            add(
+                Kind::EffectObjects,
+                "from and to swapped".to_owned(),
+                Effect::MoveCounter {
+                    kind,
+                    from: to,
+                    to: from,
+                },
+            );
+            for (name, from) in objects(from) {
+                add(Kind::EffectObjects, format!("from {name}"), Effect::MoveCounter { kind, from, to });
+            }
+            for (name, to) in objects(to) {
+                add(Kind::EffectObjects, format!("to {name}"), Effect::MoveCounter { kind, from, to });
+            }
+        }
         Effect::AddManaOfKind { .. }
         | Effect::AddManaUntilEndOfCombat { .. }
         | Effect::AddManaOfOneColor { .. }

@@ -20,6 +20,7 @@ use crate::values::{CardInfo, CardValues};
 mod combat;
 mod costs;
 mod cycling;
+pub(super) mod entry;
 mod limits;
 mod mounts;
 mod sacrifice;

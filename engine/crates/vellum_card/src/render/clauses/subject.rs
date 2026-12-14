@@ -117,6 +117,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::RemoveCounters { .. }
         | Effect::RemoveAllCounters(_)
         | Effect::DoubleCounters { .. }
+        | Effect::MoveCounter { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
         | Effect::Modify { .. }

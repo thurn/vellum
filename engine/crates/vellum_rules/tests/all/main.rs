@@ -97,6 +97,7 @@ mod entering;
 mod entering_together;
 mod enters_counters;
 mod entry_choices;
+mod entry_choices_counters;
 mod escape;
 mod evasion;
 mod events;

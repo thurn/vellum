@@ -80,6 +80,8 @@ class Build:
     following: list[str] = field(default_factory=list)
     # How many abilities `phase_candidates` has accepted for the face so far.
     placed: int = 0
+    # Whether the face's mana cost has {X}, which a keyword that reads X (ravenous) needs.
+    has_x: bool = False
     # Set by `effects.effect` for the reader of the effect being read.
     scope: Scope = field(default_factory=Scope)
 

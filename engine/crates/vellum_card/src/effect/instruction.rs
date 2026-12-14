@@ -446,6 +446,12 @@ pub enum Effect {
     /// number of a kind of counters on a player or permanent, give that player or permanent as
     /// many of those counters as that player or permanent already has."
     DoubleCounters { objects: Objects, kind: CounterKind },
+    /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]).
+    MoveCounter {
+        kind: CounterKind,
+        from: Objects,
+        to: Objects,
+    },
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
     /// "[Player] adds [mana]" ([CR 106.3](https://yawgatog.com/resources/magic-rules/#R1063)): "A

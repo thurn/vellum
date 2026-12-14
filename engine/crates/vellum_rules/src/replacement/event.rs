@@ -78,6 +78,10 @@ pub struct Entry<L: Layout = Small> {
     /// The number of permanents it sacrificed to its devour ability as it entered (see
     /// CR 702.82b), which a permanent whose face asks it remembers ([`Memo::Devoured`]).
     pub devoured: L::Count,
+    /// Whether it gains the keywords its "may enter with an additional counter" replacement
+    /// gives when its controller declines the counter: riot's haste (see CR 702.136a). Which
+    /// keywords is read from its face as it arrives, so that every move does not carry them.
+    pub otherwise: Otherwise,
     /// What its spell was cast with ([`Memo`]): paid costs, X (see [CR 107.3m]), and mana spent.
     ///
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
@@ -87,6 +91,15 @@ pub struct Entry<L: Layout = Small> {
     pub color_spent: [L::Count; 6],
     /// The object or player an Aura spell attaches to as it resolves (see CR 608.3c).
     pub attach: Option<Attachment<L::Slot>>,
+}
+
+/// Whether an arriving permanent gains the keywords its "may enter with an additional
+/// counter" replacement gives otherwise ([`Entry::otherwise`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Otherwise {
+    #[default]
+    No,
+    Gains,
 }
 
 /// The preparation designation an entry replacement can give an arriving permanent.
@@ -130,6 +143,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if !vellum_kernel::Number::is_zero(entry.devoured) {
         super::devour::remember_devoured(s, t, slot, entry.devoured)?;
+    }
+    if entry.otherwise == Otherwise::Gains {
+        super::entry_choice::gain_otherwise(s, t, permanent)?;
     }
     Ok(())
 }

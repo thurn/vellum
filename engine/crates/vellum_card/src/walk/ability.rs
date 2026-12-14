@@ -152,6 +152,7 @@ impl Ability {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     filter.walk(visit);
                 }
+                Rewrite::MayAddCounter { kind, .. } => visit(Node::PlacedCounter(*kind)),
                 Rewrite::Sunburst => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     visit(Node::PlacedCounter(CounterKind::Charge));

@@ -108,6 +108,7 @@ impl Effect {
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
             | Effect::DoubleCounters { .. }
+            | Effect::MoveCounter { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::EndTurn

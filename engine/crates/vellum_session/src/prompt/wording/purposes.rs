@@ -5,6 +5,7 @@
 //! holds the recording it comes from or says it is composed.
 
 use vellum_engine::card::{Part, Place, Prompt, Purpose};
+use vellum_engine::state::CounterKind;
 use vellum_messages::Msg;
 
 use super::said::Said;
@@ -83,6 +84,10 @@ impl Holes<'_> {
                 no: Msg::prompt_fabricate_no(i64::from(most)),
                 ..Said::default()
             },
+            // Riot's and unleash's counter, and graft's move, name the counter kind `most`
+            // indexes; both are composed.
+            Purpose::EntryCounter => Said::may(Msg::prompt_entry_counter_title(counter_name(most))),
+            Purpose::Graft => Said::may(Msg::prompt_graft_title(counter_name(most))),
             Purpose::Explore => Said {
                 title: Msg::prompt_explore_title(),
                 yes: Msg::prompt_explore_yes(),
@@ -288,4 +293,11 @@ impl Holes<'_> {
             _ => Said::default(),
         }
     }
+}
+
+/// The name of the counter kind at `index` of [`CounterKind::ALL`], as "+1/+1".
+fn counter_name(index: u16) -> &'static str {
+    CounterKind::ALL
+        .get(usize::from(index))
+        .map_or("+1/+1", |kind| kind.name())
 }

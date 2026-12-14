@@ -98,6 +98,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
                 | Rewrite::Devour { .. }
+                | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. },
             )
             // Madness works from a hand, as its card is discarded: the discard reads the face of
@@ -197,6 +198,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::EntersPrepared
                 | Rewrite::Sunburst
                 | Rewrite::Devour { .. }
+                | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)

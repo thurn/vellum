@@ -1,5 +1,6 @@
 //! Counters put on a permanent ([CR 122.6](https://yawgatog.com/resources/magic-rules/#R1226))
-//! and adapt ([CR 701.46](https://yawgatog.com/resources/magic-rules/#R70146)).
+//! and adapt ([CR 701.46](https://yawgatog.com/resources/magic-rules/#R70146)), and the counters
+//! riot, unleash and graft give.
 
 use vellum_engine::TurnStep;
 use vellum_engine::state::CounterKind;
@@ -47,3 +48,90 @@ pub const COUNTERS_PUT: &[Scenario] = &[Scenario::new(
     advance_to(2, TurnStep::Upkeep),
     THEM.tapped(CREATURE, 1),
 ])];
+
+const WRECKER: &str = names::GHOR_CLAN_WRECKER;
+const REVELER: &str = names::DEAD_REVELER;
+const SPIDER: &str = names::AQUASTRAND_SPIDER;
+
+/// Riot ([CR 702.136a]): "“Riot” means “You may have this permanent enter with an additional
+/// +1/+1 counter on it. If you don't, it gains haste.”" Ghor-Clan Wrecker declines the counter
+/// and attacks the turn it enters.
+///
+/// [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
+pub const RIOT: &[Scenario] = &[
+    Scenario::new("Ghor-Clan Wrecker enters with haste and attacks")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[WRECKER])
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .actions(&[
+            ME.casts(WRECKER),
+            Resolve,
+            ME.no(),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(WRECKER),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(18),
+        ]),
+];
+
+/// Unleash ([CR 702.98a]): "“Unleash” means “You may have this permanent enter with an
+/// additional +1/+1 counter on it” and “This permanent can't block as long as it has a +1/+1
+/// counter on it.”" Dead Reveler takes the counter and can't block the opponent's creature.
+///
+/// [CR 702.98a]: https://yawgatog.com/resources/magic-rules/#R70298a
+pub const UNLEASH: &[Scenario] =
+    &[
+        Scenario::new("Dead Reveler enters with a counter and can't block")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[REVELER])
+            .battlefield(P0, &[names::SWAMP, names::SWAMP, names::SWAMP])
+            .battlefield(P1, &[CREATURE])
+            .actions(&[
+                ME.casts(REVELER),
+                Resolve,
+                ME.yes(),
+                ME.counters(REVELER, CounterKind::PlusOne, 1),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(CREATURE),
+                advance_to(2, TurnStep::EndOfCombat),
+                ME.life(18),
+            ]),
+    ];
+
+/// Graft ([CR 702.58a]): "“Graft N” means “This permanent enters with N +1/+1 counters on it”
+/// and “Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may
+/// move a +1/+1 counter from this permanent onto that creature.”" Aquastrand Spider moves one
+/// of its two counters onto Grizzly Bears as the Bears enter.
+///
+/// [CR 702.58a]: https://yawgatog.com/resources/magic-rules/#R70258a
+pub const GRAFT: &[Scenario] =
+    &[
+        Scenario::new("Aquastrand Spider moves a counter onto an entering Grizzly Bears")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[SPIDER, CREATURE])
+            .battlefield(
+                P0,
+                &[names::FOREST, names::FOREST, names::FOREST, names::FOREST],
+            )
+            .actions(&[
+                ME.casts(SPIDER),
+                Resolve,
+                ME.casts(CREATURE),
+                Resolve,
+                Resolve,
+                ME.yes(),
+                ME.counters(SPIDER, CounterKind::PlusOne, 1),
+                ME.counters(CREATURE, CounterKind::PlusOne, 1),
+                ME.pt(CREATURE, 3, 3),
+            ]),
+    ];

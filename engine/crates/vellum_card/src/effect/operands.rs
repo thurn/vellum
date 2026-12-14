@@ -254,6 +254,9 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::Attach { objects, to }
+            | Effect::MoveCounter {
+                from: objects, to, ..
+            }
             | Effect::ExchangeControl(objects, to)
             | Effect::Fight(objects, to)
             | Effect::BecomeCopy {

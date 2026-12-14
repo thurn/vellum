@@ -69,6 +69,42 @@ pub(crate) fn ability<L: Layout>(
     of.ability.of_face(t.def(of.card).face(of.face))
 }
 
+/// The X of a triggered ability, captured as it triggered: an enters ability's X is its
+/// spell's ([CR 107.3m]): "If an object's enters-the-battlefield triggered ability or replacement
+/// effect refers to X, and the spell that became that object as it resolved had a value of X
+/// chosen for any of its costs, the value of X for that ability is the same as the value of X
+/// for that spell". A "becomes monstrous" ability's is the monstrosity's (see CR 701.37c), and a
+/// "when you cycle" ability's is the X paid in the cycling cost (see CR 702.29c). Zero for any
+/// other. Its intervening "if" reads the same X as it triggers as its stack entry does as it
+/// resolves, as ravenous's "if X is 5 or more" does.
+///
+/// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
+#[inline]
+pub(crate) fn trigger_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
+    if vellum_kernel::Number::is_zero(tr.info.amount) {
+        return tr.info.amount;
+    }
+    carried_x(t, tr)
+}
+
+/// [`trigger_x`] for a trigger that carries a nonzero amount, out of line: most triggers carry
+/// none.
+#[cold]
+#[inline(never)]
+fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
+    let carries_x = (ability(t, &tr.of).trigger()).is_some_and(|trigger| {
+        trigger.is_this(TriggerEvent::Enters)
+            || trigger.is_this(TriggerEvent::EntersUntapped)
+            || trigger.is_this(TriggerEvent::BecomesMonstrous)
+            || trigger.event == TriggerEvent::Cycles
+    });
+    if carries_x {
+        tr.info.amount
+    } else {
+        <L::Count as vellum_kernel::Number>::ZERO
+    }
+}
+
 /// The triggered ability `ability` of the face `face` of `card`, as the permanent in `slot`
 /// has it now. Its controller comes from the layer results (see [CR 110.2]):
 /// "Every permanent has a controller."

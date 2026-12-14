@@ -33,6 +33,18 @@ pub const fn double_counters(objects: Objects, kind: CounterKind) -> Effect {
     Effect::DoubleCounters { objects, kind }
 }
 
+/// [`Effect::MoveCounter`]: "move a [kind] counter from [from] onto [to]"
+/// ([CR 122.5](https://yawgatog.com/resources/magic-rules/#R1225)): "If an effect says to
+/// “move” a counter, it means to remove that counter from the object it’s currently on and put
+/// it onto a second object. If either of these actions isn’t possible, it’s not possible to
+/// move a counter, and no counter is removed from or put onto anything." `from` and `to` each
+/// name one permanent. Graft (Aquastrand Spider,
+/// Cytoplast Manipulator) moves a +1/+1 counter onto an entering creature, and Nesting
+/// Grounds and Daghatar the Adamant move counters between permanents.
+pub const fn move_counter(kind: CounterKind, from: Objects, to: Objects) -> Effect {
+    Effect::MoveCounter { kind, from, to }
+}
+
 /// [`Effect::RemoveCounters`]: "remove [count] [kind] counters from [objects]".
 pub const fn remove_counters(objects: Objects, kind: CounterKind, count: u8) -> Effect {
     Effect::RemoveCounters {

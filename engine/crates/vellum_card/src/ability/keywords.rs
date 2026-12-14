@@ -59,10 +59,13 @@ mod encore;
 mod entry;
 mod gift;
 pub(crate) use counters::{
-    CounterKeyword, FADING_UPKEEP, VANISHING_SACRIFICE, VANISHING_UPKEEP, counter_keyword,
+    CounterKeyword, FADING_UPKEEP, GRAFT_MOVE, VANISHING_SACRIFICE, VANISHING_UPKEEP,
+    counter_keyword,
 };
 pub use entry::DEVOUR_MOST;
-pub(crate) use entry::devour_of;
+pub(crate) use entry::{
+    RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, devour_of,
+};
 
 pub(crate) static CASCADE: Effect = Effect::Sequence(&[
     Effect::ExileUntil {
