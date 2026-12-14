@@ -363,8 +363,8 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Transforms => Event::EntersOrTransformsInto,
         // A permanent sacrificed becomes one that died however it did.
         Event::Leaves | Event::BecomesTarget | Event::Attacks | Event::Sacrifices => Event::Dies,
-        // Blocking instead, or attacking whether blocked or not.
-        Event::Blocks | Event::AttacksAndIsntBlocked => Event::Attacks,
+        // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
+        Event::Blocks | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
         // Once per creature, or once for each opposing creature.
         Event::BecomesBlocked { by: Some(_) } | Event::BlocksOrBecomesBlocked { by: None } => {
             Event::BecomesBlocked { by: None }

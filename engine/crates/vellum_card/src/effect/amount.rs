@@ -272,6 +272,14 @@ pub enum Amount {
     ///
     /// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
     Divided { spec: SpecIx, total: DividedTotal },
+    /// The number of distinct opponents you attacked with a creature this combat, read from
+    /// an attack trigger's recorded count ([CR 702.121a]): "Whenever this creature attacks, it
+    /// gets +1/+1 until end of turn for each opponent you attacked with a creature this
+    /// combat." Deputized Protester, Adriana, Captain of the Guard and Wings of the Guard read
+    /// it through melee.
+    ///
+    /// [CR 702.121a]: https://yawgatog.com/resources/magic-rules/#R702121a
+    PlayersAttacked,
 }
 
 impl Amount {
@@ -323,7 +331,8 @@ impl Amount {
             | Amount::ThoseOf(_)
             | Amount::SpellsCastBefore
             | Amount::ColorsSpent
-            | Amount::Divided { .. } => true,
+            | Amount::Divided { .. }
+            | Amount::PlayersAttacked => true,
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.needs_a_resolution(),
@@ -379,7 +388,8 @@ impl Amount {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent
-            | Amount::Divided { .. } => false,
+            | Amount::Divided { .. }
+            | Amount::PlayersAttacked => false,
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.names_paid(),

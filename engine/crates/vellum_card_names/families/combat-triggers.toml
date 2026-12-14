@@ -1,0 +1,6 @@
+# Triggered combat keyword abilities: ingest, dethrone and melee.
+cards = [
+    "Culling Drone",
+    "Grenzo's Cutthroat",
+    "Deputized Protester",
+]

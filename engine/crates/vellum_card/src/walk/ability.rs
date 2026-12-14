@@ -86,6 +86,9 @@ impl Ability {
             {
                 filter.walk(visit);
             }
+            if let crate::TriggerEvent::AttacksWithOther(filter) = trigger.event {
+                filter.walk(visit);
+            }
             trigger.whose.walk(visit);
         }
         if let Some(condition) = self.condition() {

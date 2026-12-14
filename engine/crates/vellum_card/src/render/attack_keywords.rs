@@ -32,5 +32,7 @@ pub(super) fn attack_keyword(ability: &Ability, reminder: bool) -> Option<String
 /// The keyword alone of a triggered keyword ability that names it whole, for its plate on the
 /// stack: "Exalted", "Battle cry", "Flanking" or "Bushido 1". None for every other ability.
 pub fn trigger_keyword_label(ability: &Ability) -> Option<String> {
-    attack_keyword(ability, false).or_else(|| super::block_keywords::block_keyword(ability, false))
+    attack_keyword(ability, false)
+        .or_else(|| super::block_keywords::block_keyword(ability, false))
+        .or_else(|| super::combat_triggers::combat_trigger_keyword(ability, false))
 }

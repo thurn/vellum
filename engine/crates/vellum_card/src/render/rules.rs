@@ -178,7 +178,8 @@ impl Ctx {
                         | Players::Enchanted
                         | Players::DefendingPlayer
                         | Players::GiftRecipient
-                        | Players::Chosen => format!("{noun} {who} controls"),
+                        | Players::Chosen
+                        | Players::MostLife => format!("{noun} {who} controls"),
                     }
                 } else {
                     self.objects(objects)
@@ -452,6 +453,7 @@ impl Ctx {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
+            | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::EachOther(_) => format!("{who} casts"),
@@ -607,6 +609,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
+            | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::Life(_)

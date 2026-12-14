@@ -7,6 +7,7 @@ use crate::names;
 pub mod ascend;
 pub mod banding;
 pub mod boast;
+pub mod combat_triggers;
 pub mod damage_counters;
 pub mod deathtouch;
 pub mod defender;
@@ -172,5 +173,20 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "keywords::flashback",
         names::SNAPCASTER_MAGE,
         flashback::RETURN_TO_HAND,
+    ),
+    (
+        "keywords::combat_triggers",
+        combat_triggers::DRONE,
+        combat_triggers::INGEST_SCENARIOS,
+    ),
+    (
+        "keywords::combat_triggers",
+        combat_triggers::CUTTHROAT,
+        combat_triggers::DETHRONE_SCENARIOS,
+    ),
+    (
+        "keywords::combat_triggers",
+        combat_triggers::PROTESTER,
+        combat_triggers::MELEE_SCENARIOS,
     ),
 ];

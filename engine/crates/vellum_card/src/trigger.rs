@@ -497,6 +497,14 @@ pub enum TriggerEvent {
     ///
     /// [CR 700.14]: https://yawgatog.com/resources/magic-rules/#R70014
     Expends(u8),
+    /// "Whenever [subject] and at least one other creature [filter] attack": matched once as
+    /// attackers are declared, with `filter` evaluated against each other declared attacker
+    /// (with `subject` as the source for [`crate::StatValue::SourcePower`]). Training
+    /// ([CR 702.149a]) uses it with "with power greater than this creature's power": Gryff
+    /// Rider, Hopeful Initiate and Torens, Fist of the Angels.
+    ///
+    /// [CR 702.149a]: https://yawgatog.com/resources/magic-rules/#R702149a
+    AttacksWithOther(&'static Filter),
 }
 
 impl Trigger {
@@ -516,12 +524,16 @@ impl Trigger {
     /// "Whenever this attacks."
     pub const ATTACKS: Trigger = Trigger::of(TriggerEvent::Attacks, Subject::This);
 
-    /// Whether it triggers on one creature's attack, "Whenever this creature attacks" or
-    /// "Whenever equipped creature attacks", and so records the player that creature attacks,
-    /// which [`Players::DefendingPlayer`] names in its effect.
+    /// Whether it triggers on one creature's attack or on becoming blocked, and so records the
+    /// defending player that creature attacks ([CR 508.5]), which [`Players::DefendingPlayer`]
+    /// names in its effect.
+    ///
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
     pub const fn records_defending_player(&self) -> bool {
-        matches!(self.event, TriggerEvent::Attacks)
-            && matches!(self.subject, Subject::This | Subject::AttachedTo)
+        matches!(
+            self.event,
+            TriggerEvent::Attacks | TriggerEvent::BecomesBlocked { by: None }
+        ) && matches!(self.subject, Subject::This | Subject::AttachedTo)
             && !self.delayed
     }
     /// "Whenever this blocks."

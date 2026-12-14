@@ -108,6 +108,7 @@ impl Ctx {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
+            | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::EachOther(_)) => self.player(other),

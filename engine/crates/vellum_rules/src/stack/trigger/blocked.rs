@@ -52,8 +52,14 @@ pub(super) fn blocked<L: Layout>(
             }
             if by.is_none() {
                 return pair.first_for_attacker.then(|| {
-                    let controller = s.controller(pair.attacker.slot);
-                    TriggerInfo::new(Some(pair.attacker), controller, L::Count::ZERO)
+                    // See CR 508.5: "If an ability of an attacking creature refers to a defending
+                    // player, ... the defending player it's referring to is the player that
+                    // creature is attacking, the controller of the planeswalker that creature
+                    // is attacking, or the protector of the battle that creature is attacking."
+                    let defending = s
+                        .defending_player(pair.attacker.slot)
+                        .unwrap_or_else(|| s.controller(pair.attacker.slot));
+                    TriggerInfo::new(Some(pair.attacker), defending, L::Count::ZERO)
                 });
             }
             (by, pair.blocker, false)

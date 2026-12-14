@@ -116,4 +116,23 @@ impl Trigger {
     pub const fn attacks_with(subject: Subject, declared: Declared, whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::AttacksWith(declared), subject).whose(whose)
     }
+
+    /// "Whenever [subject] attacks [whose]", such as dethrone's "Whenever this creature attacks
+    /// the player with the most life or tied for most life" ([`Players::MostLife`]).
+    #[must_use]
+    pub const fn attacking(self, whose: Players) -> Trigger {
+        assert!(matches!(self.event, TriggerEvent::Attacks));
+        self.whose(whose)
+    }
+
+    /// "Whenever [subject] and at least one other creature matching `other` attack", in an
+    /// attack by `whose` ([`TriggerEvent::AttacksWithOther`]): training's
+    /// ([`crate::Ability::TRAINING`], Gryff Rider, Hopeful Initiate).
+    pub const fn attacks_with_other(
+        subject: Subject,
+        other: &'static Filter,
+        whose: Players,
+    ) -> Trigger {
+        Trigger::of(TriggerEvent::AttacksWithOther(other), subject).whose(whose)
+    }
 }

@@ -252,6 +252,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::Attacks
         | TriggerEvent::PlayerAttacks(_)
         | TriggerEvent::AttacksWith(_)
+        | TriggerEvent::AttacksWithOther(_)
         | TriggerEvent::AttacksAndIsntBlocked
         | TriggerEvent::BecomesTapped => on(event, Recipe::Attack),
         TriggerEvent::BecomesUntapped => vec![Recipe::BeginTurnWithTappedSource],

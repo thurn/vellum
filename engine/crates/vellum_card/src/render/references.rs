@@ -14,6 +14,7 @@ use crate::trigger::{Subject, TriggerEvent};
 
 mod aggregate;
 mod counted;
+mod players;
 mod quantity;
 
 pub(super) use aggregate::with_different;
@@ -27,94 +28,6 @@ impl Ctx {
             counter.name(),
             self.each_of(on)
         )
-    }
-
-    /// A player as the subject or object of a clause: "you", "each opponent", "target
-    /// player" the first time and "that player" after, "its controller".
-    pub(super) fn player(&mut self, players: Players) -> String {
-        match players {
-            Players::You => "you".to_owned(),
-            Players::EachOpponent => "each opponent".to_owned(),
-            Players::EachPlayer => "each player".to_owned(),
-            Players::SubgameNonwinners => "each player who doesn't win the subgame".to_owned(),
-            Players::Enchanted => "enchanted player".to_owned(),
-            Players::DefendingPlayer => "defending player".to_owned(),
-            // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
-            Players::GiftRecipient => "they".to_owned(),
-            Players::Chosen => super::chosen::PLAYER.to_owned(),
-            Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
-            Players::ControllerOf(Objects::Target(n)) if self.opponents_target(n) => {
-                "that player".to_owned()
-            }
-            Players::ControllerOf(objects) => {
-                format!("{} controller", self.objects_possessive(objects))
-            }
-            Players::OwnerOf(objects) => format!("{} owner", self.objects_possessive(objects)),
-            Players::ThatPlayer => match self.group {
-                Some(group) => self.player(group),
-                None => "that player".to_owned(),
-            },
-            Players::EachOther(players) => match *players {
-                Players::You => "each other player".to_owned(),
-                other @ (Players::EachOpponent
-                | Players::EachPlayer
-                | Players::Target(_)
-                | Players::ControllerOf(_)
-                | Players::OwnerOf(_)
-                | Players::Enchanted
-                | Players::DefendingPlayer
-                | Players::GiftRecipient
-                | Players::Chosen
-                | Players::ThatPlayer
-                | Players::SubgameNonwinners
-                | Players::EachOther(_)) => {
-                    format!("each player other than {}", self.player(other))
-                }
-            },
-        }
-    }
-
-    /// Whose things they are: "your", "their" in a clause about the same player, "target
-    /// player's", "its owner's".
-    pub(super) fn possessive(&mut self, players: Players) -> String {
-        if self.subject == Some(players) {
-            return if players == Players::You {
-                "your".to_owned()
-            } else {
-                "their".to_owned()
-            };
-        }
-        match players {
-            Players::You => "your".to_owned(),
-            Players::ThatPlayer if self.group.is_some() => "their".to_owned(),
-            other @ (Players::EachOpponent
-            | Players::EachPlayer
-            | Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::EachOther(_)) => format!("{}'s", self.player(other)),
-        }
-    }
-
-    /// Whether the `n`th target, already said, is a permanent an opponent controls, whose
-    /// controller is then "that player": "Put target permanent an opponent controls on top
-    /// of its owner's library. That player may search ...".
-    fn opponents_target(&self, n: SpecIx) -> bool {
-        let opponents = |filter: &Filter| matches!(filter, Filter::Whose(Players::EachOpponent));
-        self.mentioned.get(n.index()).is_some_and(|&said| said)
-            && self.targets.get(n.index()).is_some_and(|spec| {
-                if let Filter::All(filters) = spec.filter {
-                    filters.iter().any(opponents)
-                } else {
-                    opponents(&spec.filter)
-                }
-            })
     }
 
     /// Oracle says "That opponent may put an artifact ... card from their hand onto the
@@ -583,6 +496,9 @@ impl Ctx {
             Amount::Blockers { of, beyond } => {
                 format!("the number of creatures {}", self.blocking(of, beyond))
             }
+            Amount::PlayersAttacked => {
+                "the number of opponents you attacked with a creature this combat".to_owned()
+            }
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
             // What a cost took is a long phrase, so Oracle text leads with the number: "2 plus the
             // sacrificed permanent's mana value".
@@ -689,6 +605,7 @@ impl Ctx {
                     | Players::DefendingPlayer
                     | Players::GiftRecipient
                     | Players::Chosen
+                    | Players::MostLife
                     | Players::SubgameNonwinners
                     | Players::EachOther(_)) => {
                         if self.subject == Some(other) {
@@ -720,6 +637,10 @@ impl Ctx {
                 "{} for each creature {}",
                 super::words::with_article(singular),
                 self.blocking(of, beyond)
+            ),
+            Amount::PlayersAttacked => format!(
+                "{} for each opponent you attacked with a creature this combat",
+                super::words::with_article(singular),
             ),
             // Skullmulcher's "draw a card for each creature it devoured".
             Amount::Devoured(objects) => format!(

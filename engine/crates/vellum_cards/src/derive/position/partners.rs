@@ -185,6 +185,7 @@ pub(super) fn matches(
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
+            | Players::MostLife
             | Players::EachOther(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)

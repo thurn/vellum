@@ -1,26 +1,31 @@
 //! Matches a declaration of attackers: "whenever [subject] attacks", "whenever [whose]
-//! attack", "whenever you attack with three or more creatures" and "whenever [subject] attacks
-//! alone" or "and at least two other creatures attack".
+//! attack", "whenever you attack with three or more creatures", "whenever [subject] attacks
+//! alone" or "and at least two other creatures attack", and "whenever [subject] and at least
+//! one other creature [filter] attack".
 //!
-//! Implements: CR 506.5, CR 508.3d, CR 702.83b
+//! Implements: CR 506.5, CR 508.3d, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
 
-use crate::card::{Subject, Trigger, Words};
+use crate::card::{Ability, Comparison, Filter, Players, Subject, Trigger, Words};
+use vellum_card::{Stat, StatValue};
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::AttackTrigger;
 
 use super::subject::MatchSubject;
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::filter::is_for;
+use crate::filter::{is_an_opponent, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::TriggerInfo;
+use crate::state::{AttackTarget, State, TriggerInfo};
 
 /// Whether `trigger`, an attack trigger of a source controlled by `you`, fires as `player`
 /// declares `attackers`, and with what object, player and amount.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn attack_trigger<L: Layout>(
     subject: &MatchSubject<L>,
+    ability: &Ability,
     trigger: &Trigger,
     kind: AttackTrigger,
     you: Seat,
@@ -48,14 +53,32 @@ pub(super) fn attack_trigger<L: Layout>(
                 | Subject::Carried(_)
                 | Subject::ThisOr(_) => subject.source,
             };
+            let Some(slot) = host.filter(|&slot| attackers.contains(slot)) else {
+                return Ok(None);
+            };
+            // CR 702.105a: "'Dethrone' means 'Whenever this creature attacks the player with
+            // the most life or tied for most life, put a +1/+1 counter on this creature.'"
+            // Attacking a planeswalker or battle never matches.
+            if trigger.whose == Players::MostLife && !attacks_most_life(s, slot) {
+                return Ok(None);
+            }
             // The player the creature attacks, or the controller of the planeswalker it attacks,
             // is recorded now for `vellum_card::Players::DefendingPlayer`: see CR 508.5, by which
             // that player stays "the player that creature was attacking before it was removed
             // from combat".
-            host.filter(|&slot| attackers.contains(slot)).map(|slot| {
-                let defending = s.defending_player(slot).unwrap_or(you);
-                TriggerInfo::new(Some(s.object_ref(slot)), defending, L::Count::ZERO)
-            })
+            let defending = s.defending_player(slot).unwrap_or(you);
+            // CR 702.121a: "'Melee' means 'Whenever this creature attacks, it gets +1/+1 until
+            // end of turn for each opponent you attacked with a creature this combat.'"
+            let amount = if ability.is_melee() {
+                players_attacked(s, you, attackers)?
+            } else {
+                L::Count::ZERO
+            };
+            Some(TriggerInfo::new(
+                Some(s.object_ref(slot)),
+                defending,
+                amount,
+            ))
         }
         // [CR 508.3d]: "An ability that reads 'Whenever [a player] attacks, . . .' triggers if
         // one or more creatures that player controls are declared as attackers." The number of
@@ -112,6 +135,102 @@ pub(super) fn attack_trigger<L: Layout>(
             host.filter(|&slot| attackers.contains(slot))
                 .map(|slot| TriggerInfo::new(Some(s.object_ref(slot)), player, L::Count::ZERO))
         }
-        AttackTrigger::PlayerAttacks(_) | AttackTrigger::AttacksWith(_) => None,
+        // [CR 702.149a]: "'Training' means 'Whenever this creature and at least one other
+        // creature with power greater than this creature's power attack, put a +1/+1 counter on
+        // this creature.'" Checked once as attackers are declared.
+        //
+        // [CR 702.149a]: https://yawgatog.com/resources/magic-rules/#R702149a
+        AttackTrigger::AttacksWithOther(filter) if whose(player) => {
+            let host = match trigger.subject {
+                Subject::AttachedTo => subject.attached_host(),
+                Subject::This
+                | Subject::A(_)
+                | Subject::Another(_)
+                | Subject::AttackingYouOrYourPlaneswalkers
+                | Subject::Carried(_)
+                | Subject::ThisOr(_) => subject.source,
+            };
+            host.filter(|&slot| {
+                attackers.contains(slot)
+                    && has_other_attacker(subject, slot, attackers, filter, you, &words)
+            })
+            .map(|slot| TriggerInfo::new(Some(s.object_ref(slot)), player, L::Count::ZERO))
+        }
+        AttackTrigger::PlayerAttacks(_)
+        | AttackTrigger::AttacksWith(_)
+        | AttackTrigger::AttacksWithOther(_) => None,
     })
+}
+
+/// Whether `attacker` is attacking a player (not a planeswalker or battle) who has the most
+/// life or is tied for most life among all players in the game (CR 702.105a).
+#[cold]
+#[inline(never)]
+fn attacks_most_life<L: Layout>(s: &State<L>, attacker: L::Slot) -> bool {
+    let Some(AttackTarget::Player(target)) = s.object(attacker).attack_target() else {
+        return false;
+    };
+    let target_life = s.player(target).life().to_i64();
+    s.players()
+        .in_seat_order()
+        .all(|p| s.player(p).life().to_i64() <= target_life)
+}
+
+/// How many distinct opponents `you` attacked with a creature in `attackers` (CR 702.121a).
+/// Creatures attacking planeswalkers or battles are not attacking a player and do not count.
+#[cold]
+#[inline(never)]
+fn players_attacked<L: Layout>(
+    s: &State<L>,
+    you: Seat,
+    attackers: Bitboard<L::Slot>,
+) -> Result<L::Count, Full> {
+    let attacked = attackers.fold(PlayerSet::NOBODY, |mut set, slot| {
+        if let Some(AttackTarget::Player(target)) = s.object(slot).attack_target()
+            && is_an_opponent(target, you)
+        {
+            set.insert(target);
+        }
+        set
+    });
+    i64::try_from(attacked.in_seat_order().count())
+        .ok()
+        .and_then(L::Count::try_from_i64)
+        .ok_or(Full::here())
+}
+
+/// Whether at least one declared attacker other than `host` passes `filter`, with `host`'s
+/// power as [`StatValue::SourcePower`] when `filter` reads it.
+#[cold]
+#[inline(never)]
+fn has_other_attacker<L: Layout>(
+    subject: &MatchSubject<L>,
+    host: L::Slot,
+    attackers: Bitboard<L::Slot>,
+    filter: &Filter,
+    you: Seat,
+    words: &impl Fn() -> Words,
+) -> bool {
+    let s = subject.state;
+    let mut others = attackers;
+    if s.count_objects(Bitboard::single(host)) <= 1 {
+        others.remove(host);
+    }
+    if others.is_empty() {
+        return false;
+    }
+    let words = words();
+    if filter.reads_source_power() {
+        let host_power = s.derived(host).power.to_i64();
+        if let Ok(x) = u32::try_from(host_power) {
+            return others.any(|other| filter.matches_x(s, subject.table, other, you, &words, x));
+        }
+        // Negative source power (see CR 107.1b): `matches_x` takes `u32`, so compare directly for
+        // training's "power greater than this creature's power".
+        if *filter == Filter::stat(Stat::Power, Comparison::MoreThan, StatValue::SourcePower) {
+            return others.any(|other| s.derived(other).power.to_i64() > host_power);
+        }
+        return false;
+    }
+    others.any(|other| filter.matches(s, subject.table, other, you, &words))
 }

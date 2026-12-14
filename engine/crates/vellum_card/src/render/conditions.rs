@@ -405,6 +405,7 @@ impl Ctx {
                 | Players::DefendingPlayer
                 | Players::GiftRecipient
                 | Players::Chosen
+                | Players::MostLife
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::EachOther(_)) => self.player(other),
@@ -440,6 +441,7 @@ impl Ctx {
     }
 
     /// Common phrasings when comparing an amount against a fixed number.
+    #[allow(clippy::too_many_lines)]
     fn compare_fixed(&mut self, left: Amount, comparison: Comparison, n: u8) -> Option<String> {
         let many = how_many(comparison, n);
         match left {
@@ -527,6 +529,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
+            | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::ManaSpent(_)
@@ -599,6 +602,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::Divided { .. }
+            | Amount::PlayersAttacked
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::Counters(..)
@@ -745,6 +749,7 @@ impl Ctx {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
+            | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::EachOther(_)) => {

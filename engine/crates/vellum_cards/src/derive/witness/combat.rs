@@ -59,6 +59,23 @@ const SECOND_ATTACKER: Witness = Witness {
     prelude: &[],
 };
 
+/// Training ("attacks with another creature with greater power"): player 0 gets Balduvian Bears
+/// (2/2) and Craw Wurm (6/4), so the openings exercise attacking with equal/smaller and with
+/// greater power.
+const TRAINING_PARTNERS: Witness = Witness {
+    words: "with a greater-power attacker",
+    mine: &[
+        Permanent::new(names::BALDUVIAN_BEARS),
+        Permanent::new(names::CRAW_WURM),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// A count of attackers above one (battalion's "this creature and at least two other creatures
 /// attack", "whenever you attack with three or more creatures"): player 0 gets two Balduvian
 /// Bears, under its control since the turn began, so the openings attack with one, two and
@@ -233,6 +250,13 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     }
     if most.is_some_and(|n| n > 1) {
         found.push(&TWO_MORE_ATTACKERS);
+    }
+    if (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .filter_map(Ability::trigger)
+        .any(|trigger| matches!(trigger.event, TriggerEvent::AttacksWithOther(_)))
+    {
+        found.push(&TRAINING_PARTNERS);
     }
     if (def.faces.iter())
         .flat_map(|face| face.abilities.iter().chain(face.grants))

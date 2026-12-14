@@ -29,7 +29,8 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
-            | Players::Chosen) => (self.player(other), if positive { "has" } else { "hasn't" }),
+            | Players::Chosen
+            | Players::MostLife) => (self.player(other), if positive { "has" } else { "hasn't" }),
         };
         let colors = color_names(ColorWords::new(colors).read(&self.words));
         format!(

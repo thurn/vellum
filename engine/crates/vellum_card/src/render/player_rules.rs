@@ -83,7 +83,8 @@ impl Ctx {
                 | Players::Enchanted
                 | Players::DefendingPlayer
                 | Players::GiftRecipient
-                | Players::Chosen) => {
+                | Players::Chosen
+                | Players::MostLife) => {
                     let who = self.player(other);
                     let whose = self.possessive(other);
                     format!("{who} plays with the top card of {whose} library revealed")
@@ -117,7 +118,8 @@ impl Ctx {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
-            | Players::Chosen) => {
+            | Players::Chosen
+            | Players::MostLife) => {
                 self.stated(other, ("can't", "can't"), |_| "gain life".to_owned())
             }
         };

@@ -100,6 +100,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::DefendingPlayer
         | Players::GiftRecipient
         | Players::Chosen
+        | Players::MostLife
         | Players::SubgameNonwinners
         | Players::EachOther(_) => Err(Unreplaced::Players),
     }

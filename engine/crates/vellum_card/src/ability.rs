@@ -14,6 +14,7 @@ mod behavior;
 mod block_keywords;
 mod cast_keywords;
 mod chapter;
+mod combat_triggers;
 mod commander;
 mod companion;
 mod day_night;
@@ -34,6 +35,7 @@ mod zones;
 
 pub use behavior::{Behavior, Custom, Says};
 pub use block_keywords::{BUSHIDO_MOST, RAMPAGE_MOST};
+pub use combat_triggers::{AFFLICT_MOST, POISONOUS_MOST};
 pub use commander::CommanderKeyword;
 pub use companion::DeckCondition;
 pub use designation::Designation;

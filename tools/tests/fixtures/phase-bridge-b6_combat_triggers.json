@@ -1,0 +1,740 @@
+{
+  "ammit_eternal": {
+    "name": "Ammit Eternal",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Zombie",
+        "Crocodile",
+        "Demon"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Afflict 3 (Whenever this creature becomes blocked, defending player loses 3 life.)\nWhenever an opponent casts a spell, put a -1/-1 counter on this creature.\nWhenever this creature deals combat damage to a player, remove all -1/-1 counters from it.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Afflict": 3
+      }
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "SpellCast",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "M1M1",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "Opponent",
+          "properties": []
+        },
+        "valid_source": null,
+        "description": "Whenever an opponent casts a spell, put a -1/-1 counter on this creature.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "RemoveCounter",
+            "counter_type": "M1M1",
+            "count": -1,
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature deals combat damage to a player, remove all -1/-1 counters from it.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "c2f6ddc2-86bc-43da-9bdd-0c2af79c62fd",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "HA4",
+      "HOU",
+      "PHOU"
+    ],
+    "rulings": [
+      {
+        "date": "2017-07-14",
+        "text": "Afflict causes the defending player to lose life; it's not damage or combat damage."
+      },
+      {
+        "date": "2017-07-14",
+        "text": "Afflict resolves before combat damage is dealt. If this loss of life brings a player to 0 life or less, that player loses the game immediately. A blocking creature with lifelink won't deal combat damage in time to save that player."
+      },
+      {
+        "date": "2017-07-14",
+        "text": "Ammit Eternal's middle ability will resolve before the spell that caused it to trigger. The ability will resolve even if that spell is countered."
+      },
+      {
+        "date": "2017-07-14",
+        "text": "If multiple creatures block a creature with afflict, afflict triggers only once."
+      },
+      {
+        "date": "2023-07-28",
+        "text": "If a creature is attacking a planeswalker, that planeswalker's controller is the defending player. If a creature is attacking a battle, that battle's protector is the defending player."
+      }
+    ]
+  },
+  "deputized_protester": {
+    "name": "Deputized Protester",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Warrior"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Menace (This creature can't be blocked except by two or more creatures.)\nMelee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Melee",
+      "Menace"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "09947592-1730-4c1c-bfa5-be53a68d6919",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CLU",
+      "CN2"
+    ],
+    "rulings": [
+      {
+        "date": "2016-08-23",
+        "text": "Creatures that enter the battlefield attacking were never declared as attackers, so they won\u2019t count toward melee\u2019s effect. Similarly, if a creature with melee enters the battlefield attacking, melee won\u2019t trigger."
+      },
+      {
+        "date": "2016-08-23",
+        "text": "It doesn\u2019t matter how many creatures you attacked a player with, only that you attacked a player with at least one creature. For example, if you attack one player with Wings of the Guard and another player with five creatures, Wings of the Guard will get +2/+2 until end of turn."
+      },
+      {
+        "date": "2016-08-23",
+        "text": "Melee will trigger if the creature with melee attacks a planeswalker. However, the effect counts only opponents (and not planeswalkers) that you attacked with a creature when determining the bonus."
+      },
+      {
+        "date": "2016-08-23",
+        "text": "You determine the size of the bonus as the melee ability resolves. Count each opponent that you attacked with one or more creatures. It doesn\u2019t matter if the attacking creatures are still attacking or even if they are still on the battlefield. It also doesn\u2019t matter if the opponent you attacked is still in the game."
+      }
+    ]
+  },
+  "grenzos_cutthroat": {
+    "name": "Grenzo's Cutthroat",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Goblin",
+        "Rogue"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "First strike\nDethrone (Whenever this creature attacks the player with the most life or tied for most life, put a +1/+1 counter on it.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Dethrone",
+      "FirstStrike"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "9a133991-8a7a-4bfd-b0ae-d76433450c03",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CNS"
+    ],
+    "rulings": [
+      {
+        "date": "2014-05-29",
+        "text": "In a Two-Headed Giant game, dethrone will trigger if the creature attacks either player on the team with the most life or tied for the most life."
+      },
+      {
+        "date": "2014-05-29",
+        "text": "Once dethrone triggers, it doesn't matter what happens to the players' life totals before the ability resolves. You'll put a +1/+1 counter on the creature even if the defending player doesn't have the most life as the ability resolves."
+      },
+      {
+        "date": "2014-05-29",
+        "text": "The +1/+1 counter is put on the creature before blockers are declared."
+      },
+      {
+        "date": "2023-07-28",
+        "text": "Dethrone doesn't trigger if the creature attacks a planeswalker, even if its controller has the most life. The same is true if the creature attacks a battle, even if its protector has the most life."
+      }
+    ]
+  },
+  "gryff_rider": {
+    "name": "Gryff Rider",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Knight"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nTraining (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying",
+      "Training"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "e1ca5c24-bbd8-4eed-bb2b-17163f90e72b",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DBL",
+      "VOW"
+    ],
+    "rulings": [
+      {
+        "date": "2021-11-19",
+        "text": "A creature's training ability triggers only when both that creature and a creature with greater power are declared as attackers. Increasing a creature's power after attackers are declared won't cause a training ability to trigger."
+      },
+      {
+        "date": "2021-11-19",
+        "text": "Once a creature's training ability has triggered, destroying the other attacking creature or reducing its power won't stop the creature with training from getting a +1/+1 counter."
+      }
+    ]
+  },
+  "culling_drone": {
+    "name": "Culling Drone",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Eldrazi",
+        "Drone"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Devoid (This card has no color.)\nIngest (Whenever this creature deals combat damage to a player, that player exiles the top card of their library.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Devoid",
+      "Ingest"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [],
+    "scryfall_oracle_id": "bda0ca68-78a6-4b32-842f-0bee9a9c84ef",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BFZ"
+    ],
+    "rulings": [
+      {
+        "date": "2015-08-25",
+        "text": "A card with devoid is just colorless. It\u2019s not colorless and the colors of mana in its mana cost."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "Cards with devoid use frames that are variations of the transparent frame traditionally used for Eldrazi. The top part of the card features some color over a background based on the texture of the hedrons that once imprisoned the Eldrazi. This coloration is intended to aid deckbuilding and game play."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "Devoid works in all zones, not just on the battlefield."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "If a card loses devoid, it will still be colorless. This is because effects that change an object\u2019s color (like the one created by devoid) are considered before the object loses devoid."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "If the player has no cards in their library when the ingest ability resolves, nothing happens. That player won\u2019t lose the game (until they have to draw a card from an empty library)."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "Other cards and abilities can give a card with devoid color. If that happens, it\u2019s just the new color, not that color and colorless."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "The card exiled by the ingest ability is exiled face up."
+      }
+    ]
+  },
+  "cyberman_patrol": {
+    "name": "Cyberman Patrol",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Cyberman"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Artifact creatures you control have afflict 3. (Whenever a creature with afflict 3 becomes blocked, defending player loses 3 life.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature",
+            "Artifact"
+          ],
+          "controller": "You",
+          "properties": []
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Afflict": 3
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Artifact creatures you control have afflict 3."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "1e51fab7-3ca5-4fbb-a1e9-b39c842895e8",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "WHO"
+    ]
+  },
+  "virulent_sliver": {
+    "name": "Virulent Sliver",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Sliver"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "All Sliver creatures have poisonous 1. (Whenever a Sliver deals combat damage to a player, that player gets a poison counter. A player with ten or more poison counters loses the game.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature",
+            {
+              "Subtype": "All Sliver"
+            }
+          ],
+          "controller": null,
+          "properties": []
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": {
+              "Poisonous": 1
+            }
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "All Sliver creatures have poisonous 1."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "767c896d-4ff6-4cd4-b3a4-80179e84e1cd",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "FUT",
+      "H09",
+      "PLST",
+      "SLD",
+      "TSR"
+    ],
+    "rulings": [
+      {
+        "date": "2013-07-01",
+        "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+      },
+      {
+        "date": "2021-03-19",
+        "text": "A player with ten or more poison counters loses the game as a state-based action, even if no permanents with poisonous are on the battlefield."
+      },
+      {
+        "date": "2021-03-19",
+        "text": "If a creature has multiple instances of poisonous, each triggers separately."
+      },
+      {
+        "date": "2021-03-19",
+        "text": "Poisonous 1 causes the player to get just one poison counter when a Sliver deals combat damage to them, no matter how much damage that Sliver dealt."
+      }
+    ]
+  },
+  "drogskol_reinforcements": {
+    "name": "Drogskol Reinforcements",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Spirit",
+        "Soldier"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)\nOther Spirits you control have melee.\nPrevent all noncombat damage that would be dealt to Spirits you control.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Melee"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature",
+            {
+              "Subtype": "Spirit"
+            }
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddKeyword",
+            "keyword": "Melee"
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Spirits you control have melee."
+      }
+    ],
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": null,
+        "description": "Prevent all noncombat damage that would be dealt to Spirits you control.",
+        "condition": null,
+        "combat_scope": "NoncombatOnly",
+        "shield_kind": {
+          "Prevention": {
+            "amount": "All"
+          }
+        }
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "6d174448-52f5-4439-9586-3abc5af940d7",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PRM",
+      "VOC"
+    ]
+  }
+}

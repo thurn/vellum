@@ -56,6 +56,15 @@ impl Ctx {
         };
         format!("and {bound} {} other {creatures} attack", number(others))
     }
+
+    /// The verb of [`crate::TriggerEvent::AttacksWithOther`] after its subject: "and at least
+    /// one other creature [filter] attack".
+    pub(super) fn attacks_with_other_verb(&mut self, filter: &crate::Filter) -> String {
+        let other = self
+            .noun(*filter, Kind::Permanent)
+            .singular(Kind::Permanent);
+        format!("and at least one other {other} attack")
+    }
 }
 
 /// "One or more", "three or more", "exactly two".

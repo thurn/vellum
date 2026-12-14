@@ -122,7 +122,8 @@ impl Players {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
-            | Players::Chosen => {}
+            | Players::Chosen
+            | Players::MostLife => {}
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => objects.walk(visit),
             Players::EachOther(players) => players.walk(visit),
         }
@@ -142,7 +143,8 @@ impl Amount {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent
-            | Amount::Divided { .. } => {}
+            | Amount::Divided { .. }
+            | Amount::PlayersAttacked => {}
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.walk(visit),

@@ -58,6 +58,7 @@ mod cleave;
 mod colors_spent;
 mod combat;
 mod combat_requirements;
+mod combat_triggers;
 mod companion;
 mod conditional_alternative_cost;
 mod conditional_mana;

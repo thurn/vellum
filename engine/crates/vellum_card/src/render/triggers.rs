@@ -92,6 +92,7 @@ impl Ctx {
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::AttacksWith(_)
+            | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
@@ -330,6 +331,7 @@ impl Ctx {
                     trigger.event,
                     TriggerEvent::Attacks
                         | TriggerEvent::AttacksWith(_)
+                        | TriggerEvent::AttacksWithOther(_)
                         | TriggerEvent::AttacksAndIsntBlocked
                         | TriggerEvent::Blocks
                         | TriggerEvent::DealsDamage { .. }
@@ -433,6 +435,7 @@ impl Ctx {
             | TriggerEvent::Dies
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksWith(_)
+            | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::Blocks
             | TriggerEvent::Mutates
@@ -525,8 +528,12 @@ impl Ctx {
             {
                 "attacks you or a planeswalker you control".to_owned()
             }
+            TriggerEvent::Attacks if trigger.whose != Players::EachPlayer => {
+                format!("attacks {}", self.player(trigger.whose))
+            }
             TriggerEvent::Attacks => "attacks".to_owned(),
             TriggerEvent::AttacksWith(declared) => Self::attacks_with_verb(declared),
+            TriggerEvent::AttacksWithOther(filter) => self.attacks_with_other_verb(filter),
             TriggerEvent::AttacksAndIsntBlocked => "attacks and isn't blocked".to_owned(),
             TriggerEvent::Blocks => "blocks".to_owned(),
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),

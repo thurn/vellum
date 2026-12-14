@@ -225,6 +225,7 @@ const fn turn_of(players: Players) -> Option<Players> {
         | Players::DefendingPlayer
         | Players::GiftRecipient
         | Players::Chosen
+        | Players::MostLife
         | Players::SubgameNonwinners
         | Players::EachOther(_) => None,
     }
@@ -271,6 +272,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::DefendingPlayer
         | Players::GiftRecipient
         | Players::Chosen
+        | Players::MostLife
         | Players::SubgameNonwinners
         | Players::EachOther(_) => None,
     }
@@ -493,6 +495,7 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
         | Amount::Divided { .. }
+        | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::Counters(..)
@@ -703,6 +706,7 @@ fn life<L: Layout>(s: &State<L>, players: Players, results: &impl LayerResults) 
         | Players::DefendingPlayer
         | Players::GiftRecipient
         | Players::Chosen
+        | Players::MostLife
         | Players::SubgameNonwinners
         | Players::EachOther(_) => s.opponents_of(controller),
     };

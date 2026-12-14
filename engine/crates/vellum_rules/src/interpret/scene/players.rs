@@ -1,0 +1,157 @@
+//! Reading [`Players`] expressions against a [`Scene`].
+//!
+//! Implements: CR 109.5
+
+use vellum_card::{Objects, Players};
+use vellum_kernel::Number as _;
+use vellum_kernel::chosen::ChosenValue;
+
+use super::Scene;
+use crate::PlayerSet;
+use crate::layout::Layout;
+
+impl<L: Layout> Scene<'_, L> {
+    /// The players `players` names.
+    pub(crate) fn players(&self, players: Players) -> PlayerSet {
+        match players {
+            // CR 109.5: "The words 'you' and 'your' on an object refer to the object's
+            // controller".
+            Players::You => PlayerSet::only(self.you()),
+            // See CR 102.2: "In a two-player game, a player's opponent is the other player."
+            Players::EachOpponent => self.s.opponents_of(self.you()),
+            // See CR 102.1: "A player is one of the people in the game."
+            Players::EachPlayer => self.s.players(),
+            // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
+            // See CR 508.5: "the defending player it's referring to is the player that creature
+            // is attacking, the controller of the planeswalker that creature is attacking". The
+            // card table accepts it only in a trigger on the creature's attack or becoming
+            // blocked, which recorded that player as it triggered.
+            Players::DefendingPlayer => PlayerSet::only(self.subject.info.player()),
+            // See CR 702.174d: "The chosen player", the opponent the spell, or the permanent it
+            // became, remembers being promised the gift. Nobody where none was promised.
+            Players::GiftRecipient => self
+                .source()
+                .filter(|&source| self.s.is_current(source))
+                .and_then(|source| self.s.gift_to(source.slot))
+                .map_or(PlayerSet::NOBODY, PlayerSet::only),
+            // "The chosen player": the one this resolution chose, else the one the source
+            // chose as it entered (see CR 614.12a: "that choice is made before the permanent
+            // enters the battlefield"). A chosen player who has left the game is nobody.
+            Players::Chosen => match self.registers.chosen.and_then(ChosenValue::player) {
+                Some(seat) if self.s.players().contains(seat) => PlayerSet::only(seat),
+                Some(_) => PlayerSet::NOBODY,
+                None => self
+                    .source()
+                    .filter(|&source| self.s.is_current(source))
+                    .and_then(|source| self.s.chosen_player(source.slot))
+                    .map_or(PlayerSet::NOBODY, PlayerSet::only),
+            },
+            // See CR 702.105a: "the player with the most life or tied for most life".
+            Players::MostLife => self.most_life(),
+            Players::Enchanted => self
+                .source()
+                .and_then(|source| self.s.object(source.slot).enchanted_player())
+                .map_or(PlayerSet::NOBODY, PlayerSet::only),
+            Players::Target(spec) => {
+                let mut who = PlayerSet::NOBODY;
+                for player in self.targets(spec).filter_map(|(_, t)| t.as_player()) {
+                    who.insert(player);
+                }
+                who
+            }
+            // See CR 608.2h: "the effect uses the object's last known information." A target the
+            // effect moved is known as it last was, and so is one of `Those` the instruction
+            // moved ([`Scene::controller`]). What any other name names is read where it is.
+            Players::ControllerOf(objects) => {
+                let moved = objects == Objects::Those;
+                let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
+                    who.insert(self.controller(s, moved));
+                    who
+                });
+                // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
+                // object’s last known information." A permanent the ability triggered on
+                // that has left the battlefield is read from the row kept as it left
+                // (`look_back::keep_triggering_objects`). A becomes-target-of-a-spell trigger
+                // remembers that spell's controller even if the spell has been countered.
+                // An ability on the stack the trigger recorded is controlled by the player
+                // the trigger recorded (see CR 113.8).
+                if objects == Objects::TriggeredOn && self.subject.info.stack_entry().is_some() {
+                    who.insert(self.subject.info.player());
+                }
+                if who == PlayerSet::NOBODY
+                    && objects == Objects::TriggeredOn
+                    && let Some(object) = self.subject.info.object
+                {
+                    if let Some(row) = self.s.last_known(object) {
+                        who.insert(row.derived.controller);
+                        return who;
+                    }
+                    let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
+                    if ability.trigger().is_some_and(|trigger| {
+                        matches!(
+                            trigger.event,
+                            vellum_card::TriggerEvent::BecomesTargetOfSpell
+                                | vellum_card::TriggerEvent::BecomesTargetOfSpellOrAbility
+                        )
+                    }) {
+                        who.insert(self.subject.info.player());
+                    }
+                }
+                for known in self.moved(objects) {
+                    who.insert(known.controller);
+                }
+                who
+            }
+            // See CR 108.3: "The owner of a card in the game is the player who started the game
+            // with it in their deck." A slot keeps its owner through every move. A card in a
+            // shared library or graveyard has none, and "its owner" there is the player who
+            // performs the instruction.
+            Players::OwnerOf(objects) => {
+                let owner = |s| self.s.object(s).owner().unwrap_or_else(|| self.taker());
+                let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
+                    who.insert(owner(s));
+                    who
+                });
+                if let Objects::Target(spec) = objects {
+                    for object in self.targets(spec).filter_map(|(_, t)| t.as_object()) {
+                        who.insert(owner(object.slot));
+                    }
+                }
+                who
+            }
+            // See CR 102.1: everyone in the game, but them.
+            Players::EachOther(players) => {
+                let mut who = self.s.players();
+                for player in self.players(*players).in_seat_order() {
+                    who = who.without(player);
+                }
+                who
+            }
+            Players::SubgameNonwinners => self.registers.outcome.subgame_nonwinners,
+            // An instruction under "each player" uses that player. Otherwise a cast
+            // trigger refers to the player who cast the spell (see CR 601.2a), a discard trigger
+            // to the player who discarded the card, and a combat damage trigger to the recipient
+            // player or the controller of the recipient planeswalker.
+            Players::ThatPlayer => PlayerSet::only(
+                self.registers
+                    .that_player
+                    .unwrap_or(self.subject.info.player()),
+            ),
+        }
+    }
+
+    /// Every player whose life total equals the greatest life total among players in the game.
+    fn most_life(&self) -> PlayerSet {
+        let mut max_life = i64::MIN;
+        for player in self.s.players().in_seat_order() {
+            max_life = max_life.max(self.s.player(player).life().to_i64());
+        }
+        let mut who = PlayerSet::NOBODY;
+        for player in self.s.players().in_seat_order() {
+            if self.s.player(player).life().to_i64() == max_life {
+                who.insert(player);
+            }
+        }
+        who
+    }
+}

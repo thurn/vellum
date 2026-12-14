@@ -26,7 +26,8 @@ pub(super) fn players(player: Players) -> Neighbours<Players> {
         | Players::Enchanted
         | Players::DefendingPlayer
         | Players::GiftRecipient
-        | Players::Chosen => Vec::new(),
+        | Players::Chosen
+        | Players::MostLife => Vec::new(),
     }
 }
 

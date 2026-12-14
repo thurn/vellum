@@ -671,6 +671,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
         | Amount::Divided { .. }
+        | Amount::PlayersAttacked
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::Counters(..)

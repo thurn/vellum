@@ -6,6 +6,23 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A "becomes blocked" trigger recorded the attacker's controller instead of
+  the defending player.** In `vellum_rules/src/stack/trigger/blocked.rs`,
+  `BlockedTrigger::BecomesBlocked { by: None }` built `TriggerInfo` with
+  `s.controller(pair.attacker.slot)` as its player. Because
+  `Players::DefendingPlayer` reads `info.player()`, an ability such as afflict
+  ("Whenever this creature becomes blocked, defending player loses N life")
+  would make the attacking player lose life instead of the defending player.
+  `BecomesBlocked { by: None }` now records
+  `s.defending_player(pair.attacker.slot)` (falling back to the attacker's
+  controller if no defending player is recorded), and
+  `Trigger::records_defending_player` accepts `BecomesBlocked { by: None }`.
+  Prevention:
+  `afflict_triggers_once_for_multiple_blockers_and_hits_defending_player` in
+  `vellum_rules/tests/all/combat_triggers.rs` verifies that the defending
+  player, not the attacker's controller, loses life when an afflict creature is
+  blocked.
+
 - **A target filter comparing a stat against `StatValue::Amount` passed
   `CardDef::check()` and compared against 0.** When `Filter::Stat` replaced the
   narrow stat filters, `Scope::filter` in `vellum_card/src/check/scope.rs`

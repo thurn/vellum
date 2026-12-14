@@ -2933,6 +2933,45 @@
       ]
     }
   ],
+  "Culling Drone": [
+    {
+      "published_at": "2015-08-25",
+      "hash": "dff98fc2d065",
+      "covered": "Ability::INGEST"
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "96f3ce6ba7c5",
+      "untestable": "Printed card frame aesthetic guidance, not a game rule."
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "d79d61066c72",
+      "covered": "Keywords::DEVOID"
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "a1cdfb461923",
+      "covered": "Keywords::DEVOID"
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "91bb14d04012",
+      "covered": "Keywords::DEVOID"
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "053cd296df1b",
+      "covered": "Keywords::DEVOID"
+    },
+    {
+      "published_at": "2015-08-25",
+      "hash": "81732e7cd202",
+      "scenario": [
+        "Culling Drone deals combat damage and the opponent exiles their top card"
+      ]
+    }
+  ],
   "Cursed Totem": [
     {
       "published_at": "2016-06-08",
@@ -3276,6 +3315,32 @@
         "a land can be revealed and stays on top",
         "keeping an instant hidden leaves Delver untransformed"
       ]
+    }
+  ],
+  "Deputized Protester": [
+    {
+      "published_at": "2016-08-23",
+      "hash": "b2f1e2d57b9d",
+      "scenario": [
+        "Deputized Protester attacks only a planeswalker and gets nothing"
+      ]
+    },
+    {
+      "published_at": "2016-08-23",
+      "hash": "e1b765298e1a",
+      "covered": "Ability::MELEE"
+    },
+    {
+      "published_at": "2016-08-23",
+      "hash": "d986c84002ce",
+      "scenario": [
+        "Deputized Protester attacks the player and gets +1/+1"
+      ]
+    },
+    {
+      "published_at": "2016-08-23",
+      "hash": "114ca926d143",
+      "covered": "Ability::MELEE"
     }
   ],
   "Devourer of Destiny": [
@@ -5265,6 +5330,30 @@
       "scenario": [
         "Green Sun's Zenith cast by another player shuffles into its owner's library"
       ]
+    }
+  ],
+  "Grenzo's Cutthroat": [
+    {
+      "published_at": "2014-05-29",
+      "hash": "7051db0ac79a",
+      "scenario": [
+        "Grenzo's Cutthroat attacks a player tied for most life and gets a counter"
+      ]
+    },
+    {
+      "published_at": "2014-05-29",
+      "hash": "738f7b54f72c",
+      "untestable": "Two-Headed Giant is not a supported format."
+    },
+    {
+      "published_at": "2014-05-29",
+      "hash": "58cfb96f41c7",
+      "covered": "Ability::DETHRONE"
+    },
+    {
+      "published_at": "2023-07-28",
+      "hash": "52dd13a8ee0d",
+      "covered": "Ability::DETHRONE"
     }
   ],
   "Grief": [

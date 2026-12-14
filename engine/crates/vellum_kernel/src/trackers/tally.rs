@@ -93,6 +93,7 @@ impl<L: Layout> State<L> {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
+            | Players::MostLife
             | Players::SubgameNonwinners
             | Players::EachOther(_) => self.players(),
         }

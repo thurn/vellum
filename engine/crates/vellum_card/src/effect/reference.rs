@@ -285,6 +285,13 @@ pub enum Players {
     /// chosen player", Nyxathid's "the chosen player's hand", True-Name Nemesis's "protection
     /// from the chosen player".
     Chosen,
+    /// "The player with the most life or tied for most life" ([CR 702.105a]): every player in
+    /// the game whose life total is equal to the greatest life total among players. Grenzo's
+    /// Cutthroat and Marchesa's Emissary read it through dethrone; Preacher of the Schism and
+    /// Ghazbán Ogre read it directly.
+    ///
+    /// [CR 702.105a]: https://yawgatog.com/resources/magic-rules/#R702105a
+    MostLife,
 }
 
 /// What damage is dealt to
@@ -366,9 +373,11 @@ impl Players {
     /// done for.
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
-            Players::You | Players::EachOpponent | Players::EachPlayer | Players::Enchanted => {
-                false
-            }
+            Players::You
+            | Players::EachOpponent
+            | Players::EachPlayer
+            | Players::Enchanted
+            | Players::MostLife => false,
             Players::Target(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
@@ -398,7 +407,8 @@ impl Players {
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
-            | Players::Chosen => false,
+            | Players::Chosen
+            | Players::MostLife => false,
         }
     }
 }

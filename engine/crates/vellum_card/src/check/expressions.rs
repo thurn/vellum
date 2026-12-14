@@ -15,7 +15,8 @@ impl Scope<'_> {
             | Players::Enchanted
             | Players::SubgameNonwinners
             | Players::GiftRecipient
-            | Players::Chosen => Ok(()),
+            | Players::Chosen
+            | Players::MostLife => Ok(()),
             Players::Target(target) => match self.target(*target) {
                 Some(TargetKind::Player | TargetKind::PermanentOrPlayer) => Ok(()),
                 Some(
@@ -86,6 +87,15 @@ impl Scope<'_> {
             | Amount::Blockers {
                 of: Objects::This, ..
             } => Ok(()),
+            Amount::PlayersAttacked => match self.ability.trigger() {
+                Some(Trigger {
+                    event: TriggerEvent::Attacks,
+                    ..
+                }) => Ok(()),
+                _ => Err(Malformed::NotYet(
+                    "Amount::PlayersAttacked outside an attack trigger",
+                )),
+            },
             // "For each time it was kicked" counts the payments of the face's multikicker cost,
             // and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.multikicked() => Ok(()),

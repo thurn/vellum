@@ -216,7 +216,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         },
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
-        ClassifiedTrigger::Mutated => (About::This, true),
+        ClassifiedTrigger::Mutated
+        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
     };
     if !AWAY.union(ZoneSet::BATTLEFIELD).includes(zones) {
         return Err(Unmatched::Zone);
@@ -267,6 +268,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        Players::MostLife
+            if matches!(
+                classified,
+                ClassifiedTrigger::Attack(AttackTrigger::Attacks)
+            ) && !trigger.delayed =>
+        {
+            Ok(())
+        }
         ref players if has_player && reads(players) => Ok(()),
         Players::You
         | Players::EachOpponent
@@ -278,6 +287,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::DefendingPlayer
         | Players::GiftRecipient
         | Players::Chosen
+        | Players::MostLife
         | Players::SubgameNonwinners
         | Players::EachOther(_) => Err(Unmatched::Whose),
     };

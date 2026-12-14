@@ -30,6 +30,7 @@ pub enum AttackTrigger {
     Attacks,
     PlayerAttacks(Declared),
     AttacksWith(Declared),
+    AttacksWithOther(&'static Filter),
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Damage`].
@@ -212,6 +213,9 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::AttacksWith(declared) => {
                 Self::Attack(AttackTrigger::AttacksWith(declared))
+            }
+            TriggerEvent::AttacksWithOther(filter) => {
+                Self::Attack(AttackTrigger::AttacksWithOther(filter))
             }
             TriggerEvent::DealsDamage { dealing, to } => Self::Damage(DamageTrigger::Source {
                 dealing,

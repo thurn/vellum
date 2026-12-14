@@ -643,6 +643,18 @@ public final class VellumForgeHarness {
          * otherwise returns null and the AI answers.
          */
         JsonObject take(Player player, Set<String> kinds, String question) {
+            if (mode != Mode.ADVANCE && kinds.contains("Attacker")) {
+                // Forge skips priority in some steps Vellum gives priority in (such as the
+                // second combat damage step after first-strike damage, CR 510.4), leaving a
+                // trailing Priority Pass before the next combat's Attacker answer.
+                int skip = next;
+                while (skip < steps.size() && isPriorityPass(steps.get(skip))) {
+                    skip++;
+                }
+                if (skip > next && skip < steps.size() && isAnswer(steps.get(skip), player, kinds)) {
+                    next = skip;
+                }
+            }
             if (mode == Mode.ADVANCE || !isAnswer(peekPastAsserts(), player, kinds)) {
                 notes.add("unscripted: " + question + " for p" + seat(player) + " (AI answered)");
                 return null;
@@ -651,6 +663,12 @@ public final class VellumForgeHarness {
             mode = Mode.PLAY;
             stopped = false;
             return steps.get(next++).getAsJsonObject("pick");
+        }
+
+        boolean isPriorityPass(JsonObject step) {
+            return op(step).equals("answer")
+                    && step.get("kind").getAsString().equals("Priority")
+                    && step.getAsJsonObject("pick").get("pick").getAsString().equals("Pass");
         }
 
         /** Takes the next answer only if it is one that picks a card among `options`. */

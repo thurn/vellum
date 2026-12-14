@@ -137,9 +137,10 @@ impl<L: Layout> Scene<'_, L> {
             // applied.
             // What a delayed trigger carries, or what a "when you cast" ability kept as it
             // triggered (`trigger::fires`), which the card table allows in no other ability.
-            Amount::Carried | Amount::SpellsCastBefore | Amount::TimesReplicated => {
-                self.subject.info.amount.to_i64()
-            }
+            Amount::Carried
+            | Amount::SpellsCastBefore
+            | Amount::TimesReplicated
+            | Amount::PlayersAttacked => self.subject.info.amount.to_i64(),
             // The times the source, a spell or the permanent it became, was kicked: what it
             // remembers of its multikicker or squad payments (see CR 702.33c; see CR 702.157a).
             // Squad's ability kept the count as it triggered (`trigger::fires`) for a creature
