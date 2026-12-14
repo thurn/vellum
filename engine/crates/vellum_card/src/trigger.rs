@@ -14,6 +14,7 @@ mod counters;
 mod damage;
 mod event;
 mod identity;
+mod mana;
 mod room;
 mod subject;
 
@@ -505,6 +506,13 @@ pub enum TriggerEvent {
     ///
     /// [CR 702.149a]: https://yawgatog.com/resources/magic-rules/#R702149a
     AttacksWithOther(&'static Filter),
+    /// "Whenever [whose] tap(s) [subject] for mana"
+    /// ([CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a),
+    /// [CR 605.5a](https://yawgatog.com/resources/magic-rules/#R6055a)): a triggered ability
+    /// that uses the stack and triggers when a `{T}` mana ability of `subject` resolves and
+    /// produces mana (Manabarbs, Burning Earth, Zhur-Taa Druid). The player is the activator,
+    /// and the object is the permanent tapped for mana.
+    TappedForMana,
 }
 
 impl Trigger {

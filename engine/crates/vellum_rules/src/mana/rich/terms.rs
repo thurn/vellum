@@ -116,27 +116,26 @@ impl<M: UnsignedNumber> RichActivation<M> {
         })
     }
 
-    /// Adds fixed bonus mana and then assigns each bonus unit of a type the ability produced.
+    /// Adds triggered bonus mana (fixed and any-color) and then assigns each bonus unit of a type
+    /// the ability produced.
     fn each_added(
         &self,
         own: [M; KINDS],
         mut made: [M; KINDS],
         f: &mut impl FnMut([M; KINDS]) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
-        for term in self.extra_terms() {
-            let k = term.kinds.trailing_zeros() as usize;
-            made[k] = made[k].checked_add(term.amount).ok_or(Full::here())?;
-        }
         let mut produced = 0;
         for (k, n) in own.into_iter().enumerate() {
             if !n.is_zero() {
                 produced |= 1 << k;
             }
         }
-        if produced == 0 {
-            return f(made);
-        }
-        assign_each_of(produced, 0, self.type_produced, &mut made, &mut |m| f(*m))
+        assign_terms(self.extra_terms(), 0, &mut made, &mut |mut m| {
+            if produced == 0 || self.type_produced.is_zero() {
+                return f(m);
+            }
+            assign_each_of(produced, 0, self.type_produced, &mut m, &mut |m| f(*m))
+        })
     }
 
     /// Calls `f` with each (unrestricted, restricted) pair of mana supplies. An unrestricted
@@ -586,7 +585,13 @@ fn record_activation<M: UnsignedNumber, S>(
         }
     }
     act.own_term_count = u8::try_from(count).expect("fits u8");
-    changes::append_extra_mana(&mut act.terms, count, &mut count, changes.fixed)?;
+    changes::append_extra_mana(
+        &mut act.terms,
+        count,
+        &mut count,
+        changes.fixed,
+        changes.any_color,
+    )?;
     act.term_count = u8::try_from(count).expect("fits u8");
     act.type_produced = M::try_from_u64(changes.type_produced).ok_or(Full::here())?;
     act.replacement = base.map(|base| (base, product));

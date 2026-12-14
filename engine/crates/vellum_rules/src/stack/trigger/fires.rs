@@ -536,6 +536,15 @@ pub(super) fn fires<L: Layout>(
             };
             (whose(player) && subject.matches(card, words)).then(|| info(Some(card), player, x))
         }
+        // The permanent tapped for mana and the player who activated the {T} mana ability
+        // (see CR 106.12a).
+        MatchedEvent::TappedForMana { object, player } => {
+            let ClassifiedTrigger::TappedForMana = classified else {
+                return Ok(None);
+            };
+            (whose(player) && subject.matches(object, words))
+                .then(|| info(Some(object), player, L::Count::ZERO))
+        }
     })
 }
 

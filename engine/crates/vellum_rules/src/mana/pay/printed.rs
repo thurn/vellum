@@ -152,13 +152,15 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
         }
         color
     };
+    let source = source.expect("a mana source");
     changes::add_extra(
         s,
         sink,
-        source.expect("a mana source"),
+        source,
         player,
         changes.add_for_single_color(color)?,
-    )
+    )?;
+    changes::ask_any_color(s, source, player, changes.any_color)
 }
 
 /// Chooses among the replacements of a tap ability whose original kinds and amount are fixed

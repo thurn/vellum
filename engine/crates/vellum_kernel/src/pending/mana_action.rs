@@ -120,7 +120,9 @@ pub struct ManaProduction<L: Layout = Small> {
     pub multiplier: L::Mana,
     pub fixed: [L::Mana; 6],
     pub type_produced: L::Mana,
+    pub any_color: L::Mana,
     pub produced: u8,
+    pub tapped: bool,
 }
 
 /// A choice among the mana kinds an activated or triggered mana ability can add.

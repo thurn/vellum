@@ -290,6 +290,8 @@ pub enum Malformed {
     /// works on the stack, for its caster and every spell (strive's, [`crate::Ability::strive`]):
     /// its colored increase is added only to the spell's own total cost.
     Strive,
+    /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana.
+    ManaChange,
 }
 
 impl Malformed {
@@ -516,6 +518,9 @@ impl Malformed {
             }
             Malformed::Strive => {
                 "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: escalate any other per-target cost change in `data/card-escalations.json`"
+            }
+            Malformed::ManaChange => {
+                "`Added::AnyColor(0)` adds no mana: pass at least 1 to `Added::AnyColor`"
             }
             Malformed::NotYet(_) => {
                 "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or escalate the card in `data/card-escalations.json`"

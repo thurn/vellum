@@ -345,8 +345,12 @@ fn activate_outlet_whole<L: Layout>(
             Some(words),
             &changes,
             product,
-        )
+        )?;
     } else {
-        crate::interpret::mana_ability(s, t, sink, activation, printed, color, Some(words))
+        crate::interpret::mana_ability(s, t, sink, activation, printed, color, Some(words))?;
     }
+    if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
+        crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;
+    }
+    Ok(())
 }

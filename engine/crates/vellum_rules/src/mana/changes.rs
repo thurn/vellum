@@ -14,7 +14,7 @@ use crate::ids::{CardId, Seat, SlotId};
 use crate::layout::{Layout, Queue};
 use crate::objects::linked::exiled_colors;
 use crate::replacement::event::Sink;
-use crate::state::{ManaEffect, ObjectRef, State};
+use crate::state::{ManaEffect, State};
 use crate::table::{Capability, GameTable, ManaFace, has_dynamic_kinds};
 use vellum_card::{
     Ability, AbilityKind, Added, Amount, Behavior, CostAction, Filter, Kinds, ManaChange,
@@ -22,6 +22,9 @@ use vellum_card::{
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
+
+mod added;
+pub(in crate::mana) use added::{ANY_COLOR_KINDS, add_extra, append_extra_mana, ask_any_color};
 
 use super::KINDS;
 
@@ -38,6 +41,8 @@ pub(super) struct MatchingChanges<S> {
     /// Count of triggered mana abilities that add one mana of any type the tap produced
     /// ([`Added::TypeProduced`]).
     pub(super) type_produced: u64,
+    /// Total additional mana of any color ([`Added::AnyColor`]).
+    pub(super) any_color: u64,
     /// Product of all matching [`ManaChange::Multiplies`] replacement effects (1 when none).
     pub(super) multiplier: u64,
     replacements: Vec<(Option<S>, Replacement)>,
@@ -48,6 +53,7 @@ impl<S> Default for MatchingChanges<S> {
         Self {
             fixed: [0; KINDS],
             type_produced: 0,
+            any_color: 0,
             multiplier: 1,
             replacements: Vec::new(),
         }
@@ -496,7 +502,19 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             crate::coverage::hit(a);
         }
         match *change.change {
-            ManaChange::Adds { added, .. } => record_added(&mut out, added)?,
+            ManaChange::Adds { added, .. } => {
+                let added = match added {
+                    Added::ChosenColor => {
+                        let Some(color) = change.source.and_then(|src| super::chosen_color(s, src))
+                        else {
+                            continue;
+                        };
+                        Added::Of(ManaSet::one(color))
+                    }
+                    other @ (Added::Of(_) | Added::TypeProduced | Added::AnyColor(_)) => other,
+                };
+                added::record_added(&mut out, added)?;
+            }
             ManaChange::ReplaceIfAtLeast {
                 min_amount,
                 replacement,
@@ -524,26 +542,6 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             }));
     }
     Ok(out)
-}
-
-fn record_added<S>(out: &mut MatchingChanges<S>, added: Added) -> Result<(), Full> {
-    match added {
-        Added::Of(mana) => {
-            let k = mana.colors.trailing_zeros() as usize;
-            out.fixed[k] = out.fixed[k]
-                .checked_add(u64::from(mana.amount))
-                .filter(|&n| n <= MAX_CHANGE_AMOUNT)
-                .ok_or(Full::here())?;
-        }
-        Added::TypeProduced => {
-            out.type_produced = out
-                .type_produced
-                .checked_add(1)
-                .filter(|&n| n <= MAX_CHANGE_AMOUNT)
-                .ok_or(Full::here())?;
-        }
-    }
-    Ok(())
 }
 
 /// The kinds of mana `slot`'s intrinsic or simple tap-for-mana abilities make when live mana
@@ -710,65 +708,4 @@ pub(super) fn could_produce<L: Layout>(
         }
     }
     out
-}
-
-/// Appends non-zero entries of `extra` onto `terms` starting at `fixed_start`, merging into an
-/// existing non-uniform single-kind term in `terms[fixed_start..*count]` where present.
-pub(super) fn append_extra_mana<M: vellum_kernel::UnsignedNumber>(
-    terms: &mut [super::rich::EvaluatedTerm<M>; 8],
-    fixed_start: usize,
-    count: &mut usize,
-    extra: [u64; KINDS],
-) -> Result<(), Full> {
-    for (k, &n) in extra.iter().enumerate() {
-        if n == 0 {
-            continue;
-        }
-        let amount = M::try_from_u64(n).ok_or(Full::here())?;
-        let mask = 1u8 << k;
-        if let Some(existing) = terms[fixed_start..*count]
-            .iter_mut()
-            .find(|t| t.kinds == mask && !t.uniform)
-        {
-            existing.amount = existing.amount.checked_add(amount).ok_or(Full::here())?;
-        } else {
-            if *count >= terms.len() {
-                return Err(Full::here());
-            }
-            terms[*count] = super::rich::EvaluatedTerm {
-                kinds: mask,
-                amount,
-                uniform: false,
-            };
-            *count += 1;
-        }
-    }
-    Ok(())
-}
-
-/// Adds `extra` mana from live mana-changing effects ([CR 605.1b]) to `player`'s pool in the
-/// current event group ([CR 605.4a]): "A triggered mana ability doesn't go on the stack, so it
-/// can't be targeted, countered, or otherwise responded to. Rather, it resolves immediately
-/// after the mana ability that triggered it, without waiting for priority."
-///
-/// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
-/// [CR 605.4a]: https://yawgatog.com/resources/magic-rules/#R6054a
-#[cold]
-#[inline(never)]
-pub(super) fn add_extra<L: Layout>(
-    s: &mut State<L>,
-    sink: &mut Sink<L>,
-    source: impl Into<ObjectRef<L>>,
-    player: Seat,
-    extra: [u64; KINDS],
-) -> Result<(), Full> {
-    let source = Some(source.into());
-    for (k, &n) in extra.iter().enumerate() {
-        if n > 0 {
-            let amount = L::Mana::try_from_u64(n).ok_or(Full::here())?;
-            let added = s.add_mana(player, source, ManaColor::ALL[k], amount)?;
-            sink.note_from(source, added);
-        }
-    }
-    Ok(())
 }

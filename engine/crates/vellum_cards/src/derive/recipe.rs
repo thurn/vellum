@@ -375,7 +375,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Miracle
         | TriggerEvent::Room(_)
         | TriggerEvent::CountersPut(_)
-        | TriggerEvent::Cycles => Vec::new(),
+        | TriggerEvent::Cycles
+        | TriggerEvent::TappedForMana => Vec::new(),
         TriggerEvent::Chapter { first, .. } => vec![Recipe::Chapter(first)],
         TriggerEvent::ClassLevel(level) => vec![Recipe::ClassLevel(level)],
         TriggerEvent::State(condition) => vec![match *condition {

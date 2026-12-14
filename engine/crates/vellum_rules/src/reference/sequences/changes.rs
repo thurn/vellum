@@ -42,10 +42,18 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
     let mut replacements = Vec::new();
     let is_land = s.derived(slot).types.intersects(Types::LAND);
     let tapped_controller = s.controller(slot);
-    let mut record = |added: Added| {
+    let mut record = |added: Added, source_slot: Option<L::Slot>| {
         match added {
             Added::Of(mana) => terms.push((mana.colors, mana.amount, false)),
             Added::TypeProduced => type_produced = type_produced.checked_add(1)?,
+            Added::ChosenColor => {
+                if let Some(color) = source_slot.and_then(|src| crate::mana::chosen_color(s, src)) {
+                    terms.push((1 << color.index(), 1, false));
+                }
+            }
+            Added::AnyColor(n) => {
+                terms.push((vellum_card::ManaSet::any_color(1).colors, n, false));
+            }
         }
         Some(())
     };
@@ -66,14 +74,14 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             ManaChange::Adds {
                 tapped: Tapped::A(filter),
                 added,
-            } if filter.matches(s, t, slot, effect.controller, &words) => record(added)?,
+            } if filter.matches(s, t, slot, effect.controller, &words) => record(added, None)?,
             ManaChange::Adds {
                 tapped: Tapped::Your(filter),
                 added,
             } if tapped_controller == effect.controller
                 && filter.matches(s, t, slot, effect.controller, &words) =>
             {
-                record(added)?;
+                record(added, None)?;
             }
             ManaChange::Multiplies { tapped, by }
                 if tapped_controller == effect.controller
@@ -115,7 +123,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         Tapped::AttachedTo => s.object(source_slot).attached_to() == Some(slot),
                     };
                     if matches {
-                        record(added)?;
+                        record(added, Some(source_slot))?;
                     }
                 }
                 ManaChange::ReplaceIfAtLeast {

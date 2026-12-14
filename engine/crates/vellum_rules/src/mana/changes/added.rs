@@ -1,0 +1,160 @@
+//! Triggered mana additions ([`vellum_card::Added`]): fixed mana, same-type mana, chosen-color
+//! mana, and any-color mana ([CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b),
+//! [CR 605.4a](https://yawgatog.com/resources/magic-rules/#R6054a)).
+//!
+//! Implements: none. `mana::changes` declares the rules of CR 106.12 and CR 605.
+
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::Sink;
+use crate::state::{ManaType, ObjectRef, Pending, State};
+use vellum_card::{Added, ManaColor};
+use vellum_kernel::Number as _;
+
+use super::{MAX_CHANGE_AMOUNT, MatchingChanges};
+use crate::mana::KINDS;
+
+/// Bitmask of the five colors of mana (W, U, B, R, G), excluding colorless.
+pub(in crate::mana) const ANY_COLOR_KINDS: u8 = (1 << ManaColor::White.index())
+    | (1 << ManaColor::Blue.index())
+    | (1 << ManaColor::Black.index())
+    | (1 << ManaColor::Red.index())
+    | (1 << ManaColor::Green.index());
+
+/// Records one resolved [`Added`] contribution onto `out`. [`Added::ChosenColor`] must already
+/// have been resolved to [`Added::Of`] (or skipped when no color was chosen) by the caller.
+pub(super) fn record_added<S>(out: &mut MatchingChanges<S>, added: Added) -> Result<(), Full> {
+    match added {
+        Added::Of(mana) => {
+            let k = mana.colors.trailing_zeros() as usize;
+            out.fixed[k] = out.fixed[k]
+                .checked_add(u64::from(mana.amount))
+                .filter(|&n| n <= MAX_CHANGE_AMOUNT)
+                .ok_or(Full::here())?;
+        }
+        Added::TypeProduced => {
+            out.type_produced = out
+                .type_produced
+                .checked_add(1)
+                .filter(|&n| n <= MAX_CHANGE_AMOUNT)
+                .ok_or(Full::here())?;
+        }
+        Added::AnyColor(n) => {
+            out.any_color = out
+                .any_color
+                .checked_add(u64::from(n))
+                .filter(|&total| total <= MAX_CHANGE_AMOUNT)
+                .ok_or(Full::here())?;
+        }
+        Added::ChosenColor => {
+            unreachable!("Added::ChosenColor is resolved from its source before record_added")
+        }
+    }
+    Ok(())
+}
+
+/// Appends non-zero entries of `extra` and any `any_color` units onto `terms` starting at
+/// `fixed_start`, merging fixed entries into an existing non-uniform single-kind term in
+/// `terms[fixed_start..*count]` where present.
+pub(in crate::mana) fn append_extra_mana<M: vellum_kernel::UnsignedNumber>(
+    terms: &mut [crate::mana::rich::EvaluatedTerm<M>; 8],
+    fixed_start: usize,
+    count: &mut usize,
+    extra: [u64; KINDS],
+    any_color: u64,
+) -> Result<(), Full> {
+    for (k, &n) in extra.iter().enumerate() {
+        if n == 0 {
+            continue;
+        }
+        let amount = M::try_from_u64(n).ok_or(Full::here())?;
+        let mask = 1u8 << k;
+        if let Some(existing) = terms[fixed_start..*count]
+            .iter_mut()
+            .find(|t| t.kinds == mask && !t.uniform)
+        {
+            existing.amount = existing.amount.checked_add(amount).ok_or(Full::here())?;
+        } else {
+            if *count >= terms.len() {
+                return Err(Full::here());
+            }
+            terms[*count] = crate::mana::rich::EvaluatedTerm {
+                kinds: mask,
+                amount,
+                uniform: false,
+            };
+            *count += 1;
+        }
+    }
+    if any_color > 0 {
+        let amount = M::try_from_u64(any_color).ok_or(Full::here())?;
+        if let Some(existing) = terms[fixed_start..*count]
+            .iter_mut()
+            .find(|t| t.kinds == ANY_COLOR_KINDS && !t.uniform)
+        {
+            existing.amount = existing.amount.checked_add(amount).ok_or(Full::here())?;
+        } else {
+            if *count >= terms.len() {
+                return Err(Full::here());
+            }
+            terms[*count] = crate::mana::rich::EvaluatedTerm {
+                kinds: ANY_COLOR_KINDS,
+                amount,
+                uniform: false,
+            };
+            *count += 1;
+        }
+    }
+    Ok(())
+}
+
+/// Adds `extra` mana from live mana-changing effects ([CR 605.1b]) to `player`'s pool in the
+/// current event group ([CR 605.4a]): "A triggered mana ability doesn't go on the stack, so it
+/// can't be targeted, countered, or otherwise responded to. Rather, it resolves immediately
+/// after the mana ability that triggered it, without waiting for priority."
+///
+/// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
+/// [CR 605.4a]: https://yawgatog.com/resources/magic-rules/#R6054a
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn add_extra<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    source: impl Into<ObjectRef<L>>,
+    player: Seat,
+    extra: [u64; KINDS],
+) -> Result<(), Full> {
+    let source = Some(source.into());
+    for (k, &n) in extra.iter().enumerate() {
+        if n > 0 {
+            let amount = L::Mana::try_from_u64(n).ok_or(Full::here())?;
+            let added = s.add_mana(player, source, ManaColor::ALL[k], amount)?;
+            sink.note_from(source, added);
+        }
+    }
+    Ok(())
+}
+
+/// Asks `player` to choose a color for each unit of `any_color` triggered mana
+/// ([`Added::AnyColor`]), if any, using the existing one-color mana prompt.
+pub(in crate::mana) fn ask_any_color<L: Layout>(
+    s: &mut State<L>,
+    source: impl Into<ObjectRef<L>>,
+    player: Seat,
+    any_color: u64,
+) -> Result<(), Full> {
+    if any_color == 0 {
+        return Ok(());
+    }
+    let remaining = L::Mana::try_from_u64(any_color).ok_or(Full::here())?;
+    s.ask(Pending::ManaType(ManaType {
+        source: source.into(),
+        player,
+        kinds: ANY_COLOR_KINDS,
+        remaining,
+        per_choice: L::Mana::ONE,
+        production: None,
+    }));
+    Ok(())
+}

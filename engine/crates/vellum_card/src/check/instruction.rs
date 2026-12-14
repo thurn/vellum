@@ -500,6 +500,14 @@ impl Scope<'_> {
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
             Effect::MayPay { cost, .. } => may_pay_cost(cost),
+            Effect::ChangeMana {
+                change:
+                    crate::ManaChange::Adds {
+                        added: crate::Added::AnyColor(0),
+                        ..
+                    },
+                ..
+            } => Err(Malformed::ManaChange),
             Effect::Sequence(_)
             | Effect::If { .. }
             | Effect::May { .. }

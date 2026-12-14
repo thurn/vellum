@@ -670,7 +670,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         let has_changes = printed::tap_has_changes(s, t, slot, ability);
         let controller = s.controller(slot);
         let base_amount = u64::from(ability.produces().amount);
-        let (color, amount, extra) = if has_changes {
+        let (color, amount, extra, any_color) = if has_changes {
             let changes = super::changes::matching(s, t, slot)?;
             let product = printed::choose_product(s, sink, controller, ability, &changes)?;
             let (color, base) = product.mana.map_or((color, base_amount), |mana| {
@@ -680,14 +680,23 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
                 )
             });
             let amount = base.checked_mul(product.multiplier).ok_or(Full::here())?;
-            (color, amount, changes.add_for_single_color(color)?)
+            (
+                color,
+                amount,
+                changes.add_for_single_color(color)?,
+                changes.any_color,
+            )
         } else {
-            (color, base_amount, [0; KINDS])
+            (color, base_amount, [0; KINDS], 0)
         };
         event::set_tapped(s, t, sink, permanent, true)?;
         remembered::add_amount(s, t, sink, permanent, ability, color, amount)?;
+        if amount > 0 && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
+            crate::stack::trigger::tapped_for_mana(s, t, permanent.into(), controller)?;
+        }
         if has_changes {
             super::changes::add_extra(s, sink, permanent, controller, extra)?;
+            super::changes::ask_any_color(s, permanent, controller, any_color)?;
         }
         return Ok(());
     }
@@ -761,8 +770,12 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     if let Some((changes, product)) = changed {
         printed::resolve_changed(
             s, t, sink, activation, ability, color, words, &changes, product,
-        )
+        )?;
     } else {
-        crate::interpret::mana_ability(s, t, sink, activation, ability, color, words)
+        crate::interpret::mana_ability(s, t, sink, activation, ability, color, words)?;
     }
+    if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
+        crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;
+    }
+    Ok(())
 }

@@ -279,6 +279,14 @@ impl Ctx {
                             let noun = what.strip_prefix("enchanted ").unwrap_or("permanent");
                             format!("one mana of any type that {noun} produced")
                         }
+                        Added::ChosenColor => {
+                            "an additional one mana of the chosen color".to_owned()
+                        }
+                        Added::AnyColor(1) => "an additional one mana of any color".to_owned(),
+                        Added::AnyColor(n) => format!(
+                            "an additional {} mana in any combination of colors",
+                            super::words::number(n)
+                        ),
                     };
                     format!("whenever {what} is tapped for mana, its controller adds {mana}")
                 }
@@ -290,6 +298,14 @@ impl Ctx {
                         Added::TypeProduced => format!(
                             "one mana of any type that {} produced",
                             noun.singular(Kind::Permanent)
+                        ),
+                        Added::ChosenColor => {
+                            "an additional one mana of the chosen color".to_owned()
+                        }
+                        Added::AnyColor(1) => "an additional one mana of any color".to_owned(),
+                        Added::AnyColor(n) => format!(
+                            "an additional {} mana in any combination of colors",
+                            super::words::number(n)
                         ),
                     };
                     if matches!(tapped, Tapped::Your(_)) {

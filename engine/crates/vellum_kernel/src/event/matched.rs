@@ -212,6 +212,12 @@ pub enum MatchedEvent<L: Layout> {
         before: L::Count,
         after: L::Count,
     },
+    /// `player` tapped `object` for mana and the mana ability resolved and produced mana
+    /// (see CR 106.12a): raised directly by the mana rules behind `EventKind::TappedForMana`.
+    TappedForMana {
+        object: ObjectRef<L>,
+        player: Seat,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -252,6 +258,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::RingTempted { .. } => EventKind::RingTempted,
             Self::Copied { .. } => EventKind::SpellCopied,
             Self::Acted { .. } => EventKind::Acted,
+            Self::TappedForMana { .. } => EventKind::TappedForMana,
         }
     }
 }

@@ -450,6 +450,8 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::GainsLife => Event::Draws(vellum_card::Draws::Each),
         // The other way a life total changes.
         Event::LosesLife => Event::GainsLife,
+        // Another event about a player and a permanent that names the player.
+        Event::TappedForMana => Event::PlaysLand,
         Event::MainPhase => Event::Step(TurnStep::PrecombatMain),
         Event::ClassLevel(level) => Event::ClassLevel(if level == u8::MAX {
             level - 1

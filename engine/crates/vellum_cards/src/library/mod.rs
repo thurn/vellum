@@ -43,6 +43,7 @@ pub mod library_acts;
 pub mod life;
 pub mod linked;
 pub mod mana;
+pub mod mana_triggers;
 pub mod modified;
 pub mod multiplayer;
 pub mod paid;
@@ -767,6 +768,16 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         "multiplayer",
         names::GRISELBRAND,
         multiplayer::COMMANDER_DAMAGE,
+    ),
+    (
+        "mana_triggers",
+        names::FERTILE_GROUND,
+        mana_triggers::ANY_COLOR,
+    ),
+    (
+        "mana_triggers",
+        names::BURNING_EARTH,
+        mana_triggers::TAPPED_FOR_MANA,
     ),
 ];
 

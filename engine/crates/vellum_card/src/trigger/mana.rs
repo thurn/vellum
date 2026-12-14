@@ -1,0 +1,18 @@
+//! Constructors for triggers on tapping a permanent for mana ([`TriggerEvent::TappedForMana`]).
+
+use super::{Subject, Trigger, TriggerEvent};
+use crate::effect::Players;
+
+impl Trigger {
+    /// "Whenever [whose] tap(s) [subject] for mana" ([`TriggerEvent::TappedForMana`]): a
+    /// non-mana triggered ability that triggers when a `{T}` mana ability of `subject` resolves
+    /// and produces mana ([CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a),
+    /// [CR 605.5a](https://yawgatog.com/resources/magic-rules/#R6055a)).
+    ///
+    /// Used by Manabarbs ("Whenever a player taps a land for mana"), Burning Earth ("Whenever a
+    /// player taps a nonbasic land for mana"), and Zhur-Taa Druid ("Whenever you tap this
+    /// creature for mana").
+    pub const fn tapped_for_mana(subject: Subject, whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::TappedForMana, subject).whose(whose)
+    }
+}

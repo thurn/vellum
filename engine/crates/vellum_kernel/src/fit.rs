@@ -478,6 +478,7 @@ impl<L: Layout> State<L> {
                         "mana production type produced",
                         p.type_produced.to_i64(),
                     )?;
+                    fits_number::<M::Mana>("mana production any color", p.any_color.to_i64())?;
                     for n in p.fixed {
                         fits_number::<M::Mana>("mana production fixed", n.to_i64())?;
                     }

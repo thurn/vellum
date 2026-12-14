@@ -201,6 +201,8 @@ struct OutletProduct {
     most_amount: u64,
     /// Fixed triggered additions, for [`Search::most`].
     fixed: [u64; KINDS],
+    /// Any-color triggered additions (`Added::AnyColor`), for [`Search::most`].
+    any_color: u64,
     /// Each distinct supply delta activating the outlet can add to the pool.
     outcomes: Vec<RichSupply>,
 }
@@ -221,6 +223,7 @@ fn outlet_product<L: Layout>(
             most_kinds: base.colors,
             most_amount: u64::from(base.amount),
             fixed: [0; KINDS],
+            any_color: 0,
             outcomes: Search::<L>::add_mana(base, &RichSupply::NONE),
         });
     }
@@ -238,6 +241,12 @@ fn outlet_product<L: Layout>(
         if n > 0 {
             base_delta.add(1 << k, i64::try_from(n).map_err(|_| Full::here())?);
         }
+    }
+    if changes.any_color > 0 {
+        base_delta.add(
+            changes::ANY_COLOR_KINDS,
+            i64::try_from(changes.any_color).map_err(|_| Full::here())?,
+        );
     }
     let mut most_kinds = 0;
     let mut most_amount = 0u64;
@@ -289,6 +298,7 @@ fn outlet_product<L: Layout>(
         most_kinds,
         most_amount,
         fixed: changes.fixed,
+        any_color: changes.any_color,
         outcomes,
     })
 }
@@ -397,6 +407,12 @@ impl<L: Layout> Search<'_, L> {
                     if n > 0 {
                         most.add(1 << k, i64::try_from(n).unwrap_or(i64::MAX));
                     }
+                }
+                if prod.any_color > 0 {
+                    most.add(
+                        changes::ANY_COLOR_KINDS,
+                        i64::try_from(prod.any_color).unwrap_or(i64::MAX),
+                    );
                 }
             }
         }

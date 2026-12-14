@@ -192,6 +192,8 @@ pub enum ClassifiedTrigger {
     Acted(Acts),
     /// A player expends N mana casting spells this turn ([`TriggerEvent::Expends`]).
     Expended(u8),
+    /// A player taps a permanent for mana ([`TriggerEvent::TappedForMana`]).
+    TappedForMana,
 }
 
 impl ClassifiedTrigger {
@@ -273,6 +275,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Cycles => Self::Cycled,
             TriggerEvent::Acts(acts) => Self::Acted(acts),
             TriggerEvent::Expends(n) => Self::Expended(n),
+            TriggerEvent::TappedForMana => Self::TappedForMana,
         })
     }
 
@@ -318,6 +321,7 @@ impl ClassifiedTrigger {
             Self::Transformed => EventKind::Transformed,
             Self::Cycled => EventKind::Cycled,
             Self::Acted(_) | Self::Expended(_) => EventKind::Acted,
+            Self::TappedForMana => EventKind::TappedForMana,
         }
     }
 }

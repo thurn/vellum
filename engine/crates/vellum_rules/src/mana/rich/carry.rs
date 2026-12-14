@@ -244,7 +244,8 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         };
         (trigger, a, s.ability_words(slot, id))
     });
-    if ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap)) {
+    let tapped = ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap));
+    if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
         sink.note_mana_tap_payment(permanent.into(), price_spend);
     } else if ability.is_some_and(|a| a.cost().untaps()) {
@@ -303,6 +304,10 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
                 sink.note_from(Some(source), added);
             }
         }
+    }
+    let produced = made.iter().chain(&restricted_made).any(|n| !n.is_zero());
+    if tapped && produced && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
+        crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
     }
     if let Some((trigger, ability, words)) = follow_up {
         crate::interpret::after_mana(s, t, sink, trigger, ability, Some(words))

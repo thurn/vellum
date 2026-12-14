@@ -44,6 +44,10 @@ impl TriggerEvent {
                     | Self::Acts(_)
                     // The player who expended N mana casting spells this turn.
                     | Self::Expends(_)
+                    // The player who activated the {T} mana ability: Manabarbs's "Whenever a
+                    // player taps a land for mana, this enchantment deals 1 damage to that
+                    // player."
+                    | Self::TappedForMana
             )
     }
 

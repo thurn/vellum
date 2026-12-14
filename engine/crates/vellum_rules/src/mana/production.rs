@@ -141,7 +141,9 @@ pub(super) fn activate_product<L: Layout>(
             multiplier: L::Mana::try_from_u64(product.multiplier).ok_or(Full::here())?,
             fixed,
             type_produced: L::Mana::try_from_u64(changes.type_produced).ok_or(Full::here())?,
+            any_color: L::Mana::try_from_u64(changes.any_color).ok_or(Full::here())?,
             produced,
+            tapped,
         },
     )
 }
@@ -268,10 +270,30 @@ fn continue_product<L: Layout>(
         production.produced |= kinds;
     }
 
+    finish_product(s, t, sink, source, player, production)
+}
+
+fn finish_product<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    source: ObjectRef<L>,
+    player: Seat,
+    mut production: ManaProduction<L>,
+) -> Result<(), Full> {
     let kinds = production.produced;
-    // Both kinds of triggered additions require the ability to produce mana (see CR 106.12a).
+    // Both kinds of triggered additions and "is tapped for mana" triggers require the ability to
+    // produce mana (see CR 106.12a).
     if kinds == 0 {
         return crate::continuous::layers::refresh(s, t, sink);
+    }
+    if production.tapped {
+        production.tapped = false;
+        if t.listens_anywhere()
+            .hears(crate::replacement::event::EventKind::TappedForMana)
+        {
+            crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
+        }
     }
     changes::add_extra(
         s,
@@ -280,8 +302,10 @@ fn continue_product<L: Layout>(
         player,
         production.fixed.map(vellum_kernel::UnsignedNumber::to_u64),
     )?;
+    production.fixed = [L::Mana::ZERO; 6];
     let remaining = production.type_produced;
     if !remaining.is_zero() {
+        production.type_produced = L::Mana::ZERO;
         if kinds.is_power_of_two() {
             add(
                 s,
@@ -292,15 +316,29 @@ fn continue_product<L: Layout>(
                 remaining,
             )?;
         } else {
+            let next = (!production.any_color.is_zero()).then_some(production);
             s.ask(Pending::ManaType(ManaType {
                 source,
                 player,
                 kinds,
                 remaining,
                 per_choice: L::Mana::ONE,
-                production: None,
+                production: next,
             }));
+            return Ok(());
         }
+    }
+    if !production.any_color.is_zero() {
+        let remaining = production.any_color;
+        s.ask(Pending::ManaType(ManaType {
+            source,
+            player,
+            kinds: changes::ANY_COLOR_KINDS,
+            remaining,
+            per_choice: L::Mana::ONE,
+            production: None,
+        }));
+        return Ok(());
     }
     crate::continuous::layers::refresh(s, t, sink)
 }

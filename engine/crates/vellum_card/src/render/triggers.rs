@@ -252,6 +252,31 @@ impl Ctx {
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),
+            TriggerEvent::TappedForMana => {
+                let what = match trigger.subject {
+                    Subject::This => self.this.clone(),
+                    Subject::AttachedTo => self.attached_to(),
+                    Subject::Carried(filter) => format!(
+                        "that {}",
+                        self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+                    ),
+                    Subject::A(filter) | Subject::ThisOr(filter) => self
+                        .noun(filter, Kind::Permanent)
+                        .indefinite(Kind::Permanent),
+                    Subject::Another(filter) => format!(
+                        "another {}",
+                        self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+                    ),
+                    Subject::AttackingYouOrYourPlaneswalkers => "a permanent".to_owned(),
+                };
+                if matches!(trigger.subject, Subject::AttachedTo)
+                    && trigger.whose == Players::EachPlayer
+                {
+                    format!("whenever {what} is tapped for mana")
+                } else {
+                    format!("whenever {} {what} for mana", player_verb("tap"))
+                }
+            }
             TriggerEvent::RingTempts => format!("whenever the Ring tempts {who}"),
             TriggerEvent::Discards => {
                 let card = if trigger.batched {
@@ -465,6 +490,7 @@ impl Ctx {
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::Expends(_)
+            | TriggerEvent::TappedForMana
             // "Whenever one or more counters are put on this creature, tap it."
             | TriggerEvent::CountersPut(_)
             // "Whenever a creature deals damage to you, destroy it": the source.
@@ -586,6 +612,7 @@ impl Ctx {
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::Expends(_)
+            | TriggerEvent::TappedForMana
             | TriggerEvent::Discards
             | TriggerEvent::Draws(_)
             | TriggerEvent::ClassLevel(_)

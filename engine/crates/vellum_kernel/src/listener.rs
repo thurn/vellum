@@ -195,7 +195,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Attack(AttackTrigger::AttacksWith(_))
         // The creature that crews or saddles, or the Vehicle or Mount crewed or saddled, and
         // the player who activated the crew or saddle ability.
-        | ClassifiedTrigger::Acted(_) => (About::Either, true),
+        | ClassifiedTrigger::Acted(_)
+        // The permanent tapped for mana and the player who activated the mana ability.
+        | ClassifiedTrigger::TappedForMana => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
         ClassifiedTrigger::Expended(_)
         | ClassifiedTrigger::Step(_)
@@ -584,7 +586,8 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Transformed
             | EventKind::RingTempted
             | EventKind::DesignationTaken
-            | EventKind::DiscardBatch),
+            | EventKind::DiscardBatch
+            | EventKind::TappedForMana),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(Some(kind @ EventKind::Sacrificed))
@@ -604,8 +607,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
                 | EventKind::Chapter
                 | EventKind::ClassLevel
                 | EventKind::BecomesMonstrous
-                | EventKind::CountersRemoved
-                | EventKind::TappedForMana,
+                | EventKind::CountersRemoved,
             )
             | None,
         )

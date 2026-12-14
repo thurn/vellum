@@ -2029,6 +2029,30 @@
       "covered": "Ability::daybound"
     }
   ],
+  "Burning Earth": [
+    {
+      "published_at": "2013-07-01",
+      "hash": "858a4ba8eab2",
+      "covered": "TriggerEvent::TappedForMana"
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "6b08c29b61ad",
+      "scenario": [
+        "Burning Earth deals 1 when Tundra is tapped for Swords to Plowshares"
+      ]
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "f6dc038af677",
+      "covered": "TriggerEvent::TappedForMana"
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "70416e3b6806",
+      "covered": "TriggerEvent::TappedForMana"
+    }
+  ],
   "Burning Wish": [
     {
       "published_at": "2004-10-04",

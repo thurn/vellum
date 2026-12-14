@@ -55,4 +55,10 @@ pub enum Added {
     /// One mana of any type that tap produced, chosen by the player when it produced more than
     /// one type (Mana Flare).
     TypeProduced,
+    /// One mana of the color chosen for the mana change's source as it entered
+    /// (Utopia Sprawl, Shimmerwilds Growth).
+    ChosenColor,
+    /// `n` mana of any color, or in any combination of colors when `n > 1`
+    /// (Fertile Ground, Market Festival).
+    AnyColor(u8),
 }

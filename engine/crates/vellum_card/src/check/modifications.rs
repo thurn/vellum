@@ -24,8 +24,15 @@ const fn spell_cap_counted(spells: &Filter, limit: u8) -> bool {
 impl Scope<'_> {
     /// Filters for rules that read a spell on the stack or as a player proposes casting it.
     pub(super) const fn rule_filter(self) -> Checked {
-        if let Some(ManaChange::ReplaceIfAtLeast { tapped, .. }) = self.ability.changes_mana() {
-            return self.filter(tapped);
+        if let Some(change) = self.ability.changes_mana() {
+            return match change {
+                ManaChange::ReplaceIfAtLeast { tapped, .. } => self.filter(tapped),
+                ManaChange::Adds {
+                    added: crate::Added::AnyColor(0),
+                    ..
+                } => Err(Malformed::ManaChange),
+                ManaChange::Adds { .. } | ManaChange::Multiplies { .. } => Ok(()),
+            };
         }
         match self.ability.rule() {
             Some(rule) => self.rule(rule),
