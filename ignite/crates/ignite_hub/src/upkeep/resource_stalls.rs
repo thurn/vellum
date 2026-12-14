@@ -343,6 +343,10 @@ fn idle_dispatch_observable(sample: &MachineSnapshot) -> bool {
             .start_reason
             .as_deref()
             .is_some_and(|reason| reason.contains(BUILD_SLOT_WAIT));
+    // Running workers have filled the machine's core admission budget, so the scheduler is
+    // deliberately waiting for one to finish before starting another ordinary ticket.
+    // When no worker is running, a core block still indicates a dispatch stall.
+    let cores_full = sample.start_block == Some(StartBlock::Cores) && sample.working_workers > 0;
     // While a check fails the same way for several workers, the daemon deliberately starts only
     // tickets that hold master back, and the ready count still includes every other ticket. The
     // regression ticket for that check is the handler; the hold ends when the check passes,
@@ -355,7 +359,11 @@ fn idle_dispatch_observable(sample: &MachineSnapshot) -> bool {
             .start_reason
             .as_deref()
             .is_some_and(|reason| reason.contains(PROVIDER_WAIT));
-    dispatch_observable(sample) && !build_slots_held && !shared_failure && !provider_wait
+    dispatch_observable(sample)
+        && !build_slots_held
+        && !cores_full
+        && !shared_failure
+        && !provider_wait
 }
 
 fn disk_blocked(sample: &MachineSnapshot) -> bool {

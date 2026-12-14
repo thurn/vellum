@@ -789,5 +789,7 @@ fn cleanup_with_slot_based_admission_uses_observed_free_disk() {
     );
 }
 
+#[path = "resource_stalls_cores_tests.rs"]
+mod cores_tests;
 #[path = "resource_stalls_shed_tests.rs"]
 mod shed_tests;
