@@ -157,6 +157,9 @@ impl Layer {
         if look.passes {
             state.0 |= StateBits::PASSES;
         }
+        if look.departing {
+            state.0 |= StateBits::DEPARTING;
+        }
         let geometry = self.geometry(node, look.point, look.zoom, state);
         look.point = geometry.point;
         let rect = geometry.rect;

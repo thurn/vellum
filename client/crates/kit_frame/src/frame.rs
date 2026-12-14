@@ -203,6 +203,9 @@ impl StateBits {
     pub const TARGET: u32 = 1 << 7;
     pub const DISABLED: u32 = 1 << 8;
     pub const FOCUSED: u32 = 1 << 9;
+    /// A flat-layer element that has left the screen's tree and is drawn only while its leave
+    /// animation runs (`Style::leave`). Its replacement may share its role and name.
+    pub const DEPARTING: u32 = 1 << 10;
     /// A flat-layer element the pointer goes through (`Style::passes`), which never catches a
     /// press. The tree printout leaves it out.
     pub const PASSES: u32 = 1 << 12;

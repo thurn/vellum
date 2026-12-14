@@ -322,7 +322,8 @@ pub fn reachable(frame: &Frame, context: &Context) -> Vec<Fault> {
 }
 
 /// Checks for reused IDs and flat-layer siblings with the same role and name. IDs of framed
-/// surfaces have their own namespace. Line and outline siblings may share names.
+/// surfaces have their own namespace. Line and outline siblings may share names, and so may a
+/// departing element and its replacement.
 #[must_use]
 pub fn duplicates(frame: &Frame, context: &Context) -> Vec<Fault> {
     let mut faults = Vec::new();
@@ -343,9 +344,13 @@ pub fn duplicates(frame: &Frame, context: &Context) -> Vec<Fault> {
             ids.insert(key, index);
         }
         let name = frame.name(element.name);
+        // A node that is leaving stays drawn for its leave animation, beside the node that
+        // replaces it when both have the same role and name (a completed dungeon's plate and the
+        // plate of the next dungeon the same player ventures into).
         if element.place != Place::Layer
             || matches!(element.role, Role::Arrow | Role::Mark)
             || name.is_empty()
+            || element.state.has(StateBits::DEPARTING)
         {
             continue;
         }
