@@ -1,6 +1,6 @@
-//! A characteristic-defining ability that defines a creature's toughness alone ([CR 604.3]):
-//! "[This]'s toughness is equal to [amount]", as People of the Woods's and Daxos, Blessed by
-//! the Sun's. It applies in layer 7a ([CR 613.4a]): "Effects from characteristic-defining
+//! A characteristic-defining ability that defines a creature's toughness alone ([CR 604.3]),
+//! such as People of the Woods's and Daxos, Blessed by the Sun's "toughness is equal to
+//! [amount]". It applies in layer 7a ([CR 613.4a]): "Effects from characteristic-defining
 //! abilities that define power and/or toughness are applied." The power keeps its printed
 //! number, counters still apply in layer 7c, an effect that sets base power and toughness in
 //! layer 7b overrides it, a copy copies it ([CR 707.2]), and off the battlefield it defines
