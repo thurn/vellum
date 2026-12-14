@@ -92,9 +92,12 @@ pub struct Revealed {
 /// a count known only as the instruction resolves.
 pub(crate) static INTO_HAND: [Choose; 256] = {
     let mut all = [Choose::into_hand(0); 256];
-    let mut n = 0;
-    while n < 256 {
-        all[n] = Choose::into_hand(n as u8);
+    let mut n: u8 = 0;
+    loop {
+        all[n as usize] = Choose::into_hand(n);
+        if n == u8::MAX {
+            break;
+        }
         n += 1;
     }
     all

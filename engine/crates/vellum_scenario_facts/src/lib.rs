@@ -667,25 +667,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             rest,
             ..
         } => {
-            out.take = Some(match take {
-                Taken::None => Value::from(0),
-                // The two older shapes keep their facts, which the oracle exporter reads.
-                Taken::Choose(choose) if choose.is_into_hand() => Value::from(choose.count),
-                Taken::Choose(choose) if choose.is_may_reveal_into_hand() => {
-                    Value::from("MayReveal")
-                }
-                Taken::Choose(choose) => serde_json::json!({
-                    "count": choose.count,
-                    "up_to": choose.up_to,
-                    "to": format!("{:?}", choose.to),
-                }),
-                Taken::PutIf { base, instead, .. } => {
-                    serde_json::json!({ "base": base, "instead": instead })
-                }
-                Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
-                Taken::OneOfEachType => Value::from("OneOfEachType"),
-                Taken::ExileFaceDown => Value::from("ExileFaceDown"),
-            });
+            out.take = Some(take_fact(take));
             out.top = (top > 0).then_some(top);
             out.optional = top_optional;
             out.rest = Some(match rest {
@@ -747,6 +729,29 @@ fn amount_value(amount: &Amount) -> Value {
     match *amount {
         Amount::Fixed(n) => Value::from(n),
         _ => Value::from(variant(amount)),
+    }
+}
+
+/// What a dig takes, as the oracle exporter reads it: a count for "put [n] of them into your
+/// hand", `"MayReveal"` for "you may reveal a [filter] card from among them and put it into
+/// your hand", and the parts of any other choice.
+fn take_fact(take: Taken) -> Value {
+    match take {
+        Taken::None => Value::from(0),
+        // The two older shapes keep their facts, which the oracle exporter reads.
+        Taken::Choose(choose) if choose.is_into_hand() => Value::from(choose.count),
+        Taken::Choose(choose) if choose.is_may_reveal_into_hand() => Value::from("MayReveal"),
+        Taken::Choose(choose) => serde_json::json!({
+            "count": choose.count,
+            "up_to": choose.up_to,
+            "to": format!("{:?}", choose.to),
+        }),
+        Taken::PutIf { base, instead, .. } => {
+            serde_json::json!({ "base": base, "instead": instead })
+        }
+        Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
+        Taken::OneOfEachType => Value::from("OneOfEachType"),
+        Taken::ExileFaceDown => Value::from("ExileFaceDown"),
     }
 }
 

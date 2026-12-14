@@ -57,7 +57,9 @@ impl Ctx {
                     )
                 }
                 PutTo::Exile => cards,
-                to => format!("{cards} {}", c.put_to(player, to)),
+                to @ (PutTo::Hand { reveal: false }
+                | PutTo::Battlefield { .. }
+                | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
             }
         })
     }
@@ -90,7 +92,9 @@ impl Ctx {
                 LibraryRest::Graveyard => {
                     format!("all other cards revealed this way into {library} graveyard")
                 }
-                rest => format!("the rest {}", dig_rest_place(rest, &library)),
+                rest @ (LibraryRest::Bottom(_) | LibraryRest::Top | LibraryRest::Exile) => {
+                    format!("the rest {}", dig_rest_place(rest, &library))
+                }
             };
             format!("that card {found} and {rest}")
         });

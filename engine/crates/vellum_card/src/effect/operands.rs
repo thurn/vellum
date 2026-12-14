@@ -116,9 +116,12 @@ const fn chosen_for(cost: &Cost) -> Option<&Filter> {
 /// The filter of the cards an [`Effect::Dig`] may take, where it has one.
 const fn taken_of(take: &Taken) -> Option<&Filter> {
     match take {
-        Taken::None | Taken::PutIf { .. } | Taken::OneOfEachType | Taken::ExileFaceDown => None,
         // Any card has no filter to read, as a plain "put two of them into your hand".
-        Taken::Choose(Choose {
+        Taken::None
+        | Taken::PutIf { .. }
+        | Taken::OneOfEachType
+        | Taken::ExileFaceDown
+        | Taken::Choose(Choose {
             filter: Filter::Any,
             ..
         }) => None,

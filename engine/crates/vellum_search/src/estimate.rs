@@ -243,12 +243,11 @@ impl Effects {
                         to: PutTo::Hand { .. },
                         ..
                     }) => i16::from(count),
-                    // A card put onto the battlefield or elsewhere is not one in hand.
-                    Taken::Choose(_) => 0,
                     Taken::MayTakeRevealed(_) => 1,
                     Taken::OneOfEachType => amount(look).min(Types::NAMED.len() as i16),
                     // Hideaway's card goes to exile, not to the hand: a card later, not now.
-                    Taken::None | Taken::ExileFaceDown => 0,
+                    // A card put onto the battlefield or elsewhere is not one in hand either.
+                    Taken::None | Taken::ExileFaceDown | Taken::Choose(_) => 0,
                 };
             }
             Effect::ManifestDread(Players::You) | Effect::Wish { .. } => e.cards = 1,
