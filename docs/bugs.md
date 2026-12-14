@@ -84,7 +84,7 @@ fixed in the same session. Newest first.
   `Opt::Activate`, which floats mana without a cost to aim at and so made white.
   No option was left, and the engine stopped on "a spell offered is payable".
   Such an ability is now offered once for each kind it makes, as `Opt::Mana`
-  (`mana::picked_kinds`). Prevention: the payability check stays an assertion,
+  (`mana::each_kind`). Prevention: the payability check stays an assertion,
   and the shared-deck games of every keystone family reach it.
 
 - **A card in the shared graveyard read its controller while checking a

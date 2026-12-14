@@ -297,12 +297,35 @@ fn pays_extra<L: Layout>(
             && super::changes::matching(s, t, slot)?.can_replace()))
 }
 
+/// `option` as a step that floats mana offers it: an `Opt::Activate` of a mana ability of
+/// several kinds once as `Opt::Mana` for each kind it makes ([`picked_kinds`]), and any other
+/// option as it is.
+pub(crate) fn each_kind<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    option: Opt<L>,
+) -> Result<impl Iterator<Item = Opt<L>>, Full> {
+    let kinds = picked_kinds(s, t, option)?;
+    let mut out = [None; KINDS];
+    if let Opt::Activate { slot, .. } = option
+        && kinds != 0
+    {
+        for k in (0..KINDS).filter(|&k| kinds & (1 << k) != 0) {
+            let color = ManaColor::ALL[k];
+            out[k] = Some(Opt::Mana { slot, color });
+        }
+    } else {
+        out[0] = Some(option);
+    }
+    Ok(out.into_iter().flatten())
+}
+
 /// The kinds of mana, a bit each, that `option` picks among by itself when it activates a mana
 /// ability of several kinds: an `Opt::Activate` that [`manual_pay`] answers with the first kind
 /// its `remaining` needs. A step that floats mana for later passes no cost, and the first kind
-/// is then white, so such a step offers `Opt::Mana` for each kind in its place. Zero for any
-/// other option, which names what it makes.
-pub(crate) fn picked_kinds<L: Layout>(
+/// is then white, so such a step offers `Opt::Mana` for each kind in its place
+/// ([`each_kind`]). Zero for any other option, which names what it makes.
+fn picked_kinds<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     option: Opt<L>,
