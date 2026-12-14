@@ -996,8 +996,8 @@ interchangeable permanents the filter accepts (Daze). `CostPart::PayCounters`
 pays counters from the player, such as energy, and is payable only while the
 player has that many. An optional payment as an effect resolves ("you may pay
 [cost]. If you do") is `Effect::MayPay` with a `Cost` of mana, life, mana and
-life, or counters, followed by `Effect::If` or `Effect::Reflexive`. A payment of any
-amount of counters, as "you may pay any amount of {E}", is
+life, or counters, followed by `Effect::If` or `Effect::Reflexive`. A payment of
+any amount of counters, as "you may pay any amount of {E}", is
 `Effect::MayPayAnyCounters`: the player picks a number from 0 to the counters
 they have (`Purpose::PayAnyCounters`, asked only when they have some), and the
 next instruction reads the number paid as `Amount::ThatMany`.

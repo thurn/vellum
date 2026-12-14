@@ -1,8 +1,10 @@
 //! Costs an effect offers as it resolves, which a player may pay or decline (see CR 118.12):
 //! "[A player] may [do something]. If [that player] [does, doesn't, or can't], [effect]."
 //!
-//! Implements: none. CR 118.12 is the parent module's; this is the shape of each cost an
-//! [`vellum_card::Effect::MayPay`] or an [`vellum_card::Effect::MayPayAnyCounters`] offers.
+//! Each cost an [`vellum_card::Effect::MayPay`] or an [`vellum_card::Effect::MayPayAnyCounters`]
+//! offers, by its shape.
+//!
+//! Implements: none. CR 118.12 belongs to the parent module.
 
 use vellum_card::{Cost, CostPart, CounterKind};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
