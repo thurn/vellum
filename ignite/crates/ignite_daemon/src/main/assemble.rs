@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use rusqlite::Connection;
 
-use ignite_core::capacity::{Derived, MachineFacts, derive_for};
+use ignite_core::capacity::{Derived, MachineFacts, derive_for, derive_for_cloud};
 use ignite_core::config::{Config, Machine, Os};
 use ignite_core::ids::MachineId;
 use ignite_core::manifest::Manifest;
@@ -102,7 +102,13 @@ impl Base {
             repo: repo.clone(),
             remote: config.repository.remote.clone(),
         });
-        let derived = derive_for(&facts, &declared);
+        // The restart drill keeps no reserves, as a container does, so the three commands it
+        // runs at once start on a 4-core host too (see `drill::NO_OUTSIDE_LOAD`).
+        let derived = if super::drill::outside_load_ignored(&options.home) {
+            derive_for_cloud(&facts, &declared)
+        } else {
+            derive_for(&facts, &declared)
+        };
         let limits = Limits::for_machine(&config, &declared, &manifest, &facts, &derived);
         Ok(Base {
             options,

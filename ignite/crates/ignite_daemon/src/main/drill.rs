@@ -14,8 +14,12 @@
 //!   starts normally; an empty file makes every build fail. When the file is absent, checking
 //!   for it costs one failed open.
 //! - The file [`NO_OUTSIDE_LOAD`] in the Ignite home makes the scheduler read no load from
-//!   processes outside Ignite, so what it grants does not depend on how busy the host is. The
-//!   restart test needs three commands running at once, which a loaded host would not allow.
+//!   processes outside Ignite, and keep no cores back for the express lane or tip builds, so
+//!   what it grants depends neither on how busy the host is nor on how many cores it has. The
+//!   restart test needs three commands running at once. A loaded host would not allow that, and
+//!   neither did a 4-core cloud container, whose reserves left one core to share: there the
+//!   test hung for its 120 s limit, so the `ignite` family never passed in a cloud landing and no
+//!   cloud landing of Ignite's source queued its commit for the release ref.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Weak};
@@ -36,7 +40,8 @@ pub const PROBE: &str = "probe";
 /// The file in the Ignite home that makes a build exit at start.
 pub const FAULT_START: &str = "fault-start";
 
-/// The file in the Ignite home that makes the scheduler ignore load from outside Ignite.
+/// The file in the Ignite home that makes the scheduler ignore load from outside Ignite and keep
+/// no reserves.
 pub const NO_OUTSIDE_LOAD: &str = "no-outside-load";
 
 /// Whether [`NO_OUTSIDE_LOAD`] exists in `home`.
