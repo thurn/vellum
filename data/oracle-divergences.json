@@ -621,5 +621,19 @@
     "scenario": "generated 2: cast from hand",
     "cr": "CR 205.2a (https://yawgatog.com/resources/magic-rules/#R2052a): \"The card types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard.\"",
     "reason": "XMage's card type choice for Fertile Imagination offers Artifact, Creature, Enchantment, Instant, Land, Planeswalker, Sorcery and Kindred but not Battle, which the card's own reminder text lists, so it cannot answer Vellum's choice of Battle."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vicious Offering",
+    "scenario": "generated 6: cast with options 1 from hand with a creature of one's own",
+    "cr": "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"The player pays the total cost. First, they pay all costs that don't involve random elements or moving objects from the library to a public zone, in any order. Then they pay all remaining costs in any order. Partial payments are not allowed. Unpayable costs can't be paid.\"",
+    "reason": "Vellum targets a creature and then sacrifices that same creature to pay the kicker, as targets are chosen (CR 601.2c) before the total cost is paid (CR 601.2h); XMage does the same. Forge does not let the spell's target pay its sacrifice cost, so it never casts the kicked spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vicious Offering",
+    "scenario": "generated 12: cast with options 1 from hand with filter partners",
+    "cr": "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"The player pays the total cost. First, they pay all costs that don't involve random elements or moving objects from the library to a public zone, in any order. Then they pay all remaining costs in any order. Partial payments are not allowed. Unpayable costs can't be paid.\"",
+    "reason": "Vellum targets a creature and then sacrifices that same creature to pay the kicker, as targets are chosen (CR 601.2c) before the total cost is paid (CR 601.2h); XMage does the same. Forge does not let the spell's target pay its sacrifice cost, so it never casts the kicked spell."
   }
 ]
