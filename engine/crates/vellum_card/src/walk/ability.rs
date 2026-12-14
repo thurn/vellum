@@ -302,6 +302,9 @@ impl crate::RuleChange {
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::AttacksPlayerIfAble(objects)
+            | Governed::AssignsCombatDamage {
+                creatures: objects, ..
+            }
             | Governed::Alone {
                 creatures: objects, ..
             } => {

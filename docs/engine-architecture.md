@@ -1584,6 +1584,16 @@ Combat is factored into single picks with legality-aware candidates:
   join menace's minimum in the blocker search, whose requirement count (CR
   509.1c) obeys the maximum. Both are tested in the legality of a declaration of
   blockers and set `Capability::CombatRequirements`.
+- **Damage assignment.** `Governed::AssignsCombatDamage` makes creatures assign
+  combat damage equal to their toughness (Doran, the Siege Tower), none
+  (Ophidian), or, if their controller chooses, as though they weren't blocked
+  (Rhox) (`Assigns`, CR 510.1a). `combat::assigned` reads the amount everywhere
+  combat damage is assigned and in the rollout's combat estimates. The question
+  for a blocked creature (`Purpose::AssignAsUnblocked`) is asked in each damage
+  step it assigns damage in, of whoever assigns its damage (the defending player
+  when a creature with banding blocks it), so those steps run where they may
+  pause. A yes is kept as an assignment of the creature to itself in the
+  division's lethal picks, so no state is added.
 - **Deathtouch** (CR 702.2, CR 704.5h). A creature dealt more than zero damage
   by a source with deathtouch is destroyed by state-based actions, in combat or
   not, reading the source's last-known keywords when it has left. Behind

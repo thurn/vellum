@@ -105,14 +105,39 @@ pub fn defender_stops<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
 #[cold]
 #[inline(never)]
 fn ignores_defender<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> bool {
-    if !combat_rules_on(s, t, slot).common(of_kind).is_empty() {
-        return true;
+    any_rule_in_force(s, t, slot, of_kind, |_, _, _| true)
+}
+
+/// Whether `visit` says yes of any rule of `of_kind` in force on `creature`, with the player
+/// and words its filter is read for. A rule is the creature's own ([`combat_rules_on`]: its
+/// own static ability, an Aura's or Equipment's about it, or one a resolved effect started),
+/// read for the creature's controller; or a static ability of a permanent or an emblem says it
+/// of the creatures a filter accepts, read for that permanent's controller or the emblem's
+/// holder, as the Ring's "Your Ring-bearer ... can't be blocked by creatures with greater
+/// power." and "Each creature assigns combat damage equal to its toughness rather than its
+/// power." are (see CR 114.4).
+pub(crate) fn any_rule_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    creature: L::Slot,
+    of_kind: Rules,
+    mut visit: impl FnMut(Governed, Seat, &Words) -> bool,
+) -> bool {
+    let own = combat_rules_on(s, t, creature).common(of_kind);
+    if !own.is_empty() {
+        let you = s.controller(creature);
+        let words = s.words_of(creature);
+        if own.iter().any(|id| visit(t.rule(id).what, you, &words)) {
+            return true;
+        }
     }
-    let said = |id, you: Seat, words: &Words| {
-        let Governed::AttackDespiteDefender(Objects::All { filter, .. }) = t.rule(id).what else {
+    // A permanent's own "this creature ..." is about it alone, and was read above.
+    let mut said = |id, you: Seat, words: &Words| {
+        let what = t.rule(id).what;
+        let Some(Objects::All { filter, .. }) = what.about() else {
             return false;
         };
-        filter.matches(s, t, slot, you, words)
+        filter.matches(s, t, creature, you, words) && visit(what, you, words)
     };
     let lost = s.any_abilities_lost();
     let by_permanent = s.permanents_with_derived().any(|(maker, d)| {

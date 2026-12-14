@@ -249,7 +249,7 @@ impl Game {
                 }))
             }
             DecisionKind::DamageDivision if !replaying => on_board!(&self.board, b => {
-                vellum_engine::preferred_damage(&b.state, &d.relayout())
+                vellum_engine::preferred_damage(&b.state, &self.table, &d.relayout())
                     .and_then(|(choice, unambiguous)| unambiguous.then_some(choice))
             }),
             DecisionKind::Target if !replaying => self.lone_target(d),

@@ -168,6 +168,31 @@ fn restricts_blockers(def: &CardDef) -> bool {
     .any(|rule| matches!(rule.what, Governed::BlockedBy { .. }))
 }
 
+/// A rule of how creatures assign combat damage (`Governed::AssignsCombatDamage`, CR 510.1a):
+/// player 0 gets Craw Wurm (a 6/4) to attack with, and player 1 Balduvian Bears (a 2/2) to
+/// block. The Wurm's power and toughness differ, so assigning by toughness or not at all
+/// changes the damage it deals, and a blocked creature that may assign its damage as though
+/// it weren't blocked asks.
+const DAMAGE_ASSIGNMENT: Witness = Witness {
+    words: "with creatures whose damage assignment differs",
+    mine: &[Permanent::new(names::CRAW_WURM)],
+    theirs: &[Permanent::new(names::BALDUVIAN_BEARS)],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Whether a static ability of `def` changes how creatures assign combat damage.
+fn assigns_damage(def: &CardDef) -> bool {
+    (def.faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants)))
+    .filter_map(Ability::rule)
+    .any(|rule| matches!(rule.what, Governed::AssignsCombatDamage { .. }))
+}
+
 /// The keywords [`EVASION_BLOCKERS`] tells apart.
 const BLOCKING_RESTRICTIONS: Keywords = Keywords::FEAR
     .union(Keywords::INTIMIDATE)
@@ -229,6 +254,9 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     }
     if restricts_blockers(def) {
         found.push(&BLOCKED_BY_BLOCKERS);
+    }
+    if assigns_damage(def) {
+        found.push(&DAMAGE_ASSIGNMENT);
     }
     if has_any(def, Keywords::DAMAGE_AS_COUNTERS) {
         found.push(&DAMAGE_COUNTER_BLOCKERS);

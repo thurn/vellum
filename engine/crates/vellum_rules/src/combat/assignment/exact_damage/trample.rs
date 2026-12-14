@@ -2,7 +2,7 @@
 
 use vellum_kernel::Number as _;
 
-use super::{assigns_now, has, power, recipients};
+use super::{assigned, assigns_now, has, recipients};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::layout::{Layout, Queue};
@@ -99,7 +99,7 @@ pub(super) fn allows<L: Layout>(
         }
         Some((
             slot,
-            power(s, slot).to_i64(),
+            assigned(s, t, slot).to_i64(),
             recipients(s, slot) & required,
         ))
     });

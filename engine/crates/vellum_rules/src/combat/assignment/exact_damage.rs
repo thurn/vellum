@@ -5,7 +5,7 @@ mod trample;
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{Assignment, assigner, assigns_now, attacked, power, recipients};
+use super::{Assignment, assigned, assigner, assigns_now, attacked, recipients};
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Part, Prompt, Purpose};
 use crate::combat::has;
@@ -25,19 +25,36 @@ use crate::table::GameTable;
 /// [CR 510.1]: https://yawgatog.com/resources/magic-rules/#R5101
 #[cold]
 #[inline(never)]
+///
+/// An attacker in `unblocked` assigns all its damage to what it attacks, as though it weren't
+/// blocked ([`super::amount::ask`]).
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    unblocked: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    advance(s, t, sink, Bitboard::EMPTY, Default::default())
+    let mut shares: L::Queue<DamageShare<L>, 32> = Default::default();
+    for &source in s.battlefield() {
+        if !unblocked.contains(source) {
+            continue;
+        }
+        shares.push(DamageShare {
+            source,
+            target: None,
+            amount: assigned(s, t, source),
+        })?;
+    }
+    advance(s, t, sink, unblocked, shares)
 }
 
-fn next_source<L: Layout>(s: &State<L>, done: Bitboard<L::Slot>) -> Option<L::Slot> {
+fn next_source<L: Layout>(s: &State<L>, t: &GameTable, done: Bitboard<L::Slot>) -> Option<L::Slot> {
     s.battlefield()
         .iter()
         .copied()
-        .filter(|&slot| !done.contains(slot) && assigns_now(s, slot) && !power(s, slot).is_zero())
+        .filter(|&slot| {
+            !done.contains(slot) && assigns_now(s, slot) && !assigned(s, t, slot).is_zero()
+        })
         .min_by_key(|&slot| match s.object(slot).combat() {
             CombatRole::Attacking { .. } if !has(s, slot, Keywords::TRAMPLE) => 0,
             CombatRole::Attacking { .. } => 1,
@@ -55,9 +72,9 @@ fn advance<L: Layout>(
     mut done: Bitboard<L::Slot>,
     mut shares: L::Queue<DamageShare<L>, 32>,
 ) -> Result<(), Full> {
-    while let Some(source) = next_source(s, done) {
+    while let Some(source) = next_source(s, t, done) {
         let recipients = recipients(s, source);
-        let amount = power(s, source);
+        let amount = assigned(s, t, source);
         let mut dividing = DamageDivision {
             source,
             done,

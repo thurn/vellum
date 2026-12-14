@@ -12,7 +12,7 @@ from __future__ import annotations
 from .. import amounts
 from ..build import Ability, Build
 from ..node import Node, Unsupported, items, node_kind
-from ..registry import CONDITIONS, EFFECTS, GATES, STATIC_MODES
+from ..registry import CONDITIONS, EFFECTS, GATES, GENERIC_EFFECT_MODES, STATIC_MODES
 from ..targets import filter_of
 
 CREATURE = "Filter::Types(Types::CREATURE)"
@@ -87,9 +87,11 @@ def gate_is_present(node: Node, build: Build, expression: str) -> str:
 
 
 def generic_effect(code: Node, build: Build) -> str:
-    """A one-shot `GenericEffect` granting `CanAttackWithDefender` until end of turn."""
+    """A one-shot `GenericEffect` granting a static ability until end of turn."""
     statics = items(code.fields.get("static_abilities"))
     first = statics[0] if len(statics) == 1 else None
+    if isinstance(first, dict) and first.get("mode") in GENERIC_EFFECT_MODES:
+        return GENERIC_EFFECT_MODES.reader(first["mode"])(code, build)
     if not isinstance(first, dict) or first.get("mode") != "CanAttackWithDefender":
         raise Unsupported(
             "effect: unsupported GenericEffect",

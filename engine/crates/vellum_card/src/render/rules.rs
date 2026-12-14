@@ -251,6 +251,7 @@ impl Ctx {
             | Governed::BlocksOnly { .. }
             | Governed::BlocksIfAble { .. }
             | Governed::AttackDespiteDefender(_)
+            | Governed::AssignsCombatDamage { .. }
             | Governed::MustAttack(_)
             | Governed::AttacksPlayerIfAble(_)
             | Governed::Goaded
@@ -308,6 +309,9 @@ impl Ctx {
                 format!("{attackers} can't be blocked")
             }
             Governed::BlockedBy { attackers, by } => self.blocking_restriction(attackers, by, ""),
+            Governed::AssignsCombatDamage { creatures, by } => {
+                self.damage_assignment(creatures, by, "")
+            }
             Governed::BlocksOnly {
                 blockers,
                 attackers,

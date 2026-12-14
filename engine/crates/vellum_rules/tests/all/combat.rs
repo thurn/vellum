@@ -913,6 +913,7 @@ mod assignments;
 mod attack_cost;
 mod combat_roles;
 mod creature_planeswalkers;
+mod damage_assignment;
 mod goad;
 mod group_picks;
 mod keywords;

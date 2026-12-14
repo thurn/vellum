@@ -20,7 +20,7 @@ from __future__ import annotations
 from ..amounts import amount
 from ..build import Ability, Build
 from ..node import Node, Unsupported, items
-from ..registry import MODIFICATIONS, STATIC_MODES, Reader
+from ..registry import MODIFICATIONS, RULE_MODIFICATIONS, STATIC_MODES, Reader
 from ..statics import modifications as folded
 from ..targets import objects_of
 
@@ -68,7 +68,16 @@ def definition(values: list[object], build: Build) -> str:
 
 def continuous(node: Node, build: Build) -> Ability:
     """A `Continuous` static ability: a characteristic-defining one of the object itself,
-    or the modifications any other applies to the objects it affects."""
+    the rule change one modification says (`RULE_MODIFICATIONS`), or the modifications any
+    other applies to the objects it affects."""
+    ruled = node.fields.get("modifications")
+    if (
+        isinstance(ruled, list)
+        and len(ruled) == 1
+        and isinstance(ruled[0], dict)
+        and ruled[0].get("type") in RULE_MODIFICATIONS
+    ):
+        return RULE_MODIFICATIONS.reader(ruled[0]["type"])(node, build)
     for key in ("affected_zone", "effect_zone"):
         node.expect(key, None)
     node.expect("active_zones", [])

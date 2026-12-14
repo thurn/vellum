@@ -697,6 +697,7 @@ impl ChosenKind {
             | Purpose::ExileOtherCost
             | Purpose::ReturnToHandCost
             | Purpose::CombatDamage
+            | Purpose::AssignAsUnblocked
             | Purpose::TriggerOrder
             | Purpose::Scry
             | Purpose::Surveil

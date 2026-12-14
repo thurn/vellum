@@ -786,7 +786,7 @@ fn pass<L: Layout>(
         return Ok(());
     }
     if s.stack().is_empty() {
-        if crate::replacement::may_ask::<L>(t) {
+        if crate::replacement::may_ask::<L>(t) || crate::combat::damage_may_ask(t) {
             paused_step::end_step(s, t, x, a)
         } else {
             turn::end_step(s, t, &mut x.events)

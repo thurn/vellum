@@ -320,6 +320,8 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("combat", names::ALLEY_STRANGLER, combat::MENACE),
     ("combat", names::CHARGING_RHINO, combat::BLOCKED_BY_AT_MOST),
     ("combat", names::TREETOP_RANGERS, combat::BLOCKED_BY_FILTER),
+    ("combat", names::RHOX, combat::ASSIGNS_AS_THOUGH_UNBLOCKED),
+    ("combat", names::OPHIDIAN, combat::ASSIGNS_NO_DAMAGE),
     ("combat", names::DAUTHI_MARAUDER, combat::SHADOW),
     (
         "combat",

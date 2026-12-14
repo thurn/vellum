@@ -5,7 +5,7 @@
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use super::keywords::trample;
 use crate::{names, props};
@@ -450,6 +450,48 @@ pub const BLOCKED_BY_FILTER: &[Scenario] = &[Scenario::new(
     THEM.controls(names::SERRA_ANGEL, 1),
     THEM.life(20),
 ])];
+
+/// "You may have this creature assign its combat damage as though it weren't blocked."
+/// (CR 510.1a, CR 510.1b): Rhox blocked by Grizzly Bears assigns all 5 of its damage to the
+/// defending player, and the Bears live.
+pub const ASSIGNS_AS_THOUGH_UNBLOCKED: &[Scenario] = &[Scenario::new(
+    "a blocked creature that may assign its damage as though unblocked deals it to the player",
+)
+.battlefield(P0, &[names::RHOX])
+.battlefield(P1, &[props::GREEN_CREATURE.card])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(names::RHOX),
+    THEM.chooses(DecisionKind::Blocker, props::GREEN_CREATURE.card),
+    ME.yes(),
+    advance_to(1, TurnStep::EndOfCombat),
+    THEM.life(15),
+    THEM.controls(props::GREEN_CREATURE.card, 1),
+    ME.controls(names::RHOX, 1),
+])];
+
+/// "Whenever this creature attacks and isn't blocked, you may draw a card. If you do, this
+/// creature assigns no combat damage this turn." (CR 510.1a): Ophidian draws a card and deals
+/// the defending player no damage.
+pub const ASSIGNS_NO_DAMAGE: &[Scenario] =
+    &[
+        Scenario::new("a creature that assigns no combat damage this turn deals the player none")
+            .battlefield(P0, &[names::OPHIDIAN])
+            .library(P0, &[props::GREEN_CREATURE.card, GROUND])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(names::OPHIDIAN),
+                advance_to(1, TurnStep::DeclareBlockers),
+                stack(1),
+                Resolve,
+                ME.yes(),
+                ME.has(Zone::Hand, props::GREEN_CREATURE.card, 1),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(20),
+            ]),
+    ];
 
 pub const MUST_ATTACK: &[Scenario] = &[
     Scenario::new("a creature that must attack withholds Done until it is declared")

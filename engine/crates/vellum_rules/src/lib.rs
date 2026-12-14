@@ -310,7 +310,7 @@ pub use casting::{
     mana_before_parts, miracle_payable, payable_responses, phyrexian_least_life, pointless,
     target_takes,
 };
-pub use combat::{attack_refusal, preferred_damage};
+pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_damage};
 pub use continuous::combat_rules::defender_stops;
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;

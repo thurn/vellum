@@ -28,6 +28,7 @@
 mod abilities;
 mod acts;
 mod amounts;
+mod assigns;
 mod attached;
 mod attack_keywords;
 mod auras;

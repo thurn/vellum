@@ -23,13 +23,19 @@ use crate::layout::{Layout, PerPlayer, Queue, Small, Table};
 use crate::replacement::event::{EventKind, Listens, Recipient, Sink};
 use crate::stack::trigger::damage::{CombatTotals, add_combat_dealt, match_combat_dealt};
 use crate::state::{
-    AttackTarget, BATTLEFIELD, CombatRole, LethalAssignment, ObjectRef, Pending, State, TurnStep,
+    AttackTarget, CombatRole, LethalAssignment, ObjectRef, Pending, State, TurnStep,
 };
 use crate::table::{Capability, GameTable};
 
+mod amount;
 mod batch;
+mod divide_among;
 mod exact_damage;
 mod life_lost;
+
+pub use amount::assigned;
+pub(crate) use amount::may_ask as damage_may_ask;
+use divide_among::divide_among;
 
 pub(crate) use exact_damage::decision as exact_decision;
 
@@ -70,16 +76,6 @@ pub(super) fn assigns_now<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
     } else {
         !s.object(slot).struck_first() || has(s, slot, Keywords::DOUBLE_STRIKE)
     }
-}
-
-/// The combat damage a creature assigns ([CR 510.1a]): "Each attacking creature and each blocking
-/// creature assigns combat damage equal to its power. Creatures that would assign 0 or less damage
-/// this way don't assign combat damage at all."
-///
-/// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
-pub(super) fn power<L: Layout>(s: &State<L>, slot: L::Slot) -> L::Count {
-    L::Count::try_from_i64(s.derived(slot).power.to_i64().max(0))
-        .expect("positive power fits the layout's count")
 }
 
 /// The damage that would be lethal to a creature: its toughness less the damage already marked on
@@ -138,12 +134,16 @@ pub fn assigner<L: Layout>(s: &State<L>, t: &GameTable, creature: L::Slot) -> Se
 
 /// The next attacker whose damage needs dividing. A lone blocker takes all the damage or,
 /// against trample, enough to leave the most damage for the attacked player.
-fn next_attacker<L: Layout>(s: &State<L>, done: Bitboard<L::Slot>) -> Option<L::Slot> {
+fn next_attacker<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    done: Bitboard<L::Slot>,
+) -> Option<L::Slot> {
     s.battlefield().iter().copied().find(|&slot| {
         s.object(slot).is_blocked()
             && !done.contains(slot)
             && assigns_now(s, slot)
-            && !power(s, slot).is_zero()
+            && !assigned(s, t, slot).is_zero()
             && blockers_of(s, slot).count() > 1
     })
 }
@@ -158,22 +158,26 @@ fn next_division<L: Layout>(
     t: &GameTable,
     done: Bitboard<L::Slot>,
 ) -> Option<L::Slot> {
-    let attacker = next_attacker(s, done);
+    let attacker = next_attacker(s, t, done);
     if attacker.is_some() || !rule_change::multiple_blocks_possible(t) {
         attacker
     } else {
-        next_blocker(s, done)
+        next_blocker(s, t, done)
     }
 }
 
 #[cold]
 #[inline(never)]
-fn next_blocker<L: Layout>(s: &State<L>, done: Bitboard<L::Slot>) -> Option<L::Slot> {
+fn next_blocker<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    done: Bitboard<L::Slot>,
+) -> Option<L::Slot> {
     s.battlefield().iter().copied().find(|&slot| {
         matches!(s.object(slot).combat(), CombatRole::Blocking { attackers, .. } if attackers.is_multiple())
             && !done.contains(slot)
             && assigns_now(s, slot)
-            && !power(s, slot).is_zero()
+            && !assigned(s, t, slot).is_zero()
     })
 }
 
@@ -196,13 +200,14 @@ fn lethal_targets<L: Layout>(source: L::Slot, lethal: &[LethalAssignment<L>]) ->
 /// the damage the source has left once each picked one is assigned lethal damage.
 fn division<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     source: L::Slot,
     lethal: &[LethalAssignment<L>],
     deathtouch: bool,
 ) -> (Bitboard<L::Slot>, Bitboard<L::Slot>, u64) {
     let killed = lethal_targets(source, lethal);
     let spent: u64 = killed.sum(|slot| lethal_damage(s, slot, deathtouch).to_u64());
-    let left = power(s, source).to_u64() - spent;
+    let left = assigned(s, t, source).to_u64() - spent;
     (killed, recipients(s, source) & !killed, left)
 }
 
@@ -219,7 +224,7 @@ fn turn_up_assigners<L: Layout>(
 ) -> Result<(), Full> {
     let mut i = 0;
     while let Some(&slot) = s.battlefield().get(i) {
-        if assigns_now(s, slot) && !power(s, slot).is_zero() {
+        if assigns_now(s, slot) && !assigned(s, t, slot).is_zero() {
             crate::objects::face_down::before_use(s, t, sink, slot)?;
         }
         i += 1;
@@ -246,18 +251,25 @@ pub fn begin_damage<L: Layout>(
             }
         }
     }
+    // Attackers whose damage is assigned as though they weren't blocked are not divided.
+    let lethal = if amount::may_ask(t) {
+        amount::ask(s, t, sink)?
+    } else {
+        Default::default()
+    };
+    let done = amount::chosen(lethal.as_slice());
     if t.can(Capability::Banding) && banding::affects_damage(s, t) {
-        return exact_damage::begin(s, t, sink);
+        return exact_damage::begin(s, t, sink, done);
     }
-    if let Some(source) = next_division(s, t, Bitboard::EMPTY) {
+    if let Some(source) = next_division(s, t, done) {
         s.ask(Pending::CombatDamage {
             source,
-            done: Bitboard::EMPTY,
-            lethal: Default::default(),
+            done,
+            lethal,
         });
         Ok(())
     } else {
-        deal(s, t, sink, assign(s, &[])?.as_slice())
+        deal(s, t, sink, assign(s, t, lethal.as_slice())?.as_slice())
     }
 }
 
@@ -279,7 +291,7 @@ pub(crate) fn division_decision<L: Layout>(
     lethal_picks: &[LethalAssignment<L>],
 ) -> Result<Decision<L>, Full> {
     let deathtouch = has(s, source, Keywords::DEATHTOUCH);
-    let (killed, unpicked, left) = division(s, source, lethal_picks, deathtouch);
+    let (killed, unpicked, left) = division(s, t, source, lethal_picks, deathtouch);
     let cost = |slot| lethal_damage(s, slot, deathtouch).to_u64();
     let absorbable: u64 = unpicked.sum(|slot| cost(slot) - 1);
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
@@ -305,7 +317,11 @@ pub(crate) fn division_decision<L: Layout>(
 /// The smart-stop recommendation for the next pick. Prefer killing more creatures by taking
 /// the cheapest lethal assignment first, breaking ties by power. The pick can be silent if it
 /// is the only distinct lethal pick or all killable recipients fit.
-pub fn preferred_damage<L: Layout>(s: &State<L>, d: &Decision<L>) -> Option<(Choice, bool)> {
+pub fn preferred_damage<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    d: &Decision<L>,
+) -> Option<(Choice, bool)> {
     let Pending::CombatDamage {
         source,
         lethal: chosen,
@@ -318,7 +334,7 @@ pub fn preferred_damage<L: Layout>(s: &State<L>, d: &Decision<L>) -> Option<(Cho
         return None;
     };
     let deathtouch = has(s, *source, Keywords::DEATHTOUCH);
-    let (_, unpicked, left) = division(s, *source, chosen.as_slice(), deathtouch);
+    let (_, unpicked, left) = division(s, t, *source, chosen.as_slice(), deathtouch);
     let cost: u64 = unpicked.sum(|slot| {
         let cost = lethal_damage(s, slot, deathtouch).to_u64();
         if cost <= left { cost } else { 0 }
@@ -363,7 +379,7 @@ pub fn divide<L: Layout>(
         done.insert(source);
         let Some(next) = next_division(s, t, done) else {
             s.settle_question();
-            return deal(s, t, sink, assign(s, lethal.as_slice())?.as_slice());
+            return deal(s, t, sink, assign(s, t, lethal.as_slice())?.as_slice());
         };
         source = next;
     }
@@ -646,6 +662,7 @@ fn deal_keeping<L: Layout>(
 /// The combat damage of this step, including the players' lethal assignments.
 fn assign<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     lethal: &[LethalAssignment<L>],
 ) -> Result<L::Queue<Assignment<L>, 128>, Full> {
     let mut assigned: L::Queue<Assignment<L>, 128> = Default::default();
@@ -653,7 +670,7 @@ fn assign<L: Layout>(
         if !assigns_now(s, slot) {
             continue;
         }
-        let amount = power(s, slot);
+        let amount = amount::assigned(s, t, slot);
         if amount.is_zero() {
             continue;
         }
@@ -692,11 +709,12 @@ fn assign<L: Layout>(
                     push(Recipient::Permanent(s.object_ref(other)), amount)?;
                 }
             }
+            // Rhox's "as though it weren't blocked" assigns it all as the next arm does.
             CombatRole::Attacking {
                 blocked: true,
                 target,
                 ..
-            } => {
+            } if !amount::unblocked_by_choice(slot, lethal) => {
                 let blockers = blockers_of(s, slot);
                 let trample = has(s, slot, Keywords::TRAMPLE);
                 let excess = if let Some(blocker) = blockers.sole() {
@@ -740,60 +758,4 @@ fn assign<L: Layout>(
         }
     }
     Ok(assigned)
-}
-
-type Shares<L> = <L as Layout>::Queue<(<L as Layout>::Slot, <L as Layout>::Count), BATTLEFIELD>;
-
-/// Assigns lethal damage to the chosen creatures and distributes any remainder in battlefield
-/// order. Slots reflect the deal and shuffles, so ordering by slot would make the outcome depend
-/// on the seed. Each recipient gets at most one entry, so the queue fits every recipient.
-///
-/// An attacker with trample ([CR 702.19b]) assigns what is left once every blocker is assigned
-/// lethal damage to what it attacks, a lone blocker taking lethal damage only: "Once all those
-/// blocking creatures are assigned lethal damage, any excess damage is assigned as its
-/// controller chooses among those blocking creatures and the player, planeswalker, or battle the
-/// creature is attacking." Of those choices only the most to what it attacks is offered:
-/// damage over lethal on a blocker changes nothing that the cards of the pool read. With no
-/// blocker left, it all goes to what it attacks ([CR 702.19d]): "If an attacking creature with
-/// trample or trample over planeswalkers is blocked, but there are no creatures blocking it when
-/// damage is assigned, its damage is assigned to the defending player and/or planeswalker as
-/// though all blocking creatures have been assigned lethal damage."
-///
-/// [CR 702.19b]: https://yawgatog.com/resources/magic-rules/#R70219b
-/// [CR 702.19d]: https://yawgatog.com/resources/magic-rules/#R70219d
-fn divide_among<L: Layout>(
-    s: &State<L>,
-    recipients: Bitboard<L::Slot>,
-    mut left: L::Count,
-    trample: bool,
-    deathtouch: bool,
-    killed: Bitboard<L::Slot>,
-) -> (Shares<L>, L::Count) {
-    let mut out: Shares<L> = Default::default();
-    let entered = |set: Bitboard<L::Slot>| {
-        s.battlefield()
-            .iter()
-            .copied()
-            .filter(move |&b| set.contains(b))
-    };
-    for b in entered(killed) {
-        let n = lethal_damage(s, b, deathtouch).min(left);
-        left -= n;
-        out.push_bounded((b, n));
-    }
-    if trample && killed == recipients {
-        return (out, left);
-    }
-    if let Some(first) = out.as_mut_slice().first_mut() {
-        first.1 += left;
-        return (out, L::Count::ZERO);
-    }
-    for b in entered(recipients & !killed) {
-        let n = (lethal_damage(s, b, deathtouch) - L::Count::ONE).min(left);
-        left -= n;
-        if !n.is_zero() {
-            out.push_bounded((b, n));
-        }
-    }
-    (out, L::Count::ZERO)
 }

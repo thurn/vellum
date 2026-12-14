@@ -145,6 +145,19 @@ MODIFICATION_FOLDS: Ordered[ModificationFold] = Ordered(
     "modifications", bridge_only=True
 )
 STATIC_MODES: Registry[AbilityReader] = Registry("mode", "static", bridge_only=True)
+# A `Continuous` static ability whose one modification Vellum says as a rule change rather
+# than a change to the affected objects ("Each creature assigns combat damage equal to its
+# toughness rather than its power."), keyed by that modification's type: the `Continuous`
+# reader hands the whole static ability to it.
+RULE_MODIFICATIONS: Registry[AbilityReader] = Registry(
+    "modifications", "rule_modification", bridge_only=True
+)
+# A `GenericEffect` whose one `static_abilities` entry has a mode handled by another bridge
+# module (`AssignNoCombatDamage`, etc.), keyed by that static ability's `mode`: the
+# `GenericEffect` reader hands the effect node to it.
+GENERIC_EFFECT_MODES: Registry[Reader] = Registry(
+    "mode", "generic_effect", bridge_only=True
+)
 COSTS: Registry[CostReader] = Registry("cost")
 RESTRICTIONS: Registry[RestrictionReader] = Registry(
     "activation_restrictions", "restriction", bridge_only=True

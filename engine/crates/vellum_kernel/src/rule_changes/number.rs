@@ -103,7 +103,9 @@ fn number_for(
         // attached to, never on a creature another object names. "Can't be blocked by ...",
         // "except by ..." and "by more than ..." may be said of the creatures a filter accepts
         // too ("Creatures you control can't be blocked by Walls."): the declaration of blockers
-        // reads the permanents and emblems that say it (the rules' `blocked_by_rules`).
+        // reads the permanents and emblems that say it (the rules' `blocked_by_rules`). So may
+        // "Each creature assigns combat damage equal to its toughness rather than its power.",
+        // which combat damage reads from the permanents that say it.
         (true, false)
             if kind.started_on_a_permanent()
                 && !matches!(rule.what.about(), Some(Objects::This | Objects::AttachedTo))
@@ -118,7 +120,13 @@ fn number_for(
                     } | Governed::AttackDespiteDefender(Objects::All {
                         zone: vellum_card::Zone::Battlefield,
                         ..
-                    })
+                    }) | Governed::AssignsCombatDamage {
+                        creatures: Objects::All {
+                            zone: vellum_card::Zone::Battlefield,
+                            ..
+                        },
+                        ..
+                    }
                 ) =>
         {
             Err(Unchecked::Rule)

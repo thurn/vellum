@@ -101,7 +101,7 @@ impl Damage {
         let offered: Vec<(usize, usize)> = (options.iter().enumerate())
             .filter_map(|(i, &option)| Some((i, kind(option)?)))
             .collect();
-        let suggested = preferred_damage(s, d)
+        let suggested = preferred_damage(s, table.t, d)
             .and_then(|(choice, _)| kind(*options.get(usize::from(choice.index()))?));
         let left = Left {
             offered: offered.iter().map(|&(_, kind)| kind).collect(),

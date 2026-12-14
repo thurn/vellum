@@ -113,19 +113,34 @@ impl<L: Layout> Policy<'_, L> {
                 && !b.keywords.contains(Keywords::HORSEMANSHIP))
     }
 
-    /// Whether `by`'s power is at least the damage left to kill `slot`.
+    /// Whether the combat damage `by` assigns ([`Self::assigns`]) is at least the damage left
+    /// to kill `slot`.
     pub(crate) fn kills(&self, by: L::Slot, slot: L::Slot) -> bool {
+        self.assigns(by) >= self.left_to_kill(slot)
+    }
+
+    /// The damage left to kill `slot`: its toughness less the damage marked on it.
+    fn left_to_kill(&self, slot: L::Slot) -> i64 {
         use vellum_engine::Number as _;
-        let left =
-            self.obs.derived(slot).toughness.to_i64() - self.obs.object(slot).damage().to_i64();
-        self.obs.derived(by).power.to_i64() >= left
+        self.obs.derived(slot).toughness.to_i64() - self.obs.object(slot).damage().to_i64()
+    }
+
+    /// The combat damage the creature in `slot` assigns, which the deciding player can see:
+    /// its power, or its toughness or nothing where a rule says so, never below 0
+    /// ([`vellum_engine::assigned_combat_damage`]), so a board under "Each creature assigns combat
+    /// damage equal to its toughness rather than its power." is not judged by power.
+    fn assigns(&self, slot: L::Slot) -> i64 {
+        use vellum_engine::UnsignedNumber as _;
+        i64::try_from(
+            vellum_engine::assigned_combat_damage(self.obs.shown(), self.t, slot).to_u64(),
+        )
+        .unwrap_or(i64::MAX)
     }
 
     /// No untapped creature of the opponent that could block `attacker` would kill it, and
     /// it deals damage.
     pub(crate) fn safe_attack(&self, attacker: L::Slot) -> bool {
-        let power = self.obs.derived(attacker).power;
-        power > <L::Pt as vellum_engine::Number>::ZERO
+        self.assigns(attacker) > 0
             && !self.obs.battlefield().iter().any(|&b| {
                 self.obs.controller(b) != self.me
                     && self.creature(b)
@@ -166,7 +181,7 @@ impl<L: Layout> Policy<'_, L> {
                 self.obs.controller(a) == self.me && o.attacked_planeswalker() == Some(walker)
             })
             .map(|&a| {
-                let power = self.obs.derived(a).power.to_i64().max(0);
+                let power = self.assigns(a);
                 let mult = i64::try_from(self.obs.shown().multiplicity(a)).unwrap_or(i64::MAX);
                 power.saturating_mul(mult)
             })
@@ -189,7 +204,7 @@ impl<L: Layout> Policy<'_, L> {
     fn battle_target(&self, battle: L::Slot, aimed: Option<L::Slot>) -> i32 {
         use vellum_engine::Number as _;
         let power = |a: L::Slot| {
-            let power = self.obs.derived(a).power.to_i64().max(0);
+            let power = self.assigns(a);
             let mult = i64::try_from(self.obs.shown().multiplicity(a)).unwrap_or(i64::MAX);
             power.saturating_mul(mult)
         };
@@ -246,7 +261,6 @@ impl<L: Layout> Policy<'_, L> {
     /// `aimed`, and the untapped ones not attacking that could attack safely
     /// ([`Self::safe_attack`]) and have no defender ([`Self::defends`]).
     fn reach(&self, seat: Seat, aimed: Option<L::Slot>) -> i64 {
-        use vellum_engine::Number as _;
         self.obs
             .battlefield()
             .iter()
@@ -265,7 +279,7 @@ impl<L: Layout> Policy<'_, L> {
                     }
             })
             .map(|&a| {
-                let power = self.obs.derived(a).power.to_i64().max(0);
+                let power = self.assigns(a);
                 let mult = i64::try_from(self.obs.shown().multiplicity(a)).unwrap_or(i64::MAX);
                 power.saturating_mul(mult)
             })
@@ -290,13 +304,12 @@ impl<L: Layout> Policy<'_, L> {
 
     /// The damage the attackers not yet blocked would deal us.
     pub(crate) fn unblocked_damage(&self) -> i64 {
-        use vellum_engine::Number as _;
         self.obs
             .battlefield()
             .iter()
             .filter(|&&a| self.attacking(a) && self.attacks_player(a) && !self.blocked(a))
             .map(|&a| {
-                let power = self.obs.derived(a).power.to_i64().max(0);
+                let power = self.assigns(a);
                 let mult = i64::try_from(self.obs.shown().multiplicity(a)).unwrap_or(i64::MAX);
                 power.saturating_mul(mult)
             })
@@ -382,6 +395,6 @@ impl<L: Layout> Policy<'_, L> {
         let power = self.obs.derived(by).power.to_i64();
         power > 0
             && (self.obs.derived(by).keywords.contains(Keywords::DEATHTOUCH)
-                || self.kills(by, slot))
+                || power >= self.left_to_kill(slot))
     }
 }

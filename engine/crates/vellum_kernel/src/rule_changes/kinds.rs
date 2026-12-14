@@ -54,6 +54,7 @@ impl RuleKind {
                 | RuleKind::IgnoresDefender
                 | RuleKind::BlocksOnly
                 | RuleKind::BlocksIfAble
+                | RuleKind::AssignsCombatDamage
                 | RuleKind::MustAttack
                 | RuleKind::Goaded
                 | RuleKind::Alone
@@ -65,7 +66,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 10] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 11] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::BeBlocked,
@@ -76,6 +77,7 @@ impl RuleKind {
         RuleKind::Goaded,
         RuleKind::Alone,
         RuleKind::BlocksIfAble,
+        RuleKind::AssignsCombatDamage,
     ];
 
     /// Whether a resolving effect may start a change of this kind about a permanent

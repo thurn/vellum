@@ -9,10 +9,9 @@
 //!
 //! Implements: none. Reads the restrictions for the declaration of blockers.
 
-use vellum_card::{BlockedBy, Governed, Objects, Words};
+use vellum_card::{BlockedBy, Governed, Words};
 
-use super::combat_rules_on;
-use crate::continuous::rule_change::{maker_of, object_rules, own_condition_holds};
+use super::any_rule_in_force;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -105,13 +104,8 @@ fn bounds_in_force<L: Layout>(
     (least, most)
 }
 
-/// Whether `visit` says yes of any [`Governed::BlockedBy`] restriction in force on `attacker`,
-/// with the player and words its filter is read for. A restriction is the attacker's own
-/// ([`combat_rules_on`]: its own static ability, an Aura's or Equipment's about it, or one a
-/// resolved effect started), read for the attacker's controller; or a static ability of a
-/// permanent or an emblem says it of the creatures a filter accepts, read for that permanent's
-/// controller or the emblem's holder, as the Ring's "Your Ring-bearer ... can't be blocked by
-/// creatures with greater power." is (see CR 114.4).
+/// Whether `visit` says yes of any [`Governed::BlockedBy`] restriction in force on `attacker`
+/// ([`any_rule_in_force`]), with the player and words its filter is read for.
 fn any_in_force<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -119,45 +113,10 @@ fn any_in_force<L: Layout>(
     of_kind: Rules,
     mut visit: impl FnMut(BlockedBy, Seat, &Words) -> bool,
 ) -> bool {
-    let own = combat_rules_on(s, t, attacker).common(of_kind);
-    if !own.is_empty() {
-        let you = s.controller(attacker);
-        let words = s.words_of(attacker);
-        let by_own = own.iter().any(|id| {
-            let Governed::BlockedBy { by, .. } = t.rule(id).what else {
-                unreachable!("a rule of kind `BlockedBy`");
-            };
-            visit(by, you, &words)
-        });
-        if by_own {
-            return true;
-        }
-    }
-    // A permanent's own "this creature can't be blocked ..." is about it alone, and was
-    // read above.
-    let mut said = |id, you: Seat, words: &Words| {
-        let Governed::BlockedBy {
-            attackers: Objects::All { filter, .. },
-            by,
-        } = t.rule(id).what
-        else {
-            return false;
+    any_rule_in_force(s, t, attacker, of_kind, |what, you, words| {
+        let Governed::BlockedBy { by, .. } = what else {
+            unreachable!("a rule of kind `BlockedBy`");
         };
-        filter.matches(s, t, attacker, you, words) && visit(by, you, words)
-    };
-    let lost = s.any_abilities_lost();
-    let by_permanent = s.permanents_with_derived().any(|(maker, d)| {
-        object_rules(s, t, maker).common(of_kind).iter().any(|id| {
-            (!lost || maker_of(s, t, maker, id).is_some())
-                && own_condition_holds(s, t, maker, id)
-                && said(id, d.controller, &s.words_of(maker))
-        })
-    });
-    by_permanent
-        || s.players().in_seat_order().any(|holder| {
-            s.player(holder).emblems().iter().any(|&card| {
-                let rules = crate::definition::Definition::<L>::of_card(card).rules(t);
-                (rules.common(of_kind).iter()).any(|id| said(id, holder, &Words::NONE))
-            })
-        })
+        visit(by, you, words)
+    })
 }

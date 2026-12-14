@@ -179,6 +179,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlockedBy { .. }
         | Governed::BlocksOnly { .. }
         | Governed::BlocksIfAble { .. }
+        | Governed::AssignsCombatDamage { .. }
         | Governed::AttackCost(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)

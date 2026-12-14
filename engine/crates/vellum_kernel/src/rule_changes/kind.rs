@@ -233,9 +233,14 @@ pub enum RuleKind {
     /// Some players' maximum hand size is a number other than seven, or changes by a number
     /// (see CR 402.2). `RuleKind::of` does not return it yet.
     MaximumHandSize,
-    /// The creature this is about assigns its combat damage in a way other than the usual,
-    /// as by its toughness rather than its power (see CR 510.1a). `RuleKind::of` does not
-    /// return it yet.
+    /// The creatures this is about assign combat damage equal to their toughness, assign none,
+    /// or may assign it as though they weren't blocked, rather than as usual (see [CR 510.1a]): "Each
+    /// attacking creature and each blocking creature assigns combat damage equal to its
+    /// power." Asked of the creature, and of the permanents that say it of the creatures a
+    /// filter accepts ("Each creature assigns combat damage equal to its toughness rather than
+    /// its power.").
+    ///
+    /// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
     AssignsCombatDamage,
     /// The creature this is about blocks one attacker if able (see [CR 509.1c]): "The
     /// defending player checks each creature they control to see whether it's affected by any
@@ -418,6 +423,7 @@ impl RuleKind {
                 | Governed::BlocksOnly { .. }
                 | Governed::BlocksIfAble { .. }
                 | Governed::AttackDespiteDefender(_)
+                | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::Goaded

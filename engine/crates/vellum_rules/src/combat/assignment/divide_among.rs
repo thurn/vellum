@@ -1,0 +1,67 @@
+//! How a creature's combat damage is divided among the creatures it is blocked by or blocks,
+//! once its controller has chosen which of them take lethal damage.
+//!
+//! Implements: none. The combat damage module declares the rules of dividing it.
+
+use vellum_kernel::Number as _;
+
+use super::lethal_damage;
+use crate::bitboard::Bitboard;
+use crate::layout::{Layout, Queue};
+use crate::state::{BATTLEFIELD, State};
+
+type Shares<L> = <L as Layout>::Queue<(<L as Layout>::Slot, <L as Layout>::Count), BATTLEFIELD>;
+
+/// Assigns lethal damage to the chosen creatures and distributes any remainder in battlefield
+/// order. Slots reflect the deal and shuffles, so ordering by slot would make the outcome depend
+/// on the seed. Each recipient gets at most one entry, so the queue fits every recipient.
+///
+/// An attacker with trample ([CR 702.19b]) assigns what is left once every blocker is assigned
+/// lethal damage to what it attacks, a lone blocker taking lethal damage only: "Once all those
+/// blocking creatures are assigned lethal damage, any excess damage is assigned as its
+/// controller chooses among those blocking creatures and the player, planeswalker, or battle the
+/// creature is attacking." Of those choices only the most to what it attacks is offered:
+/// damage over lethal on a blocker changes nothing that the cards of the pool read. With no
+/// blocker left, it all goes to what it attacks ([CR 702.19d]): "If an attacking creature with
+/// trample or trample over planeswalkers is blocked, but there are no creatures blocking it when
+/// damage is assigned, its damage is assigned to the defending player and/or planeswalker as
+/// though all blocking creatures have been assigned lethal damage."
+///
+/// [CR 702.19b]: https://yawgatog.com/resources/magic-rules/#R70219b
+/// [CR 702.19d]: https://yawgatog.com/resources/magic-rules/#R70219d
+pub(super) fn divide_among<L: Layout>(
+    s: &State<L>,
+    recipients: Bitboard<L::Slot>,
+    mut left: L::Count,
+    trample: bool,
+    deathtouch: bool,
+    killed: Bitboard<L::Slot>,
+) -> (Shares<L>, L::Count) {
+    let mut out: Shares<L> = Default::default();
+    let entered = |set: Bitboard<L::Slot>| {
+        s.battlefield()
+            .iter()
+            .copied()
+            .filter(move |&b| set.contains(b))
+    };
+    for b in entered(killed) {
+        let n = lethal_damage(s, b, deathtouch).min(left);
+        left -= n;
+        out.push_bounded((b, n));
+    }
+    if trample && killed == recipients {
+        return (out, left);
+    }
+    if let Some(first) = out.as_mut_slice().first_mut() {
+        first.1 += left;
+        return (out, L::Count::ZERO);
+    }
+    for b in entered(recipients & !killed) {
+        let n = (lethal_damage(s, b, deathtouch) - L::Count::ONE).min(left);
+        left -= n;
+        if !n.is_zero() {
+            out.push_bounded((b, n));
+        }
+    }
+    (out, L::Count::ZERO)
+}

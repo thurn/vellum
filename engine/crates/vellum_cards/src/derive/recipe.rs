@@ -552,7 +552,8 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             }
             Governed::Attack { .. }
             | Governed::BlockedBy { .. }
-            | Governed::AttackDespiteDefender(_) => {
+            | Governed::AttackDespiteDefender(_)
+            | Governed::AssignsCombatDamage { .. } => {
                 recipes.push(Recipe::Attack(P0));
             }
             Governed::UntapInUntapStep(_) => recipes.push(Recipe::BeginTurnWithTappedSource),

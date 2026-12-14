@@ -4,8 +4,8 @@ use crate::continuous::{DamageMatch, Replaced, Replacement, Rewrite};
 use crate::effect::build::{its_controller, unless_pays};
 use crate::mana::Hybrid;
 use crate::{
-    Ability, Amount, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart, Duration,
-    Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects,
+    Ability, Amount, Assigns, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart,
+    Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects,
     PlayerRules, Players, RuleChange, Span, SpecIx, Subtype, SubtypeWord, Supertypes, Tally,
     TargetSpec, Trigger, Types, When, Zone,
 };
@@ -338,6 +338,19 @@ pub const fn attack_despite_defender(creatures: Objects) -> RuleChange {
     RuleChange {
         players: Players::You,
         what: Governed::AttackDespiteDefender(creatures),
+        when: When::AsUsual,
+    }
+}
+
+/// "[Creatures] assign(s) combat damage equal to [its] toughness rather than [its] power",
+/// "... assigns no combat damage" and "You may have this creature assign its combat damage as
+/// though it weren't blocked.": the rule change of Doran, the Siege Tower, Ophidian (for the
+/// turn) and Rhox. Its players are the creatures' controller, read for the rule's source
+/// ([`Players::You`]).
+pub const fn assigns_combat_damage(creatures: Objects, by: Assigns) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::AssignsCombatDamage { creatures, by },
         when: When::AsUsual,
     }
 }

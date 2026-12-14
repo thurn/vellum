@@ -233,6 +233,12 @@ impl Ctx {
         {
             return vec![self.blocking_restriction(attackers, by, " this turn")];
         }
+        // "This creature assigns no combat damage this turn."
+        if let (Governed::AssignsCombatDamage { creatures, by }, Duration::EndOfTurn) =
+            (rule.what, duration)
+        {
+            return vec![self.damage_assignment(creatures, by, " this turn")];
+        }
         if let (
             Governed::Attack {
                 attackers: attackers @ Objects::Target(_),

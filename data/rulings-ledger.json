@@ -8867,6 +8867,16 @@
       ]
     }
   ],
+  "Ophidian": [
+    {
+      "published_at": "2013-04-15",
+      "hash": "0692828f90a1",
+      "scenario": [
+        "Ophidian that draws nothing deals its damage",
+        "blocked Ophidian draws nothing"
+      ]
+    }
+  ],
   "Orcish Bowmasters": [
     {
       "published_at": "2023-06-16",
@@ -10214,6 +10224,27 @@
       "hash": "9b59aeac6d10",
       "scenario": [
         "Mana Tithe cannot be paid by improvising another artifact"
+      ]
+    }
+  ],
+  "Rhox": [
+    {
+      "published_at": "2018-04-27",
+      "hash": "97793daf7b12",
+      "covered": "Assigns::AsThoughUnblocked"
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "b72b4477a175",
+      "scenario": [
+        "Rhox that says no deals its damage to its blocker"
+      ]
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "0e0869d24c7b",
+      "scenario": [
+        "Rhox deals its damage to the player past a protected blocker"
       ]
     }
   ],

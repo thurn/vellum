@@ -563,15 +563,21 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
 /// a replacement may change how many cards are drawn, or a replay of a save may bind another
 /// card to the slot drawn, any draw step may ask. The untap step may ask too, because the engine begins the steps after it in the
 /// same run when no player receives priority there (see CR 502.4). A card with dredge asks
-/// only as a player draws too ([`dredge_may_ask_in_step`]). Every other step of a game
-/// whose only such cards have miracle or dredge runs on the state itself, as in a game with
-/// none.
+/// only as a player draws too ([`dredge_may_ask_in_step`]). A combat damage step may ask
+/// whether a blocked creature assigns its damage as though it weren't blocked, in a game with
+/// a card that says so ([`crate::combat::damage_may_ask`]). Every other step of a game whose
+/// only such cards have miracle or dredge runs on the state itself, as in a game with none.
 #[inline]
 pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L>) -> bool {
     may_ask_in_any_run(t)
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask_in_step(s, t, sink))
         || (t.can(Capability::Dredge) && dredge_may_ask_in_step(s, t, sink))
+        || (crate::combat::damage_may_ask(t)
+            && matches!(
+                s.turn().step(),
+                crate::state::TurnStep::FirstStrikeDamage | crate::state::TurnStep::CombatDamage
+            ))
 }
 
 /// Whether the resolution of `entry` may meet a choice it did not declare it asks: a

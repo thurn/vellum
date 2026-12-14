@@ -2373,6 +2373,11 @@ recordings do not show them.
   the inspector with the reason under its face: "Tapped", "Summoning sickness",
   "Defender needs <subtype>" (reflecting text-changing effects), or "Can't
   attack".
+- **Words: assigning damage as though unblocked.** A blocked creature whose
+  controller may have it assign its combat damage as though it weren't blocked,
+  as Rhox's ability says, asks in each combat damage step it deals damage in:
+  "Assign damage as though unblocked?", answered "Yes" or "No" as the own-target
+  warning is.
 - **Words: prompts the recordings lack.** Each is composed from the nearest
   prompt Arena shows. One other card to exile as a cost: "Exile another card."
   For a return-to-hand cost, "Return a permanent you control to its owner's

@@ -9,8 +9,10 @@ use crate::mana::ManaCost;
 
 use super::PlayerRules;
 
+mod assigns;
 mod blocked_by;
 mod words;
+pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 use words::{combat_words, cost_words, player_words, spells};
 
@@ -329,6 +331,15 @@ pub enum Governed {
         blockers: Objects,
         attackers: Objects,
     },
+    /// These creatures assign combat damage as `by` says rather than equal to their power
+    /// ([CR 510.1a]): "Each attacking creature and each blocking creature assigns combat
+    /// damage equal to its power." Made with [`When::AsUsual`], for "you". Doran, the Siege
+    /// Tower says it of each creature and Belligerent Brontodon of each creature you control
+    /// (`Objects::All` on the battlefield, read from the permanents that say it), Rhox of
+    /// itself, and Ophidian's trigger of itself for the turn.
+    ///
+    /// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
+    AssignsCombatDamage { creatures: Objects, by: Assigns },
 }
 
 impl Governed {
@@ -349,6 +360,9 @@ impl Governed {
             | Governed::BeBlocked(objects)
             | Governed::BlockedBy {
                 attackers: objects, ..
+            }
+            | Governed::AssignsCombatDamage {
+                creatures: objects, ..
             }
             | Governed::BlocksOnly {
                 blockers: objects, ..
@@ -650,6 +664,7 @@ impl RuleChange {
                 | Governed::BlocksOnly { .. }
                 | Governed::BlocksIfAble { .. }
                 | Governed::AttackDespiteDefender(_)
+                | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::Goaded

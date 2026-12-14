@@ -2,15 +2,18 @@
 
 use vellum_card::{
     Ability, AbilitySources, Amount, BlockedBy, Condition, CounterKind, Draws, Duration, Filter,
-    Governed, LayerSpec, ManaCost, Modification, Objects, PlayerRules, Replaced, Replacement,
-    Rewrite, RuleChange, Types, When, Zone,
+    Governed, LayerSpec, ManaCost, Modification, Objects, Replaced, Replacement, Rewrite,
+    RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, leak, leak_slice, operands};
 
+mod assigns;
 mod blocked_by;
+mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
+use small::{player_rule_neighbours, skipped_steps};
 use spells::{ability_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours};
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
@@ -604,6 +607,7 @@ fn governed(what: Governed) -> Neighbours<Governed> {
         | G::BlocksOnly { .. }
         | G::BlocksIfAble { .. }
         | G::AttackDespiteDefender(_)
+        | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)
         | G::Alone { .. }
         | G::CombatLimit { .. }
@@ -632,6 +636,7 @@ fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
             },
         )],
         G::BlockedBy { attackers, by } => blocked_by_neighbours(attackers, by),
+        G::AssignsCombatDamage { creatures, by } => assigns::assigns_neighbours(creatures, by),
         G::BlocksOnly {
             blockers,
             attackers,
@@ -731,41 +736,6 @@ fn combat_limit_neighbours(attackers: Option<u8>, blockers: Option<u8>) -> Neigh
         out.push((format!("blockers {n}"), limit(attackers, Some(n))));
     }
     out
-}
-
-fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governed> {
-    let bits = [
-        PlayerRules::LIFE_CANT_CHANGE,
-        PlayerRules::PROTECTION_FROM_EVERYTHING,
-    ];
-    bits.into_iter()
-        .enumerate()
-        .filter(|&(_, bit)| changes.contains(bit))
-        .map(|(index, _)| {
-            let other = bits[1 - index];
-            let action = if changes.contains(other) {
-                "drop"
-            } else {
-                "swap"
-            };
-            (
-                format!("{action} player rule {index}"),
-                Governed::Player(other),
-            )
-        })
-        .collect()
-}
-
-fn skipped_steps(step: vellum_card::TurnStep) -> Neighbours<Governed> {
-    [
-        vellum_card::TurnStep::Untap,
-        vellum_card::TurnStep::Upkeep,
-        vellum_card::TurnStep::Draw,
-    ]
-    .into_iter()
-    .filter(|&other| other != step)
-    .map(|other| (format!("skip {other:?}"), Governed::TakeStep(other)))
-    .collect()
 }
 
 fn objects_of(objects: Objects, build: fn(Objects) -> Governed) -> Neighbours<Governed> {

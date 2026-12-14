@@ -446,4 +446,10 @@ purposes! {
     ///
     /// [CR 702.180b]: https://yawgatog.com/resources/magic-rules/#R702180b
     TapCost = "tap-cost" => Pick,
+    /// Whether a blocked creature assigns its combat damage as though it weren't blocked
+    /// ([`crate::Assigns::AsThoughUnblocked`]): yes assigns all of it to the player,
+    /// planeswalker or battle it attacks (see CR 510.1b), no divides it among its blockers as
+    /// usual (see CR 510.1c). Asked of its controller in each combat damage step in which it
+    /// assigns damage; Rhox and Thorn Elemental say it. The prompt is about the creature.
+    AssignAsUnblocked = "assign-as-unblocked" => YesNo,
 }

@@ -2721,6 +2721,20 @@ public final class VellumForgeHarness {
             return type;
         }
 
+        /**
+         * Vellum's answer to "assign-as-unblocked": whether a blocked creature that may assign
+         * its combat damage as though it weren't blocked (Rhox) does, which Forge asks as an
+         * alternative damage assignment before it divides the damage.
+         */
+        @Override
+        public boolean confirmStaticApplication(Card hostCard, PlayerActionConfirmMode mode, String message, String logic) {
+            if (mode == PlayerActionConfirmMode.AlternativeDamageAssignment
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "assign-as-unblocked")) {
+                return yes(YES_NO, "assign " + hostCard + "'s damage as though it weren't blocked", false);
+            }
+            return super.confirmStaticApplication(hostCard, mode, message, logic);
+        }
+
         @Override
         public boolean confirmAction(SpellAbility sa, PlayerActionConfirmMode mode, String message, List<String> options, Card cardToShow, Map<String, Object> params) {
             // "Do you want to copy it?" after the permanent is chosen: Vellum's pick of the

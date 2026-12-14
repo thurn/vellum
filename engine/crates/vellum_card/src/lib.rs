@@ -65,10 +65,10 @@ pub use check::Malformed;
 pub use combo::{ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep};
 pub use continuous::SourceBound;
 pub use continuous::{
-    AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, BlockedBy, ChosenKind, DamageMatch,
-    Draws, Duration, GOADED, Governed, Layer, LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS,
-    ManaChange, Modification, Named, PlayerRules, Protection, PtSigns, Replaced, Replacement,
-    Rewrite, RuleChange, SourceClass, SpellCost, Tapped, When,
+    AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy, ChosenKind,
+    DamageMatch, Draws, Duration, GOADED, Governed, Layer, LayerSpec, Lends, Lent, LentFrom,
+    MODIFY_PARTS, ManaChange, Modification, Named, PlayerRules, Protection, PtSigns, Replaced,
+    Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped, When,
 };
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,
@@ -125,21 +125,22 @@ pub mod prelude {
     pub use crate::filter::{with_any_counter, with_counter};
     pub use crate::phrases::cant_gain_life;
     pub use crate::phrases::{
-        a_player_cast_at_least_last_turn, amass, attack_despite_defender, battalion, blocked_by,
-        bolster, clash_with_an_opponent, connives, connives_n, creature_you_control, damage_plus,
-        damage_times, drain_each_opponent, earthbend_target, enters_tapped_with_counters,
-        firebending, firebending_mana, instant_or_sorcery, learn, no_spells_last_turn,
-        nonbasic_land, not_creature_below_devotion, partner_with_search, partner_with_trigger,
-        populate, power_is, pt_are, tap_and_sacrifice, targets_this, toughness_is,
-        unless_its_controller_pays, werewolf_back, werewolf_front, when_enters, when_leaves,
-        whenever_attacks, you_descended, you_gained_life_at_least, your_commander_in_command_zone,
+        a_player_cast_at_least_last_turn, amass, assigns_combat_damage, attack_despite_defender,
+        battalion, blocked_by, bolster, clash_with_an_opponent, connives, connives_n,
+        creature_you_control, damage_plus, damage_times, drain_each_opponent, earthbend_target,
+        enters_tapped_with_counters, firebending, firebending_mana, instant_or_sorcery, learn,
+        no_spells_last_turn, nonbasic_land, not_creature_below_devotion, partner_with_search,
+        partner_with_trigger, populate, power_is, pt_are, tap_and_sacrifice, targets_this,
+        toughness_is, unless_its_controller_pays, werewolf_back, werewolf_front, when_enters,
+        when_leaves, whenever_attacks, you_descended, you_gained_life_at_least,
+        your_commander_in_command_zone,
     };
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, Amount,
-        Army, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace, CastNumber, CastTerms,
-        CastingKind, CastingOption, Castings, Choose, Chosen, ChosenKind, Colors, ComboAnswer,
-        ComboDef, ComboOutcome, ComboPick, ComboStep, CommanderKeyword, Comparison, Condition,
-        CopyChange, CopyException, Cost, CostAction, CostPart, CounterKind, DamageMatch,
+        Army, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace, CastNumber,
+        CastTerms, CastingKind, CastingOption, Castings, Choose, Chosen, ChosenKind, Colors,
+        ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep, CommanderKeyword, Comparison,
+        Condition, CopyChange, CopyException, Cost, CostAction, CostPart, CounterKind, DamageMatch,
         DeckCondition, Declared, DieResult, Duration, EMBALMED, ETERNALIZED, Effect, ExceptIx,
         ExileMatch, ExtraModes, Face, FaceIx, Filter, FlavorWord, Found, Governed, GrantIx,
         KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,

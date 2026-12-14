@@ -1,6 +1,6 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
-use super::{BlockedBy, Governed, PlayerRules, SpellCost};
+use super::{Assigns, BlockedBy, Governed, PlayerRules, SpellCost};
 use crate::characteristics::Types;
 use crate::filter::Filter;
 
@@ -85,6 +85,15 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttackDespiteDefender(_) => {
             "with creatures that can attack as though they didn't have defender".to_owned()
         }
+        Governed::AssignsCombatDamage { by, .. } => match by {
+            Assigns::Toughness => {
+                "with creatures that assign combat damage equal to their toughness".to_owned()
+            }
+            Assigns::Nothing => "with creatures that assign no combat damage".to_owned(),
+            Assigns::AsThoughUnblocked => {
+                "with creatures that may assign combat damage as though unblocked".to_owned()
+            }
+        },
         Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
         Governed::AttacksPlayerIfAble(_) => {
             "with creatures that attack a player this turn if able".to_owned()

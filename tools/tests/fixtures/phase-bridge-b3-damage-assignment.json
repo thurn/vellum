@@ -1,0 +1,142 @@
+{
+  "Doran, the Siege Tower": {
+    "mode": "Continuous",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": null,
+      "properties": []
+    },
+    "modifications": [
+      {
+        "type": "AssignDamageFromToughness"
+      }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Each creature assigns combat damage equal to its toughness rather than its power."
+  },
+  "Belligerent Brontodon": {
+    "mode": "Continuous",
+    "affected": {
+      "type": "Typed",
+      "type_filters": [
+        "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+    },
+    "modifications": [
+      {
+        "type": "AssignDamageFromToughness"
+      }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Each creature you control assigns combat damage equal to its toughness rather than its power."
+  },
+  "Rhox": {
+    "mode": "Continuous",
+    "affected": {
+      "type": "SelfRef"
+    },
+    "modifications": [
+      {
+        "type": "AssignDamageAsThoughUnblocked"
+      }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You may have ~ assign its combat damage as though it weren't blocked."
+  },
+  "Ophidian": {
+    "mode": "Attacks",
+    "execute": {
+      "kind": "Spell",
+      "effect": {
+        "type": "Draw",
+        "count": {
+          "type": "Fixed",
+          "value": 1
+        }
+      },
+      "cost": null,
+      "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "AssignNoCombatDamage",
+              "affected": {
+                "type": "SelfRef"
+              },
+              "modifications": [
+                {
+                  "type": "AssignNoCombatDamage"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": null
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": {
+          "type": "IfYouDo"
+        },
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "sorcery_speed": false,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": true,
+      "forward_result": false
+    },
+    "valid_card": {
+      "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+      "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever this creature attacks and isn't blocked, you may draw a card. If you do, this creature assigns no combat damage this turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+  }
+}
