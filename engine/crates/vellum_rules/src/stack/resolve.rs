@@ -149,13 +149,12 @@ fn resolve_top<L: Layout>(
         State::<L>::SUPPORTS_SUBGAMES && ability.is_some_and(Ability::starts_subgame);
     if L::Batch::SUPPORTED
         && entry.batch.is_batched()
-        && !may_ask
         && !may_play_subgame
         && !ability.is_some_and(Ability::asks)
         && record.is_empty()
     {
         let payment = rewind(s, &mut x.events);
-        let outcome = batch::try_resolve(s, t, &mut x.events, ability);
+        let outcome = batch::try_resolve(s, t, &mut x.events, ability, may_ask);
         unwind(s, &mut x.events, payment);
         if matches!(outcome?, batch::BatchOutcome::Resolved) {
             return Ok(());

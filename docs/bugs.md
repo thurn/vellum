@@ -48,6 +48,36 @@ fixed in the same session. Newest first.
   generated scenario runs, found it on the sneak recipe the scenario generator
   now plays (`window_recipes` in `vellum_cards/src/derive/recipe.rs`).
 
+- **Repeated token doubling filled the `Large` token pool or peeled batched
+  triggers one by one.** In the `doubling`, `swarm`, and
+  `shared_games_of_every_family` fuzz games, Scute Swarm created copies across
+  multiple landfalls and either ran out of `Large` token slots or hit the
+  per-turn decision limit. Token coalescing previously merged only tokens with
+  the same timestamp and ran only when a stack already existed, and
+  `resolve_top` skipped batch resolution whenever any replacement could ask a
+  question. `State::coalesce_tokens` now merges tokens whose timestamp is
+  unobservable (`TokenMerge::AnyTimestamp`, determined by
+  `tokens::stack::merge_policy`), runs during untap, cleanup, and when the token
+  pool fills (`reclaim_token_slots`), and `resolve_linear` still batches token
+  and self-copy creation when no `ReplacementKind::Move` replacement is present.
+  Prevention: `coalesce_tokens_merges_across_timestamps_when_policy_allows` in
+  `vellum_kernel/src/stacks/tests.rs` and the `doubling` and `swarm` fuzz
+  families.
+
+- **A craft ability exiled a mana source before paying its mana cost.** In the
+  `every_family_together` fuzz game (seed 66), Tithing Blade's craft ability
+  (`{4}{B}`, exile this permanent, exile a creature) was offered at priority,
+  then panicked with "a spell offered is payable" at `casting/steps.rs`. Craft
+  paid `CostPart::This(CostAction::Exile)` and `CostPart::Materials` before
+  mana, so exiling the craft permanent or a creature that produced or enabled
+  mana could leave `{4}{B}` unpayable; `ActivationPayment` only planned mana
+  first for `chosen_sacrifice` abilities. Craft costs (`Cost::materials`) now
+  set `Capability::ActivationSacrifice`, pay mana before exiling the source and
+  materials (`mana_before_parts`), and verify through `ActivationPayment` that
+  the craft permanent and its materials remain available after paying mana.
+  Prevention: the payability assertion in `casting/steps.rs`, which the
+  `every_family_together` fuzz games reach.
+
 - **A draw read the rule changes in force from stale layer results.** In a
   random game, a resolving spell drew cards after an earlier instruction of the
   same resolution had left the layer results stale, and `draw_cards` read "can't
@@ -84,8 +114,8 @@ fixed in the same session. Newest first.
   `Opt::Activate`, which floats mana without a cost to aim at and so made white.
   No option was left, and the engine stopped on "a spell offered is payable".
   Such an ability is now offered once for each kind it makes, as `Opt::Mana`
-  (`mana::each_kind`). Prevention: the payability check stays an assertion,
-  and the shared-deck games of every keystone family reach it.
+  (`mana::each_kind`). Prevention: the payability check stays an assertion, and
+  the shared-deck games of every keystone family reach it.
 
 - **A card in the shared graveyard read its controller while checking a
   condition.** In a shared-deck game, `cast_options` checked a card's casting

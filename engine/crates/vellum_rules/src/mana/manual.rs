@@ -325,11 +325,7 @@ pub(crate) fn each_kind<L: Layout>(
 /// its `remaining` needs. A step that floats mana for later passes no cost, and the first kind
 /// is then white, so such a step offers `Opt::Mana` for each kind in its place
 /// ([`each_kind`]). Zero for any other option, which names what it makes.
-fn picked_kinds<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    option: Opt<L>,
-) -> Result<u8, Full> {
+fn picked_kinds<L: Layout>(s: &State<L>, t: &GameTable, option: Opt<L>) -> Result<u8, Full> {
     let Opt::Activate { slot, ability } = option else {
         return Ok(0);
     };

@@ -153,6 +153,19 @@ fn play(
             Outcome::Stalled(StallReason::Turns) => {
                 *played.stalls.entry("Turns".to_owned()).or_default() += 1;
             }
+            // Families whose cards form a legal player-chosen loop that `RandomAgent` can keep
+            // repeating (CR 104.4b ends only a mandatory loop with no choices): `identity` has
+            // Animate Dead + Worldgorger Dragon (with two Dragons in graveyards, each cycle
+            // chooses which to reanimate), and `legacy-omni-aluren` has Aluren/Omniscience +
+            // Acererak the Archlich (recasting Acererak for free to venture).
+            Outcome::Stalled(StallReason::DecisionsPerTurn)
+                if matches!(name, "identity" | "legacy-omni-aluren") =>
+            {
+                *played
+                    .stalls
+                    .entry("DecisionsPerTurn".to_owned())
+                    .or_default() += 1;
+            }
             Outcome::Stalled(
                 reason @ (StallReason::DecisionsPerTurn
                 | StallReason::StateBasedIterations

@@ -23,13 +23,28 @@ use super::costs::spent_by_entry;
 use super::outlets::{self, simulate};
 use super::parts;
 
+/// A chosen permanent-removing part paid after mana: a sacrifice or craft's materials.
+#[derive(Clone, Copy)]
+enum ChosenRemoval {
+    Sacrifice(&'static Chosen),
+    Materials(&'static Chosen),
+}
+
+impl ChosenRemoval {
+    fn chosen(self) -> &'static Chosen {
+        match self {
+            Self::Sacrifice(chosen) | Self::Materials(chosen) => chosen,
+        }
+    }
+}
+
 /// The ability's source and the permanent reserved for an ordinary part of its cost.
 pub(super) struct ActivationPayment<L: Layout> {
     pub source: ObjectRef<L>,
     pub player: Seat,
     pub exclude: Bitboard<L::Slot>,
     needs_source: bool,
-    sacrifice: Option<(&'static Chosen, Words)>,
+    removal: Option<(ChosenRemoval, Words)>,
 }
 
 impl<L: Layout> ActivationPayment<L> {
@@ -63,8 +78,9 @@ impl<L: Layout> ActivationPayment<L> {
         cost: PaymentCost<L>,
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
-        let sacrifice = ability.cost().chosen_sacrifice();
-        if sacrifice.is_none() && (!has_rule(t) || !has_colored_symbols(cost)) {
+        let has_removal =
+            ability.cost().chosen_sacrifice().is_some() || ability.cost().materials().is_some();
+        if !has_removal && (!has_rule(t) || !has_colored_symbols(cost)) {
             return None;
         }
         Some(Self::new(
@@ -84,18 +100,25 @@ impl<L: Layout> ActivationPayment<L> {
         words: Words,
     ) -> Self {
         let cost = ability.cost();
-        let sacrifice = cost.chosen_sacrifice().map(|chosen| (chosen, words));
+        let materials = cost.materials();
+        let removal = cost
+            .chosen_sacrifice()
+            .map(ChosenRemoval::Sacrifice)
+            .or_else(|| materials.map(ChosenRemoval::Materials))
+            .map(|part| (part, words));
         Self {
             source,
             player,
             exclude,
-            needs_source: needs_source(cost) || (sacrifice.is_some() && cost.does(CostAction::Tap)),
-            sacrifice,
+            needs_source: needs_source(cost)
+                || (removal.is_some() && cost.does(CostAction::Tap))
+                || materials.is_some(),
+            removal,
         }
     }
 
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
-        if self.sacrifice.is_some() {
+        if self.removal.is_some() {
             Paying::activating(s, t, self.source.slot)
         } else {
             Paying::NOTHING
@@ -176,7 +199,7 @@ impl<L: Layout> ActivationPayment<L> {
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
         let paying = self.paying(s, t);
-        if matched == cost && !self.needs_source && self.sacrifice.is_none() {
+        if matched == cost && !self.needs_source && self.removal.is_none() {
             return mana::plans(s, t, sink, self.player, cost, self.exclude, greedy, paying);
         }
         // A plan that only taps permanents and spends mana leaves the other costs as payable as
@@ -233,15 +256,16 @@ impl<L: Layout> ActivationPayment<L> {
     /// be paid: the source stays, and a sacrifice counts permanents by a filter that reads
     /// neither whether they are tapped nor their power or toughness.
     fn taps_keep_other_costs(&self) -> bool {
-        self.sacrifice.is_none_or(|(chosen, _)| {
+        self.removal.is_none_or(|(part, _)| {
+            let chosen = part.chosen();
             matches!(chosen.measure, Measure::Count(_)) && !chosen.filter.reads_tapped_or_size()
         })
     }
 
     fn other_costs_available(&self, s: &State<L>, t: &GameTable) -> bool {
         (!self.needs_source || s.permanent(self.source).is_some())
-            && self.sacrifice.is_none_or(|(chosen, words)| {
-                parts::payable_through(
+            && self.removal.is_none_or(|(part, words)| match part {
+                ChosenRemoval::Sacrifice(chosen) => parts::payable_through(
                     s,
                     t,
                     self.player,
@@ -249,7 +273,10 @@ impl<L: Layout> ActivationPayment<L> {
                     CostAction::Sacrifice,
                     chosen,
                     words,
-                )
+                ),
+                ChosenRemoval::Materials(chosen) => {
+                    parts::materials_payable(s, t, self.player, self.source.slot, chosen, words)
+                }
             })
     }
 
@@ -312,7 +339,7 @@ impl<L: Layout> ActivationPayment<L> {
         funds: &Funds<L>,
         cost: PaymentCost<L>,
     ) -> bool {
-        if self.sacrifice.is_some() {
+        if self.removal.is_some() {
             return self.payable(s, t, cost).unwrap_or(true);
         }
         let mut reserve = self.exclude;

@@ -279,10 +279,13 @@ pub(crate) fn untap_permanents<L: Layout>(
     };
     sink.apart();
     untapped?;
-    if s.has_stacks() {
+    if <L::Multiplicity as vellum_kernel::stacks::TokenMultiplicity>::SUPPORTED
+        && t.batches()
+        && (s.has_stacks() || s.battlefield().len() > 32)
+    {
         crate::continuous::layers::refresh(s, t, sink)?;
-        s.coalesce_token_stacks(|state, slot| {
-            crate::zones::tokens::stack::can_stack(t, &state.copiable(slot))
+        s.coalesce_tokens(|state, slot| {
+            crate::zones::tokens::stack::merge_policy(t, &state.copiable(slot))
         });
     }
     Ok(())
@@ -740,10 +743,13 @@ fn finish_cleanup<L: Layout>(
     if s.has_departures() {
         crate::game::leave::exile_orphans(s, t, sink)?;
     }
-    if s.has_stacks() {
+    if <L::Multiplicity as vellum_kernel::stacks::TokenMultiplicity>::SUPPORTED
+        && t.batches()
+        && (s.has_stacks() || s.battlefield().len() > 32)
+    {
         crate::continuous::layers::refresh(s, t, sink)?;
-        s.coalesce_token_stacks(|state, slot| {
-            crate::zones::tokens::stack::can_stack(t, &state.copiable(slot))
+        s.coalesce_tokens(|state, slot| {
+            crate::zones::tokens::stack::merge_policy(t, &state.copiable(slot))
         });
     }
     s.set_cleanup_check(true);

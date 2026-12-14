@@ -283,6 +283,22 @@ fn coalesce_token_stacks_skips_tokens_rejected_by_predicate() {
 }
 
 #[test]
+fn coalesce_tokens_merges_across_timestamps_when_policy_allows() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let slot_a = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+    let slot_b = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+    assert_ne!(s.object(slot_a).timestamp(), s.object(slot_b).timestamp());
+
+    s.coalesce_tokens(|_, _| crate::stacks::TokenMerge::AnyTimestamp);
+
+    assert_eq!(s.battlefield().len(), 1);
+    assert_eq!(s.multiplicity(slot_a), 2);
+    assert_eq!(s.object(slot_b).zone(), Zone::Nowhere);
+    s.check_invariants(&t).unwrap();
+}
+
+#[test]
 fn try_relayout_small_rejects_stacked_tokens_and_batched_triggers() {
     let (t, mut s) = dealt_large();
     let card = LargeCardIx::FIRST;

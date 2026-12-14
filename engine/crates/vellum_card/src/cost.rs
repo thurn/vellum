@@ -699,16 +699,26 @@ impl Cost {
 
     /// The chosen permanent or permanents a sacrifice part takes.
     pub fn chosen_sacrifice(&self) -> Option<&'static Chosen> {
-        if !self.chooses() {
-            return None;
-        }
-        self.parts.iter().find_map(|part| {
-            if let CostPart::Chosen(CostAction::Sacrifice, chosen) = part {
+        self.chooses().then(|| {
+            self.parts.iter().find_map(|part| {
+                let CostPart::Chosen(CostAction::Sacrifice, chosen) = part else {
+                    return None;
+                };
                 Some(chosen)
-            } else {
-                None
-            }
-        })
+            })
+        })?
+    }
+
+    /// The materials a craft cost takes ([`CostPart::Materials`]).
+    pub fn materials(&self) -> Option<&'static Chosen> {
+        self.chooses().then(|| {
+            self.parts.iter().find_map(|part| {
+                let CostPart::Materials(chosen) = part else {
+                    return None;
+                };
+                Some(chosen)
+            })
+        })?
     }
 
     /// Whether it has a payment of life, player counters, a choice of costs or a mill

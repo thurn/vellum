@@ -64,6 +64,7 @@ pub(super) fn try_resolve<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     ability: Option<&'static Ability>,
+    may_ask: bool,
 ) -> Result<BatchOutcome, Full> {
     let Some(ability) = ability else {
         return Ok(BatchOutcome::PeelOne);
@@ -107,7 +108,7 @@ pub(super) fn try_resolve<L: Layout>(
     };
 
     // 1. Per-member self-mutating triggers (e.g., Prowess on stacked Monk tokens).
-    if !is_spell && entry.batch.per_member() && mutates_self(effect) {
+    if !may_ask && !is_spell && entry.batch.per_member() && mutates_self(effect) {
         return resolve_per_member_self(s, t, sink, entry, ability, legal);
     }
 
@@ -117,7 +118,7 @@ pub(super) fn try_resolve<L: Layout>(
     }
 
     // 2. O(1) closed-form linear batching.
-    resolve_linear(s, t, sink, &entry, ability, &legal, effect, count)
+    resolve_linear(s, t, sink, &entry, ability, &legal, effect, count, may_ask)
 }
 
 /// Resolves a `per_member` self-mutating trigger (such as Prowess):
@@ -221,6 +222,7 @@ fn resolve_linear<L: Layout>(
     legal: &TargetPlaces<L>,
     mut effect: &'static Effect,
     count: u64,
+    may_ask: bool,
 ) -> Result<BatchOutcome, Full> {
     // Unwrap invariant `Effect::If` conditions (e.g., Scute Swarm's `SIX_OR_MORE_LANDS`).
     while let Effect::If {
@@ -245,6 +247,18 @@ fn resolve_linear<L: Layout>(
     }
 
     let replaces = s.replacing().unwrap_or_else(|| t.replaces_any());
+    if may_ask
+        && (!matches!(
+            *effect,
+            Effect::CreateTokens { .. }
+                | Effect::CreateCopies {
+                    of: Objects::This,
+                    ..
+                }
+        ) || replaces.replaces(ReplacementKind::Move))
+    {
+        return Ok(BatchOutcome::PeelOne);
+    }
     match *effect {
         Effect::GainLife { player, amount } => {
             if !amount_is_invariant(&amount) {

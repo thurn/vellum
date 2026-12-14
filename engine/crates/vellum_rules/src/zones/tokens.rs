@@ -25,6 +25,7 @@ use crate::replacement::event::{self, Entry, Event, Reason};
 use crate::resolution::Resolution;
 use crate::state::{AttackTarget, TARGETS, Zone};
 use crate::table::GameTable;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// How a token is created.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -96,6 +97,22 @@ impl TokenEntry {
     }
 }
 
+/// Reclaims duplicate battlefield token slots in `Large` when the shared token pool is full.
+#[cold]
+#[inline(never)]
+fn reclaim_token_slots<L: Layout>(
+    s: &mut crate::state::State<L>,
+    t: &GameTable,
+    sink: &mut crate::replacement::event::Sink<L>,
+) -> Result<(), Full> {
+    if !L::Multiplicity::SUPPORTED || !t.batches() {
+        return Ok(());
+    }
+    crate::continuous::layers::refresh(s, t, sink)?;
+    s.coalesce_tokens(|state, slot| stack::merge_policy(t, &state.copiable(slot)));
+    Ok(())
+}
+
 fn create_batch<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
@@ -124,15 +141,33 @@ fn create_batch<L: Layout>(
     // A copy of a double-faced permanent enters with the same face up (CR 707.8a).
     let mut face = FaceIx::FRONT;
     if may_stack && count_u64 > 1 && stack::can_stack(t, &what) {
-        let slot = L::Slot::pool()
-            .find(|&slot| s.object(slot).zone() == Zone::Nowhere)
-            .ok_or(Full::here())?;
+        let slot = if let Some(slot) =
+            L::Slot::pool().find(|&slot| s.object(slot).zone() == Zone::Nowhere)
+        {
+            slot
+        } else {
+            reclaim_token_slots(s, t, game.sink)?;
+            L::Slot::pool()
+                .find(|&slot| s.object(slot).zone() == Zone::Nowhere)
+                .ok_or(Full::here())?
+        };
         tokens.insert(slot);
         face = what.record(t).1;
         s.make_token_stack(t, slot, controller, what, count_u64)?;
     } else {
+        let needed = vellum_kernel::UnsignedNumber::to_usize(count);
+        if L::Multiplicity::SUPPORTED
+            && t.batches()
+            && L::Slot::pool()
+                .filter(|&slot| s.object(slot).zone() == Zone::Nowhere)
+                .take(needed)
+                .count()
+                < needed
+        {
+            reclaim_token_slots(s, t, game.sink)?;
+        }
         let mut free = L::Slot::pool().filter(|&slot| s.object(slot).zone() == Zone::Nowhere);
-        for _ in 0..vellum_kernel::UnsignedNumber::to_usize(count) {
+        for _ in 0..needed {
             let slot = free.next().ok_or(Full::here())?;
             tokens.insert(slot);
         }
@@ -140,7 +175,7 @@ fn create_batch<L: Layout>(
         // batch's order. They are the first `count` free slots of the pool, so the walk stops at
         // the last of them rather than looking at every slot of the pool.
         let made = L::Slot::pool().filter(|&slot| tokens.contains(slot));
-        for slot in made.take(vellum_kernel::UnsignedNumber::to_usize(count)) {
+        for slot in made.take(needed) {
             face = s.make_token(t, slot, controller, what)?;
         }
     }

@@ -289,6 +289,9 @@ const _: () = {
     assert!(size_of::<<Small as Layout>::Batch>() == 0);
 };
 
+mod coalesce;
+pub use coalesce::TokenMerge;
+
 impl<L: Layout> State<L> {
     /// Whether any slot in this state represents more than one identical token.
     #[inline]
@@ -443,77 +446,6 @@ impl<L: Layout> State<L> {
         }
 
         Ok(new_slot)
-    }
-
-    /// Merges un-named, face-up battlefield token slots accepted by `may_stack` with identical
-    /// [`State::signature`] and timestamp by summing their multiplicities (capped at
-    /// [`MAX_MULTIPLICITY`]) and reclaiming the duplicate slots via [`State::cease_to_exist`]
-    /// without firing zone-leave events.
-    pub fn coalesce_token_stacks(&mut self, mut may_stack: impl FnMut(&Self, L::Slot) -> bool) {
-        if !L::Multiplicity::SUPPORTED || self.flags.derived_dirty {
-            return;
-        }
-        let mut excluded = self.named();
-        for row in self.grant_rows() {
-            if let Some(lender) = row.lender() {
-                excluded.insert(lender);
-            }
-        }
-        let mut eligible: Vec<L::Slot> = Vec::new();
-        for &slot in self.battlefield.iter() {
-            let o = self.object(slot);
-            if o.is_token()
-                && !o.face.is_face_down()
-                && o.attached_to.is_none()
-                && !excluded.contains(slot)
-                && may_stack(self, slot)
-            {
-                eligible.push(slot);
-            }
-        }
-        if eligible.len() < 2 {
-            return;
-        }
-
-        // Phase 1: identify (keep, dup) pairs while derived characteristics are intact.
-        let mut merges: Vec<(L::Slot, L::Slot)> = Vec::new();
-        let mut keepers: Vec<L::Slot> = Vec::new();
-        for &slot in &eligible {
-            let ts = self.object(slot).timestamp;
-            let sig = self.signature(slot);
-            let matched = keepers
-                .iter()
-                .copied()
-                .find(|&k| self.object(k).timestamp == ts && self.signature(k) == sig);
-            if let Some(keep) = matched {
-                if self.object(slot).incarnation < u16::MAX {
-                    merges.push((keep, slot));
-                }
-            } else {
-                keepers.push(slot);
-            }
-        }
-
-        // Phase 2: apply merges and reclaim duplicate slots, keeping `derived` aligned.
-        for (keep, dup) in merges {
-            let sum = self
-                .multiplicity(keep)
-                .saturating_add(self.multiplicity(dup))
-                .min(MAX_MULTIPLICITY);
-            self.object_mut(keep).multiplicity =
-                L::Multiplicity::of(sum).expect("merged stack multiplicity >= 2");
-            if sum > 1 {
-                self.stacked.insert(keep);
-            }
-            let bf_idx = self.battlefield_position(dup);
-            let bf_len = self.battlefield.len();
-            self.cease_to_exist(dup)
-                .expect("duplicate token incarnation checked below u16::MAX");
-            if let Some(i) = bf_idx {
-                self.derived.as_mut_slice().copy_within((i + 1)..bf_len, i);
-            }
-            self.flags.derived_dirty = false;
-        }
     }
 
     /// Queues a waiting trigger in a batch-capable layout, coalescing it into an existing

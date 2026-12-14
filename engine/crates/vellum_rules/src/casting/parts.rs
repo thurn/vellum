@@ -321,6 +321,7 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         && top(s).ability_in(t).is_some_and(|ability| {
             let cost = ability.cost();
             cost.chosen_sacrifice().is_some()
+                || cost.materials().is_some()
                 || (activation_payment::has_rule(t) && activation_payment::mana_before_parts(cost))
         })
 }

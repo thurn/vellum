@@ -2,9 +2,9 @@
 //!
 //! Implements: none. Layout optimization for identical battlefield tokens in `State<Large>`.
 
-use vellum_card::{AbilityKind, Effect, Objects, Subtype};
+use vellum_card::{AbilityKind, Effect, Objects, Subtype, Supertypes};
 use vellum_kernel::reference::Permanent;
-use vellum_kernel::stacks::TokenMultiplicity as _;
+use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
 
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -57,6 +57,38 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
         return false;
     }
     true
+}
+
+/// How an existing battlefield token with copiable values `what` may coalesce with another
+/// identical token slot.
+///
+/// Tokens that cannot stack return [`TokenMerge::None`]. Tokens with a self-only layer static
+/// ability (`Objects::This`) or the `World` supertype keep their timestamp distinct
+/// ([`TokenMerge::SameTimestamp`]); every other stackable token's timestamp is never read by
+/// the rules and may coalesce across timestamps ([`TokenMerge::AnyTimestamp`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "inspecting a token's definition to decide whether its timestamp is observable"
+)]
+pub(crate) fn merge_policy<L: Layout>(t: &GameTable, what: &Copiable<L>) -> TokenMerge {
+    if !can_stack(t, what) {
+        return TokenMerge::None;
+    }
+    if what.supertypes(t).contains(Supertypes::WORLD) {
+        return TokenMerge::SameTimestamp;
+    }
+    let has_layer = |a: &vellum_card::Ability| a.layer().is_some();
+    if what.face(t).abilities.iter().any(has_layer)
+        || what
+            .merged_faces(t)
+            .any(|(card, face)| t.def(card).face(face).abilities.iter().any(has_layer))
+        || what
+            .given_abilities(t)
+            .any(|(card, face, grant)| has_layer(&t.def(card).face(face).grants[grant.index()]))
+    {
+        return TokenMerge::SameTimestamp;
+    }
+    TokenMerge::AnyTimestamp
 }
 
 /// Peels 1 token off `slot` via [`State::split_token_stack`] when `slot` is a stacked token
