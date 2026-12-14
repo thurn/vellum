@@ -7,8 +7,9 @@
 # One check per card in the corpus, and one for the corpus lines that name a fixture. Generating
 # a card's recording names plays its moments, which cost 110 CPU seconds for the whole corpus in
 # a single check that reran on every engine change. Like the `script` family, a card's check
-# lists the file of the card and of the cards it uses as its own inputs and leaves the card
-# files out of the family's inputs, so editing one card reruns that card's check only. The
+# lists the file of the card and of the cards it uses as its own inputs, with the files of the
+# scenario library that name the card, and leaves the card files out of the family's inputs, so
+# editing one card reruns that card's check only. The
 # family's inputs are the `script` family's (the crates that decide how a card is played), the
 # corpus, and this adapter. `data/client/corpus.txt` is a family input because a line's card
 # is not a file, so a corpus edit reruns every check.
@@ -46,6 +47,26 @@ legacy_always_when = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/system.py",
+]
+# The landing gate checks the corpus lines of every card a landing can rename. Until 2026-12-14
+# the family ran only from the candidate on, so a landing that renamed or removed a scenario in a
+# card file or in the scenario library landed green and the next macOS tip failed
+# `client-validation:corpus`, which runs at landing only for client edits. In 30 days that held
+# master back six times, once for more than four hours. A gate that edits one of these paths
+# lists only the checks whose own inputs it edits, or every check for an edit to the code in
+# `vellum_cli/src/specs` that derives and names moments (`affected` in the adapter), and runs
+# them whatever the family's stage. Being always for these paths also builds `engine-bins` when
+# the tree has not built it, so the checks cannot be left to the tip. A one-card landing runs
+# one to a few checks, an edit to `library/mod.rs` about 180, and a `specs` edit all of them.
+gate_list_paths = [
+  "engine/cards/*/*/*.rs",
+  "engine/crates/vellum_cards/src/library/**",
+  "engine/crates/vellum_cli/src/specs/**",
+]
+zero_extra_builds_always_when = [
+  "engine/cards/*/*/*.rs",
+  "engine/crates/vellum_cards/src/library/**",
+  "engine/crates/vellum_cli/src/specs/**",
 ]
 # The listing reads each card file for the cards it names, leaving comments out as `script` does.
 listing_ignores_comments = true

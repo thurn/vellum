@@ -2,8 +2,13 @@
 
 There is one check per card the corpus names (`recording-references:<card slug>`) and one for
 the lines that name a fixture (`recording-references:fixture-lines`). A card's check lists the
-card files it reads as its own inputs (`script.used_files`), so an edit to one card reruns only
-that card's check.
+card files it reads as its own inputs (`script.used_files`), and the files of the scenario library
+that name one of those cards (`library_files`), so an edit to one card or one library file reruns
+only the checks of the cards it names.
+
+A landing gate sets `IGNITE_GATE_PATHS` to the edited paths that `gate_list_paths` in
+ignite/checks/recording-references.toml matches, and the listing then names only the checks
+those paths can rename (`affected`).
 """
 
 from __future__ import annotations
@@ -20,10 +25,18 @@ from pathlib import Path
 from ..client import pack, paths
 from ..system import exe
 from . import Listed, Result, listed, report
-from .script import card_files, used_files
+from .script import card_files, letters, references, used_files
 
 PREFIX: str = "recording-references:"
 FIXTURE_LINES: str = PREFIX + "fixture-lines"
+
+# The hand-written scenarios of the rules library's entries. Each entry plays its scenarios as one
+# card's (`library::by_card`), so a scenario renamed there renames that card's recordings.
+LIBRARY: str = "engine/crates/vellum_cards/src/library"
+
+# The code that derives every card's moments and names them (`generated-4-...`, `ability-1`). An
+# edit there can rename any card's recordings, so a gate that edits it checks the whole corpus.
+NAMERS: str = "engine/crates/vellum_cli/src/specs/"
 
 
 def group(line: str) -> str:
@@ -32,11 +45,28 @@ def group(line: str) -> str:
     return PREFIX + card if slash else FIXTURE_LINES
 
 
+def library_files(root: Path, files: dict[str, str]) -> dict[str, set[str]]:
+    """The files of the scenario library whose code names each card, by the path of the card's
+    file. The table that gives each entry its card names it too, so moving a scenario from one
+    card to another reruns both cards' checks."""
+    by_letters = {letters(slug_): path for slug_, path in files.items()}
+    named: dict[str, set[str]] = {}
+    for file in sorted((root / LIBRARY).rglob("*.rs")):
+        path = file.relative_to(root).as_posix()
+        for reference in references(file.read_text(encoding="utf-8")):
+            if card := by_letters.get(reference):
+                named.setdefault(card, set()).add(path)
+    return named
+
+
 def listing(root: Path) -> list[Listed]:
     """One check for each card slug in the corpus, with the files of the card and the cards it
-    uses as inputs (none for a card with no file), then the fixture lines' check."""
+    uses and the library files that name the card as inputs (none for a card with no file), then
+    the fixture lines' check. A library file that names only a card it uses, such as a basic
+    land, plays no scenario as this card's, so it is left out."""
     text = (root / "data/client/corpus.txt").read_text(encoding="utf-8")
     files = card_files(root)
+    library = library_files(root, files)
     checks: dict[str, list[str]] = {}
     for line in text.splitlines():
         check = group(line)
@@ -45,8 +75,18 @@ def listing(root: Path) -> list[Listed]:
             if check == FIXTURE_LINES or card not in files:
                 checks[check] = []
             else:
-                checks[check] = used_files(root, card, files)
+                named = library.get(files[card], set())
+                checks[check] = sorted({*used_files(root, card, files), *named})
     return [Listed(check, inputs) for check, inputs in sorted(checks.items())]
+
+
+def affected(checks: list[Listed], edited: Sequence[str]) -> list[Listed]:
+    """The checks a gate that edits `edited` must run: every check when it edits the code that
+    names moments, else each check that has one of the paths as an input."""
+    if any(path.startswith(NAMERS) for path in edited):
+        return checks
+    paths = set(edited)
+    return [entry for entry in checks if paths.intersection(entry.inputs)]
 
 
 def static_problems(root: Path) -> list[str]:
@@ -132,7 +172,10 @@ def run(root: Path, checks: Sequence[str]) -> list[Result]:
 def main(argv: list[str]) -> int:
     match argv:
         case ["list"]:
-            listed(listing(Path.cwd()))
+            checks = listing(Path.cwd())
+            if (edited := os.environ.get("IGNITE_GATE_PATHS")) is not None:
+                checks = affected(checks, json.loads(edited))
+            listed(checks)
             return 0
         case ["run", *checks] if checks and all(c.startswith(PREFIX) for c in checks):
             results = run(Path.cwd(), checks)

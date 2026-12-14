@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -91,3 +92,40 @@ def test_broken_card_and_fixture_references_fail_before_recording(
     results = client_validation.run(tmp_path, ["client-validation:corpus"])
     assert len(results) == 1 and results[0].outcome == "fail"
     assert results[0].message == "\n".join(expected)
+
+
+def test_a_library_file_that_names_a_card_is_its_input(tmp_path: Path) -> None:
+    root = tree(tmp_path)
+    library = root / refs.LIBRARY
+    library.mkdir(parents=True)
+    (library / "paid.rs").write_text(
+        "// Beta is named only in this comment.\nconst ALPHA: &str = names::ALPHA;\n"
+    )
+    listed = {entry.check: entry.inputs for entry in refs.listing(root)}
+    assert listed["recording-references:alpha"] == [
+        "engine/cards/one/set/alpha.rs",
+        f"{refs.LIBRARY}/paid.rs",
+    ]
+    assert listed["recording-references:beta"] == ["engine/cards/one/set/beta.rs"]
+
+
+def test_a_gate_lists_only_the_checks_its_paths_can_rename(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root = tree(tmp_path)
+    monkeypatch.chdir(root)
+
+    def gate(paths: list[str]) -> list[str]:
+        monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps(paths))
+        assert refs.main(["list"]) == 0
+        return [json.loads(line)["check"] for line in capsys.readouterr().out.splitlines()]
+
+    assert gate(["engine/cards/one/set/beta.rs"]) == ["recording-references:beta"]
+    assert gate([f"{refs.LIBRARY}/paid.rs"]) == []
+    assert gate([f"{refs.NAMERS}auto/definition.rs"]) == [
+        "recording-references:alpha",
+        "recording-references:beta",
+        "recording-references:fixture-lines",
+    ]
