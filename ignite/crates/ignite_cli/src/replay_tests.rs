@@ -301,6 +301,63 @@ cpu_minutes=1
         );
     }
 
+    fn missing_evidence(i: usize) -> Observation {
+        let mut row = observed(i, "gate:slow");
+        row.failed = None;
+        row
+    }
+
+    fn complete(range: std::ops::Range<usize>) -> Vec<Observation> {
+        range.map(|i| observed(i, "gate:slow")).collect()
+    }
+
+    #[test]
+    fn episodes_without_evidence_are_unmeasured_and_never_fail_the_floor() {
+        let (config, manifest) = proposed();
+        let run = |e: &Projection| evaluate(e, &config, &manifest, None);
+        let mut evidence = Projection {
+            rows: (0..3).map(missing_evidence).collect(),
+            ..Projection::default()
+        };
+        let reply = run(&evidence);
+        assert_eq!(reply.exit, Exit::CheckFailed);
+        assert!(reply.text.contains("No usable control sample"));
+        assert!(reply.text.contains("Unproven"));
+        assert_eq!(reply.json.unwrap()["results"]["unmeasured"], 3);
+
+        evidence.rows = complete(0..5);
+        evidence.rows.extend((10..20).map(missing_evidence));
+        let reply = run(&evidence);
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(reply.json.unwrap()["results"]["unmeasured"], 10);
+
+        evidence.rows = complete(0..4);
+        evidence.rows.extend((10..20).map(missing_evidence));
+        let reply = run(&evidence);
+        assert_eq!(reply.exit, Exit::CheckFailed);
+        assert!(reply.text.contains("not enough measured incidents"));
+    }
+
+    #[test]
+    fn a_measured_miss_or_truncation_still_fails_the_floor() {
+        let (config, manifest) = proposed();
+        let run = |e: &Projection| evaluate(e, &config, &manifest, None);
+        let mut evidence = Projection {
+            rows: complete(0..5),
+            ..Projection::default()
+        };
+        evidence.rows.extend((10..15).map(missing_evidence));
+        evidence.rows[0].check = "late:slow".into();
+        evidence.rows[0].severe = true;
+        let reply = run(&evidence);
+        assert_eq!(reply.exit, Exit::CheckFailed);
+        assert!(reply.text.contains("Missed 0"));
+        evidence.rows[0] = observed(0, "gate:slow");
+        assert_eq!(run(&evidence).exit, Exit::Success);
+        evidence.truncated = true;
+        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+    }
+
     #[test]
     fn replacement_needs_an_independent_eligible_catch_for_each_failure() {
         let (config, manifest) = proposed();
@@ -314,7 +371,9 @@ cpu_minutes=1
         assert!(run(&evidence).text.contains("Missed 2"));
         evidence.rows.push(observed(2, "gate:fast"));
         evidence.rows[2].failed = None;
-        assert_eq!(run(&evidence).exit, Exit::CheckFailed);
+        let reply = run(&evidence);
+        assert_eq!(reply.exit, Exit::Success);
+        assert!(reply.text.contains("1 incidents had none"));
         evidence.rows[2] = observed(2, "gate:slow");
         evidence.rows[3].prior.as_mut().unwrap().through_seconds = Some(61.);
         assert_eq!(run(&evidence).exit, Exit::CheckFailed);

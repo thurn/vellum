@@ -90,6 +90,13 @@ impl Rate {
     }
 }
 
+/// The fewest episodes that must count toward the before-promotion rate for
+/// the floor to pass. A rate over a handful of incidents says little: with
+/// fewer than this, one lucky or unlucky episode would decide the verdict, and
+/// the hub's result cache is pruned within about a week, so a thin sample is
+/// the normal case rather than proof that the checks work.
+const MIN_MEASURED: usize = 5;
+
 #[derive(Default, Serialize)]
 struct Results {
     protected_or_severe: Rate,
@@ -98,6 +105,8 @@ struct Results {
     replacement: Rate,
     lost: BTreeSet<String>,
     unproven: BTreeSet<String>,
+    /// Episodes with no row that has complete evidence. They count toward no rate.
+    unmeasured: usize,
     unclassified_severity: usize,
     truncated: bool,
 }
@@ -167,16 +176,24 @@ pub(super) fn evaluate(
             if !rows.iter().any(|r| r.check == slow) {
                 continue;
             }
-            let mut covered = false;
+            let (mut covered, mut complete) = (false, false);
             for row in rows.iter().filter(|r| r.check == slow || r.check == fast) {
                 match selected(row, config, manifest) {
-                    Ok((_, before)) => covered |= row.check == fast && before,
+                    Ok((_, before)) => {
+                        // The replaced check's own failure is the defect being scored.
+                        complete |= row.check == slow;
+                        covered |= row.check == fast && before;
+                    }
                     Err(reason) => {
                         results
                             .unproven
                             .insert(format!("{episode} {} {reason}", row.check));
                     }
                 }
+            }
+            if !complete {
+                results.unmeasured += 1;
+                continue;
             }
             results.replacement.add(true, covered);
             if !covered {
@@ -185,7 +202,7 @@ pub(super) fn evaluate(
             continue;
         }
         let (mut gate, mut before, mut protected) = (false, false, false);
-        let (mut early, mut caught) = (false, false);
+        let (mut early, mut caught, mut complete) = (false, false, false);
         for row in rows {
             protected |= row.severe || config.rules.is_protected(&row.check);
             match row.control {
@@ -203,6 +220,7 @@ pub(super) fn evaluate(
             }
             match selected(row, config, manifest) {
                 Ok((at_gate, at_tip)) => {
+                    complete = true;
                     early |= at_gate;
                     caught |= at_tip;
                 }
@@ -212,6 +230,10 @@ pub(super) fn evaluate(
                         .insert(format!("{episode} {} {reason}", row.check));
                 }
             }
+        }
+        if !complete {
+            results.unmeasured += 1;
+            continue;
         }
         results.unclassified_severity += usize::from(!protected);
         results.protected_or_severe.add(protected, caught);
@@ -252,6 +274,19 @@ impl Results {
             );
             self.pre_promotion.total + self.protected_or_severe.total > 0
         };
+        let _ = writeln!(
+            text,
+            "The rates cover only incidents with complete evidence. {} incidents had none and are not counted.",
+            self.unmeasured
+        );
+        let enough = pair.is_some() || self.pre_promotion.total >= MIN_MEASURED;
+        if measured && !enough {
+            let _ = writeln!(
+                text,
+                "The floor fails: not enough measured incidents, {} of the {MIN_MEASURED} required.",
+                self.pre_promotion.total
+            );
+        }
         if !measured {
             text.push_str("No usable control sample.\n");
         }
@@ -265,8 +300,8 @@ impl Results {
             let _ = writeln!(text, "Unproven {detail}");
         }
         let pass = measured
+            && enough
             && !self.truncated
-            && self.unproven.is_empty()
             && !self.protected_or_severe.below(100)
             && !self.pre_staging.below(95)
             && !self.pre_promotion.below(100)
@@ -279,7 +314,9 @@ impl Results {
             },
             text,
         );
-        reply.json = Some(json!({"passed":pass,"measured":measured,"results":self}));
+        reply.json = Some(
+            json!({"passed":pass,"measured":measured,"unmeasured":self.unmeasured,"results":self}),
+        );
         reply
     }
 }
