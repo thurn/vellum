@@ -162,6 +162,7 @@ const CREATURES_TO_DAMAGE: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };
 
