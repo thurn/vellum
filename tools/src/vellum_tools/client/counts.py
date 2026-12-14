@@ -228,7 +228,7 @@ def script(boards: list[str], *, wait: bool = True) -> str:
     grant = max(1, int(os.environ.get("IGNITE_CORES") or vm.CPUS))
     work = f"""{runtime_script(channel)}{source.take_in_script()}cd {source.SOURCE}/client
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
-CARGO_TARGET_DIR={TARGET} CARGO_BUILD_BUILD_DIR={TARGET} {shlex.join(build)}
+{vm.LAVAPIPE_SCRIPT}CARGO_TARGET_DIR={TARGET} CARGO_BUILD_BUILD_DIR={TARGET} {shlex.join(build)}
 # The dumps are one file per frame, over a gigabyte for a run. They go on the machine's disk,
 # not `/tmp`, which is a 6 GiB tmpfs: a run that was killed before it removed its directory
 # left it there, and after a few of them Callgrind could not even create its `vgdb` pipe, so

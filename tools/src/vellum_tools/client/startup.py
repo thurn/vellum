@@ -16,9 +16,9 @@ Each input that could change the count is fixed:
 - A native run first fills Mesa's shader cache, which the counted run reads, as any launch after
   the first finds it filled.
 
-The guest has no GPU. The renderer draws on Mesa's software driver, lavapipe, whose work on the
-main thread (about 48 billion instructions for the first frame) is not what a real GPU's driver
-does. So the instructions of the objects `DRIVER_OBJECTS` names are counted apart, reported, and
+The renderer draws on Mesa's software driver, lavapipe, even on a machine with a GPU
+(`vm.LAVAPIPE_SCRIPT`). Lavapipe's work on the main thread (about 48 billion instructions for the
+first frame) is not what a real GPU's driver does. So the instructions of the objects `DRIVER_OBJECTS` names are counted apart, reported, and
 left out of the measurement. What the driver spends in the C library, such as `memcpy`, stays
 in: the limit covers Vellum's own work and the Rust and C libraries it calls.
 """
@@ -178,7 +178,7 @@ def script(*, wait: bool = True) -> str:
     grant = max(1, int(os.environ.get("IGNITE_CORES") or vm.CPUS))
     work = f"""{counts.runtime_script(channel)}{source.take_in_script()}cd {source.SOURCE}/client
 {vm.JOBS_SCRIPT}if ((CARGO_BUILD_JOBS > {grant})); then export CARGO_BUILD_JOBS={grant}; fi
-CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {shlex.join(build)}
+{vm.LAVAPIPE_SCRIPT}CARGO_TARGET_DIR={counts.TARGET} CARGO_BUILD_BUILD_DIR={counts.TARGET} {shlex.join(build)}
 # This script holds the machine's lock, so a directory a former run left is stale.
 rm -rf "$HOME"/client-startup.*
 out=$(mktemp -d "$HOME/client-startup.XXXXXX")

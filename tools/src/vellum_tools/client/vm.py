@@ -47,6 +47,24 @@ GRAPHICS = (
 )
 
 
+# Script lines that leave the renderer only Mesa's software drivers, as on a machine with no GPU,
+# and stop the script when lavapipe is not installed. Counts are calibrated on lavapipe. On Linux
+# the machine is the host itself (`vm_host.NATIVE`), which may have a GPU. After cygnus
+# installed NVIDIA's driver and rebooted, the renderer picked the GPU, and NVIDIA's shader
+# compiler added about 27 billion instructions to the startup count. Pinning only the Vulkan
+# driver was not enough: wgpu's OpenGL backend then offered the GPU through NVIDIA's EGL library,
+# and creating a device on it failed with "Parent device is lost". So the Vulkan loader is given
+# only lavapipe (`VK_DRIVER_FILES`, and `VK_ICD_FILENAMES`, its former name), and glvnd only
+# Mesa's EGL library.
+LAVAPIPE_SCRIPT = (
+    "lvp=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -n 1 || true)\n"
+    'if [ -z "$lvp" ]; then echo "lavapipe\'s Vulkan driver file is missing" >&2; false; fi\n'
+    'export VK_DRIVER_FILES="$lvp" VK_ICD_FILENAMES="$lvp"\n'
+    "egl=/usr/share/glvnd/egl_vendor.d/50_mesa.json\n"
+    'if [ -f "$egl" ]; then export __EGL_VENDOR_LIBRARY_FILENAMES="$egl"; fi\n'
+)
+
+
 def provision_script(channel: str) -> str:
     """Idempotent: what `vellum-bench` installs except the Gungraun runner, which the client does
     not use, then the graphics packages."""
