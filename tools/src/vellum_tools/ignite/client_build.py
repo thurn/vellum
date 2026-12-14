@@ -39,7 +39,7 @@ HEADLESS_BUILD: list[str] = [
     *["cargo", "build", "--locked", "-q", "--profile", "test", "--no-default-features"],
     *["-p", "vellum_inspect", "-p", "vellum_record"],
     *["-p", "client_workspace_hack"],
-    *["--features", "headless", "--lib"],
+    *["--lib"],
     *["--bin", "client", "--bin", "gate", "--bin", "record"],
 ]
 
