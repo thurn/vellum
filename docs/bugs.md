@@ -22,6 +22,7 @@ fixed in the same session. Newest first.
   `vellum_rules/tests/all/combat_triggers.rs` verifies that the defending
   player, not the attacker's controller, loses life when an afflict creature is
   blocked.
+
 - **Resolving tokens created "tapped and attacking" panicked in debug builds.**
   Folding `Effect::CreateAttackingTokens` into `Effect::CreateTokens` with an
   `Arrival` removed the old variant's line from `Effect::asks`
