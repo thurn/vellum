@@ -305,7 +305,7 @@ impl Inspector {
         targets: &[[f32; 4]],
         dual: bool,
     ) -> InspectorPlace {
-        self.place_with_extra(area, aspect, card_pos, taken, targets, (dual, 0.0))
+        self.place_with_extra(area, aspect, card_pos, taken, (targets, &[]), (dual, 0.0))
     }
 
     /// `place`, accounting for `extra_height` (in logical points of `area`) below the card face
@@ -317,7 +317,7 @@ impl Inspector {
         aspect: f32,
         (item_x, item_origin): (f32, glam::Vec2),
         taken: bool,
-        targets: &[[f32; 4]],
+        (targets, fixed): (&[[f32; 4]], &[[f32; 4]]),
         (dual, extra_height): (bool, f32),
     ) -> InspectorPlace {
         let [ax, ay, aw, ah] = area;
@@ -336,8 +336,10 @@ impl Inspector {
         } else {
             [right, left]
         };
+        // `fixed` controls come last, so that `PlaceSearch::loose` is where they start.
         let scaled: Vec<[f32; 4]> = targets
             .iter()
+            .chain(fixed)
             .map(|&[tx, ty, tw, th]| {
                 [
                     (tx - ax) * per_point,
@@ -368,6 +370,7 @@ impl Inspector {
             min_edge,
             margin,
             scaled: &scaled,
+            loose: targets.len(),
             best: None,
         };
         let chosen = search
@@ -495,16 +498,19 @@ impl Inspector {
         aspect: f32,
         (dual, gap): (bool, f32),
         extra: f32,
+        loose: usize,
     ) -> f32 {
         let right = place.left + place.width;
         let bottom = place.top + self.panel_height(place.width, aspect, (dual, gap), extra);
         targets
             .iter()
-            .map(|&[tx, ty, tw, th]| {
+            .enumerate()
+            .map(|(at, &[tx, ty, tw, th])| {
                 let width = right.min(tx + tw) - place.left.max(tx);
                 let height = bottom.min(ty + th) - place.top.max(ty);
                 if width > 0.0 && height > 0.0 {
-                    width * height
+                    // Covering a fixed control costs more than any amount of covering the others.
+                    width * height * if at >= loose { FIXED_WEIGHT } else { 1.0 }
                 } else {
                     0.0
                 }
@@ -512,6 +518,10 @@ impl Inspector {
             .sum()
     }
 }
+
+/// How many times more a square point of a fixed control counts, in the fallback that picks the
+/// slot covering the least, than a square point of any other control.
+const FIXED_WEIGHT: f32 = 1000.0;
 
 struct PlaceSearch<'a> {
     inspector: Inspector,
@@ -524,6 +534,8 @@ struct PlaceSearch<'a> {
     min_edge: f32,
     margin: f32,
     scaled: &'a [[f32; 4]],
+    /// How many of `scaled` come before the fixed controls.
+    loose: usize,
     best: Option<(StageSide, bool, bool, f32)>,
 }
 
@@ -550,6 +562,7 @@ impl PlaceSearch<'_> {
             self.aspect,
             (self.dual, self.gap),
             self.extra,
+            self.loose,
         ) + overflow;
         if cov <= 0.0 {
             return Some((place, on_left));

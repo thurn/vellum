@@ -46,6 +46,17 @@ fn stage_place_with_extra(
     dual: bool,
     extra_height: f32,
 ) -> Placed {
+    stage_place_fixed(area, x, taken, (targets, &[]), dual, extra_height)
+}
+
+fn stage_place_fixed(
+    area: Rect,
+    x: f32,
+    taken: bool,
+    targets: (&[Rect], &[Rect]),
+    dual: bool,
+    extra_height: f32,
+) -> Placed {
     let card = include_str!("../../../../data/client/card.json");
     let card = Card::parse(card).expect("repository card");
     let profiles = Profiles::parse(&SHIPPED, card).expect("repository profiles");
@@ -238,5 +249,44 @@ fn tall_inspector_moves_off_bottom_button_and_stays_in_window() {
     assert!(
         placed.offset.y < 118.0,
         "tall inspector should shift up so its bottom stays inside the window: {placed:?}"
+    );
+}
+
+#[test]
+fn tall_inspector_keeps_off_log_toggle_among_hand_and_buttons() {
+    // A card of the viewer's hand hovered while a prompt shows three buttons at the lower
+    // right, four hand cards at the lower left, the phase toggles and the log toggle.
+    let r = |x: f32, y: f32, width: f32, height: f32| Rect {
+        x,
+        y,
+        width,
+        height,
+    };
+    let controls = [
+        r(397.9363, 577.07043, 134.41586, 85.89087),
+        r(290.91373, 560.6103, 103.14081, 119.96814),
+        r(185.23392, 560.78705, 106.04608, 119.95032),
+        r(79.59436, 560.96375, 108.94922, 119.932556),
+        r(1133.4463, 652.15, 267.5537, 44.85),
+        r(1133.4463, 707.0, 267.5537, 48.0),
+        r(1133.4463, 765.0, 267.5537, 48.0),
+        r(597.1289, 644.6747, 22.0, 22.0),
+        r(790.1289, 672.6747, 22.0, 22.0),
+        r(597.1289, 80.41614, 22.0, 22.0),
+        r(852.1289, 108.41614, 22.0, 22.0),
+    ];
+    let toggle = r(18.0, 18.0, 44.0, 44.0);
+    let placed = stage_place_fixed(
+        window(1440.0, 900.0),
+        385.26883,
+        true,
+        (&controls, &[toggle]),
+        false,
+        284.3999,
+    );
+    assert!(
+        placed.offset.y >= toggle.y + toggle.height - 1e-3
+            || placed.offset.x >= toggle.x + toggle.width,
+        "the inspector must not cover the log toggle: {placed:?}"
     );
 }

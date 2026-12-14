@@ -247,13 +247,13 @@ impl<'a> CardInputs<'a> {
             }),
             _ => None,
         };
-        let clear = clear_rects(inspected, controls, log_toggle);
+        let clear = clear_rects(inspected, controls);
         let place = stage_place_with_extra(
             area,
             (data, card),
             (inspected.x, inspected.origin),
             taken,
-            &clear,
+            (&clear, log_toggle.as_slice()),
             transformed_from.is_some(),
             0.0,
         );
@@ -340,13 +340,13 @@ impl<'a> CardInputs<'a> {
             return false;
         }
         self.extra_height = extra;
-        let clear = clear_rects(self.inspected, controls, self.log_toggle);
+        let clear = clear_rects(self.inspected, controls);
         let next = stage_place_with_extra(
             self.area,
             (self.data, self.card),
             (self.inspected.x, self.inspected.origin),
             self.taken,
-            &clear,
+            (&clear, self.log_toggle.as_slice()),
             self.transformed_from.is_some(),
             self.extra_height,
         );
@@ -358,15 +358,12 @@ impl<'a> CardInputs<'a> {
     }
 }
 
-fn clear_rects(inspected: &Inspected, controls: &[Rect], log_toggle: Option<Rect>) -> Vec<Rect> {
-    let mut clear = Vec::with_capacity(
-        inspected.targets.len() + controls.len() + usize::from(log_toggle.is_some()),
-    );
+/// The boxes the inspector keeps clear of. The log toggle is placed apart from these, because
+/// the slot search never covers it in preference to another control.
+fn clear_rects(inspected: &Inspected, controls: &[Rect]) -> Vec<Rect> {
+    let mut clear = Vec::with_capacity(inspected.targets.len() + controls.len());
     clear.extend_from_slice(&inspected.targets);
     clear.extend_from_slice(controls);
-    if let Some(toggle) = log_toggle {
-        clear.push(toggle);
-    }
     clear
 }
 
@@ -703,7 +700,15 @@ pub fn stage_place(
     targets: &[Rect],
     dual: bool,
 ) -> Placed {
-    stage_place_with_extra(area, (data, card), card_pos, taken, targets, dual, 0.0)
+    stage_place_with_extra(
+        area,
+        (data, card),
+        card_pos,
+        taken,
+        (targets, &[]),
+        dual,
+        0.0,
+    )
 }
 
 /// `stage_place`, accounting for `extra_height` (in logical points) below the card face.
@@ -713,20 +718,22 @@ pub fn stage_place_with_extra(
     (data, card): (Inspector, Card),
     card_pos: (f32, Vec2),
     taken: bool,
-    targets: &[Rect],
+    (targets, fixed): (&[Rect], &[Rect]),
     dual: bool,
     extra_height: f32,
 ) -> Placed {
-    let boxes: Vec<[f32; 4]> = targets
-        .iter()
-        .map(|target| [target.x, target.y, target.width, target.height])
-        .collect();
+    let boxes = |rects: &[Rect]| -> Vec<[f32; 4]> {
+        rects
+            .iter()
+            .map(|target| [target.x, target.y, target.width, target.height])
+            .collect()
+    };
     data.place_with_extra(
         [area.x, area.y, area.width, area.height],
         card.height / card.width,
         card_pos,
         taken,
-        &boxes,
+        (&boxes(targets), &boxes(fixed)),
         (dual, extra_height),
     )
 }
