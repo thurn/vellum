@@ -97,7 +97,8 @@ Each of these checks explains itself when it fails.
   `engine/` of your tree: it checks only that crate and its dependents. The
   `clippy` product (`ignite test clippy:<package>`) builds clippy over the whole
   workspace (minutes of CPU), so run it once, after your last edit and before
-  `ignite land`, and again only for a failure it reported, never after each edit.
+  `ignite land`, and again only for a failure it reported, never after each
+  edit.
 - Every engine package lists `vellum_workspace_hack` among its dev-dependencies
   (the client's list `client_workspace_hack`), so its tests can build alone with
   the dependency features of its side's whole build. The script, scenario and
