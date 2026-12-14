@@ -347,6 +347,9 @@
     "tools/tests/test_model_trial_report.py": [
       "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
     ],
+    "tools/tests/test_phase_bridge_b1_any_counter.py": [
+      "tools/tests/fixtures/phase-bridge-b1-any-counter.json"
+    ],
     "tools/tests/test_phase_bridge_b1_damage_trigger.py": [
       "tools/tests/fixtures/phase-bridge-b1-damage-trigger.json"
     ],

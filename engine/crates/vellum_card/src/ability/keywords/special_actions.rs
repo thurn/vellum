@@ -109,8 +109,9 @@ static HAS_TIME_COUNTER: Condition = Condition::Compare(
 /// Suspend's upkeep effect: "remove a time counter from it".
 pub(crate) static SUSPEND_UPKEEP_EFFECT: Effect = Effect::RemoveCounters {
     objects: Objects::This,
-    kind: CounterKind::Time,
+    kind: Some(CounterKind::Time),
     count: Amount::Fixed(1),
+    up_to: false,
 };
 
 /// Suspend's "When the last time counter is removed from this card".

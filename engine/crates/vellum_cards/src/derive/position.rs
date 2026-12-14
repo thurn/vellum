@@ -283,7 +283,8 @@ fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
     if let Some((kind, n)) = enters_with {
         permanent = permanent.counters(kind, n);
     } else if let Some((kind, n)) = costs().find_map(Cost::removes) {
-        permanent = permanent.counters(kind, n);
+        // Counters of any kind: +1/+1 counters, which any creature can hold.
+        permanent = permanent.counters(kind.unwrap_or(CounterKind::PlusOne), n);
     } else if let Some(kind) = partners::own_counter(face) {
         permanent = permanent.counters(kind, 1);
     }

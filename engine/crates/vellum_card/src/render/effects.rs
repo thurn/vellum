@@ -418,9 +418,16 @@ impl Ctx {
             }
             Effect::RemoveCounters {
                 objects,
+                kind: Some(kind),
+                count,
+                up_to: false,
+            } => self.counters(objects, kind, count, false),
+            Effect::RemoveCounters {
+                objects,
                 kind,
                 count,
-            } => self.counters(objects, kind, count, false),
+                up_to,
+            } => self.remove_any_counters(objects, kind, count, up_to),
             Effect::RemoveAllCounters(objects) => self.remove_all_counters(objects),
             Effect::DoubleCounters { objects, kind } => self.double_counters(objects, kind),
             Effect::MoveCounter { kind, from, to } => self.move_counter(kind, from, to),

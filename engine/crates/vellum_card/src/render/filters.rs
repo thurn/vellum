@@ -274,13 +274,17 @@ impl Ctx {
             }
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
-            Filter::WithCounter(counter) => {
+            Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();
                 noun.numbered_suffix(
                     format!("with {} counter on it", with_article(name)),
                     format!("with {name} counters on them"),
                 );
             }
+            Filter::WithCounter(None) => noun.numbered_suffix(
+                "with a counter on it".to_owned(),
+                "with counters on them".to_owned(),
+            ),
             Filter::Token => noun.token = true,
             Filter::Commander => noun.adjectives.push("commander".to_owned()),
             Filter::Named(name) => noun.suffix(format!("named {name}")),
@@ -375,13 +379,17 @@ impl Ctx {
             Filter::Attacking => noun.adjectives.push("nonattacking".to_owned()),
             Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
-            Filter::WithCounter(counter) => {
+            Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();
                 noun.numbered_suffix(
                     format!("with no {name} counters on it"),
                     format!("with no {name} counters on them"),
                 );
             }
+            Filter::WithCounter(None) => noun.numbered_suffix(
+                "with no counters on it".to_owned(),
+                "with no counters on them".to_owned(),
+            ),
             Filter::Token => noun.adjectives.push("nontoken".to_owned()),
             Filter::FaceDown => noun.adjectives.push("face-up".to_owned()),
             Filter::Commander => noun.adjectives.push("noncommander".to_owned()),

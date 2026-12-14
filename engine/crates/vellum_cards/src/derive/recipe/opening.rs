@@ -732,7 +732,7 @@ pub(super) fn open_recipe(def: &'static CardDef, place: Place, recipe: Recipe) -
         Recipe::RemoveLastCounter(kind) => {
             let mut out = new("remove the source's last counter");
             let (index, _) = def.front().abilities.iter().enumerate().find(|(_, a)| {
-                matches!(a.body(), Behavior::Data(Effect::RemoveCounters { kind: removed, .. }) if *removed == kind)
+                matches!(a.body(), Behavior::Data(Effect::RemoveCounters { kind: Some(removed), .. }) if *removed == kind)
             })?;
             let setup = &mut out.start.setup.players[P0.index()];
             let mut permanents = setup.permanents.to_vec();

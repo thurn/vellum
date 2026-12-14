@@ -72,6 +72,9 @@ pub(in crate::casting) fn decision<L: Layout>(
     c: &Casting<L>,
 ) -> Result<Decision<L>, Full> {
     let entry = top(s);
+    if super::removal::paying(t, entry, c) {
+        return super::removal::decision(s, c);
+    }
     let (action, chosen) = part_being_paid(t, entry, c);
     // Craft's materials are never the craft permanent, which its cost exiles first: "exile".
     // Only a tap of creatures by power or of one creature can be saddle's or station's.

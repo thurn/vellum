@@ -1,0 +1,238 @@
+{
+  "Heartless Act": {
+    "name": "Heartless Act",
+    "oracle_text": "Choose one —\n• Destroy target creature with no counters on it.\n• Remove up to three counters from target creature.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Destroy",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "CountersGE",
+                "counter_type": "no",
+                "count": {
+                  "type": "Fixed",
+                  "value": 1
+                }
+              }
+            ]
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "RemoveCounter",
+          "counter_type": "",
+          "count": 3,
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 1,
+      "mode_count": 2,
+      "mode_descriptions": [
+        "Destroy target creature with no counters on it.",
+        "Remove up to three counters from target creature."
+      ],
+      "allow_repeat_modes": false
+    }
+  },
+  "Loch Mare": {
+    "name": "Loch Mare",
+    "oracle_text": "This creature enters with three -1/-1 counters on it.\n{1}{U}, Remove a counter from this creature: Draw a card.\n{2}{U}, Remove two counters from this creature: Tap target creature. Put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "Blue"
+                ],
+                "generic": 1
+              }
+            },
+            {
+              "type": "RemoveCounter",
+              "count": 1,
+              "counter_type": "counter",
+              "target": null
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{1}{U}, Remove a counter from this creature: Draw a card.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Tap",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "Blue"
+                ],
+                "generic": 2
+              }
+            },
+            {
+              "type": "RemoveCounter",
+              "count": 2,
+              "counter_type": "counters",
+              "target": null
+            }
+          ]
+        },
+        "sub_ability": {
+          "kind": "Activated",
+          "effect": {
+            "type": "PutCounter",
+            "counter_type": "stun",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "ParentTarget"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "{2}{U}, Remove two counters from this creature: Tap target creature. Put a stun counter on it.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ]
+  },
+  "Bottomless Vault": {
+    "name": "Bottomless Vault",
+    "oracle_text": "This land enters tapped.\nYou may choose not to untap this land during your untap step.\nAt the beginning of your upkeep, if this land is tapped, put a storage counter on it.\n{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.",
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "AnyOneColor",
+            "count": {
+              "type": "Ref",
+              "qty": {
+                "type": "TrackedSetSize"
+              }
+            },
+            "color_options": [
+              "Black"
+            ]
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Tap"
+            },
+            {
+              "type": "RemoveCounter",
+              "count": 1,
+              "counter_type": "number",
+              "target": null
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ]
+  }
+}

@@ -51,7 +51,7 @@ from .card_facts import (
     payment_position,
 )
 from .xmage_start import life_setup
-from .xmage_payment import REPEATED, Payments, cast_choices
+from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
 from .xmage_trace import (
     Combat,
     activated_take,
@@ -103,8 +103,7 @@ class Exporter:
         self.lines: list[str] = export.body
         self.combat = Combat(faces)
         self.last: tuple[int, int] = (1, ORDER.index(cast(str, setup["step"])))
-        # The players who must pass before their next command at an empty stack in this step
-        # (`prepare`).
+        # Who must pass before their next command at an empty stack (`prepare`).
         self.step: tuple[int, str] = (0, "")
         self.waiting: set[str] = set()
         # The scenario as `run` walks it: the actions, their positions, the index of the one at
@@ -678,6 +677,7 @@ class Exporter:
         self.prepare(who, p, starts=True)
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
         self.pay(who, p, card if taps_itself else None)
+        remove_any_counters(self, who, written, how, index)
         activated_take(self, card, how, index)
         if text.startswith("Plot"):
             self.plotted.add(card)

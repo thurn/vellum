@@ -135,8 +135,10 @@ pub enum CostAction {
     /// [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a): "To reveal a card,
     /// show that card to all players for a brief time."
     Reveal,
-    /// "Remove a [kind] counter from" it.
-    RemoveCounter(CounterKind),
+    /// "Remove a [kind] counter from" it, or with no kind "Remove a counter from" it, as Loch
+    /// Mare's and Flitterwing Nuisance's: a counter of any kind, which its player chooses as
+    /// they pay where it has more than one kind (CR 601.2h).
+    RemoveCounter(Option<CounterKind>),
     /// Return a permanent to its owner's hand.
     ReturnToHand,
     /// "Remove N [kind] counters from" it, for N of 2 or more ([`CostAction::RemoveCounter`]
@@ -145,8 +147,11 @@ pub enum CostAction {
     /// it fully." Experiment One's "Remove two +1/+1 counters from this creature", Mindless
     /// Automaton's and Golem Foundry's "Remove three charge counters from this artifact".
     ///
+    /// With no kind, N counters of any kinds in total, chosen one at a time, as Loch Mare's
+    /// "Remove two counters from this creature".
+    ///
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-    RemoveCounters(CounterKind, u8),
+    RemoveCounters(Option<CounterKind>, u8),
     /// "Put N [kind] counters on" it: every counter on the one object chosen, as blight's
     /// ([CR 701.68a](https://yawgatog.com/resources/magic-rules/#R70168a)): "To “blight N”
     /// means to put N -1/-1 counters on a creature you control." Also "Put a +1/+1 counter on a
@@ -279,13 +284,26 @@ impl CostPart {
 
     /// "Remove a [kind] counter from this permanent".
     pub const fn remove(kind: CounterKind) -> CostPart {
-        CostPart::This(CostAction::RemoveCounter(kind))
+        CostPart::This(CostAction::RemoveCounter(Some(kind)))
     }
 
     /// "Remove `n` [kind] counters from this permanent", for `n` of 2 or more.
     pub const fn remove_n(kind: CounterKind, n: u8) -> CostPart {
         assert!(n >= 2, "one counter is CostPart::remove");
-        CostPart::This(CostAction::RemoveCounters(kind, n))
+        CostPart::This(CostAction::RemoveCounters(Some(kind), n))
+    }
+
+    /// "Remove a counter from this creature": one counter of any kind, as Loch Mare's and
+    /// Flitterwing Nuisance's.
+    pub const fn remove_any() -> CostPart {
+        CostPart::This(CostAction::RemoveCounter(None))
+    }
+
+    /// "Remove `n` counters from this creature", of any kinds, for `n` of 2 or more, as Loch
+    /// Mare's "Remove two counters from this creature".
+    pub const fn remove_any_n(n: u8) -> CostPart {
+        assert!(n >= 2, "one counter is CostPart::remove_any");
+        CostPart::This(CostAction::RemoveCounters(None, n))
     }
 
     /// Station's cost ([CR 702.184a]): "Tap another untapped creature you control".
@@ -707,9 +725,9 @@ impl Cost {
     }
 
     /// The kind and number of the counters it removes from the object it is on, if it
-    /// removes any.
+    /// removes any. No kind is counters of any kinds.
     #[inline]
-    pub fn removes(&self) -> Option<(CounterKind, u8)> {
+    pub fn removes(&self) -> Option<(Option<CounterKind>, u8)> {
         if self.kinds & kinds::THIS == 0 {
             return None;
         }

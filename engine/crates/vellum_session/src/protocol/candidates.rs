@@ -135,6 +135,14 @@ pub(crate) fn catalog_label<L: Layout>(
         let option = vellum_engine::UnsignedNumber::to_u8_saturating(option);
         return Some(crate::ai::english().format(&crate::prompt::wording::learn_option(option)));
     }
+    if d.prompt.purpose == vellum_card::Purpose::RemoveCounterKind
+        && let Opt::Number(index) = o
+    {
+        let index = usize::from(vellum_engine::UnsignedNumber::to_u8_saturating(index));
+        let kind = vellum_engine::state::CounterKind::ALL.get(index)?;
+        let label = Msg::prompt_remove_counter_kind_option(kind.name());
+        return Some(crate::ai::english().format(&label));
+    }
     if d.prompt.purpose == vellum_card::Purpose::Room
         && let Opt::Number(index) = o
     {

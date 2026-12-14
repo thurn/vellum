@@ -659,7 +659,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                     filter => std::slice::from_ref(filter),
                 };
                 out.exile_counter = filters.iter().find_map(|filter| match filter {
-                    Filter::WithCounter(kind) => Some(variant(kind)),
+                    Filter::WithCounter(Some(kind)) => Some(variant(kind)),
                     _ => None,
                 });
             }

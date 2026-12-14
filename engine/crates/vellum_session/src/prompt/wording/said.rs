@@ -239,6 +239,10 @@ impl Holes<'_> {
                 title: Msg::prompt_room_title(),
                 ..Said::default()
             },
+            Purpose::RemoveCounterKind => Said {
+                title: Msg::prompt_remove_counter_kind_title(),
+                ..Said::default()
+            },
             Purpose::Learn => Said {
                 title: Msg::prompt_learn_title(),
                 ..Said::default()

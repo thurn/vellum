@@ -1,0 +1,94 @@
+//! Paying a cost that removes counters of any kind from its source, as Loch Mare's "Remove two
+//! counters from this creature": where the source has counters of more than one kind, its
+//! player chooses the kind of each counter as they pay (see
+//! [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h)): "The player pays the
+//! total cost." It is asked in the step that pays a part one choice at a time
+//! ([`CastStep::Objects`]), whose `left` counts the counters still to remove.
+//!
+//! Implements: none. Pays a part as the enclosing module does (CR 601.2h).
+
+use super::{
+    CastStep, Casting, CostAction, CostPart, Decision, Full, GameTable, Layout, Opt, PayingObjects,
+    Pending, Sink, StackEntry, State, part_at, step, top,
+};
+use crate::game::Game;
+use crate::zones::counters::any;
+
+/// The number of counters of any kind the part at `index` of `entry`'s cost removes from its
+/// source, if it is such a part.
+pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8) -> Option<u8> {
+    match part_at(t, entry, index)? {
+        CostPart::This(CostAction::RemoveCounter(None)) => Some(1),
+        CostPart::This(CostAction::RemoveCounters(None, n)) => Some(*n),
+        CostPart::This(_)
+        | CostPart::Chosen(..)
+        | CostPart::Loyalty(_)
+        | CostPart::Life(_)
+        | CostPart::PayCounters(..)
+        | CostPart::OneOf(_)
+        | CostPart::DiscardHand
+        | CostPart::Mill(_)
+        | CostPart::Materials(_) => None,
+    }
+}
+
+/// Whether the casting `c` is paying a part that removes counters of any kind.
+pub(super) fn paying<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> bool {
+    matches!(c.step, CastStep::Objects(paying) if removes(t, entry, paying.part).is_some())
+}
+
+/// Starts paying the part at `index`, which removes `n` counters of any kind: it asks which
+/// kind where the source has more than one, and returns false to have the part paid at once
+/// ([`super::source::pay_with_source`]) where it has one kind alone.
+pub(super) fn start<L: Layout>(s: &mut State<L>, mut c: Casting<L>, index: u8, n: u8) -> bool {
+    let Some(source) = top(s).object() else {
+        return false;
+    };
+    if any::only_kind(s, source.slot, None).is_some() || any::on(s, source.slot, None) == 0 {
+        return false;
+    }
+    c.step = CastStep::Objects(PayingObjects::start(index, n));
+    s.ask(Pending::Casting(c));
+    true
+}
+
+/// The question of which kind of counter to remove next ([`any::question`]).
+pub(super) fn decision<L: Layout>(s: &State<L>, c: &Casting<L>) -> Result<Decision<L>, Full> {
+    let source = top(s).object().expect("an activated ability's source");
+    Ok(any::question(s, c.player, source.slot, None, false)?
+        .expect("a question asked only where the source has two kinds or more"))
+}
+
+/// Applies the answer: one counter of the kind chosen goes, then the next is asked for, or
+/// where one kind is left, the rest of the part is removed from it at once.
+pub(super) fn perform<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+    option: Option<Opt<L>>,
+) -> Result<(), Full> {
+    let source = top(s).object().expect("an activated ability's source");
+    let mut paying = step(&c);
+    let Some(kind) = any::answered(option) else {
+        unreachable!("a cost's removal has no Done");
+    };
+    any::remove_counted(&mut Game::new(s, t, sink), source, kind, 1)?;
+    paying.left = paying.left.saturating_sub(1);
+    if paying.left > 0 {
+        match any::only_kind(s, source.slot, None) {
+            Some(only) => {
+                let n = u64::from(paying.left);
+                any::remove_counted(&mut Game::new(s, t, sink), source, only, n)?;
+                paying.left = 0;
+            }
+            None if any::on(s, source.slot, None) > 0 => {
+                c.step = CastStep::Objects(paying);
+                s.ask(Pending::Casting(c));
+                return Ok(());
+            }
+            None => paying.left = 0,
+        }
+    }
+    super::pay(s, t, sink, c, paying.part + 1)
+}

@@ -132,9 +132,10 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
         return false;
     }
     // See CR 118.3: "A player can't pay a cost without having the necessary resources to pay
-    // it fully." A cost that removes counters from the permanent needs that many on it.
+    // it fully." A cost that removes counters from the permanent needs that many on it, of
+    // its kind or, for counters of any kind, in all.
     if let Some((kind, n)) = a.cost().removes()
-        && vellum_kernel::Number::to_i64(s.counters_of(slot, kind)) < i64::from(n)
+        && crate::zones::counters::any::on(s, slot, kind) < u64::from(n)
     {
         return false;
     }

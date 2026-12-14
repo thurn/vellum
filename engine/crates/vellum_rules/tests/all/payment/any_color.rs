@@ -148,7 +148,7 @@ fn any_color_outlet_may_sacrifice_the_source_when_white_mana_is_available() {
 fn any_color_activation_spends_before_removing_the_qualifying_counter() {
     static RULE: RuleChange = RuleChange {
         players: Players::You,
-        what: Governed::SpendAsAnyColor(Filter::WithCounter(CounterKind::PlusOne)),
+        what: Governed::SpendAsAnyColor(Filter::WithCounter(Some(CounterKind::PlusOne))),
         when: When::AsUsual,
     };
     static CREATURE: CardDef = CardDef {

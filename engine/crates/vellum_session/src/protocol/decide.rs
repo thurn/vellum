@@ -562,7 +562,7 @@ fn exiled_counter_choice<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Opt
                     Filter::All(
                         [
                             Filter::Owned(Players::EachOpponent),
-                            Filter::WithCounter(kind),
+                            Filter::WithCounter(Some(kind)),
                         ],
                     ),
             },

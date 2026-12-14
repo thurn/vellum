@@ -34,9 +34,10 @@ pub(super) fn passes<L: Layout>(
         Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
             .is_some_and(|o| filter::is_for(players, o, by.you)),
         Filter::Tapped => s.object(s.battlefield()[i]).is_tapped(),
-        Filter::WithCounter(kind) => {
+        Filter::WithCounter(Some(kind)) => {
             !vellum_kernel::Number::is_zero(s.counters_of(s.battlefield()[i], kind))
         }
+        Filter::WithCounter(None) => s.counters(s.battlefield()[i]).any(),
         Filter::Token => s.object(s.battlefield()[i]).is_token(),
         // See CR 903.3d: "If an effect refers to controlling a commander, it refers to a
         // permanent on the battlefield that is a commander."

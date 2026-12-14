@@ -1,0 +1,301 @@
+//! Counters of any kind ([CR 122.1]): "Counters with the same name or description are
+//! interchangeable." A filter "with a counter on it", an effect that removes counters of any
+//! kind or "up to" a number of them, and a cost "Remove a counter from this creature", whose
+//! player chooses the kind of each counter where there is more than one kind
+//! ([`Purpose::RemoveCounterKind`]).
+//!
+//! [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+
+use vellum_card::effect::build::{
+    destroy, gain_life, remove_any_counters, remove_up_to_counters, target, you,
+};
+use vellum_card::filter::with_any_counter;
+use vellum_card::{
+    Ability, CardDef, Cost, CostPart, Face, Filter, ObjectAbility, Purpose, TargetSpec, Trigger,
+    Types,
+};
+
+use super::LAND;
+use super::cast::{BEAR, Game, cast, index_of, object_index};
+use crate::facade::ids::Slot;
+use crate::facade::state::{CounterKind, Zone};
+use crate::facade::{CardTable, Decision, DecisionKind, Decklist, Opt, Profile};
+
+const NO_COUNTERS: Filter = Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Not(&with_any_counter()),
+]);
+
+/// Heartless Act's first mode: "Destroy target creature with no counters on it."
+static ACT: CardDef = vellum_card::definition::card(
+    "Test Heartless",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::permanent(NO_COUNTERS))
+            .effect(&destroy(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// Heartless Act's second mode: "Remove up to three counters from target creature."
+static UP_TO: CardDef = vellum_card::definition::card(
+    "Test Up To",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&remove_up_to_counters(target(), None, 3))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Remove two counters from target creature."
+static TWO: CardDef = vellum_card::definition::card(
+    "Test Two",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&remove_any_counters(target(), 2))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static ONE: [CostPart; 1] = [CostPart::remove_any()];
+static TWO_PARTS: [CostPart; 1] = [CostPart::remove_any_n(2)];
+
+/// "Remove a counter from this creature: You gain 1 life." and "Remove two counters from this
+/// creature: You gain 2 life." Also "When the last time counter is removed from this
+/// creature, you gain 5 life."
+static MARE: CardDef = vellum_card::definition::card(
+    "Test Mare",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(4),
+        toughness: Some(5),
+        abilities: &[
+            Ability::activated(Cost::of_parts(&ONE)).effect(&gain_life(you(), 1)),
+            Ability::activated(Cost::of_parts(&TWO_PARTS)).effect(&gain_life(you(), 2)),
+            Ability::triggered(&const { Trigger::last_counter_removed(CounterKind::Time) })
+                .effect(&gain_life(you(), 5)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &ACT, &UP_TO, &TWO, &MARE]);
+
+const DECK: &Decklist = &[
+    (24, LAND.name),
+    (4, BEAR.name),
+    (2, ACT.name),
+    (2, UP_TO.name),
+    (2, TWO.name),
+    (4, MARE.name),
+];
+
+fn game() -> Game {
+    Game::with(&CARDS, DECK, Profile::EXACT)
+}
+
+/// Gives the permanent in `slot` `n` counters of `kind`, matching no trigger.
+fn hold(g: &mut Game, slot: Slot, kind: CounterKind, n: u8) {
+    let object = g.s.current(g.s.object_ref(slot)).unwrap();
+    let _added = g.s.add_counters(object, kind, n, false).unwrap();
+}
+
+fn counters(g: &Game, slot: Slot, kind: CounterKind) -> i64 {
+    vellum_kernel::Number::to_i64(g.s.counters_of(slot, kind))
+}
+
+/// The kinds a [`Purpose::RemoveCounterKind`] question offers, and whether it offers Done.
+fn offered(d: &Decision) -> (Vec<CounterKind>, bool) {
+    assert_eq!(d.prompt.purpose, Purpose::RemoveCounterKind, "{d:?}");
+    assert_eq!(d.kind, DecisionKind::Mode);
+    let mut kinds = Vec::new();
+    let mut done = false;
+    for i in 0..d.len() {
+        match d.candidates.option(crate::facade::Choice(i as u16)) {
+            Some(Opt::Number(n)) => kinds.push(CounterKind::ALL[usize::from(n)]),
+            Some(Opt::Done) => done = true,
+            other => panic!("unexpected option {other:?}"),
+        }
+    }
+    (kinds, done)
+}
+
+fn remove(kind: CounterKind) -> Opt {
+    Opt::Number(kind as u8)
+}
+
+/// Casts the instant `name` of `me`'s at `target`, the only creature it can target or one
+/// the player picks.
+fn cast_at(g: &mut Game, name: &str, target: Slot) {
+    let spell = g.give(g.me, name, Zone::Hand);
+    g.pick(cast(spell));
+    let d = g.current();
+    if d.kind != DecisionKind::Priority {
+        g.choose(object_index(&d, target).expect("the target offered"));
+    }
+}
+
+/// Passes priority until the stack is empty or a player is asked something other than
+/// priority.
+fn resolve(g: &mut Game) {
+    while !g.s.stack().is_empty() {
+        let d = g.current();
+        if d.kind != DecisionKind::Priority {
+            return;
+        }
+        g.choose(crate::facade::Choice(0));
+    }
+}
+
+#[test]
+fn a_creature_with_any_counter_is_not_a_creature_with_no_counters() {
+    let mut g = game();
+    let stunned = g.give(g.them, BEAR.name, Zone::Battlefield);
+    hold(&mut g, stunned, CounterKind::Stun, 1);
+    let spell = g.give(g.me, ACT.name, Zone::Hand);
+    assert!(
+        !g.offers_cast(spell),
+        "no creature without counters to target"
+    );
+    let bare = g.give(g.them, BEAR.name, Zone::Battlefield);
+    assert!(g.offers_cast(spell));
+    g.pick(cast(spell));
+    resolve(&mut g);
+    assert_eq!(g.s.object(bare).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(stunned).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn a_counter_put_in_response_makes_the_target_illegal() {
+    let mut g = game();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    cast_at(&mut g, ACT.name, bear);
+    hold(&mut g, bear, CounterKind::PlusOne, 1);
+    resolve(&mut g);
+    assert!(g.s.stack().is_empty());
+    assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn up_to_removes_the_kinds_chosen_then_stops() {
+    let mut g = game();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    hold(&mut g, bear, CounterKind::PlusOne, 2);
+    hold(&mut g, bear, CounterKind::Stun, 1);
+    cast_at(&mut g, UP_TO.name, bear);
+    resolve(&mut g);
+    let d = g.decide();
+    assert_eq!(d.player, g.me, "the spell's controller chooses");
+    assert_eq!(
+        offered(&d),
+        (vec![CounterKind::PlusOne, CounterKind::Stun], true)
+    );
+    g.pick(remove(CounterKind::Stun));
+    let d = g.decide();
+    assert_eq!(offered(&d), (vec![CounterKind::PlusOne], true));
+    g.pick(remove(CounterKind::PlusOne));
+    g.pick(Opt::Done);
+    assert_eq!(counters(&g, bear, CounterKind::Stun), 0);
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 1);
+}
+
+#[test]
+fn up_to_three_takes_three_of_five() {
+    let mut g = game();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    hold(&mut g, bear, CounterKind::PlusOne, 5);
+    cast_at(&mut g, UP_TO.name, bear);
+    resolve(&mut g);
+    for _ in 0..3 {
+        let d = g.decide();
+        assert_eq!(offered(&d), (vec![CounterKind::PlusOne], true));
+        g.pick(remove(CounterKind::PlusOne));
+    }
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 2);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+}
+
+#[test]
+fn one_kind_is_removed_without_a_question() {
+    let mut g = game();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    hold(&mut g, bear, CounterKind::PlusOne, 1);
+    cast_at(&mut g, TWO.name, bear);
+    resolve(&mut g);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 0);
+}
+
+fn activate(slot: Slot, ability: u8) -> Opt {
+    Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(ability),
+    }
+}
+
+#[test]
+fn a_cost_with_one_kind_asks_nothing() {
+    let mut g = game();
+    let mare = g.give(g.me, MARE.name, Zone::Battlefield);
+    hold(&mut g, mare, CounterKind::MinusOne, 3);
+    g.pick(activate(mare, 1));
+    assert_eq!(counters(&g, mare, CounterKind::MinusOne), 1);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    resolve(&mut g);
+    assert_eq!(g.s.player(g.me).life(), 22);
+}
+
+#[test]
+fn a_cost_with_two_kinds_asks_which() {
+    let mut g = game();
+    let mare = g.give(g.me, MARE.name, Zone::Battlefield);
+    hold(&mut g, mare, CounterKind::MinusOne, 1);
+    hold(&mut g, mare, CounterKind::PlusOne, 2);
+    g.pick(activate(mare, 1));
+    let d = g.decide();
+    assert_eq!(
+        offered(&d),
+        (vec![CounterKind::PlusOne, CounterKind::MinusOne], false)
+    );
+    g.pick(remove(CounterKind::MinusOne));
+    // One kind is left, so the second counter goes without a question.
+    assert_eq!(counters(&g, mare, CounterKind::MinusOne), 0);
+    assert_eq!(counters(&g, mare, CounterKind::PlusOne), 1);
+    resolve(&mut g);
+    assert_eq!(g.s.player(g.me).life(), 22);
+}
+
+#[test]
+fn a_cost_needs_as_many_counters_in_all() {
+    let mut g = game();
+    let mare = g.give(g.me, MARE.name, Zone::Battlefield);
+    hold(&mut g, mare, CounterKind::PlusOne, 1);
+    let d = g.current();
+    assert!(index_of(&d, activate(mare, 0)).is_some());
+    assert!(index_of(&d, activate(mare, 1)).is_none());
+}
+
+#[test]
+fn removing_the_last_time_counter_still_triggers() {
+    let mut g = game();
+    let mare = g.give(g.me, MARE.name, Zone::Battlefield);
+    hold(&mut g, mare, CounterKind::Time, 1);
+    hold(&mut g, mare, CounterKind::PlusOne, 1);
+    g.pick(activate(mare, 0));
+    g.pick(remove(CounterKind::Time));
+    resolve(&mut g);
+    assert_eq!(
+        g.s.player(g.me).life(),
+        26,
+        "1 from the ability, 5 from the trigger"
+    );
+}

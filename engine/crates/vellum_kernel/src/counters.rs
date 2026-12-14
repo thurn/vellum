@@ -338,6 +338,17 @@ impl<L: Layout> CountersOf<'_, L> {
         }
     }
 
+    /// Whether the object has a counter of any kind, as "with a counter on it" asks.
+    #[inline]
+    pub fn any(&self) -> bool {
+        self.iter().next().is_some()
+    }
+
+    /// How many counters of every kind are on the object together.
+    pub fn total(&self) -> u64 {
+        self.iter().map(|(_, n)| n.to_i64().unsigned_abs()).sum()
+    }
+
     /// Each kind the object has a counter of, with its count, in the order of the
     /// vocabulary's list: the same for two objects with the same counters, however they came
     /// by them.

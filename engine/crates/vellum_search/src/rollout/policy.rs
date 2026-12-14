@@ -552,7 +552,7 @@ impl<L: Layout> Policy<'_, L> {
                                 Filter::All(
                                     [
                                         Filter::Owned(Players::EachOpponent),
-                                        Filter::WithCounter(kind),
+                                        Filter::WithCounter(Some(kind)),
                                     ],
                                 ),
                         },

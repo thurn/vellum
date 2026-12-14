@@ -19,7 +19,7 @@ use super::is_permanent;
 /// and the ability applies from the first priority.
 pub(super) fn own_counter(face: &Face) -> Option<CounterKind> {
     face.abilities.iter().find_map(|a| match a.condition() {
-        Some(&Condition::Is(Objects::This, Filter::WithCounter(kind))) => Some(kind),
+        Some(&Condition::Is(Objects::This, Filter::WithCounter(Some(kind)))) => Some(kind),
         _ => None,
     })
 }

@@ -259,7 +259,7 @@ static PLUS_ONE_LORD: CardDef = CardDef {
                 filter: Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::Whose(&Players::You),
-                    Filter::WithCounter(CounterKind::PlusOne),
+                    Filter::WithCounter(Some(CounterKind::PlusOne)),
                 ]),
             },
             condition: None,
@@ -283,7 +283,7 @@ static CHARGE_LORD: CardDef = CardDef {
                 filter: Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::Whose(&Players::You),
-                    Filter::WithCounter(CounterKind::Charge),
+                    Filter::WithCounter(Some(CounterKind::Charge)),
                 ]),
             },
             condition: None,

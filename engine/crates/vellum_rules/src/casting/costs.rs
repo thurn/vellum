@@ -652,6 +652,9 @@ pub fn chosen_cost_being_paid<L: Layout>(
         return None;
     }
     let entry = top(s);
+    if !super::parts::pays_with_objects(t, entry, c) {
+        return None;
+    }
     let (action, chosen) = super::parts::part_being_paid(t, entry, c);
     Some((action, chosen, s.entry_words(entry)))
 }

@@ -100,10 +100,18 @@ pub(super) fn pay_with_source<L: Layout>(
             )
         }
         CostAction::RemoveCounter(kind) => {
+            let Some(kind) = kind.or_else(|| counters::any::only_kind(s, source.slot, None)) else {
+                return Ok(());
+            };
             counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, 1.into())
         }
-        // All of them in one removal, so "when the last is removed" triggers once.
+        // All of them in one removal, so "when the last is removed" triggers once. Counters of
+        // any kind come here only where the source has one kind ([`super::pay`] asks
+        // otherwise).
         CostAction::RemoveCounters(kind, n) => {
+            let Some(kind) = kind.or_else(|| counters::any::only_kind(s, source.slot, None)) else {
+                return Ok(());
+            };
             counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, n.into())
         }
         // A card in hand was already revealed at announcement (see CR 602.2a) and

@@ -47,8 +47,10 @@ pub(crate) static UNLEASHED_CANT_BLOCK: RuleChange = RuleChange {
 };
 
 /// Unleash's "as long as it has a +1/+1 counter on it" (CR 702.98a).
-static HAS_PLUS_ONE: Condition =
-    Condition::Is(Objects::This, Filter::WithCounter(CounterKind::PlusOne));
+static HAS_PLUS_ONE: Condition = Condition::Is(
+    Objects::This,
+    Filter::WithCounter(Some(CounterKind::PlusOne)),
+);
 
 /// Ravenous's "This permanent enters with X +1/+1 counters on it" (CR 702.156a).
 pub(crate) static RAVENOUS_COUNTERS: Replacement =

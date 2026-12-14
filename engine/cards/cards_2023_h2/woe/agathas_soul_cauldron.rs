@@ -21,7 +21,7 @@ static SPEND_AS_ANY_COLOR: RuleChange = RuleChange {
 static CREATURE_WITH_COUNTER: Filter = Filter::All(&[
     Filter::Types(Types::CREATURE),
     Filter::Whose(&Players::You),
-    Filter::WithCounter(CounterKind::PlusOne),
+    with_counter(CounterKind::PlusOne),
 ]);
 
 static LENT: Lent = Lent {

@@ -63,8 +63,12 @@ pub enum Filter {
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedThisTurn,
     /// Has one or more counters of this kind: "creatures you control with +1/+1 counters on
-    /// them", "a creature with a +1/+1 counter on it".
-    WithCounter(CounterKind),
+    /// them", "a creature with a +1/+1 counter on it" ([`with_counter`]). With no kind, a
+    /// counter of any kind ([`with_any_counter`]): Heartless Act's "creature with no counters on
+    /// it" is its negation, and Flitterwing Nuisance's and Leatherhead's "with a counter on it"
+    /// read it too. Counters of the same name are interchangeable (CR 122.1), so any one counter
+    /// of any kind satisfies it.
+    WithCounter(Option<CounterKind>),
     /// Is a token ([CR 111.1](https://yawgatog.com/resources/magic-rules/#R1111)): "Some
     /// effects put tokens onto the battlefield." Not a token is "nontoken".
     Token,
@@ -259,4 +263,17 @@ impl Filter {
     pub const fn Colors(colors: Colors) -> Filter {
         Filter::ColorWords(ColorWords::new(colors))
     }
+}
+
+/// [`Filter::WithCounter`] of one kind: "with a [kind] counter on it", as Dauthi Voidwalker's
+/// "card with a void counter on it" and Aquastrand Spider's "creature with a +1/+1 counter on
+/// it".
+pub const fn with_counter(kind: CounterKind) -> Filter {
+    Filter::WithCounter(Some(kind))
+}
+
+/// [`Filter::WithCounter`] of any kind: "with a counter on it", and under [`Filter::Not`],
+/// Heartless Act's "with no counters on it".
+pub const fn with_any_counter() -> Filter {
+    Filter::WithCounter(None)
 }

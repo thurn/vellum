@@ -14,7 +14,8 @@ pub(super) fn cost_facts(cost: &Cost) -> Option<CostFacts> {
 
 pub(super) fn part_facts(part: &CostPart) -> PartFacts {
     let action = |done: CostAction| match done {
-        CostAction::RemoveCounter(kind) => ("RemoveCounter".to_owned(), Some(variant(&kind))),
+        // A counter of any kind has no `counter`.
+        CostAction::RemoveCounter(kind) => ("RemoveCounter".to_owned(), kind.map(|k| variant(&k))),
         // Blight's: the kind here, and how many in `amount`.
         CostAction::PutCounters(kind, _) => ("PutCounters".to_owned(), Some(variant(&kind))),
         _ => (variant(&done), None),
@@ -24,7 +25,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
         CostPart::This(CostAction::RemoveCounters(kind, n)) => PartFacts {
             action: "RemoveCounters".to_owned(),
             of: Some("This"),
-            counter: Some(variant(&kind)),
+            counter: kind.map(|k| variant(&k)),
             count: Some(n),
             ..PartFacts::default()
         },

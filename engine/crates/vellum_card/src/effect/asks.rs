@@ -14,7 +14,10 @@ impl Effect {
     pub const fn asks(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
-            Effect::May { .. }
+            // Counters of any kind, or "up to" a number, ask which kind of each.
+            Effect::RemoveCounters { kind: None, .. }
+            | Effect::RemoveCounters { up_to: true, .. }
+            | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }

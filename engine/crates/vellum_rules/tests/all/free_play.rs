@@ -102,7 +102,7 @@ const CHOOSE_VOID: Effect = sequence(&[
             zone: Zone::Exile,
             filter: Filter::All(&[
                 Filter::Owned(&Players::EachOpponent),
-                Filter::WithCounter(CounterKind::Void),
+                Filter::WithCounter(Some(CounterKind::Void)),
             ]),
         },
         Prompt::new(Purpose::Choose),

@@ -479,7 +479,7 @@ fn with_counter_filter_renders_singular_and_plural() {
     static WITH_PLUS_ONE: Filter = Filter::All(&[
         Filter::Types(Types::CREATURE),
         Filter::Whose(&Players::You),
-        Filter::WithCounter(CounterKind::PlusOne),
+        Filter::WithCounter(Some(CounterKind::PlusOne)),
     ]);
     static STATIC: LayerSpec = LayerSpec {
         affected: permanents(WITH_PLUS_ONE),

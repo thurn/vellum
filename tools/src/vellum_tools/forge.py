@@ -321,6 +321,10 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             # Forge's AI pays a spell's costs itself (AiCostDecision), asking its controller
             # nothing.
             raise Unsupported("a choice of the cards an exile cost takes")
+        if purpose == "remove-counter-kind":
+            # Forge's AI pays a cost's counters itself (AiCostDecision) and chooses the kinds
+            # an effect removes with its own logic, asking its controller nothing.
+            raise Unsupported("a choice of the kind of counter to remove")
         if action["kind"] == "ChooseUpTo" and pick["pick"] == "Cast":
             raise Unsupported("casting while searching a library")
         if action["kind"] == "TriggerOrder" and pick["pick"] == "Trigger":

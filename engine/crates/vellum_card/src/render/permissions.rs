@@ -33,7 +33,7 @@ impl Ctx {
                             Filter::All(
                                 [
                                     Filter::Owned(Players::EachOpponent),
-                                    Filter::WithCounter(kind),
+                                    Filter::WithCounter(Some(kind)),
                                 ],
                             ),
                     },
