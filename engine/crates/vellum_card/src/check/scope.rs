@@ -542,7 +542,7 @@ impl Scope<'_> {
                 }
                 Err(Malformed::Paid)
             }
-            Condition::Compare(left, _, right) => both(self.amount(left), self.amount(right)),
+            Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
             Condition::Is(objects, filter) => both(
                 self.unmoved(objects),
                 both(self.objects(objects), self.filter(filter)),

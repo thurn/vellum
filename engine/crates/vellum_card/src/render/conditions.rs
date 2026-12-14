@@ -18,6 +18,7 @@ mod controls;
 mod designations;
 mod fewest;
 mod is;
+mod tally;
 mod turn_history;
 
 impl Ctx {
@@ -384,6 +385,9 @@ impl Ctx {
 
     /// One amount held against another, in the words a card uses for the common shapes.
     fn compare(&mut self, left: Amount, comparison: Comparison, right: Amount) -> String {
+        if let Some(phrase) = self.tally_condition(left, comparison, right) {
+            return phrase;
+        }
         // "An opponent controls more lands than you": the most any of them has against
         // yours.
         if let Amount::Most(players, inner) = left
@@ -530,6 +534,7 @@ impl Ctx {
             | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
             | Amount::CardsDrawn(_)
+            | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
@@ -600,6 +605,7 @@ impl Ctx {
             | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
             | Amount::CardsDrawn(_)
+            | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked

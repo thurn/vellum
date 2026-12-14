@@ -3884,6 +3884,44 @@
       ]
     }
   ],
+  "Enterprising Scallywag": [
+    {
+      "published_at": "2023-11-10",
+      "hash": "1f453a6cd95f",
+      "covered": "Tally::Descended"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "4671f636daca",
+      "covered": "Tally::Descended"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "bcb083b3d453",
+      "covered": "Tally::Descended"
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "82fb7b096b03",
+      "scenario": [
+        "A creature card countered on the stack descends and makes a Treasure"
+      ]
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "adbe6644ff08",
+      "scenario": [
+        "The opponent descending and your instant card make no Treasure"
+      ]
+    },
+    {
+      "published_at": "2023-11-10",
+      "hash": "341c94e019cd",
+      "scenario": [
+        "Only your own end step makes a Treasure, each turn you descended"
+      ]
+    }
+  ],
   "Entomb": [],
   "Ephemerate": [
     {

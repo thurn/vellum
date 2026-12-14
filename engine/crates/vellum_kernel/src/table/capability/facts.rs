@@ -3,30 +3,14 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Condition, CostPart, Draws, Filter, Governed, Limit,
-    Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue, TriggerEvent, Zone,
+    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, Draws, Filter,
+    Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue, Tally,
+    TriggerEvent, Zone,
 };
 
 use super::face::counter_capabilities;
 use super::{Capabilities, Capability};
-use crate::trackers::Count;
-
-/// The turn tallies (`(Count, Span)`) read by the game's cards beyond the five counts kept
-/// through their capabilities.
-pub(in crate::table) fn tallies_read_by_game(defs: &[&CardDef]) -> Vec<(Count, Span)> {
-    let mut reads = Vec::new();
-    for face in defs.iter().flat_map(|def| def.faces) {
-        if face.abilities.iter().chain(face.grants).any(|ability| {
-            ability
-                .trigger()
-                .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Expends(_)))
-        }) {
-            reads.push((Count::ManaSpentOnSpells, Span::ThisTurn));
-            return reads;
-        }
-    }
-    reads
-}
+use crate::trackers::{Count, TurnFlag};
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
 /// they appear in its body, its modes, its replacement effect or its conditions.
@@ -140,6 +124,16 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::ItIs(_)) => {
             Capability::DayNight.bit() | Capability::PlayerMarks.bit()
         }
+        // "If you gained life this turn" asks only the flag (`Tally::reads_flag`), as revolt
+        // and bloodthirst do.
+        Node::Condition(Condition::Compare(
+            Amount::Tally(_, tally, span),
+            cmp,
+            Amount::Fixed(n),
+        )) if tally.reads_flag(*span, *cmp, i64::from(*n)).is_some() => {
+            TurnFlag::of_tally(*tally).map_or(Capabilities::NONE, |flag| flag.capability().bit())
+        }
+        Node::Amount(Amount::Tally(_, tally, span)) => tally_capabilities(*tally, *span),
         Node::Amount(Amount::SpellsCastThisGame(_)) => Capability::SpellsCastThisGame.bit(),
         Node::Amount(Amount::SpellsCast(_) | Amount::SpellsCastBefore) => {
             Capability::SpellsCast.bit()
@@ -196,6 +190,94 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Condition(_)
         | Node::Objects(_)
         | Node::Players(_) => Capabilities::NONE,
+    }
+}
+
+/// What reading `tally` of `span` needs a game to keep, besides its place
+/// ([`tallies_read`]): the flag of a kind kept as yes or no, the game's spells for
+/// [`Span::ThisGame`], and for the five counts kept before places were the capability that
+/// keeps each at its own place, so a game that reads only those keeps the layout it had.
+fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
+    if tally.is_flag() {
+        return TurnFlag::of_tally(tally)
+            .map_or(Capabilities::NONE, |flag| flag.capability().bit());
+    }
+    if span == Span::ThisGame {
+        return Capability::SpellsCastThisGame.bit();
+    }
+    Count::of_tally(tally)
+        .and_then(Count::capability)
+        .map_or(Capabilities::NONE, Capability::bit)
+}
+
+/// The counts of the spans the cards of `defs` read ([`Amount::Tally`]), for the table to
+/// give each a place ([`crate::trackers::Tallies`]), and whether a static ability reads one as
+/// its layer applies. A tally compared only for whether it happened this turn is read from
+/// its flag and needs no place ([`Tally::reads_flag`]). It looks where the capabilities are
+/// found ([`facts_read_by`]): each face's abilities and granted abilities, the conditions of
+/// its casting options and the abilities they trigger.
+pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, bool) {
+    let mut reads = Vec::new();
+    let mut layers = false;
+    for face in defs.iter().flat_map(|def| def.faces) {
+        for ability in face.abilities.iter().chain(face.grants) {
+            if ability
+                .trigger()
+                .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Expends(_)))
+                && !reads.contains(&(Count::ManaSpentOnSpells, Span::ThisTurn))
+            {
+                reads.push((Count::ManaSpentOnSpells, Span::ThisTurn));
+            }
+            let before = reads.len();
+            ability.walk(&mut tally_reader(&mut reads));
+            if reads.len() > before && ability.kind() == AbilityKind::Static {
+                layers = true;
+            }
+        }
+        for option in face.casting {
+            let condition = if let CastingOption::Alternative {
+                condition: Some(condition),
+                ..
+            } = option
+            {
+                Some(*condition)
+            } else if let CastingOption::Keyed { keyword, .. } = option {
+                keyword.condition()
+            } else {
+                None
+            };
+            if let Some(condition) = condition {
+                condition.walk(&mut tally_reader(&mut reads));
+            }
+            if let Some((_, ability)) = option.trigger() {
+                ability.walk(&mut tally_reader(&mut reads));
+            }
+        }
+    }
+    (reads, layers)
+}
+
+/// A visitor that adds to `reads` each count and span a tally node reads, skipping the tally of
+/// a comparison read from its flag.
+fn tally_reader(reads: &mut Vec<(Count, Span)>) -> impl FnMut(Node<'_>) + '_ {
+    let mut flagged: Option<*const Amount> = None;
+    move |node| {
+        if let Node::Condition(Condition::Compare(
+            left @ Amount::Tally(_, tally, span),
+            cmp,
+            Amount::Fixed(n),
+        )) = node
+            && tally.reads_flag(*span, *cmp, i64::from(*n)).is_some()
+        {
+            flagged = Some(core::ptr::from_ref(left));
+        } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node
+            && flagged != Some(core::ptr::from_ref(amount))
+            && let Some(count) = Count::of_tally(*tally)
+            && *span != Span::ThisGame
+            && !reads.contains(&(count, *span))
+        {
+            reads.push((count, *span));
+        }
     }
 }
 

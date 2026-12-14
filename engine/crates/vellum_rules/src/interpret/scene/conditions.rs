@@ -49,6 +49,12 @@ impl<L: Layout> Scene<'_, L> {
             Condition::ItIs(time) => self.s.day_night() == crate::turn::day_night::of_time(time),
             Condition::SpentMana(cost) => self.spent_mana(cost),
             // Each side is never less than zero (CR 107.1b).
+            // A tally kept as yes or no is read from its flag (`scene::amounts::tally`).
+            Condition::Compare(left, comparison, right)
+                if let Some(holds) = self.tally_flag_test(left, comparison, right) =>
+            {
+                holds
+            }
             Condition::Compare(left, comparison, right) => {
                 comparison.holds_wide(self.value(left)?.max(0), self.value(right)?.max(0))
             }

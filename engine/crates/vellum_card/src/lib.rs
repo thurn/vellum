@@ -124,13 +124,14 @@ pub mod prelude {
     pub use crate::filter::{with_any_counter, with_counter};
     pub use crate::phrases::cant_gain_life;
     pub use crate::phrases::{
-        amass, attack_despite_defender, battalion, blocked_by, bolster, clash_with_an_opponent,
-        connives, connives_n, creature_you_control, damage_plus, damage_times, drain_each_opponent,
-        earthbend_target, enters_tapped_with_counters, firebending, firebending_mana,
-        instant_or_sorcery, learn, nonbasic_land, not_creature_below_devotion, partner_with_search,
-        partner_with_trigger, populate, power_is, pt_are, tap_and_sacrifice, targets_this,
-        toughness_is, unless_its_controller_pays, when_enters, when_leaves, whenever_attacks,
-        your_commander_in_command_zone,
+        a_player_cast_at_least_last_turn, amass, attack_despite_defender, battalion, blocked_by,
+        bolster, clash_with_an_opponent, connives, connives_n, creature_you_control, damage_plus,
+        damage_times, drain_each_opponent, earthbend_target, enters_tapped_with_counters,
+        firebending, firebending_mana, instant_or_sorcery, learn, no_spells_last_turn,
+        nonbasic_land, not_creature_below_devotion, partner_with_search, partner_with_trigger,
+        populate, power_is, pt_are, tap_and_sacrifice, targets_this, toughness_is,
+        unless_its_controller_pays, werewolf_back, werewolf_front, when_enters, when_leaves,
+        whenever_attacks, you_descended, you_gained_life_at_least, your_commander_in_command_zone,
     };
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, Amount,
@@ -145,8 +146,8 @@ pub mod prelude {
         Measure, Modal, Mode, ModeCount, Modification, Named, Objects, OpeningHand, OptionKind,
         Place, PlayerDesignation, PlayerRules, Players, PreventSide, Prevention, Prompt,
         Protection, PtSigns, Purpose, PutOnto, PutTo, Recipients, Replacement, Revealed, Rewrite,
-        Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, SizedTokens, SourceClass, SpellCost,
-        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tapped,
+        Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, SizedTokens, SourceClass, Span, SpellCost,
+        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
         TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
         TriggerEvent, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet, card,
         card_with_shape, mana,

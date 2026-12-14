@@ -31,7 +31,8 @@ pub enum Tally {
     /// Whether a permanent left the battlefield under the player's control: kept as yes or no
     /// (revolt, Fatal Push).
     PermanentsLeft,
-    /// Whether a source the player controlled dealt damage: kept as yes or no.
+    /// Whether the player was dealt damage: kept as yes or no (bloodthirst's "if an opponent
+    /// was dealt damage this turn").
     DealtDamage,
     /// The mana the player spent to cast spells this turn (see CR 700.14): kept for
     /// [`Span::ThisTurn`] only. Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you
@@ -73,6 +74,27 @@ impl Tally {
             (Comparison::AtLeast, 1) | (Comparison::MoreThan, 0) => Some(true),
             (Comparison::Equal, 0) | (Comparison::LessThan, 1) => Some(false),
             _ => None,
+        }
+    }
+
+    /// [`Tally::flag_test`] of the tally of `span`: only this turn's tally is kept as a flag,
+    /// so a comparison of last turn's always needs the number.
+    #[inline]
+    pub const fn reads_flag(self, span: Span, comparison: Comparison, n: i64) -> Option<bool> {
+        match span {
+            Span::ThisTurn => self.flag_test(comparison, n),
+            Span::LastTurn | Span::ThisGame => None,
+        }
+    }
+
+    /// Whether a tally of `span` is kept at all: a flag kind only this turn, and only
+    /// [`Tally::SpellsCast`] for the whole game.
+    #[inline]
+    pub const fn kept_for(self, span: Span) -> bool {
+        match span {
+            Span::ThisTurn => true,
+            Span::LastTurn => !self.is_flag() && !matches!(self, Tally::ManaSpentOnSpells),
+            Span::ThisGame => matches!(self, Tally::SpellsCast),
         }
     }
 }

@@ -4,8 +4,8 @@
 //! Implements: none. Validates and reads static ability and state trigger conditions.
 
 use vellum_card::{
-    Amount, Colors, Comparison, Condition, CounterKind, Filter, Objects, Players, TriggerEvent,
-    Zone,
+    Amount, Colors, Comparison, Condition, CounterKind, Filter, Objects, Players, Span, Tally,
+    TriggerEvent, Zone,
 };
 
 use crate::layout::Layout;
@@ -230,10 +230,50 @@ const fn turn_of(players: Players) -> Option<Players> {
     }
 }
 
-/// Whether `condition` asks whose turn it is ([`Condition::TurnOf`]), which only the
-/// beginning of a turn changes ([`super::Inputs::TURN`]).
+/// Whether `condition` asks whose turn it is ([`Condition::TurnOf`]) or compares a tally of the
+/// turn ([`Amount::Tally`]), which the beginning of a turn changes ([`super::Inputs::TURN`]).
+/// A tally also changes during the turn, which marks the results stale while the layers read
+/// one ([`crate::trackers::Tallies::in_layers`]).
 fn asks_turn(condition: &Condition) -> bool {
-    condition.any(&|c| matches!(c, Condition::TurnOf(_)))
+    condition.any(&|c| {
+        matches!(c, Condition::TurnOf(_))
+            || matches!(
+                c,
+                Condition::Compare(Amount::Tally(..), _, _)
+                    | Condition::Compare(_, _, Amount::Tally(..))
+            )
+    })
+}
+
+/// The tally a static ability's condition compares only for whether it happened this turn
+/// ([`Tally::reads_flag`]), with its players and whether it asks that it happened: "as long as
+/// you've committed a crime this turn". `None` for any other condition.
+fn flag_compared(condition: &Condition) -> Option<(Players, Tally, bool)> {
+    let Condition::Compare(Amount::Tally(players, tally, span), comparison, Amount::Fixed(n)) =
+        condition
+    else {
+        return None;
+    };
+    let happened = tally.reads_flag(*span, *comparison, i64::from(*n))?;
+    tally_players(*players).map(|players| (players, *tally, happened))
+}
+
+/// The players a static ability's tally may name: you, each opponent or each player, of the
+/// permanent's controller.
+const fn tally_players(players: Players) -> Option<Players> {
+    match players {
+        Players::You | Players::EachOpponent | Players::EachPlayer => Some(players),
+        Players::Target(_)
+        | Players::ControllerOf(_)
+        | Players::OwnerOf(_)
+        | Players::Enchanted
+        | Players::ThatPlayer
+        | Players::DefendingPlayer
+        | Players::GiftRecipient
+        | Players::Chosen
+        | Players::SubgameNonwinners
+        | Players::EachOther(_) => None,
+    }
 }
 
 /// Whether [`holds`] reads `condition`.
@@ -245,6 +285,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Renowned(Objects::This)
         | Condition::Paired(Objects::This)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
+        Condition::Compare(..) if flag_compared(condition).is_some() => true,
         Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
         Condition::Is(Objects::This, filter) => read_by_the_layers(*filter),
         Condition::Not(condition) => supported(condition),
@@ -299,6 +340,12 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::TurnOf(_)
         | Condition::Paired(_)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
+        // A tally is read of the controller after layer 2, as a life total is.
+        Condition::Compare(left, _, right)
+            if matches!(left, Amount::Tally(..)) || matches!(right, Amount::Tally(..)) =>
+        {
+            true
+        }
         Condition::Compare(left, _, right) => [left, right].into_iter().any(|amount| {
             matches!(
                 amount,
@@ -395,6 +442,9 @@ enum Counted {
     /// ([`Amount::Devotion`]): the mana symbols of those colors among the mana costs of the
     /// permanents they control.
     Devotion(Colors),
+    /// A tally of this turn of the controller of the permanent with the ability, their
+    /// opponents or every player ([`Amount::Tally`]).
+    Tally(Players, Tally),
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -424,6 +474,9 @@ fn counted(amount: &Amount) -> Option<Counted> {
             players: Players::You,
             colors,
         } => Some(Counted::Devotion(*colors)),
+        Amount::Tally(players, tally, Span::ThisTurn) if !tally.is_flag() => {
+            tally_players(*players).map(|players| Counted::Tally(players, *tally))
+        }
         Amount::X
         | Amount::ThatMany
         | Amount::Carried
@@ -450,6 +503,7 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
         | Amount::CardsDrawn(_)
+        | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
@@ -532,6 +586,7 @@ pub fn holds<L: Layout>(
         }
         Some(Counted::Life(players)) => life(s, players, results),
         Some(Counted::Devotion(colors)) => i64::from(results.devotion(colors)),
+        Some(Counted::Tally(players, tally)) => results.tally(players, tally),
         None => unreachable!("the card table refuses a static ability that compares this"),
     };
     match condition {
@@ -555,6 +610,13 @@ pub fn holds<L: Layout>(
             Comparison::AtLeast,
             Amount::Fixed(1),
         ) => results.any(*filter),
+        // "As long as you've committed a crime this turn", read of the controller after
+        // layer 2.
+        Condition::Compare(..)
+            if let Some((players, tally, happened)) = flag_compared(condition) =>
+        {
+            results.tally_happened(players, tally) == happened
+        }
         Condition::Compare(Amount::Counters(Objects::This, kind), cmp, Amount::Fixed(n)) => {
             use crate::layout::Number as _;
             let count = s.counters_of(s.battlefield()[at], *kind).to_i64();

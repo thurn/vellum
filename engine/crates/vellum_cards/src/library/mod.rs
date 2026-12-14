@@ -46,6 +46,7 @@ pub mod replacement;
 pub mod retarget;
 pub mod roles;
 pub mod shared;
+pub mod tallies;
 pub mod targets_filter;
 pub mod tokens;
 pub mod triggers;
@@ -589,6 +590,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ),
     ("roles", names::MONSTROUS_RAGE, roles::SCENARIOS),
     ("roles", names::MONSTROUS_RAGE, roles::DOUBLED),
+    ("tallies", names::ENTERPRISING_SCALLYWAG, tallies::DESCENDED),
     ("tokens", names::DALKOVAN_PACKBEASTS, tokens::MOBILIZE),
     ("tokens", names::FRACTURED_IDENTITY, tokens::COPIES),
     ("tokens", names::PARALLEL_LIVES, tokens::DOUBLED),

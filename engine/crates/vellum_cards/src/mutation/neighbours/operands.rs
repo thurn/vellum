@@ -1,6 +1,6 @@
 //! Neighbouring values shared by definitions and effects.
 use super::{Kind, Neighbours, leak};
-use vellum_card::{Amount, Effect, Filter, Objects, Players, Zone};
+use vellum_card::{Amount, Condition, Effect, Filter, Objects, Players, Span, Tally, Zone};
 
 /// The other players a card could have named: "you", "each opponent" and "each player" for
 /// one another, and an object's owner for its controller and the reverse.
@@ -40,6 +40,45 @@ pub(super) fn chooser(player: Players) -> Neighbours<Players> {
         Players::EachOpponent => vec![("Players::You".to_owned(), Players::You)],
         _ => players(player),
     }
+}
+
+/// A comparison of a turn tally ([`Amount::Tally`]) with the tally of the other span, life
+/// gained for life lost and the reverse, and "you" for "each player" and the reverse: what a
+/// card that asks "if you gained life this turn" could have asked instead.
+pub(super) fn tallies(condition: Condition) -> Neighbours<Condition> {
+    let Condition::Compare(Amount::Tally(players, tally, span), comparison, right) = condition
+    else {
+        return Vec::new();
+    };
+    let compare = |players, tally, span| {
+        Condition::Compare(Amount::Tally(players, tally, span), comparison, right)
+    };
+    let mut out = Vec::new();
+    let span_neighbour = match span {
+        Span::ThisTurn => Some(Span::LastTurn),
+        Span::LastTurn => Some(Span::ThisTurn),
+        Span::ThisGame => None,
+    };
+    if let Some(other) = span_neighbour.filter(|&other| tally.kept_for(other)) {
+        out.push((format!("Span::{other:?}"), compare(players, tally, other)));
+    }
+    let tally_neighbour = match tally {
+        Tally::LifeGained => Some(Tally::LifeLost),
+        Tally::LifeLost => Some(Tally::LifeGained),
+        _ => None,
+    };
+    if let Some(other) = tally_neighbour {
+        out.push((format!("Tally::{other:?}"), compare(players, other, span)));
+    }
+    let players_neighbour = match players {
+        Players::You => Some(Players::EachPlayer),
+        Players::EachPlayer => Some(Players::You),
+        _ => None,
+    };
+    if let Some(other) = players_neighbour {
+        out.push((format!("Players::{other:?}"), compare(other, tally, span)));
+    }
+    out
 }
 
 /// An amount one higher and one lower.

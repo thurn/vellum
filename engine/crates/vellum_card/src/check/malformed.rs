@@ -108,6 +108,10 @@ pub enum Malformed {
     /// [`Amount::SpellsCastBefore`] outside a "when you cast this spell" triggered ability,
     /// the one ability that keeps it as it triggers.
     CastBefore,
+    /// An [`Amount::Tally`](crate::Amount::Tally) the kernel does not keep: a tally kept as
+    /// yes or no ([`crate::Tally::is_flag`]) used as a number, or compared with anything but 0
+    /// or 1, or of a span it is not kept for ([`crate::Tally::kept_for`]).
+    Tally,
     /// [`Objects::TriggeredOn`] in an ability that is not triggered: no event was about anything.
     TriggeredOn,
     /// [`Effect::Choose`] with a prompt that is not a pick of one object, which is the one
@@ -377,6 +381,9 @@ impl Malformed {
             }
             Malformed::Carried => {
                 "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), and `Amount::Carried` also in a damage or life-gain trigger: name the object or the amount directly here"
+            }
+            Malformed::Tally => {
+                "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`"
             }
             Malformed::CastBefore => {
                 "`Amount::SpellsCastBefore` works only in a \"when you cast this spell\" trigger (`TriggerEvent::Casts` with `Subject::This`): move the instruction there"

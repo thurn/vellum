@@ -1,0 +1,767 @@
+{
+  "Silversmote Ghoul": {
+    "name": "Silversmote Ghoul",
+    "oracle_text": "At the beginning of your end step, if you gained 3 or more life this turn, return this card from your graveyard to the battlefield tapped.\n{1}{B}, Sacrifice this creature: Draw a card.",
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": "Graveyard",
+            "destination": "Battlefield",
+            "target": {
+              "type": "SelfRef"
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "under_your_control": false,
+            "enter_tapped": true,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "phase": "End",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your end step, if you gained 3 or more life this turn, return this card from your graveyard to the battlefield tapped.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "LifeGainedThisTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 3
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Resplendent Angel": {
+    "name": "Resplendent Angel",
+    "oracle_text": "Flying\nAt the beginning of each end step, if you gained 5 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.\n{3}{W}{W}{W}: Until end of turn, this creature gets +2/+2 and gains lifelink.",
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Angel",
+            "power": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "types": [
+              "Creature",
+              "Angel"
+            ],
+            "colors": [
+              "White"
+            ],
+            "keywords": [
+              "Flying",
+              "Vigilance"
+            ],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "End",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of each end step, if you gained 5 or more life this turn, create a 4/4 white Angel creature token with flying and vigilance.",
+        "constraint": null,
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "LifeGainedThisTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 5
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Afflicted Deserter": {
+    "name": "Afflicted Deserter",
+    "oracle_text": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.",
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Transform",
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.",
+        "constraint": null,
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "SpellsCastLastTurn"
+            }
+          },
+          "comparator": "EQ",
+          "rhs": {
+            "type": "Fixed",
+            "value": 0
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Werewolf Ransacker": {
+    "name": "Werewolf Ransacker",
+    "oracle_text": "Whenever this creature transforms into Werewolf Ransacker, you may destroy target artifact. If that artifact is put into a graveyard this way, this creature deals 3 damage to that artifact's controller.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+    "triggers": [
+      {
+        "mode": "Transformed",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Destroy",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Artifact"
+              ],
+              "controller": null,
+              "properties": []
+            },
+            "cant_regenerate": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "DealDamage",
+              "amount": {
+                "type": "Fixed",
+                "value": 3
+              },
+              "target": {
+                "type": "ParentTarget"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": true,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature transforms into Werewolf Ransacker, you may destroy target artifact. If that artifact is put into a graveyard this way, this creature deals 3 damage to that artifact's controller.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Transform",
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+        "constraint": null,
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "SpellsCastLastTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 2
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Enterprising Scallywag": {
+    "name": "Enterprising Scallywag",
+    "oracle_text": "At the beginning of your end step, if you descended this turn, create a Treasure token. (You descended if a permanent card was put into your graveyard from anywhere.)",
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Treasure",
+            "power": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "types": [
+              "Artifact",
+              "Treasure"
+            ],
+            "colors": [],
+            "keywords": [],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "End",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your end step, if you descended this turn, create a Treasure token.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "DescendedThisTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Death-Priest of Myrkul": {
+    "name": "Death-Priest of Myrkul",
+    "oracle_text": "Skeletons, Vampires, and Zombies you control get +1/+1.\nAt the beginning of your end step, if a creature died this turn, you may pay {1}. If you do, create a 1/1 black Skeleton creature token.",
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "PayCost",
+            "cost": {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 1
+              }
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Token",
+              "name": "Skeleton",
+              "power": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "toughness": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "types": [
+                "Creature",
+                "Skeleton"
+              ],
+              "colors": [
+                "Black"
+              ],
+              "keywords": [],
+              "tapped": false,
+              "count": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "owner": {
+                "type": "Controller"
+              },
+              "enters_attacking": false
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": {
+              "type": "IfYouDo"
+            },
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": true,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "End",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your end step, if a creature died this turn, you may pay {1}. If you do, create a 1/1 black Skeleton creature token.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "CreaturesDiedThisTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Or",
+          "filters": [
+            {
+              "type": "Typed",
+              "type_filters": [
+                "Creature",
+                {
+                  "Subtype": "Skeleton"
+                }
+              ],
+              "controller": "You",
+              "properties": []
+            },
+            {
+              "type": "Typed",
+              "type_filters": [
+                "Creature",
+                {
+                  "Subtype": "Zombie"
+                }
+              ],
+              "controller": "You",
+              "properties": []
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 1
+          },
+          {
+            "type": "AddToughness",
+            "value": 1
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Skeletons, Vampires, and Zombies you control get +1/+1."
+      }
+    ]
+  },
+  "Nimble Brigand": {
+    "name": "Nimble Brigand",
+    "oracle_text": "This creature can't be blocked if you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)\nWhenever this creature deals combat damage to a player, draw a card.",
+    "triggers": [
+      {
+        "mode": "DamageDone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "description": "Whenever this creature deals combat damage to a player, draw a card.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "CantBeBlocked",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "CrimesCommittedThisTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't be blocked if you've committed a crime this turn."
+      }
+    ]
+  },
+  "Arrogant Outlaw": {
+    "name": "Arrogant Outlaw",
+    "oracle_text": "When this creature enters, if an opponent lost life this turn, each opponent loses 2 life and you gain 2 life.",
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "LoseLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 2
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "GainLife",
+              "amount": {
+                "type": "Fixed",
+                "value": 2
+              },
+              "player": "controller"
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "player_scope": {
+            "type": "Opponent"
+          }
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, if an opponent lost life this turn, each opponent loses 2 life and you gain 2 life.",
+        "constraint": null,
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "OpponentLifeLostThisTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": []
+  },
+  "Bontu the Glorified": {
+    "name": "Bontu the Glorified",
+    "oracle_text": "Menace, indestructible\nBontu can't attack or block unless a creature died under your control this turn.\n{1}{B}, Sacrifice another creature: Scry 1. Each opponent loses 1 life and you gain 1 life.",
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "CantAttackOrBlock",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "CreaturesDiedThisTurn"
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 1
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ can't attack or block unless a creature died under your control this turn."
+      }
+    ]
+  }
+}

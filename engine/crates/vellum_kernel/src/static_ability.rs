@@ -249,14 +249,24 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         // Equipment") change in no layer, and adding or removing them marks the results stale
         // ([`Inputs::COUNTERS`]). Nor does any layer change the controller's life total, and
         // a life change marks the results stale while a permanent reads it
-        // ([`Inputs::LIFE`]).
+        // ([`Inputs::LIFE`]). A tally of this turn changes only as something happens or the
+        // turn begins, and each change marks the results stale while a static ability reads
+        // one ([`crate::trackers::Tallies::in_layers`], [`Inputs::TURN`]): Greven, Predator
+        // Captain's "+X/+0, where X is the life you've lost this turn".
         Amount::Fixed(_)
         | Amount::Counters(Objects::This, _)
         | Amount::Life(vellum_card::Players::You)
         | Amount::Devotion {
             players: vellum_card::Players::You,
             ..
-        } => Ok(()),
+        }
+        | Amount::Tally(
+            vellum_card::Players::You
+            | vellum_card::Players::EachOpponent
+            | vellum_card::Players::EachPlayer,
+            _,
+            vellum_card::Span::ThisTurn,
+        ) => Ok(()),
         // Cards in graveyards have no layer results: their card types are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
@@ -288,6 +298,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
         | Amount::CardsDrawn(_)
+        | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked

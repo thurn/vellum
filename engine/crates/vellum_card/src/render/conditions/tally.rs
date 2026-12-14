@@ -1,0 +1,240 @@
+//! Conditions that compare a turn tally ([`Amount::Tally`]) with a number, as Oracle text
+//! says them: "you gained 3 or more life this turn", "no spells were cast last turn", "a
+//! player cast two or more spells last turn", "you descended this turn", "a creature died
+//! this turn", "you've committed a crime this turn". Revolt's and bloodthirst's yes-or-no
+//! tallies read as their keywords' conditions do.
+
+use crate::effect::{Amount, Comparison, Players, Span, Tally};
+
+use super::super::amounts::span_words;
+use super::super::words::how_many;
+use super::Ctx;
+
+/// Whether a comparison with `n` asks that the tally happened (`Some(true)`), that it didn't
+/// (`Some(false)`), or neither.
+const fn happened(comparison: Comparison, n: u8) -> Option<bool> {
+    match (comparison, n) {
+        (Comparison::AtLeast, 1) | (Comparison::MoreThan, 0) => Some(true),
+        (Comparison::Equal | Comparison::AtMost, 0) | (Comparison::LessThan, 1) => Some(false),
+        _ => None,
+    }
+}
+
+impl Ctx {
+    /// A tally compared with a number, in the words cards use, or `None` for a shape no card
+    /// says, which the general comparison renders.
+    pub(super) fn tally_condition(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let Amount::Fixed(n) = right else {
+            return None;
+        };
+        if let Amount::Tally(players, tally, span) = left {
+            return self.tally_compared(players, tally, span, comparison, n);
+        }
+        // "A player cast two or more spells last turn": the most any of them cast, each read in
+        // the place of "you" (`Amount::Most`).
+        let Amount::Most(players @ (Players::EachPlayer | Players::EachOpponent), inner) = left
+        else {
+            return None;
+        };
+        let Amount::Tally(Players::You, tally, span) = *inner else {
+            return None;
+        };
+        happened(comparison, n).is_none().then_some(())?;
+        let who = if players == Players::EachPlayer {
+            "a player"
+        } else {
+            "an opponent"
+        };
+        self.tally_counted(who, false, tally, span, comparison, n)
+    }
+
+    /// `tally` of `players` in `span` compared with `n`.
+    fn tally_compared(
+        &mut self,
+        players: Players,
+        tally: Tally,
+        span: Span,
+        comparison: Comparison,
+        n: u8,
+    ) -> Option<String> {
+        let when = span_words(span);
+        match (tally, happened(comparison, n)) {
+            (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
+                return Some(self.left_battlefield(players, if yes { "a" } else { "no" }));
+            }
+            (Tally::DealtDamage, Some(yes)) if span == Span::ThisTurn => {
+                return Some(self.dealt_damage(players, yes));
+            }
+            // "No spells were cast last turn", "no creatures died this turn": of every player.
+            (Tally::SpellsCast, Some(false)) if players == Players::EachPlayer => {
+                return Some(format!("no spells were cast {when}"));
+            }
+            (Tally::CreaturesDied, Some(false)) if players == Players::EachPlayer => {
+                return Some(format!("no creatures died {when}"));
+            }
+            _ => {}
+        }
+        let you = players == Players::You;
+        let who = match players {
+            Players::You => "you".to_owned(),
+            Players::EachPlayer => "a player".to_owned(),
+            Players::EachOpponent => "an opponent".to_owned(),
+            other @ (Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::EachOther(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen) => self.player(other),
+        };
+        match happened(comparison, n) {
+            Some(true) => Some(happened_phrase(&who, you, tally, span)),
+            Some(false) => match players {
+                Players::You => Some(format!("you didn't {} {when}", base_verb(tally)?)),
+                Players::EachPlayer => Some(happened_phrase("no player", false, tally, span)),
+                Players::EachOpponent => Some(happened_phrase("no opponent", false, tally, span)),
+                Players::Target(_)
+                | Players::ControllerOf(_)
+                | Players::OwnerOf(_)
+                | Players::ThatPlayer
+                | Players::SubgameNonwinners
+                | Players::EachOther(_)
+                | Players::Enchanted
+                | Players::DefendingPlayer
+                | Players::GiftRecipient
+                | Players::Chosen => None,
+            },
+            None => self.tally_counted(&who, you, tally, span, comparison, n),
+        }
+    }
+
+    /// "[Who] gained 3 or more life", "[who] cast two or more spells": a tally compared with a
+    /// number other than 0 or 1.
+    #[allow(clippy::unused_self)] // A method like its neighbours, for one call shape.
+    fn tally_counted(
+        &self,
+        who: &str,
+        you: bool,
+        tally: Tally,
+        span: Span,
+        comparison: Comparison,
+        n: u8,
+    ) -> Option<String> {
+        let when = span_words(span);
+        let many = how_many(comparison, n);
+        // Life is counted in numerals: "3 or more life".
+        let life = match comparison {
+            Comparison::AtLeast => format!("{n} or more"),
+            Comparison::AtMost => format!("{n} or less"),
+            Comparison::Equal => format!("exactly {n}"),
+            Comparison::MoreThan => format!("more than {n}"),
+            Comparison::LessThan => format!("less than {n}"),
+        };
+        Some(match tally {
+            Tally::SpellsCast => format!("{who} cast {many} spells {when}"),
+            Tally::CardsDrawn => format!("{who} drew {many} cards {when}"),
+            Tally::AttackersDeclared => format!("{who} attacked with {many} creatures {when}"),
+            Tally::LifeLost => format!("{who} lost {life} life {when}"),
+            Tally::LifeGained => format!("{who} gained {life} life {when}"),
+            Tally::CreaturesDied if who == "a player" => format!("{many} creatures died {when}"),
+            Tally::CreaturesDied => format!("{many} creatures {who} controlled died {when}"),
+            Tally::Descended => format!("{who} descended {many} times {when}"),
+            Tally::Crimes if you && span == Span::ThisTurn => {
+                format!("you've committed {many} crimes {when}")
+            }
+            Tally::Crimes => format!("{who} committed {many} crimes {when}"),
+            Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
+            Tally::PermanentsLeft | Tally::DealtDamage => return None,
+        })
+    }
+    /// "[A|No] permanent left the battlefield under [whose] control this turn" (revolt).
+    pub(super) fn left_battlefield(&mut self, players: Players, which: &str) -> String {
+        let whose = self.possessive(players);
+        format!("{which} permanent left the battlefield under {whose} control this turn")
+    }
+
+    /// "[An opponent|No opponent] was dealt damage this turn" (bloodthirst), "you were dealt
+    /// damage this turn".
+    pub(super) fn dealt_damage(&mut self, players: Players, positive: bool) -> String {
+        let (who, verb) = match players {
+            Players::EachOpponent => (
+                if positive {
+                    "an opponent"
+                } else {
+                    "no opponent"
+                }
+                .to_owned(),
+                "was",
+            ),
+            Players::EachPlayer => (
+                if positive { "a player" } else { "no player" }.to_owned(),
+                "was",
+            ),
+            Players::You => ("you".to_owned(), if positive { "were" } else { "weren't" }),
+            other @ (Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::EachOther(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen) => (self.player(other), if positive { "was" } else { "wasn't" }),
+        };
+        format!("{who} {verb} dealt damage this turn")
+    }
+}
+
+/// "[Who] gained life this turn", "[who] descended this turn", "a creature died this turn":
+/// that the tally happened at least once.
+fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
+    let when = span_words(span);
+    match tally {
+        Tally::SpellsCast => format!("{who} cast a spell {when}"),
+        Tally::CardsDrawn => format!("{who} drew a card {when}"),
+        Tally::AttackersDeclared => format!("{who} attacked {when}"),
+        Tally::LifeLost => format!("{who} lost life {when}"),
+        Tally::LifeGained => format!("{who} gained life {when}"),
+        Tally::CreaturesDied if who == "a player" => format!("a creature died {when}"),
+        Tally::CreaturesDied => format!("a creature {who} controlled died {when}"),
+        Tally::Descended => format!("{who} descended {when}"),
+        Tally::Crimes if you && span == Span::ThisTurn => {
+            format!("you've committed a crime {when}")
+        }
+        Tally::Crimes => format!("{who} committed a crime {when}"),
+        Tally::PermanentsLeft => {
+            let whose = if you {
+                "your".to_owned()
+            } else {
+                format!("{who}'s")
+            };
+            format!("a permanent left the battlefield under {whose} control {when}")
+        }
+        Tally::DealtDamage => format!("{who} was dealt damage {when}"),
+        Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
+    }
+}
+
+/// The verb after "you didn't": "gain life", "descend", "cast a spell".
+const fn base_verb(tally: Tally) -> Option<&'static str> {
+    Some(match tally {
+        Tally::SpellsCast => "cast a spell",
+        Tally::CardsDrawn => "draw a card",
+        Tally::AttackersDeclared => "attack",
+        Tally::LifeLost => "lose life",
+        Tally::LifeGained => "gain life",
+        Tally::Descended => "descend",
+        Tally::Crimes => "commit a crime",
+        Tally::ManaSpentOnSpells => "spend mana to cast spells",
+        Tally::CreaturesDied | Tally::PermanentsLeft | Tally::DealtDamage => return None,
+    })
+}

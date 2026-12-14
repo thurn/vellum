@@ -8,7 +8,7 @@ use vellum_card::{
 use vellum_kernel::listener::listens_to;
 use vellum_kernel::table::{is_sacrificed, is_simple};
 
-use super::{Kind, Neighbours, continuous, costs, effects, leak, leak_slice};
+use super::{Kind, Neighbours, continuous, costs, effects, leak, leak_slice, operands};
 
 pub(super) fn ability_neighbours(
     ability: &Ability,
@@ -59,20 +59,24 @@ pub(super) fn ability_neighbours(
         }
     }
     if let Some(condition) = ability.condition() {
+        let kind = match ability.kind() {
+            AbilityKind::Triggered => Kind::TriggerCondition,
+            AbilityKind::Replacement => Kind::ReplacementCondition,
+            AbilityKind::Spell
+            | AbilityKind::Activated
+            | AbilityKind::Mana
+            | AbilityKind::Static
+            | AbilityKind::ManaChange => Kind::AbilityCondition,
+        };
         add(
             "condition",
-            match ability.kind() {
-                AbilityKind::Triggered => Kind::TriggerCondition,
-                AbilityKind::Replacement => Kind::ReplacementCondition,
-                AbilityKind::Spell
-                | AbilityKind::Activated
-                | AbilityKind::Mana
-                | AbilityKind::Static
-                | AbilityKind::ManaChange => Kind::AbilityCondition,
-            },
+            kind,
             "negated".to_owned(),
             ability.only_if(leak(Condition::Not(condition))),
         );
+        for (name, changed) in operands::tallies(*condition) {
+            add("condition", kind, name, ability.only_if(leak(changed)));
+        }
     }
     for (field, kind, name, changed) in target_neighbours(ability) {
         add(&field, kind, name, changed);

@@ -101,6 +101,16 @@ impl Inputs {
             }) {
                 inputs = inputs.union(Inputs::LIFE);
             }
+            // "+X/+0, where X is the life you've lost this turn": the beginning of a turn
+            // changes it, and so does each change in a tally while the layers read one
+            // ([`crate::trackers::Tallies::in_layers`]).
+            if spec.modifications.iter().any(|m| {
+                m.pt_amounts().is_some_and(|(power, toughness)| {
+                    power.is_some_and(reads_tally) || toughness.is_some_and(reads_tally)
+                })
+            }) {
+                inputs = inputs.union(Inputs::TURN);
+            }
             if counts_own_counters(spec, None) {
                 inputs = inputs.union(Inputs::COUNTERS);
             }
@@ -182,6 +192,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::SpellsCastThisGame(_)
             | Amount::Speed(_)
             | Amount::CardsDrawn(_)
+            | Amount::Tally(..)
             | Amount::SpellsCastBefore
             | Amount::PlayerCounters(..)
             | Amount::PlayersWho(..)
@@ -203,6 +214,15 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             power.is_some_and(|p| counts(p, kind)) || toughness.is_some_and(|t| counts(t, kind))
         })
     })
+}
+
+/// Whether the layers' reading of `amount` reads a turn tally ([`Amount::Tally`]).
+fn reads_tally(amount: &Amount) -> bool {
+    let mut found = false;
+    amount.walk(&mut |node| {
+        found |= matches!(node, vellum_card::Node::Amount(Amount::Tally(..)));
+    });
+    found
 }
 
 /// Whether the layers' reading of `amount` reads a life total.
@@ -236,6 +256,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
         | Amount::CardsDrawn(_)
+        | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
@@ -277,6 +298,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
         | Amount::CardsDrawn(_)
+        | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked

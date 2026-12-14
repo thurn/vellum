@@ -1,0 +1,129 @@
+//! Reading a vocabulary tally ([`vellum_card::Tally`]) of a player: the count the Trackers
+//! store keeps at the place the game's table gives it, or the turn flag it is kept as.
+//!
+//! Implements: none. Reads the per-turn counts that `vellum_card`'s `Amount::Tally` names.
+
+use vellum_card::{Comparison, Players, Span, Tally};
+
+use super::{Count, TurnFlag};
+use crate::ids::Seat;
+use crate::layout::{Layout, Number as _};
+use crate::player_set::PlayerSet;
+use crate::state::State;
+use crate::table::GameTable;
+
+impl Count {
+    /// The count that keeps `tally`, or `None` for a tally kept as a flag
+    /// ([`TurnFlag::of_tally`]).
+    #[inline]
+    pub const fn of_tally(tally: Tally) -> Option<Count> {
+        match tally {
+            Tally::SpellsCast => Some(Count::SpellsCast),
+            Tally::CardsDrawn => Some(Count::CardsDrawn),
+            Tally::AttackersDeclared => Some(Count::AttackersDeclared),
+            Tally::LifeLost => Some(Count::LifeLost),
+            Tally::LifeGained => Some(Count::LifeGained),
+            Tally::CreaturesDied => Some(Count::CreaturesDied),
+            Tally::Descended => Some(Count::Descended),
+            Tally::Crimes => Some(Count::Crimes),
+            Tally::ManaSpentOnSpells => Some(Count::ManaSpentOnSpells),
+            Tally::PermanentsLeft | Tally::DealtDamage => None,
+        }
+    }
+}
+
+impl TurnFlag {
+    /// The flag that says whether `tally` happened this turn, where one is kept: the two kinds
+    /// kept only as yes or no, and whether the player gained life at all.
+    #[inline]
+    pub const fn of_tally(tally: Tally) -> Option<TurnFlag> {
+        match tally {
+            Tally::PermanentsLeft => Some(TurnFlag::LeftBattlefield),
+            Tally::DealtDamage => Some(TurnFlag::DealtDamage),
+            Tally::LifeGained => Some(TurnFlag::LifeGained),
+            Tally::SpellsCast
+            | Tally::CardsDrawn
+            | Tally::AttackersDeclared
+            | Tally::LifeLost
+            | Tally::CreaturesDied
+            | Tally::Descended
+            | Tally::Crimes
+            | Tally::ManaSpentOnSpells => None,
+        }
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// `player`'s `tally` of `span`: the count kept for it, or 1 or 0 for a tally kept as a
+    /// flag. Zero, in a game no card of which reads it.
+    pub fn tallied(&self, t: &GameTable, tally: Tally, span: Span, player: Seat) -> i64 {
+        match Count::of_tally(tally) {
+            Some(count) => self.counted(t, count, span, player).to_i64(),
+            None => i64::from(self.tally_happened(t, tally, span, player)),
+        }
+    }
+
+    /// Whether `player`'s `tally` of `span` happened at least once. A tally kept as a flag,
+    /// and life gained this turn, are read from the flag ([`Tally::reads_flag`]), which the
+    /// game keeps where a card asks only that.
+    pub fn tally_happened(&self, t: &GameTable, tally: Tally, span: Span, player: Seat) -> bool {
+        match TurnFlag::of_tally(tally) {
+            Some(flag) if tally.reads_flag(span, Comparison::AtLeast, 1).is_some() => {
+                self.turn_flagged(flag, player)
+            }
+            _ => self.tallied(t, tally, span, player) > 0,
+        }
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// The players a static ability's tally names, for the controller `you` of its permanent:
+    /// "you", each opponent or each player, the only ones the layers read
+    /// ([`crate::static_ability`]).
+    fn tally_players(&self, you: Seat, players: Players) -> PlayerSet {
+        match players {
+            Players::You => PlayerSet::only(you),
+            Players::EachOpponent => self.opponents_of(you),
+            Players::EachPlayer
+            | Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::ThatPlayer
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::SubgameNonwinners
+            | Players::EachOther(_) => self.players(),
+        }
+    }
+
+    /// `tally` of `span` summed over `players`, for a static ability of a permanent `you`
+    /// control as its layer applies: "+X/+0, where X is the life you've lost this turn".
+    pub fn tally_for(
+        &self,
+        t: &GameTable,
+        you: Seat,
+        players: Players,
+        tally: Tally,
+        span: Span,
+    ) -> i64 {
+        (self.tally_players(you, players).in_seat_order())
+            .map(|player| self.tallied(t, tally, span, player))
+            .fold(0, i64::saturating_add)
+    }
+
+    /// Whether `tally` of `span` happened for any of `players`, as [`State::tally_for`] reads
+    /// them: "as long as you've committed a crime this turn".
+    pub fn tally_happened_for(
+        &self,
+        t: &GameTable,
+        you: Seat,
+        players: Players,
+        tally: Tally,
+        span: Span,
+    ) -> bool {
+        (self.tally_players(you, players).in_seat_order())
+            .any(|player| self.tally_happened(t, tally, span, player))
+    }
+}

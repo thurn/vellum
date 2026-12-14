@@ -6,8 +6,8 @@ use crate::mana::Hybrid;
 use crate::{
     Ability, Amount, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart, Duration,
     Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects,
-    PlayerRules, Players, RuleChange, SpecIx, Subtype, SubtypeWord, Supertypes, TargetSpec,
-    Trigger, Types, When, Zone,
+    PlayerRules, Players, RuleChange, Span, SpecIx, Subtype, SubtypeWord, Supertypes, Tally,
+    TargetSpec, Trigger, Types, When, Zone,
 };
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
@@ -586,4 +586,73 @@ pub const fn damage_times(matching: &'static DamageMatch, n: u8) -> Replacement 
         replaces: Replaced::Damage(matching),
         rewrite: Rewrite::Multiply(n),
     }
+}
+
+/// "If you gained N or more life this turn" (Silversmote Ghoul's 3, Resplendent Angel's 5),
+/// or for N = 1 "if you gained life this turn", which is read from whether you gained life at
+/// all ([`crate::Tally::flag_test`]).
+pub const fn you_gained_life_at_least(n: u8) -> Condition {
+    Condition::Compare(
+        Amount::Tally(Players::You, Tally::LifeGained, Span::ThisTurn),
+        Comparison::AtLeast,
+        Amount::Fixed(n),
+    )
+}
+
+/// "If no spells were cast last turn", the daybound werewolves' front face (Afflicted
+/// Deserter): no player cast a spell in the turn before this one.
+pub const fn no_spells_last_turn() -> Condition {
+    Condition::Compare(
+        Amount::Tally(Players::EachPlayer, Tally::SpellsCast, Span::LastTurn),
+        Comparison::Equal,
+        Amount::Fixed(0),
+    )
+}
+
+/// "If a player cast N or more spells last turn", the werewolves' back face with N = 2: the
+/// most spells any one player cast in the turn before this one ([`Amount::Most`]).
+pub const fn a_player_cast_at_least_last_turn(n: u8) -> Condition {
+    Condition::Compare(
+        Amount::Most(
+            Players::EachPlayer,
+            &Amount::Tally(Players::You, Tally::SpellsCast, Span::LastTurn),
+        ),
+        Comparison::AtLeast,
+        Amount::Fixed(n),
+    )
+}
+
+/// "If you descended this turn" ([CR 700.11]): a permanent card was put into your graveyard
+/// from anywhere this turn. Enterprising Scallywag and Stalactite Stalker ask it.
+///
+/// [CR 700.11]: https://yawgatog.com/resources/magic-rules/#R70011
+pub const fn you_descended() -> Condition {
+    Condition::Compare(
+        Amount::Tally(Players::You, Tally::Descended, Span::ThisTurn),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    )
+}
+
+/// "At the beginning of each upkeep, if no spells were cast last turn, transform this
+/// creature.": the front face of a werewolf of Innistrad (Afflicted Deserter, Village
+/// Ironsmith and the other werewolves printed before daybound).
+pub const fn werewolf_front() -> Ability {
+    const UPKEEP: Trigger = Trigger::step(crate::TurnStep::Upkeep, Players::EachPlayer);
+    const TRANSFORM: Effect = crate::effect::build::transform(Objects::This);
+    const NO_SPELLS: Condition = no_spells_last_turn();
+    Ability::triggered(&UPKEEP)
+        .effect(&TRANSFORM)
+        .only_if(&NO_SPELLS)
+}
+
+/// "At the beginning of each upkeep, if a player cast two or more spells last turn, transform
+/// this creature.": the back face of those werewolves (Werewolf Ransacker).
+pub const fn werewolf_back() -> Ability {
+    const UPKEEP: Trigger = Trigger::step(crate::TurnStep::Upkeep, Players::EachPlayer);
+    const TRANSFORM: Effect = crate::effect::build::transform(Objects::This);
+    const TWO_SPELLS: Condition = a_player_cast_at_least_last_turn(2);
+    Ability::triggered(&UPKEEP)
+        .effect(&TRANSFORM)
+        .only_if(&TWO_SPELLS)
 }

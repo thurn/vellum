@@ -1,0 +1,55 @@
+//! Turn tallies as amounts ([`Amount::Tally`]): "the amount of life you gained this turn", "the
+//! number of spells you cast this turn", "the number of creatures that died this turn".
+
+use crate::effect::{Players, Span, Tally};
+
+use super::super::Ctx;
+
+impl Ctx {
+    /// "The number of [tally] [players] [span]", the sum over the players: the life they
+    /// gained or lost, the spells they cast, the cards they drew, the creatures that died.
+    pub(in crate::render) fn tally_amount(
+        &mut self,
+        players: Players,
+        tally: Tally,
+        span: Span,
+    ) -> String {
+        let when = span_words(span);
+        let every = players == Players::EachPlayer;
+        let who = self.player(players);
+        match tally {
+            Tally::SpellsCast => format!("the number of spells {who} cast {when}"),
+            Tally::CardsDrawn => format!("the number of cards {who} drew {when}"),
+            Tally::AttackersDeclared => {
+                format!("the number of creatures {who} attacked with {when}")
+            }
+            Tally::LifeLost => format!("the amount of life {who} lost {when}"),
+            Tally::LifeGained => format!("the amount of life {who} gained {when}"),
+            Tally::CreaturesDied if every => format!("the number of creatures that died {when}"),
+            Tally::CreaturesDied => {
+                format!("the number of creatures {who} controlled that died {when}")
+            }
+            Tally::Descended => format!("the number of times {who} descended {when}"),
+            Tally::Crimes => format!("the number of crimes {who} committed {when}"),
+            // A flag kind is a number only in a comparison with 0 or 1, which `check` keeps to
+            // conditions (`render::conditions::tally`).
+            Tally::PermanentsLeft => format!(
+                "the number of permanents that left the battlefield under {} control {when}",
+                self.possessive(players)
+            ),
+            Tally::DealtDamage => format!("the number of times {who} was dealt damage {when}"),
+            Tally::ManaSpentOnSpells => {
+                format!("the amount of mana {who} spent to cast spells {when}")
+            }
+        }
+    }
+}
+
+/// "This turn", "last turn", "this game".
+pub(in crate::render) const fn span_words(span: Span) -> &'static str {
+    match span {
+        Span::ThisTurn => "this turn",
+        Span::LastTurn => "last turn",
+        Span::ThisGame => "this game",
+    }
+}

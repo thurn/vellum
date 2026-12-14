@@ -396,6 +396,7 @@ impl Scope<'_> {
                 | Amount::SpellsCastThisGame(_)
                 | Amount::Speed(_)
                 | Amount::CardsDrawn(_)
+                | Amount::Tally(..)
                 | Amount::SpellsCastBefore
                 | Amount::TimesReplicated
                 | Amount::TimesKicked

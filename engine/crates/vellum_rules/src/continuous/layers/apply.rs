@@ -653,6 +653,12 @@ fn defined<L: Layout>(
             ))
             .map_err(|_| Full::here())?
         }
+        // "The life you've lost this turn", of the controller as layer 2 left the permanent:
+        // each change marks the results stale while a static ability reads a tally
+        // (`vellum_kernel`'s `Tallies::in_layers`).
+        Amount::Tally(players, tally, span) => {
+            usize::try_from(s.tally_for(t, by.you, players, tally, span)).unwrap_or(0)
+        }
         Amount::ThatMany
         | Amount::Carried
         | Amount::ThoseOf(_)

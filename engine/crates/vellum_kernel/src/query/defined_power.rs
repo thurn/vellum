@@ -190,6 +190,11 @@ impl<L: Layout> State<L> {
                     usize::try_from(self.player(you).life().to_i64()).unwrap_or(0)
                 })
             }
+            // "The life you've lost this turn": a card off the battlefield reads its owner's,
+            // and 0 with none.
+            Amount::Tally(players, tally, span) => you.map_or(0, |you| {
+                usize::try_from(self.tally_for(t, you, players, tally, span)).unwrap_or(0)
+            }),
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
             Amount::X => 0,

@@ -678,6 +678,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::SpellsCastThisGame(_)
         | Amount::Speed(_)
         | Amount::CardsDrawn(_)
+        | Amount::Tally(..)
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked

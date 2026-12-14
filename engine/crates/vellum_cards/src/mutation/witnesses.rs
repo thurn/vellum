@@ -23,7 +23,9 @@ pub(super) fn for_card(def: &'static CardDef) -> Vec<Scenario> {
             }
             out
         }
-        BEZA_THE_BOUNDING_SPRING | CURRENCY_CONVERTER | HULLBREACHER => vec![treasure(card)],
+        BEZA_THE_BOUNDING_SPRING | CURRENCY_CONVERTER | ENTERPRISING_SCALLYWAG | HULLBREACHER => {
+            vec![treasure(card)]
+        }
         CAVERN_OF_SOULS => vec![CAVERN],
         AANGS_ICEBERG => vec![WATERBEND],
         SUBTLETY => vec![COUNTERED_EVOKE],

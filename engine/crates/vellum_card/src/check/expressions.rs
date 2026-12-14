@@ -1,6 +1,6 @@
 //! Validate player and amount expressions against the ability that uses them.
 
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::target::TargetKind;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
@@ -129,6 +129,12 @@ impl Scope<'_> {
             | Amount::Speed(players)
             | Amount::CardsDrawn(players)
             | Amount::Party(players) => self.players(players),
+            // A tally kept as yes or no is a number only inside a comparison with 0 or 1
+            // ([`Scope::compared`]).
+            Amount::Tally(players, tally, span) if tally.kept_for(*span) && !tally.is_flag() => {
+                self.players(players)
+            }
+            Amount::Tally(..) => Err(Malformed::Tally),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 both(self.players(players), self.amount(amount))
             }
@@ -149,5 +155,21 @@ impl Scope<'_> {
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => both(self.kept(objects), self.objects(objects)),
         }
+    }
+
+    /// A comparison of two amounts ([`crate::Condition::Compare`]). A tally kept as yes or no
+    /// may be compared this turn with 0 or 1 alone ([`crate::Tally::reads_flag`]).
+    pub(super) const fn compared(
+        self,
+        left: &Amount,
+        comparison: Comparison,
+        right: &Amount,
+    ) -> Checked {
+        if let (Amount::Tally(players, tally, span), Amount::Fixed(n)) = (left, right)
+            && tally.reads_flag(*span, comparison, *n as i64).is_some()
+        {
+            return self.players(players);
+        }
+        both(self.amount(left), self.amount(right))
     }
 }

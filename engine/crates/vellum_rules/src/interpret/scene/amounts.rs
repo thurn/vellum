@@ -15,6 +15,8 @@ use crate::state::{AbilityRef, Count, PendingTrigger};
 
 use super::{Known, Scene, party};
 
+mod tally;
+
 impl<L: Layout> Scene<'_, L> {
     /// Whether at least the colored and total mana in `cost` was spent to cast this spell or
     /// the spell that became this permanent ([`vellum_card::Condition::SpentMana`]). Checked at
@@ -235,6 +237,9 @@ impl<L: Layout> Scene<'_, L> {
             // (`vellum_kernel`'s `Capability::SpellsCast` and `Capability::CardsDrawn`).
             Amount::SpellsCast(players) => self.counted(players, Count::SpellsCast),
             Amount::CardsDrawn(players) => self.counted(players, Count::CardsDrawn),
+            // See CR 700.11 and see CR 700.13: each player's tally of the span, summed
+            // (`scene::amounts::tally`).
+            Amount::Tally(players, tally, span) => self.tally(players, tally, span),
             Amount::Most(players, amount) => self.extreme(players, *amount, i64::max)?,
             // The mirror of `Amount::Most`: the fewest any of the players has.
             Amount::Fewest(players, amount) => self.extreme(players, *amount, i64::min)?,

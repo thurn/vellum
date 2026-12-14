@@ -1,7 +1,7 @@
 //! Amounts: how many, or how much.
 
 use crate::counter::CounterKind;
-use crate::effect::{Objects, Players};
+use crate::effect::{Objects, Players, Span, Tally};
 use crate::{Colors, Types};
 
 /// A number an instruction uses, read as the instruction is reached ([CR 608.2h]): "If an effect
@@ -225,6 +225,14 @@ pub enum Amount {
     /// [CR 702.23a]: https://yawgatog.com/resources/magic-rules/#R70223a
     /// [CR 702.23b]: https://yawgatog.com/resources/magic-rules/#R70223b
     Blockers { of: Objects, beyond: u8 },
+    /// "The number of [tally] [players] [span]", summed over the players: how much of
+    /// something happened this turn, last turn or this game for each of them. Silversmote
+    /// Ghoul's "you gained 3 or more life this turn", Afflicted Deserter's "no spells were cast
+    /// last turn" (of every player), Enterprising Scallywag's "you descended this turn". A tally
+    /// kept only as yes or no ([`Tally::is_flag`]) may only be compared with 0 or 1, and only
+    /// [`Tally::SpellsCast`] is kept for [`Span::ThisGame`]. Kept only in a game with a card
+    /// that reads it (`vellum_kernel`'s tally places).
+    Tally(Players, Tally, Span),
 }
 
 impl Amount {
@@ -275,6 +283,7 @@ impl Amount {
             | Amount::SpellsCastThisGame(players)
             | Amount::Speed(players)
             | Amount::CardsDrawn(players)
+            | Amount::Tally(players, ..)
             | Amount::Party(players) => players.needs_a_resolution(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 players.needs_a_resolution() || amount.needs_a_resolution()
@@ -329,6 +338,7 @@ impl Amount {
             | Amount::SpellsCastThisGame(players)
             | Amount::Speed(players)
             | Amount::CardsDrawn(players)
+            | Amount::Tally(players, ..)
             | Amount::Party(players) => players.names_paid(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 players.names_paid() || amount.names_paid()

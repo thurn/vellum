@@ -43,6 +43,9 @@ pub struct Tallies {
     places: [Option<u8>; TALLY_PLACES],
     /// Each count read of last turn: its place of this turn, then its place of last turn.
     last_turn: Vec<(u8, u8)>,
+    /// Whether a static ability of the game reads a tally as its layer applies, so that a
+    /// change in one marks the layer results stale ([`Tallies::in_layers`]).
+    layers: bool,
 }
 
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
@@ -61,13 +64,20 @@ impl Tallies {
     pub const NONE: Tallies = Tallies {
         places: [None; TALLY_PLACES],
         last_turn: Vec::new(),
+        layers: false,
     };
 
     /// The places of a game whose cards have `can`'s capabilities and read the counts of
     /// `reads`. Reading a count of last turn reads it of this turn too, since last turn's is
-    /// this turn's as the turn ended.
-    pub(crate) fn assign(can: impl Fn(Capability) -> bool, reads: &[(Count, Span)]) -> Tallies {
+    /// this turn's as the turn ended. `layers` says whether a static ability reads a tally as
+    /// its layer applies.
+    pub(crate) fn assign(
+        can: impl Fn(Capability) -> bool,
+        reads: &[(Count, Span)],
+        layers: bool,
+    ) -> Tallies {
         let mut tallies = Tallies::NONE;
+        tallies.layers = layers;
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
                 tallies.places[2 * count.index()] = Some(place(count.index()));
@@ -133,6 +143,14 @@ impl Tallies {
     #[inline]
     pub fn last_turn_pairs(&self) -> &[(u8, u8)] {
         &self.last_turn
+    }
+
+    /// Whether a static ability of the game reads a tally as its layer applies: "as long as
+    /// you've committed a crime this turn" (Omenport Vigilante). A change in a tally then marks
+    /// the layer results stale, as a change in a life total does while one is read.
+    #[inline]
+    pub const fn in_layers(&self) -> bool {
+        self.layers
     }
 }
 

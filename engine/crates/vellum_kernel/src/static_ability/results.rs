@@ -49,6 +49,19 @@ pub trait LayerResults {
     /// calculated after considering any copy, control, or text-changing effects but before any
     /// other effects that modify the characteristics of permanents.").
     fn devotion(&self, colors: vellum_card::Colors) -> u32;
+
+    /// `tally` of this turn summed over `players` (you, each opponent or each player), of
+    /// the controller of the permanent with the ability ([`vellum_card::Amount::Tally`]). Only
+    /// the layers' own results, which have the game's table, read it.
+    fn tally(&self, _players: vellum_card::Players, _tally: vellum_card::Tally) -> i64 {
+        unreachable!("a tally is read as the layer applies")
+    }
+
+    /// Whether `tally` happened this turn for any of `players`, as [`LayerResults::tally`]
+    /// reads them.
+    fn tally_happened(&self, _players: vellum_card::Players, _tally: vellum_card::Tally) -> bool {
+        unreachable!("a tally is read as the layer applies")
+    }
 }
 
 /// No layer results, for a condition that reads none: what a caller passes [`holds`](super::holds) for a

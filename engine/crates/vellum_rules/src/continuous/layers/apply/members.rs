@@ -291,6 +291,16 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         self.passes_at(filter, self.at)
     }
 
+    fn tally(&self, players: crate::card::Players, tally: crate::card::Tally) -> i64 {
+        let span = crate::card::Span::ThisTurn;
+        self.s.tally_for(self.t, self.by.you, players, tally, span)
+    }
+
+    fn tally_happened(&self, players: crate::card::Players, tally: crate::card::Tally) -> bool {
+        let span = crate::card::Span::ThisTurn;
+        (self.s).tally_happened_for(self.t, self.by.you, players, tally, span)
+    }
+
     fn own_hand(&self) -> u32 {
         self.s.hand_size(self.by.you)
     }

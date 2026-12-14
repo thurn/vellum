@@ -1,14 +1,22 @@
 //! The turn counts the table keeps at places only for a game whose cards read them: the life
 //! each player gained (CR 119.9: gaining 0 life is no life gain event), the creatures each
 //! player controlled that died (CR 700.4), the permanent cards put into each player's
-//! graveyard (CR 700.11, "descended") and the crimes each player committed (CR 700.13). No
-//! vocabulary entry reads them yet, so each test asks the table for their places
-//! ([`GameTable::read_tallies`]) and reads them with `State::counted`.
+//! graveyard (CR 700.11, "descended") and the crimes each player committed (CR 700.13). The
+//! first tests ask the table for their places ([`GameTable::read_tallies`]) and read them with
+//! `State::counted`; the last ones play cards whose abilities read them through
+//! `Amount::Tally`, so the table gives the places those cards read.
 
 use vellum_card::effect::build::{
-    create_tokens, deal_damage_to_any_target, gain_life, lose_life, modify, target, you,
+    create_tokens, deal_damage_to_any_target, draw, gain_life, if_then, lose_life, modify, target,
+    you,
 };
-use vellum_card::{Duration, Modification, Span, TargetSpec};
+use vellum_card::phrases::{
+    a_player_cast_at_least_last_turn, no_spells_last_turn, you_descended, you_gained_life_at_least,
+};
+use vellum_card::{
+    Amount, Comparison, Condition, Duration, Effect, LayerSpec, Modification, Objects, Players,
+    Span, Tally, TargetSpec,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -273,4 +281,283 @@ fn a_spell_that_targets_an_opponent_is_a_crime() {
     cast_from_library(&mut g, me, "Test Bolt", Some(Opt::Player(me)));
     assert_eq!(tally(&g, Count::Crimes, me), 1);
     assert_eq!(tally(&g, Count::Crimes, them), 0);
+}
+
+/// "Draw cards equal to the amount of life you gained this turn."
+static RECOUNT: CardDef = sorcery!(
+    "Test Recount",
+    Effect::Draw {
+        player: Players::You,
+        count: Amount::Tally(Players::You, Tally::LifeGained, Span::ThisTurn),
+    }
+);
+/// "If you gained 3 or more life this turn, draw a card."
+static THREE_GAINED: CardDef = sorcery!(
+    "Test Three Gained",
+    if_then(you_gained_life_at_least(3), &draw(you(), 1))
+);
+/// "If you gained life this turn, draw a card."
+static ANY_GAINED: CardDef = sorcery!(
+    "Test Any Gained",
+    if_then(you_gained_life_at_least(1), &draw(you(), 1))
+);
+/// "If you descended this turn, draw a card."
+static DESCENT: CardDef = sorcery!("Test Descent", if_then(you_descended(), &draw(you(), 1)));
+/// "If no spells were cast last turn, draw a card."
+static QUIET: CardDef = sorcery!(
+    "Test Quiet",
+    if_then(no_spells_last_turn(), &draw(you(), 1))
+);
+/// "If a player cast two or more spells last turn, draw a card."
+static BUSY: CardDef = sorcery!(
+    "Test Busy",
+    if_then(a_player_cast_at_least_last_turn(2), &draw(you(), 1))
+);
+
+/// "As long as you've committed a crime this turn, this creature gets +2/+0", as Omenport
+/// Vigilante says it.
+static VIGILANTE: CardDef = CardDef {
+    name: "Test Vigilante",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: Some(Condition::Compare(
+                Amount::Tally(Players::You, Tally::Crimes, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            )),
+            modifications: &[Modification::ModifyPt(2, 0)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+/// "This creature gets +X/+0, where X is the life you've lost this turn", as Greven, Predator
+/// Captain says it.
+static GREVEN: CardDef = CardDef {
+    name: "Test Greven",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(
+                &Amount::Tally(Players::You, Tally::LifeLost, Span::ThisTurn),
+                &Amount::Fixed(0),
+            )],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+/// Cards that read four tallies of this turn: life gained, descended, crimes and life lost.
+/// With the spells of last turn they would need six places, more than `Small` keeps, and the
+/// harness's game, which stays in `Small`, would stall.
+static READERS: CardTable = CardTable::new(&[
+    &LAND,
+    &SALVE,
+    &MEND,
+    &NOTHING,
+    &BLEED,
+    &BEAR,
+    &BOLT,
+    &RECOUNT,
+    &THREE_GAINED,
+    &DESCENT,
+    &VIGILANTE,
+    &GREVEN,
+]);
+
+const READERS_DECK: &Decklist = &[
+    (12, "Test Land"),
+    (4, "Test Salve"),
+    (4, "Test Mend"),
+    (2, "Test Nothing"),
+    (2, "Test Bleed"),
+    (4, "Test Bear"),
+    (4, "Test Bolt"),
+    (2, "Test Recount"),
+    (4, "Test Three Gained"),
+    (4, "Test Descent"),
+    (2, "Test Vigilante"),
+    (2, "Test Greven"),
+];
+
+/// A game whose cards read tallies of this turn through `Amount::Tally`.
+fn readers() -> Game {
+    Game::with(&READERS, READERS_DECK, Profile::EXACT)
+}
+
+/// Cards that read the spells cast last turn.
+static LAST_TURN: CardTable = CardTable::new(&[&LAND, &NOTHING, &QUIET, &BUSY]);
+
+const LAST_TURN_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (8, "Test Nothing"),
+    (6, "Test Quiet"),
+    (6, "Test Busy"),
+];
+
+/// Begins the next turn and makes it `player`'s main phase.
+fn next_turn(g: &mut Game, player: Seat) {
+    g.s.begin_turn(&g.t).unwrap();
+    g.main(player);
+}
+
+fn hand(g: &Game, player: Seat) -> u32 {
+    g.s.hand_size(player)
+}
+
+#[test]
+fn the_cards_that_read_a_tally_give_it_a_place() {
+    let g = readers();
+    // Life lost keeps the place of its own index, as it did before places; each other count
+    // read takes the lowest place left.
+    assert_eq!(g.t.tally_place(Count::LifeLost, Span::ThisTurn), Some(4));
+    assert_eq!(g.t.tally_place(Count::LifeGained, Span::ThisTurn), Some(0));
+    assert_eq!(g.t.tally_place(Count::Descended, Span::ThisTurn), Some(1));
+    assert_eq!(g.t.tally_place(Count::Crimes, Span::ThisTurn), Some(2));
+    // Nothing reads life gained of last turn, or the creatures that died.
+    assert_eq!(g.t.tally_place(Count::LifeGained, Span::LastTurn), None);
+    assert_eq!(g.t.tally_place(Count::CreaturesDied, Span::ThisTurn), None);
+    // A static ability reads tallies, so a change in one marks the layer results stale.
+    assert!(g.t.tallies().in_layers());
+    // Reading the spells of last turn reads this turn's too, kept at the place of its index.
+    let last = Game::with(&LAST_TURN, LAST_TURN_DECK, Profile::EXACT);
+    assert_eq!(
+        last.t.tally_place(Count::SpellsCast, Span::ThisTurn),
+        Some(0)
+    );
+    assert_eq!(
+        last.t.tally_place(Count::SpellsCast, Span::LastTurn),
+        Some(1)
+    );
+    assert_eq!(last.t.last_turn_pairs(), &[(0, 1)]);
+    assert!(!last.t.tallies().in_layers());
+}
+
+#[test]
+fn whether_life_was_gained_at_all_needs_no_place() {
+    static ONLY_ANY: CardTable = CardTable::new(&[&LAND, &SALVE, &ANY_GAINED]);
+    const DECK: &Decklist = &[
+        (20, "Test Land"),
+        (10, "Test Salve"),
+        (10, "Test Any Gained"),
+    ];
+    let mut g = Game::with(&ONLY_ANY, DECK, Profile::EXACT);
+    assert_eq!(g.t.tally_place(Count::LifeGained, Span::ThisTurn), None);
+    assert!(!g.t.tallies().in_layers());
+    let me = g.me;
+    cast_from_library(&mut g, me, "Test Any Gained", None);
+    let before = hand(&g, me);
+    cast_from_library(&mut g, me, "Test Salve", None);
+    cast_from_library(&mut g, me, "Test Any Gained", None);
+    assert_eq!(hand(&g, me), before + 1);
+}
+
+#[test]
+fn the_life_gained_this_turn_is_an_amount_and_a_condition() {
+    let mut g = readers();
+    let me = g.me;
+    // Two, then a loss of five, then one more: three gained, whatever was lost.
+    cast_from_library(&mut g, me, "Test Salve", None);
+    let before = hand(&g, me);
+    cast_from_library(&mut g, me, "Test Three Gained", None);
+    assert_eq!(hand(&g, me), before, "two is not three or more");
+    cast_from_library(&mut g, me, "Test Bleed", None);
+    cast_from_library(&mut g, me, "Test Mend", None);
+    cast_from_library(&mut g, me, "Test Three Gained", None);
+    assert_eq!(hand(&g, me), before + 1);
+    cast_from_library(&mut g, me, "Test Recount", None);
+    assert_eq!(hand(&g, me), before + 4);
+    // A new turn begins with none gained.
+    next_turn(&mut g, me);
+    cast_from_library(&mut g, me, "Test Three Gained", None);
+    assert_eq!(hand(&g, me), before + 4);
+}
+
+#[test]
+fn descending_is_a_permanent_card_put_into_your_graveyard() {
+    let mut g = readers();
+    let (me, them) = (g.me, g.them);
+    let before = hand(&g, me);
+    cast_from_library(&mut g, me, "Test Descent", None);
+    assert_eq!(
+        hand(&g, me),
+        before,
+        "a sorcery card is not a permanent card"
+    );
+    let theirs = g.give(them, "Test Bear", Zone::Library);
+    to_graveyard(&mut g, theirs, Reason::Mill);
+    cast_from_library(&mut g, me, "Test Descent", None);
+    assert_eq!(hand(&g, me), before, "the opponent descended, not you");
+    let land = g.give(me, "Test Land", Zone::Library);
+    to_graveyard(&mut g, land, Reason::Mill);
+    cast_from_library(&mut g, me, "Test Descent", None);
+    assert_eq!(hand(&g, me), before + 1);
+}
+
+#[test]
+fn last_turns_spells_are_the_turn_befores_whoevers_it_was() {
+    let mut g = Game::with(&LAST_TURN, LAST_TURN_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    // A turn with no spells, then one in which "no spells were cast last turn" holds.
+    next_turn(&mut g, me);
+    let before = hand(&g, me);
+    cast_from_library(&mut g, me, "Test Quiet", None);
+    assert_eq!(hand(&g, me), before + 1);
+    // That turn had one spell: neither holds the next turn.
+    next_turn(&mut g, me);
+    cast_from_library(&mut g, me, "Test Quiet", None);
+    cast_from_library(&mut g, me, "Test Busy", None);
+    assert_eq!(hand(&g, me), before + 1);
+    // That turn I cast two: a player cast two or more spells last turn.
+    next_turn(&mut g, me);
+    cast_from_library(&mut g, me, "Test Busy", None);
+    assert_eq!(hand(&g, me), before + 2);
+    // One spell of mine and one of the opponent's are no player's two.
+    g.main(them);
+    cast_from_library(&mut g, them, "Test Nothing", None);
+    next_turn(&mut g, me);
+    cast_from_library(&mut g, me, "Test Busy", None);
+    assert_eq!(hand(&g, me), before + 2);
+    // The opponent's two spells count as well.
+    g.main(them);
+    cast_from_library(&mut g, them, "Test Nothing", None);
+    cast_from_library(&mut g, them, "Test Nothing", None);
+    next_turn(&mut g, me);
+    cast_from_library(&mut g, me, "Test Busy", None);
+    assert_eq!(hand(&g, me), before + 3);
+}
+
+#[test]
+fn a_static_ability_reads_this_turns_tallies_as_they_change() {
+    let mut g = readers();
+    let (me, them) = (g.me, g.them);
+    let vigilante = g.give(me, "Test Vigilante", Zone::Battlefield);
+    let greven = g.give(me, "Test Greven", Zone::Battlefield);
+    g.current();
+    assert_eq!(g.s.power(&g.t, vigilante), 1);
+    assert_eq!(g.s.power(&g.t, greven), 1);
+    cast_from_library(&mut g, me, "Test Bolt", Some(Opt::Player(them)));
+    cast_from_library(&mut g, me, "Test Bleed", None);
+    g.current();
+    assert_eq!(g.s.power(&g.t, vigilante), 3, "a crime this turn");
+    assert_eq!(g.s.power(&g.t, greven), 6, "five life lost this turn");
+    // A new turn forgets them.
+    next_turn(&mut g, me);
+    g.current();
+    assert_eq!(g.s.power(&g.t, vigilante), 1);
+    assert_eq!(g.s.power(&g.t, greven), 1);
 }

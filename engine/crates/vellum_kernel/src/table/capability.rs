@@ -12,9 +12,9 @@ use vellum_card::{Amount, Condition, Draws, Effect, Modification, Objects};
 mod body;
 mod face;
 mod facts;
+pub(in crate::table) use facts::tallies_read;
 mod set;
 
-pub(in crate::table) use facts::tallies_read_by_game;
 pub use set::Capabilities;
 
 use crate::event::{EventKind, Listens};
