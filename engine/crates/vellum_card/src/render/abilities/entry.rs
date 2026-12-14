@@ -1,8 +1,9 @@
-//! The keyword lines of devour, exploit and fabricate, with Oracle's reminder text, and
-//! devour's rule as clauses where no keyword line says it.
+//! The keyword lines of devour, amplify, tribute, exploit and fabricate, with Oracle's
+//! reminder text, and devour's, amplify's and tribute's rules as clauses where no keyword line
+//! says them.
 
 use super::{Ability, Behavior, Ctx, Effect, Filter, TriggerEvent};
-use crate::ability::devour_of;
+use crate::ability::{EntryKeyword, devour_of, entry_choice_of};
 use crate::continuous::Replacement;
 use crate::effect::KeywordEffect;
 use crate::render::filters::Kind;
@@ -17,6 +18,9 @@ impl Ctx {
     ) -> Option<String> {
         if let Some((per, filter)) = ability.replacement().and_then(devour_of) {
             return Some(self.devour_line(per, filter, reminder));
+        }
+        if let Some((keyword, n)) = ability.replacement().and_then(entry_choice_of) {
+            return Some(self.entry_choice_line(keyword, n, reminder));
         }
         if let Some(line) = ability
             .replacement()
@@ -103,6 +107,71 @@ impl Ctx {
                 times_that_many(per)
             ),
         ]
+    }
+
+    /// "Amplify 1 (As this creature enters, put a +1/+1 counter on it for each Bird and/or
+    /// Soldier card you reveal in your hand.)" or "Tribute 3 (As this creature enters, an
+    /// opponent of your choice may put three +1/+1 counters on it.)", as Oracle words them.
+    fn entry_choice_line(&mut self, keyword: EntryKeyword, n: u8, reminder: bool) -> String {
+        let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
+        let (name, text) = match keyword {
+            EntryKeyword::Amplify => (
+                "Amplify",
+                format!(
+                    "As this creature enters, put {counters} on it for each {} card you reveal in \
+                     your hand.",
+                    self.own_creature_types()
+                ),
+            ),
+            EntryKeyword::Tribute => (
+                "Tribute",
+                format!(
+                    "As this creature enters, an opponent of your choice may put {counters} on \
+                     it."
+                ),
+            ),
+        };
+        if reminder {
+            format!("{name} {n} ({text})")
+        } else {
+            format!("{name} {n}")
+        }
+    }
+
+    /// Amplify's or tribute's rule as clauses, for a replacement no keyword line says.
+    pub(in crate::render) fn entry_choice_clauses(
+        &mut self,
+        this: &str,
+        keyword: EntryKeyword,
+        n: u8,
+    ) -> Vec<String> {
+        let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
+        match keyword {
+            EntryKeyword::Amplify => vec![format!(
+                "as {this} enters, put {counters} on it for each {} card you reveal in your hand",
+                self.own_creature_types()
+            )],
+            EntryKeyword::Tribute => vec![format!(
+                "as {this} enters, an opponent of your choice may put {counters} on it"
+            )],
+        }
+    }
+
+    /// The creature types the face prints, "Bird and/or Soldier", which amplify's reminder
+    /// names for "cards that share a creature type with it".
+    fn own_creature_types(&self) -> String {
+        let names: Vec<String> = self
+            .face
+            .map(|face| {
+                face.subtypes
+                    .read(&crate::Words::NONE)
+                    .iter()
+                    .filter(|subtype| subtype.card_type().intersects(crate::Types::CREATURE))
+                    .map(|subtype| subtype.name().to_owned())
+                    .collect()
+            })
+            .unwrap_or_default();
+        crate::render::words::list(&names, "and/or")
     }
 
     /// The quality devour names, `None` for creatures, and the plural of what it sacrifices.

@@ -395,6 +395,13 @@ impl Holes<'_> {
                 decline: Msg::prompt_done(),
                 ..Said::arranges(Msg::prompt_splice_title())
             },
+            // Composed: amplify's pick of hand cards to reveal ends with Done, as splice's does.
+            Purpose::Amplify => Said {
+                subtitle: Msg::prompt_amplify_subtitle(),
+                counted: Msg::prompt_done(),
+                decline: Msg::prompt_done(),
+                ..Said::arranges(Msg::prompt_amplify_title(i64::from(count)))
+            },
             // Soulbond's pick of up to one creature, which a decline ends unpaired.
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
             // Harmonize's pick of up to one creature to tap, which a decline ends with none

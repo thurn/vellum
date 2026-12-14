@@ -88,6 +88,13 @@ impl Holes<'_> {
             // indexes; both are composed.
             Purpose::EntryCounter => Said::may(Msg::prompt_entry_counter_title(counter_name(most))),
             Purpose::Graft => Said::may(Msg::prompt_graft_title(counter_name(most))),
+            // Composed: tribute, asked of the opponent, names its number.
+            Purpose::Tribute => Said {
+                title: Msg::prompt_tribute_title(count),
+                yes: Msg::prompt_tribute_yes(),
+                no: Msg::prompt_decline(),
+                ..Said::default()
+            },
             Purpose::Explore => Said {
                 title: Msg::prompt_explore_title(),
                 yes: Msg::prompt_explore_yes(),

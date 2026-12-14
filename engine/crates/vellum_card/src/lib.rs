@@ -66,9 +66,9 @@ pub use combo::{ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep};
 pub use continuous::SourceBound;
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy, ChosenKind,
-    DamageMatch, Draws, Duration, GOADED, Governed, Layer, LayerSpec, Lends, Lent, LentFrom,
-    MODIFY_PARTS, ManaChange, Modification, Named, PlayerRules, Protection, PtSigns, Replaced,
-    Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped, When,
+    DamageMatch, Draws, Duration, EntryAction, GOADED, Governed, Layer, LayerSpec, Lends, Lent,
+    LentFrom, MODIFY_PARTS, ManaChange, Modification, Named, PlayerRules, Protection, PtSigns,
+    Replaced, Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped, When,
 };
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,

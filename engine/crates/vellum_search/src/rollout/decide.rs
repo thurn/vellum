@@ -70,6 +70,7 @@ impl RolloutPolicy {
                     Purpose::Exert => exert_worth(t, obs, d),
                     Purpose::EntryCounter => policy::entry::take_counter(t, obs, d, p.me),
                     Purpose::Graft => policy::entry::graft(obs, d, p.me),
+                    Purpose::Tribute => policy::entry::tribute(t, obs, d, p.me),
                     // Fabricate's counters go on a creature with toughness 2 or more, which
                     // they make harder to kill; a smaller one makes Servos.
                     Purpose::Fabricate => d.about.sole().is_some_and(|slot| {
@@ -155,6 +156,11 @@ impl RolloutPolicy {
                     Some(slot) => small_token(obs, p.me, slot).then_some(1),
                     None => Some(0),
                 }),
+            // Amplify reveals every card it can: revealing costs nothing, and each card adds
+            // counters. Its scores are fixed, so a hand of many is one pass a pick.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Amplify => {
+                pick.choose_fixed(d, |c| Some(i32::from(c.object().is_some())))
+            }
             // A proliferate's end comes first, so the default would never proliferate.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Proliferate => {
                 p.proliferate(d, pick)

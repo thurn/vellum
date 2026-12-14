@@ -109,7 +109,8 @@ impl Scope<'_> {
                 | Rewrite::Plus(_)
                 | Rewrite::PreventAll
                 | Rewrite::EntersUnless { .. }
-                | Rewrite::Devour { .. }
+                | Rewrite::ForEach { .. }
+                | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary => Ok(()),
@@ -497,7 +498,9 @@ impl Scope<'_> {
 
     pub(super) const fn condition(self, condition: &Condition) -> Checked {
         match condition {
-            Condition::AbilityNotUsedThisTurn | Condition::EchoDue if !self.has_source => {
+            Condition::AbilityNotUsedThisTurn | Condition::EchoDue | Condition::TributeNotPaid
+                if !self.has_source =>
+            {
                 Err(Malformed::NeedsSource)
             }
             Condition::Did
@@ -507,6 +510,7 @@ impl Scope<'_> {
             | Condition::ItIs(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::TributeNotPaid
             | Condition::During { turn: None, .. } => Ok(()),
             Condition::During {
                 turn: Some(players),
@@ -608,6 +612,10 @@ impl Scope<'_> {
             Filter::SameNameAs(objects) => self.objects(objects),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
+            // Only amplify's entering choice passes the source it compares with.
+            Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(
+                "a creature type shared with this outside amplify",
+            )),
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)

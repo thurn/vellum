@@ -413,6 +413,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::InZone(_) => false,

@@ -37,6 +37,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::SpentMana(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::WonFlip
@@ -86,6 +87,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::SpentMana(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::WonFlip
@@ -129,6 +131,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         }
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::Paid(_)
@@ -295,6 +298,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::TurnOf(players) => turn_of(*players).is_some(),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::WonFlip
@@ -375,6 +379,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::SpentMana(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::WonFlip
@@ -654,6 +659,7 @@ pub fn holds<L: Layout>(
         }
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::WonFlip

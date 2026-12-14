@@ -1,8 +1,8 @@
 //! Witnesses for the choices a creature makes as it enters or as its enters trigger resolves:
-//! devour's and exploit's sacrifices, a creature entering after it for evolve, and the
-//! creatures soulbond may pair it with.
+//! devour's and exploit's sacrifices, amplify's reveal, a creature entering after it for
+//! evolve, and the creatures soulbond may pair it with.
 
-use vellum_card::{KeywordEffect, Rewrite};
+use vellum_card::{EntryAction, KeywordEffect, Rewrite};
 use vellum_engine::card::{Behavior, CardDef, Effect};
 use vellum_scenario::Permanent;
 use vellum_scenario_types::{ME, Resolve};
@@ -39,23 +39,58 @@ const TWO_CREATURES: Witness = Witness {
     prelude: &[],
 };
 
-/// The witnesses of `def`'s entering sacrifices: a devour replacement or an exploit
+/// Amplify with two cards in player 0's hand that share a creature type with any creature, two
+/// changelings (CR 702.73a), so that the number revealed and the counters for each are told
+/// apart (CR 702.38a). The starting positions already give it a hand with none to reveal.
+const TWO_TO_REVEAL: Witness = Witness {
+    words: "with two changeling cards in hand",
+    mine: &[],
+    theirs: &[],
+    hand: &[names::WOODLAND_CHANGELING, names::WOODLAND_CHANGELING],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// The witnesses of `def`'s entering choices: a devour or amplify replacement or an exploit
 /// instruction on any face. The starting positions already give the card no other creature
-/// (none to sacrifice) and, for exploit, the card itself as the only choice.
+/// (none to sacrifice), no card in hand to reveal and, for exploit, the card itself as the
+/// only choice.
 pub(super) fn entry_witnesses(def: &CardDef) -> &'static [&'static Witness] {
-    let sacrifices = (def.faces.iter())
-        .flat_map(|face| face.abilities.iter().chain(face.grants))
-        .any(|ability| {
-            let devours = (ability.replacement())
-                .is_some_and(|r| matches!(r.rewrite, Rewrite::Devour { .. }));
-            let exploits = match ability.body() {
-                Behavior::Data(effect) => {
-                    effect.any(&|e| matches!(e, Effect::Keyword(KeywordEffect::Exploit)))
+    let abilities = || (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    let reveals = abilities().any(|ability| {
+        ability.replacement().is_some_and(|r| {
+            matches!(
+                r.rewrite,
+                Rewrite::ForEach {
+                    action: EntryAction::RevealFromHand,
+                    ..
                 }
-                Behavior::Custom(_) => false,
-            };
-            devours || exploits
+            )
+        })
+    });
+    if reveals {
+        return &[&TWO_TO_REVEAL];
+    }
+    let sacrifices = abilities().any(|ability| {
+        let devours = ability.replacement().is_some_and(|r| {
+            matches!(
+                r.rewrite,
+                Rewrite::ForEach {
+                    action: EntryAction::Sacrifice,
+                    ..
+                }
+            )
         });
+        let exploits = match ability.body() {
+            Behavior::Data(effect) => {
+                effect.any(&|e| matches!(e, Effect::Keyword(KeywordEffect::Exploit)))
+            }
+            Behavior::Custom(_) => false,
+        };
+        devours || exploits
+    });
     if sacrifices {
         &[&ONE_CREATURE, &TWO_CREATURES]
     } else {

@@ -460,4 +460,19 @@ purposes! {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     KeepTapped = "keep-tapped" => Pick,
+    /// Cards in the hand to reveal for a permanent's amplify as it enters ([CR 702.38a]): "As
+    /// this object enters, reveal any number of cards from your hand that share a creature type
+    /// with it." One pick at a time, each card picked leaving the list, the end offered first.
+    /// The question is about the entering permanent, and [`Prompt::count`] is its N, the
+    /// counters each card adds.
+    ///
+    /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+    Amplify = "amplify" => Pick,
+    /// Whether to pay tribute, asked of the opponent chosen as a creature with tribute enters
+    /// ([CR 702.104a]): "That player may put an additional N +1/+1 counters on it as it
+    /// enters." Yes puts them on it. The question is about the entering creature, and
+    /// [`Prompt::count`] is N.
+    ///
+    /// [CR 702.104a]: https://yawgatog.com/resources/magic-rules/#R702104a
+    Tribute = "tribute" => YesNo,
 }

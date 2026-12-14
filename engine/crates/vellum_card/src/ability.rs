@@ -41,9 +41,9 @@ pub use companion::DeckCondition;
 pub use designation::Designation;
 pub use keywords::DEVOUR_MOST;
 pub(crate) use keywords::{
-    CASCADE, CounterKeyword, FADING_UPKEEP, GRAFT_MOVE, PROWESS_BONUS, RAVENOUS_COUNTERS,
-    RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, VANISHING_SACRIFICE, VANISHING_UPKEEP,
-    counter_keyword, devour_of,
+    CASCADE, CounterKeyword, EntryKeyword, FADING_UPKEEP, GRAFT_MOVE, PROWESS_BONUS,
+    RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, VANISHING_SACRIFICE,
+    VANISHING_UPKEEP, counter_keyword, devour_of, entry_choice_of,
 };
 pub use keywords::{EARTHBEND_BECOMES, EARTHBEND_RETURN};
 pub use keywords::{

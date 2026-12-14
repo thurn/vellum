@@ -321,6 +321,10 @@ impl Ctx {
             | Filter::Enchanted { .. }
             | Filter::Multicolored => modified::add(noun, filter),
             Filter::Targets { what, only } => self.add_targets(noun, *what, only),
+            // Amplify's "that share a creature type with it" (CR 702.38a).
+            Filter::SharesCreatureTypeWithThis => {
+                noun.suffix("that shares a creature type with it".to_owned());
+            }
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
                 let each: Vec<String> = costs.iter().map(|&c| super::words::mana_text(c)).collect();
@@ -466,6 +470,7 @@ impl Ctx {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)
             | Filter::Targets { .. }

@@ -73,6 +73,12 @@ impl<L: Layout> Scene<'_, L> {
                 !objects.is_empty() && objects.all(|slot| self.s.was_cast(slot))
             }
             Condition::EchoDue => self.echo_due(),
+            // See CR 702.104b: true unless the source entered with its tribute counters. A
+            // source that has left the battlefield remembers nothing, and its trigger still
+            // resolves.
+            Condition::TributeNotPaid => !self
+                .objects(Objects::This)
+                .any(|slot| self.s.tribute_paid(slot)),
             // A permanent stays monstrous until it leaves the battlefield (see CR 701.37b).
             Condition::Monstrous(names) => {
                 let objects = self.objects(names);

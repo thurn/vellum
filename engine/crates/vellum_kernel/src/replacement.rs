@@ -137,7 +137,8 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
-                | Rewrite::Devour { .. }
+                | Rewrite::ForEach { .. }
+                | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. },
             )
@@ -254,7 +255,8 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
-                | Rewrite::Devour { .. }
+                | Rewrite::ForEach { .. }
+                | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)

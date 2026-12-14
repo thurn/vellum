@@ -1,12 +1,12 @@
 //! Counters put on a permanent ([CR 122.6](https://yawgatog.com/resources/magic-rules/#R1226))
 //! and adapt ([CR 701.46](https://yawgatog.com/resources/magic-rules/#R70146)), and the counters
-//! riot, unleash and graft give.
+//! riot, unleash, graft, amplify and tribute give.
 
 use vellum_engine::TurnStep;
 use vellum_engine::state::CounterKind;
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -208,3 +208,54 @@ pub const DISTRIBUTED: &[Scenario] = &[
             ME.counters(FLIER, CounterKind::PlusOne, 0),
         ]),
 ];
+const WARHAWK: &str = names::AVEN_WARHAWK;
+const BRUTE: &str = names::THUNDER_BRUTE;
+
+/// Amplify ([CR 702.38a]): "“Amplify N” means “As this object enters, reveal any number of
+/// cards from your hand that share a creature type with it. This permanent enters with N +1/+1
+/// counters on it for each card revealed this way.”" Aven Warhawk, a Bird Soldier with amplify
+/// 1, reveals two Soldier cards and enters as a 4/4.
+///
+/// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+pub const AMPLIFY: &[Scenario] =
+    &[
+        Scenario::new("Aven Warhawk reveals two Soldiers and enters as a 4/4")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[WARHAWK, names::ELITE_VANGUARD, names::ELITE_VANGUARD])
+            .battlefield(P0, &[names::PLAINS; 5])
+            .actions(&[
+                ME.casts(WARHAWK),
+                Resolve,
+                ME.picks_up_to(names::ELITE_VANGUARD),
+                ME.picks_up_to(names::ELITE_VANGUARD),
+                ME.counters(WARHAWK, CounterKind::PlusOne, 2),
+                ME.pt(WARHAWK, 4, 4),
+            ]),
+    ];
+
+/// Tribute ([CR 702.104a]): "“Tribute N” means “As this creature enters, choose an opponent.
+/// That player may put an additional N +1/+1 counters on it as it enters.”" The opponent
+/// declines Thunder Brute's tribute, so its "if tribute wasn't paid" ability ([CR 702.104b])
+/// gives it haste and it attacks the turn it enters.
+///
+/// [CR 702.104a]: https://yawgatog.com/resources/magic-rules/#R702104a
+/// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
+pub const TRIBUTE: &[Scenario] =
+    &[
+        Scenario::new("Thunder Brute's tribute declined, so it has haste")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[BRUTE])
+            .battlefield(P0, &[names::MOUNTAIN; 6])
+            .actions(&[
+                ME.casts(BRUTE),
+                Resolve,
+                THEM.no(),
+                stack(1),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BRUTE),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(15),
+            ]),
+    ];

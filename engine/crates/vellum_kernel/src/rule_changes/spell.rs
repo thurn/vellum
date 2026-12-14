@@ -127,6 +127,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::InZone(_) => of_a_spells_characteristics(filter),
     }
 }
@@ -176,6 +177,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

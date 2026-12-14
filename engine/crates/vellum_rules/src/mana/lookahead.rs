@@ -303,7 +303,8 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
-            | Rewrite::Devour { .. }
+            | Rewrite::ForEach { .. }
+            | Rewrite::Tribute(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)

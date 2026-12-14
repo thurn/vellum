@@ -28,7 +28,7 @@ from .xmage_java import (
     return_cost_choice,
     trigger_order_choice,
 )
-from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom
+from .xmage_devour import amplify_answer, queue_entry_sacrifice, queue_scry_bottom
 from .xmage_payment import offered_cast_choices, split_mana_ability
 from .xmage_take import automatic_take, conditionally_takes, take
 from .xmage_trace import (
@@ -166,6 +166,9 @@ def queue_answer(
         if n > 1:
             raise Unsupported("a choice among more than two costs")
         exporter.emit(f"setChoice({who}, {'true' if n == 0 else 'false'});")
+        return
+    if action.get("purpose", p.purpose) == "amplify":
+        amplify_answer(exporter, who, action, p)
         return
     if action.get("purpose", p.purpose) == "blight" and card is not None:
         # XMage's BlightCost chooses the creature with `choose`, from the choice queue.

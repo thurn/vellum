@@ -414,6 +414,13 @@ impl<L: Layout> State<L> {
         self.memos.has(Kinds::CAST, slot, Memo::Cast)
     }
 
+    /// Whether tribute was paid as the permanent in `slot` entered ([`Memo::TributePaid`], see
+    /// CR 702.104b): the opponent chosen had it enter with its tribute counters.
+    #[inline]
+    pub fn tribute_paid(&self, slot: L::Slot) -> bool {
+        self.memos.has(Kinds::CAST, slot, Memo::TributePaid)
+    }
+
     /// The value of X the permanent in `slot` was cast with
     /// (see [CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)), 0 if none. With
     /// no permanent in the game that remembers one, one AND.

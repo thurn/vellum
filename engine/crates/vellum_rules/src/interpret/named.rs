@@ -192,6 +192,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_)
             | Filter::Attacking

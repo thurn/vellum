@@ -578,6 +578,10 @@ def battlefield_card(
     elif cards.enters_as_copy(name):
         # The scenario starts with the printed card already on the battlefield.
         lines.append(f"setChoice({who}, false);")
+    elif re.search(r"(?m)^Tribute \d+\b", cards.oracle.get(name, "")):
+        # XMage's setup asks the opponent for tribute; Vellum's gives only the scenario's counters.
+        opponent = "playerB" if who == "playerA" else "playerA"
+        lines.append(f"setChoice({opponent}, false);")
     elif re.search(r"(?m)^Unleash\b", cards.oracle.get(name, "")):
         # XMage's setup applies unleash and asks whether to add the counter; Vellum's puts the
         # permanent with only the counters the scenario gives it.

@@ -12,7 +12,9 @@ use crate::index::ExceptIx;
 use crate::prompt::Purpose;
 
 mod damage_match;
+mod entry_choice;
 pub use damage_match::DamageMatch;
+pub use entry_choice::EntryAction;
 
 /// A replacement effect of a static ability
 /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)): "Some continuous effects
@@ -116,32 +118,6 @@ impl Replacement {
     /// [CR 607.2q]: https://yawgatog.com/resources/magic-rules/#R6072q
     pub const fn enters_with_counters(kind: CounterKind, n: &'static Amount) -> Replacement {
         Replacement::this_enters(Rewrite::EntersWithCounters(kind, n))
-    }
-
-    /// Devour N [quality] ([`Rewrite::Devour`]): "As this enters, you may sacrifice any number
-    /// of [permanents `filter` accepts]. It enters with N +1/+1 counters on it for each one
-    /// sacrificed this way." A card with devour [quality] keeps it in a static and hands it to
-    /// [`crate::Ability::devour_filtered`]; plain devour is [`crate::Ability::devour`].
-    pub const fn devour(per: u8, filter: &'static Filter) -> Replacement {
-        Replacement::this_enters(Rewrite::Devour { per, filter })
-    }
-
-    /// Riot ([`Rewrite::MayAddCounter`]): "You may have this permanent enter with an
-    /// additional +1/+1 counter on it. If you don't, it gains haste."
-    pub const fn riot() -> Replacement {
-        Replacement::this_enters(Rewrite::MayAddCounter {
-            kind: CounterKind::PlusOne,
-            otherwise: Keywords::HASTE,
-        })
-    }
-
-    /// Unleash's first ability ([`Rewrite::MayAddCounter`]): "You may have this permanent
-    /// enter with an additional +1/+1 counter on it."
-    pub const fn unleash() -> Replacement {
-        Replacement::this_enters(Rewrite::MayAddCounter {
-            kind: CounterKind::PlusOne,
-            otherwise: Keywords::NONE,
-        })
     }
 
     /// "As this enters, choose a color" (or a creature type, or a card name)
@@ -554,18 +530,17 @@ pub enum Rewrite {
     /// [CR 702.44a]: https://yawgatog.com/resources/magic-rules/#R70244a
     /// [CR 702.44b]: https://yawgatog.com/resources/magic-rules/#R70244b
     Sunburst,
-    /// Devour `per` ([CR 702.82a]), of the permanents `filter` accepts: devour [quality]
-    /// ([CR 702.82c]): "“Devour [quality] N” means “As this object enters, you may sacrifice
-    /// any number of [quality] permanents. This permanent enters with N +1/+1 counters on it
-    /// for each permanent sacrificed this way.”" `Filter::Types(Types::CREATURE)` is plain
-    /// devour. The number sacrificed is what the permanent "devoured"
-    /// ([CR 702.82b], [`crate::Amount::Devoured`]). Mycoloth and Thromok the Insatiable have
-    /// devour, Caprichrome has devour artifact and Feasting Hobbit has devour Food.
-    ///
-    /// [CR 702.82a]: https://yawgatog.com/resources/magic-rules/#R70282a
-    /// [CR 702.82b]: https://yawgatog.com/resources/magic-rules/#R70282b
-    /// [CR 702.82c]: https://yawgatog.com/resources/magic-rules/#R70282c
-    Devour { per: u8, filter: &'static Filter },
+    /// "As this enters, [take `action`] with any number of [objects `filter` accepts]. It
+    /// enters with `per` +1/+1 counters on it for each one": devour sacrifices permanents and
+    /// amplify reveals cards from the hand ([`EntryAction`]).
+    ForEach {
+        action: EntryAction,
+        per: u8,
+        filter: &'static Filter,
+    },
+    /// Tribute N ([`Replacement::tribute`]): an opponent its controller chooses may have it
+    /// enter with N additional +1/+1 counters.
+    Tribute(u8),
     /// The object is revealed and shuffled into its owner's library instead
     /// ([`Replacement::this_shuffled_instead`]). It is revealed only from a zone where its
     /// owner alone could see it ([CR 701.20a]): "To reveal a card, show that card to all
@@ -601,7 +576,7 @@ pub enum Rewrite {
 impl Rewrite {
     /// Whether this rewrite of a permanent's own entering asks its controller a question as
     /// the permanent enters: a value to choose, a permanent to copy, whether to pay a cost, or
-    /// which permanents to devour. Every place that decides whether an entering permanent may
+    /// which permanents to devour or cards to reveal, or whether to pay tribute. Every place that decides whether an entering permanent may
     /// ask reads this one list, so a new entering choice cannot be missed by one of them.
     pub const fn asks_as_enters(&self) -> bool {
         matches!(
@@ -609,8 +584,9 @@ impl Rewrite {
             Rewrite::Choose(..)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EntersUnless { .. }
-                | Rewrite::Devour { .. }
+                | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
+                | Rewrite::Tribute(_)
         )
     }
 }
@@ -671,6 +647,7 @@ impl ChosenKind {
     }
 
     /// The kind a question with `purpose` asks for, if it asks for a chosen value.
+    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per purpose.
     pub const fn of_purpose(purpose: Purpose) -> Option<ChosenKind> {
         match purpose {
             Purpose::Color | Purpose::ManaColor => Some(ChosenKind::Color),
@@ -762,6 +739,8 @@ impl ChosenKind {
             | Purpose::Replicate
             | Purpose::Multikicker
             | Purpose::Squad
+            | Purpose::Amplify
+            | Purpose::Tribute
             | Purpose::Splice
             | Purpose::Madness
             | Purpose::Exert

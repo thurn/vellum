@@ -229,6 +229,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)

@@ -29,6 +29,7 @@ pub(super) fn prepare_move<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: replacement::Move<L>,
+    batch: &[L::Slot],
     auras: bool,
     shuffled: &mut Option<Bitboard<L::Slot>>,
 ) -> Result<Option<PreparedMove<L>>, Full> {
@@ -65,8 +66,9 @@ pub(super) fn prepare_move<L: Layout>(
         let Some(paid) = replacement::paying_to_enter(s, t, sink, m)? else {
             return Ok(None);
         };
-        m = replacement::devouring(s, t, sink, paid)?;
+        m = replacement::for_each(s, t, sink, paid, batch)?;
         m = replacement::adding_counter(s, t, sink, m)?;
+        m = replacement::tribute(s, t, sink, m)?;
     }
     // An Aura token created attached to an object it may not enchant is not created
     // (see CR 303.4i).

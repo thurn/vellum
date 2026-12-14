@@ -63,7 +63,8 @@ pub(crate) use counters::{
 };
 pub use entry::DEVOUR_MOST;
 pub(crate) use entry::{
-    RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, devour_of,
+    EntryKeyword, RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, devour_of,
+    entry_choice_of,
 };
 
 pub(crate) static CASCADE: Effect = Effect::Sequence(&[

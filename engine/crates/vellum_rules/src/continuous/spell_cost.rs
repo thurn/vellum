@@ -267,6 +267,7 @@ fn last_drop_in_filter(
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
@@ -602,6 +603,7 @@ fn targeted<L: Layout>(
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking

@@ -72,6 +72,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -130,6 +131,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -185,6 +187,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -231,6 +234,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -287,6 +291,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -325,6 +330,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
             // A chosen name is offered and compared only by a resolution; every other chosen
@@ -406,6 +412,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -461,6 +468,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -519,6 +527,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => 0,
         }
@@ -577,6 +586,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -606,6 +616,7 @@ impl Filter {
             | Filter::ColorWords(_)
             | Filter::Colorless
             | Filter::SharesColorWithThis
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -690,6 +701,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::InZone(_) => false,
         }
     }

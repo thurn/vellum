@@ -44,7 +44,6 @@ pub(crate) use damage::{Damage, damage};
 pub(crate) use destruction::destruction;
 pub(crate) use tokens::{Tokens, only_multiplied, tokens};
 
-pub(crate) mod devour;
 mod draws;
 mod enchant;
 mod entering;
@@ -57,7 +56,6 @@ use run_asks::{dredge_may_ask, dredge_may_ask_in_step, miracle_may_ask, miracle_
 pub(crate) mod protection;
 pub(crate) mod turns;
 
-pub(crate) use devour::devouring;
 pub use draws::dredges;
 pub(crate) use draws::{DrawReplacement, draw, draw_count, dredge};
 pub(crate) use enchant::{Enchants, enchants, may_enter_enchanting};
@@ -67,7 +65,7 @@ pub(crate) use entering::{
     pay_life_to_enter,
 };
 use entering::{entering, entering_copy, entering_destinations, selected_copy};
-pub(crate) use entry_choice::adding_counter;
+pub(crate) use entry_choice::{adding_counter, for_each, tribute};
 pub use paid_entry::entering_cost;
 pub(crate) use paid_entry::{
     cost_to_enter, enough as enough_to_enter, pay as pay_to_enter, payable_with, paying_to_enter,

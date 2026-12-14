@@ -1,6 +1,6 @@
 //! The rollout policy's answers to the questions a permanent asks as it enters, or as an
-//! entering creature's trigger resolves: riot's and unleash's additional counter, and graft's
-//! move. Each reads only what every player sees.
+//! entering creature's trigger resolves: riot's and unleash's additional counter, tribute,
+//! and graft's move. Each reads only what every player sees.
 
 use vellum_engine::card::{Rewrite, Types};
 use vellum_engine::decision::Decision;
@@ -61,4 +61,43 @@ pub(in crate::rollout) fn graft<L: Layout>(
     d.about
         .sole()
         .is_some_and(|slot| obs.controller(slot) == me)
+}
+
+/// Whether `me`, the opponent chosen for the tribute of the entering creature `d` is about,
+/// pays it ([`vellum_engine::card::Purpose::Tribute`]): the creature enters with
+/// [`vellum_engine::card::Prompt::count`] more +1/+1 counters if `me` pays, and its "if tribute
+/// wasn't paid" ability happens if `me` declines. `me` declines when paying would make the
+/// creature's power greater than the greatest power among `me`'s creatures, so that `me` can
+/// still block or race it; otherwise `me` pays. Reads the creature's printed power, which every
+/// player sees as it enters.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed power of the entering creature"
+)]
+pub(in crate::rollout) fn tribute<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    me: Seat,
+) -> bool {
+    use vellum_engine::Number as _;
+    let Some(slot) = d.about.sole() else {
+        return true;
+    };
+    let Some(card) = obs.card(slot) else {
+        return true;
+    };
+    let power = t
+        .def(card)
+        .face(obs.object(slot).face())
+        .power
+        .map_or(0, i64::from);
+    let paid = power + i64::from(d.prompt.count);
+    let greatest = obs
+        .battlefield()
+        .iter()
+        .filter(|&&p| obs.controller(p) == me && obs.derived(p).types.contains(Types::CREATURE))
+        .map(|&p| { obs.derived(p).power }.to_i64())
+        .max();
+    greatest.is_some_and(|greatest| paid <= greatest)
 }

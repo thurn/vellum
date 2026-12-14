@@ -40,6 +40,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::InZone(_) => {}
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.walk(visit);
@@ -202,6 +203,7 @@ impl Condition {
             | Condition::WonClash
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::TributeNotPaid
             | Condition::ItIs(_)
             | Condition::Paid(_)
             | Condition::SpentMana(_)

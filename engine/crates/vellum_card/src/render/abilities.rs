@@ -234,6 +234,17 @@ impl Ctx {
             // "Whenever this creature blocks, it gets +1/+1 until end of turn."
             || (matches!(trigger.subject, Subject::This)
                 && matches!(trigger.event, TriggerEvent::Blocks))
+            // "When this creature enters, if tribute wasn't paid, it gains haste until end of
+            // turn."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(ability.condition(), Some(Condition::TributeNotPaid))
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::Modify {
+                        objects: Objects::This,
+                        ..
+                    })
+                ))
             // "Whenever this creature attacks, you may pay 2 life. If you do, it gains flying
             // until end of turn."
             || (matches!(trigger.subject, Subject::This)

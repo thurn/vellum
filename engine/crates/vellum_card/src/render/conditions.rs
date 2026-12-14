@@ -33,6 +33,7 @@ impl Ctx {
             }
             Condition::Did => "you do".to_owned(),
             Condition::EchoDue => ECHO_DUE.to_owned(),
+            Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, true),
             Condition::SpentMana(cost) => {
@@ -246,6 +247,7 @@ impl Ctx {
                 controls.replacen("you control", "you don't control", 1)
             }
             Condition::EchoDue => format!("it's not the case that {ECHO_DUE}"),
+            Condition::TributeNotPaid => "tribute was paid".to_owned(),
             Condition::ItIs(crate::TimeOfDay::Neither) => "it's day or night".to_owned(),
             Condition::ItIs(time) => format!("it isn't {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, false),
@@ -719,6 +721,7 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::Not(_)
         | Filter::All(_)

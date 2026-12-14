@@ -47,6 +47,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::Not(_)

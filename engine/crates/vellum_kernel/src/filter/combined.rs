@@ -90,6 +90,7 @@ pub(super) fn combined<L: Layout>(
         // ([`Filter::reads_this_colors`]): conspire's "that each share a color with it" (see
         // CR 702.78a). A colorless spell passes 0, which shares a color with nothing.
         Filter::SharesColorWithThis => u32::from(s.colors(t, slot).0) & x != 0,
+        Filter::SharesCreatureTypeWithThis => shares_creature_type(s, t, slot, x),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -115,6 +116,49 @@ pub(super) fn combined<L: Layout>(
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
         | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
+    }
+}
+
+/// Whether the object in `slot` shares a creature type with the filter's source, whose slot
+/// plus one is `x` ([`Filter::SharesCreatureTypeWithThis`]), as amplify asks (see [CR 702.38a]):
+/// "reveal any number of cards from your hand that share a creature type with it". Each object
+/// has the creature types of the zone it is in ([`creature_types`]), and a changeling has every
+/// one (see [CR 702.73a]): "“Changeling” means “This object is every creature type.”" With `x` 0
+/// there is no source, and nothing passes. Out of line: only a game with amplify comes here.
+///
+/// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+/// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
+#[cold]
+#[inline(never)]
+fn shares_creature_type<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, x: u32) -> bool {
+    let Some(source) = x
+        .checked_sub(1)
+        .and_then(|index| usize::try_from(index).ok())
+        .map(L::Slot::from_index)
+    else {
+        return false;
+    };
+    let (mine, theirs) = (creature_types(s, t, slot), creature_types(s, t, source));
+    (mine.every_creature_type() && theirs.every_creature_type())
+        || t.subtypes()
+            .creature_types()
+            .any(|(n, _)| mine.has_creature_type(n) && theirs.has_creature_type(n))
+}
+
+/// The subtypes of the object in `slot` by the game's numbers: a permanent's after the layers,
+/// and elsewhere its face's, through the effects that reach other zones where the game has one.
+fn creature_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> crate::subtypes::GameSubtypes {
+    if s.object(slot).on_battlefield() {
+        s.derived(slot).subtypes
+    } else if s.reaches_elsewhere() || t.can(crate::table::Capability::OtherZoneCharacteristics) {
+        s.elsewhere(t, slot).subtypes
+    } else {
+        let face = s.definition(slot).face(t);
+        t.subtypes().of(face.subtypes.read(&s.words_of(slot)))
     }
 }
 
@@ -282,6 +326,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
@@ -345,13 +390,6 @@ fn has_chosen<L: Layout>(
     slot: L::Slot,
     value: crate::chosen::ChosenValue<L>,
 ) -> bool {
-    let subtypes = if s.object(slot).on_battlefield() {
-        s.derived(slot).subtypes
-    } else if s.reaches_elsewhere() || t.can(crate::table::Capability::OtherZoneCharacteristics) {
-        s.elsewhere(t, slot).subtypes
-    } else {
-        let face = s.definition(slot).face(t);
-        t.subtypes().of(face.subtypes.read(&s.words_of(slot)))
-    };
+    let subtypes = creature_types(s, t, slot);
     value.is_of(t, s.types(t, slot), s.colors(t, slot), subtypes)
 }

@@ -1,0 +1,576 @@
+{
+  "Aven Warhawk": {
+    "name": "Aven Warhawk",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Bird",
+        "Soldier"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Amplify 1 (As this creature enters, put a +1/+1 counter on it for each Bird and/or Soldier card you reveal in your hand.)\nFlying",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying",
+      {
+        "Amplify": 1
+      }
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "7d3e5d95-2658-4c1a-9ed3-df1f554d87ea"
+  },
+  "Kilnmouth Dragon": {
+    "name": "Kilnmouth Dragon",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Red"
+      ],
+      "generic": 5
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dragon"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Amplify 3 (As this creature enters, put three +1/+1 counters on it for each Dragon card you reveal in your hand.)\nFlying\n{T}: This creature deals damage equal to the number of +1/+1 counters on it to any target.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying",
+      {
+        "Amplify": 3
+      }
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Ref",
+            "qty": {
+              "type": "CountersOnSelf",
+              "counter_type": "number of +1/+1"
+            }
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: This creature deals damage equal to the number of +1/+1 counters on it to any target.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "5cb73cd3-2cd2-45e2-a593-a498a73b2cf5"
+  },
+  "Thunder Brute": {
+    "name": "Thunder Brute",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Red"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Cyclops"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Trample\nTribute 3 (As this creature enters, an opponent of your choice may put three +1/+1 counters on it.)\nWhen this creature enters, if tribute wasn't paid, it gains haste until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Trample",
+      {
+        "Tribute": 3
+      }
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "SelfRef"
+                },
+                "modifications": [
+                  {
+                    "type": "AddKeyword",
+                    "keyword": "Haste"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "gain haste"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, if tribute wasn't paid, it gains haste until end of turn.",
+        "constraint": null,
+        "condition": {
+          "type": "TributeNotPaid"
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Opponent",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Tribute",
+              "count": 3
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "CR 702.104a: Tribute 3 — as this creature enters, an opponent of your choice may put 3 +1/+1 counters on it.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "ee1d97e9-847d-4295-a9c1-7ce8006fb0bd"
+  },
+  "Fanatic of Xenagos": {
+    "name": "Fanatic of Xenagos",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Green"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Centaur",
+        "Warrior"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Trample\nTribute 1 (As this creature enters, an opponent of your choice may put a +1/+1 counter on it.)\nWhen this creature enters, if tribute wasn't paid, it gets +1/+1 and gains haste until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Trample",
+      {
+        "Tribute": 1
+      }
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "SelfRef"
+                },
+                "modifications": [
+                  {
+                    "type": "AddPower",
+                    "value": 1
+                  },
+                  {
+                    "type": "AddToughness",
+                    "value": 1
+                  },
+                  {
+                    "type": "AddKeyword",
+                    "keyword": "Haste"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "get +1/+1 and gains haste"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, if tribute wasn't paid, it gets +1/+1 and gains haste until end of turn.",
+        "constraint": null,
+        "condition": {
+          "type": "TributeNotPaid"
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Opponent",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Tribute",
+              "count": 1
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "CR 702.104a: Tribute 1 — as this creature enters, an opponent of your choice may put 1 +1/+1 counters on it.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": [
+      "Green",
+      "Red"
+    ],
+    "scryfall_oracle_id": "f1072af9-9e6f-45ce-8c4b-8e678e7da8ce"
+  },
+  "Snake of the Golden Grove": {
+    "name": "Snake of the Golden Grove",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Snake"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Tribute 3 (As this creature enters, an opponent of your choice may put three +1/+1 counters on it.)\nWhen this creature enters, if tribute wasn't paid, you gain 4 life.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      {
+        "Tribute": 3
+      }
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GainLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "player": "controller"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, if tribute wasn't paid, you gain 4 life.",
+        "constraint": null,
+        "condition": {
+          "type": "TributeNotPaid"
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Opponent",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Tribute",
+              "count": 3
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "sorcery_speed": false,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "CR 702.104a: Tribute 3 — as this creature enters, an opponent of your choice may put 3 +1/+1 counters on it.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "ef0c8193-8cbe-409e-9c2e-96b46ffcc420"
+  }
+}

@@ -245,6 +245,15 @@ pub enum Condition {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     WasControlledBy(Objects, &'static Players),
+    /// "If tribute wasn't paid" ([CR 702.104b]): "This condition is true if the opponent chosen
+    /// as a result of the tribute ability didn't have the creature enter the battlefield with
+    /// +1/+1 counters as specified by the creature's tribute ability." Of the ability's source:
+    /// true unless it entered with its tribute counters ([`crate::Replacement::tribute`]), and
+    /// true of a source no longer on the battlefield, whose trigger resolves anyway (Fanatic of
+    /// Xenagos's ruling). Thunder Brute, Nessian Demolok and Oracle of Bones ask it.
+    ///
+    /// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
+    TributeNotPaid,
 }
 
 impl Condition {
@@ -262,6 +271,7 @@ impl Condition {
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::TributeNotPaid
             | Condition::ItIs(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.needs_a_resolution(),
@@ -321,6 +331,7 @@ impl Condition {
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::TributeNotPaid
             | Condition::ItIs(_)
             | Condition::MeldPair(_) => false,
             Condition::During { turn, .. } => match turn {
@@ -380,6 +391,7 @@ impl Condition {
                 | Condition::SpentMana(_)
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
+                | Condition::TributeNotPaid
                 | Condition::ItIs(_)
                 | Condition::Compare(..)
                 | Condition::Is(..)

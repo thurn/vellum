@@ -177,6 +177,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Enchanted { .. }
         | Filter::Multicolored
         | Filter::Targets { .. }
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

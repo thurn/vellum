@@ -1,3 +1,10 @@
 # Creatures that enter with a choice of counters, and a counter moved onto a creature entering
-# later (Grizzly Bears).
-cards = ["Ghor-Clan Wrecker", "Dead Reveler", "Aquastrand Spider", "Grizzly Bears"]
+# later (Grizzly Bears): riot, unleash, graft, amplify and tribute.
+cards = [
+    "Ghor-Clan Wrecker",
+    "Dead Reveler",
+    "Aquastrand Spider",
+    "Grizzly Bears",
+    "Aven Warhawk",
+    "Thunder Brute",
+]

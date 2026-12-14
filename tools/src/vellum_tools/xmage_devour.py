@@ -1,8 +1,8 @@
-"""XMage's answers to devour (CR 702.82a) and exploit (CR 702.110a)."""
+"""XMage's answers to devour (CR 702.82a), amplify (CR 702.38a) and exploit (CR 702.110a)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
 from .xmage_java import java_string
@@ -86,3 +86,30 @@ def queue_scry_bottom(exporter: Exporter) -> None:
     skip = "TestPlayer.TARGET_SKIP"
     exporter.emit(f"addTarget({who}, {java_string(bottom) if bottom else skip});")
     picked.clear()
+
+
+def amplify_answer(exporter: Exporter, who: str, action: Json, p: Position) -> None:
+    """Vellum's picks of cards to reveal for amplify, one after another and then Done (CR
+    702.38a). XMage's `AmplifyEffect` asks "Reveal cards to Amplify?" and then takes every card
+    at once as one target, so the first pick answers for all of the amplify picks that follow
+    it, which are marked taken."""
+    names: list[str] = []
+    start = next(
+        (i for i, a in enumerate(exporter.actions) if a is action), exporter.index
+    )
+    for i in range(start, len(exporter.actions)):
+        later = exporter.actions[i]
+        if later.get("action") != "Answer" or later.get("player") != action["player"]:
+            break
+        if later.get("purpose", exporter.trace[i].purpose) != "amplify":
+            break
+        exporter.taken.add(id(later))
+        card = cast("str | None", cast(Json, later["pick"]).get("card"))
+        if card is None:
+            break
+        names.append(exporter.trace[i].object_name(card))
+    if not names:
+        exporter.emit(f"setChoice({who}, false);")
+        return
+    exporter.emit(f"setChoice({who}, true);")
+    exporter.emit(f"addTarget({who}, {java_string('^'.join(names))});")

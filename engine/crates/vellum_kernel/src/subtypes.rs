@@ -235,6 +235,12 @@ impl GameSubtypes {
             || (usize::from(n) < EVERY_CREATURE_TYPE && self.has_bit(usize::from(n)))
     }
 
+    /// Whether the set has every creature type, as a changeling's does (see CR 702.73a).
+    #[inline]
+    pub fn every_creature_type(self) -> bool {
+        self.has_bit(EVERY_CREATURE_TYPE)
+    }
+
     /// The subtypes present in either set.
     #[must_use]
     pub const fn union(self, other: Self) -> Self {

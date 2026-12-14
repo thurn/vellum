@@ -1,11 +1,11 @@
 //! Keywords whose permanent makes a choice as it enters, or as its enters trigger resolves:
-//! devour, exploit, riot and unleash, and ravenous, whose counters read the X its spell was
+//! devour, amplify, tribute, exploit, riot and unleash, and ravenous, whose counters read the X its spell was
 //! cast with. Fabricate names the Servo token, which this
 //! crate cannot see, so its builder is `fabricate` in `vellum_card_shared`'s `tokens`.
 
 use crate::Amount;
 use crate::characteristics::Types;
-use crate::continuous::{Governed, Replacement, Rewrite, RuleChange, When};
+use crate::continuous::{EntryAction, Governed, Replacement, Rewrite, RuleChange, When};
 use crate::counter::CounterKind;
 use crate::effect::{Comparison, Condition, Effect, KeywordEffect, Objects, Players};
 use crate::filter::Filter;
@@ -27,6 +27,30 @@ pub(crate) static DEVOUR: [Replacement; ENTRIES] = {
     let mut n: u8 = 0;
     while n <= DEVOUR_MOST {
         replacements[n as usize] = Replacement::devour(n, &CREATURES);
+        n += 1;
+    }
+    replacements
+};
+
+/// Amplify's replacements, by N (CR 702.38a). N runs to [`DEVOUR_MOST`] as devour's does; no
+/// printed card's is above 3.
+pub(crate) static AMPLIFY: [Replacement; ENTRIES] = {
+    let mut replacements = [Replacement::NONE; ENTRIES];
+    let mut n: u8 = 0;
+    while n <= DEVOUR_MOST {
+        replacements[n as usize] = Replacement::amplify(n);
+        n += 1;
+    }
+    replacements
+};
+
+/// Tribute's replacements, by N (CR 702.104a). N runs to [`DEVOUR_MOST`]; no printed card's is
+/// above 6.
+pub(crate) static TRIBUTE: [Replacement; ENTRIES] = {
+    let mut replacements = [Replacement::NONE; ENTRIES];
+    let mut n: u8 = 0;
+    while n <= DEVOUR_MOST {
+        replacements[n as usize] = Replacement::tribute(n);
         n += 1;
     }
     replacements
@@ -90,10 +114,42 @@ impl Ability {
     /// [CR 702.82c]: https://yawgatog.com/resources/magic-rules/#R70282c
     pub const fn devour_filtered(replacement: &'static Replacement) -> Ability {
         assert!(
-            matches!(replacement.rewrite, Rewrite::Devour { .. }),
+            matches!(
+                replacement.rewrite,
+                Rewrite::ForEach {
+                    action: EntryAction::Sacrifice,
+                    ..
+                }
+            ),
             "devour_filtered takes a Replacement::devour"
         );
         Ability::replacing(replacement)
+    }
+
+    /// Amplify N ([CR 702.38a]): "Amplify is a static ability. “Amplify N” means “As this
+    /// object enters, reveal any number of cards from your hand that share a creature type with
+    /// it. This permanent enters with N +1/+1 counters on it for each card revealed this way.
+    /// You can't reveal this card or any other cards that are entering the battlefield at the
+    /// same time as this card.”" Aven Warhawk, Kilnmouth Dragon and Canopy Crawler have it. N
+    /// runs from 0 to [`DEVOUR_MOST`]; a larger N fails to build.
+    ///
+    /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+    pub const fn amplify(n: u8) -> Ability {
+        assert!(n <= DEVOUR_MOST, "amplify runs from 0 to 10");
+        Ability::replacing(&AMPLIFY[n as usize])
+    }
+
+    /// Tribute N ([CR 702.104a]): "Tribute is a static ability that functions as the creature
+    /// with tribute is entering the battlefield. “Tribute N” means “As this creature enters,
+    /// choose an opponent. That player may put an additional N +1/+1 counters on it as it
+    /// enters.”" Its trigger asks [`Condition::TributeNotPaid`]. Thunder Brute, Nessian
+    /// Demolok and Oracle of Bones have it. N runs from 0 to [`DEVOUR_MOST`]; a larger N fails
+    /// to build.
+    ///
+    /// [CR 702.104a]: https://yawgatog.com/resources/magic-rules/#R702104a
+    pub const fn tribute(n: u8) -> Ability {
+        assert!(n <= DEVOUR_MOST, "tribute runs from 0 to 10");
+        Ability::replacing(&TRIBUTE[n as usize])
     }
 
     /// Riot ([CR 702.136a]): "Riot is a static ability. “Riot” means “You may have this
@@ -145,9 +201,37 @@ impl Ability {
 
 /// The N and the filter of a devour replacement, if `replacement` is one.
 pub(crate) const fn devour_of(replacement: &Replacement) -> Option<(u8, &'static Filter)> {
-    if let Rewrite::Devour { per, filter } = replacement.rewrite {
+    if let Rewrite::ForEach {
+        action: EntryAction::Sacrifice,
+        per,
+        filter,
+    } = replacement.rewrite
+    {
         Some((per, filter))
     } else {
         None
     }
+}
+
+/// The keyword of an amplify or tribute replacement, if `replacement` is one, with its N.
+pub(crate) const fn entry_choice_of(replacement: &Replacement) -> Option<(EntryKeyword, u8)> {
+    if let Rewrite::ForEach {
+        action: EntryAction::RevealFromHand,
+        per,
+        filter: Filter::SharesCreatureTypeWithThis,
+    } = replacement.rewrite
+    {
+        Some((EntryKeyword::Amplify, per))
+    } else if let Rewrite::Tribute(n) = replacement.rewrite {
+        Some((EntryKeyword::Tribute, n))
+    } else {
+        None
+    }
+}
+
+/// A numbered keyword whose permanent chooses as it enters ([`entry_choice_of`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum EntryKeyword {
+    Amplify,
+    Tribute,
 }

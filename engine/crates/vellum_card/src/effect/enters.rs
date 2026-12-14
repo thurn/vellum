@@ -46,6 +46,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::Multicolored
         | Filter::Targets { .. }
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Not(_)
         | Filter::AnyOf(_)
         | Filter::InZone(_) => false,

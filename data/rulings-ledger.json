@@ -13034,6 +13034,44 @@
       ]
     }
   ],
+  "Thunder Brute": [
+    {
+      "published_at": "2014-02-01",
+      "hash": "08aa9ae0f15a",
+      "scenario": [
+        "Thunder Brute's tribute paid: an 8/8 without haste"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "40e71f5c24cb",
+      "scenario": [
+        "Thunder Brute's tribute declined: a 5/5 that attacks that turn"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "f5b586ace54c",
+      "scenario": [
+        "Thunder Brute's trigger resolves after it left the battlefield"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "2ba865479024",
+      "untestable": "It concerns multiplayer games and responses to the creature spell; Vellum plays two-player games, and the choice is made by the entering replacement after the spell resolves (Replacement::tribute)."
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "8066e9cb2a77",
+      "untestable": "Thunder Brute's triggered ability has no target."
+    },
+    {
+      "published_at": "2017-04-18",
+      "hash": "6e3a8ede97c0",
+      "untestable": "No implemented card checks which player put counters on a permanent."
+    }
+  ],
   "Time Spiral": [
     {
       "published_at": "2022-12-08",

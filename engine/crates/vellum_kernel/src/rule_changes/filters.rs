@@ -13,7 +13,8 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         Filter::Chosen(_)
         | Filter::SameNameAs(_)
         | Filter::Targets { .. }
-        | Filter::SharesColorWithThis => false,
+        | Filter::SharesColorWithThis
+        | Filter::SharesCreatureTypeWithThis => false,
         // A printed number only: X, the source's power and an amount are another object's or
         // a resolution's.
         Filter::Stat { value, .. } => matches!(value, StatValue::Number(_)),
@@ -96,6 +97,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

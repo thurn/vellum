@@ -108,7 +108,8 @@ impl Change {
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
-            | Rewrite::Devour { .. }
+            | Rewrite::ForEach { .. }
+            | Rewrite::Tribute(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)

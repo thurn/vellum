@@ -227,7 +227,8 @@ pub(super) fn entering<L: Layout>(
             // its cost or sacrifice what it devours ([`super::paying_to_enter`]). The card table holds no other rewrite of entering.
             Rewrite::EnterAsCopy { .. }
             | Rewrite::EntersUnless { .. }
-            | Rewrite::Devour { .. }
+            | Rewrite::ForEach { .. }
+            | Rewrite::Tribute(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::None
             | Rewrite::ToZone(_)
@@ -363,7 +364,8 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
-                | Rewrite::Devour { .. }
+                | Rewrite::ForEach { .. }
+                | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
@@ -511,7 +513,8 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
-            | Rewrite::Devour { .. }
+            | Rewrite::ForEach { .. }
+            | Rewrite::Tribute(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
@@ -647,7 +650,8 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
-            | Rewrite::Devour { .. }
+            | Rewrite::ForEach { .. }
+            | Rewrite::Tribute(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)

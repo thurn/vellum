@@ -1,19 +1,21 @@
-//! Choices of an additional counter a permanent's own replacement asks as the permanent enters
-//! ([`Rewrite::MayAddCounter`]): riot ([CR 702.136a]): "“Riot” means “You may have this
-//! permanent enter with an additional +1/+1 counter on it. If you don't, it gains haste.”" and
-//! unleash's first ability ([CR 702.98a]): "“Unleash” means “You may have this permanent enter
-//! with an additional +1/+1 counter on it” and “This permanent can't block as long as it has a
-//! +1/+1 counter on it.”"
+//! Choices a permanent's own replacement asks as the permanent enters, and the counters they
+//! add: riot's and unleash's additional counter ([`Rewrite::MayAddCounter`]), devour's
+//! sacrifice and amplify's reveal ([`Rewrite::ForEach`]), and tribute ([`Rewrite::Tribute`]).
 //!
-//! The replacement modifies how the permanent enters, so its choice is made before it enters
-//! (see [CR 614.12a]): "If a replacement effect that modifies how a permanent enters the
-//! battlefield requires a choice, that choice is made before the permanent enters the
-//! battlefield." It is asked once the move's other replacements have applied, as devour's is
-//! ([`super::devouring`]). The keywords given when the counter is declined are a continuous
-//! effect on the permanent that starts as it arrives ([`gain_otherwise`]) and lasts for as long
-//! as it stays on the battlefield, whoever controls it.
+//! Riot ([CR 702.136a]): "“Riot” means “You may have this permanent enter with an additional
+//! +1/+1 counter on it. If you don't, it gains haste.”" Unleash's first ability ([CR 702.98a]):
+//! "“Unleash” means “You may have this permanent enter with an additional +1/+1 counter on it”
+//! and “This permanent can't block as long as it has a +1/+1 counter on it.”"
 //!
-//! Implements: CR 702.136, CR 702.98a
+//! Each replacement modifies how the permanent enters, so its choice is made before it enters
+//! (see [CR 614.12a]): "If a replacement effect that modifies how a permanent enters the battlefield
+//! requires a choice, that choice is made before the permanent enters the battlefield." Each is
+//! asked once the move's other replacements have applied. The keywords given when riot's
+//! counter is declined are a continuous effect on the permanent that starts as it arrives
+//! ([`gain_otherwise`]) and lasts for as long as it stays on the battlefield, whoever controls
+//! it.
+//!
+//! Implements: CR 702.136, CR 702.98a, CR 702.82, CR 702.38a, CR 702.104
 //!
 //! [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
 //! [CR 702.98a]: https://yawgatog.com/resources/magic-rules/#R70298a
@@ -23,38 +25,42 @@ use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityIx, Keywords, Prompt, Purpose, Replaced, Rewrite};
 use crate::continuous::layers;
-use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, collapse};
+use crate::filter::Evaluate;
 use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{AbilityMask, CounterKind, State};
+use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
 use crate::table::GameTable;
+use vellum_card::{ChosenKind, EntryAction, Filter};
 use vellum_kernel::Number as _;
+use vellum_kernel::chosen::ChosenValue;
 
-/// The counter kind and the keywords given otherwise of the "may enter with an additional
-/// counter" replacement of the object in `slot`, entering as `m` says with the copy it chose,
-/// if it has one it would keep on the battlefield ([`layers::lost_entering`], see CR 614.12).
-/// A permanent that enters as a copy of something else has the copied face's abilities only.
+/// The first replacement of the object in `slot`'s own entering that `pick` accepts, read on
+/// the face it enters with as `m` says with the copy it chose, if it has one it would keep on
+/// the battlefield ([`layers::lost_entering`], see CR 614.12). A permanent that enters as a
+/// copy of something else has the copied face's abilities only.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face the permanent enters with (see CR 614.12)"
 )]
-fn may_add_counter_of<L: Layout>(
+fn own_choice<L: Layout, T>(
     s: &State<L>,
     t: &GameTable,
     sink: &Sink<L>,
     m: &Move<L>,
-) -> Result<Option<(CounterKind, Keywords)>, Full> {
+    pick: impl Fn(Rewrite) -> Option<T>,
+) -> Result<Option<T>, Full> {
     let copied = selected_copy(sink, m.slot);
     let face = entering_values(s, t, m.slot, m.entry, copied).face(t);
-    let Some((n, kind, otherwise, ability)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
+    let Some((n, found, ability)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
         let r = a.replacement()?;
-        match (r.replaces, r.rewrite) {
-            (Replaced::ThisEnters, Rewrite::MayAddCounter { kind, otherwise }) => {
-                Some((n, kind, otherwise, a))
-            }
-            _ => None,
+        if r.replaces != Replaced::ThisEnters {
+            return None;
         }
+        pick(r.rewrite).map(|found| (n, found, a))
     }) else {
         return Ok(None);
     };
@@ -62,7 +68,299 @@ fn may_add_counter_of<L: Layout>(
         return Ok(None);
     }
     crate::coverage::hit(ability);
-    Ok(Some((kind, otherwise)))
+    Ok(Some(found))
+}
+
+/// Adds `count` counters of `kind` that the permanent `m` moves gets from its own choice as it
+/// enters. They meet the replacement effects of counters as the permanent's other entering
+/// counters do, and join any it already enters with of that kind.
+fn add_entering<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    m: &mut Move<L>,
+    player: Seat,
+    kind: CounterKind,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let entering = super::Entering {
+        entry: m.entry,
+        copied: selected_copy(sink, m.slot),
+        controller: player,
+    };
+    let proposal = super::Counters {
+        on: m.slot,
+        kind,
+        amount,
+        by_effect: true,
+    };
+    let count = super::entering_counters(s, t, sink, proposal, entering)?;
+    m.entry.counters = Some(match m.entry.counters {
+        Some((had, n)) if had == kind => (kind, n.checked_add(count).ok_or(Full::here())?),
+        _ => (kind, count),
+    });
+    Ok(())
+}
+
+/// Applies a [`Rewrite::ForEach`] replacement to `m`, a move onto the battlefield whose other
+/// replacements have applied: its controller chooses objects one pick at a time, each offering
+/// the end first, through the record of answers ([`answer`]), takes the replacement's action
+/// with them, and the permanent enters with `per` +1/+1 counters for each. The choice is not a
+/// target, so hexproof and protection do not stop it. `batch` is the objects of the batch of
+/// moves under way.
+///
+/// Devour ([CR 702.82a]): "“Devour N” means “As this object enters, you may sacrifice any
+/// number of creatures. This permanent enters with N +1/+1 counters on it for each creature
+/// sacrificed this way.”" Devour [quality] sacrifices the permanents its filter accepts instead
+/// ([CR 702.82c]). The choice is among the other permanents its controller controls, and the
+/// permanents chosen are sacrificed at once, before any object of the batch moves, so the
+/// devouring permanent is not on the battlefield to see them die, and nothing entering with it
+/// can be chosen. They are sacrificed to the permanent's own replacement effect, which is what
+/// their events name as their cause, and each one that dies triggers what a creature dying
+/// triggers. The number sacrificed is what the permanent "devoured" ([CR 702.82b]): "“It
+/// devoured” means “sacrificed as a result of its devour ability as it entered the
+/// battlefield.”" It is remembered only by a permanent whose face asks it
+/// ([`remember_devoured`]).
+///
+/// Amplify ([CR 702.38a]): "“Amplify N” means “As this object enters, reveal any number of
+/// cards from your hand that share a creature type with it. This permanent enters with N +1/+1
+/// counters on it for each card revealed this way. You can't reveal this card or any other cards
+/// that are entering the battlefield at the same time as this card.”" The choice is among the
+/// cards in its controller's hand that its filter accepts, read with the permanent as "it", and
+/// each card chosen is revealed to every player (see CR 701.20a).
+///
+/// A printed card with devour or amplify enters with no counters of another kind, so the
+/// counters join any +1/+1 counters it already enters with. Out of line: only a game with a card
+/// that chooses as it enters comes here.
+///
+/// [CR 702.82a]: https://yawgatog.com/resources/magic-rules/#R70282a
+/// [CR 702.82b]: https://yawgatog.com/resources/magic-rules/#R70282b
+/// [CR 702.82c]: https://yawgatog.com/resources/magic-rules/#R70282c
+/// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+#[cold]
+#[inline(never)]
+pub(crate) fn for_each<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut m: Move<L>,
+    batch: &[L::Slot],
+) -> Result<Move<L>, Full> {
+    let Some((action, per, filter)) = own_choice(s, t, sink, &m, |rewrite| {
+        if let Rewrite::ForEach {
+            action,
+            per,
+            filter,
+        } = rewrite
+        {
+            Some((action, per, filter))
+        } else {
+            None
+        }
+    })?
+    else {
+        return Ok(m);
+    };
+    let player = super::entering_player(s, m.slot, m.entry.controller);
+    let able = candidates(s, t, m.slot, player, action, filter, batch);
+    let prompt = match action {
+        // The card type the question names, "Sacrifice any number of creatures", where the
+        // filter is one.
+        EntryAction::Sacrifice => {
+            Prompt::new(Purpose::Sacrifice).count(if let Filter::Types(types) = *filter {
+                types.0
+            } else {
+                0
+            })
+        }
+        EntryAction::RevealFromHand => Prompt::new(Purpose::Amplify).count(u16::from(per)),
+    };
+    let mut picked = Bitboard::EMPTY;
+    // The cards to reveal in the order they were picked.
+    let mut order = <L::Queue<L::Slot, OPTIONS>>::default();
+    loop {
+        let left = able & !picked;
+        if left.is_empty() {
+            break;
+        }
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        options.push(Opt::Done)?;
+        Candidates::<L>::extend_options(&mut options, collapse(s, left), |out, p| {
+            out.push(Opt::Object(p))
+        })?;
+        let most = u16::try_from(left.count()).unwrap_or(u16::MAX);
+        let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
+            .about(Bitboard::single(m.slot));
+        match d.candidates.option(answer(s, sink, &d)?) {
+            Some(Opt::Object(p)) => {
+                picked.insert(p);
+                order.push(p)?;
+            }
+            _ => break,
+        }
+    }
+    if picked.is_empty() {
+        return Ok(m);
+    }
+    let chosen = picked.count();
+    match action {
+        EntryAction::Sacrifice => {
+            sacrifice(s, t, sink, m.slot, picked)?;
+            m.entry.devoured = L::Count::try_from_u64(u64::from(chosen)).ok_or(Full::here())?;
+        }
+        EntryAction::RevealFromHand => {
+            for &card in order.iter() {
+                s.reveal(sink, player, card);
+            }
+        }
+    }
+    let count = L::Count::try_from_u64(u64::from(chosen) * u64::from(per)).ok_or(Full::here())?;
+    add_entering(s, t, sink, &mut m, player, CounterKind::PlusOne, count)?;
+    Ok(m)
+}
+
+/// The objects `player` may choose for the [`Rewrite::ForEach`] of the permanent in `slot`:
+/// the other permanents they control that `filter` accepts, to sacrifice, or the cards in their
+/// hand it accepts with the permanent as "this", to reveal. Neither is the permanent itself or
+/// another object of `batch`, which enters at the same time (CR 702.38a).
+fn candidates<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    action: EntryAction,
+    filter: &Filter,
+    batch: &[L::Slot],
+) -> Bitboard<L::Slot> {
+    let words = crate::card::Words::NONE;
+    match action {
+        EntryAction::Sacrifice => s
+            .battlefield()
+            .iter()
+            .copied()
+            .filter(|&p| {
+                p != slot && s.controller(p) == player && filter.matches(s, t, p, player, &words)
+            })
+            .collect(),
+        EntryAction::RevealFromHand => {
+            let this = crate::filter::source_as_x(slot);
+            s.zone(ZoneKey::Of(player, Zone::Hand)).filter(|card| {
+                card != slot
+                    && !batch.contains(&card)
+                    && filter.matches_x(s, t, card, player, &words, this)
+            })
+        }
+    }
+}
+
+/// Sacrifices `permanents` for the permanent in `slot` as it enters. The batch of moves under
+/// way keeps what its permanents chose until they move, so the sacrifice, a batch of its own,
+/// finds none of it.
+fn sacrifice<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    permanents: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let values = std::mem::take(&mut sink.chosen);
+    let copies = std::mem::take(&mut sink.copies);
+    let taker = sink.taker.take();
+    sink.enter_source(|| s.object_ref(slot));
+    let permanents = s.permanents_in(permanents);
+    let sacrificed =
+        crate::actions::sacrifice::sacrifice_all(&mut Game::new(s, t, sink), permanents);
+    sink.leave();
+    sink.chosen = values;
+    sink.copies = copies;
+    sink.taker = taker;
+    sacrificed
+}
+
+/// Has the permanent in `slot`, which devoured `devoured` permanents as it entered, remember
+/// the number if a face of its card asks it ([`vellum_card::Amount::Devoured`], see
+/// CR 702.82b). Out of line: only a permanent that devoured comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn remember_devoured<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    devoured: L::Count,
+) -> Result<(), Full> {
+    let (card, _) = s.definition(slot).record(t);
+    let mut asks = false;
+    for face in t.def(card).faces {
+        for ability in face.abilities {
+            ability.walk(&mut |node| {
+                asks |= matches!(
+                    node,
+                    vellum_card::Node::Amount(vellum_card::Amount::Devoured(_))
+                );
+            });
+        }
+    }
+    if asks {
+        s.remember(slot, crate::state::Memo::Devoured(devoured))?;
+    }
+    Ok(())
+}
+
+/// Applies a [`Rewrite::Tribute`] replacement to `m`, a move onto the battlefield whose other
+/// replacements have applied ([CR 702.104a]): "“Tribute N” means “As this creature enters,
+/// choose an opponent. That player may put an additional N +1/+1 counters on it as it
+/// enters.”" Its controller chooses the opponent, which asks nothing where there is only one
+/// (see CR 102.2), and that opponent answers [`Purpose::Tribute`] through the record of answers
+/// ([`answer`]). On a yes the counters meet the replacement effects of counters as the
+/// permanent's other entering counters do, and the permanent remembers that tribute was paid
+/// ([CR 702.104b]): "This condition is true if the opponent chosen as a result of the tribute
+/// ability didn't have the creature enter the battlefield with +1/+1 counters as specified by
+/// the creature's tribute ability." A player with no opponent pays nothing. Out of line: only a
+/// game with a card that chooses as it enters comes here.
+///
+/// [CR 702.104a]: https://yawgatog.com/resources/magic-rules/#R702104a
+/// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
+#[cold]
+#[inline(never)]
+pub(crate) fn tribute<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut m: Move<L>,
+) -> Result<Move<L>, Full> {
+    let Some(n) = own_choice(s, t, sink, &m, |rewrite| {
+        if let Rewrite::Tribute(n) = rewrite {
+            Some(n)
+        } else {
+            None
+        }
+    })?
+    else {
+        return Ok(m);
+    };
+    let player = super::entering_player(s, m.slot, m.entry.controller);
+    let about = Bitboard::single(m.slot);
+    let Some(choose) =
+        crate::interpret::catalog::player_decision(s, player, ChosenKind::Opponent, about)?
+    else {
+        return Ok(m);
+    };
+    let chosen = choose.candidates.option(answer(s, sink, &choose)?);
+    let ChosenValue::Player(opponent) = crate::interpret::catalog::player_value(chosen) else {
+        unreachable!("an opponent chosen among the players offered")
+    };
+    let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
+    list.push(Opt::Yes)?;
+    list.push(Opt::No)?;
+    let prompt = Prompt::new(Purpose::Tribute).count(u16::from(n));
+    let d = Decision::options(opponent, DecisionKind::YesNo, list, prompt).about(about);
+    if d.candidates.option(answer(s, sink, &d)?) != Some(Opt::Yes) {
+        return Ok(m);
+    }
+    let count = L::Count::try_from_u64(u64::from(n)).ok_or(Full::here())?;
+    add_entering(s, t, sink, &mut m, player, CounterKind::PlusOne, count)?;
+    m.entry.tribute = super::event::Tribute::Paid;
+    Ok(m)
 }
 
 /// The question whether the permanent in `slot` enters with an additional counter of `kind`,
@@ -99,7 +397,14 @@ pub(crate) fn adding_counter<L: Layout>(
     sink: &mut Sink<L>,
     mut m: Move<L>,
 ) -> Result<Move<L>, Full> {
-    let Some((kind, otherwise)) = may_add_counter_of(s, t, sink, &m)? else {
+    let Some((kind, otherwise)) = own_choice(s, t, sink, &m, |rewrite| {
+        if let Rewrite::MayAddCounter { kind, otherwise } = rewrite {
+            Some((kind, otherwise))
+        } else {
+            None
+        }
+    })?
+    else {
         return Ok(m);
     };
     let player = super::entering_player(s, m.slot, m.entry.controller);
@@ -110,22 +415,7 @@ pub(crate) fn adding_counter<L: Layout>(
         }
         return Ok(m);
     }
-    let entering = super::Entering {
-        entry: m.entry,
-        copied: selected_copy(sink, m.slot),
-        controller: player,
-    };
-    let proposal = super::Counters {
-        on: m.slot,
-        kind,
-        amount: L::Count::ONE,
-        by_effect: true,
-    };
-    let count = super::entering_counters(s, t, sink, proposal, entering)?;
-    m.entry.counters = Some(match m.entry.counters {
-        Some((had, n)) if had == kind => (kind, n.checked_add(count).ok_or(Full::here())?),
-        _ => (kind, count),
-    });
+    add_entering(s, t, sink, &mut m, player, kind, L::Count::ONE)?;
     Ok(m)
 }
 

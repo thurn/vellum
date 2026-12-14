@@ -492,6 +492,12 @@ prompt-splice =
     .title = Splice
     .subtitle = Choose cards to splice
 
+# Composed: no recording shows amplify. Built as splice's pick of hand cards is, titled with the
+# keyword and its number. `$count` is N.
+prompt-amplify =
+    .title = Amplify { $count }
+    .subtitle = Choose cards to reveal
+
 # Composed: no recording shows soulbond. Modelled on exploit's "Sacrifice a creature?" over the
 # creatures the soulbond creature may pair with, answered by one of them or by Decline.
 prompt-pair =

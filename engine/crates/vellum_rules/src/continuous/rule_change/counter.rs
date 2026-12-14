@@ -102,6 +102,7 @@ fn matches_spell<L: Layout>(
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::InZone(_)
         | Filter::Attacking

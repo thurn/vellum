@@ -283,6 +283,15 @@ pub enum Filter {
     /// conspire, and Wort, the Raidmother gives it to the instants and sorceries its
     /// controller casts.
     SharesColorWithThis,
+    /// Shares a creature type with the object the filter is printed on ([CR 702.38a]): amplify's
+    /// "cards from your hand that share a creature type with it", Aven Warhawk's and Kilnmouth
+    /// Dragon's, and the same test Coat of Arms and Kindred Discovery make. A changeling is
+    /// every creature type (see CR 702.73a), so it shares one with any object that has one. The
+    /// reader passes the slot of the filter's source plus one as X, as [`Filter::Targets`]'s
+    /// does; with X 0 there is no source and nothing passes.
+    ///
+    /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+    SharesCreatureTypeWithThis,
 }
 
 mod queries;

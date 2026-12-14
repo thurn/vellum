@@ -78,6 +78,12 @@ prompt-entry-counter =
 prompt-graft =
     .title = Move a { $kind } counter?
 
+# Composed: no recording shows tribute. Asked of the opponent chosen, titled with the keyword and
+# its number as fabricate's choice is, over paying and Decline. `$count` is N.
+prompt-tribute =
+    .title = Tribute { $count }
+    .yes = Pay Tribute
+
 # Arena: HZqIS7wFshc 9:03.5 ("Fabricate 1" over the two choices). Composed: `.yes` and `.no`, the
 # counters and the Servo tokens, cut to the noun of each. `$most` is N.
 prompt-fabricate =

@@ -70,6 +70,7 @@ impl Scope<'_> {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::InZone(_) => self.filter(filter),
         }
     }
@@ -158,6 +159,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::InZone(_) => Ok(()),
     }
 }

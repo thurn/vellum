@@ -274,6 +274,7 @@ pub(in crate::derive) fn printed(
         | Filter::SameNameAs(_)
         | Filter::SharesColorWithThis
         | Filter::Chosen(_)
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Not(_)
@@ -399,6 +400,7 @@ mod tests {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

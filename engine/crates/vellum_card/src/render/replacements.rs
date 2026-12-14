@@ -42,7 +42,25 @@ impl Ctx {
                 "if it's neither day nor night, it becomes day as {this} enters"
             )],
             (_, Rewrite::Sunburst) => vec![self.sunburst_clause(&this)],
-            (_, Rewrite::Devour { per, filter }) => self.devour_clauses(&this, per, filter),
+            (
+                _,
+                Rewrite::ForEach {
+                    action: crate::EntryAction::Sacrifice,
+                    per,
+                    filter,
+                },
+            ) => self.devour_clauses(&this, per, filter),
+            (
+                _,
+                Rewrite::ForEach {
+                    action: crate::EntryAction::RevealFromHand,
+                    per,
+                    ..
+                },
+            ) => self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Amplify, per),
+            (_, Rewrite::Tribute(n)) => {
+                self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Tribute, n)
+            }
             (_, Rewrite::MayAddCounter { kind, otherwise }) => {
                 super::abilities::may_add_counter_clauses(&this, kind, otherwise)
             }
@@ -509,7 +527,8 @@ impl Count {
             | Rewrite::Madness
             | Rewrite::PreventAll
             | Rewrite::EntersUnless { .. }
-            | Rewrite::Devour { .. }
+            | Rewrite::ForEach { .. }
+            | Rewrite::Tribute(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::RevealAndShuffleIntoLibrary => Count::Plus(0),

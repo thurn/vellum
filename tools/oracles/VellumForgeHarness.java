@@ -3242,6 +3242,17 @@ public final class VellumForgeHarness {
             return picked != null ? picked : super.chooseEntitiesForEffect(options, min, max, delayedReveal, sa, title, relatedPlayer, params);
         }
 
+        /**
+         * Cards to reveal from the hand, as amplify's "reveal any number of cards from your hand
+         * that share a creature type with it" (CR 702.38a): Vellum picks them one after another
+         * and ends with Done, or asks no more once none is left.
+         */
+        @Override
+        public CardCollectionView chooseCardsToRevealFromHand(int min, int max, CardCollectionView valid) {
+            List<Card> picked = pickMany(List.copyOf(valid), min, max, "reveal");
+            return picked != null ? new CardCollection(picked) : super.chooseCardsToRevealFromHand(min, max, valid);
+        }
+
         @Override
         public CardCollectionView chooseCardsForEffect(CardCollectionView options, SpellAbility sa, String title, int min, int max, boolean isOptional, Map<String, Object> params) {
             if (isOptional && max == 1 && sa != null && sa.getApi() == ApiType.ChooseCard

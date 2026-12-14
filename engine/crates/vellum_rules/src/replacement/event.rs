@@ -94,6 +94,9 @@ pub struct Entry<L: Layout = Small> {
     /// gives when its controller declines the counter: riot's haste (see CR 702.136a). Which
     /// keywords is read from its face as it arrives, so that every move does not carry them.
     pub otherwise: Otherwise,
+    /// Whether the opponent chosen for its tribute had it enter with the tribute counters (see
+    /// CR 702.104b), which it remembers ([`Memo::TributePaid`]).
+    pub tribute: Tribute,
     /// What its spell was cast with ([`Memo`]): paid costs, X (see [CR 107.3m]), and mana spent.
     ///
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
@@ -112,6 +115,14 @@ pub enum Otherwise {
     #[default]
     No,
     Gains,
+}
+
+/// Whether tribute was paid for an arriving permanent ([`Entry::tribute`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Tribute {
+    #[default]
+    NotPaid,
+    Paid,
 }
 
 /// The preparation designation an entry replacement can give an arriving permanent.
@@ -163,13 +174,16 @@ pub(crate) fn arrive<L: Layout>(
         crate::casting::remember_mana_spent(s, slot, entry.mana_spent, entry.color_spent)?;
     }
     if !vellum_kernel::Number::is_zero(entry.devoured) {
-        super::devour::remember_devoured(s, t, slot, entry.devoured)?;
+        super::entry_choice::remember_devoured(s, t, slot, entry.devoured)?;
     }
     if !vellum_kernel::Number::is_zero(entry.kicked) {
         s.remember(slot, Memo::Kicked(entry.kicked))?;
     }
     if entry.otherwise == Otherwise::Gains {
         super::entry_choice::gain_otherwise(s, t, permanent)?;
+    }
+    if entry.tribute == Tribute::Paid {
+        s.remember(slot, Memo::TributePaid)?;
     }
     Ok(())
 }
@@ -502,7 +516,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         {
             proposal.to = Zone::Exile;
         }
-        let prepared = prepare::prepare_move(s, t, sink, proposal, auras, &mut shuffled)?;
+        let prepared = prepare::prepare_move(s, t, sink, proposal, ordered, auras, &mut shuffled)?;
         if prepared.is_some() && proposal.from == Zone::Battlefield {
             returning |= s.exiled_until(slot);
         }

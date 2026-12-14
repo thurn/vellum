@@ -184,6 +184,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)

@@ -207,6 +207,7 @@ impl Evaluate for Filter {
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Chosen(_)
             | Filter::Targets { .. }
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, x),
@@ -386,6 +387,7 @@ fn matches_printed(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::SharesCreatureTypeWithThis
         // A card that is no spell on the stack targets nothing.
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
@@ -553,6 +555,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::InZone(_) => 0,
     }

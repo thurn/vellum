@@ -260,6 +260,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Multicolored
+            | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)
