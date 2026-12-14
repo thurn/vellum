@@ -367,3 +367,45 @@ fn a_sighting_names_the_oldest_landing_master_does_not_hold() {
     assert!(body.contains(&format!("ticket {new} landed")), "{body}");
     assert!(!body.contains(&old), "{body}");
 }
+
+#[test]
+fn candidate_mode_suppresses_master_lag_and_regression_stalls_past_four_hours() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut policy = ignite_core::tipround::shared::Policy::default();
+    policy.candidate.enabled = true;
+    policy.candidate.revert_first = true;
+    hub::candidate_round::publish(&conn, &policy).unwrap();
+
+    landing(&mut conn, &clock);
+    // An unclaimed open regression whose stall would otherwise trigger a regression-stall ticket
+    // and, past four hours, a master-lag ticket.
+    let regression = file_regression(&mut conn, &clock, "rust:alpha", "aaaa111");
+    record_failed_tip(&mut conn, &clock, "aaaa111", "rust:alpha");
+    clock.advance(5.0 * 3600.0);
+
+    let filed = justiciar::master_lag(&mut conn, clock.now()).unwrap();
+    assert!(filed.is_empty(), "expected no filings, got {filed:?}");
+    assert_eq!(master_lag_ticket_id(&conn), None);
+
+    let report = super::Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    assert!(
+        report.tickets_filed.is_empty(),
+        "Upkeep::pass must not file master-lag or regression-stall tickets in candidate mode: {:?}",
+        report.tickets_filed
+    );
+    assert_eq!(master_lag_ticket_id(&conn), None);
+    let open_regression = tickets::load(&conn, &regression).unwrap().unwrap();
+    assert!(
+        !open_regression.metadata.contains_key(justiciar::TOLD_KEY),
+        "master_lag must not poll or tell regressions while candidate mode is active"
+    );
+    assert_eq!(
+        super::tests::all_tickets(&conn, clock.now()).len(),
+        2,
+        "only the landing and regression tickets should exist"
+    );
+}

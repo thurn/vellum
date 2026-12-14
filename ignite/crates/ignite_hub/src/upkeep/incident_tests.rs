@@ -406,9 +406,7 @@ fn a_sampled_report_counts_the_missing_results_it_left_out() {
 }
 
 #[test]
-fn master_lag_files_once_the_incident_ticket_closes_while_master_is_still_behind() {
-    // On 2026-12-13 the incident's one ticket closed when its failing check was fixed, the
-    // candidates went on promoting nothing, and no justiciar was filed for seven hours.
+fn closing_the_incident_ticket_while_master_is_behind_re_escalates_without_master_lag() {
     let clock = start();
     let mut conn = hub();
     landing(&mut conn, clock.now());
@@ -424,12 +422,12 @@ fn master_lag_files_once_the_incident_ticket_closes_while_master_is_still_behind
         .ticket
         .unwrap();
 
-    clock.advance(3.0 * 3600.0);
+    clock.advance(5.0 * 3600.0);
     assert!(
         crate::upkeep::justiciar::master_lag(&mut conn, clock.now())
             .unwrap()
             .is_empty(),
-        "the open incident ticket owns the stall"
+        "candidate mode suppresses master_lag while the incident ticket is open"
     );
 
     conn.execute(
@@ -437,10 +435,46 @@ fn master_lag_files_once_the_incident_ticket_closes_while_master_is_still_behind
         params![clock.now().to_string(), incident],
     )
     .unwrap();
-    let filed = crate::upkeep::justiciar::master_lag(&mut conn, clock.now()).unwrap();
-    assert_eq!(filed.len(), 1, "{filed:?}");
-    assert_ne!(filed[0].ticket, incident);
-    assert_eq!(ticket(&conn, &filed[0].ticket).priority, 0);
+    assert!(
+        crate::upkeep::justiciar::master_lag(&mut conn, clock.now())
+            .unwrap()
+            .is_empty(),
+        "candidate mode suppresses master_lag even after the incident ticket closes past 240 minutes"
+    );
+
+    let report = Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    assert_eq!(report.tickets_filed, vec![incident.clone()]);
+    assert_eq!(ticket(&conn, &incident).status, Status::Open);
+    assert_eq!(ticket(&conn, &incident).priority, 0);
+    assert_eq!(
+        incidents::current(&conn).unwrap().unwrap().view.ticket,
+        Some(incident.clone())
+    );
+    let lag_key = Signature::of_subject(
+        crate::upkeep::justiciar::MASTER_LAG_SUBJECT,
+        crate::upkeep::justiciar::LABEL,
+    )
+    .key();
+    assert!(
+        all_tickets(&conn, clock.now()).iter().all(|t| t
+            .metadata
+            .get("ignite_signature")
+            .and_then(|v| v.as_str())
+            != Some(lag_key.as_str())),
+        "no master-lag ticket may be filed while candidate mode is active"
+    );
+
+    let second = Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+    assert!(
+        second.tickets_filed.is_empty(),
+        "an open re-escalated incident ticket must not re-file on the next pass"
+    );
 }
 
 /// A ticket that landed on `staging` at `now`, which `master` lacks.

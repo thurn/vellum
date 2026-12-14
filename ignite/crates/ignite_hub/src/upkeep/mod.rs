@@ -410,7 +410,7 @@ impl Upkeep {
         );
         steps.keep(
             "justiciar::master_lag",
-            justiciar::master_lag(conn, now).map(|filed| note(&mut report, filed)),
+            master_lag_when_inactive(conn, now).map(|filed| note(&mut report, filed)),
         );
         steps.keep(
             "resource_stalls::file",
@@ -788,6 +788,15 @@ impl Steps {
             eprintln!("ignite hub upkeep: slow steps: {}", self.slow.join(", "));
         }
         self.first_error.map_or(Ok(()), Err)
+    }
+}
+
+/// Runs `justiciar::master_lag` only when candidate verification's incident state machine is off.
+fn master_lag_when_inactive(conn: &mut Connection, now: Timestamp) -> Result<Vec<filing::Filed>> {
+    if ignite_store::hub::incidents::active(conn)? {
+        Ok(Vec::new())
+    } else {
+        justiciar::master_lag(conn, now)
     }
 }
 

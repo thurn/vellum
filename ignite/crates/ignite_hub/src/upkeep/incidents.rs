@@ -86,6 +86,14 @@ impl Upkeep {
                 issue.inspected_at = Some(now);
                 unowned |= inspect(&tx, &mut issue, now)?;
             }
+            if let Some(id) = issue.view.ticket.clone()
+                && tickets::load(&tx, &id)?.is_none_or(|ticket| ticket.status == Status::Closed)
+            {
+                if issue.view.owner.as_deref() == Some(id.as_str()) {
+                    issue.view.owner = None;
+                }
+                issue.view.ticket = None;
+            }
             let escalate = issue.view.ticket.is_none()
                 && (issue.view.empty_rounds >= super::freeze::STALLED_CANDIDATE_ROUNDS || unowned);
             issue.save(&tx, ACTIVE)?;
@@ -235,9 +243,14 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
         remaining checks in the ticket metadata.",
         v.resource, v.oldest, v.empty_rounds, v.next_action
     );
+    let signature = Signature::of_subject(v.oldest.as_str(), "candidate-incident");
+    let evidence = match closed_with_oldest(conn, &signature, v.oldest.as_str())? {
+        Some(at) => format!("{}\nafter the close at {at}", v.oldest),
+        None => v.oldest.to_string(),
+    };
     let filing = Filing {
-        signature: Signature::of_subject(v.oldest.as_str(), "candidate-incident"),
-        evidence: v.oldest.to_string(),
+        signature,
+        evidence,
         fields: TicketFields {
             priority: Some(0),
             ticket_type: Some(TicketType::Bug),
@@ -283,6 +296,39 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
             Ok(())
         },
     )
+}
+
+fn closed_with_oldest(
+    conn: &Connection,
+    signature: &Signature,
+    oldest: &str,
+) -> Result<Option<String>> {
+    let key = signature.key();
+    let newest: Option<(String, Option<String>, Option<String>)> = conn
+        .query_row(
+            "SELECT id, closed_at, metadata FROM tickets
+             WHERE json_extract(metadata, '$.ignite_signature') = ?1 AND status = 'closed'
+               AND NOT EXISTS (SELECT 1 FROM tickets newer
+                 WHERE json_extract(newer.metadata, '$.ignite_signature') = ?1
+                   AND newer.status != 'closed')
+             ORDER BY created_at DESC, id DESC LIMIT 1",
+            [key],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()?;
+    let Some((id, closed_at, metadata)) = newest else {
+        return Ok(None);
+    };
+    let metadata: BTreeMap<String, serde_json::Value> = match metadata {
+        Some(json) => serde_json::from_str(&json).map_err(|error| {
+            StoreError::Invalid(format!("candidate-incident metadata: {error}"))
+        })?,
+        None => BTreeMap::new(),
+    };
+    let held = filing::strings(&metadata, filing::SIGHTINGS_KEY)
+        .iter()
+        .any(|seen| seen.lines().next() == Some(oldest));
+    Ok((held && !metadata.contains_key(filing::AUTO_CLOSED_KEY)).then(|| closed_at.unwrap_or(id)))
 }
 
 fn close(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<()> {

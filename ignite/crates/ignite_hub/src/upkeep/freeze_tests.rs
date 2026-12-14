@@ -695,16 +695,12 @@ fn candidate_recovery_reads_live_policy_and_leaves_manual_emergencies_intact() {
     let mut upkeep = super::Upkeep::new(None).unwrap();
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(in_force(&conn, &clock), None);
-    // No candidate incident owns a stall past four hours, so the master-lag ticket is filed.
+    // Candidate mode is active, so no timer-driven master-lag ticket is filed.
     let titles: Vec<String> = all_tickets(&conn, clock.now())
         .into_iter()
         .map(|t| t.title)
         .collect();
-    assert_eq!(titles.len(), 2, "{titles:?}");
-    assert!(
-        titles.iter().any(|t| t.starts_with("master has not moved")),
-        "{titles:?}"
-    );
+    assert_eq!(titles, vec!["work"], "{titles:?}");
     let manual = Emergency {
         ticket: id(&labelled(&mut conn, &clock, "incident")),
         session: ignite_core::ids::SessionId::new("local_i").unwrap(),
