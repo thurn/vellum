@@ -2017,3 +2017,31 @@ def test_a_stop_before_a_targeted_step_trigger_is_unsupported() -> None:
     with pytest.raises(card_facts.Unsupported):
         xmage_guards.refuse_targeted_step_trigger(writer, "BeginningOfCombat")
     xmage_guards.refuse_targeted_step_trigger(writer, "End")
+
+
+def test_an_untapped_time_vault_in_player_a_setup_is_unsupported() -> None:
+    # XMage puts the Vault onto the battlefield tapped and never untaps it, and asks to skip
+    # turn 1 ("Missing CHOICE def"), so a scenario that starts with it untapped can't play.
+    oracle = (
+        "Time Vault enters tapped.\nTime Vault doesn't untap during your untap step."
+    )
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": [{"card": "Time Vault"}]}, {"battlefield": []}],
+        },
+        "actions": [],
+        "cards": {"Time Vault": {"faces": [{"name": "Time Vault"}]}},
+    }
+    export = xmage_java.Export(card="Time Vault", scenario="vault", method="vault")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer.cards.oracle["Time Vault"] = oracle
+    untapped: card_facts.Json = {"card": "Time Vault", "tapped": False}
+    with pytest.raises(card_facts.Unsupported, match="untapped Time Vault"):
+        xmage_guards.refuse_untapped_vault(writer, "playerA", untapped)
+    xmage_guards.refuse_untapped_vault(writer, "playerB", untapped)
+    xmage_guards.refuse_untapped_vault(
+        writer, "playerA", {"card": "Time Vault", "tapped": True}
+    )

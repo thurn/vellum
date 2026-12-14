@@ -421,6 +421,7 @@ class Exporter:
         return turn > first or (turn == first and step not in ("Untap", "Upkeep"))
 
     def permanent(self, who: str, permanent: Json, start: str, index: int) -> None:
+        xmage_guards.refuse_untapped_vault(self, who, permanent)
         self.lines.extend(
             battlefield_card(self.faces, self.cards, who, permanent, start, index)
         )

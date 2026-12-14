@@ -292,6 +292,9 @@ public final class VellumForgeHarness {
         int advanceTurn;
         PhaseType advancePhase;
         int advanceStackLimit;
+        // Where the last priority pass of the scenario was taken.
+        int passTurn = -1;
+        PhaseType passPhase;
         // Whether the game has stopped at a priority decision a step asked for (after a Resolve
         // or an AdvanceTo), where asserts apply even if passing is all the player can do.
         boolean stopped;
@@ -831,6 +834,19 @@ public final class VellumForgeHarness {
                     advanceTurn = step.get("turn").getAsInt();
                     advancePhase = PhaseType.valueOf(step.get("phase").getAsString());
                     advanceStackLimit = step.has("stack") ? step.get("stack").getAsInt() : Integer.MAX_VALUE;
+                    if (!at(step) && passTurn == advanceTurn && passPhase == advancePhase
+                            && game.getStack().size() <= advanceStackLimit) {
+                        // Forge already gave the priority that this advance waits for, as the
+                        // pass of the pair Vellum spent one step earlier. After a first-strike
+                        // damage step Vellum gives priority in the regular damage step even
+                        // where no creature deals damage (the second combat damage step of
+                        // CR 510.4 always happens), and Forge skips that step's priority when no
+                        // damage is dealt, so Vellum's last pair of passes is Forge's priority
+                        // in the next step. Stop here, where the asserts apply.
+                        mode = Mode.PLAY;
+                        stopped = true;
+                        return priority(player);
+                    }
                     mode = Mode.ADVANCE;
                     return at(step) && active ? priority(player) : null;
                 }
@@ -847,7 +863,12 @@ public final class VellumForgeHarness {
             next++;
             stopped = false;
             return switch (op(step)) {
-                case "answer" -> null; // a priority pass
+                case "answer" -> {
+                    // A priority pass: note where Forge gave it (see the "advance" step).
+                    passTurn = game.getPhaseHandler().getTurn();
+                    passPhase = game.getPhaseHandler().getPhase();
+                    yield null;
+                }
                 case "play_land" -> List.of(landPlay(player, step));
                 case "cast" -> {
                     taps = step.getAsJsonArray("taps");

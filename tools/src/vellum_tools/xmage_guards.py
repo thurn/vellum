@@ -22,6 +22,23 @@ def taps_itself(cards: Cards, card: str, how: str, index: int) -> bool:
     return any(p["action"] == "Tap" and p.get("of") == "This" for p in parts)
 
 
+def refuse_untapped_vault(exporter: Exporter, who: str, permanent: Json) -> None:
+    """Refuses an untapped permanent of player A that enters tapped and doesn't untap (Time
+    Vault). XMage's setup applies the replacement effect, so the permanent starts tapped, and
+    the first untap step does not untap it, so an ability of the scenario that taps it is
+    never activatable, and at the start of turn 1 XMage asks its controller whether to skip
+    the turn ("Missing CHOICE def") where Vellum's setup has asked nothing. Player B's
+    permanents are untapped by `untapAtStart`."""
+    if who != "playerA" or permanent["tapped"]:
+        return
+    oracle = exporter.cards.oracle.get(cast(str, permanent["card"]), "")
+    if "enters tapped" in oracle and "doesn't untap during your untap step" in oracle:
+        raise Unsupported(
+            f"an untapped {permanent['card']} in the starting position, which XMage "
+            "puts onto the battlefield tapped and never untaps"
+        )
+
+
 def refuse_tapped_by_xmage(exporter: Exporter, who: str, card: str) -> None:
     """Refuses a {T} ability of `card` after XMage chose the sources of an earlier payment of
     `who`. A source that can make mana (a fetch land under Yavimaya, Cradle of Growth, which
