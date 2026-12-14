@@ -115,7 +115,10 @@ fn number_for(
                             ..
                         },
                         ..
-                    }
+                    } | Governed::AttackDespiteDefender(Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    })
                 ) =>
         {
             Err(Unchecked::Rule)

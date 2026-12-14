@@ -331,6 +331,17 @@ pub const fn partner_with_trigger(effect: &'static Effect) -> Ability {
         .effect(effect)
 }
 
+/// "[Creatures] can attack as though it didn't have defender": the rule change of Drowsing
+/// Tyrannodon, Wall of One Thousand Cuts and High Alert. Its players are the creatures'
+/// controller, read for the rule's source ([`Players::You`]).
+pub const fn attack_despite_defender(creatures: Objects) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::AttackDespiteDefender(creatures),
+        when: When::AsUsual,
+    }
+}
+
 /// "[Attackers] can't be blocked by [...]", "except by [...]" or "by more than N creatures":
 /// the rule change of Juggernaut's "This creature can't be blocked by Walls.", Charging
 /// Rhino's "This creature can't be blocked by more than one creature." and the Ring's "Your

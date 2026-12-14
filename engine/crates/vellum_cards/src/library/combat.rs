@@ -674,3 +674,32 @@ pub const SHADOW: &[Scenario] = &[
             THEM.life(18),
         ]),
 ];
+
+/// "Can attack as though it didn't have defender" waives defender for the duration it states.
+pub const DEFENDER_WAIVER: &[Scenario] = &[Scenario::new(
+    "Wall of One Thousand Cuts activates its waiver, attacks in the air, and cannot attack next turn",
+)
+.library(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
+.library(P1, &[names::ISLAND, names::ISLAND, names::ISLAND])
+.battlefield(P0, &[names::WALL_OF_ONE_THOUSAND_CUTS, names::PLAINS, GROUND])
+.battlefield(P1, &[GROUND])
+.actions(&[
+    advance_to(1, TurnStep::PrecombatMain),
+    ME.activates(names::WALL_OF_ONE_THOUSAND_CUTS, 0),
+    Resolve,
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(names::WALL_OF_ONE_THOUSAND_CUTS),
+    ME.done_attacking(),
+    advance_to(1, TurnStep::PostcombatMain),
+    THEM.life(17),
+    advance_to(2, TurnStep::BeginningOfCombat),
+    THEM.passes(),
+    THEM.done_attacking(),
+    advance_to(3, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.deciding(DecisionKind::Attacker, 2),
+    ME.done_attacking(),
+    advance_to(3, TurnStep::PostcombatMain),
+    THEM.life(17),
+])];

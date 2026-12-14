@@ -307,6 +307,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("combat", names::CHARGING_RHINO, combat::BLOCKED_BY_AT_MOST),
     ("combat", names::TREETOP_RANGERS, combat::BLOCKED_BY_FILTER),
     ("combat", names::DAUTHI_MARAUDER, combat::SHADOW),
+    (
+        "combat",
+        names::WALL_OF_ONE_THOUSAND_CUTS,
+        combat::DEFENDER_WAIVER,
+    ),
     ("combat", names::BLOODROCK_CYCLOPS, combat::MUST_ATTACK),
     ("combat", names::PROPAGANDA, combat::ATTACK_COST),
     (

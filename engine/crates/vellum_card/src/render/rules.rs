@@ -250,6 +250,7 @@ impl Ctx {
             | Governed::BlockedBy { .. }
             | Governed::BlocksOnly { .. }
             | Governed::BlocksIfAble { .. }
+            | Governed::AttackDespiteDefender(_)
             | Governed::MustAttack(_)
             | Governed::AttacksPlayerIfAble(_)
             | Governed::Goaded
@@ -315,6 +316,7 @@ impl Ctx {
                 let attackers = self.creatures_matching(*attackers);
                 format!("{blockers} can block only {attackers}")
             }
+            Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::MustAttack(objects) => {
                 let verb = if self.is_plural(objects) {
                     "attack"
@@ -386,6 +388,28 @@ impl Ctx {
             | Governed::CastFromLibraryTop(_)
             | Governed::SpendAsAnyColor(_) => unreachable!("a combat rule"),
         }
+    }
+
+    /// "[Creature] can attack[when] as though it didn't have defender": `when` is `""` of a
+    /// static ability ("Each creature you control can attack as though it didn't have
+    /// defender.") and `" this turn"` of a one-shot rule change ("This creature can attack
+    /// this turn as though it didn't have defender.").
+    pub(super) fn attack_despite_defender(&mut self, objects: Objects, when: &str) -> String {
+        let (subject, pronoun) = if let Objects::All { zone, filter } = objects {
+            let kind = super::filters::Kind::of_zone(zone);
+            (
+                format!("each {}", self.noun(filter, kind).singular(kind)),
+                "it",
+            )
+        } else {
+            let pronoun = if self.is_plural(objects) {
+                "they"
+            } else {
+                "it"
+            };
+            (self.objects(objects), pronoun)
+        };
+        format!("{subject} can attack{when} as though {pronoun} didn't have defender")
     }
 
     /// Renders a cost change with the affected spells as the subject.

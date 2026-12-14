@@ -311,6 +311,7 @@ pub use casting::{
     target_takes,
 };
 pub use combat::{attack_refusal, preferred_damage};
+pub use continuous::combat_rules::defender_stops;
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
 pub use continuous::rule_change::{cant_gain_life, protected_from_everything};

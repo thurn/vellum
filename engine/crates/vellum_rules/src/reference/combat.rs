@@ -25,7 +25,9 @@ use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
 use crate::combat;
-use crate::continuous::combat_rules::{attack_cost, combat_rules_for, combat_rules_on, times};
+use crate::continuous::combat_rules::{
+    attack_cost, combat_rules_for, combat_rules_on, defender_stops, times,
+};
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Opt};
 use crate::invariants::{At, Violation};
@@ -71,7 +73,7 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
             already.push(slot);
         } else if !o.is_tapped()
             && (!o.is_summoning_sick() || d.keywords.contains(Keywords::HASTE))
-            && !d.keywords.contains(Keywords::DEFENDER)
+            && !defender_stops(s, t, slot)
             && (!restricted || !rule_change::cant_attack(s, t, slot))
         {
             eligible.push(slot);
@@ -381,7 +383,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                     && d.types.contains(Types::CREATURE)
                     && !o.is_tapped()
                     && (!o.is_summoning_sick() || d.keywords.contains(Keywords::HASTE))
-                    && !d.keywords.contains(Keywords::DEFENDER)
+                    && !defender_stops(s, t, slot)
                     && !o.is_attacking()
                     && !(restricted && rule_change::cant_attack(s, t, slot)))
                 .then_some(slot)

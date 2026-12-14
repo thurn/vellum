@@ -61,7 +61,7 @@ impl<L: Layout> Policy<'_, L> {
     /// which sets [`Capability::CombatRequirements`].
     fn defends(&self, slot: L::Slot) -> bool {
         self.t.can(Capability::CombatRequirements)
-            && self.obs.derived(slot).keywords.contains(Keywords::DEFENDER)
+            && vellum_engine::defender_stops(self.obs.shown(), self.t, slot)
     }
 
     /// Whether an attacking creature attacks a player, rather than a planeswalker, a battle or

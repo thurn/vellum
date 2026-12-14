@@ -3,7 +3,7 @@
 use crate::{Condition, Effect, Filter, Objects, Players, Zone};
 
 use super::super::filters::Kind;
-use super::{Ctx, without_you};
+use super::Ctx;
 
 impl Ctx {
     /// A condition about the controller of the permanent just put onto the battlefield.
@@ -51,8 +51,8 @@ impl Ctx {
             // The designation is its controller's, so the filter already says "you control".
             return Some("you control a Ring-bearer".to_owned());
         }
-        if let Some(rest) = without_you(filter) {
-            let noun = self.noun(rest, Kind::Permanent).indefinite(Kind::Permanent);
+        if let Some(noun) = self.noun_without_you(filter, Kind::Permanent) {
+            let noun = noun.indefinite(Kind::Permanent);
             if other {
                 Some(format!("you control {noun} other than {}", self.this))
             } else {

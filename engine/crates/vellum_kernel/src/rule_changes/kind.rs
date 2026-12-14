@@ -417,6 +417,7 @@ impl RuleKind {
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
                 | Governed::BlocksIfAble { .. }
+                | Governed::AttackDespiteDefender(_)
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::Goaded

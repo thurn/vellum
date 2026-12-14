@@ -10,7 +10,7 @@
 //!
 //! Implements: none. Reads combat rule changes for the declarations that obey them.
 
-use vellum_card::{Governed, ManaCost};
+use vellum_card::{Governed, Keywords, ManaCost, Objects, Words};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
 
@@ -77,6 +77,58 @@ fn combat_rules_in_force<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
     made_by(slot, vellum_card::Objects::This)
         .union(attached)
         .union(started)
+}
+
+/// Whether defender keeps the creature in `slot` from attacking (see [CR 702.3b]): "A creature
+/// with defender can't attack." A creature with defender can attack if a static ability or
+/// resolved effect says it can attack as though it didn't have defender
+/// ([`RuleKind::IgnoresDefender`]), read as attackers are declared (see [CR 508.1c]). When no
+/// card in the game waives defender, this is only the keyword test plus one empty-set test
+/// behind it.
+///
+/// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+#[inline]
+pub fn defender_stops<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    if !s.derived(slot).keywords.contains(Keywords::DEFENDER) {
+        return false;
+    }
+    let of_kind = t.rules_of(RuleKind::IgnoresDefender);
+    of_kind.is_empty() || !ignores_defender(s, t, slot, of_kind)
+}
+
+/// Whether an [`RuleKind::IgnoresDefender`] rule in force on `slot` waives defender: its own
+/// static ability, an Aura's or Equipment's about it, a resolved effect on it
+/// ([`combat_rules_on`]), or a permanent's or emblem's static ability about the creatures a
+/// filter accepts (such as High Alert's "Each creature you control can attack as though it
+/// didn't have defender.").
+#[cold]
+#[inline(never)]
+fn ignores_defender<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> bool {
+    if !combat_rules_on(s, t, slot).common(of_kind).is_empty() {
+        return true;
+    }
+    let said = |id, you: Seat, words: &Words| {
+        let Governed::AttackDespiteDefender(Objects::All { filter, .. }) = t.rule(id).what else {
+            return false;
+        };
+        filter.matches(s, t, slot, you, words)
+    };
+    let lost = s.any_abilities_lost();
+    let by_permanent = s.permanents_with_derived().any(|(maker, d)| {
+        object_rules(s, t, maker).common(of_kind).iter().any(|id| {
+            (!lost || maker_of(s, t, maker, id).is_some())
+                && own_condition_holds(s, t, maker, id)
+                && said(id, d.controller, &s.words_of(maker))
+        })
+    });
+    by_permanent
+        || s.players().in_seat_order().any(|holder| {
+            s.player(holder).emblems().iter().any(|&card| {
+                let rules = crate::definition::Definition::<L>::of_card(card).rules(t);
+                (rules.common(of_kind).iter()).any(|id| said(id, holder, &Words::NONE))
+            })
+        })
 }
 
 /// Whether each blocking restriction on `blocker` allows it to block `attacker`

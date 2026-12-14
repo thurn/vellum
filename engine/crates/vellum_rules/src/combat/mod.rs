@@ -10,7 +10,7 @@
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Part, Prompt, Purpose, Types};
-use crate::continuous::rule_change;
+use crate::continuous::{combat_rules, rule_change};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::{collapse, interchangeable};
 use crate::fixed::Full;
@@ -118,7 +118,7 @@ fn kept_from_attacking<L: Layout>(
     slot: L::Slot,
     restricted: bool,
 ) -> bool {
-    s.derived(slot).keywords.contains(Keywords::DEFENDER)
+    combat_rules::defender_stops(s, t, slot)
         || s.derived(slot).types.contains(Types::BATTLE)
         || (restricted && rule_change::cant_attack(s, t, slot))
 }
@@ -161,7 +161,7 @@ pub fn attack_refusal<L: Layout>(
     if o.is_summoning_sick() && !derived.keywords.contains(Keywords::HASTE) {
         return Some(crate::decision::Refusal::SummoningSickness);
     }
-    if t.can(Capability::CombatRequirements) && derived.keywords.contains(Keywords::DEFENDER) {
+    if t.can(Capability::CombatRequirements) && combat_rules::defender_stops(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }
     if rule_change::attacks_restricted(t) {

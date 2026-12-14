@@ -601,6 +601,7 @@ fn governed(what: Governed) -> Neighbours<Governed> {
         | G::BlockedBy { .. }
         | G::BlocksOnly { .. }
         | G::BlocksIfAble { .. }
+        | G::AttackDespiteDefender(_)
         | G::MustAttack(_)
         | G::Alone { .. }
         | G::CombatLimit { .. }
@@ -621,7 +622,7 @@ fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
             G::MustBeBlocked(attackers),
         )],
         // Unblockable, or only harder to block.
-        G::BeBlocked(o) => vec![(
+        G::BeBlocked(o) | G::AttackDespiteDefender(o) => vec![(
             "blocked by at least two".to_owned(),
             G::BlockedBy {
                 attackers: o,

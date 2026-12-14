@@ -199,6 +199,12 @@ pub enum Governed {
         blockers: Objects,
         attackers: &'static Filter,
     },
+    /// The creatures `Objects` names can attack as though they didn't have defender (see
+    /// [CR 702.3b]). Made with [`When::AsUsual`]. Drowsing Tyrannodon (with a condition), Wall
+    /// of One Thousand Cuts (this turn), High Alert, Assault Formation.
+    ///
+    /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
+    AttackDespiteDefender(Objects),
     /// "[Objects] attacks each combat if able": a requirement of each of these creatures
     /// ([CR 508.1d]): "The active player checks each creature they control to see whether
     /// it's affected by any requirements (effects that say a creature attacks if able, or
@@ -350,6 +356,7 @@ impl Governed {
             | Governed::BlocksIfAble {
                 blockers: objects, ..
             }
+            | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::Alone {
@@ -642,6 +649,7 @@ impl RuleChange {
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
                 | Governed::BlocksIfAble { .. }
+                | Governed::AttackDespiteDefender(_)
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::Goaded

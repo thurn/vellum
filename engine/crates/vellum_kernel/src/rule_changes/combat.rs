@@ -46,6 +46,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::BlocksOnly)
         }
+        Governed::AttackDespiteDefender(objects) => {
+            if let Objects::All { filter, .. } = objects
+                && (filter.needs_a_resolution() || filter.reads_source_power())
+            {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::IgnoresDefender)
+        }
         // Of the creature with the ability, or of the creatures an effect names as it resolves
         // ("target creature attacks this turn if able", "that token attacks this combat if
         // able"): the card table refuses a static ability about another, as for `MustBeBlocked`.

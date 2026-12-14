@@ -389,6 +389,9 @@
     "tools/tests/test_phase_bridge_b3_blocked_by.py": [
       "tools/tests/fixtures/phase-bridge-b3-blocked-by.json"
     ],
+    "tools/tests/test_phase_bridge_b3_defender_waiver.py": [
+      "tools/tests/fixtures/phase-bridge-b3-defender-waiver.json"
+    ],
     "tools/tests/test_phase_bridge_b3_define_pt.py": [
       "tools/tests/fixtures/phase-bridge-b3_define_pt.json"
     ],

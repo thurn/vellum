@@ -170,6 +170,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::BeBlocked(_)
+        | Governed::AttackDespiteDefender(_)
         | Governed::MustAttack(_)
         | Governed::AttacksPlayerIfAble(_)
         | Governed::Goaded

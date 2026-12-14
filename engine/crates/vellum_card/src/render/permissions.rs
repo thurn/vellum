@@ -221,6 +221,12 @@ impl Ctx {
             let attackers = self.objects(objects);
             return vec![format!("{attackers} can't be blocked this turn")];
         }
+        // "This creature can attack this turn as though it didn't have defender."
+        if let (Governed::AttackDespiteDefender(objects), Duration::EndOfTurn) =
+            (rule.what, duration)
+        {
+            return vec![self.attack_despite_defender(objects, " this turn")];
+        }
         // "Target creature can't be blocked this turn except by creatures with flying."
         if let (Governed::BlockedBy { attackers, by }, Duration::EndOfTurn) = (rule.what, duration)
         {

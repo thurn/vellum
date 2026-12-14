@@ -84,7 +84,10 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
                     ..
                 },
                 ..
-            }
+            } | vellum_card::Governed::AttackDespiteDefender(Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            })
         );
         if !about_creatures
             && !crate::rule_changes::RuleKind::of(rule)

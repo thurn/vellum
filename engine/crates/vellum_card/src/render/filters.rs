@@ -200,6 +200,31 @@ impl Ctx {
         noun.plural(kind)
     }
 
+    /// The noun of a filter with its `Filter::Whose(Players::You)` stripped, when it has one
+    /// (including `Filter::All` with three or more parts, such as "a creature with power 4 or
+    /// greater").
+    pub(super) fn noun_without_you(&mut self, filter: Filter, kind: Kind) -> Option<Noun> {
+        if matches!(filter, Filter::Whose(Players::You)) {
+            return Some(self.noun(Filter::Any, kind));
+        }
+        let Filter::All(parts) = filter else {
+            return None;
+        };
+        if !parts
+            .iter()
+            .any(|p| matches!(p, Filter::Whose(Players::You)))
+        {
+            return None;
+        }
+        let mut noun = Noun::default();
+        for &part in parts {
+            if !matches!(part, Filter::Whose(Players::You)) {
+                self.add(&mut noun, part, kind);
+            }
+        }
+        Some(noun)
+    }
+
     /// The object a name is compared with ([`Filter::SameNameAs`]): a target said before is
     /// "that card" in a graveyard, "that spell" on the stack and "that permanent" otherwise,
     /// as Surgical Extraction and Maelstrom Pulse word it.

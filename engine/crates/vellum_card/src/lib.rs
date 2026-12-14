@@ -124,12 +124,13 @@ pub mod prelude {
     pub use crate::filter::{with_any_counter, with_counter};
     pub use crate::phrases::cant_gain_life;
     pub use crate::phrases::{
-        amass, battalion, blocked_by, bolster, clash_with_an_opponent, connives, connives_n,
-        creature_you_control, drain_each_opponent, earthbend_target, enters_tapped_with_counters,
-        firebending, firebending_mana, instant_or_sorcery, learn, nonbasic_land,
-        not_creature_below_devotion, partner_with_search, partner_with_trigger, populate, power_is,
-        pt_are, tap_and_sacrifice, targets_this, toughness_is, unless_its_controller_pays,
-        when_enters, when_leaves, whenever_attacks, your_commander_in_command_zone,
+        amass, attack_despite_defender, battalion, blocked_by, bolster, clash_with_an_opponent,
+        connives, connives_n, creature_you_control, drain_each_opponent, earthbend_target,
+        enters_tapped_with_counters, firebending, firebending_mana, instant_or_sorcery, learn,
+        nonbasic_land, not_creature_below_devotion, partner_with_search, partner_with_trigger,
+        populate, power_is, pt_are, tap_and_sacrifice, targets_this, toughness_is,
+        unless_its_controller_pays, when_enters, when_leaves, whenever_attacks,
+        your_commander_in_command_zone,
     };
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, Amount,
