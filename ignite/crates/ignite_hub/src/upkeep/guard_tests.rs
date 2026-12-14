@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use rusqlite::{Connection, params};
 
 use ignite_core::config::Os;
+use ignite_core::fleet::CloudPolicy;
 use ignite_core::ids::{CheckName, Commit, InputHash, MachineId, RecordId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
@@ -616,6 +617,46 @@ fn unknown_machine_and_provider_pins_are_reported() {
     let reason = |id: &str| &stranded.iter().find(|(t, _)| t == id).unwrap().1;
     assert!(reason(&ids[0]).contains("plan9"));
     assert!(reason(&ids[1]).contains("gemini"));
+}
+
+/// The cloud is a pseudo-machine that no daemon registers. A ticket pinned to it is stranded
+/// only while the fleet settings start no cloud session.
+#[test]
+fn a_cloud_pin_is_reported_only_while_cloud_sessions_are_off() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let ids = apply(
+        &mut conn,
+        vec![Operation::Create {
+            fields: TicketFields {
+                title: Some("Run a nightly audit".to_owned()),
+                ticket_type: Some(TicketType::Task),
+                labels: Some(vec!["machine:cloud".to_owned()]),
+                ..TicketFields::default()
+            },
+            parent: None,
+            deps: Vec::new(),
+            request_key: None,
+        }],
+        clock.now(),
+    );
+    let stranded = machines::unassignable(&conn).unwrap();
+    assert_eq!(stranded.len(), 1, "{stranded:?}");
+    assert_eq!(stranded[0].0, ids[0]);
+    assert!(
+        stranded[0].1.contains("start no cloud session"),
+        "{stranded:?}"
+    );
+
+    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+    let version = settings.version;
+    settings.cloud = Some(CloudPolicy {
+        enabled: true,
+        max_sessions: 2,
+        codex_sessions: 0,
+    });
+    hub::fleet_settings::put(&mut conn, version, settings, "operator", clock.now()).unwrap();
+    assert_eq!(machines::unassignable(&conn).unwrap(), Vec::new());
 }
 
 #[test]

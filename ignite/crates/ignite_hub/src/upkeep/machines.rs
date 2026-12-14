@@ -5,6 +5,8 @@
 //!   replaces the failure in the result cache, and the first machine gets a P1 ticket pinned to it
 //!   ([`disagreement`]).
 //! - [`unassignable`] reports live tickets pinned to an unregistered machine or unknown provider.
+//!   A pin to [`CLOUD_MACHINE`], the pseudo-machine that cloud sessions serve, is known while the
+//!   fleet settings let any cloud session start.
 
 use std::collections::BTreeSet;
 
@@ -19,6 +21,7 @@ use ignite_store::hub::{fleet, fleet_settings, pins};
 
 use super::filing::{self, Author, Filed, Filing};
 use super::signature::Signature;
+use crate::routes::dispatch::CLOUD_MACHINE;
 
 /// A machine's registered name, or its ID when it never registered.
 pub fn name(conn: &Connection, machine: &str) -> Result<String> {
@@ -87,6 +90,8 @@ pub fn disagreement(
 pub fn unassignable(conn: &Connection) -> Result<Vec<(String, String)>> {
     let machines = fleet::machines(conn)?;
     let settings = fleet_settings::settings(conn)?;
+    let cloud = settings.cloud.unwrap_or_default();
+    let cloud_starts = (cloud.enabled && cloud.max_sessions > 0) || cloud.codex_sessions > 0;
     let providers: BTreeSet<String> = settings
         .providers
         .into_keys()
@@ -110,7 +115,15 @@ pub fn unassignable(conn: &Connection) -> Result<Vec<(String, String)>> {
         let id = id?;
         let pins = pins::of(conn, &id)?;
         let mut reasons = Vec::new();
-        if let Some(machine) = pins.machine
+        if let Some(machine) = &pins.machine
+            && machine.eq_ignore_ascii_case(CLOUD_MACHINE)
+        {
+            if !cloud_starts {
+                reasons.push(format!(
+                    "pinned to {machine}, and the fleet settings start no cloud session"
+                ));
+            }
+        } else if let Some(machine) = pins.machine
             && !machines
                 .iter()
                 .any(|entry| entry.name.eq_ignore_ascii_case(&machine))
