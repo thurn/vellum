@@ -160,32 +160,35 @@ pub const LOSES_LIFE: &[Scenario] = &[
 /// A triggered ability that an Aura grants to a creature triggers as a printed one does
 /// ([CR 113.2c]): "An object may also be granted additional abilities by a spell or ability."
 /// Vampire Nighthawk enchanted by Light of Promise deals 2 combat damage with lifelink, one
-/// gain of 2, and the granted "put that many +1/+1 counters on this creature" puts two.
+/// gain of 2 (the opponent's tapped Grizzly Bears can't block), and the granted "put that many +1/+1 counters on this creature" puts two.
 ///
 /// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
-pub const GRANTED_GAINS_LIFE: &[Scenario] = &[Scenario::new(
-    "Light of Promise gives Vampire Nighthawk two counters for its combat damage",
-)
-.battlefield(
-    P0,
+pub const GRANTED_GAINS_LIFE: &[Scenario] =
     &[
-        names::VAMPIRE_NIGHTHAWK,
-        names::PLAINS,
-        names::PLAINS,
-        names::PLAINS,
-    ],
-)
-.hand(P0, &[names::LIGHT_OF_PROMISE])
-.actions(&[
-    ME.casts(names::LIGHT_OF_PROMISE),
-    ME.targets(names::VAMPIRE_NIGHTHAWK),
-    Resolve,
-    advance_to(1, TurnStep::BeginningOfCombat),
-    ME.passes(),
-    ME.attacks_with(names::VAMPIRE_NIGHTHAWK),
-    ME.done_attacking(),
-    advance_to(1, TurnStep::PostcombatMain),
-    THEM.life(18),
-    ME.life(22),
-    ME.counters(names::VAMPIRE_NIGHTHAWK, CounterKind::PlusOne, 2),
-])];
+        Scenario::new(
+            "Light of Promise gives Vampire Nighthawk two counters for its combat damage",
+        )
+        .battlefield(
+            P0,
+            &[
+                names::VAMPIRE_NIGHTHAWK,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .permanents(P1, &[Permanent::new(names::GRIZZLY_BEARS).tapped()])
+        .hand(P0, &[names::LIGHT_OF_PROMISE])
+        .actions(&[
+            ME.casts(names::LIGHT_OF_PROMISE),
+            ME.targets(names::VAMPIRE_NIGHTHAWK),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::VAMPIRE_NIGHTHAWK),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(18),
+            ME.life(22),
+            ME.counters(names::VAMPIRE_NIGHTHAWK, CounterKind::PlusOne, 2),
+        ]),
+    ];

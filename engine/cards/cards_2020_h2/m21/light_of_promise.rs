@@ -38,12 +38,20 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         // Exiling your own 3-power Flier gains 3 life, one event: three counters on the
-        // enchanted creature.
+        // enchanted creature, and none on Grizzly Bears beside it.
         Scenario::new("Light of Promise's creature gets a counter for each life you gain")
             .interaction(&[SWORDS])
             .battlefield(
                 P0,
-                &[Prop::Vanilla, Prop::Flier, Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+                &[
+                    Prop::Vanilla,
+                    Prop::Flier,
+                    Card::GrizzlyBears,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
             )
             .hand(P0, &[LIGHT, SWORDS])
             .actions(&[
@@ -56,11 +64,21 @@ pub mod scenarios {
                 ME.life(23),
                 Resolve,
                 ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
+                ME.counters(Card::GrizzlyBears, CounterKind::PlusOne, 0),
             ]),
         // The opponent gaining life is not "you".
         Scenario::new("Light of Promise ignores an opponent's life gain")
             .interaction(&[SWORDS])
-            .battlefield(P0, &[Prop::Vanilla, Card::Plains, Card::Plains, Card::Plains])
+            .battlefield(
+                P0,
+                &[
+                    Prop::Vanilla,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
             .battlefield(P1, &[Prop::Flier])
             .hand(P0, &[LIGHT, SWORDS])
             .actions(&[
@@ -78,7 +96,14 @@ pub mod scenarios {
             .interaction(&[SWORDS])
             .battlefield(
                 P0,
-                &[Prop::Vanilla, Prop::Flier, Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+                &[
+                    Prop::Vanilla,
+                    Prop::Flier,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
             )
             .hand(P0, &[LIGHT, SWORDS])
             .actions(&[
@@ -92,28 +117,38 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, LIGHT, 1),
                 ME.counters(Prop::Vanilla, CounterKind::PlusOne, 0),
             ]),
-        // Vampire Nighthawk, double-blocked by two Grizzly Bears, deals 1 deathtouch damage to
-        // each and is dealt 4 as it gains 2 life: it dies before its trigger can resolve.
-        Scenario::new("Light of Promise's counters come too late for a creature dealt lethal damage")
-            .battlefield(P0, &[Card::VampireNighthawk, Card::Plains, Card::Plains, Card::Plains])
-            .battlefield(P1, &[Card::GrizzlyBears, Card::GrizzlyBears])
-            .hand(P0, &[LIGHT])
-            .actions(&[
-                ME.casts(LIGHT),
-                ME.targets(Card::VampireNighthawk),
-                Resolve,
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Card::VampireNighthawk),
-                ME.done_attacking(),
-                THEM.chooses(DecisionKind::Blocker, Card::GrizzlyBears),
-                THEM.chooses(DecisionKind::Blocker, Card::GrizzlyBears),
-                ME.chooses(DecisionKind::DamageDivision, Card::GrizzlyBears),
-                ME.chooses(DecisionKind::DamageDivision, Card::GrizzlyBears),
-                advance_to(1, TurnStep::PostcombatMain),
-                ME.life(22),
-                ME.has(Zone::Graveyard, Card::VampireNighthawk, 1),
-                THEM.has(Zone::Graveyard, Card::GrizzlyBears, 2),
-            ]),
+        // Vampire Nighthawk (2/3, lifelink) blocks the opponent's 3-power Flier: it gains 2
+        // life as it is dealt lethal damage, and dies before its trigger can resolve.
+        Scenario::new(
+            "Light of Promise's counters come too late for a creature dealt lethal damage",
+        )
+        .battlefield(
+            P0,
+            &[
+                Card::VampireNighthawk,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+            ],
+        )
+        .battlefield(P1, &[Prop::Flier])
+        .hand(P0, &[LIGHT])
+        .actions(&[
+            ME.casts(LIGHT),
+            ME.targets(Card::VampireNighthawk),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(Prop::Flier),
+            ME.chooses(DecisionKind::Blocker, Card::VampireNighthawk),
+            advance_to(2, TurnStep::PostcombatMain),
+            ME.life(22),
+            ME.has(Zone::Graveyard, Card::VampireNighthawk, 1),
+            ME.has(Zone::Graveyard, LIGHT, 1),
+            THEM.has(Zone::Graveyard, Prop::Flier, 1),
+        ]),
     ];
 }

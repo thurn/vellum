@@ -651,7 +651,9 @@ impl Ctx {
         match amount {
             Amount::Fixed(n) => counted(n, singular, plural),
             Amount::X => format!("X {plural}"),
-            Amount::ThatMany => format!("that many {plural}"),
+            // The trigger's amount, "that many": Light of Promise's "put that many +1/+1
+            // counters on this creature" after "whenever you gain life".
+            Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
             Amount::Plus(n, Amount::ThatMany) => {
                 format!("that many {plural} plus {}", super::words::number(n))
             }
@@ -715,8 +717,7 @@ impl Ctx {
                 "{} for each time it was kicked",
                 super::words::with_article(singular)
             ),
-            other @ (Amount::Carried
-            | Amount::Times(..)
+            other @ (Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
