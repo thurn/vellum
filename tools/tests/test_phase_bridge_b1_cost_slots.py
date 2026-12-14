@@ -150,3 +150,22 @@ def test_memorial_vaults_x_defined_in_the_text_is_rejected() -> None:
     with pytest.raises(Unsupported) as error:
         phase_draft.effects.effect(effect, build, None)
     assert error.value.node_kind == "ExileTop.count:X-in-text"
+
+
+def test_vicious_offering_alternative_rejects_unexpected_fields() -> None:
+    build = build_of("Vicious Offering")
+    abilities = cast(list[dict[str, object]], CARDS["Vicious Offering"]["abilities"])
+    ability = json.loads(json.dumps(abilities[0]))
+    ability["sub_ability"]["optional"] = True
+    with pytest.raises(Unsupported):
+        phase_draft.ability(ability, build)
+
+
+def test_exile_top_rejects_non_x_variable_name() -> None:
+    build = build_of("Commune with Lava")
+    abilities = cast(list[dict[str, object]], CARDS["Commune with Lava"]["abilities"])
+    effect = json.loads(json.dumps(abilities[0]["effect"]))
+    effect["count"]["qty"]["name"] = "Y"
+    with pytest.raises(Unsupported) as error:
+        phase_draft.effects.effect(phase_draft.Node(effect, "effect"), build, None)
+    assert error.value.node_kind == "ExileTop.count:Y"

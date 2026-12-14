@@ -146,6 +146,9 @@ impl Scope<'_> {
             if let Err(malformed) = filter {
                 return Err(malformed);
             }
+            if let Some(amount) = targets[i].filter.reads_amount() {
+                return Err(Malformed::StatValue(StatValue::Amount(amount)));
+            }
             i += 1;
         }
         Ok(())

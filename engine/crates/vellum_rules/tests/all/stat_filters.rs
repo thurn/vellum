@@ -271,3 +271,33 @@ static TWO_VALUE_SPELL: CardDef = CardDef {
 fn a_filter_with_two_values_other_than_numbers_fails_the_check() {
     assert_eq!(TWO_VALUE_SPELL.check(), Err(Malformed::TwoStatValues));
 }
+
+static AMOUNT_TARGET: &[TargetSpec] = &[TargetSpec::one(
+    TargetKind::Permanent,
+    Filter::stat(
+        Stat::ManaValue,
+        Comparison::AtMost,
+        StatValue::Amount(&Amount::Fixed(1)),
+    ),
+)];
+
+static AMOUNT_TARGET_SPELL: CardDef = CardDef {
+    name: "Test Amount Target",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        cost: ManaCost::NONE,
+        has_mana_cost: true,
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().targeting(AMOUNT_TARGET)],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+#[test]
+fn a_target_filter_with_an_amount_fails_the_check() {
+    assert_eq!(
+        AMOUNT_TARGET_SPELL.check(),
+        Err(Malformed::StatValue(StatValue::Amount(&Amount::Fixed(1))))
+    );
+}

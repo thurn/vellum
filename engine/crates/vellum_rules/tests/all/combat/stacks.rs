@@ -579,7 +579,7 @@ fn stacked_attacker_scales_lifelink_attack_triggers_and_batched_damage_triggers(
     // Attacker started at 20, gained 1,000,000 from PlayerAttacks trigger + 2,000,000 from lifelink.
     assert_eq!(g.s.player(a).life(), 20 + 1_000_000 + 2_000_000);
 
-    // Check that the DealsCombatDamageToPlayer trigger was batched with count 1,000,000 and
+    // Check that the DealsDamage (combat damage to a player) trigger was batched with count 1,000,000 and
     // per-token amount 2, and CombatDamageBatch saw 1,000,000 creatures.
     let damage_trigger =
         g.s.stack()

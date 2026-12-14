@@ -6,6 +6,19 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A target filter comparing a stat against `StatValue::Amount` passed
+  `CardDef::check()` and compared against 0.** When `Filter::Stat` replaced the
+  narrow stat filters, `Scope::filter` in `vellum_card/src/check/scope.rs`
+  rejected `StatValue::Amount` only for `Comparison::Equal` and
+  `Comparison::MoreThan`, allowing `AtMost`, `AtLeast` and `LessThan` on
+  `TargetSpec`s. `compared_with` in `vellum_rules/src/casting/targets.rs` does
+  not evaluate `StatValue::Amount`, so such a target filter would silently
+  compare against `x = 0`. `Scope::ability_targets` now rejects any target
+  filter where `reads_amount().is_some()` with `Malformed::StatValue`.
+  Prevention: `a_target_filter_with_an_amount_fails_the_check` in
+  `vellum_rules/tests/all/stat_filters.rs` verifies `CardDef::check()` rejects
+  an `AtMost` `StatValue::Amount` target filter.
+
 - **Conceding a Commander game locked the app in that game on every launch.** On
   the owner's Mac, the player conceded a four-player Commander game, chose
   "Leave" on the defeat screen and quit. Every later launch put them back into

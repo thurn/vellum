@@ -423,7 +423,7 @@ impl Malformed {
                 "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change only types, subtypes or colors, or grant escape: elsewhere, use `Objects::All` with a zone"
             }
             Malformed::StatValue(_) => {
-                "`Filter::Stat` compares \"equal to\" an `StatValue::Amount` only as the subject filter of a cast trigger (`Trigger::casts`), and \"greater than\" one only in a rule that prohibits casting spells: elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"
+                "`Filter::Stat` compares with `StatValue::Amount` only where a caller evaluates it (not on a target), \"equal to\" only as the subject filter of a cast trigger (`Trigger::casts`), and \"greater than\" only in a rule that prohibits casting spells: elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::SpellTargets => {
                 "a 'spell that targets' filter is read only for a spell being cast or on the stack: `Filter::Targets` works only as the subject filter of a cast trigger (`Trigger::casts`), the filter of a spell target, or the spells of `Governed::SpellCosts`, and its `what` is `Recipients::Permanents` of `Objects::This` or of `Objects::All` on the battlefield, or `Recipients::Players` of `Players::You` or `Players::EachOpponent`"

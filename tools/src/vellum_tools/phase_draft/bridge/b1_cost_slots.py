@@ -239,19 +239,32 @@ def kicked_instead(chain: list[Node], build: Build) -> str | None:
         and alt_effect.get("target") == base_effect.get("target")
         and "kicked, that creature gets" in description
     ):
+        first_node = base[0]
         first = effect(
-            Node(copy.deepcopy(base_effect), "effect"),
+            Node(copy.deepcopy(first_node.take("effect")), "effect"),
             build,
-            base[0].fields.get("duration"),
+            first_node.take("duration"),
         )
-        that = copy.deepcopy(alt_effect)
+        first_node.finish()
+        alt_node = alternative[0]
+        alt_node.expect("kind", "Spell")
+        alt_node.expect("cost", None)
+        alt_node.expect("sub_ability", None)
+        alt_node.expect("description", None)
+        alt_node.expect("target_prompt", None)
+        alt_node.expect("sorcery_speed", False)
+        alt_node.expect("condition", {"type": "AdditionalCostPaidInstead"})
+        alt_node.expect("optional_targeting", False)
+        alt_node.expect("optional", False)
+        alt_node.expect("forward_result", False)
+        that = copy.deepcopy(cast(Json, alt_node.take("effect")))
+        alt_duration = alt_node.take("duration")
+        alt_node.finish()
         that["type"] = "Pump"
         # Read with the instruction's target, whose spec the reader adds again: the
         # alternative's "that creature" is that one target, so the second spec goes.
         specs = len(build.targets)
-        second = effect(
-            Node(that, "effect"), build, alternative[0].fields.get("duration")
-        )
+        second = effect(Node(that, "effect"), build, alt_duration)
         if len(build.targets) != specs + 1 or build.targets[-1] != build.targets[-2]:
             raise Unsupported(
                 "AdditionalCostPaidInstead: not the same target",
@@ -298,8 +311,18 @@ def exile_top(node: Node, build: Build) -> str:
     if (
         isinstance(count, dict)
         and cast(Json, count).get("type") == "Ref"
-        and cast(Json, cast(Json, count).get("qty")).get("type") == "Variable"
+        and isinstance(cast(Json, count).get("qty"), dict)
+        and cast(Json, cast(Json, count)["qty"]).get("type") == "Variable"
     ):
+        ref = Node(count, "ExileTop.count")
+        ref.expect("type", "Ref")
+        qty = Node(ref.take("qty"), "ExileTop.count.qty")
+        ref.finish()
+        qty.expect("type", "Variable")
+        name = qty.take("name")
+        qty.finish()
+        if name != "X":
+            raise Unsupported(f"ExileTop: variable {name!r}", f"ExileTop.count:{name}")
         if "where X is" in build.description:
             raise Unsupported(
                 "ExileTop: X defined in the text", "ExileTop.count:X-in-text"

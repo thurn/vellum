@@ -87,3 +87,18 @@ def test_another_on_a_permanents_later_target_is_rejected() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         targets.target(later, build)
     assert raised.value.node_kind == "target_property:Another@multi-target-permanent"
+
+
+def test_another_on_an_activated_abilitys_sub_ability_is_rejected() -> None:
+    # An activated ability's sub_ability carries kind "Spell" in Phase, so the fold must
+    # not treat a cost-colon description as a spell.
+    ability = {
+        **spell("Consume Strength"),
+        "kind": "Activated",
+        "cost": {"type": "Tap"},
+        "description": (
+            "{T}: Target creature gets +2/+2 until end of turn. "
+            "Another target creature gets -2/-2 until end of turn."
+        ),
+    }
+    assert rejected(ability) == "target_property:Another@multi-target-permanent"

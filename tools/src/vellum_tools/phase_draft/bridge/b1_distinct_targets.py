@@ -61,8 +61,12 @@ EXPECTED: dict[str, object] = {
 
 def is_spell(build: Build) -> bool:
     """Whether the ability being read is a spell's, from its Oracle text: a triggered
-    ability's opens with its trigger."""
-    return bool(build.description) and not TRIGGER_OPENING.match(build.description)
+    ability opens with its trigger and an activated ability has a cost colon."""
+    return (
+        bool(build.description)
+        and not TRIGGER_OPENING.match(build.description)
+        and ":" not in build.description
+    )
 
 
 def another(build: Build) -> str:
