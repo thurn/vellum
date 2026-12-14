@@ -26,7 +26,8 @@ static MILL_THEN_TAKE_LAND: Effect = sequence(&[
 /// "During your turn, nonland permanent cards in your graveyard have retrace."
 static GRANT_RETRACE: LayerSpec = LayerSpec {
     affected: Objects::Everywhere(Filter::All(&[
-        Filter::Types(Types::NONLAND_PERMANENT),
+        Filter::Types(Types::PERMANENT),
+        nonland(),
         yours(),
         Filter::InZone(Zone::Graveyard),
     ])),
@@ -146,6 +147,17 @@ pub mod scenarios {
                 player: P0,
                 zone: Zone::Graveyard,
                 card: BEARS,
+                available: false,
+            })]),
+        Scenario::new("A land creature card in the graveyard cannot be cast with Six's retrace")
+            .interaction(&[Card::DryadArbor])
+            .battlefield(P0, &[SIX, Card::Forest])
+            .graveyard(P0, &[Card::DryadArbor])
+            .hand(P0, &[Card::Forest])
+            .actions(&[Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Card::DryadArbor,
                 available: false,
             })]),
     ];

@@ -1,7 +1,7 @@
 //! Retrace printed on a card, and the retrace an effect grants during its controller's turn,
 //! with test-only cards.
 
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{gain_life, nonland, you};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -47,7 +47,8 @@ static GRANT: LayerSpec = LayerSpec {
     affected: Objects::Everywhere(Filter::All(&[
         Filter::Owned(&Players::You),
         Filter::InZone(Zone::Graveyard),
-        Filter::Types(Types::NONLAND_PERMANENT),
+        Filter::Types(Types::PERMANENT),
+        nonland(),
     ])),
     condition: Some(Condition::TurnOf(Players::You)),
     modifications: &[Modification::GrantRetrace],

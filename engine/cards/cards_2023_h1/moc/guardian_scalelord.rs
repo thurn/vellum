@@ -14,7 +14,8 @@ use crate::prelude::*;
 /// "Target nonland permanent card with mana value X or less from your graveyard", X being the
 /// power of the creature the trigger is on, which is the backup target when it is granted.
 const RETURNED: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[
-    Filter::Types(Types::NONLAND_PERMANENT),
+    Filter::Types(Types::PERMANENT),
+    nonland(),
     Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
     yours(),
 ]));
@@ -148,6 +149,17 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(SMALL, 1),
                 ME.controls(BEAR, 1),
+            ]),
+        Scenario::new("Guardian Scalelord cannot target a land creature in the graveyard")
+            .interaction(&[Card::DryadArbor])
+            .battlefield(P0, &[SCALELORD])
+            .graveyard(P0, &[Card::DryadArbor])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(SCALELORD),
+                stack(0),
+                ME.has(Zone::Graveyard, Card::DryadArbor, 1),
             ]),
     ];
 }

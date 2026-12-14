@@ -51,13 +51,15 @@ fn a_card_leaving_a_graveyard_renders_as_its_oracle_trigger() {
 fn granted_retrace_during_your_turn_renders_as_its_oracle_sentence() {
     use crate::characteristics::Types;
     use crate::continuous::{LayerSpec, Modification};
+    use crate::effect::build::nonland;
     use crate::effect::{Condition, Objects};
 
     static GRANT: LayerSpec = LayerSpec {
         affected: Objects::Everywhere(Filter::All(&[
             Filter::Whose(&Players::You),
             Filter::InZone(Zone::Graveyard),
-            Filter::Types(Types::NONLAND_PERMANENT),
+            Filter::Types(Types::PERMANENT),
+            nonland(),
         ])),
         condition: Some(Condition::TurnOf(Players::You)),
         modifications: &[Modification::GrantRetrace],
