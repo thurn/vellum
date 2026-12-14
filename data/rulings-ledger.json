@@ -6726,6 +6726,35 @@
       ]
     }
   ],
+  "Light of Promise": [
+    {
+      "published_at": "2020-06-23",
+      "hash": "60295ec86cc0",
+      "scenario": [
+        "Light of Promise's creature gets a counter for each life you gain"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "d2a5545405ca",
+      "untestable": "Vellum plays only two-player games, so there is no Two-Headed Giant team life total"
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "b7dcdf083824",
+      "scenario": [
+        "Light of Promise's counters come too late for a creature dealt lethal damage"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "e84f9a2e2ade",
+      "scenario": [
+        "Light of Promise gives Vampire Nighthawk two counters for its combat damage",
+        "Light of Promise's counters come too late for a creature dealt lethal damage"
+      ]
+    }
+  ],
   "Lightning Bolt": [],
   "Lightning Greaves": [
     {

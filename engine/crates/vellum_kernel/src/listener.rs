@@ -510,15 +510,24 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
 /// to, if the engine matches it as a granted one (`vellum_rules`' `trigger`): one that works on
 /// the battlefield and listens to an event matched against each permanent as the event happens
 /// (see [CR 603.2]): "Whenever a game event or game state matches a triggered ability's trigger
-/// event, that ability automatically triggers."
+/// event, that ability automatically triggers." Every matcher of such an event walks the rows
+/// of the table of grants as well as the faces' own abilities (`vellum_rules`' `visit_kind`),
+/// so an ability that an object gains (see [CR 113.2c]): "An object may also be granted
+/// additional abilities by a spell or ability.") triggers as a printed one does.
 ///
-/// A trigger that looks back in time, "dies" or "leaves the battlefield", is matched against
-/// the permanents of the event just before they leave (see [CR 603.10a]), while the table of
-/// grants still says what each was granted (`vellum_rules`' `look_back_granted`). One that
-/// triggers on "one or more" of them is matched on a path of its own, which reads only a
-/// face's own abilities, so it is refused, as are a state trigger, a chapter ability, a Class
-/// level and a mutation, for the same reason.
+/// A trigger that looks back in time, "dies", "leaves the battlefield" or "is sacrificed", is
+/// matched against the permanents of the event just before they leave (see [CR 603.10a]),
+/// while the table of grants still says what each was granted (`vellum_rules`'
+/// `look_back_granted`). Of those, one about "one or more" of them is matched on a path of its
+/// own that reads only a face's own abilities, and so is a sacrifice of anything but the
+/// permanent with the ability, and exploit, which shares the sacrifice's kind: each is
+/// refused. So are the abilities only an object's own rules text has (a state trigger, a
+/// chapter ability, a Class level, a mutation, becoming monstrous), and a counter removed,
+/// which is matched in exile for suspend, where no grant applies. A kind whose events another
+/// path raises (an act, a mana ability's tap, a batch of discards) is refused until that path
+/// reaches the table of grants.
 ///
+/// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
 /// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
 /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
 pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
@@ -540,35 +549,42 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Targeted
             | EventKind::TurnedFaceUp
             | EventKind::Blocked
-            | EventKind::Acted),
+            | EventKind::Acted
+            | EventKind::DealtDamage
+            | EventKind::Tapped
+            | EventKind::Untapped
+            | EventKind::LifeGained
+            | EventKind::LifeLost
+            | EventKind::CountersPut
+            | EventKind::Crime
+            | EventKind::SpellCopied
+            | EventKind::Cycled
+            | EventKind::CombatDamageBatch
+            | EventKind::PutIntoGraveyard
+            | EventKind::LeavesGraveyard
+            | EventKind::Transformed
+            | EventKind::RingTempted
+            | EventKind::DesignationTaken),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
+        Ok(Some(kind @ EventKind::Sacrificed))
+            if trigger.event == TriggerEvent::Sacrifices
+                && matches!(trigger.subject, Subject::This)
+                && !trigger.batched =>
+        {
+            Some(kind)
+        }
         Ok(
             Some(
                 EventKind::Dies
                 | EventKind::Leaves
+                | EventKind::Sacrificed
                 | EventKind::State
                 | EventKind::Mutated
                 | EventKind::Chapter
                 | EventKind::ClassLevel
                 | EventKind::BecomesMonstrous
-                | EventKind::DesignationTaken
-                | EventKind::CombatDamageBatch
-                | EventKind::PutIntoGraveyard
-                | EventKind::LeavesGraveyard
                 | EventKind::CountersRemoved
-                | EventKind::DealtDamage
-                | EventKind::Tapped
-                | EventKind::Untapped
-                | EventKind::LifeGained
-                | EventKind::LifeLost
-                | EventKind::Sacrificed
-                | EventKind::Cycled
-                | EventKind::CountersPut
-                | EventKind::Crime
-                | EventKind::SpellCopied
-                | EventKind::Transformed
-                | EventKind::RingTempted
                 | EventKind::TappedForMana
                 | EventKind::DiscardBatch,
             )
