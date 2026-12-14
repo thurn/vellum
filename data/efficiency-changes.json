@@ -1,6 +1,6 @@
 [
   {
-    "label": "The headless client uses 600 of the native build's 866 Linux units. Binary-only checks skip a recording pack that took 502 CPU seconds with an empty cache",
+    "label": "The headless client uses 600 of the native build's 866 Linux units. Binary-only checks skip a recording pack that took 502 CPU seconds with an empty cache. A cold headless build measured 1,267 CPU seconds over 86 recompiled crates, and the test build 615 CPU seconds, with no recording pack in either",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
@@ -2222,12 +2222,12 @@
     "expect": "down"
   },
   {
-    "label": "`ignite/AGENTS.md` tells workers to iterate with `cargo nextest run -p <crate>` and to run `ignite test ignite:` (which builds `ignite-tests`) once before landing, so `tier:high` tickets repeat that build less (0.2 runs a ticket against 0.1 for other tickets in the week before)",
+    "label": "The engine and the client are one Cargo workspace that compiles into one shared build directory, so the client's build reuses the engine crates the engine's builds compiled instead of compiling them again (61 engine packages and 74 CPU-seconds after a vellum_card edit, now none)",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "The engine and the client are one Cargo workspace that compiles into one shared build directory, so the client's build reuses the engine crates the engine's builds compiled instead of compiling them again (61 engine packages and 74 CPU-seconds after a vellum_card edit, now none)",
+    "label": "`ignite/AGENTS.md` tells workers to iterate with `cargo nextest run -p <crate>` and to run `ignite test ignite:` (which builds `ignite-tests`) once before landing, so `tier:high` tickets repeat that build less (0.2 runs a ticket against 0.1 for other tickets in the week before)",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
