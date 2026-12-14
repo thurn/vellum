@@ -40,6 +40,18 @@
 //! Such a report is now read as `Unreported`, so its ticket waits [`SETTLE_SECONDS`] and closes
 //! when the checks report again, like any other cause that is often gone by the next tip.
 //!
+//! A ticket is pinned only as far as its cause is. A command that says it cannot run on a machine,
+//! and a hung command, whose leftover processes are on the machine that ended it, are facts about
+//! that machine, so their tickets take `machine:<host>` and the check's operating system. Checks
+//! left unreported take only the operating system, when the report names one: that is where the
+//! output came from, and nothing says the cause belongs to the one machine that saw it. A report
+//! names a system only for a family whose results are kept per system; a portable family's report
+//! names none, so its ticket has no pin. A failed build, an invalid manifest entry and checks a
+//! family did not list are facts about the commit, so their tickets have neither pin.
+//! Before, every ticket took both: a `client-interface` family that did not list some checks,
+//! which macOS and Linux workers could both fix, was pinned to one Mac while that Mac was over its
+//! limit of build tickets, and no other worker could take it.
+//!
 //! As a second guard, one run (one family's command, on one machine, at one commit) files at
 //! most [`ROUND_LIMIT`] tickets. Each cause past that is a comment on one more ticket, which says
 //! how many causes were left out and lists them.
@@ -104,7 +116,11 @@ pub fn incomplete(
     let cause = cause(report, &checks);
     let settle =
         (reason(report) == IncompleteReason::Unreported).then(|| now.plus_seconds(SETTLE_SECONDS));
-    let labels = [LABEL.to_owned(), format!("check:{family}")];
+    let (host_pin, os_pin) = pins(reason(report));
+    let labels: Vec<String> = [LABEL.to_owned(), format!("check:{family}")]
+        .into_iter()
+        .chain(host_pin.then(|| machine_label(&report.host)))
+        .collect();
     let evidence = format!("{}@{}", report.commit, report.machine);
     // The checks this cause holds back: once each has a result again, the cause has cleared
     // (see `clearing`).
@@ -115,16 +131,9 @@ pub fn incomplete(
         body: Some(body),
         ticket_type: Some(TicketType::Bug),
         priority: Some(1),
-        labels: Some(
-            [
-                labels[0].clone(),
-                labels[1].clone(),
-                machine_label(&report.host),
-            ]
-            .into(),
-        ),
+        labels: Some(labels.clone()),
         metadata: Some(metadata.clone()),
-        needs_os: Some(report.platform),
+        needs_os: Some(report.platform.filter(|_| os_pin)),
         defer_until: settle.map(Some),
         ..TicketFields::default()
     };
@@ -132,7 +141,7 @@ pub fn incomplete(
     let full = filing::open_ticket(conn, &cause.signature)?.is_none()
         && filing::sighted(conn, &round_labels, &evidence)? >= ROUND_LIMIT;
     let filing = if full {
-        overflow(report, &cause, &checks, fields)
+        overflow(report, &cause, &checks, fields, !host_pin)
     } else {
         Filing {
             evidence,
@@ -141,7 +150,7 @@ pub fn incomplete(
             deps: Vec::new(),
             released: false,
             person: false,
-            any_machine: false,
+            any_machine: !host_pin,
         }
     };
     let filing = if report.holds_tip {
@@ -161,6 +170,7 @@ fn overflow(
     cause: &Cause,
     checks: &[&CheckName],
     fields: impl Fn(String, String) -> TicketFields,
+    any_machine: bool,
 ) -> Filing {
     let family = report.check.family();
     let run = format!("{family}@{}@{}", report.commit, report.machine);
@@ -185,7 +195,19 @@ fn overflow(
         deps: Vec::new(),
         released: false,
         person: false,
-        any_machine: false,
+        any_machine,
+    }
+}
+
+/// Whether a cause's ticket is pinned to the reporting machine and to the check's operating
+/// system (see the module comment).
+fn pins(reason: IncompleteReason) -> (bool, bool) {
+    match reason {
+        IncompleteReason::CannotRun | IncompleteReason::Hung => (true, true),
+        IncompleteReason::Unreported => (false, true),
+        IncompleteReason::BuildFailed
+        | IncompleteReason::InvalidEntry
+        | IncompleteReason::NotListed => (false, false),
     }
 }
 

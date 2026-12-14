@@ -5,16 +5,19 @@ use std::collections::BTreeSet;
 
 use rusqlite::Connection;
 
+use ignite_core::config::Os;
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{CheckName, Commit, MachineId};
-use ignite_core::protocol::hub::{IncompleteReason, IncompleteReport, TipState, TipVerified};
+use ignite_core::protocol::hub::{
+    IncompleteReason, IncompleteReport, MachineRegister, TipState, TipVerified,
+};
 use ignite_core::protocol::tickets::Status;
 use ignite_core::traits::Clock;
 use ignite_store::hub::{self, listings, tickets, tips};
 
 use super::super::super::Upkeep;
 use super::super::super::clearing::HOLD_SECONDS;
-use super::super::super::filing::{Change, UPKEEP};
+use super::super::super::filing::{Author, Change, UPKEEP};
 use super::super::super::tests::{all_tickets, comment_count, start, ticket};
 use super::{ROUND_LIMIT, SETTLE_SECONDS, incomplete};
 
@@ -471,4 +474,64 @@ fn a_later_tip_verifying_clears_the_checks_a_cause_held_back() {
     );
     let reason = ticket(&conn, &filed.ticket).close_reason.unwrap();
     assert!(reason.contains("tip 1963793e7"), "{reason}");
+}
+
+/// A `client-interface` family, which macOS and Linux workers can both run, did not list some
+/// checks on the Mac `jarvis`. Its ticket was pinned to `jarvis` and to macOS while `jarvis` was
+/// over its limit of build tickets, so no other worker could take it. A cause about the commit
+/// now files with neither pin, even from a registered machine, while a command that cannot run on
+/// a machine keeps both.
+#[test]
+fn only_a_cause_about_the_machine_pins_its_ticket_to_it() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let machine = MachineId::new("m-cf83bfb6").unwrap();
+    hub::fleet::register(
+        &conn,
+        &MachineRegister {
+            machine: machine.clone(),
+            name: "jarvis".to_owned(),
+            os: Os::Macos,
+            cores: 18,
+            memory_mb: 65536,
+            families: Vec::new(),
+            version: "abc1234".to_owned(),
+        },
+        clock.now(),
+    )
+    .unwrap();
+    let author = Author {
+        actor: "ignite-daemon",
+        machine: machine.as_str(),
+    };
+    let file = |conn: &mut Connection, reason, output: &str| {
+        let mut sent = report("client-interface:hand-spec", reason, output);
+        sent.platform = Some(Os::Macos);
+        let filed = incomplete(conn, author, &sent, clock.now()).unwrap();
+        ticket(conn, &filed.ticket)
+    };
+
+    let unlisted = file(
+        &mut conn,
+        IncompleteReason::NotListed,
+        "the family listed without the check",
+    );
+    assert!(
+        unlisted.labels.iter().all(|l| !l.starts_with("machine:")),
+        "{:?}",
+        unlisted.labels
+    );
+    assert_eq!(unlisted.needs_os, None);
+
+    let cannot = file(
+        &mut conn,
+        IncompleteReason::CannotRun,
+        "no display on this machine",
+    );
+    assert!(
+        cannot.labels.contains(&"machine:jarvis".to_owned()),
+        "{:?}",
+        cannot.labels
+    );
+    assert_eq!(cannot.needs_os, Some(Os::Macos));
 }
