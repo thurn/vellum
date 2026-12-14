@@ -6,9 +6,9 @@ use std::cell::RefCell;
 use vellum_card::mana::Kinds;
 use vellum_card::{
     Ability, AbilityCost, AbilityKind, AbilitySources, Amount, Behavior, CardDef, CastNumber,
-    ChosenKind, Comparison, Condition, CounterKind, Designation, Draws, Effect, Filter, Governed,
-    ManaChange, Node, Objects, Players, Replaced, Rewrite, Seat, SpellCost, Subject, Taken,
-    DealtTo, TargetKind, Trigger, TriggerEvent,
+    ChosenKind, Comparison, Condition, CounterKind, DealtTo, Designation, Draws, Effect, Filter,
+    Governed, ManaChange, Node, Objects, Players, Replaced, Rewrite, Seat, SpellCost, Subject,
+    Taken, TargetKind, Trigger, TriggerEvent,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Counters, P0, P1};

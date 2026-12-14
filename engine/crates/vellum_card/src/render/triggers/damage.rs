@@ -45,9 +45,7 @@ impl Ctx {
 /// when the recipient is a permanent ("tap that creature").
 pub(super) fn damaged(to: DealtTo) -> &'static str {
     match to {
-        DealtTo::Permanent(filter) if names_noncreatures(filter) == Some(true) => {
-            "that permanent"
-        }
+        DealtTo::Permanent(filter) if names_noncreatures(filter) == Some(true) => "that permanent",
         DealtTo::Anything
         | DealtTo::Player
         | DealtTo::PlayerOrPlaneswalker

@@ -2,9 +2,8 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, BasicLandTypes, Behavior, Condition, Cost, Designation, Face, Filter,
-    Dealing, DealtTo, ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep,
-    ZoneSet,
+    Ability, AbilityKind, BasicLandTypes, Behavior, Condition, Cost, Dealing, DealtTo, Designation,
+    Face, Filter, ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep, ZoneSet,
 };
 use vellum_kernel::listener::listens_to;
 use vellum_kernel::table::{is_sacrificed, is_simple};
@@ -328,9 +327,9 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Cycling discards the card: any discard, cycling or not.
         Event::Casts | Event::Cycles => Event::Discards,
         // One trigger for the batch, or one for each creature of it; any damage to a player,
-        // or combat damage only.
+        // or combat damage only; damage to a creature, or to a player.
         Event::DealsDamage {
-            to: DealtTo::PlayerOrPlaneswalker,
+            to: DealtTo::PlayerOrPlaneswalker | DealtTo::Permanent(_),
             ..
         }
         | Event::DealsDamage {
@@ -338,11 +337,6 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             to: DealtTo::Player,
         }
         | Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
-        // Combat damage to a creature, or to a player.
-        Event::DealsDamage {
-            to: DealtTo::Permanent(_),
-            ..
-        } => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         // Only combat or noncombat damage, or any.
         Event::DealsDamage {
             dealing: Dealing::Combat | Dealing::Noncombat,

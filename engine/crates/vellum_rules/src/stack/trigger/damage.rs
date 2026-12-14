@@ -5,8 +5,8 @@
 //! Implements: none. Matches damage triggers under the rules its parent module declares.
 
 use vellum_card::{DamageTaker, Dealing, DealtTo, Filter};
-use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{ClassifiedTrigger, DamageTrigger, Toward};
 
 use super::subject::MatchSubject;
@@ -61,7 +61,10 @@ pub(super) fn source_side<L: Layout>(
         amount,
         combat,
     } = dealt;
-    let DamageTrigger::Source { dealing, to: toward } = kind;
+    let DamageTrigger::Source {
+        dealing,
+        to: toward,
+    } = kind;
     let counts = match dealing {
         Dealing::Any => true,
         Dealing::Combat => combat,
@@ -99,9 +102,11 @@ pub(super) fn source_side<L: Layout>(
                 .flatten()
                 .map(|player| TriggerInfo::new(Some(object), player, amount))
         }
-        (Toward::Player | Toward::PlayerOrPlaneswalker, Recipient::Player(_))
-        | (Toward::Player, Recipient::Permanent(_))
-        | (Toward::Permanent, Recipient::Player(_)) => None,
+        (
+            Toward::Player | Toward::PlayerOrPlaneswalker | Toward::Permanent,
+            Recipient::Player(_),
+        )
+        | (Toward::Player, Recipient::Permanent(_)) => None,
     }
 }
 

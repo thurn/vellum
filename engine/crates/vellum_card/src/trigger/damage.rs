@@ -5,8 +5,8 @@
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
-use crate::filter::Filter;
 use crate::effect::build::creature;
+use crate::filter::Filter;
 
 /// Which damage a source-side damage trigger ([`TriggerEvent::DealsDamage`]) counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -67,7 +67,8 @@ pub enum DamageTaker {
 
 impl Trigger {
     /// "Whenever this deals damage."
-    pub const DEALS_DAMAGE: Trigger = Trigger::deals_damage(Subject::This, Dealing::Any, DealtTo::Anything);
+    pub const DEALS_DAMAGE: Trigger =
+        Trigger::deals_damage(Subject::This, Dealing::Any, DealtTo::Anything);
     /// "Whenever this deals combat damage."
     pub const DEALS_COMBAT_DAMAGE: Trigger =
         Trigger::deals_damage(Subject::This, Dealing::Combat, DealtTo::Anything);
