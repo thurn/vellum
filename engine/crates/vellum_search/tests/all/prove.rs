@@ -220,4 +220,3 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
     }
     panic!("no end to the game");
 }
-

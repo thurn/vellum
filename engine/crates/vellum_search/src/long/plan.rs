@@ -131,7 +131,11 @@ const PLAN_DEPTH: u16 = 40;
 impl<L: Layout> LongSearch<L> {
     /// The plan's next answer, where it is among the candidates of `d`. The plan is dropped
     /// when it is not, and when its last answer is given.
-    pub(super) fn follow_plan(&mut self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<Choice> {
+    pub(super) fn follow_plan(
+        &mut self,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+    ) -> Option<Choice> {
         let plan = self.plan.as_mut()?;
         let choice = if d.decider == d.player {
             plan.follow(obs, d)
