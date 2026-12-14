@@ -11,7 +11,9 @@ from vellum_tools.phase_draft import Build, Unsupported, triggers
 from vellum_tools.phase_draft.bridge import b1_damage_trigger
 from vellum_tools.phase_draft.node import Node
 
-FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b1-damage-trigger.json"
+FIXTURE: Path = (
+    Path(__file__).parent / "fixtures" / "phase-bridge-b1-damage-trigger.json"
+)
 CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
 
 

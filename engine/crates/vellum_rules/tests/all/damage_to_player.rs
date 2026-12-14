@@ -7,8 +7,8 @@
 //! Each listener gains 10 life for each time it triggers and then "that much" life, so a life
 //! total shows both how many times it triggered and for how much.
 
-use vellum_card::effect::build::{gain_life, you};
 use vellum_card::Replacement;
+use vellum_card::effect::build::{gain_life, you};
 
 use super::LAND;
 use super::cast::Game;

@@ -90,8 +90,10 @@ static SLAYER: CardDef = creature!(
     2,
     2,
     Keywords::NONE,
-    &[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE)
-        .effect(&Effect::Sequence(DESTROY_IT_AND_GAIN))],
+    &[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE)
+            .effect(&Effect::Sequence(DESTROY_IT_AND_GAIN))
+    ],
 );
 /// "Whenever this creature deals noncombat damage to a player, ..."
 static SCORCHER: CardDef = creature!(
@@ -321,7 +323,10 @@ fn noncombat_damage_does_not_match_combat_damage() {
     let bear = theirs(&mut g, BEAR.name);
     let to = permanent(&g, bear);
     deal(&mut g, cobra, to, 4, false);
-    assert!(g.s.triggers().is_empty(), "a fight's damage is not combat damage");
+    assert!(
+        g.s.triggers().is_empty(),
+        "a fight's damage is not combat damage"
+    );
 }
 
 #[test]
