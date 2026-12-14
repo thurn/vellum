@@ -28,6 +28,8 @@
 //!   (the order they go on top in) is answered in pick order, first pick on top. `free` grows
 //!   from 0 to the most picks a resolution has made: a pile card the line never reaches does
 //!   not change its outcome, and one it reaches is chosen freely at a larger `free`.
+//! - **Copies in a library.** A pile pick tries one copy of each card in the library, since
+//!   any other copy there would make the same pile.
 //! - **Move ordering.** Candidates are tried in descending relevance of the card they name,
 //!   passing last. Ordering never removes a candidate.
 
@@ -319,6 +321,22 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         }
         let skip_pass = d.kind == DecisionKind::Priority && self.idle_main(s);
         order.extend(all.filter(|&c| !(skip_pass && d.candidates.option(c) == Some(Opt::Pass))));
+        if role == Role::Pick {
+            // Two copies of a card in a library are the same pick: keep the first of each.
+            let mut seen = Vec::new();
+            order.retain(|&c| {
+                let Some(slot) = d.candidates.object(c) else {
+                    return true;
+                };
+                if s.object(slot).zone() != Zone::Library {
+                    return true;
+                }
+                let card = s.definition(slot).key().index();
+                let fresh = !seen.contains(&card);
+                seen.push(card);
+                fresh
+            });
+        }
         order.sort_by_key(|&c| {
             (
                 d.candidates.option(c) == Some(Opt::Pass),
@@ -413,7 +431,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
 
 /// Another player's answer: pass, decline, finish or keep where offered, else the first
 /// candidate.
-fn passive<L: Layout>(d: &Decision<L>) -> Choice {
+pub(super) fn passive<L: Layout>(d: &Decision<L>) -> Choice {
     (0..d.len())
         .map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)))
         .find(|&c| {

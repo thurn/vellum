@@ -9,12 +9,14 @@
 //! the agent now knows to be that card. Each such slot is then the real slot found for it for
 //! the rest of the plan, so a pile picked by card is put in order by the same cards.
 
+use vellum_engine::card::Quantities;
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, Layout, Observation, Scratch, State, TurnStep,
+    Candidates, Choice, Decision, DecisionKind, Layout, Observation, Scratch, Seat, State, TurnStep,
 };
 
 use super::{LongSearch, names_slot, with_slot};
 use crate::AgentDecision;
+use crate::prove::threat::{self, ThreatSettings};
 use crate::prove::{Planned, Proof, ProveSettings, Prover, find};
 
 /// The rest of a proven line, and how its slots map to the real game's.
@@ -128,6 +130,26 @@ pub(super) const PROVE_SHARE: u64 = 8;
 const PLAN_TURNS: u16 = 2;
 const PLAN_DEPTH: u16 = 40;
 
+/// The threat check's share of a decision's work: a sixteenth, for all its worlds and answers.
+const THREAT_SHARE: u64 = 16;
+
+/// The threat check deals four worlds, needs a win proven in two of them before it looks for an
+/// answer, and tries at most eight answers, in the root policy's order.
+const THREAT: ThreatSettings = ThreatSettings {
+    worlds: 4,
+    proven: 2,
+    answers: 8,
+    prove: ProveSettings {
+        turns: PLAN_TURNS,
+        steps: 0,
+        max_depth: PLAN_DEPTH,
+    },
+};
+
+/// Mixed into the agent's seed for the threat check's worlds, so that they are not the world
+/// [`LongSearch::combo_root`] dealt at the same decision.
+const THREAT_SALT: u64 = 0x7468_7265_6174;
+
 impl<L: Layout> LongSearch<L> {
     /// The plan's next answer, where it is among the candidates of `d`. The plan is dropped
     /// when it is not, and when its last answer is given.
@@ -194,5 +216,75 @@ impl<L: Layout> LongSearch<L> {
             self.plan = Some(plan);
         }
         Ok(choice)
+    }
+}
+
+impl<L: Layout> LongSearch<L> {
+    /// The opponent to run the threat check against at `d`, if any: with
+    /// [`Options::prove`](super::Options::prove), at the agent's own priority, the controller
+    /// of the topmost spell or ability on the stack that an opponent controls, or else the
+    /// active player in their end step; and only where the table holds a way for them to win
+    /// other than damage.
+    pub(super) fn threat_here(&self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<Seat> {
+        if !self.settings.family.options.prove
+            || d.kind != DecisionKind::Priority
+            || d.decider != d.player
+            || !self.table.has_win_goal()
+        {
+            return None;
+        }
+        let me = d.player;
+        let opponent = (obs.stack().iter().rev())
+            .map(vellum_engine::state::StackEntry::controller)
+            .find(|&seat| seat != me)
+            .or_else(|| {
+                let active = obs.turn().active();
+                (active != me && obs.turn().step() == TurnStep::End).then_some(active)
+            })?;
+        let wins = self.table.win_goal(opponent) != Quantities::OPPONENT_LIFE
+            || self.table.combos().next().is_some();
+        wins.then_some(opponent)
+    }
+
+    /// The threat check against `opponent` at `d` ([`threat::counter`]): an answer that stops
+    /// the opponent's proven win, if one does, and the steps it spent, which the decision's
+    /// search does not get.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn threat_check(
+        &mut self,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+        decision: AgentDecision,
+        opponent: Seat,
+    ) -> (Option<Choice>, u64) {
+        let root = self.root();
+        let scores = root.scores(&self.table, obs, d);
+        let mut answers: Vec<Choice> = (0..d.len())
+            .filter_map(|i| u16::try_from(i).ok().map(Choice))
+            .filter(|&c| threat::is_answer(d, c))
+            .collect();
+        answers.sort_by_key(|&c| {
+            std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
+        });
+        let settings = ThreatSettings {
+            prove: ProveSettings {
+                steps: self.settings.work / THREAT_SHARE,
+                ..THREAT.prove
+            },
+            ..THREAT
+        };
+        let me = d.player;
+        let table = &self.table;
+        let follow =
+            |s: &State<L>, d: &Decision<L>| root.choose(table, Observation::new(s, d.decider), d);
+        let mut x = Scratch::new();
+        let mut rng = decision.rng(self.seed ^ THREAT_SALT);
+        let answer = threat::counter(
+            table, me, opponent, obs, d, &mut rng, settings, &answers, follow, &mut x,
+        );
+        // No search asked for the root policy's trials, so no search's budget pays for them.
+        root.forget_combo_work();
+        (answer, x.counts.decision_work())
     }
 }

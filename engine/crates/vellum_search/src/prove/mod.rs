@@ -12,6 +12,7 @@
 //! trial run is (`crate::combo`), so the same seed gives the same answer on any machine.
 
 mod search;
+pub(crate) mod threat;
 
 use vellum_engine::card::ComboDef;
 use vellum_engine::definition::Definition;

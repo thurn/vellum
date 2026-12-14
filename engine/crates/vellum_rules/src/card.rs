@@ -18,10 +18,10 @@ pub use vellum_card::{
     FACE_DOWN_COPY, FACE_DOWN_WARD, Face, FaceAbility, FaceIx, Filter, FilterIx, Found, GrantIx,
     Hybrid, INTRINSIC_MANA, KeywordEffect, Keywords, Layer, LayerSpec, Limit, ManaColor, ManaCost,
     ManaSet, Measure, Modal, Mode, ModeIx, ModePicks, Modification, Node, ObjectAbility, Objects,
-    OptionKind, OptionTrigger, Part, Place, Players, Prompt, Purpose, PutTo, Recipients, Replaced,
-    Replacement, Rewrite, RuleChange, Says, Shape, Span, SpecIx, Subject, Subtype, SubtypeWords,
-    Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec, TextWord, Timing, Trigger,
-    TriggerEvent, Types, Words, counter_kinds, mana,
+    OptionKind, OptionTrigger, Part, Place, Players, Prompt, Purpose, PutTo, Quantities,
+    Recipients, Replaced, Replacement, Rewrite, RuleChange, Says, Shape, Span, SpecIx, Subject,
+    Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec,
+    TextWord, Timing, Trigger, TriggerEvent, Types, Words, counter_kinds, mana,
 };
 
 /// The result of a body, and of any step of a resolution that can stop it early. The engine

@@ -1247,24 +1247,31 @@ impl<L: Layout> LongSearch<L> {
             return c;
         }
         let mut proving = 0;
+        let mut held = None;
         if self.plans_here(obs, d) {
             match self.prove_root(obs, d, decision) {
                 Ok(c) => return c,
                 Err(spent) => proving = spent,
             }
+        } else if let Some(opponent) = self.threat_here(obs, d) {
+            let (answer, spent) = self.threat_check(obs, d, decision, opponent);
+            held = answer;
+            proving = spent;
         }
         if proving == 0 {
-            return self.search_root(obs, d, decision, kept, capture);
+            return self.search_root(obs, d, decision, kept, capture, held);
         }
         // The prover's steps came out of this decision's work, so the search gets the rest.
         let full = self.settings.work;
         self.settings.work = full.saturating_sub(proving).max(1);
-        let choice = self.search_root(obs, d, decision, kept, capture);
+        let choice = self.search_root(obs, d, decision, kept, capture, held);
         self.settings.work = full;
         choice
     }
 
-    /// The answer to `d` past the prover: the shortcuts and the search.
+    /// The answer to `d` past the prover: the shortcuts and the search. `held`, an answer the
+    /// threat check found to stop an opponent's proven win, is the anchor's default answer,
+    /// and the guard holds it against every other answer of the search.
     fn search_root(
         &mut self,
         obs: Observation<'_, L>,
@@ -1272,7 +1279,14 @@ impl<L: Layout> LongSearch<L> {
         decision: AgentDecision,
         kept: Option<Kept<L, Tree<L>>>,
         capture: Option<&mut Capture<L>>,
+        held: Option<Choice>,
     ) -> Choice {
+        let options = self.settings.family.options;
+        if let Some(c) = held
+            && !options.anchor
+        {
+            return c;
+        }
         if self.settings.family.options.sure
             && (d.kind == DecisionKind::ChooseUpTo
                 || (d.kind == DecisionKind::YesNo && d.prompt.purpose == Purpose::MaySearch))
@@ -1296,13 +1310,15 @@ impl<L: Layout> LongSearch<L> {
             .unwrap_or_else(|| (self.plant(obs, d, decision), decision));
         let inherited = trees.iter().map(Tree::visits).sum();
         // The default answers from the player's observation, independently of the search trees.
-        let options = self.settings.family.options;
-        let combat_default = options.anchor && options.combat && combat::handles(d.kind);
-        let default = options
-            .anchor
-            .then(|| self.default_answer(obs, d, decision, combat_default));
-        let guards = |b: Choice| {
-            default.is_some_and(|g| guarded(&self.table, self.root(), obs, d, g, b, options))
+        let combat_default =
+            held.is_none() && options.anchor && options.combat && combat::handles(d.kind);
+        let default = (options.anchor)
+            .then(|| held.unwrap_or_else(|| self.default_answer(obs, d, decision, combat_default)));
+        let guards = |b: Choice| match held {
+            Some(h) => b != h,
+            None => {
+                default.is_some_and(|g| guarded(&self.table, self.root(), obs, d, g, b, options))
+            }
         };
         if let Some(capture) = capture.as_ref() {
             capture.start(&mut trees);
