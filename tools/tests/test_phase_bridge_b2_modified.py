@@ -84,7 +84,8 @@ def test_an_attachment_of_another_kind_is_rejected(
 def test_armory_veteran_reads_as_long_as_it_is_equipped(
     phase: dict[str, dict[str, card_store.Json]],
 ) -> None:
-    condition = cast(dict[str, object], phase["armory_veteran"]["condition"])
+    condition = phase["armory_veteran"]["condition"]
+    assert isinstance(condition, dict)
     reader = CONDITIONS.reader(condition["type"])
     assert reader(Node({}, "condition"), Build()) == (
         "Condition::Is(Objects::This, Filter::Equipped)"
