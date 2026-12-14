@@ -9,14 +9,15 @@
 //! hold it now. Another machine can reserve the chosen ticket in between; [`commit`] then
 //! answers [`Committed::Taken`] and the caller chooses again.
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use ignite_core::dispatch::TicketKind;
 use ignite_core::dispatch_pressure::HandoffWait;
 use ignite_core::ids::{MachineId, SessionId, TicketId};
 use ignite_core::protocol::hub::Reservation;
+use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
-use ignite_store::hub::{fleet, placement_deferrals, tickets};
+use ignite_store::hub::{batch, fleet, placement_deferrals, tickets};
 use ignite_store::{Result, StoreError};
 
 use crate::upkeep::justiciar;
@@ -86,7 +87,7 @@ pub enum Committed {
 
 /// Writes `choice` inside the caller's `IMMEDIATE` transaction, after checking that its ticket
 /// and worker are still free. The caller has lapsed expired reservations in this transaction.
-pub fn commit(conn: &Connection, choice: Choice, now: Timestamp) -> Result<Committed> {
+pub fn commit(conn: &mut Transaction, choice: Choice, now: Timestamp) -> Result<Committed> {
     for ticket in &choice.deferrals {
         placement_deferrals::record(conn, ticket, now)?;
     }
@@ -135,10 +136,11 @@ pub fn commit(conn: &Connection, choice: Choice, now: Timestamp) -> Result<Commi
     })
 }
 
-/// Records on a stall ticket that it used a reserved build slot, avoiding duplicate consecutive
-/// comments if a reservation expires and is re-issued on the same machine.
+/// Records on a stall ticket that it used a reserved build slot, through a batch so the comment
+/// reaches the ticket feed. A reservation that lapses and is made again on the same machine
+/// writes the same note, which is skipped so the ticket does not repeat it.
 fn record_reserved_slot_note(
-    conn: &Connection,
+    conn: &mut Transaction,
     ticket: &TicketId,
     note: &str,
     now: Timestamp,
@@ -153,11 +155,14 @@ fn record_reserved_slot_note(
     if last.as_deref() == Some(note) {
         return Ok(());
     }
-    conn.execute(
-        "INSERT INTO comments (ticket, n, author, at, text)
-         SELECT ?1, COALESCE(MAX(n), 0) + 1, ?2, ?3, ?4 FROM comments WHERE ticket = ?1",
-        params![ticket.as_str(), "ignite-dispatch", now.to_string(), note],
-    )?;
+    let request = BatchRequest {
+        preconditions: Vec::new(),
+        ops: vec![Operation::Comment {
+            id: ticket.to_string(),
+            text: note.to_owned(),
+        }],
+    };
+    batch::apply_automatic_in(conn, &request, "ignite-dispatch", "", now)?;
     Ok(())
 }
 

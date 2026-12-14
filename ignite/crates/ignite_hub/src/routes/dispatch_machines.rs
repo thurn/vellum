@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde_json::json;
 
 use ignite_core::fleet::MachineState;
@@ -61,12 +61,12 @@ fn next_with(
         let plan = read_only(conn, |snapshot| choose(snapshot, free, now))?;
         phases.end("choose");
         between(&plan);
-        let tx = conn
+        let mut tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(sql_failure)?;
         phases.end("lock");
         fleet::lapse(&tx, now).map_err(|e| store_failure(&e))?;
-        let written = write(&tx, plan, taken + 1 == 2, now)?;
+        let written = write(&mut tx, plan, taken + 1 == 2, now)?;
         tx.commit().map_err(sql_failure)?;
         phases.end("write");
         match written {
@@ -203,7 +203,12 @@ enum Written {
 
 /// The write half of `/next`, inside the caller's `IMMEDIATE` transaction. `last` says this is
 /// the last choice the request makes, so a ticket taken in between is answered as nothing.
-fn write(conn: &Connection, plan: Plan, last: bool, now: Timestamp) -> Result<Written, Response> {
+fn write(
+    conn: &mut Transaction,
+    plan: Plan,
+    last: bool,
+    now: Timestamp,
+) -> Result<Written, Response> {
     let (free, choice) = match plan {
         Plan::CloudRefused {
             machine,
