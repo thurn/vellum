@@ -535,3 +535,226 @@ fn previous_format_v18_save_loads_and_replays() {
     let (replayed, _) = Game::replay_exactly(&CARDS, &loaded, SESSION).expect("v18 save replays");
     assert_eq!(replayed.state_hash(), game.state_hash());
 }
+
+fn start_shared_deck_game(seed: u64) -> Game {
+    let deck = vec![
+        (20, "Mountain".to_owned()),
+        (20, "Forest".to_owned()),
+        (10, "Grizzly Bears".to_owned()),
+        (10, "Lightning Bolt".to_owned()),
+    ];
+    let start = StartGame {
+        seed,
+        format: Format::SHARED_DECK,
+        decks: vec![deck, Vec::new()],
+        human: Some(Seat::P0),
+        agents: StartGame::others(2, Some(Seat::P0), "random"),
+        stops: StopsSetting::EXACT,
+        sideboards: Vec::new(),
+    };
+    Game::new(&CARDS, &start, SESSION).expect("valid shared-deck game")
+}
+
+#[test]
+fn edit_create_in_hand_survives_sbas_and_replays() {
+    let mut game = start_two_player_game(12);
+    to_human_main_phase(&mut game);
+
+    let hand_before = game.state().zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count() as usize;
+    let bears_ix: LargeCardIx = game
+        .table()
+        .index_named("Grizzly Bears")
+        .expect("Grizzly Bears in table");
+
+    game.edit(
+        Edit::Create {
+            card: bears_ix,
+            zone: Zone::Hand,
+            owner: Seat::P0,
+        },
+        true,
+    )
+    .expect("create in hand with rules succeeds");
+
+    let hand_after = game
+        .state()
+        .zone(ZoneKey::Of(Seat::P0, Zone::Hand))
+        .sorted(|s| s);
+    assert_eq!(
+        hand_after.len(),
+        hand_before + 1,
+        "created card in hand must survive state-based actions"
+    );
+    assert!(
+        hand_after
+            .iter()
+            .all(|&s| !game.state().object(s).is_token()),
+        "cards created in hand must not carry Flag::Token"
+    );
+
+    let replayed = save_and_replay(&game);
+    assert_eq!(
+        replayed
+            .state()
+            .zone(ZoneKey::Of(Seat::P0, Zone::Hand))
+            .count() as usize,
+        hand_before + 1
+    );
+}
+
+#[test]
+fn edit_create_in_shared_deck_zones() {
+    let mut game = start_shared_deck_game(13);
+    to_human_main_phase(&mut game);
+
+    let lib_before = game.state().library(Seat::P0).len();
+    let gy_before = game.state().graveyard(Seat::P0).len();
+    let bears_ix: LargeCardIx = game
+        .table()
+        .index_named("Grizzly Bears")
+        .expect("Grizzly Bears in table");
+
+    game.edit(
+        Edit::Create {
+            card: bears_ix,
+            zone: Zone::Library,
+            owner: Seat::P1,
+        },
+        true,
+    )
+    .expect("create in shared library succeeds");
+    assert_eq!(game.state().library(Seat::P0).len(), lib_before + 1);
+    let top_lib = *game
+        .state()
+        .library(Seat::P0)
+        .last()
+        .expect("library has created card");
+    assert_eq!(
+        game.state().definition_name(game.table(), top_lib),
+        "Grizzly Bears"
+    );
+    assert_eq!(game.state().object(top_lib).owner(), None);
+    assert!(!game.state().object(top_lib).is_token());
+
+    game.edit(
+        Edit::Create {
+            card: bears_ix,
+            zone: Zone::Graveyard,
+            owner: Seat::P1,
+        },
+        true,
+    )
+    .expect("create in shared graveyard succeeds");
+    assert_eq!(game.state().graveyard(Seat::P0).len(), gy_before + 1);
+    let top_gy = *game
+        .state()
+        .graveyard(Seat::P0)
+        .last()
+        .expect("graveyard has created card");
+    assert_eq!(
+        game.state().definition_name(game.table(), top_gy),
+        "Grizzly Bears"
+    );
+    assert_eq!(game.state().object(top_gy).owner(), None);
+    assert!(!game.state().object(top_gy).is_token());
+
+    let replayed = save_and_replay(&game);
+    assert_eq!(replayed.state().library(Seat::P0).len(), lib_before + 1);
+    assert_eq!(replayed.state().graveyard(Seat::P0).len(), gy_before + 1);
+}
+
+#[test]
+fn edit_move_stack_to_stack_is_noop() {
+    let mut game = start_two_player_game(14);
+    to_human_main_phase(&mut game);
+
+    let mountain_ix: LargeCardIx = game
+        .table()
+        .index_named("Mountain")
+        .expect("Mountain in table");
+    game.edit(
+        Edit::Create {
+            card: mountain_ix,
+            zone: Zone::Battlefield,
+            owner: Seat::P0,
+        },
+        false,
+    )
+    .expect("create Mountain");
+    if first_hand_named(&game, Seat::P0, "Lightning Bolt").is_none() {
+        let bolt_in_lib = game
+            .state()
+            .library(Seat::P0)
+            .iter()
+            .copied()
+            .find(|&s| game.state().definition_name(game.table(), s) == "Lightning Bolt")
+            .expect("Lightning Bolt in library");
+        game.edit(
+            Edit::Move {
+                object: to_large_slot(bolt_in_lib),
+                zone: Zone::Hand,
+                position: None,
+            },
+            false,
+        )
+        .expect("move Lightning Bolt to hand");
+    }
+
+    let mut cast_started = false;
+    for _ in 0..20 {
+        while game.next_view().is_some() {}
+        if !game.state().stack().is_empty()
+            && matches!(game.state().pending(), Pending::None)
+            && game.open().is_some()
+        {
+            break;
+        }
+        let open = game.open().expect("human decision open");
+        let view = game.view_for(Seat::P0);
+        let Status::Deciding { decision: d } = view.status else {
+            panic!("expected human deciding status");
+        };
+        let idx = if cast_started {
+            0
+        } else {
+            cast_started = true;
+            d.candidates
+                .iter()
+                .position(|c| format!("{:?}", c.label).contains("Lightning Bolt"))
+                .expect("Lightning Bolt castable")
+        };
+        let answer = open
+            .answer(open.id(), CandidateIndex(idx as u16))
+            .expect("valid candidate");
+        game.choose(answer);
+    }
+    assert_eq!(game.state().stack().len(), 1);
+    let spell_slot = to_large_slot(
+        game.state().stack()[0]
+            .spell()
+            .expect("spell on stack")
+            .slot,
+    );
+
+    game.edit(
+        Edit::Move {
+            object: spell_slot,
+            zone: Zone::Stack,
+            position: None,
+        },
+        false,
+    )
+    .expect("stack-to-stack move must be a no-op");
+    assert_eq!(game.state().stack().len(), 1);
+    assert_eq!(
+        game.state().stack()[0]
+            .spell()
+            .expect("spell still on stack")
+            .slot
+            .to(),
+        Some(spell_slot)
+    );
+
+    let replayed = save_and_replay(&game);
+    assert_eq!(replayed.state().stack().len(), 1);
+}

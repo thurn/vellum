@@ -60,6 +60,9 @@ impl Game {
             EditEntry::describe(&b.state, &self.table, &local, with_rules)
         })?;
 
+        let before_board = self.board.snapshot();
+        let before_events = on_board!(&self.board, b => b.scratch.events.len());
+
         match &mut self.board {
             Boards::Small(b) => {
                 let local = edit.relayout();
@@ -80,6 +83,19 @@ impl Game {
                 try_apply_on_board(b, &self.table, edit, with_rules)?;
             }
         }
+
+        let next_decision = if !with_rules && self.board.outcome().is_none() {
+            match self.recompute_decision() {
+                Ok(d) => Some(d),
+                Err(err) => {
+                    self.board.restore(&before_board);
+                    on_board!(&mut self.board, b => b.scratch.events.truncate(before_events));
+                    return Err(err);
+                }
+            }
+        } else {
+            None
+        };
 
         self.before_cast = None;
         self.passing = None;
@@ -106,7 +122,7 @@ impl Game {
                 hurt_by: None,
             };
         } else {
-            let d = self.recompute_decision()?;
+            let d = next_decision.expect("recomputed when !with_rules and no outcome");
             if self.human_decides(d.decider) {
                 self.seq += 1;
                 self.at = At::Human(self.decision_id(), Open::Decision(d));
@@ -121,10 +137,11 @@ impl Game {
     /// triggers, widening to `Large` if `Small` runs out of capacity.
     fn recompute_decision(&mut self) -> Result<Decision<Large>, EditError> {
         if let Boards::Small(b) = &mut self.board {
+            let events = b.scratch.events.len();
             if let Ok(d) = compute_decision(&b.state, &self.table, &mut b.scratch.events) {
                 return Ok(d.relayout());
             }
-            let (before, events) = (b.state, b.scratch.events.len());
+            let before = b.state;
             self.board.widen(&before, events);
         }
         let Boards::Large(b) = &mut self.board else {

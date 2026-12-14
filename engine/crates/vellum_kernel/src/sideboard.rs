@@ -272,8 +272,10 @@ impl<L: Layout> State<L> {
             let in_game = L::Slot::pool()
                 .filter(|&slot| self.is_pool_card(player, slot))
                 .count();
+            // Direct state edits (`crate::edit::Edit::Create`) may place non-token cards in pool
+            // slots without a sideboard admission, so `in_game` can exceed `taken`.
             check(
-                in_game == taken.count_ones() as usize,
+                in_game >= taken.count_ones() as usize,
                 "pool cards disagree with sideboard admissions",
                 at,
             )?;

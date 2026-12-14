@@ -248,6 +248,9 @@ fn apply_move<L: Layout>(
     if current_zone == Zone::Nowhere {
         return Err(EditError::NoSuchObject);
     }
+    if current_zone == zone && zone != Zone::Library {
+        return Ok(());
+    }
     if current_zone == Zone::Stack {
         let obj_ref = state.object_ref(object);
         if let Some(spell) = state.spell(obj_ref) {
@@ -256,9 +259,6 @@ fn apply_move<L: Layout>(
                 state.pending = Pending::None;
             }
         }
-    }
-    if current_zone == zone && zone != Zone::Library {
-        return Ok(());
     }
     if state.object(object).owner.is_none() && !is_shared(zone) {
         let active = state.turn().active();
@@ -324,15 +324,23 @@ fn apply_create<L: Layout>(
     let slot = L::Slot::pool()
         .find(|&s| state.object(s).zone == Zone::Nowhere)
         .ok_or(EditError::Full)?;
+    let shared = state.shares_zones() && is_shared(zone);
     let o = state.object_mut(slot);
     if o.incarnation == u16::MAX {
         return Err(EditError::Full);
     }
     o.card = card;
-    o.owner = Some(owner);
-    o.base_controller = owner;
+    if shared {
+        o.owner = None;
+        o.base_controller = Seat::P0;
+    } else {
+        o.owner = Some(owner);
+        o.base_controller = owner;
+    }
     o.flags = ObjectFlags::NONE;
-    o.flags.set(Flag::Token, true);
+    if zone == Zone::Battlefield {
+        o.flags.set(Flag::Token, true);
+    }
     state.move_object(&mut Sink::off(), slot, zone, Place::Top)?;
     state.forget_derived();
     Ok(())
