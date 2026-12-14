@@ -680,6 +680,32 @@
       "untestable": "Needs a card that gives -1/-1 counters to the Ravager; the scenarios already read the counters it last had on the battlefield (Modular moves three counters after two artifacts are sacrificed)."
     }
   ],
+  "Archetype of Courage": [
+    {
+      "published_at": "2014-02-01",
+      "hash": "9733a7dbdaf0",
+      "untestable": "Vellum does not follow this ruling yet: a resolving spell's grant of first strike to an opponent's creature is created, Archetype's \"can't have or gain\" overrides it while Archetype is on the battlefield, and it applies again if Archetype leaves that turn. Following it needs the layers to report which resolved grants a \"can't have\" stopped as each effect began, which is its own mechanism."
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "73b0dd67e3a9",
+      "covered": "Modification::CantHaveKeywords: a static ability's effect applies to whatever its set names at each moment (CR 611.3a), so a creature that enters after Archetype is affected as one already there; the rules test a_later_grant_does_nothing_under_cant_have plays a creature that entered after the Archetype"
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "935db52e9599",
+      "scenario": [
+        "First strike returns when Archetype of Courage leaves"
+      ]
+    },
+    {
+      "published_at": "2014-02-01",
+      "hash": "168527c05cdd",
+      "scenario": [
+        "with an Archetype of Courage on each side no creature has first strike"
+      ]
+    }
+  ],
   "Archivist of Oghma": [
     {
       "published_at": "2022-06-10",

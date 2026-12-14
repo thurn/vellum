@@ -343,6 +343,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ),
     (
         "continuous",
+        names::ARCHETYPE_OF_COURAGE,
+        continuous::KEYWORD_LOSS,
+    ),
+    (
+        "continuous",
         names::CURSED_TOTEM,
         continuous::ACTIVATION_LOCK,
     ),

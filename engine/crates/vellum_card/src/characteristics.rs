@@ -353,6 +353,7 @@ impl Keywords {
     /// cause an object to lose all 'hexproof from [quality]' abilities."
     ///
     /// [CR 702.11e]: https://yawgatog.com/resources/magic-rules/#R70211e
+    #[must_use]
     pub const fn removed(self) -> Keywords {
         if self.0 & Keywords::HEXPROOF.0 != 0 {
             self.union(Keywords::HEXPROOF_FAMILY)

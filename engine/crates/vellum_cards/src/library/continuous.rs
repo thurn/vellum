@@ -596,3 +596,46 @@ pub const UNTIL_END_OF_COMBAT: &[Scenario] = &[Scenario::new(
     advance_to(1, TurnStep::PostcombatMain),
     ME.pt(names::MURK_DWELLERS, 2, 2),
 ])];
+
+/// "Creatures your opponents control lose first strike and can't have or gain first strike"
+/// ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)): "When a rule or effect
+/// allows or directs something to happen, and another effect states that it can't happen,
+/// the 'can't' effect takes precedence." Under Archetype of Courage, Youthful Knight given
+/// first strike again by Coordinated Assault still deals its damage in the regular combat
+/// damage step, after the attacker that Archetype gave first strike has killed it. With two
+/// Archetypes, one on each side, no creature has first strike, so two that fight deal their
+/// damage at the same time.
+pub const KEYWORD_LOSS: &[Scenario] = &[
+    Scenario::new("a first strike granted under Archetype of Courage does nothing")
+        .interaction(&[names::YOUTHFUL_KNIGHT, names::COORDINATED_ASSAULT])
+        .battlefield(P0, &[names::ARCHETYPE_OF_COURAGE, props::VANILLA.card])
+        .battlefield(P1, &[names::YOUTHFUL_KNIGHT, names::MOUNTAIN])
+        .hand(P1, &[names::COORDINATED_ASSAULT])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(props::VANILLA.card),
+            THEM.passes(),
+            THEM.chooses(DecisionKind::Blocker, names::YOUTHFUL_KNIGHT),
+            THEM.casts(names::COORDINATED_ASSAULT),
+            THEM.target_count(1),
+            THEM.targets(names::YOUTHFUL_KNIGHT),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.has(Zone::Graveyard, names::COORDINATED_ASSAULT, 1),
+            THEM.has(Zone::Graveyard, names::YOUTHFUL_KNIGHT, 1),
+            ME.controls(props::VANILLA.card, 1),
+        ]),
+    Scenario::new("with an Archetype of Courage on each side no creature has first strike")
+        .battlefield(P0, &[names::ARCHETYPE_OF_COURAGE])
+        .battlefield(P1, &[names::ARCHETYPE_OF_COURAGE])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(names::ARCHETYPE_OF_COURAGE),
+            THEM.chooses(DecisionKind::Blocker, names::ARCHETYPE_OF_COURAGE),
+            advance_to(1, TurnStep::EndOfCombat),
+            ME.has(Zone::Graveyard, names::ARCHETYPE_OF_COURAGE, 1),
+            THEM.has(Zone::Graveyard, names::ARCHETYPE_OF_COURAGE, 1),
+        ]),
+];

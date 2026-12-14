@@ -21,7 +21,7 @@ from ..amounts import amount
 from ..build import Ability, Build
 from ..node import Node, Unsupported, items
 from ..registry import MODIFICATIONS, STATIC_MODES, Reader
-from ..statics import modification
+from ..statics import modifications as folded
 from ..targets import objects_of
 
 # The Phase modification for each side of a definition.
@@ -79,7 +79,7 @@ def continuous(node: Node, build: Build) -> Ability:
         objects = "Objects::This"
     else:
         objects = objects_of(node.take("affected"), build)
-        modifications = [modification(value, build) for value in values]
+        modifications = folded(values, build, build.description)
     if not modifications:
         raise Unsupported("static.modifications: expected one")
     return Ability(
