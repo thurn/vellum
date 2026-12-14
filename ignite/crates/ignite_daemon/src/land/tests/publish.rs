@@ -186,70 +186,43 @@ fn a_newer_divergent_release_is_left_alone_and_the_queued_commit_refused() {
     );
 }
 
-/// A cloud world in verdict mode whose release family has two checks, one of which the gate
-/// leaves to tip verification, beside another family.
-fn verdict_cloud_world() -> World {
+/// The gate of a cloud landing of Ignite's source, in verdict mode as this repository lands:
+/// the container has no express lane, so the change goes through the gate, which leaves the
+/// release family unlisted because the tree never built the product its listing needs. The
+/// landing runs the family itself before the push, and the tip moves meanwhile, so it rebases
+/// and gates again, carrying the family over. Its commit is queued at the hub for a fleet
+/// machine to publish.
+///
+/// From 2026-12-10 to 2026-12-14 no cloud landing of Ignite's source queued its commit: in a
+/// 4-core container one test of the `ignite` family always hung, so the family run before the
+/// push never passed, and the landing landed with its `release` line saying so to a session
+/// that had already ended.
+#[test]
+fn a_cloud_landing_by_verdict_queues_the_release_its_family_run_passed() {
     let mut world = release_world(
         vec![
             ("unit:a", vec!["a.txt"]),
             ("rel:smoke", vec!["ignite/lib.rs"]),
             ("rel:slow", vec!["ignite/lib.rs"]),
         ],
-        vec!["rel:slow"],
         Vec::new(),
+        vec!["rel"],
     );
     world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
-    as_cloud(world)
-}
-
-#[test]
-fn probe_retry_after_tip_moved_during_gate() {
-    let world = verdict_cloud_world();
-    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
-    let git = world.git.clone();
-    world.queue_hook(move || git.land_other(&[("other.txt", "x")]));
-    let reply = world.land_as("tree-01", "local_a");
-    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    let landed = world.git.tip_now();
-    assert_eq!(
-        world.landings()[0].release.as_ref(),
-        Some(&landed),
-        "{}",
-        reply.text
-    );
-}
-
-#[test]
-fn probe_retry_after_tip_moved_during_family_run() {
-    let world = verdict_cloud_world();
+    let world = as_cloud(world);
     world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
     let git = world.git.clone();
     *world.gate.on_family.lock().unwrap() =
         Some(Box::new(move || git.land_other(&[("other.txt", "x")])));
-    let reply = world.land_as("tree-01", "local_a");
-    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    let landed = world.git.tip_now();
-    assert_eq!(
-        world.landings()[0].release.as_ref(),
-        Some(&landed),
-        "{}",
-        reply.text
-    );
-}
 
-#[test]
-fn probe_retry_after_tip_moved_touching_release_inputs() {
-    let world = verdict_cloud_world();
-    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
-    let git = world.git.clone();
-    world.queue_hook(move || git.land_other(&[("a.txt", "x")]));
     let reply = world.land_as("tree-01", "local_a");
+
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    // The family ran once, before the first push attempt; the second pass carried it over.
+    assert_eq!(*world.gate.family_runs.lock().unwrap(), ["rel"]);
     let landed = world.git.tip_now();
-    assert_eq!(
-        world.landings()[0].release.as_ref(),
-        Some(&landed),
-        "{}",
-        reply.text
-    );
+    assert_eq!(world.landings()[0].release.as_ref(), Some(&landed));
+    let queued = world.hub.hub.queued_releases();
+    assert_eq!(queued.len(), 1, "{}", reply.text);
+    assert_eq!(queued[0].commit, landed);
 }
