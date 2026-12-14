@@ -4,7 +4,6 @@
 
 use vellum_card::definition::card;
 use vellum_card::prelude::{Ability, CardDef, Cost, Effect, Face, ManaCost, Objects, Types};
-use vellum_kernel::layout::Layout;
 use vellum_kernel::profile::Limits;
 use vellum_kernel::repeats::{SAME_STATE_LIMIT, SameState};
 
@@ -32,7 +31,7 @@ const DECK: &Decklist = &[(4, SPINNER.name), (36, LAND.name)];
 
 /// Plays `s` with a deterministic agent that always takes the first non-pass option, checking
 /// [`SameState`] at every decision.
-fn play_first_non_pass<L: Layout>(
+fn play_first_non_pass<L: crate::facade::ConcreteLayout>(
     seed: u64,
     t: &GameTable,
     s: &mut State<L>,

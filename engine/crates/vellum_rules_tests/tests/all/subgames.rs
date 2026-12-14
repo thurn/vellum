@@ -90,7 +90,7 @@ fn cast<L: Layout>(
     apply_decided(state, table, scratch, answers, decision, choice);
 }
 
-fn cast_from_position<L: Layout>(
+fn cast_from_position<L: crate::facade::ConcreteLayout>(
     state: &mut State<L>,
     table: &GameTable,
     scratch: &mut Scratch<L>,

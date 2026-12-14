@@ -2198,8 +2198,8 @@ card that can start a subgame or record mana spent on X starts in `Large`.
 A rules test that only drives decisions and reads the result is a scenario in
 disguise, and belongs in the rules library on a real card, where the oracles
 also play it. Tests of engine internals (payment profiles, candidate order,
-replay state) stay in `vellum_rules/tests/all/`, and opening decisions stay in
-whole-game tests, since scenarios start with the opening hands kept.
+replay state) stay in `vellum_rules_tests/tests/all/`, and opening decisions
+stay in whole-game tests, since scenarios start with the opening hands kept.
 
 ### 17.2 Oracles
 

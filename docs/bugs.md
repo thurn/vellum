@@ -19,7 +19,7 @@ fixed in the same session. Newest first.
   `Trigger::records_defending_player` accepts `BecomesBlocked { by: None }`.
   Prevention:
   `afflict_triggers_once_for_multiple_blockers_and_hits_defending_player` in
-  `vellum_rules/tests/all/combat_triggers.rs` verifies that the defending
+  `vellum_rules_tests/tests/all/combat_triggers.rs` verifies that the defending
   player, not the attacker's controller, loses life when an afflict creature is
   blocked.
 
@@ -32,9 +32,9 @@ fixed in the same session. Newest first.
   fired in the specs and oracle scenario dumps. `Effect::asks` now matches
   `CreateTokens`, `CreateCopies` and `PutOnto` whose arrival attacks named
   players. Prevention: `an_arrival_attacking_named_players_may_ask` in
-  `vellum_rules/tests/all/token_arrival.rs`. When a variant is folded into a
-  more general one, each exhaustive `match` that listed it in an arm apart from
-  the general one needs a pattern on the new field, not a deleted line.
+  `vellum_rules_tests/tests/all/token_arrival.rs`. When a variant is folded into
+  a more general one, each exhaustive `match` that listed it in an arm apart
+  from the general one needs a pattern on the new field, not a deleted line.
 
 - **A sorcery with sneak was offered in the declare blockers step, but clicking
   it said it could not be cast.** While sneak's window was being written, the
@@ -148,8 +148,8 @@ fixed in the same session. Newest first.
   compare against `x = 0`. `Scope::ability_targets` now rejects any target
   filter where `reads_amount().is_some()` with `Malformed::StatValue`.
   Prevention: `a_target_filter_with_an_amount_fails_the_check` in
-  `vellum_rules/tests/all/stat_filters.rs` verifies `CardDef::check()` rejects
-  an `AtMost` `StatValue::Amount` target filter.
+  `vellum_rules_tests/tests/all/stat_filters.rs` verifies `CardDef::check()`
+  rejects an `AtMost` `StatValue::Amount` target filter.
 
 - **Conceding a Commander game locked the app in that game on every launch.** On
   the owner's Mac, the player conceded a four-player Commander game, chose
@@ -189,9 +189,9 @@ fixed in the same session. Newest first.
   permanent it has tapped, its own mana ability that sacrifices it without {T}
   (`Search::tapped_mana`). Prevention: Outlet Spawn joins the seeded boards of
   `outlet_payments_agree_with_the_reference_on_200_seeded_boards` in
-  `vellum_rules/tests/all/outlet_payment.rs`, which compares the check with a
-  brute force over every sequence of mana abilities. The differential test
-  catches this class only for the cards on its boards, so each new kind of
+  `vellum_rules_tests/tests/all/outlet_payment.rs`, which compares the check
+  with a brute force over every sequence of mana abilities. The differential
+  test catches this class only for the cards on its boards, so each new kind of
   outlet or fodder belongs there.
 
 - **A search panicked replaying a discard made before another player's
@@ -221,10 +221,10 @@ fixed in the same session. Newest first.
   inside that count. The sacrificed artifact was not remembered, and its mana
   value read as 0. `names_paid` now reads the count. Prevention: the test
   `library_top_reads_the_mana_value_of_a_sacrificed_artifact` in
-  `vellum_rules/tests/all/cost_slots.rs`. `names_paid` is a `const fn` with its
-  own match, apart from the `walk` visitor that the capability table reads, so
-  no type keeps the two in step; a test of each expression that can hold
-  `Objects::Paid` is the guard.
+  `vellum_rules_tests/tests/all/cost_slots.rs`. `names_paid` is a `const fn`
+  with its own match, apart from the `walk` visitor that the capability table
+  reads, so no type keeps the two in step; a test of each expression that can
+  hold `Objects::Paid` is the guard.
 
 - **A creature whose power or toughness is defined by devotion would have
   panicked off the battlefield.** The layers could read "your devotion to white"
@@ -236,7 +236,7 @@ fixed in the same session. Newest first.
   looked at it in hand. The off-battlefield read now counts devotion as the
   layers do. Prevention: the test
   `in_a_hand_its_toughness_is_its_owners_devotion` in
-  `vellum_rules/tests/all/defined_toughness.rs`. The two reads of a
+  `vellum_rules_tests/tests/all/defined_toughness.rs`. The two reads of a
   characteristic-defining amount are separate matches over `Amount`, so no type
   ties them; a test of each amount the layers admit, read in a hand, is the
   guard.
@@ -252,8 +252,8 @@ fixed in the same session. Newest first.
   waiting or on the stack (`keep_power_sources` in
   `vellum_rules/src/stack/trigger/look_back.rs`). Prevention: the test
   `source_power_uses_the_last_known_power_of_a_source_that_left` in
-  `vellum_rules/tests/all/stat_filters.rs`. No type ties a reader of last known
-  information to the code that records it, so the test is the guard.
+  `vellum_rules_tests/tests/all/stat_filters.rs`. No type ties a reader of last
+  known information to the code that records it, so the test is the guard.
 
 - **The definition check sized a spree spell's targets for one mode.** The check
   that a modal spell's targets fit a stack entry multiplied by `Modal.choose`,
@@ -677,9 +677,9 @@ fixed in the same session. Newest first.
   action read the stale results. `starts` now refreshes the layers after it sets
   a speed. The guard is the kernel's debug assertion that no read sees stale
   layer results, which every scenario of Walking Sarcophagus and
-  `vellum_rules/tests/all/speed.rs` runs through. An action performed before the
-  other state-based actions must leave the layer results fresh, as the other
-  such actions in `sba.rs` do.
+  `vellum_rules_tests/tests/all/speed.rs` runs through. An action performed
+  before the other state-based actions must leave the layer results fresh, as
+  the other such actions in `sba.rs` do.
 
 - **Necrotic Ooze entering with other permanents ended the game with a panic.**
   A four-seat Commander game aborted with "the layers read the amounts of a part
@@ -847,9 +847,9 @@ fixed in the same session. Newest first.
   combat damage (`deal_totalled` in `combat/assignment.rs`) now totals each
   lifelink source's damage and gains it once after the step's damage, and an
   instruction (`damage::OneGain`) gains once after all its recipients. The
-  guards are the tests in `vellum_rules/tests/all/life_gain_triggers.rs`, which
-  count a listener's triggers; no type stops a new damage path from gaining per
-  recipient.
+  guards are the tests in `vellum_rules_tests/tests/all/life_gain_triggers.rs`,
+  which count a listener's triggers; no type stops a new damage path from
+  gaining per recipient.
 
 - **A dies trigger that asks whether a cost was paid always found it paid.** A
   trigger's "if its [kind] cost was paid" is read by `Scene::paid` in
@@ -877,7 +877,7 @@ fixed in the same session. Newest first.
   CR 122.1c makes the counters one prevention effect over damage dealt at the
   same time, so it now also applies to a recipient already marked shielded. The
   guard is `two_blockers_damage_is_all_prevented_and_one_counter_is_removed` in
-  `vellum_rules/tests/all/shield_counters.rs`, which uses one counter.
+  `vellum_rules_tests/tests/all/shield_counters.rs`, which uses one counter.
 
 - **A shield counter and a regeneration shield never asked their controller.**
   "Destroy target creature" on a creature with both always removed the counter,
@@ -888,8 +888,8 @@ fixed in the same session. Newest first.
   yes in a game with shield counters while any regeneration shield exists. The
   guard is the pair of
   `a_shield_counter_and_a_regeneration_shield_let_the_controller_choose_*` tests
-  in `vellum_rules/tests/all/regeneration.rs`. No check ties a new replacement
-  choice to `resolution_may_ask`.
+  in `vellum_rules_tests/tests/all/regeneration.rs`. No check ties a new
+  replacement choice to `resolution_may_ask`.
 
 - **Splice text that creates a delayed ability or asks a question broke the
   spell.** Splicing Through the Breach onto Glacial Ray panicked on a missing
@@ -903,8 +903,8 @@ fixed in the same session. Newest first.
   is running, and `splice::text_may_ask` adds the spliced text to the question.
   The guards are `a_delayed_ability_in_spliced_text_is_the_spliced_cards` and
   `spliced_text_that_asks_a_question_pauses_the_resolution` in
-  `vellum_rules/tests/all/splice.rs`. No type yet ties an ability index to the
-  face it indexes.
+  `vellum_rules_tests/tests/all/splice.rs`. No type yet ties an ability index to
+  the face it indexes.
 
 - **A delayed ability that carried no object still triggered.** Through the
   Breach with no creature put onto the battlefield put a trigger on the stack at
@@ -926,9 +926,9 @@ fixed in the same session. Newest first.
   it vanished with the token, and the token's identity dealt to a card slot
   became a card. `rebind` now leaves token slots out of the dealing. The guard
   is `a_token_copy_ceases_to_exist_instead_of_shuffling_a_card` in
-  `vellum_rules/tests/all/self_shuffle.rs`, which compares the library's card
-  names before and after. No type separates token slots from card slots in a
-  library.
+  `vellum_rules_tests/tests/all/self_shuffle.rs`, which compares the library's
+  card names before and after. No type separates token slots from card slots in
+  a library.
 
 - **Paying with more than 16 kinds of mana source panicked in `Large`.** The
   start screen still said "Dealing…" for good after choosing the Lands deck. The
@@ -958,14 +958,14 @@ fixed in the same session. Newest first.
   which lets every resolution ask. The kernel and both rules lists now read one
   method, `Rewrite::asks_as_enters`, and
   `devour_asks_in_a_game_with_no_other_question` in
-  `vellum_rules/tests/all/entry_choices.rs` plays devour in a table with no
-  other card that asks.
+  `vellum_rules_tests/tests/all/entry_choices.rs` plays devour in a table with
+  no other card that asks.
 
 - **Casting a spell with a stack of 1,000,000 Treasures never finished.**
   `pay_mana_with_stacked_treasure_tokens` in
-  `vellum_rules/tests/all/stack_creation.rs` spun at full CPU until the tip
-  rounds killed it. `Sources::of` splits a stack of more than 255 tokens into
-  classes of at most 255 that hold the same slot (`push_split` in
+  `vellum_rules_tests/tests/all/stack_creation.rs` spun at full CPU until the
+  tip rounds killed it. `Sources::of` splits a stack of more than 255 tokens
+  into classes of at most 255 that hold the same slot (`push_split` in
   `vellum_rules/src/mana/sources/split.rs`), up to 2,048 of them in a `Large`
   game. The plan search (`walk` in `mana/solver.rs`) treated each part as a
   separate class, so it tried every spread of the cost's three taps over 2,048
@@ -1731,9 +1731,9 @@ fixed in the same session. Newest first.
 - **A kicked spell could miss its cast trigger.** The trigger checked the paid
   costs of a permanent, but its source was still a spell. A trigger of the spell
   being cast now keeps the costs from the cast event and reads them again at
-  resolution. The regression in `vellum_rules/tests/all/triggers.rs` checks
-  kicked and unkicked casts and resolves the ability after the source spell is
-  countered.
+  resolution. The regression in `vellum_rules_tests/tests/all/triggers.rs`
+  checks kicked and unkicked casts and resolves the ability after the source
+  spell is countered.
 
 - **A stolen transforming Saga could return to the wrong player.** The only
   transformed return instruction put the new permanent under the card owner's
@@ -1747,16 +1747,16 @@ fixed in the same session. Newest first.
 - **A copy could not inherit haste from a copy exception on a back face.** The
   exception path expected granted abilities to come from a front face. Keyword
   copy exceptions now add the keyword directly to the copiable values. The
-  regression in `vellum_rules/tests/all/delayed.rs` creates a copy from a back
-  face, removes the token's abilities, and checks that a further copy still has
-  haste.
+  regression in `vellum_rules_tests/tests/all/delayed.rs` creates a copy from a
+  back face, removes the token's abilities, and checks that a further copy still
+  has haste.
 
 - **A delayed sacrifice could leave a token behind after a token doubler.** The
   delayed ability saved only the first token from the creation instruction. It
   now uses `State::delay_trigger`, which takes the full set, captures each
   incarnation and stores one trigger. The Kiki-Jiki scenario and the regression
-  in `vellum_rules/tests/all/delayed.rs` check that the end step sacrifices both
-  tokens.
+  in `vellum_rules_tests/tests/all/delayed.rs` check that the end step
+  sacrifices both tokens.
 
 - **An Eldrazi Spawn could not pay for a spell or ability.** The table required
   a tap cost on mana abilities that sacrificed their source, and the solver
@@ -1818,11 +1818,12 @@ fixed in the same session. Newest first.
   mana of a kind.** The rich mana solver treated overflow while combining the
   ability's product and triggered mana as the end of enumeration. The solver now
   returns `Full` and uses the layout's mana width for evaluated products and
-  payment plans. A regression in `vellum_rules/tests/all/payment.rs` checks
-  overflow from multiplication and from a triggered addition, then pays the cost
-  after widening. The session regression in `vellum_session/tests/promotion.rs`
-  activates Cabal Coffers at priority, checks that promotion preserves all 256
-  black mana and reports the activation once, then casts a spell from that pool.
+  payment plans. A regression in `vellum_rules_tests/tests/all/payment.rs`
+  checks overflow from multiplication and from a triggered addition, then pays
+  the cost after widening. The session regression in
+  `vellum_session/tests/promotion.rs` activates Cabal Coffers at priority,
+  checks that promotion preserves all 256 black mana and reports the activation
+  once, then casts a spell from that pool.
   [Fix](https://github.com/thurn/vellum/commit/bdf0961d75f377ccf0546453665294a64d577fee).
 
 - **Wild Growth added mana when Reflecting Pool produced none.** The mana solver
@@ -1831,7 +1832,7 @@ fixed in the same session. Newest first.
   production under CR 106.12a, and the independent payment reference checks the
   same rule. Wild Growth's rules-library scenario checks whether the Pool's
   controller can cast a spell that costs `{G}`. The priority activation test in
-  `vellum_rules/tests/all/payment.rs` checks the mana pool after the tap.
+  `vellum_rules_tests/tests/all/payment.rs` checks the mana pool after the tap.
 
 - **Players could not choose which mana a filter land produced at priority.**
   The standalone activation took the first kind from each product term. The
@@ -1851,10 +1852,10 @@ fixed in the same session. Newest first.
   still be paid. A replacement plan could also inherit the score of the plan it
   replaced. The solver counts sacrifices from both plain and rich sources.
   `RankedPlans` owns the rating cache and updates it with every replacement. The
-  casting tests in `vellum_rules/tests/all/payment.rs` check that lands can pay
-  without losing the Treasure, that it can only pay one part of a spell's cost,
-  and that the solver uses the replacement plan's score to drop a redundant
-  sacrifice.
+  casting tests in `vellum_rules_tests/tests/all/payment.rs` check that lands
+  can pay without losing the Treasure, that it can only pay one part of a
+  spell's cost, and that the solver uses the replacement plan's score to drop a
+  redundant sacrifice.
 
 - **A game could stall again after widening when it doubled counters.** A
   counter replacement still took a byte, so placing 432 counters returned `Full`
@@ -1862,8 +1863,8 @@ fixed in the same session. Newest first.
   the mana solver read only the first 255 mana of each kind. Counter proposals,
   numeric triggers, combat damage and mana payments now keep the layout's widths
   from evaluation through application. The tests in
-  `vellum_rules/tests/all/widths.rs` check the resulting quantities on both
-  layouts. A seeded game attacks six times with Kalonian Hydra and Doubling
+  `vellum_rules_tests/tests/all/widths.rs` check the resulting quantities on
+  both layouts. A seeded game attacks six times with Kalonian Hydra and Doubling
   Season in `vellum_search/tests/all/outgrow.rs`. The session test
   `combat_replays_wide_counter_replacements_after_promotion` starts in `Small`,
   widens during the first attack trigger, and checks that each attack adds
@@ -1876,8 +1877,8 @@ fixed in the same session. Newest first.
   error. Joining a band now checks what its target would cost with the joiner
   included. The search counts interchangeable mana sources and bounds each
   branch by the most requirements it could obey. Regression tests in
-  `vellum_rules/tests/all/combat/attack_cost.rs` play a band under an attack
-  cost and finish a declaration with thirteen mana creatures available.
+  `vellum_rules_tests/tests/all/combat/attack_cost.rs` play a band under an
+  attack cost and finish a declaration with thirteen mana creatures available.
 
 - **A text change to "Plains" rendered as "Plainses".** After Magical Hack
   changed Dandân's "Island" to "Plains", its trigger read "When you control no
@@ -2306,9 +2307,9 @@ fixed in the same session. Newest first.
   the permanent was tapped. Fixed: all three ask `can_tap`, which now has the
   haste exception. Guard: the one query,
   `a_hasty_creature_taps_for_restricted_mana_the_turn_it_arrives` in
-  `vellum_rules/tests/all/remembered_mana.rs` and
+  `vellum_rules_tests/tests/all/remembered_mana.rs` and
   `a_summoning_sick_creature_offers_no_instant_mana_ability` in
-  `vellum_rules/tests/all/payment.rs`. A review found a fourth reader: the
+  `vellum_rules_tests/tests/all/payment.rs`. A review found a fourth reader: the
   automatic payment's estimate of the costs a player may still pay this turn
   (`mana::lookahead`) counted a summoning-sick creature's {T} ability, so a
   payment kept mana open for an ability that could not be activated, and it
@@ -2316,7 +2317,7 @@ fixed in the same session. Newest first.
   estimates now read the same list, `lookahead::activations`, which asks
   `can_tap`. Guard:
   `a_payment_keeps_mana_only_for_a_tap_ability_that_can_be_activated` in
-  `vellum_rules/tests/all/payment.rs`.
+  `vellum_rules_tests/tests/all/payment.rs`.
 
 - **A search for any card let the player find nothing.** Searching a library
   with `Filter::Any` (no stated quality) offered `Opt::Done` on every pick, even
@@ -4081,8 +4082,8 @@ fixed in the same session. Newest first.
   Pairing now also records `Memo::PairedUnder` with the player who controlled
   both, and the pair holds only while that player still does. Prevention: the
   scenario `both_creatures_changing_control_together_unpair_them_for_good` in
-  `vellum_rules/tests/all/soulbond.rs`, which also checks the pair does not
-  re-form when control returns.
+  `vellum_rules_tests/tests/all/soulbond.rs`, which also checks the pair does
+  not re-form when control returns.
 
 - **A creature was exiled when its departed default controller left, though
   another player controlled it.** In a game of four, P1 controlled a creature of
@@ -4097,8 +4098,9 @@ fixed in the same session. Newest first.
   permanent whose controller would be a player who has left is exiled.
   Prevention: the test
   `a_creature_another_player_took_stays_until_the_control_change_ends` in
-  `vellum_rules/tests/all/multiplayer/leave.rs`. No type can tell a default
-  controller from a controller after the layers, so the test is the guard.
+  `vellum_rules_tests/tests/all/multiplayer/leave.rs`. No type can tell a
+  default controller from a controller after the layers, so the test is the
+  guard.
 
 - **A token created attacking one opponent was offered another opponent's
   planeswalker.** In a four-player game, Adeline, Resplendent Cathar's attack
@@ -4109,8 +4111,8 @@ fixed in the same session. Newest first.
   but kept every planeswalker of every defending player. It now keeps only the
   planeswalkers that one of the named players controls. Prevention: the scenario
   `a_token_created_attacking_one_opponent_is_not_offered_another_opponents_planeswalker`
-  in `vellum_rules/tests/all/multiplayer/combat.rs`. No lint or type can tell
-  which players an option belongs to, so the scenario is the guard.
+  in `vellum_rules_tests/tests/all/multiplayer/combat.rs`. No lint or type can
+  tell which players an option belongs to, so the scenario is the guard.
 
 - **Bonecrusher Giant's trigger rendered "it deals 2 damage".** The render rule
   that makes a "becomes the target" trigger call its object "it"
@@ -4187,7 +4189,7 @@ fixed in the same session. Newest first.
   `trigger_subject` did not check `filter.chosen_values() > 0`, and `what_read`
   did not refuse `filter.reads_chosen()`, allowing `Filter::Targets` and
   `Filter::Chosen` in the same filter where only one X is passed. Fixed both and
-  added tests in `engine/crates/vellum_rules/tests/all/targets_filter.rs`.
+  added tests in `engine/crates/vellum_rules_tests/tests/all/targets_filter.rs`.
 
 - **`Filter::Whose(&Players::Chosen)` / `Filter::Owned(&Players::Chosen)` and
   target specs with `Filter::Chosen` did not read the chosen value.**
@@ -4202,4 +4204,4 @@ fixed in the same session. Newest first.
   `reads_players_of`, layer filtering and resolution filtering, and passed
   `State::chosen_x` in `compared_with` behind `Capability::ReadsChosen`.
   Prevention: `chosen_player_filter_and_chosen_type_target_spec` in
-  `engine/crates/vellum_rules/tests/all/chosen_filters.rs`.
+  `engine/crates/vellum_rules_tests/tests/all/chosen_filters.rs`.

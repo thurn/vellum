@@ -77,14 +77,18 @@ fn at_step<L: Layout>(s: &mut State<L>, step: TurnStep) {
     });
 }
 
-fn decision<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>) -> Decision<L> {
+fn decision<L: crate::facade::ConcreteLayout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+) -> Decision<L> {
     let Step::Decide(d) = next(s, t, x, &mut Replay) else {
         panic!("the game ended before the breakpoint");
     };
     d
 }
 
-fn answer<L: Layout>(
+fn answer<L: crate::facade::ConcreteLayout>(
     s: &mut State<L>,
     t: &GameTable,
     x: &mut Scratch<L>,
@@ -98,7 +102,7 @@ fn answer<L: Layout>(
     apply(s, t, x, &mut Replay, choice);
 }
 
-fn play_mobilize<L: Layout>(s: &mut State<L>, t: &GameTable) {
+fn play_mobilize<L: crate::facade::ConcreteLayout>(s: &mut State<L>, t: &GameTable) {
     let active = s.turn().active();
     let defender = s.next_player(active);
     let mobilizer = s.battlefield()[0];

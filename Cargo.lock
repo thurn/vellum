@@ -6303,6 +6303,17 @@ version = "0.1.0"
 dependencies = [
  "vellum_card",
  "vellum_kernel",
+ "vellum_workspace_hack",
+]
+
+[[package]]
+name = "vellum_rules_tests"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_engine",
+ "vellum_kernel",
+ "vellum_rules",
  "vellum_test_files",
  "vellum_workspace_hack",
 ]

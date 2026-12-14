@@ -2255,5 +2255,10 @@
     "label": "`[product.clippy]` and `[product.client-clippy]` accept `{packages}` and `crate-closure`, and both Clippy adapters emit package names on listing lines and pass `-p <pkg>` during `build` and `run`. Landing gates and post-rebase `recheck` replays now run Clippy only on edited packages and their workspace dependents instead of the whole workspace, saving an estimated 70 core-hours a week out of 143 core-hours a week spent on Clippy workspace-typecheck and recheck builds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Compiling the rules integration tests in `vellum_rules_tests` at opt-level 0 and reusing both optimized layouts from `vellum_engine` cut warm rebuilds after touching `main.rs` from 144.7 to 2.58 CPU-seconds on arm64 macOS (173.0 to 11.85 with incremental compilation off), while running all 2,160 tests took 18.26 CPU-seconds compared with 18.16 before.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

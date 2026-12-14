@@ -282,7 +282,7 @@ mod facade {
             Step,
         },
         ids::{Seat, Slot},
-        layout::{Large, Layout},
+        layout::{Large, Layout, Small},
         observation::Observation,
         profile::{Payment, Profile},
         rng,
@@ -290,6 +290,87 @@ mod facade {
         table::{CardTable, Decklist, GameTable},
     };
     pub use vellum_rules::*;
+
+    /// Dispatches `next` and `apply` to `vellum_engine`'s pre-compiled concrete entry points
+    /// (`vellum_engine::small` and `vellum_engine::large`) so this opt-level-0 test crate does
+    /// not monomorphize the generic rules engine itself and runs rules code at opt-level 1.
+    pub trait ConcreteLayout: Layout {
+        fn next(
+            state: &mut State<Self>,
+            table: &GameTable,
+            scratch: &mut Scratch<Self>,
+            answers: &mut dyn Answers<Self>,
+        ) -> Step<Self>;
+
+        fn apply(
+            state: &mut State<Self>,
+            table: &GameTable,
+            scratch: &mut Scratch<Self>,
+            answers: &mut dyn Answers<Self>,
+            choice: Choice,
+        );
+    }
+
+    impl ConcreteLayout for Small {
+        fn next(
+            state: &mut State<Self>,
+            table: &GameTable,
+            scratch: &mut Scratch<Self>,
+            answers: &mut dyn Answers<Self>,
+        ) -> Step<Self> {
+            vellum_engine::small::next(state, table, scratch, answers)
+        }
+
+        fn apply(
+            state: &mut State<Self>,
+            table: &GameTable,
+            scratch: &mut Scratch<Self>,
+            answers: &mut dyn Answers<Self>,
+            choice: Choice,
+        ) {
+            vellum_engine::small::apply(state, table, scratch, answers, choice);
+        }
+    }
+
+    impl ConcreteLayout for Large {
+        fn next(
+            state: &mut State<Self>,
+            table: &GameTable,
+            scratch: &mut Scratch<Self>,
+            answers: &mut dyn Answers<Self>,
+        ) -> Step<Self> {
+            vellum_engine::large::next(state, table, scratch, answers)
+        }
+
+        fn apply(
+            state: &mut State<Self>,
+            table: &GameTable,
+            scratch: &mut Scratch<Self>,
+            answers: &mut dyn Answers<Self>,
+            choice: Choice,
+        ) {
+            vellum_engine::large::apply(state, table, scratch, answers, choice);
+        }
+    }
+
+    pub fn next<L: ConcreteLayout>(
+        state: &mut State<L>,
+        table: &GameTable,
+        scratch: &mut Scratch<L>,
+        answers: &mut dyn Answers<L>,
+    ) -> Step<L> {
+        L::next(state, table, scratch, answers)
+    }
+
+    pub fn apply<L: ConcreteLayout>(
+        state: &mut State<L>,
+        table: &GameTable,
+        scratch: &mut Scratch<L>,
+        answers: &mut dyn Answers<L>,
+        choice: Choice,
+    ) {
+        L::apply(state, table, scratch, answers, choice);
+    }
 }
 
 use std::hash::{DefaultHasher, Hash, Hasher};

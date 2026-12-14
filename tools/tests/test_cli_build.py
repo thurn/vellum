@@ -77,6 +77,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
     for name in (
         "vellum_card",
         "vellum_cards",
+        "vellum_engine",
         "vellum_kernel",
         "vellum_messages",
         "vellum_protocol",
@@ -90,6 +91,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "vellum_bench",
         "vellum_exhaust",
         "vellum_cli_main",
+        "vellum_rules_tests",
         "vellum_workspace_hack",
     ):
         assert packages[name]["opt-level"] == 0, name

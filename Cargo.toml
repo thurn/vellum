@@ -456,10 +456,16 @@ debug = "line-tables-only"
 [profile.test.package.vellum_words]
 debug = "line-tables-only"
 
-# Omitting line tables cut cold build CPU for the rules tests from 180 to 161 seconds on
-# arm64 macOS. Keep opt-level 1 for fast test execution.
+# Keep the rules and the engine optimized for the CLI and for fast test execution.
 [profile.test.package.vellum_rules]
 debug = 0
+# Cargo applies a package's profile to all its targets. A separate package lets the tests
+# skip optimization and call the compiled rules for both layouts through `vellum_engine`.
+# On arm64 macOS this cut incremental rebuilds from 144.7 to 2.58 CPU-seconds and left
+# execution at about 18 CPU-seconds. Keep line tables for backtraces from test failures.
+[profile.test.package.vellum_rules_tests]
+opt-level = 0
+debug = "line-tables-only"
 # The engine facade compiles both layouts of the generic rules. Match the
 # rules' setting above so the linker does not copy the shared rules' line
 # tables into every test binary. Keep the callers' own line tables.

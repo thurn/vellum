@@ -1,0 +1,27 @@
+[package]
+name = "vellum_rules_tests"
+version = "0.1.0"
+description = "Integration tests for `vellum_rules`, compiled at opt-level 0 while `vellum_rules` keeps opt-level 1"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dev-dependencies]
+# The pre-compiled engine facade (both `Small` and `Large` layouts at opt-level 1), plus the
+# library, kernel and card types the tests build test cards from.
+vellum_card = { path = "../vellum_card" }
+vellum_engine = { path = "../vellum_engine" }
+vellum_kernel = { path = "../vellum_kernel" }
+vellum_rules = { path = "../vellum_rules" }
+# Opens repository files and records each read, so Ignite reruns the tests when one changes.
+vellum_test_files = { path = "../vellum_test_files" }
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }
