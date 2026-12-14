@@ -271,7 +271,10 @@ fn a_failed_ledger_append_leaves_the_saved_game_and_its_completion_for_startup()
     let replay = fs::read_dir(&replays)
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .find(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .find(|path| {
+            path.extension().is_some_and(|ext| ext == "json")
+                && !vellum_session::is_backup_generation(path)
+        })
         .unwrap();
     let pending = replay.with_extension("json.pending");
     let staged = fs::read_to_string(&pending).unwrap();

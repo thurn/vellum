@@ -415,12 +415,177 @@ fn a_save_resumed_three_launches_in_a_row_at_one_point_is_moved_aside() {
         Resumed {
             session: None,
             unfinished: false,
-            moved_aside: 1
+            moved_aside: 2
         },
-        "the fourth launch at the same point moves the save aside"
+        "the fourth launch at the same point moves the save and its backup generation aside"
     );
     assert_eq!(
         files(dir),
-        [".resumes", "unreadable/1000-1.json"].map(PathBuf::from)
+        [
+            ".resumes",
+            "unreadable/1000-1.1.json",
+            "unreadable/1000-1.json",
+        ]
+        .map(PathBuf::from)
     );
+}
+
+#[test]
+fn torn_newest_generation_resumes_from_previous_generation() {
+    let (_, unfinished, stopped) = saved_games();
+    let folder = tempfile::tempdir().unwrap();
+    let dir = folder.path();
+    std::fs::write(dir.join("2000-2.json"), &unfinished[..unfinished.len() / 2]).unwrap();
+    std::fs::write(dir.join("2000-2.1.json"), &unfinished).unwrap();
+
+    let (sent, views) = channel();
+    let sessions = Sessions::new(&CARDS, Some(dir.to_owned()), move |u| {
+        sent.send(u).unwrap();
+    });
+    let resumed = sessions.resume_latest();
+    assert!(resumed.session.is_some(), "{resumed:?}");
+    assert_eq!(resumed.moved_aside, 1);
+    assert_eq!(
+        to_decision(&views),
+        stopped,
+        "resumes from `.1.json` when the newest file is truncated"
+    );
+    sessions.close();
+    assert_eq!(
+        files(dir),
+        [
+            ".resumes",
+            "2000-2.1.json",
+            "2000-2.json",
+            "unreadable/2000-2.json",
+        ]
+        .map(PathBuf::from),
+        "the torn newest generation moved to unreadable/, `.1.json` stayed intact, and the resumed game restored `2000-2.json`"
+    );
+}
+
+#[test]
+fn panic_on_replay_falls_back_through_generations_for_latest_and_named_save() {
+    let (_, unfinished, stopped) = saved_games();
+
+    // `resume_latest` falls back from `.json` to `.1.json` when `.json` panics on replay.
+    let folder = tempfile::tempdir().unwrap();
+    let dir = folder.path();
+    std::fs::write(dir.join("2000-2.json"), &unfinished).unwrap();
+    std::fs::write(dir.join("2000-2.1.json"), &unfinished).unwrap();
+    fault::panic_on_replay(&dir.join("2000-2.json"));
+
+    let (sent, views) = channel();
+    let sessions = Sessions::new(&CARDS, Some(dir.to_owned()), move |u| {
+        sent.send(u).unwrap();
+    });
+    let resumed = sessions.resume_latest();
+    assert!(resumed.session.is_some(), "{resumed:?}");
+    assert_eq!(resumed.moved_aside, 1);
+    assert_eq!(to_decision(&views), stopped);
+    sessions.close();
+    assert_eq!(
+        files(dir),
+        [
+            ".resumes",
+            "2000-2.1.json",
+            "2000-2.json",
+            "unreadable/2000-2.json",
+        ]
+        .map(PathBuf::from)
+    );
+
+    // `resume_save` also falls back through generations (`.json` panics, `.1.json` truncated ->
+    // resumes `.2.json`) and moves both bad generations to `unreadable/`.
+    let folder = tempfile::tempdir().unwrap();
+    let dir = folder.path();
+    std::fs::write(dir.join("3000-3.json"), &unfinished).unwrap();
+    std::fs::write(
+        dir.join("3000-3.1.json"),
+        &unfinished[..unfinished.len() / 2],
+    )
+    .unwrap();
+    std::fs::write(dir.join("3000-3.2.json"), &unfinished).unwrap();
+    fault::panic_on_replay(&dir.join("3000-3.json"));
+
+    let (sent, views) = channel();
+    let sessions = Sessions::new(&CARDS, Some(dir.to_owned()), move |u| {
+        sent.send(u).unwrap();
+    });
+    let resumed = sessions.resume_save("3000-3").unwrap();
+    assert!(resumed.session.is_some(), "{resumed:?}");
+    assert_eq!(resumed.moved_aside, 2);
+    assert_eq!(to_decision(&views), stopped);
+    sessions.close();
+    assert_eq!(
+        files(dir),
+        [
+            "3000-3.2.json",
+            "3000-3.json",
+            "unreadable/3000-3.1.json",
+            "unreadable/3000-3.json",
+        ]
+        .map(PathBuf::from)
+    );
+}
+
+#[test]
+fn saves_lists_turn_decisions_edited_flag_and_rolling_generations() {
+    let (_, unfinished, _) = saved_games();
+    let parsed: ReplayFile = serde_json::from_str(&unfinished).unwrap();
+    let expected_decisions = parsed.log.len();
+    let expected_turn = parsed
+        .log
+        .iter()
+        .rev()
+        .find_map(|entry| match entry {
+            Entry::Checkpoint(cp) => Some(cp.turn),
+            _ => None,
+        })
+        .or_else(|| parsed.from.as_ref().map(|cp| cp.turn));
+
+    let folder = tempfile::tempdir().unwrap();
+    let dir = folder.path();
+    // Newer save: torn gen 0, valid edited gen 1, valid gen 2.
+    let mut edited_value: serde_json::Value = serde_json::from_str(&unfinished).unwrap();
+    edited_value["edited"] = serde_json::Value::Bool(true);
+    let edited_text = serde_json::to_string(&edited_value).unwrap();
+    std::fs::write(dir.join("2000-2.json"), &unfinished[..unfinished.len() / 2]).unwrap();
+    std::fs::write(dir.join("2000-2.1.json"), &edited_text).unwrap();
+    std::fs::write(dir.join("2000-2.2.json"), &unfinished).unwrap();
+
+    // Older save: single unedited generation.
+    std::fs::write(dir.join("1000-1.json"), &unfinished).unwrap();
+    // Non-save files are ignored.
+    std::fs::write(dir.join("3000-3.partial"), b"{}").unwrap();
+    std::fs::write(dir.join(".resumes"), b"{}").unwrap();
+
+    let sessions = Sessions::new(&CARDS, Some(dir.to_owned()), |_| {});
+    let listed = sessions.saves();
+    assert_eq!(listed.len(), 2, "{listed:?}");
+
+    assert_eq!(listed[0].name, "2000-2");
+    assert_eq!(listed[0].path, dir.join("2000-2.json"));
+    assert_eq!(listed[0].turn, expected_turn);
+    assert_eq!(listed[0].decisions, Some(expected_decisions));
+    assert!(listed[0].edited);
+    assert_eq!(
+        listed[0]
+            .generations
+            .iter()
+            .map(|g| (g.index, g.path.clone()))
+            .collect::<Vec<_>>(),
+        vec![
+            (0, dir.join("2000-2.json")),
+            (1, dir.join("2000-2.1.json")),
+            (2, dir.join("2000-2.2.json")),
+        ]
+    );
+
+    assert_eq!(listed[1].name, "1000-1");
+    assert_eq!(listed[1].turn, expected_turn);
+    assert_eq!(listed[1].decisions, Some(expected_decisions));
+    assert!(!listed[1].edited);
+    assert_eq!(listed[1].generations.len(), 1);
+    assert_eq!(listed[1].generations[0].index, 0);
 }

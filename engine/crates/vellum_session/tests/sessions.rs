@@ -413,9 +413,7 @@ fn the_only_replay_reproduces(
     last: &PlayerView,
     decisions: u32,
 ) -> std::path::PathBuf {
-    let replays: Vec<_> = std::fs::read_dir(dir).unwrap().collect();
-    assert_eq!(replays.len(), 1, "one replay file per game");
-    let path = replays[0].as_ref().unwrap().path();
+    let path = only_replay(dir);
     let file = ReplayFile::load(&path, &CARDS).unwrap();
     assert!(file.log.len() > decisions as usize);
     let (_, replayed) = Game::from_replay(&CARDS, &file, session).unwrap();
@@ -498,13 +496,14 @@ fn a_replay_cut_at_a_decision_resumes_there() {
     assert_eq!(resumed, view);
 }
 
-/// The one replay file in `dir`.
+/// The one primary replay file in `dir`, ignoring `.resumes` and rolling backup generations.
 pub(crate) fn only_replay(dir: &std::path::Path) -> std::path::PathBuf {
-    // A resumed game leaves the record of resumes beside its save.
+    // A resumed game leaves the record of resumes beside its save, and rolling writes keep
+    // `.1.json` and `.2.json` backup generations.
     let files: Vec<_> = std::fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().path())
-        .filter(|path| !path.ends_with(".resumes"))
+        .filter(|path| !path.ends_with(".resumes") && !vellum_session::is_backup_generation(path))
         .collect();
     assert_eq!(files.len(), 1, "{files:?}");
     files[0].clone()

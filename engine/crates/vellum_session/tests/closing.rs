@@ -83,9 +83,12 @@ fn closing_mid_game_leaves_no_thread_and_a_whole_replay() {
     let files: Vec<_> = std::fs::read_dir(dir.path())
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .filter(|path| {
+            path.extension().is_some_and(|ext| ext == "json")
+                && !vellum_session::is_backup_generation(path)
+        })
         .collect();
-    assert_eq!(files.len(), 1, "one replay file: {files:?}");
+    assert_eq!(files.len(), 1, "one primary replay file: {files:?}");
     // `load` parses the file and migrates it to the current format.
     ReplayFile::load(&files[0], &CARDS).expect("the closed game's replay loads");
 }

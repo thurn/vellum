@@ -1,24 +1,29 @@
 //! Taking up the newest unfinished saved game when the app launches
-//! ([`Sessions::resume_latest`]), and moving aside the saved games that cannot be restored so
-//! that one bad file never stops the app from starting a game.
+//! ([`Sessions::resume_latest`]), resuming a named save ([`Sessions::resume_save`]), and moving
+//! aside the saved games or rolling generations that cannot be restored so that one bad file
+//! never stops the app from starting a game.
 
 use std::any::Any;
+use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use vellum_messages::Msg;
 
 use super::Sessions;
 use crate::protocol::{OutcomeView, SessionId, Status};
 use crate::replay::ReplayFile;
+use crate::writer::{GENERATIONS, generation_path, split_generation};
 use crate::{Game, SessionError, journal};
 
 /// The folder inside the replay folder that saved games which cannot be restored are moved to.
 pub const UNREADABLE: &str = "unreadable";
 
 /// The file in the replay folder that records the save the last launch resumed
-/// ([`LastResume`]). It has no `.json` extension, so neither a launch nor a check of the folder takes it for a saved game.
+/// ([`LastResume`]). It has no `.json` extension, so neither a launch nor a check of the folder
+/// takes it for a saved game.
 const RESUMES: &str = ".resumes";
 
 /// How many launches in a row may resume one saved game at the same point. The next launch
@@ -26,7 +31,7 @@ const RESUMES: &str = ".resumes";
 /// player in it, as a concession that was never saved once did.
 const RESUMES_WITHOUT_PROGRESS: u32 = 3;
 
-/// What [`Sessions::resume_latest`] did.
+/// What [`Sessions::resume_latest`] or [`Sessions::resume_save`] did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Resumed {
     /// The game resumed, or the one already in progress; none if there was nothing to resume,
@@ -35,7 +40,7 @@ pub struct Resumed {
     /// Whether an unfinished game was found: the one resumed, the one in progress, or the one
     /// [`Sessions::find_latest`] would resume.
     pub unfinished: bool,
-    /// How many saved games could not be restored and were moved to the `unreadable` folder
+    /// How many saved game files could not be restored and were moved to the `unreadable` folder
     /// inside the replay folder on the way.
     pub moved_aside: u32,
 }
@@ -48,7 +53,7 @@ enum Found {
     Unfinished(Option<SessionId>),
 }
 
-/// Why one saved game was not resumed.
+/// Why one saved game file was not resumed.
 enum Unusable {
     /// It is left in place for a build that can read it: a newer build wrote it, or it could
     /// not be read from disk.
@@ -56,6 +61,9 @@ enum Unusable {
     /// It can never be restored: it does not parse or migrate, or its replay diverges or
     /// panics. The reason is for the journal.
     MoveAside(String),
+    /// Too many launches in a row resumed this save at the same point without progress, so all
+    /// of its generations should move aside together.
+    Stuck(String),
 }
 
 impl From<SessionError> for Unusable {
@@ -67,22 +75,32 @@ impl From<SessionError> for Unusable {
     }
 }
 
+/// One saved game in the replay folder and its existing rolling generations, newest first.
+struct SaveGroup {
+    /// Primary save path (`<name>.json`), where resumed play continues to save.
+    base: PathBuf,
+    /// Existing generation files on disk, newest first (`.json`, `.1.json`, `.2.json`).
+    generations: Vec<PathBuf>,
+}
+
 impl Sessions {
     /// Resumes the newest unfinished game in the replay folder: what the app takes up on
     /// launch. With a game already in progress, it resumes nothing and returns that game's
     /// session.
     ///
-    /// It tries the saved games newest first. A file that does not parse or migrate, or whose
-    /// replay diverges or panics, is moved to the `unreadable` folder ([`UNREADABLE`]) under
-    /// its own name, journaled and counted, and the next older one is tried. A file a newer
-    /// build wrote, or one that cannot be read, is left in place and passed over. A replay runs
-    /// inside `catch_unwind`, so a save that sets off an engine bug cannot kill the calling
-    /// thread, which at launch is the session thread.
+    /// It tries the saved games newest first, and for each save tries its rolling generations
+    /// newest first (`<name>.json`, `<name>.1.json`, `<name>.2.json`). A file that does not
+    /// parse or migrate, or whose replay diverges or panics, is moved to the `unreadable` folder
+    /// ([`UNREADABLE`]) under its own name, journaled and counted, and the next older generation
+    /// (or older save) is tried. A file a newer build wrote, or one that cannot be read, is left
+    /// in place and passed over. A replay runs inside `catch_unwind`, so a save that sets off an
+    /// engine bug cannot kill the calling thread, which at launch is the session thread.
     ///
-    /// The first game found over, or left by the human, ends the search. Starting a game concedes the one in progress,
-    /// so a game older than an ended one is unfinished only if the app crashed, and looking for
-    /// one would mean replaying every game ever played. Pending ledger records are reconciled
-    /// before this search, including records for games older than the newest save.
+    /// The first game found over, or left by the human, ends the search. Starting a game concedes
+    /// the one in progress, so a game older than an ended one is unfinished only if the app
+    /// crashed, and looking for one would mean replaying every game ever played. Pending ledger
+    /// records are reconciled before this search, including records for games older than the
+    /// newest save.
     pub fn resume_latest(&self) -> Resumed {
         self.latest(true)
     }
@@ -93,6 +111,75 @@ impl Sessions {
     /// not count toward the launches that resume a save at the same point.
     pub fn find_latest(&self) -> Resumed {
         self.latest(false)
+    }
+
+    /// Resumes the named save in the replay folder (`<name>` or `<name>.json`), replacing any
+    /// game in progress, and falling back through its rolling generations (`.json`, `.1.json`,
+    /// `.2.json`) when a newer generation cannot parse or replay. Bad generations are moved to
+    /// [`UNREADABLE`], and resumed play continues saving to the primary path (`<name>.json`).
+    ///
+    /// # Errors
+    ///
+    /// When no replay folder is configured, `save` is not a plain file name, no generation of
+    /// `save` exists, a generation cannot be read or was written by a newer build, or every
+    /// existing generation fails to parse or replay.
+    pub fn resume_save(&self, save: &str) -> Result<Resumed, SessionError> {
+        let dir = self
+            .replays
+            .as_deref()
+            .ok_or_else(|| SessionError::BadReplay {
+                reason: Msg::error_cause("no replay folder is configured"),
+            })?;
+        let requested = resolve_save_name(dir, save)?;
+        let (base, start_gen) =
+            split_generation(&requested).unwrap_or_else(|| (requested.clone(), 0));
+        let candidates: Vec<PathBuf> = (start_gen..GENERATIONS)
+            .map(|generation| generation_path(&base, generation))
+            .filter(|path| path.is_file())
+            .collect();
+        if candidates.is_empty() {
+            return Err(SessionError::io(&requested)(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("no saved game named {save}"),
+            )));
+        }
+
+        let mut moved_aside = 0;
+        let mut last_reason = None;
+        for path in &candidates {
+            match contained(|| {
+                let file = ReplayFile::load(path, self.cards)?;
+                self.resume_file(&file, path, Some(&base))
+            }) {
+                Ok(session) => {
+                    return Ok(Resumed {
+                        session: Some(session),
+                        unfinished: true,
+                        moved_aside,
+                    });
+                }
+                Err(Unusable::Skip(error)) => {
+                    journal::info(
+                        "session",
+                        format!("a saved game is passed over: {error}"),
+                        json!({ "replay": path, "error": error }),
+                    );
+                    return Err(error);
+                }
+                Err(Unusable::MoveAside(reason) | Unusable::Stuck(reason)) => {
+                    if move_aside(dir, path, &reason) {
+                        moved_aside += 1;
+                    }
+                    last_reason = Some(reason);
+                }
+            }
+        }
+
+        Err(SessionError::BadReplay {
+            reason: Msg::error_cause(
+                last_reason.unwrap_or_else(|| format!("no readable generation for {save}")),
+            ),
+        })
     }
 
     /// The search of [`Sessions::resume_latest`], resuming the game it finds if `resume`.
@@ -111,23 +198,36 @@ impl Sessions {
         if let Some(ledger) = &self.ledger {
             ledger.recover(dir, |path| self.verify_completion(path));
         }
-        for path in replay_candidates(dir) {
-            match self.try_resume(dir, &path, resume) {
-                Ok(Found::Unfinished(session)) => {
-                    resumed.session = session;
-                    resumed.unfinished = true;
-                    break;
-                }
-                // The newest game that replays is over.
-                Ok(Found::Over) => break,
-                Err(Unusable::Skip(e)) => journal::info(
-                    "session",
-                    format!("a saved game is passed over: {e}"),
-                    json!({ "replay": path, "error": e }),
-                ),
-                Err(Unusable::MoveAside(reason)) => {
-                    if move_aside(dir, &path, &reason) {
-                        resumed.moved_aside += 1;
+        'saves: for group in replay_candidates(dir) {
+            for path in &group.generations {
+                match self.try_resume(dir, path, &group.base, resume) {
+                    Ok(Found::Unfinished(session)) => {
+                        resumed.session = session;
+                        resumed.unfinished = true;
+                        break 'saves;
+                    }
+                    // The newest game that replays is over.
+                    Ok(Found::Over) => break 'saves,
+                    Err(Unusable::Skip(e)) => {
+                        journal::info(
+                            "session",
+                            format!("a saved game is passed over: {e}"),
+                            json!({ "replay": path, "error": e }),
+                        );
+                        break;
+                    }
+                    Err(Unusable::MoveAside(reason)) => {
+                        if move_aside(dir, path, &reason) {
+                            resumed.moved_aside += 1;
+                        }
+                    }
+                    Err(Unusable::Stuck(reason)) => {
+                        for gen_path in &group.generations {
+                            if gen_path.exists() && move_aside(dir, gen_path, &reason) {
+                                resumed.moved_aside += 1;
+                            }
+                        }
+                        break;
                     }
                 }
             }
@@ -149,7 +249,7 @@ impl Sessions {
             Err(error) => {
                 let reason = match error {
                     Unusable::Skip(error) => error.to_string(),
-                    Unusable::MoveAside(reason) => reason,
+                    Unusable::MoveAside(reason) | Unusable::Stuck(reason) => reason,
                 };
                 journal::info(
                     "ledger",
@@ -161,8 +261,15 @@ impl Sessions {
         }
     }
 
-    /// Resumes the saved game at `path` if it is unfinished and `resume`.
-    fn try_resume(&self, dir: &Path, path: &Path, resume: bool) -> Result<Found, Unusable> {
+    /// Resumes the saved game at `path` if it is unfinished and `resume`, saving subsequent
+    /// decisions to `save_base`.
+    fn try_resume(
+        &self,
+        dir: &Path,
+        path: &Path,
+        save_base: &Path,
+        resume: bool,
+    ) -> Result<Found, Unusable> {
         let unfinished = contained(|| {
             // The oldest format migrations replay the game as part of loading it.
             let file = ReplayFile::load(path, self.cards)?;
@@ -189,13 +296,40 @@ impl Sessions {
         }
         let launches = LastResume::note(dir, path, file.log.len());
         if launches > RESUMES_WITHOUT_PROGRESS {
-            return Err(Unusable::MoveAside(format!(
+            return Err(Unusable::Stuck(format!(
                 "{RESUMES_WITHOUT_PROGRESS} launches in a row resumed it at the same point"
             )));
         }
-        contained(|| self.resume_file(&file, path, Some(path)))
+        contained(|| self.resume_file(&file, path, Some(save_base)))
             .map(|session| Found::Unfinished(Some(session)))
     }
+}
+
+/// Resolves a console save name (`<name>` or `<name>.json`) inside `dir`, rejecting path
+/// traversal or directory separators.
+fn resolve_save_name(dir: &Path, save: &str) -> Result<PathBuf, SessionError> {
+    if save.is_empty() {
+        return Err(SessionError::BadReplay {
+            reason: Msg::error_cause("save name is empty"),
+        });
+    }
+    let mut components = Path::new(save).components();
+    let Some(Component::Normal(_)) = components.next() else {
+        return Err(SessionError::BadReplay {
+            reason: Msg::error_cause(format!("invalid save name: {save}")),
+        });
+    };
+    if components.next().is_some() {
+        return Err(SessionError::BadReplay {
+            reason: Msg::error_cause(format!("invalid save name: {save}")),
+        });
+    }
+    let file_name = if Path::new(save).extension().is_some_and(|ext| ext == "json") {
+        save.to_owned()
+    } else {
+        format!("{save}.json")
+    };
+    Ok(dir.join(file_name))
 }
 
 /// The save the last launch resumed, how far its game had gone, and how many launches in a row
@@ -315,26 +449,45 @@ fn free_name(aside: &Path, path: &Path) -> PathBuf {
     to
 }
 
-/// The replay files in `dir`, newest first by the start time that begins each name.
-fn replay_candidates(dir: &Path) -> Vec<PathBuf> {
+/// Parses the `(seconds, nanos)` start timestamp that prefixes a replay file's stem.
+pub(super) fn timestamp_key(base: &Path) -> Option<(u64, u32)> {
+    let (start, _) = base.file_stem()?.to_str()?.split_once('-')?;
+    let (seconds, nanos) = start.split_once('.').unwrap_or((start, "0"));
+    Some((seconds.parse::<u64>().ok()?, nanos.parse::<u32>().ok()?))
+}
+
+/// The replay save groups in `dir`, newest first by the start time that begins each name, with
+/// each save's existing rolling generations ordered newest first (`.json`, `.1.json`, `.2.json`).
+fn replay_candidates(dir: &Path) -> Vec<SaveGroup> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut files: Vec<(u64, u32, PathBuf)> = entries
-        .filter_map(|entry| {
-            let path = entry.ok()?.path();
-            if path.extension()? != "json" || !path.is_file() {
-                return None;
+    let mut groups: BTreeMap<(u64, u32, PathBuf), Vec<(usize, PathBuf)>> = BTreeMap::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some((base, generation)) = split_generation(&path) else {
+            continue;
+        };
+        let Some((seconds, nanos)) = timestamp_key(&base) else {
+            continue;
+        };
+        groups
+            .entry((seconds, nanos, base))
+            .or_default()
+            .push((generation, path));
+    }
+    groups
+        .into_iter()
+        .rev()
+        .map(|((_, _, base), mut generations)| {
+            generations.sort_unstable_by_key(|(generation, _)| *generation);
+            SaveGroup {
+                base,
+                generations: generations.into_iter().map(|(_, path)| path).collect(),
             }
-            let (start, _) = path.file_stem()?.to_str()?.split_once('-')?;
-            let (seconds, nanos) = start.split_once('.').unwrap_or((start, "0"));
-            Some((
-                seconds.parse::<u64>().ok()?,
-                nanos.parse::<u32>().ok()?,
-                path,
-            ))
         })
-        .collect();
-    files.sort_unstable_by(|a, b| b.cmp(a));
-    files.into_iter().map(|(_, _, path)| path).collect()
+        .collect()
 }

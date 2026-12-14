@@ -25,10 +25,12 @@ use crate::session::{GameSession, Retired};
 mod combos;
 mod deck_choice;
 mod resume;
+mod saves;
 
 pub use deck_choice::{start_commander, start_game, start_match, start_table};
 
 pub use resume::Resumed;
+pub use saves::{SaveGeneration, SaveInfo, list_saves};
 
 use crate::{
     GameUpdate, HandOver, Prepared, SessionError, SessionIds, StartGame, StartRequest, bugs,

@@ -7,6 +7,11 @@
 //! that fails is journaled ([`journal::write_failed`]) and is not retried on its own. The file
 //! stays pending until the next decision submits a newer one, which replaces it and is tried.
 //!
+//! Each save keeps [`GENERATIONS`] rolling generations on disk (`<name>.json`, `<name>.1.json`
+//! and `<name>.2.json`). Each write stages the new bytes to `<name>.partial`, fsyncs the file,
+//! rotates any existing generations, renames the partial file into place, and fsyncs the folder
+//! so that a crash or power loss loses at most one decision.
+//!
 //! Between flushes the file on disk can be one decision behind what the player sees. A process
 //! killed in that window resumes the game one decision earlier, and the player answers that
 //! decision again. [`ReplayWriter::flush`] closes the window: the game calls it at its end and
@@ -14,7 +19,7 @@
 //! flushing, unless a pending concession still needs to save its result. A suspended phone
 //! needs nothing more, because the writer writes each submitted file at once.
 
-use std::io;
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
@@ -22,13 +27,129 @@ use vellum_threads::{Handle, spawn_named};
 
 use crate::journal;
 use crate::ledger::{FinishedGame, Ledger};
-use crate::replay::write_atomic;
 
-/// What the writer does with each file: the file system ([`write_atomic`]), or a test's stand-in.
-pub(crate) type Sink = Box<dyn FnMut(&Path, &[u8]) -> io::Result<()> + Send>;
+/// How many rolling generations of each save the writer keeps: `<name>.json` (0), `<name>.1.json`
+/// (1) and `<name>.2.json` (2).
+pub const GENERATIONS: usize = 3;
 
 /// The name of the thread each game's writer runs on.
 const THREAD: &str = "replay writer";
+
+/// File-system operations the rolling save writer uses, behind a trait so unit tests can verify
+/// rotation and fsyncs without depending on the host file system.
+pub(crate) trait Disk: Send {
+    fn create_dir_all(&mut self, dir: &Path) -> io::Result<()>;
+    fn exists(&mut self, path: &Path) -> bool;
+    fn read(&mut self, path: &Path) -> Option<Vec<u8>>;
+    fn write_synced(&mut self, path: &Path, bytes: &[u8]) -> io::Result<()>;
+    fn rename(&mut self, from: &Path, to: &Path) -> io::Result<()>;
+    fn sync_dir(&mut self, dir: &Path) -> io::Result<()>;
+}
+
+/// The real file system.
+struct RealDisk;
+
+impl Disk for RealDisk {
+    fn create_dir_all(&mut self, dir: &Path) -> io::Result<()> {
+        std::fs::create_dir_all(dir)
+    }
+
+    fn exists(&mut self, path: &Path) -> bool {
+        path.exists()
+    }
+
+    fn read(&mut self, path: &Path) -> Option<Vec<u8>> {
+        std::fs::read(path).ok()
+    }
+
+    fn write_synced(&mut self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        let mut file = std::fs::File::create(path)?;
+        file.write_all(bytes)?;
+        file.sync_all()
+    }
+
+    fn rename(&mut self, from: &Path, to: &Path) -> io::Result<()> {
+        std::fs::rename(from, to)
+    }
+
+    fn sync_dir(&mut self, dir: &Path) -> io::Result<()> {
+        #[cfg(unix)]
+        {
+            std::fs::File::open(dir)?.sync_all()?;
+        }
+        #[cfg(not(unix))]
+        let _ = dir;
+        Ok(())
+    }
+}
+
+/// The path of generation `generation` of the primary save at `base`: `0` is `base` itself
+/// (`<name>.json`), `1` is `<name>.1.json`, `2` is `<name>.2.json`.
+pub(crate) fn generation_path(base: &Path, generation: usize) -> PathBuf {
+    if generation == 0 {
+        return base.to_owned();
+    }
+    let mut name = base.file_stem().unwrap_or_default().to_os_string();
+    name.push(format!(".{generation}"));
+    if let Some(ext) = base.extension() {
+        name.push(".");
+        name.push(ext);
+    }
+    base.with_file_name(name)
+}
+
+/// Splits a `.json` save path into its primary save path (`<name>.json`) and its generation
+/// index (`0` for `<name>.json`, `1` for `<name>.1.json`, `2` for `<name>.2.json`). Returns
+/// `None` for non-`.json` paths.
+pub(crate) fn split_generation(path: &Path) -> Option<(PathBuf, usize)> {
+    if path.extension()? != "json" {
+        return None;
+    }
+    let stem = path.file_stem()?.to_str()?;
+    for generation in 1..GENERATIONS {
+        if let Some(base_stem) = stem.strip_suffix(&format!(".{generation}"))
+            && !base_stem.is_empty()
+        {
+            let base = path.with_file_name(format!("{base_stem}.json"));
+            return Some((base, generation));
+        }
+    }
+    Some((path.to_owned(), 0))
+}
+
+/// Whether `path` is a rolling backup generation (`.1.json` or `.2.json`) rather than a primary
+/// save file.
+pub fn is_backup_generation(path: &Path) -> bool {
+    split_generation(path).is_some_and(|(_, generation)| generation > 0)
+}
+
+/// Writes `bytes` to `path` atomically, rotating up to [`GENERATIONS`] previous versions
+/// (`<name>.json` -> `<name>.1.json` -> `<name>.2.json`) and fsyncing both the staged file and
+/// its folder.
+pub(crate) fn write_rolling(disk: &mut dyn Disk, path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let parent = path.parent().filter(|dir| !dir.as_os_str().is_empty());
+    if let Some(dir) = parent {
+        disk.create_dir_all(dir)?;
+    }
+    let partial = path.with_extension("partial");
+    disk.write_synced(&partial, bytes)?;
+    // Skip rotation when rewriting identical bytes (for example, resuming without a new decision)
+    // so repeated launches do not push real prior decisions out of `.1.json` and `.2.json`.
+    if disk.exists(path) && disk.read(path).as_deref() != Some(bytes) {
+        for generation in (1..GENERATIONS).rev() {
+            let from = generation_path(path, generation - 1);
+            let to = generation_path(path, generation);
+            if disk.exists(&from) {
+                disk.rename(&from, &to)?;
+            }
+        }
+    }
+    disk.rename(&partial, path)?;
+    if let Some(dir) = parent {
+        disk.sync_dir(dir)?;
+    }
+    Ok(())
+}
 
 /// A handle on one game's replay writer. Clones share the writer; the last one to drop writes
 /// what is pending and waits for the thread to end.
@@ -75,11 +196,11 @@ struct Write {
 }
 
 impl Write {
-    fn save(&self, sink: &mut Sink) -> io::Result<()> {
+    fn save(&self, disk: &mut dyn Disk) -> io::Result<()> {
         if let Some(dir) = self.path.parent().filter(|dir| !dir.as_os_str().is_empty()) {
-            std::fs::create_dir_all(dir)?;
+            disk.create_dir_all(dir)?;
         }
-        let mut save_replay = || sink(&self.path, &self.bytes);
+        let mut save_replay = || write_rolling(disk, &self.path, &self.bytes);
         match &self.completion {
             Some((ledger, game)) => ledger.save_finished(&self.path, game, save_replay),
             None => save_replay(),
@@ -99,13 +220,13 @@ impl Queue {
 }
 
 impl ReplayWriter {
-    /// Starts a writer that writes each file to the file system ([`write_atomic`]).
+    /// Starts a writer that writes each file to the file system with rolling generations.
     pub(crate) fn start() -> ReplayWriter {
-        ReplayWriter::with_sink(Box::new(write_atomic))
+        ReplayWriter::with_disk(Box::new(RealDisk))
     }
 
-    /// Starts a writer that hands each file to `sink`.
-    pub(crate) fn with_sink(sink: Sink) -> ReplayWriter {
+    /// Starts a writer that performs its file-system operations through `disk`.
+    pub(crate) fn with_disk(disk: Box<dyn Disk>) -> ReplayWriter {
         let queue = Arc::new(Queue {
             state: Mutex::new(Pending {
                 written: true,
@@ -115,7 +236,7 @@ impl ReplayWriter {
         });
         let thread = {
             let queue = Arc::clone(&queue);
-            spawn_named(THREAD, move || write_each(&queue, sink))
+            spawn_named(THREAD, move || write_each(&queue, disk))
         };
         ReplayWriter {
             owner: Arc::new(Owner {
@@ -200,7 +321,7 @@ impl Drop for Ended<'_> {
 }
 
 /// The writer thread: writes each newest submitted file until the queue closes.
-fn write_each(queue: &Queue, mut sink: Sink) {
+fn write_each(queue: &Queue, mut disk: Box<dyn Disk>) {
     let _ended = Ended(queue);
     loop {
         let (number, item) = {
@@ -220,7 +341,7 @@ fn write_each(queue: &Queue, mut sink: Sink) {
                     .unwrap_or_else(PoisonError::into_inner);
             }
         };
-        let result = item.save(&mut sink);
+        let result = item.save(disk.as_mut());
         if let Err(error) = &result {
             journal::write_failed("replay", &format!("{}: {error}", item.path.display()));
         }
@@ -237,14 +358,181 @@ fn write_each(queue: &Queue, mut sink: Sink) {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use std::sync::mpsc::channel;
 
     use super::*;
 
     type Calls = Arc<Mutex<Vec<(PathBuf, Vec<u8>)>>>;
 
+    /// An in-memory `Disk` that records every operation, including file and folder fsyncs.
+    #[derive(Default)]
+    struct MemoryDisk {
+        files: BTreeMap<PathBuf, Vec<u8>>,
+        ops: Vec<Op>,
+        fail_next_write: bool,
+    }
+
+    #[derive(Debug, PartialEq, Eq)]
+    enum Op {
+        CreateDir(PathBuf),
+        WriteSynced(PathBuf, Vec<u8>),
+        Rename(PathBuf, PathBuf),
+        SyncDir(PathBuf),
+    }
+
+    impl Disk for MemoryDisk {
+        fn create_dir_all(&mut self, dir: &Path) -> io::Result<()> {
+            self.ops.push(Op::CreateDir(dir.to_owned()));
+            Ok(())
+        }
+
+        fn exists(&mut self, path: &Path) -> bool {
+            self.files.contains_key(path)
+        }
+
+        fn read(&mut self, path: &Path) -> Option<Vec<u8>> {
+            self.files.get(path).cloned()
+        }
+
+        fn write_synced(&mut self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+            if self.fail_next_write {
+                self.fail_next_write = false;
+                return Err(io::Error::other("the disk is full"));
+            }
+            self.files.insert(path.to_owned(), bytes.to_vec());
+            self.ops
+                .push(Op::WriteSynced(path.to_owned(), bytes.to_vec()));
+            Ok(())
+        }
+
+        fn rename(&mut self, from: &Path, to: &Path) -> io::Result<()> {
+            let bytes = self
+                .files
+                .remove(from)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "missing"))?;
+            self.files.insert(to.to_owned(), bytes);
+            self.ops.push(Op::Rename(from.to_owned(), to.to_owned()));
+            Ok(())
+        }
+
+        fn sync_dir(&mut self, dir: &Path) -> io::Result<()> {
+            self.ops.push(Op::SyncDir(dir.to_owned()));
+            Ok(())
+        }
+    }
+
+    /// A `Disk` wrapper for testing queue coalescing and retries on the writer thread.
+    struct HookDisk<F>(F);
+
+    impl<F: FnMut(&Path, &[u8]) -> io::Result<()> + Send> Disk for HookDisk<F> {
+        fn create_dir_all(&mut self, _dir: &Path) -> io::Result<()> {
+            Ok(())
+        }
+
+        fn exists(&mut self, _path: &Path) -> bool {
+            false
+        }
+
+        fn read(&mut self, _path: &Path) -> Option<Vec<u8>> {
+            None
+        }
+
+        fn write_synced(&mut self, path: &Path, bytes: &[u8]) -> io::Result<()> {
+            (self.0)(&path.with_extension("json"), bytes)
+        }
+
+        fn rename(&mut self, _from: &Path, _to: &Path) -> io::Result<()> {
+            Ok(())
+        }
+
+        fn sync_dir(&mut self, _dir: &Path) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
     fn path(n: u8) -> PathBuf {
         PathBuf::from(format!("{n}.json"))
+    }
+
+    #[test]
+    fn write_rolling_keeps_three_generations_and_fsyncs_file_and_folder() {
+        let mut disk = MemoryDisk::default();
+        let save = PathBuf::from("replays/1000-1.json");
+        let gen1 = PathBuf::from("replays/1000-1.1.json");
+        let gen2 = PathBuf::from("replays/1000-1.2.json");
+        let partial = PathBuf::from("replays/1000-1.partial");
+        let dir = PathBuf::from("replays");
+
+        write_rolling(&mut disk, &save, b"v1").unwrap();
+        assert_eq!(disk.files.get(&save).map(Vec::as_slice), Some(&b"v1"[..]));
+        assert!(!disk.files.contains_key(&gen1));
+        assert!(!disk.files.contains_key(&gen2));
+        assert_eq!(
+            disk.ops,
+            [
+                Op::CreateDir(dir.clone()),
+                Op::WriteSynced(partial.clone(), b"v1".to_vec()),
+                Op::Rename(partial.clone(), save.clone()),
+                Op::SyncDir(dir.clone()),
+            ],
+            "first write stages, fsyncs file, renames, and fsyncs folder"
+        );
+
+        disk.ops.clear();
+        write_rolling(&mut disk, &save, b"v2").unwrap();
+        assert_eq!(disk.files.get(&save).map(Vec::as_slice), Some(&b"v2"[..]));
+        assert_eq!(disk.files.get(&gen1).map(Vec::as_slice), Some(&b"v1"[..]));
+        assert!(!disk.files.contains_key(&gen2));
+        assert_eq!(
+            disk.ops,
+            [
+                Op::CreateDir(dir.clone()),
+                Op::WriteSynced(partial.clone(), b"v2".to_vec()),
+                Op::Rename(save.clone(), gen1.clone()),
+                Op::Rename(partial.clone(), save.clone()),
+                Op::SyncDir(dir.clone()),
+            ]
+        );
+
+        disk.ops.clear();
+        write_rolling(&mut disk, &save, b"v3").unwrap();
+        assert_eq!(disk.files.get(&save).map(Vec::as_slice), Some(&b"v3"[..]));
+        assert_eq!(disk.files.get(&gen1).map(Vec::as_slice), Some(&b"v2"[..]));
+        assert_eq!(disk.files.get(&gen2).map(Vec::as_slice), Some(&b"v1"[..]));
+        assert_eq!(
+            disk.ops,
+            [
+                Op::CreateDir(dir.clone()),
+                Op::WriteSynced(partial.clone(), b"v3".to_vec()),
+                Op::Rename(gen1.clone(), gen2.clone()),
+                Op::Rename(save.clone(), gen1.clone()),
+                Op::Rename(partial.clone(), save.clone()),
+                Op::SyncDir(dir.clone()),
+            ]
+        );
+
+        disk.ops.clear();
+        write_rolling(&mut disk, &save, b"v4").unwrap();
+        assert_eq!(disk.files.get(&save).map(Vec::as_slice), Some(&b"v4"[..]));
+        assert_eq!(disk.files.get(&gen1).map(Vec::as_slice), Some(&b"v3"[..]));
+        assert_eq!(disk.files.get(&gen2).map(Vec::as_slice), Some(&b"v2"[..]));
+        assert!(disk.ops.contains(&Op::SyncDir(dir.clone())));
+
+        // Rewriting identical bytes does not rotate and push older generations out.
+        disk.ops.clear();
+        write_rolling(&mut disk, &save, b"v4").unwrap();
+        assert_eq!(disk.files.get(&save).map(Vec::as_slice), Some(&b"v4"[..]));
+        assert_eq!(disk.files.get(&gen1).map(Vec::as_slice), Some(&b"v3"[..]));
+        assert_eq!(disk.files.get(&gen2).map(Vec::as_slice), Some(&b"v2"[..]));
+
+        // If the primary save was moved aside, writing again restores it without shifting `.1.json`.
+        disk.files.remove(&save);
+        disk.ops.clear();
+        write_rolling(&mut disk, &save, b"v5").unwrap();
+        assert_eq!(disk.files.get(&save).map(Vec::as_slice), Some(&b"v5"[..]));
+        assert_eq!(disk.files.get(&gen1).map(Vec::as_slice), Some(&b"v3"[..]));
+        assert_eq!(disk.files.get(&gen2).map(Vec::as_slice), Some(&b"v2"[..]));
     }
 
     #[test]
@@ -256,7 +544,7 @@ mod tests {
         let writer = {
             let calls = Arc::clone(&calls);
             let mut first = Some((entered, released));
-            ReplayWriter::with_sink(Box::new(move |path, bytes| {
+            ReplayWriter::with_disk(Box::new(HookDisk(move |path: &Path, bytes: &[u8]| {
                 if let Some((entered, released)) = first.take() {
                     entered.send(()).unwrap();
                     released.recv().unwrap();
@@ -266,7 +554,7 @@ mod tests {
                     .unwrap()
                     .push((path.to_owned(), bytes.to_vec()));
                 Ok(())
-            }))
+            })))
         };
         assert!(writer.flush(), "nothing submitted, nothing to wait for");
         writer.submit(&path(0), vec![0], None);
@@ -287,7 +575,7 @@ mod tests {
         let calls: Calls = Arc::default();
         let writer = {
             let calls = Arc::clone(&calls);
-            ReplayWriter::with_sink(Box::new(move |path, bytes| {
+            ReplayWriter::with_disk(Box::new(HookDisk(move |path: &Path, bytes: &[u8]| {
                 let mut calls = calls.lock().unwrap();
                 calls.push((path.to_owned(), bytes.to_vec()));
                 if calls.len() == 1 {
@@ -295,7 +583,7 @@ mod tests {
                 } else {
                     Ok(())
                 }
-            }))
+            })))
         };
         writer.submit(&path(1), vec![1], None);
         assert!(!writer.flush(), "the write failed");
