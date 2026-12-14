@@ -24,6 +24,8 @@ pub(in crate::upkeep) struct Match {
     /// When the ticket was closed, by anyone; `None` while it is not closed.
     pub(super) closed_at: Option<Timestamp>,
     pub(super) pending: bool,
+    /// Neither claimed (`in_progress`) nor closed: `pending_approval` or `open`.
+    pub(super) unclaimed: bool,
     pub(super) labels: Vec<String>,
     pub(super) sightings: Vec<String>,
     pub(super) metadata: BTreeMap<String, Value>,
@@ -104,19 +106,23 @@ pub(super) fn saw_exploration(ticket: &Match, evidence: &str, key: &str) -> bool
         .any(|seen| seen == evidence || (same_fault && Some(seen.as_str()) == legacy))
 }
 
-/// Keep a family together while a pending ticket covers it. When all slots are occupied,
-/// put a new family on the ticket with the fewest recorded sightings.
-pub(super) fn pending_exploration<'a>(
+/// Keep a family together while an unclaimed ticket (`pending_approval` or `open`) covers it.
+/// Upkeep opens pending exploration tickets once their source has workers, so matching only
+/// `pending_approval` would file a fresh ticket after every upkeep pass even while an unclaimed
+/// ticket for the same family is still waiting. Once a worker claims a ticket (`in_progress`),
+/// its scope stays fixed. When all slots are occupied, put a new family on the unclaimed ticket
+/// with the fewest recorded sightings.
+pub(super) fn unclaimed_exploration<'a>(
     matches: &'a [Match],
     family_label: &str,
 ) -> Option<&'a Match> {
-    let pending = matches.iter().filter(|ticket| ticket.pending);
-    pending
+    let unclaimed = matches.iter().filter(|ticket| ticket.unclaimed);
+    unclaimed
         .clone()
         .find(|ticket| ticket.labels.iter().any(|label| label == family_label))
         .or_else(|| {
-            (pending.clone().count() >= PENDING_EXPLORATION_LIMIT)
-                .then(|| pending.min_by_key(|ticket| ticket.sightings.len()))
+            (unclaimed.clone().count() >= PENDING_EXPLORATION_LIMIT)
+                .then(|| unclaimed.min_by_key(|ticket| ticket.sightings.len()))
                 .flatten()
         })
 }
@@ -206,6 +212,7 @@ fn parse_match(
         closed,
         closed_at,
         pending: status == "pending_approval",
+        unclaimed: matches!(status, "pending_approval" | "open"),
         id,
         labels,
         sightings: strings(&metadata, SIGHTINGS_KEY),

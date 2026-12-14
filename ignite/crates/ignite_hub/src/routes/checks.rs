@@ -621,12 +621,19 @@ fn tip_waiting(
 fn report(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Response, Response> {
     let writer = request.writer.as_ref().expect("checked in handle");
     let author = author(writer);
+    if request.path == "/finds" {
+        let filed = explore::find(conn, author, &body::<ExplorationFind>(request)?, now)
+            .map_err(|e| store_failure(&e))?;
+        return match filed {
+            Some(filed) => filed_reply(&filed.ticket),
+            None => Err(failure(400, "exploration finding is for a stale commit")),
+        };
+    }
     let filed = match request.path.as_str() {
         "/incomplete" => stuck::incomplete(conn, author, &body::<IncompleteReport>(request)?, now),
         "/audits" => stuck::audit(conn, author, &body::<AuditReport>(request)?, now),
         "/justiciar" => justiciar::report(conn, author, &body::<JusticiarReport>(request)?, now),
-        "/machines/storage-stuck" => silent::storage_stuck(conn, author, &body(request)?, now),
-        _ => explore::find(conn, author, &body::<ExplorationFind>(request)?, now),
+        _ => silent::storage_stuck(conn, author, &body(request)?, now),
     }
     .map_err(|e| store_failure(&e))?;
     filed_reply(&filed.ticket)

@@ -1,12 +1,16 @@
-//! Exploration findings share P2 tickets while they wait for approval. Each report keeps
+//! Exploration findings share P2 tickets while they wait unclaimed. Each report keeps
 //! its own check, commit, replay command, and output so a worker can investigate each one.
+//! Findings from a commit that `master` has already moved past, or from a `master` lagging
+//! behind `staging`, are dropped so workers on the current green commit are not handed
+//! already-fixed defects.
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
 use ignite_core::config::Os;
+use ignite_core::ids::Commit;
 use ignite_core::needs::NEEDS_PREFIX;
 use ignite_core::protocol::hub::ExplorationFind;
-use ignite_core::protocol::tickets::{TicketFields, TicketType};
+use ignite_core::protocol::tickets::{Dependency, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 
@@ -22,9 +26,13 @@ pub fn find(
     author: Author,
     find: &ExplorationFind,
     now: Timestamp,
-) -> Result<Filed> {
+) -> Result<Option<Filed>> {
+    if is_stale(conn, &find.commit, now)? {
+        return Ok(None);
+    }
     let check = find.check.as_str();
     let family = find.check.family();
+    let family_label = format!("found-by:{family}");
     let body = format!(
         "The exploration check {check} failed at commit {} on {}.\n\n\
          replay: {}\n\n\
@@ -35,6 +43,7 @@ pub fn find(
         tail(&find.output, OUTPUT_LINES)
     );
     let (needs, needs_os) = route(conn, family)?;
+    let deps = in_progress_for_family(conn, &family_label)?;
     let signature = Signature::of_output(family, "found", "", &find.output, &find.host);
     // Two runs of a check on one commit can fail in different ways.
     let evidence = format!("{}:{}@{}", signature.key(), find.replay, find.commit);
@@ -60,15 +69,11 @@ pub fn find(
             ),
             ticket_type: Some(TicketType::Bug),
             priority: Some(2),
-            labels: Some(
-                std::iter::once(format!("found-by:{family}"))
-                    .chain(needs)
-                    .collect(),
-            ),
+            labels: Some(std::iter::once(family_label).chain(needs).collect()),
             needs_os: needs_os.map(Some),
             ..TicketFields::default()
         },
-        deps: Vec::new(),
+        deps,
         released: false,
         person: false,
         // A finding is a fact about a commit, and its replay runs on any machine that runs the
@@ -80,7 +85,47 @@ pub fn find(
     if ignite_store::hub::audits::policy(conn)?.enabled() {
         ignite_store::hub::findings::discovered(conn, &filed.ticket, &find.check, now)?;
     }
-    Ok(filed)
+    Ok(Some(filed))
+}
+
+/// Whether a finding at `commit` is too stale to file: either `promoted_commits` has already
+/// advanced past `commit` (for example, a nightly job pinned at 9 PM still reporting after a
+/// later promotion), or `master` is lagging behind `staging` by at least
+/// [`super::master_lag::MASTER_LAG_SECONDS`]. Workers check out the current green commit, so
+/// findings from a stale `master` often no longer reproduce and close with nothing landed.
+fn is_stale(conn: &Connection, commit: &Commit, now: Timestamp) -> Result<bool> {
+    let latest: Option<String> = conn
+        .query_row(
+            "SELECT prefix_sha FROM promoted_commits ORDER BY promoted_at DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if latest.as_deref().is_some_and(|sha| sha != commit.as_str()) {
+        return Ok(true);
+    }
+    super::justiciar::master_lagging(conn, now)
+}
+
+/// Active (`in_progress`) exploration tickets for the same family. A new batch ticket created
+/// while a worker is already investigating `family_label` depends on them so it stays unclaimed
+/// and absorbs subsequent findings until the active investigation finishes, instead of letting
+/// several workers race on the same family's failures in parallel.
+fn in_progress_for_family(conn: &Connection, family_label: &str) -> Result<Vec<Dependency>> {
+    let mut select = conn.prepare_cached(
+        "SELECT id FROM tickets
+         WHERE status = 'in_progress'
+           AND json_extract(metadata, '$.ignite_fault.category') = 'found'
+           AND EXISTS (SELECT 1 FROM json_each(labels) WHERE value = ?1)
+         ORDER BY created_at ASC, id ASC",
+    )?;
+    let ids = select
+        .query_map([family_label], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(ids
+        .into_iter()
+        .map(|on| Dependency { on, kind: None })
+        .collect())
 }
 
 /// Where a finding of `family` can be worked: a `needs:` label for each shared resource its

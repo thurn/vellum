@@ -44,7 +44,7 @@ use serde_json::Value;
 
 pub(super) use matches::{Match, open_with_label};
 use matches::{
-    exploration_matches, known, load_matches, matching, pending_exploration, saw_exploration,
+    exploration_matches, known, load_matches, matching, saw_exploration, unclaimed_exploration,
 };
 
 use ignite_core::config::Os;
@@ -389,7 +389,7 @@ pub(super) fn file_with(
                     change: Change::Unchanged,
                 }));
             }
-            pending_exploration(&matches, label)
+            unclaimed_exploration(&matches, label)
         } else {
             matches = matching(conn, &key)?;
             let live = matches.iter().find(|m| !m.closed);
