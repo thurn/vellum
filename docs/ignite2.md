@@ -438,6 +438,12 @@ of handing a change-detector ticket to a stranger.
      strict priority ahead of agent commands until `master` moves. Auto-close
      resolved incidents and attach the structured round timeline instead of
      filing a separate postmortem for every stall.
+   - **A failure nobody owns:** A failure the latest completed round still
+     lists, whose regression ticket closed with no landed fix (such as "not
+     reproducible"), makes the incident unowned and files that P0 ticket at
+     once. A check failing at consecutive tips queues a pooled culprit search
+     of the first failing range, which newer landings cannot replace, and the
+     hub keeps the last 40 lines of each stored failure's output.
 
 ### 4.6 Per-Resource Scheduling and Admission Control
 
