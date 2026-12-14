@@ -159,6 +159,7 @@ impl Scope<'_> {
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::ManaValue(objects)
+            | Amount::ColorsOf(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => both(self.kept(objects), self.objects(objects)),
         }

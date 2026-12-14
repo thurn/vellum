@@ -527,6 +527,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::ManaSpent(_)
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
@@ -597,6 +598,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)

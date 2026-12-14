@@ -153,6 +153,7 @@ impl<L: Layout> Relayout for DepartedSpell<L> {
             entry: self.entry.relayout(),
             copiable: self.copiable.relayout(),
             types: self.types,
+            colors: self.colors,
             modes: self.modes,
             damage_shares: self.damage_shares.relayout(),
         }

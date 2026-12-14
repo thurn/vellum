@@ -241,6 +241,16 @@ pub enum Amount {
     /// [`Tally::SpellsCast`] is kept for [`Span::ThisGame`]. Kept only in a game with a card
     /// that reads it (`vellum_kernel`'s tally places).
     Tally(Players, Tally, Span),
+    /// "The number of colors of [objects]" ([CR 105.2]): "An object can be one or more of the
+    /// five colors, or it can be no color at all." Each of the five colors counts once for
+    /// each object that has it, so a colorless object adds nothing, and of several objects it is
+    /// their total. A spell that has left the stack is read as it last was there (CR 608.2h),
+    /// as [`Amount::ManaValue`] is. Ancient Cornucopia's "gain 1 life for each of that spell's
+    /// colors" reads it of the spell cast; Blessing of the Nephilim's "+1/+1 for each of its
+    /// colors" and Civic Saber's of the equipped creature.
+    ///
+    /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+    ColorsOf(Objects),
 }
 
 impl Amount {
@@ -329,7 +339,8 @@ impl Amount {
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
             | Amount::Devoured(objects)
-            | Amount::Blockers { of: objects, .. } => objects.needs_a_resolution(),
+            | Amount::Blockers { of: objects, .. }
+            | Amount::ColorsOf(objects) => objects.needs_a_resolution(),
         }
     }
 }
@@ -380,7 +391,8 @@ impl Amount {
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
             | Amount::Devoured(objects)
-            | Amount::Blockers { of: objects, .. } => objects.names_paid(),
+            | Amount::Blockers { of: objects, .. }
+            | Amount::ColorsOf(objects) => objects.names_paid(),
         }
     }
 }

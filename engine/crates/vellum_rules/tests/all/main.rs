@@ -96,6 +96,7 @@ mod distinct_targets;
 mod disturb;
 mod divided_amount;
 mod divided_damage;
+mod do_once_triggers;
 mod draw_limit;
 mod drawn;
 mod dungeons;

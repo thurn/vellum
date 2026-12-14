@@ -316,6 +316,10 @@ pub(crate) fn hexproof_from(set: Colors) -> String {
     format!("hexproof {}", list(&from, "and"))
 }
 
+/// What a spell with at least one color is in Oracle text: "spells that are one or more
+/// colors", "a spell that's one or more colors".
+pub(super) const ONE_OR_MORE_COLORS: &str = "one or more colors";
+
 /// A protection ability, "protection from red and from blue" or "protection from the color
 /// of your choice" ([CR 702.16g]): "“Protection from [quality A] and from [quality B]” is
 /// shorthand for “protection from [quality A]” and “protection from [quality B]”".
@@ -334,7 +338,7 @@ pub(super) fn protection(protection: Protection, words: &Words) -> String {
         Protection::From(class) => format!(
             "protection from {}",
             match class {
-                SourceClass::ColoredSpells => "spells that are one or more colors".to_owned(),
+                SourceClass::ColoredSpells => format!("spells that are {ONE_OR_MORE_COLORS}"),
                 SourceClass::Creatures => "creatures".to_owned(),
                 SourceClass::Instants => "instants".to_owned(),
                 SourceClass::Artifacts => "artifacts".to_owned(),

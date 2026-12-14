@@ -246,6 +246,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
@@ -296,6 +297,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
@@ -360,6 +362,7 @@ impl Ctx {
                         | Amount::Devoured(_)
                         | Amount::Blockers { .. }
                         | Amount::ManaValue(_)
+                        | Amount::ColorsOf(_)
                         | Amount::Counters(..)
                         | Amount::Life(_)
                         | Amount::Most(..)
@@ -554,6 +557,7 @@ impl Ctx {
                 | Amount::Devoured(_)
                 | Amount::Blockers { .. }
                 | Amount::ManaValue(_)
+                | Amount::ColorsOf(_)
                 | Amount::Counters(..)
                 | Amount::PlayerCounters(..)
                 | Amount::Life(_)
@@ -627,6 +631,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::Life(_)
             | Amount::Most(..)

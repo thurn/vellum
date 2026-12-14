@@ -178,6 +178,7 @@ impl Amount {
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }
             | Amount::ManaValue(objects)
+            | Amount::ColorsOf(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => objects.walk(visit),
         }

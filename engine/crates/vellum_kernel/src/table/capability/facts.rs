@@ -89,7 +89,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
 /// abilities used, and for boast whether its creature attacked, for power-up whether its
 /// permanent entered this turn and the cost it reduces. "For the first time each turn" on a
 /// trigger `event` of a player's life reads whether that player gained life this turn, or how
-/// much they lost.
+/// much they lost. "Do this only once each turn" reads and writes the abilities used.
 #[cold]
 #[inline(never)]
 fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
@@ -104,7 +104,7 @@ fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
         Limit::PowerUp => {
             used | Capability::AbilityCostReduction.bit() | Capability::EnteredThisTurn.bit()
         }
-        Limit::None | Limit::OnceEachTurn | Limit::Exhaust => used,
+        Limit::None | Limit::OnceEachTurn | Limit::DoOnceEachTurn | Limit::Exhaust => used,
     }
 }
 
@@ -144,6 +144,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()
+        }
+        // "That spell's colors" read after the spell left the stack: the kernel keeps them
+        // as it leaves (see CR 608.2h).
+        Node::Amount(Amount::ColorsOf(Objects::TriggeredOn)) => {
+            Capability::ReadsDepartedTriggeringSpell.bit()
         }
         Node::Amount(Amount::PlayerCounters(..)) => Capability::PlayerCounters.bit(),
         Node::Amount(Amount::CardsDrawn(_)) => Capability::CardsDrawn.bit(),

@@ -545,6 +545,7 @@ impl Ctx {
 
     /// A number as Oracle text says it after "equal to": "3", "X", "the number of creatures
     /// you control", "that spell's mana value".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn amount(&mut self, amount: Amount) -> String {
         match amount {
             Amount::Fixed(n) => n.to_string(),
@@ -597,6 +598,9 @@ impl Ctx {
             }
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))
+            }
+            Amount::ColorsOf(objects) => {
+                format!("the number of colors of {}", self.objects(objects))
             }
             Amount::Counters(objects, kind) => format!(
                 "the number of {} counters on {}",
@@ -720,6 +724,12 @@ impl Ctx {
             other @ (Amount::Greatest(..) | Amount::Distinct(..)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }
+            // "+1/+1 for each of its colors".
+            Amount::Times(n, Amount::ColorsOf(objects)) => format!(
+                "{} for each of {} colors",
+                counted(n, singular, plural),
+                self.objects_possessive(*objects)
+            ),
             other @ (Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
@@ -728,6 +738,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)

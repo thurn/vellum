@@ -24,6 +24,13 @@ impl Ctx {
                 )
             }
             Amount::TimesKicked => format!("1 {unit} for each time it was kicked"),
+            // Ancient Cornucopia's "gain 1 life for each of that spell's colors".
+            Amount::Times(n, Amount::ColorsOf(objects)) => {
+                format!(
+                    "{n} {unit} for each of {} colors",
+                    self.objects_possessive(*objects)
+                )
+            }
             Amount::Half {
                 of: Amount::Life(_),
                 ..
@@ -41,6 +48,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)

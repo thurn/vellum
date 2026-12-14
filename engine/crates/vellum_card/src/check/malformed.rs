@@ -91,6 +91,10 @@ pub enum Malformed {
     /// that is not about the ability's own object or a player's life gain or loss
     /// ([`crate::Trigger::takes_first_time`]).
     FirstTime,
+    /// "Do this only once each turn" ([`crate::Ability::do_only_once_each_turn`]) on an
+    /// ability whose effect offers no choice to take or decline (no `Effect::May`,
+    /// `Effect::MayPay` or `Effect::MayPayAnyCounters`).
+    DoOnceWithoutChoice,
     /// An act trigger ([`crate::TriggerEvent::Acts`]) whose set mixes a player's acts, a
     /// permanent's acts and day and night changing, holds [`crate::Act::Expend`] or none, or
     /// names a player for day and night changing, which nobody does.
@@ -400,6 +404,9 @@ impl Malformed {
             Malformed::Expends => "an expend trigger's amount must be 1 or more",
             Malformed::FirstTime => {
                 "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"
+            }
+            Malformed::DoOnceWithoutChoice => {
+                "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay` or `Effect::MayPayAnyCounters`"
             }
             Malformed::TriggeredOn => {
                 "`Objects::TriggeredOn` needs a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"

@@ -384,6 +384,7 @@ impl Scope<'_> {
                 | Amount::Devoured(_)
                 | Amount::Blockers { .. }
                 | Amount::ManaValue(_)
+                | Amount::ColorsOf(_)
                 | Amount::Counters(..)
                 | Amount::PlayerCounters(..)
                 | Amount::Life(_)

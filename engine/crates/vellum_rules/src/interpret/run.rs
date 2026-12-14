@@ -108,6 +108,44 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.chosen = Some(value);
     }
 
+    /// Records that the controller of a resolving triggered ability that says "Do this only
+    /// once each turn" ([`vellum_card::Ability::do_only_once_each_turn`]) took its action: they
+    /// answered yes to its optional instruction, or paid its optional cost. Called wherever an
+    /// optional instruction or cost is taken; does nothing for any other spell or ability, and
+    /// costs a game without such an ability one capability test.
+    #[inline]
+    pub(crate) fn took_optional_action(&mut self) -> Result<(), Full> {
+        if self
+            .game
+            .table
+            .can(crate::table::Capability::AbilityUsedThisTurn)
+            && matches!(self.resolving.entry.item, StackItem::Triggered { .. })
+            && crate::stack::trigger::ability(self.game.table, &self.subject.of).limit()
+                == vellum_card::Limit::DoOnceEachTurn
+        {
+            crate::stack::trigger::took_action_once(self.game.state, &self.subject.of)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the resolving triggered ability says "Do this only once each turn"
+    /// ([`vellum_card::Ability::do_only_once_each_turn`]) and its controller has already taken
+    /// its action this turn, so its optional action or cost is not offered and counts as
+    /// declined. Two such abilities that triggered on one event are both on the stack before
+    /// either resolves; once the first is taken, the second may not do it again, since the
+    /// action may be taken "only once each turn" (see CR 603.2h). The oracle `XMage` resolves it the same
+    /// way.
+    #[inline]
+    pub(crate) fn optional_action_taken_already(&self) -> bool {
+        self.game
+            .table
+            .can(crate::table::Capability::AbilityUsedThisTurn)
+            && matches!(self.resolving.entry.item, StackItem::Triggered { .. })
+            && crate::stack::trigger::ability(self.game.table, &self.subject.of).limit()
+                == vellum_card::Limit::DoOnceEachTurn
+            && !crate::stack::trigger::action_not_taken(self.game.state, &self.subject.of)
+    }
+
     /// What is resolving, to read.
     pub(crate) fn resolution(&self) -> &Resolution<'a, L> {
         &*self.resolving

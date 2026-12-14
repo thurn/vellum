@@ -6229,6 +6229,15 @@
       ]
     }
   ],
+  "Irreverent Gremlin": [
+    {
+      "published_at": "2024-09-20",
+      "hash": "128d9124e53d",
+      "scenario": [
+        "Grizzly Bears grown past power 2 after it enters still lets Irreverent Gremlin loot"
+      ]
+    }
+  ],
   "It That Heralds the End": [
     {
       "published_at": "2024-06-07",

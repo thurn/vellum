@@ -607,6 +607,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)

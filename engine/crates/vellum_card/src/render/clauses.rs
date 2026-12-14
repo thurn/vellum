@@ -315,6 +315,10 @@ impl Ctx {
         }
 
         let spell = match trigger.subject {
+            // Ancient Cornucopia's "Whenever you cast a spell that's one or more colors".
+            Subject::A(crate::Filter::Colored) => {
+                format!("a spell that's {}", super::words::ONE_OR_MORE_COLORS)
+            }
             Subject::A(filter) => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
             Subject::Another(filter) => {
                 format!(

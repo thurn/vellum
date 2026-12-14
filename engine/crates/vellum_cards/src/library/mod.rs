@@ -25,6 +25,7 @@ pub mod crimes;
 pub mod damage;
 pub mod delayed_triggers;
 pub mod devotion;
+pub mod do_once;
 pub mod dungeons;
 mod eldrazi_aggro;
 mod elves;
@@ -514,6 +515,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("life", names::EXQUISITE_BLOOD, life::LOSES_LIFE),
     ("first_time", first_time::MENTOR, first_time::VALIANT),
     ("first_time", first_time::HEALER, first_time::LIFE),
+    ("do_once", do_once::GREMLIN, do_once::LOOT),
     ("library_acts", library_acts::SPYBUG, library_acts::SURVEIL),
     (
         "library_acts",

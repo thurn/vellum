@@ -1,12 +1,14 @@
 //! Trigger shapes supported by the rules engine.
 
-use crate::ability::{Ability, Limit};
+use crate::ability::{Ability, Behavior, Limit};
+use crate::effect::{Branches, Effect};
 use crate::filter::Filter;
 use crate::trigger::{Declared, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 
-/// "For the first time each turn" needs a trigger whose first time the game records
+/// "Do this only once each turn" needs an action its controller may take or decline
+/// ([`offers_choice`]). "For the first time each turn" needs a trigger whose first time the game records
 /// ([`crate::Trigger::takes_first_time`]). A simultaneous zone-change trigger needs a subject that can describe several objects. A
 /// counters-put trigger's "one or more" is about the counters, so any subject may have it.
 pub(super) const fn check(ability: &Ability) -> Checked {
@@ -15,6 +17,11 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     };
     if matches!(ability.limit(), Limit::FirstTimeEachTurn) && !trigger.takes_first_time() {
         return Err(Malformed::FirstTime);
+    }
+    if matches!(ability.limit(), Limit::DoOnceEachTurn)
+        && !matches!(ability.body(), Behavior::Data(effect) if offers_choice(effect))
+    {
+        return Err(Malformed::DoOnceWithoutChoice);
     }
     if let TriggerEvent::Acts(acts) = trigger.event
         && (!acts.is_one_kind()
@@ -59,4 +66,41 @@ pub(super) const fn check(ability: &Ability) -> Checked {
         return Err(Malformed::BatchedTrigger);
     }
     Ok(())
+}
+
+/// Whether `effect` offers its controller an action to take or decline: an `Effect::May`, an
+/// `Effect::MayPay` or an `Effect::MayPayAnyCounters`, alone or among the instructions of a
+/// sequence or a branch of an "if".
+const fn offers_choice(effect: &Effect) -> bool {
+    if matches!(
+        effect,
+        Effect::May { .. } | Effect::MayPay { .. } | Effect::MayPayAnyCounters { .. }
+    ) {
+        return true;
+    }
+    match effect.branches() {
+        Branches::Sequence(effects) => {
+            let mut i = 0;
+            while i < effects.len() {
+                if offers_choice(&effects[i]) {
+                    return true;
+                }
+                i += 1;
+            }
+            false
+        }
+        Branches::If {
+            then, otherwise, ..
+        } => {
+            offers_choice(then) || matches!(otherwise, Some(otherwise) if offers_choice(otherwise))
+        }
+        Branches::May(_)
+        | Branches::Unless(..)
+        | Branches::ForEachPlayer(_)
+        | Branches::ForEachObject(_)
+        | Branches::Repeat { .. }
+        | Branches::WhenFound(_)
+        | Branches::Table(_)
+        | Branches::Single => false,
+    }
 }

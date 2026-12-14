@@ -63,7 +63,9 @@ impl<L: Layout> Run<'_, '_, L> {
             // See CR 608.2d: "If an effect of a spell or ability offers any choices ..., the
             // player announces these while applying the effect."
             Effect::May { player, effect } => {
-                if let Effect::Discard {
+                if self.optional_action_taken_already() {
+                    Outcome::default()
+                } else if let Effect::Discard {
                     player: discarder,
                     count: Amount::Fixed(1),
                 } = *effect
@@ -71,7 +73,8 @@ impl<L: Layout> Run<'_, '_, L> {
                     && self.in_turn_order(discarder).eq([chooser])
                 {
                     crate::coverage::hit(effect);
-                    discard::optional_one(self, chooser)?
+                    let outcome = discard::optional_one(self, chooser)?;
+                    self.optional_taken(outcome)?
                 } else if let Effect::SacrificeChosen {
                     player: sacrificer,
                     filter,
@@ -84,7 +87,8 @@ impl<L: Layout> Run<'_, '_, L> {
                     && self.in_turn_order(sacrificer).eq([chooser])
                 {
                     crate::coverage::hit(effect);
-                    sacrifice::optional_one(self, chooser, filter, other)?
+                    let outcome = sacrifice::optional_one(self, chooser, filter, other)?;
+                    self.optional_taken(outcome)?
                 } else if let Effect::AddManaOfOneColor {
                     player: recipient,
                     amount,
@@ -93,7 +97,9 @@ impl<L: Layout> Run<'_, '_, L> {
                     && self.in_turn_order(recipient).eq([chooser])
                 {
                     crate::coverage::hit(effect);
-                    mana::add_of_one_color_instruction(self, recipient, amount, true)?
+                    let outcome =
+                        mana::add_of_one_color_instruction(self, recipient, amount, true)?;
+                    self.optional_taken(outcome)?
                 } else {
                     may::instruction(self, player, effect)?;
                     self.registers.outcome
@@ -345,10 +351,19 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
             } => counters::add_player_instruction(self, player, kind, count)?,
             Effect::Proliferate => proliferate::instruction(self)?,
-            Effect::MayPayAnyCounters { player, kind } => {
-                payment::may_pay_any_counters(self, player, kind)?
+            Effect::MayPayAnyCounters { .. } | Effect::MayPay { .. }
+                if self.optional_action_taken_already() =>
+            {
+                Outcome::default()
             }
-            Effect::MayPay { player, cost } => payment::may_pay_instruction(self, player, cost)?,
+            Effect::MayPayAnyCounters { player, kind } => {
+                let outcome = payment::may_pay_any_counters(self, player, kind)?;
+                self.optional_taken(outcome)?
+            }
+            Effect::MayPay { player, cost } => {
+                let outcome = payment::may_pay_instruction(self, player, cost)?;
+                self.optional_taken(outcome)?
+            }
             Effect::RemoveCounters {
                 objects,
                 kind,
@@ -462,6 +477,16 @@ impl<L: Layout> Run<'_, '_, L> {
                 Some(vellum_card::Subtype::Undercity),
             )?,
         })
+    }
+
+    /// The outcome of an optional action or cost, which a "Do this only once each turn"
+    /// ability records as taken when its controller did it ([`Run::took_optional_action`]).
+    #[inline]
+    fn optional_taken(&mut self, outcome: Outcome<L>) -> Result<Outcome<L>, Full> {
+        if outcome.did {
+            self.took_optional_action()?;
+        }
+        Ok(outcome)
     }
 
     /// A declined action and an instruction adding zero mana have an empty outcome.

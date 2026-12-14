@@ -243,6 +243,8 @@ pub(super) fn instruction<L: Layout>(
         yes_no(game, resolution, player, prompt, about)
     })?;
     if agreed {
+        // "Do this only once each turn": the yes is the action taken (see CR 603.2h).
+        run.took_optional_action()?;
         run.carry_out(effect)?;
         // The player chose to draw (see [CR 608.2d]: "the player announces these while
         // applying the effect"). That choice satisfies "if you do" even when a replacement

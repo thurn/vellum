@@ -285,6 +285,19 @@ impl<L: Layout> Scene<'_, L> {
                     i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
                         .unwrap_or(i64::MAX)
                 }),
+            // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
+            // last known information." A spell a cast trigger triggered on that has left the
+            // stack, as one countered before Ancient Cornucopia's trigger resolves, is read
+            // from the row the kernel kept as it left; a permanent from its last-known row.
+            Amount::ColorsOf(Objects::TriggeredOn) if self.triggered_on().is_none() => {
+                self.departed_triggered_on_colors()
+            }
+            Amount::ColorsOf(objects) => self.total(
+                objects,
+                |scene, slot| color_count(scene.s.colors(scene.t, slot)),
+                // A moved target's colors are its copiable values' (see CR 707.2).
+                |known| known.copiable.map_or(0, |c| color_count(c.colors(self.t))),
+            ),
             Amount::ManaValue(objects) => self.total(
                 objects,
                 |scene, slot| i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
@@ -333,6 +346,23 @@ impl<L: Layout> Scene<'_, L> {
         (self.subject.info.object)
             .and_then(|object| self.s.last_known(object))
             .map_or(0, read)
+    }
+
+    /// The number of colors of the object the ability triggered on, which has left its zone,
+    /// as it last existed: a spell from the row kept as it left the stack, a permanent from
+    /// its last-known row, and zero with neither.
+    #[cold]
+    #[inline(never)]
+    fn departed_triggered_on_colors(&self) -> i64 {
+        let Some(object) = self.subject.info.object else {
+            return 0;
+        };
+        if let Some(spell) = self.s.departed_spell(object) {
+            return color_count(spell.colors);
+        }
+        self.s
+            .last_known(object)
+            .map_or(0, |row| color_count(row.derived.colors))
     }
 
     /// Whether the ability's cost took an object that has since left its zone (see CR 400.7).
@@ -504,4 +534,9 @@ fn known_mana_value<L: Layout>(
         row.copiable.front_face(t).cost.total(0)
     };
     i64::try_from(cost).unwrap_or(i64::MAX)
+}
+
+/// How many of the five colors `colors` has (see CR 105.2).
+fn color_count(colors: vellum_card::Colors) -> i64 {
+    i64::from(colors.0.count_ones())
 }

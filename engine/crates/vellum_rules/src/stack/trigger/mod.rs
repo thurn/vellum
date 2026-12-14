@@ -41,6 +41,8 @@ mod times;
 mod waiting;
 mod zone_batch;
 
+pub(crate) use fires::{action_not_taken, took_action_once};
+
 pub(crate) use acts::{expended, player_acted};
 pub(crate) use batches::discard_batch;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
@@ -441,6 +443,13 @@ pub(super) fn fire_through<L: Layout>(
         let first = t.can(Capability::AbilityUsedThisTurn)
             && a.limit() == crate::card::Limit::FirstTimeEachTurn;
         if first && !fires::first_time(s, t, &of, e)? {
+            return Ok(());
+        }
+        // "Do this only once each turn": not once its controller has taken the action.
+        if t.can(Capability::AbilityUsedThisTurn)
+            && a.limit() == crate::card::Limit::DoOnceEachTurn
+            && !fires::action_not_taken(s, &of)
+        {
             return Ok(());
         }
         if crate::interpret::condition_holds_through(s, t, &pending, a, words) {
