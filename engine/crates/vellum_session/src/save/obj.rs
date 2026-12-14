@@ -339,3 +339,19 @@ impl From<Zone> for ZoneName {
         }
     }
 }
+
+impl From<ZoneName> for Zone {
+    fn from(name: ZoneName) -> Zone {
+        match name {
+            ZoneName::Library => Zone::Library,
+            ZoneName::Hand => Zone::Hand,
+            ZoneName::Battlefield => Zone::Battlefield,
+            ZoneName::Graveyard => Zone::Graveyard,
+            ZoneName::Exile => Zone::Exile,
+            ZoneName::Stack => Zone::Stack,
+            ZoneName::Nowhere => Zone::Nowhere,
+            ZoneName::Merged => Zone::Merged,
+            ZoneName::Command => Zone::Command,
+        }
+    }
+}

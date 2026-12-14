@@ -316,7 +316,7 @@ pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
 pub use continuous::rule_change::{cant_gain_life, protected_from_everything};
 pub use engine::{
-    AdvanceUntil, Counts, Scratch, apply, apply_decided, concede, interchangeable, next,
+    AdvanceUntil, Counts, Scratch, apply, apply_decided, concede, decision, interchangeable, next,
     next_in_step, next_within, observe, paused_events, refusal, view,
 };
 pub use game::Game;
@@ -325,5 +325,6 @@ pub use keywords::flashback::paid as flashback_paid;
 pub use mana::mana_contribution;
 pub use reference::check_references;
 pub use resolution::Resolution;
+pub use sba::check as check_state_based_actions;
 pub use vellum_kernel::coverage;
 pub use zones::drawing::wins_instead_of_drawing;

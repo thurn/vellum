@@ -60,6 +60,7 @@ fn from_checkpoint(scenario: &Scenario, stops: StopsSetting) -> Play {
         log: Vec::new(),
         commit: None,
         stalls: Vec::new(),
+        edited: false,
     };
     let (game, view) = Game::replay_exactly(&CARDS, &file, SESSION).unwrap();
     Play { game, view }

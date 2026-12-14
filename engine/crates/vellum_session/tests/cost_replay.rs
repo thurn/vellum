@@ -96,6 +96,7 @@ fn setup(scenario: &Scenario) -> (Game, PlayerView) {
         log: vec![],
         commit: None,
         stalls: Vec::new(),
+        edited: false,
     };
     Game::from_replay(&CARDS, &file, SESSION).unwrap()
 }

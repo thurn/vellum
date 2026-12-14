@@ -81,6 +81,7 @@ fn recorded_until(scenario: &Scenario, ready: impl Fn(&PlayerView) -> bool) -> (
         log: vec![],
         commit: None,
         stalls: Vec::new(),
+        edited: false,
     };
     let (mut game, mut view) =
         Game::from_replay_with_combos(&CARDS, &file, SESSION, Budget::DEFAULT, COMBOS).unwrap();

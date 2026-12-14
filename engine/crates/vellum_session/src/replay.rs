@@ -77,6 +77,10 @@ pub struct ReplayFile {
     /// reported none, so the field needs no format version.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stalls: Vec<StallReport>,
+    /// Whether this game was modified outside normal play (an edit, reseed, or chance reset),
+    /// since version 19.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub edited: bool,
 }
 
 /// A budget a player's game passed: one of the budgets of [`vellum_engine::Limits::DEFAULT`]
@@ -92,7 +96,7 @@ pub struct StallReport {
 }
 
 /// The format this build writes. Raising it adds a migration ([`crate::migrate`]).
-pub const FORMAT_VERSION: u8 = 18;
+pub const FORMAT_VERSION: u8 = 19;
 
 fn version_1() -> u8 {
     1
@@ -176,6 +180,12 @@ pub enum Entry {
     /// Player `player` rolled a die with `sides` faces as the entry before it played out, and
     /// it came up `result` ([`Random::Roll`]).
     Roll { player: u8, sides: u8, result: u8 },
+    /// A direct state edit applied outside the rules ([`crate::Game::edit`]), since version 19.
+    Edit(crate::save::EditEntry),
+    /// An AI seat's search RNG was reseeded, since version 19.
+    Reseed { seat: u8, seed: u64 },
+    /// The game's chance stream was reset to draw fresh outcomes from here on, since version 19.
+    ChanceReset,
 }
 
 impl Entry {
@@ -318,6 +328,7 @@ impl ReplayFile {
             log: Vec::new(),
             commit: None,
             stalls: Vec::new(),
+            edited: false,
         }
     }
 

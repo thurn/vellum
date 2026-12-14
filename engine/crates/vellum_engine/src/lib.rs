@@ -17,7 +17,7 @@ pub use vellum_kernel::copiable::additions;
 pub use vellum_kernel::format::{Format, ZoneRule};
 pub use vellum_kernel::repeats::{SAME_STATE_LIMIT, SameState};
 pub use vellum_kernel::{
-    bitboard, chance, chosen, decision, definition, filter, fixed, ids, observation, query,
+    bitboard, chance, chosen, decision, definition, edit, filter, fixed, ids, observation, query,
     relayout, repeats, rng, stacks, state, static_ability, table, zone,
 };
 // The rules' modules, among them `layout` and `profile`: the kernel's layouts and restriction
@@ -49,10 +49,11 @@ pub use vellum_kernel::{Misfit, PlayerSet};
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, activation_mana, apply,
     apply_decided, attack_refusal, cant_gain_life, cast_payable, castable_from_graveyard,
-    check_references, choosing_emerge_sacrifice, chosen_cost_being_paid, concede, converge_x,
-    cost_alternatives, cost_being_cast, cost_in_hand, custom_body, defender_stops, flashback_paid,
-    interchangeable, land_plays_left, mana_before_parts, mana_contribution, miracle_payable, next,
-    next_in_step, next_within, observe, paused_events, payable_responses, phyrexian_least_life,
-    pointless, preferred_damage, protected_from_everything, rederive, refusal, saga_chapters,
-    target_takes, view, wins_instead_of_drawing,
+    check_references, check_state_based_actions, choosing_emerge_sacrifice, chosen_cost_being_paid,
+    concede, converge_x, cost_alternatives, cost_being_cast, cost_in_hand, custom_body,
+    decision as compute_decision, defender_stops, flashback_paid, interchangeable, land_plays_left,
+    mana_before_parts, mana_contribution, miracle_payable, next, next_in_step, next_within,
+    observe, paused_events, payable_responses, phyrexian_least_life, pointless, preferred_damage,
+    protected_from_everything, rederive, refusal, saga_chapters, target_takes, view,
+    wins_instead_of_drawing,
 };

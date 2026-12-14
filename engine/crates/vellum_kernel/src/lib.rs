@@ -707,6 +707,7 @@ pub mod coverage;
 pub mod decision;
 pub mod definition;
 pub mod derive;
+pub mod edit;
 pub mod effects;
 pub mod event;
 pub mod filter;

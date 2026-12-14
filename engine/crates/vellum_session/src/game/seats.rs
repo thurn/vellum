@@ -1,10 +1,16 @@
 //! The seats of a game: the human's, which they may leave in a game of more than two, and
 //! the agent that plays each of the others.
 
-use vellum_engine::Seat;
-use vellum_engine::event::LossCause;
-use vellum_search::{AgentDecision, GameAgent};
+use std::sync::Arc;
+use std::time::Instant;
 
+use serde_json::json;
+use vellum_engine::event::LossCause;
+use vellum_engine::{Choice, Large, Seat, Small};
+use vellum_search::{Agent, AgentDecision, GameAgent};
+
+use crate::ai::{self, AgentMove, AgentMoves, SearchView};
+use crate::journal;
 use crate::protocol::PlayerView;
 use crate::replay::Entry;
 
@@ -76,6 +82,67 @@ impl Game {
         (self.agents.iter_mut())
             .find(|a| a.seat == seat)
             .expect("an agent plays each seat the human does not")
+    }
+
+    /// Keeps the agent's decision just made, with its search, and journals it.
+    pub(super) fn note_agent_move(
+        &mut self,
+        seat: Seat,
+        kind: crate::protocol::Kind,
+        candidates: Vec<String>,
+        c: Choice,
+        started: Instant,
+    ) {
+        let agent = &*self.agent(seat).agent;
+        let search = match &self.board {
+            Boards::Small(_) => Agent::<Small>::last_search(agent),
+            Boards::Large(_) => Agent::<Large>::last_search(agent),
+        }
+        .map(SearchView::of);
+        let name = (self.replay.agents.iter())
+            .find(|(s, _)| *s == seat.get())
+            .map(|(_, name)| name.clone());
+        let turn = self.board.turn();
+        let (ms, wall_ms) = ai::times(started);
+        let (candidates, chosen) = match c {
+            Choice::Index(index) => (candidates, index),
+            Choice::Number(n) => (vec![n.to_string()], 0),
+        };
+        let m = AgentMove {
+            log: self.replay.log.len(),
+            turn: turn.number(),
+            step: turn.step().into(),
+            kind,
+            candidates,
+            chosen,
+            ms,
+            wall_ms,
+            search,
+        };
+        journal::debug(
+            "ai",
+            m.candidates
+                .get(usize::from(chosen))
+                .cloned()
+                .unwrap_or_default(),
+            json!({
+                "session": self.session.0,
+                "log": m.log,
+                "kind": m.kind,
+                "candidates": m.candidates.len(),
+                "ms": m.ms,
+                "wallMs": m.wall_ms,
+                "agent": name,
+                "seat": seat.get(),
+                "rollouts": m.search.as_ref().map(|s| s.rollouts),
+            }),
+        );
+        ai::keep(&self.moves, m);
+    }
+
+    /// The agent's latest decisions, shared: the session reads them for a report.
+    pub fn agent_moves(&self) -> AgentMoves {
+        Arc::clone(&self.moves)
     }
 
     /// The human concedes the active game. A concession is taken where the game waits on a

@@ -612,6 +612,15 @@ impl Game {
             (At::Agent(_) | At::Human(..), Entry::Concede) => {
                 self.concede();
             }
+            (At::Agent(_) | At::Human(..) | At::Stopped, Entry::Edit(edit)) => {
+                self.replay_edit(edit)?;
+            }
+            (At::Agent(_) | At::Human(..) | At::Stopped, &Entry::Reseed { seat, seed }) => {
+                self.replay_reseed(seat, seed)?;
+            }
+            (At::Agent(_) | At::Human(..) | At::Stopped, Entry::ChanceReset) => {
+                self.replay_chance_reset();
+            }
             (At::Over { .. }, _) => return Err(self.parted("the log goes on after the game ended")),
             // A halt the record lacks: the human goes on from it, their one candidate.
             (At::Human(_, Open::Halt), _) => {

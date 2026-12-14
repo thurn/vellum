@@ -25,6 +25,15 @@ pub(super) fn v17_to_v18(mut file: Value, _: &'static CardTable) -> Result<Value
     Ok(file)
 }
 
+/// Version 18 to 19: version 19 adds direct state edits, agent reseeds, chance resets
+/// ([`crate::replay::Entry::Edit`], [`crate::replay::Entry::Reseed`],
+/// [`crate::replay::Entry::ChanceReset`]), and [`crate::replay::ReplayFile::edited`], none of
+/// which an older file has, so a version 18 file reads unchanged.
+pub(super) fn v18_to_v19(mut file: Value, _: &'static CardTable) -> Result<Value, SessionError> {
+    set_version(&mut file, 19)?;
+    Ok(file)
+}
+
 /// Rewrites the two-seat fields of `file`, a file before version 17, as version 17 names them
 /// ([`v16_to_v17`]). A file that has them already, as one a re-recording step wrote does, is
 /// left as it is.
@@ -83,5 +92,27 @@ mod tests {
         assert_eq!(file.human, Some(0));
         assert_eq!(file.format, vellum_engine::Format::CONSTRUCTED);
         assert_eq!(file.decks.len(), 2);
+    }
+
+    /// A version 18 file (the previous format, without `edited` or edit entries) migrates to
+    /// version 19 with `edited == false` and loads cleanly.
+    #[test]
+    fn version_18_to_19_loads_previous_format() {
+        let v18 = json!({
+            "formatVersion": 18,
+            "seed": 7,
+            "format": "constructed",
+            "decks": [[[60, "Island"]], [[60, "Island"]]],
+            "human": 0,
+            "agents": [[1, "random"]],
+            "stops": { "fullControl": false, "yours": [], "theirs": [] },
+            "log": []
+        });
+        let migrated = v18_to_v19(v18.clone(), &CARDS).unwrap();
+        assert_eq!(migrated["formatVersion"], 19);
+        let file = to_current(v18, &CARDS).unwrap();
+        assert_eq!(file.format_version, crate::replay::FORMAT_VERSION);
+        assert!(!file.edited);
+        assert_eq!(file.seed, 7);
     }
 }

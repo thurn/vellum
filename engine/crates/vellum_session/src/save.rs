@@ -19,11 +19,13 @@ use crate::perturb;
 
 mod ability;
 mod combo;
+mod edit;
 mod kind;
 mod obj;
 
 pub use ability::AbilityRef;
 pub use combo::ComboEntry;
+pub use edit::{EditAction, EditEntry, EditObject, LibraryPosition};
 use kind::KindFile;
 pub use kind::{Kind, KindBeforeV10};
 pub use obj::{Obj, ZoneName};

@@ -11,19 +11,17 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use serde_json::json;
 use vellum_engine::chance::Chance;
 use vellum_engine::event::{Event, LossCause, Tagged};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::{ObjectRef, StackEntry, StackItem};
 use vellum_engine::{
     CardTable, Choice, Decision, DecisionKind, GameTable, Large, Outcome, PlayerSet, Profile,
-    Relayout, Seat, Small, State, observe,
+    Relayout, Seat, State, observe,
 };
-use vellum_search::{Agent, AgentDecision, Budget, GameAgent};
+use vellum_search::{AgentDecision, Budget, GameAgent};
 
-use crate::ai::{self, AgentMove, AgentMoves, SearchView};
-use crate::journal;
+use crate::ai::{self, AgentMoves};
 use crate::perturb::{Deal, Dealt};
 use crate::printings::Printings;
 use crate::protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, StopsSetting};
@@ -32,6 +30,7 @@ use crate::{HandOver, Prepared, SessionError, StartGame};
 
 mod boards;
 mod combo;
+mod edits;
 mod passing;
 mod playing;
 mod prompts;
@@ -227,6 +226,8 @@ pub struct Game {
     session: SessionId,
     /// The agent of each seat the human does not play, in seat order.
     agents: Vec<SeatAgent>,
+    /// The search budget used when creating or reseeding agents.
+    budget: Budget,
     /// The agents' latest decisions and their searches ([`crate::ai`]).
     moves: AgentMoves,
     /// An agent answering the human's decisions in their place, if any.
@@ -344,7 +345,7 @@ impl Game {
             })
             .collect::<Result<Vec<_>, SessionError>>()?;
         let viewer = start.human.unwrap_or(Seat::P0);
-        let mut game = Game::assemble(table, &state, replay, viewer, session, agents);
+        let mut game = Game::assemble(table, &state, replay, viewer, session, agents, budget);
         game.spectator = start.human.is_none();
         game.replay.chooser = game.flip_winner.map(Seat::get);
         game.printings = Printings::dealt(start.seed, &start.decks);
@@ -392,10 +393,19 @@ impl Game {
             log: Vec::new(),
             commit: None,
             stalls: Vec::new(),
+            edited: false,
         };
         let shares_zones = state.shares_zones();
         let dealt = L::dealt(Box::new(state));
-        let mut game = Game::assemble(table, &dealt, replay, human, session, agents);
+        let mut game = Game::assemble(
+            table,
+            &dealt,
+            replay,
+            human,
+            session,
+            agents,
+            Budget::DEFAULT,
+        );
         game.stand_in = Some(stand_in);
         game.hand_over = hand_over;
         game.chance = std::mem::take(&mut game.chance).with_rolls(&rolls);
@@ -453,6 +463,7 @@ impl Game {
         human: Seat,
         session: SessionId,
         agents: Vec<(Seat, Box<dyn GameAgent + Send>)>,
+        budget: Budget,
     ) -> Game {
         let (flip_winner, seen) = state.opening();
         let agents = (agents.into_iter())
@@ -473,6 +484,7 @@ impl Game {
             spectator: false,
             session,
             agents,
+            budget,
             moves: AgentMoves::default(),
             stand_in: None,
             stand_in_next: AgentDecision(0),
@@ -562,67 +574,6 @@ impl Game {
             }),
             _ => None,
         }
-    }
-
-    /// Keeps the agent's decision just made, with its search, and journals it.
-    fn note_agent_move(
-        &mut self,
-        seat: Seat,
-        kind: crate::protocol::Kind,
-        candidates: Vec<String>,
-        c: Choice,
-        started: Instant,
-    ) {
-        let agent = &*self.agent(seat).agent;
-        let search = match &self.board {
-            Boards::Small(_) => Agent::<Small>::last_search(agent),
-            Boards::Large(_) => Agent::<Large>::last_search(agent),
-        }
-        .map(SearchView::of);
-        let name = (self.replay.agents.iter())
-            .find(|(s, _)| *s == seat.get())
-            .map(|(_, name)| name.clone());
-        let turn = self.board.turn();
-        let (ms, wall_ms) = ai::times(started);
-        let (candidates, chosen) = match c {
-            Choice::Index(index) => (candidates, index),
-            Choice::Number(n) => (vec![n.to_string()], 0),
-        };
-        let m = AgentMove {
-            log: self.replay.log.len(),
-            turn: turn.number(),
-            step: turn.step().into(),
-            kind,
-            candidates,
-            chosen,
-            ms,
-            wall_ms,
-            search,
-        };
-        journal::debug(
-            "ai",
-            m.candidates
-                .get(usize::from(chosen))
-                .cloned()
-                .unwrap_or_default(),
-            json!({
-                "session": self.session.0,
-                "log": m.log,
-                "kind": m.kind,
-                "candidates": m.candidates.len(),
-                "ms": m.ms,
-                "wallMs": m.wall_ms,
-                "agent": name,
-                "seat": seat.get(),
-                "rollouts": m.search.as_ref().map(|s| s.rollouts),
-            }),
-        );
-        ai::keep(&self.moves, m);
-    }
-
-    /// The agent's latest decisions, shared: the session reads them for a report.
-    pub fn agent_moves(&self) -> AgentMoves {
-        Arc::clone(&self.moves)
     }
 
     fn agent_decides(&mut self, c: Choice) {

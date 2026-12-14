@@ -501,6 +501,19 @@ impl<L: Layout> State<L> {
                 )?;
             }
         }
+        if self.pending == Pending::None {
+            let mut stack_spells = Bitboard::EMPTY;
+            for e in self.stack.iter() {
+                if let Some(r) = e.spell() {
+                    stack_spells.insert(r.slot);
+                }
+            }
+            check(
+                stack_spells == self.zones.stack,
+                "an object is in the stack zone without a stack entry",
+                None,
+            )?;
+        }
         Ok(())
     }
 
