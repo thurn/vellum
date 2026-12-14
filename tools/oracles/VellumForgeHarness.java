@@ -2155,6 +2155,17 @@ public final class VellumForgeHarness {
             boolean played;
             try {
                 floatTaps(sa);
+                if (sa.isTurnFaceUp() && sa.getPayCosts() != null
+                        && run.isAnswerFor(run.peekPastAsserts(), player, "discard")) {
+                    // Turning a card face up is a special action that Forge pays here, not through
+                    // `playSpellAbilityNoStack`. Replay Vellum's choice of the card a morph cost
+                    // discards (CR 702.37e: turning a face-down permanent face up pays its morph cost).
+                    Cost payment = sa.getPayCosts().copy();
+                    payment.getCostParts().replaceAll(part -> part instanceof CostDiscard discard
+                            && "Card".equals(discard.getType()) && discard.getAbilityAmount(sa) == 1
+                            ? run.new ScriptedDiscard(discard) : part);
+                    sa.setPayCosts(payment);
+                }
                 played = ComputerUtil.handlePlayingSpellAbility(player, sa,
                         run.scriptedModes(player, sa) ? spell -> run.chooseTargets(player, spell)
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell) : null);
