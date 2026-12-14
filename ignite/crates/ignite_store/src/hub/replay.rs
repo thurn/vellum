@@ -174,7 +174,11 @@ fn failure(conn: &Connection, fix: &Fix) -> Result<Option<Timestamp>> {
         .transpose()
 }
 
-pub(super) fn control(conn: &Connection, fix: &Fix, failed: Option<Timestamp>) -> Result<Option<Control>> {
+pub(super) fn control(
+    conn: &Connection,
+    fix: &Fix,
+    failed: Option<Timestamp>,
+) -> Result<Option<Control>> {
     if fix.source == "gate" {
         return Ok(Some(Control::Gate));
     }

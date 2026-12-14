@@ -196,7 +196,9 @@ fn control_at_close(conn: &Connection, fix: &Fix, failed: Option<Timestamp>) -> 
         return Ok(Control::Candidate);
     };
     let promoted: Timestamp = parse("promotion time", &promoted)?;
-    let seen = seen.map(|t| parse::<Timestamp>("failure time", &t)).transpose()?;
+    let seen = seen
+        .map(|t| parse::<Timestamp>("failure time", &t))
+        .transpose()?;
     Ok(match seen {
         Some(seen) if seen < promoted => Control::Candidate,
         _ => Control::Nightly,

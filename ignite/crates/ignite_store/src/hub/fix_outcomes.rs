@@ -214,7 +214,8 @@ pub(super) fn record_close(
             tips::REOPENED,
         ],
     )?;
-    let gate_product = landing.is_some_and(|fix| fix.gate.values().any(|o| *o == FixOutcome::Product));
+    let gate_product =
+        landing.is_some_and(|fix| fix.gate.values().any(|o| *o == FixOutcome::Product));
     if outcome == FixOutcome::Product || gate_product {
         // Kept now, while the `results` rows that show the exact failure still exist.
         replay_evidence::preserve(conn, ticket, close_seq)?;

@@ -34,7 +34,8 @@ fn close(db: &Connection, ticket: &str, gate: &[&str], outcome: FixOutcome, now:
 #[test]
 fn a_gate_repair_keeps_its_failure_window_and_stage_after_the_caches_are_pruned() {
     let db = hub::open_in_memory().unwrap();
-    db.execute_batch("
+    db.execute_batch(
+        "
         INSERT INTO tickets(id,title,created_at,created_by,updated_at,version,metadata) VALUES
         ('T1234','fix','2026-11-01T00:00:00.000Z','tester','2026-11-01T00:00:00.000Z',1,'{}');
         INSERT INTO records(id,machine,ticket,verb,class,queued_s,wall_s,cpu_s,peak_mb,ignite,at)
@@ -42,8 +43,16 @@ fn a_gate_repair_keeps_its_failure_window_and_stage_after_the_caches_are_pruned(
         INSERT INTO results(check_name,hash,outcome,machine,record,at,last_lookup)
         VALUES('a:slow','a','fail','m',1,'2026-11-02T00:00:01.000Z','');
         INSERT INTO check_run_days VALUES
-        ('2026-10-30','a:slow','gate',1,0,1),('2026-10-30','a:fast','gate',1,0,3);").unwrap();
-    close(&db, "T1234", &["a:slow"], FixOutcome::None, "2026-11-03T00:00:00.000Z");
+        ('2026-10-30','a:slow','gate',1,0,1),('2026-10-30','a:fast','gate',1,0,3);",
+    )
+    .unwrap();
+    close(
+        &db,
+        "T1234",
+        &["a:slow"],
+        FixOutcome::None,
+        "2026-11-03T00:00:00.000Z",
+    );
     prune_caches(&db);
     let replay = project(&db, Timestamp::EPOCH, time("2026-12-01T00:00:00.000Z")).unwrap();
     let [row] = replay.rows.as_slice() else {
@@ -71,10 +80,19 @@ fn a_regression_not_yet_promoted_is_kept_as_a_candidate_catch_for_sixty_days() {
         INSERT INTO results(check_name,hash,outcome,machine,record,at,last_lookup)
         VALUES('a:slow','a','fail','m',1,'2026-11-02T00:00:01.000Z','');").unwrap();
     let closed = time("2026-11-04T00:00:00.000Z");
-    close(&db, "T5678", &[], FixOutcome::Product, "2026-11-04T00:00:00.000Z");
+    close(
+        &db,
+        "T5678",
+        &[],
+        FixOutcome::Product,
+        "2026-11-04T00:00:00.000Z",
+    );
     prune_caches(&db);
     let day = 86_400.0;
-    assert_eq!(prune(&db, closed.plus_seconds((KEEP_DAYS - 1.) * day)).unwrap(), 0);
+    assert_eq!(
+        prune(&db, closed.plus_seconds((KEEP_DAYS - 1.) * day)).unwrap(),
+        0
+    );
     let replay = project(&db, Timestamp::EPOCH, closed).unwrap();
     let [row] = replay.rows.as_slice() else {
         panic!("expected one repair, got {:?}", replay.rows)
@@ -84,7 +102,10 @@ fn a_regression_not_yet_promoted_is_kept_as_a_candidate_catch_for_sixty_days() {
     assert_eq!(row.control, Some(Control::Candidate));
     assert!(row.prior.is_none());
     // Past its retention the evidence is gone, and the replay is back to the empty caches.
-    assert_eq!(prune(&db, closed.plus_seconds((KEEP_DAYS + 1.) * day)).unwrap(), 1);
+    assert_eq!(
+        prune(&db, closed.plus_seconds((KEEP_DAYS + 1.) * day)).unwrap(),
+        1
+    );
     let replay = project(&db, Timestamp::EPOCH, closed).unwrap();
     assert!(replay.rows[0].failed.is_none() && replay.rows[0].control.is_none());
 }
