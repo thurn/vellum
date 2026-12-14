@@ -570,3 +570,41 @@ def test_advisory_requires_a_current_explicit_harness_result(
         assert by_name[name]["outcome"] == "fail" and "advisory" not in by_name[name]
     for name in ("gap", "known"):
         assert by_name[name]["outcome"] == "pass" and "advisory" not in by_name[name]
+
+
+def test_a_candidate_check_that_failed_before_is_listed_under_a_new_digest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A candidate's explained unsupported result is an advisory only once the check failed
+    # before. Its first failure is cached under its digest, so a repeat needs a new digest
+    # to be played again, or that cached failure blocks every later candidate.
+    repo: Path = repo_with_lists(tmp_path, [])
+    monkeypatch.setattr(adapter, "card_paths", lambda _: {})
+    monkeypatch.setattr(adapter, "dump", lambda *args: ENTRIES)
+    monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
+    monkeypatch.setattr(
+        adapter,
+        "exported",
+        lambda entries: {adapter.oracle_exports.label(e): "x" for e in entries},
+    )
+    history = tmp_path / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(history))
+    history.write_text(json.dumps({"changed_paths": [], "failed_30d": []}))
+
+    def listed(stage: str) -> dict[str, object]:
+        return {
+            str(line["check"]): line["digest"]
+            for line in adapter.list_checks("oracle", repo, stage)
+        }
+
+    before = listed("candidate")
+    failed = adapter.check_name("oracle", ENTRIES[0], "xmage")
+    nightly = failed.replace("oracle:", "oracle-nightly:", 1)
+    for recorded in (failed, nightly):
+        history.write_text(json.dumps({"changed_paths": [], "failed_30d": [recorded]}))
+        after = listed("candidate")
+        assert after[failed] != before[failed]
+        assert {k: v for k, v in after.items() if k != failed} == {
+            k: v for k, v in before.items() if k != failed
+        }
+    assert listed("legacy") == listed("nightly") == before

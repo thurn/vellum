@@ -185,14 +185,28 @@ def digest(
     export: str,
     engine: str,
     listed: Sequence[Mapping[str, str]],
+    repeated: bool = False,
 ) -> str:
     """A check's own input: its engine's side, its scenario's exported input (as
     `oracle_exports.Exports.keys` hashes it), its engine and the list entries naming it.
+    A candidate check that failed in the past 30 days also hashes that fact, because
+    `report` turns its explained unsupported result into an advisory only then: without
+    it, the first failure stays cached under the same input and blocks every candidate.
     """
-    text = json.dumps(
-        ["ignite-oracle-v2", side_hash, export, engine, list(listed)], sort_keys=True
-    )
+    parts: list[object] = ["ignite-oracle-v2", side_hash, export, engine, list(listed)]
+    if repeated:
+        parts.append("failed-before")
+    text = json.dumps(parts, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def failed_before(family: str, check: str, failed: frozenset[str]) -> bool:
+    """Whether `check` failed in the past 30 days as `failed` (the stage history's
+    `failed_30d`) records it, under its own family or the other regression families."""
+    rest = check.partition(":")[2]
+    return any(
+        f"{prefix}:{rest}" in failed for prefix in (family, "oracle", "oracle-nightly")
+    )
 
 
 def card_paths(repo: Path) -> dict[str, str]:
@@ -227,12 +241,14 @@ def lines(
     repo: Path,
     files: Mapping[str, str] | None = None,
     include_card_paths: bool = False,
+    failed: frozenset[str] = frozenset(),
 ) -> list[dict[str, object]]:
     """The list lines of `entries`, each played in both engines. A random scenario's line also
     names, as its own `inputs`, the files of the cards its setup draws (from `files`, card
     paths by name, read from `repo` when None): `own_inputs_run_in_gate` in
     `ignite/checks/oracle.toml` then runs it in the gate of a landing that adds or edits one of
-    them, since a card a landing adds changes only the few seeds whose draws it wins."""
+    them, since a card a landing adds changes only the few seeds whose draws it wins. A check
+    in `failed` (the candidate stage's recent failures) gets the digest of a repeat."""
     sides = {engine: side(repo, engine) for engine in ENGINES}
     listed = allowlisted(repo)
     out: list[dict[str, object]] = []
@@ -251,13 +267,15 @@ def lines(
         ):
             inputs = [card_path]
         for engine in ENGINES:
+            name = check_name(family, entry, engine)
             line: dict[str, object] = {
-                "check": check_name(family, entry, engine),
+                "check": name,
                 "digest": digest(
                     sides[engine],
                     exports[label],
                     engine,
                     listed.get((engine, label), []),
+                    failed_before(family, name, failed),
                 ),
             }
             if inputs:
@@ -428,6 +446,10 @@ def list_checks(
         return []  # An exploration family's checks come from next.
     oracles.require_built()
     entries, files = scoped(family, dump(repo, oracles.GENERATED), repo, stage)
+    from . import stage_history
+
+    # Only the candidate stage's report reads the history, so only its digests hash it.
+    failed = stage_history.read().failed if stage == "candidate" else frozenset()
     return (
         lines(
             family,
@@ -436,6 +458,7 @@ def list_checks(
             repo,
             files,
             include_card_paths=stage == "gate",
+            failed=failed,
         )
         if entries
         else []
@@ -565,13 +588,8 @@ def report(
                 }
                 # The first explicit report still blocks. Only a second one, after the
                 # check failed within the past 30 days, is an advisory.
-                name = check_name(family, s, engine)
-                repeated = any(
-                    f"{prefix}:{name.partition(':')[2]}" in earlier
-                    for prefix in (family, "oracle", "oracle-nightly")
-                )
                 if (
-                    repeated
+                    failed_before(family, check_name(family, s, engine), earlier)
                     and isinstance(reason, str)
                     and reason.strip()
                     and not (s.get("failures") or s.get("failure"))
