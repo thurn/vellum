@@ -304,12 +304,10 @@ impl<L: Layout> State<L> {
     }
 
     /// Keeps the cards of each player who has left the game out of the game `self` restarts
-    /// into, `next`, and still theirs, as they were when the player left ([CR 800.4a]): "When
-    /// a player leaves the game, all objects (see rule 109) owned by that player leave the
-    /// game". A restart deals only the players still in the game. Their commanders stay out
-    /// as the other commanders are put into the new game ([`State::restart_commanders`]).
-    ///
-    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+    /// into, `next`, and still theirs, as they were when the player left (see CR 800.4a,
+    /// under which all objects a departing player owns leave the game). A restart deals only
+    /// the players still in the game. Their commanders stay out as the other commanders are
+    /// put into the new game ([`State::restart_commanders`]).
     #[cold]
     fn keep_departed_cards(&self, next: &mut Self, table: &GameTable) {
         let players = self.players();

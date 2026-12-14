@@ -390,15 +390,13 @@ impl<L: Layout> State<L> {
 
     /// Puts each seat's commanders where `zone` says, as the game is dealt or restarted: the
     /// command zone, as [CR 903.6] does at the start of every game; exile, for a commander
-    /// the restarting effect leaves there ([CR 728.5]): "Some effects that restart the game
-    /// allow some cards to be exempt from this procedure. These cards are not in their owner's
-    /// deck as the new game begins."; or nowhere, for the commander of a player who has left
-    /// the game. Each is still its owner's commander, which is an attribute of the card
-    /// ([CR 903.3]): "The card retains this designation even when it changes zones." The new
-    /// game counts no casts and no commander damage yet.
+    /// the restarting effect exempts from the restart and leaves there (see CR 728.5); or
+    /// nowhere, for the commander of a player who has left the game. Each is still its
+    /// owner's commander, which is an attribute of the card ([CR 903.3]): "The card retains
+    /// this designation even when it changes zones." The new game counts no casts and no
+    /// commander damage yet.
     ///
     /// [CR 903.6]: https://yawgatog.com/resources/magic-rules/#R9036
-    /// [CR 728.5]: https://yawgatog.com/resources/magic-rules/#R7285
     /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
     #[cold]
     #[inline(never)]
