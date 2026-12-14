@@ -816,9 +816,15 @@ list_inputs = [
   "tools/src/vellum_tools/client/pack.py",
 ]
 # The source adapter checks card and fixture references without compiling.
-# Tuning and the generated pack remain mandatory for their own edits.
+# Tuning and the generated pack remain mandatory for edits to tuning data,
+# the crates that parse tuning or record the corpus, and the validation tools.
+# Edits to unrelated UI crates (such as `game_hud` inspector views added by
+# engine tickets) do not force a full `client-headless` build in the gate;
+# candidate verification still runs `client-validation` in full.
 zero_extra_builds_always_when = [
-  "client/**",
+  "client/crates/kit_base/**",
+  "client/crates/vellum_inspect/**",
+  "client/crates/vellum_record/**",
   "data/client/**",
   "tools/src/vellum_tools/client/**",
   "tools/src/vellum_tools/ignite/client.py",

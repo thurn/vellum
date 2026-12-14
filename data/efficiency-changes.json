@@ -2245,5 +2245,10 @@
     "label": "`gate.family_shares` is on: each check family runs only its CPU share at its stage (gate 11.95 of 12 CPU-minutes, candidate 105 of 180, nightly 3,360 of 3,600), so the landing gate lists 57,226 of the 241,714 client-interface checks (two window sizes) and a candidate 68,841 (three sizes plus recent failures) instead of all of them, and the full interface and oracle matrices run once a night. Candidate verification is on again with it",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Prebuilding now skips products used only by candidate or nightly families (including the full native desktop client, Windows cross-build, fuzz and exhaust binaries) and lease prebuilds compile only the workspace whose outputs lie beside the ticket's files instead of every workspace. In addition, `client-validation` forces `client-headless` in the gate only for edits to tuning data, `kit_base`, `vellum_inspect`, `vellum_record`, and the validation tools rather than all of `client/**`, so engine tickets that touch an unrelated UI view no longer trigger full `client-headless` builds in `ignite check` and `ignite land`",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

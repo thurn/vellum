@@ -550,23 +550,22 @@ impl Trees {
         })
     }
 
-    /// Makes every prebuild product current in `tree`, first those beside `files` (see
-    /// [`TreeConfig::prebuild_order`]), and, if all succeed, records `at` as the commit its build
-    /// directories match.
+    /// Makes the prebuild products for `files` current in `tree` (see
+    /// [`TreeConfig::lease_prebuild_products`]), and, if all prebuild products succeeded, records
+    /// `at` as the commit its build directories match.
     fn build(&self, tree: &TreeId, at: &Commit, files: &[String]) -> bool {
-        let built = self
-            .inner
-            .config
-            .prebuild_order(files)
-            .iter()
-            .all(|product| {
-                !crate::steps::stop_requested()
-                    && !matches!(
-                        self.inner.builds.ensure(tree, product, &[]),
-                        BuildResult::Failed { .. }
-                    )
-            });
-        if built && !crate::steps::stop_requested() {
+        let products = self.inner.config.lease_prebuild_products(files);
+        let built = products.iter().all(|product| {
+            !crate::steps::stop_requested()
+                && !matches!(
+                    self.inner.builds.ensure(tree, product, &[]),
+                    BuildResult::Failed { .. }
+                )
+        });
+        if built
+            && !crate::steps::stop_requested()
+            && products.len() == self.inner.config.prebuild.get().len()
+        {
             let _ = self.record_build(tree, at);
         }
         built

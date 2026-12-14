@@ -397,3 +397,81 @@ fn a_warm_interpreter_cannot_launch_a_compiler_even_during_discovery() {
         }
     }
 }
+
+#[test]
+fn an_engine_only_edit_builds_neither_native_nor_headless_downstream_products() {
+    let manifest = r#"
+[product.native]
+compiles = true
+build = "make native"
+inputs = ["src/**"]
+outputs = ["target"]
+
+[product.headless]
+compiles = true
+build = "make headless"
+inputs = ["src/**"]
+outputs = ["target"]
+
+[family.validation]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+zero_extra_builds_always_when = ["ui/crates/data/**", "ui/crates/inspect/**"]
+needs = ["headless"]
+list_needs = []
+list = "lister"
+run = "runner {checks}"
+inputs = ["src/**"]
+
+[family.replay]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["headless"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["src/**"]
+
+[family.autoplay]
+stage = "candidate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["native"]
+list_needs = []
+list = "lister"
+run = "runner {checks}"
+inputs = ["src/**"]
+"#;
+    for changed in [
+        &["src/a.py"][..],
+        &["src/a.py", "ui/crates/hud/src/view.rs"][..],
+    ] {
+        let mut world = world(manifest, changed, FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = true;
+        world.ctx.config.gate.family_shares = true;
+        world.ctx.config.gate.threshold = 0.0;
+        list(
+            &world,
+            &[
+                "validation:tuning".to_owned(),
+                "replay:scene".to_owned(),
+                "autoplay:seed".to_owned(),
+            ],
+        );
+        let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+        assert!(gated.run.passed(), "{gated:?}");
+        assert_eq!(gated.run.ran, 0);
+        assert!(
+            world.builds.requests().is_empty(),
+            "unexpected builds for {changed:?}: {:?}",
+            world.builds.requests()
+        );
+        let text = verbs::render(&verbs::gate_lines(&gated));
+        assert!(text.contains("headless"), "{text}");
+    }
+}

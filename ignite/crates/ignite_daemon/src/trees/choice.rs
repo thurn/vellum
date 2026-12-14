@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use ignite_core::manifest::{InputPattern, Manifest};
+use ignite_core::manifest::{InputPattern, Manifest, Stage};
 
 use super::TreeConfig;
 
@@ -38,18 +38,32 @@ impl TreeConfig {
             .flat_map(|product| product.outputs.iter())
             .map(|dir| dir.trim_matches('/').to_owned())
             .collect();
+        let gate_products: BTreeSet<&str> = manifest
+            .families
+            .values()
+            .filter(|declared| declared.family.stage == Stage::Gate)
+            .flat_map(|declared| {
+                declared
+                    .family
+                    .needs
+                    .iter()
+                    .chain(declared.family.list_needs.iter().flatten())
+            })
+            .map(String::as_str)
+            .collect();
         let outputs: BTreeMap<String, Vec<String>> = manifest
             .products
             .iter()
-            .filter(|(_, product)| {
-                product.inputs.iter().any(|input| {
-                    matches!(
-                        input,
-                        InputPattern::Crate(_)
-                            | InputPattern::CrateLib(_)
-                            | InputPattern::CrateClosure
-                    )
-                })
+            .filter(|(name, product)| {
+                (manifest.families.is_empty() || gate_products.contains(name.as_str()))
+                    && product.inputs.iter().any(|input| {
+                        matches!(
+                            input,
+                            InputPattern::Crate(_)
+                                | InputPattern::CrateLib(_)
+                                | InputPattern::CrateClosure
+                        )
+                    })
             })
             .map(|(name, product)| {
                 let dirs = product.outputs.iter();
@@ -82,20 +96,59 @@ impl TreeConfig {
     }
 
     /// The prebuild products in the order a lease for a ticket naming `files` builds them: first
-    /// those that write a directory beside the files ([`wanted`]), then the rest, each group in
-    /// name order.
+    /// those that write a workspace-local directory beside the files, then those matching a shared
+    /// root output directory, then the rest, each group in name order.
     pub fn prebuild_order(&self, files: &[String]) -> Vec<String> {
+        let mut ordered = self.prebuild.get().as_ref().clone();
+        let ranks = self.prebuild_ranks(files);
+        ordered.sort_by_key(|product| ranks.get(product).copied().unwrap_or(2));
+        ordered
+    }
+
+    /// The products a lease for a ticket naming `files` should prebuild. When `files` names paths
+    /// beside a specific workspace's outputs, only that workspace's products are prebuilt so a
+    /// lease does not compile unrelated workspaces in the background. An empty `files` slice (such
+    /// as an idle prebuild) builds every prebuild product.
+    pub fn lease_prebuild_products(&self, files: &[String]) -> Vec<String> {
+        if files.is_empty() {
+            return self.prebuild_order(files);
+        }
+        let ranks = self.prebuild_ranks(files);
+        let best = ranks.values().copied().min().unwrap_or(2);
+        if best < 2 {
+            self.prebuild
+                .get()
+                .iter()
+                .filter(|product| ranks.get(*product).copied().unwrap_or(2) == best)
+                .cloned()
+                .collect()
+        } else {
+            self.prebuild_order(files)
+        }
+    }
+
+    fn prebuild_ranks(&self, files: &[String]) -> BTreeMap<String, u8> {
         let keep = self.keep.get();
         let wanted = wanted(&keep, files);
         let outputs = self.prebuild_outputs.get();
-        let beside = |product: &String| {
-            outputs
-                .get(product)
-                .is_some_and(|dirs| dirs.iter().any(|dir| wanted.contains(&dir.as_str())))
-        };
-        let (first, rest): (Vec<String>, Vec<String>) =
-            self.prebuild.get().iter().cloned().partition(beside);
-        first.into_iter().chain(rest).collect()
+        self.prebuild
+            .get()
+            .iter()
+            .map(|product| {
+                let rank = match outputs.get(product) {
+                    Some(dirs)
+                        if dirs
+                            .iter()
+                            .any(|dir| dir.contains('/') && wanted.contains(&dir.as_str())) =>
+                    {
+                        0
+                    }
+                    Some(dirs) if dirs.iter().any(|dir| wanted.contains(&dir.as_str())) => 1,
+                    _ => 2,
+                };
+                (product.clone(), rank)
+            })
+            .collect()
     }
 }
 
@@ -236,6 +289,111 @@ mod tests {
             outside_reclaim: None.into(),
             checkout_only: false,
         }
+    }
+
+    #[test]
+    fn products_excludes_candidate_and_nightly_only_products_from_prebuild() {
+        let manifest = ignite_core::manifest::Manifest::from_files(&[(
+            std::path::PathBuf::from("checks.toml"),
+            r#"
+[product.app]
+build = "cargo build -p app"
+inputs = ["crate-lib:app"]
+outputs = ["target", "ui/target"]
+
+[product.headless]
+build = "cargo build -p headless"
+inputs = ["crate-lib:headless"]
+outputs = ["target", "ui/target"]
+
+[product.nightly-bin]
+build = "cargo build -p nightly"
+inputs = ["crate:nightly"]
+outputs = ["ui/target/nightly"]
+
+[family.gate-check]
+stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["headless"]
+list = "list"
+run = "run {checks}"
+inputs = ["ui/**"]
+
+[family.candidate-check]
+stage = "candidate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["app"]
+list = "list"
+run = "run {checks}"
+inputs = ["ui/**"]
+
+[family.nightly-check]
+stage = "nightly"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["nightly-bin"]
+list = "list"
+run = "run {checks}"
+inputs = ["ui/**"]
+"#
+            .to_owned(),
+        )])
+        .unwrap();
+        let (keep, prebuild, _outputs) = TreeConfig::products(&manifest);
+        assert_eq!(prebuild, ["headless"]);
+        assert!(keep.contains(&"ui/target/nightly".to_owned()));
+        assert!(keep.contains(&"target".to_owned()));
+    }
+
+    #[test]
+    fn lease_prebuild_products_prefers_workspace_local_outputs_over_shared_root_target() {
+        let outputs: BTreeMap<String, Vec<String>> = [
+            ("boundary", vec!["target"]),
+            ("engine-tests", vec!["target", "engine/target"]),
+            ("headless", vec!["target", "ui/target"]),
+            ("tool-tests", vec!["tool/target"]),
+        ]
+        .into_iter()
+        .map(|(name, dirs)| {
+            (
+                name.to_owned(),
+                dirs.into_iter().map(String::from).collect(),
+            )
+        })
+        .collect();
+        let keep: BTreeSet<String> = outputs.values().flatten().cloned().collect();
+        let config = TreeConfig {
+            repo: "repo".into(),
+            dir: "repo/trees".into(),
+            remote: "origin".to_owned(),
+            saved: "ignite/".to_owned(),
+            branches: Vec::new(),
+            ticket_tree_ceiling: 1,
+            landing_trees: 0,
+            keep: keep.into_iter().collect::<Vec<_>>().into(),
+            prebuild: outputs.keys().cloned().collect::<Vec<_>>().into(),
+            compiled_outputs: BTreeSet::from(["target".to_owned()]).into(),
+            prebuild_outputs: outputs.into(),
+            outside_reclaim: None.into(),
+            checkout_only: false,
+        };
+        let engine = ["engine/crates/kernel/src/lib.rs".to_owned()];
+        assert_eq!(
+            config.prebuild_order(&engine),
+            ["engine-tests", "boundary", "headless", "tool-tests"]
+        );
+        assert_eq!(config.lease_prebuild_products(&engine), ["engine-tests"]);
+        let ui = ["ui/crates/hud/src/lib.rs".to_owned()];
+        assert_eq!(config.lease_prebuild_products(&ui), ["headless"]);
+        assert_eq!(
+            config.lease_prebuild_products(&[]),
+            ["boundary", "engine-tests", "headless", "tool-tests"]
+        );
     }
 
     #[test]
