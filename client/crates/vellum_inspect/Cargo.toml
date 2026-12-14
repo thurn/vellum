@@ -32,10 +32,6 @@ name = "client-frame-counts"
 path = "src/bin/frame_counts.rs"
 test = false
 
-[features]
-# Replay and the native tools use the same deterministic input driver.
-headless = ["game_play/driver"]
-
 [dependencies]
 # The id of a shortcut's label, which the feature map prints in English.
 vellum_messages.workspace = true
@@ -43,7 +39,8 @@ kit_base.workspace = true
 kit_scene.workspace = true
 app_client = { workspace = true, features = ["stories"] }
 game_hud.workspace = true
-game_play.workspace = true
+# Replay and the native tools use the same deterministic input driver.
+game_play = { workspace = true, features = ["driver"] }
 game_table.workspace = true
 kit_frame.workspace = true
 kit_probe.workspace = true

@@ -41,7 +41,6 @@ developer-filing = []
 tools = [
     "developer-filing",
     "dep:vellum_inspect",
-    "vellum_inspect/headless",
     "vellum_host/drive",
     "vellum_host/headless",
     "dep:socket2",
