@@ -1346,6 +1346,7 @@ impl Expert<'_> {
                 }
                 CastingOption::Offspring(c)
                 | CastingOption::Multikicker(c)
+                | CastingOption::Squad(c)
                 | CastingOption::Buyback(c)
                 | CastingOption::Entwine { cost: c, .. } => cost += i32::from(c.mana_value()),
                 CastingOption::Replicate(_)

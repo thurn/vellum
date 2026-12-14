@@ -17,6 +17,7 @@ pub mod coins;
 pub mod combat;
 pub mod combat_roles;
 pub mod continuous;
+pub mod copies;
 pub mod costs;
 pub mod counters;
 pub mod crimes;
@@ -257,6 +258,8 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         casting::CONDITIONAL_ALTERNATIVE,
     ),
     ("casting", names::SHATTERING_SPREE, casting::REPLICATE),
+    ("copies", names::SYNDIC_OF_TITHES, copies::EXTORT),
+    ("copies", names::POWDER_GANGER, copies::SQUAD),
     ("choices", names::ELITE_SPELLBINDER, choices::SCENARIOS),
     (
         "choices",

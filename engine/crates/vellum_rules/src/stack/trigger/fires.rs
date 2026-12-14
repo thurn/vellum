@@ -99,7 +99,7 @@ pub(super) fn fires<L: Layout>(
                 // of X for that ability is the same as the value of X for that spell".
                 EntersTrigger::Enters | EntersTrigger::EntersOrTransforms => subject
                     .matches(object, words)
-                    .then(|| info(Some(object), you, s.x_of(object.slot))),
+                    .then(|| info(Some(object), you, entered_amount(s, t, of, object))),
                 // Triggers are matched as the move finishes, before anything else can tap or untap
                 // the permanent, so whether it is tapped now is whether it entered tapped (CR 603.2).
                 EntersTrigger::EntersUntapped => (!s.object(object.slot).is_tapped()
@@ -583,4 +583,39 @@ fn paid_kinds<L: Layout>(
         return None;
     }
     Some(costs.kinds(face))
+}
+
+/// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for
+/// squad's ability ([`crate::card::Ability::SQUAD`]), the times its squad cost was paid, which
+/// the ability needs once the creature has left (Galadhrim Brigade's ruling: "If the spell
+/// resolves but the creature with squad leaves the battlefield before its squad ability
+/// resolves, you'll still create the token copies."). Squad's ability reads no X.
+#[inline]
+fn entered_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: ObjectRef<L>,
+) -> L::Count {
+    if t.can(Capability::Replicate) {
+        squad_amount(s, t, of, object)
+    } else {
+        s.x_of(object.slot)
+    }
+}
+
+/// [`entered_amount`] in a game whose cards have a cost paid any number of times.
+#[cold]
+#[inline(never)]
+fn squad_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: ObjectRef<L>,
+) -> L::Count {
+    if super::ability(t, of).is_squad() {
+        s.times_kicked(object.slot)
+    } else {
+        s.x_of(object.slot)
+    }
 }

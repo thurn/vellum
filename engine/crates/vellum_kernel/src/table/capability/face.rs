@@ -577,10 +577,10 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Miracle(_) => {
                     Capability::Miracle.bit() | Capability::CardsDrawn.bit()
                 }
-                // Multikicker is paid any number of times, counted as replicate's is.
-                CastingOption::Replicate(_) | CastingOption::Multikicker(_) => {
-                    Capability::Replicate.bit()
-                }
+                // Multikicker and squad are paid any number of times, counted as replicate's is.
+                CastingOption::Replicate(_)
+                | CastingOption::Multikicker(_)
+                | CastingOption::Squad(_) => Capability::Replicate.bit(),
                 // Emerge sacrifices a permanent as part of the spell's cost.
                 CastingOption::Emerge { .. } => Capability::MovesPermanentToCast.bit(),
                 // Madness's exile trigger, blitz's end-step sacrifice and casualty's copy are

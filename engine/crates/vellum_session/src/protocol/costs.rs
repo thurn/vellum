@@ -78,6 +78,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 CastingOption::Flashback { .. } => Msg::prompt_candidate_with_flashback(),
                 CastingOption::Mutate { cost, .. } => Msg::prompt_candidate_with_mutate(mana(cost)),
                 CastingOption::Buyback(cost) => Msg::prompt_candidate_with_buyback(mana(cost)),
+                CastingOption::Squad(cost) => Msg::prompt_candidate_with_squad(mana(cost)),
                 CastingOption::Keyed { keyword, cost } => match keyword {
                     CostKeyword::Spectacle => Msg::prompt_candidate_with_spectacle(mana(cost)),
                     CostKeyword::Surge => Msg::prompt_candidate_with_surge(mana(cost)),

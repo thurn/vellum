@@ -633,7 +633,8 @@ pub(super) fn possessive(who: &str) -> String {
 /// Whether an ability is part of a keyword that a casting option names, whose line says
 /// it: the impending ability's "isn't a creature" and its countdown, offspring's copy, and
 /// evoke's sacrifice, modular's dies trigger, which its replacement's line says, and
-/// reconfigure's second ability, which its first's line says
+/// reconfigure's second ability, which its first's line says, and squad's entering trigger,
+/// which its casting option's line says
 /// ([CR 702.176a](https://yawgatog.com/resources/magic-rules/#R702176a),
 /// [CR 702.175a](https://yawgatog.com/resources/magic-rules/#R702175a),
 /// [CR 702.74a](https://yawgatog.com/resources/magic-rules/#R70274a)).
@@ -653,6 +654,7 @@ pub(super) fn part_of_keyword(ability: &Ability) -> bool {
         })
     };
     ability.is_replicate()
+        || ability.is_squad()
         || ability.gift().is_some_and(|(_, permanent)| permanent)
         || ability.is_modular_dies()
         || ability.is_reconfigure_unattach()

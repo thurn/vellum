@@ -74,6 +74,8 @@ hud-inspector-paid-web-slinging = web-slinging
 hud-inspector-paid-sneak = sneak
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-jump-start = jump-start
+# Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-squad = squad
 
 # Composed: why a card can't be played or a creature can't attack. `$by` is the source's name.
 hud-inspector-refusal-timing-by = Sorcery speed: { $by }

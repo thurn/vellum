@@ -167,7 +167,7 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
             match option {
                 // Only miracle's and madness's triggered abilities offer their costs
                 // ([`only_sets`]), and
-                // replicate and multikicker are chosen during casting
+                // replicate, multikicker and squad are chosen during casting
                 // ([`CastStep::Replicate`]) rather than expanding priority options.
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
@@ -176,7 +176,8 @@ fn option_sets_for<'a, const GRAVEYARD: bool, const FORETOLD: bool>(
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)
                 | CastingOption::Replicate(_)
-                | CastingOption::Multikicker(_) => {
+                | CastingOption::Multikicker(_)
+                | CastingOption::Squad(_) => {
                     return false;
                 }
                 CastingOption::Warp(_) if !in_own_hand() => return false,

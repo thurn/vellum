@@ -162,6 +162,11 @@ impl Holes<'_> {
                 confirm: Msg::prompt_multikicker_confirm(0),
                 ..Said::default()
             },
+            Purpose::Squad => Said {
+                title: Msg::prompt_squad_title(),
+                confirm: Msg::prompt_squad_confirm(0),
+                ..Said::default()
+            },
             Purpose::PlayOrDraw => Said {
                 title: Msg::prompt_play_or_draw_title(),
                 ..Said::default()

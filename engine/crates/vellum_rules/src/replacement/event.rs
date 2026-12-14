@@ -83,6 +83,10 @@ pub struct Entry<L: Layout = Small> {
     /// The number of permanents it sacrificed to its devour ability as it entered (see
     /// CR 702.82b), which a permanent whose face asks it remembers ([`Memo::Devoured`]).
     pub devoured: L::Count,
+    /// The times its spell's multikicker or squad cost was paid (see CR 702.33c and
+    /// CR 702.157a), which the permanent remembers ([`Memo::Kicked`]) before any of its enters
+    /// abilities checks an intervening "if" that counts them.
+    pub kicked: L::Count,
     /// Whether it gains the keywords its "may enter with an additional counter" replacement
     /// gives when its controller declines the counter: riot's haste (see CR 702.136a). Which
     /// keywords is read from its face as it arrives, so that every move does not carry them.
@@ -154,6 +158,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if !vellum_kernel::Number::is_zero(entry.devoured) {
         super::devour::remember_devoured(s, t, slot, entry.devoured)?;
+    }
+    if !vellum_kernel::Number::is_zero(entry.kicked) {
+        s.remember(slot, Memo::Kicked(entry.kicked))?;
     }
     if entry.otherwise == Otherwise::Gains {
         super::entry_choice::gain_otherwise(s, t, permanent)?;

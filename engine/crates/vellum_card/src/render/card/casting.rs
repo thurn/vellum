@@ -160,6 +160,8 @@ pub(super) fn casting_line(
             },
         ),
         CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
+        // Squad's line says its entering trigger too ([`crate::Ability::SQUAD`]).
+        CastingOption::Squad(cost) => (true, format!("Squad {}", mana_text(cost))),
         CastingOption::Aftermath => (true, "Aftermath".to_owned()),
         // Jump-start's line is the last of the text, and the other keyed ways' the first.
         CastingOption::Keyed { keyword, cost } => {

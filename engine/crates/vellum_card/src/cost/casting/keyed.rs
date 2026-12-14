@@ -7,9 +7,8 @@ use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
-use super::CastingKind;
-#[cfg(doc)]
-use super::CastingOption;
+use super::{CastingKind, CastingOption};
+use crate::mana::ManaCost;
 
 /// A keyword that names a way to cast a spell for another cost. Its rules are in the table of
 /// `const fn`s below, so one [`CastingOption::Keyed`] arm in each reader serves them all.
@@ -188,5 +187,21 @@ impl CostKeyword {
                  to paying its other costs. Then exile this card.",
             ),
         }
+    }
+}
+
+impl CastingOption {
+    /// Squad ([CR 702.157a]): "“Squad [cost]” means “As an additional cost to cast this spell,
+    /// you may pay [cost] any number of times” and “When this creature enters, if its squad cost
+    /// was paid, create a token that’s a copy of it for each time its squad cost was paid.”" As
+    /// a card file writes "Squad {2}": `CastingOption::squad(mana("{2}"))`, beside
+    /// [`crate::Ability::SQUAD`], the entering half. The count is asked as multikicker's is and
+    /// kept as the times the spell was kicked ([`crate::Amount::TimesKicked`]), but squad's cost
+    /// is no kicker cost, so the spell is not "kicked" ([`CastingOption::kind`] is `None`).
+    /// Powder Ganger and Galadhrim Brigade have it.
+    ///
+    /// [CR 702.157a]: https://yawgatog.com/resources/magic-rules/#R702157a
+    pub const fn squad(cost: ManaCost) -> CastingOption {
+        CastingOption::Squad(cost)
     }
 }

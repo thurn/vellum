@@ -19,7 +19,11 @@ pub(super) use crate::prompts::feature::bar_only as view;
 pub(in crate::prompts) fn inline_confirm(prompt: &PromptView) -> Option<&PromptButton> {
     if !matches!(
         prompt.purpose,
-        Purpose::X | Purpose::Replicate | Purpose::Multikicker | Purpose::PayAnyCounters
+        Purpose::X
+            | Purpose::Replicate
+            | Purpose::Multikicker
+            | Purpose::Squad
+            | Purpose::PayAnyCounters
     ) || !matches!(prompt.body, ShapeBody::Number { .. })
     {
         return None;
@@ -70,7 +74,7 @@ pub(in crate::prompts) fn stepper(prompt: &PromptView, input: &HudIn) -> Option<
         .zip(values.last())
         .map_or(0, |(first, last)| last.saturating_sub(*first));
     let large_steps = match prompt.purpose {
-        Purpose::X | Purpose::Replicate | Purpose::Multikicker => true,
+        Purpose::X | Purpose::Replicate | Purpose::Multikicker | Purpose::Squad => true,
         Purpose::PayAnyCounters => range_max.is_some(),
         _ => span >= 10,
     };

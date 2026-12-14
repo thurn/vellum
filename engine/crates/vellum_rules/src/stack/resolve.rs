@@ -710,7 +710,7 @@ pub(super) fn enter_battlefield<L: Layout>(
     if t.can(Capability::ManaSpent) {
         crate::casting::carry_mana_spent(s, t, spell.slot, entry.card(), entry.face(), &mut how);
     }
-    let kicked = casting::times_kicked(s, t, spell.slot);
+    how.kicked = casting::times_kicked(s, t, spell.slot);
     let gift = casting::gift::promised(s, t, spell.slot);
     event::move_batch(
         s,
@@ -736,7 +736,7 @@ pub(super) fn enter_battlefield<L: Layout>(
     if let Some(opponent) = gift {
         casting::gift::remember(s, spell.slot, opponent)?;
     }
-    casting::remember_kicked(s, spell.slot, kicked)
+    Ok(())
 }
 
 /// Updates records that refer to a spell and schedules paid casting options' delayed

@@ -291,12 +291,16 @@ impl Face {
         false
     }
 
-    /// Whether the face has a multikicker cost ([`CastingOption::Multikicker`]), the one
-    /// whose payments "for each time it was kicked" counts.
+    /// Whether the face has a cost paid any number of times whose payments the spell counts
+    /// as [`crate::Amount::TimesKicked`]: multikicker ([`CastingOption::Multikicker`]), whose
+    /// "for each time it was kicked" reads it, or squad ([`CastingOption::Squad`]).
     pub const fn multikicked(&self) -> bool {
         let mut i = 0;
         while i < self.casting.len() {
-            if matches!(self.casting[i], CastingOption::Multikicker(_)) {
+            if matches!(
+                self.casting[i],
+                CastingOption::Multikicker(_) | CastingOption::Squad(_)
+            ) {
                 return true;
             }
             i += 1;

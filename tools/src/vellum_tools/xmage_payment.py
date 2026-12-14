@@ -419,8 +419,9 @@ def cast_answers(
             "Disguise",
             "Warp",
             "Replicate",
-            # Multikicker, like replicate, is asked as a count, not as a yes or no.
+            # Multikicker and squad, like replicate, are asked as a count, not as a yes or no.
             "Multikicker",
+            "Squad",
             # The aftermath half is cast by its name from the graveyard, and nothing is asked.
             "Aftermath",
             # The keyed ways are spell abilities XMage's cast command selects.
@@ -452,7 +453,7 @@ def cast_answers(
 
 
 # The purposes of the questions that ask how many times to pay a repeated cost.
-REPEATED: frozenset[str] = frozenset({"replicate", "multikicker"})
+REPEATED: frozenset[str] = frozenset({"replicate", "multikicker", "squad"})
 
 
 def cast_choices(
@@ -503,10 +504,10 @@ def cast_choices(
     if alternative is not None:
         lines.append(f"setCastCost({who}, {java_string(alternative)});")
     if not asks_replicate and any(
-        option["keyword"] in ("Replicate", "Multikicker")
+        option["keyword"] in ("Replicate", "Multikicker", "Squad")
         for option in cards.casting(card, face)
     ):
-        # XMage may ask when the replicate or multikicker cost alone is payable. Vellum
+        # XMage may ask when the replicate, multikicker or squad cost alone is payable. Vellum
         # offers the choice only when the total, including the spell's base cost, is payable.
         lines.append(f'setOptionalChoice({who}, {at}, "No");')
     return lines

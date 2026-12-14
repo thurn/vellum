@@ -28,6 +28,7 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         CastingName::Buyback => Msg::prompt_way_buyback(),
         CastingName::Entwine => Msg::prompt_way_entwine(),
         CastingName::Multikicker => Msg::prompt_way_multikicker(),
+        CastingName::Squad => Msg::prompt_way_squad(),
         CastingName::Gift => Msg::prompt_way_gift(),
         CastingName::Spectacle => Msg::prompt_way_spectacle(),
         CastingName::Surge => Msg::prompt_way_surge(),

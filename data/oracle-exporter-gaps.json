@@ -1558,5 +1558,17 @@
     "card": "Voracious Cobra",
     "scenario": "generated 37: face an opponent attack on the battlefield",
     "gap": "the opponent declares no attackers on turn 4 and Forge skips the end of combat step of a combat with no attackers, so the harness never gets the priority there that the scenario waits for"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Powder Ganger",
+    "scenario": "Powder Ganger with squad paid twice is three Gangers",
+    "gap": "XMage asks to order the two token copies' identical enters triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Powder Ganger",
+    "scenario": "Squad paid twice makes two token copies of the creature",
+    "gap": "XMage asks to order the two token copies' identical enters triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
   }
 ]

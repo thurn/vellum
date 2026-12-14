@@ -166,9 +166,9 @@ def queue_answer(
         # XMage's BlightCost chooses the creature with `choose`, from the choice queue.
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
-    if action.get("purpose", p.purpose) in ("replicate", "multikicker"):
-        # XMage's ReplicateAbility, and KickerAbility for multikicker, loop `chooseUse` until
-        # the player says false.
+    if action.get("purpose", p.purpose) in ("replicate", "multikicker", "squad"):
+        # XMage's ReplicateAbility, KickerAbility for multikicker and SquadAbility loop
+        # `chooseUse` until the player says false.
         n = cast(int, pick["n"])
         for _ in range(n):
             exporter.emit(f"setChoice({who}, true);")

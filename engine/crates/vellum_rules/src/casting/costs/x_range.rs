@@ -50,6 +50,7 @@ pub(in crate::casting) fn x_range_start(face: &Face, costs: Castings, free: bool
                 | CastingOption::Buyback(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
+                | CastingOption::Squad(_)
                 | CastingOption::Keyed { .. }
                 | CastingOption::Aftermath => 0,
             };

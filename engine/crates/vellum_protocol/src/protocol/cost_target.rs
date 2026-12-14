@@ -29,6 +29,9 @@ pub enum PaidCost {
     /// Cast from a graveyard with jump-start
     /// ([CR 702.133a](https://yawgatog.com/resources/magic-rules/#R702133a)).
     JumpStart,
+    /// A creature spell whose squad cost was paid at least once
+    /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)).
+    Squad,
 }
 
 /// A player or an object, as a target or a recipient of damage.

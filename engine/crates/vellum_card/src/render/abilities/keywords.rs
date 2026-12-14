@@ -357,7 +357,8 @@ fn rebound(reminder: bool) -> String {
     }
 }
 
-/// Cascade's or prowess's whole ability (CR 702.85a, CR 702.108a), each triggered by a cast.
+/// Cascade's, prowess's or extort's whole ability (CR 702.85a, CR 702.108a, CR 702.101a),
+/// each triggered by a cast.
 fn cast_keyword(ability: &Ability) -> Option<String> {
     let Behavior::Data(effect) = ability.body() else {
         return None;
@@ -372,6 +373,9 @@ fn cast_keyword(ability: &Ability) -> Option<String> {
         && trigger.event == TriggerEvent::Casts
     {
         return Some("Prowess".to_owned());
+    }
+    if ability.is_extort() && trigger.event == TriggerEvent::Casts {
+        return Some("Extort".to_owned());
     }
     None
 }

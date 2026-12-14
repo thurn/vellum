@@ -415,6 +415,7 @@ impl Policy<'_> {
                 | CastingOption::Buyback(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
+                | CastingOption::Squad(_)
                 | CastingOption::Keyed { .. }
                 | CastingOption::Aftermath => 0,
                 // Dash trades a lasting blocker for an immediate attacker and keeps the card.

@@ -9222,6 +9222,39 @@
       "covered": "Effect::MayCast"
     }
   ],
+  "Powder Ganger": [
+    {
+      "published_at": "2024-03-08",
+      "hash": "5fdb241eb75e",
+      "covered": "Ability::SQUAD"
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "6f0822937be5",
+      "covered": "Ability::SQUAD"
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "77fc9c2fb046",
+      "scenario": [
+        "Countered Powder Ganger makes no tokens"
+      ]
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "7c8d60e37edf",
+      "scenario": [
+        "Powder Ganger killed before squad resolves still makes its token"
+      ]
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "d809f6d24ae3",
+      "scenario": [
+        "Powder Ganger with squad paid twice is three Gangers"
+      ]
+    }
+  ],
   "Prey Upon": [
     {
       "published_at": "2018-12-07",
@@ -11295,6 +11328,32 @@
     }
   ],
   "Sylvan Scrying": [],
+  "Syndic of Tithes": [
+    {
+      "published_at": "2024-01-12",
+      "hash": "7eaca5417cfd",
+      "scenario": [
+        "Syndic of Tithes extorts as Lightning Bolt is cast"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9ecd31039ffd",
+      "scenario": [
+        "Syndic of Tithes gains nothing when the opponent can't lose life"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9cb93af58f68",
+      "covered": "Ability::EXTORT"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9f9a6b1a5f6a",
+      "covered": "Ability::EXTORT"
+    }
+  ],
   "Taiga": [
     {
       "published_at": "2008-10-01",

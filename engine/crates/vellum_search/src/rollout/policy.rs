@@ -336,6 +336,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Casualty(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
+                | CastingOption::Squad(_)
                 // Spectacle, surge, web-slinging and sneak: the same spell for another cost.
                 | CastingOption::Keyed { .. }
                 | CastingOption::Aftermath => 0,

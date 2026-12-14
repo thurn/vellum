@@ -40,6 +40,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             CastingOption::Overload { .. } => Some(PaidCost::Overload),
             CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
             CastingOption::Replicate(_) => Some(PaidCost::Replicate),
+            CastingOption::Squad(_) => Some(PaidCost::Squad),
             CastingOption::Keyed { keyword, .. } => Some(match keyword {
                 CostKeyword::Spectacle => PaidCost::Spectacle,
                 CostKeyword::Surge => PaidCost::Surge,

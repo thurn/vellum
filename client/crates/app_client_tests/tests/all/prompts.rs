@@ -412,8 +412,13 @@ fn a_table_yes_or_no_centers_its_question_in_the_heading_with_buttons_in_the_doc
 /// the steps, and neither the value nor the cost it makes anywhere else.
 #[test]
 fn the_value_of_x_is_on_its_pay_button_between_the_steps() {
-    // Replicate and multikicker counts are paid on the same button, in the same place.
-    for purpose in [Purpose::X, Purpose::Replicate, Purpose::Multikicker] {
+    // Replicate, multikicker and squad counts are paid on the same button, in the same place.
+    for purpose in [
+        Purpose::X,
+        Purpose::Replicate,
+        Purpose::Multikicker,
+        Purpose::Squad,
+    ] {
         pays_between_the_steps(purpose);
     }
 }

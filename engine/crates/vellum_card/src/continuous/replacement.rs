@@ -741,6 +741,7 @@ impl ChosenKind {
             | Purpose::PhyrexianCost
             | Purpose::Replicate
             | Purpose::Multikicker
+            | Purpose::Squad
             | Purpose::Splice
             | Purpose::Madness
             | Purpose::Exert

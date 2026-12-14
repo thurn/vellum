@@ -242,6 +242,8 @@ pub enum CastingOption {
         keyword: CostKeyword,
         cost: ManaCost,
     },
+    /// Squad's cost, paid any number of times ([`CastingOption::squad`] has its rules).
+    Squad(ManaCost),
 }
 
 /// The part of a granted escape cost that is not mana ([`CastingOption::Escape`]): "exile
@@ -363,6 +365,7 @@ pub enum OptionKind {
     Megamorph,
     Disguise,
     Keyed(CostKeyword),
+    Squad,
 }
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -442,6 +445,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
+            | CastingOption::Squad(_)
             | CastingOption::Aftermath => None,
         }
     }
@@ -508,6 +512,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
+            | CastingOption::Squad(_)
             | CastingOption::Aftermath => None,
         }
     }
@@ -518,7 +523,8 @@ impl CastingOption {
     /// whether emerge, retrace, casualty, buyback, entwine or aftermath was paid. A
     /// multikicker cost is a kicker cost ([CR 702.33c]), so "if it was kicked" reads it
     /// ([CR 702.33d]): "If a spell's controller declares the intention to pay any of that
-    /// spell's kicker costs, that spell has been 'kicked.'"
+    /// spell's kicker costs, that spell has been 'kicked.'" Squad's cost is no kicker cost, so
+    /// a squad spell is not kicked.
     ///
     /// [CR 702.33c]: https://yawgatog.com/resources/magic-rules/#R70233c
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
@@ -555,6 +561,7 @@ impl CastingOption {
             | CastingOption::Casualty(_)
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
+            | CastingOption::Squad(_)
             | CastingOption::Aftermath => {
                 return None;
             }
@@ -600,6 +607,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
+            | CastingOption::Squad(_)
             | CastingOption::Aftermath => None,
         }
     }
@@ -640,6 +648,7 @@ impl CastingOption {
             CastingOption::Multikicker(_) => OptionKind::Multikicker,
             CastingOption::Aftermath => OptionKind::Aftermath,
             CastingOption::Keyed { keyword, .. } => OptionKind::Keyed(keyword),
+            CastingOption::Squad(_) => OptionKind::Squad,
         }
     }
 
@@ -713,6 +722,7 @@ impl CastingOption {
             | CastingOption::Buyback(cost)
             | CastingOption::Entwine { cost, .. }
             | CastingOption::Multikicker(cost)
+            | CastingOption::Squad(cost)
             | CastingOption::Keyed { cost, .. } => cost,
             CastingOption::Morph(_) | CastingOption::Megamorph(_) | CastingOption::Disguise(_) => {
                 ManaCost::generic(3)
@@ -765,6 +775,7 @@ impl CastingOption {
             | CastingOption::Disturb(_)
             | CastingOption::Buyback(_)
             | CastingOption::Multikicker(_)
+            | CastingOption::Squad(_)
             | CastingOption::Gift
             | CastingOption::Aftermath => &[],
         }

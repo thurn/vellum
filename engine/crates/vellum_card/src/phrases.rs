@@ -510,3 +510,43 @@ pub const fn pt_are(power: &'static Amount, toughness: &'static Amount) -> Modif
         toughness: Some(toughness),
     }
 }
+
+/// The greatest N of [`drain_each_opponent`].
+pub const DRAIN_MOST: u8 = 5;
+
+/// Each opponent loses N life and you gain the life lost this way, for N from 0 to
+/// [`DRAIN_MOST`].
+static DRAINS: [[Effect; 2]; DRAIN_MOST as usize + 1] = {
+    let mut drains = [drain(0); DRAIN_MOST as usize + 1];
+    let mut n: u8 = 1;
+    while n <= DRAIN_MOST {
+        drains[n as usize] = drain(n);
+        n += 1;
+    }
+    drains
+};
+
+/// The two instructions of [`drain_each_opponent`] for `n`.
+const fn drain(n: u8) -> [Effect; 2] {
+    [
+        Effect::LoseLife {
+            player: Players::EachOpponent,
+            amount: Amount::Fixed(n),
+        },
+        Effect::GainLife {
+            player: Players::You,
+            amount: Amount::ThatMany,
+        },
+    ]
+}
+
+/// "Each opponent loses N life and you gain life equal to the total life lost this way": the
+/// gain reads [`Amount::ThatMany`], which after a loss of life by several players is the total
+/// they lost, so an opponent who loses less (or none) gives less. Extort's payoff
+/// ([`Ability::EXTORT`]) with N = 1, and Blood Tithe's "Each opponent loses 3 life. You gain
+/// life equal to the life lost this way." with N = 3. N runs from 1 to [`DRAIN_MOST`]; a larger N fails to
+/// build.
+pub const fn drain_each_opponent(n: u8) -> Effect {
+    assert!(n >= 1 && n <= DRAIN_MOST, "a drain runs from 1 to 5");
+    Effect::Sequence(&DRAINS[n as usize])
+}

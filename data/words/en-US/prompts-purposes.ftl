@@ -162,6 +162,12 @@ prompt-multikicker =
     .title = Choose options.
     .confirm = Multikicker { $count }
 
+# Composed: modelled on replicate's prompt above, because no recording shows a squad spell
+# cast.
+prompt-squad =
+    .title = Choose options.
+    .confirm = Squad { $count }
+
 # Composed: the recordings' games begin with the choice made ("You Go First", 0VsYGs88NXA
 # 16:58.0).
 prompt-play-or-draw =

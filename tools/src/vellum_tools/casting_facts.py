@@ -63,6 +63,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "WebSlinging",
     "Sneak",
     "JumpStart",
+    "Squad",
 )
 
 # The options that cast a card from its owner's graveyard (`CastingOption::from_graveyard`).
@@ -74,7 +75,7 @@ GRAVEYARD_KEYWORDS: frozenset[str] = frozenset(
 FACE_DOWN_KEYWORDS = ("Morph", "Megamorph", "Disguise")
 
 # The options paid any number of times, whose count the cast asks after choosing them.
-REPEATED_KEYWORDS: frozenset[str] = frozenset({"Replicate", "Multikicker"})
+REPEATED_KEYWORDS: frozenset[str] = frozenset({"Replicate", "Multikicker", "Squad"})
 
 # The options whose mechanisms Vellum declares but does not play yet: no game offers them, so
 # no scenario casts with one, and an exporter refuses a card that lists one.

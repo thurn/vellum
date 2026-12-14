@@ -98,7 +98,7 @@ impl Number {
             cancel: ((phyrexian
                 || matches!(
                     purpose,
-                    Purpose::X | Purpose::Replicate | Purpose::Multikicker
+                    Purpose::X | Purpose::Replicate | Purpose::Multikicker | Purpose::Squad
                 ))
                 && decision.cancellable)
                 .then(|| decision.prompt.words.cancel.clone()),
@@ -216,6 +216,7 @@ impl Number {
             label: match self.purpose {
                 Purpose::Replicate if value.n != 0 => Msg::prompt_replicate_confirm(count),
                 Purpose::Multikicker if value.n != 0 => Msg::prompt_multikicker_confirm(count),
+                Purpose::Squad if value.n != 0 => Msg::prompt_squad_confirm(count),
                 Purpose::PayAnyCounters => Msg::prompt_pay_any_counters_confirm(
                     i64::try_from(value.n)
                         .map_or_else(|_| Arg::from(value.n.to_string()), Arg::from),
@@ -227,6 +228,7 @@ impl Number {
                 Purpose::PhyrexianCost
                 | Purpose::Replicate
                 | Purpose::Multikicker
+                | Purpose::Squad
                 | Purpose::PayAnyCounters => Msg::default(),
                 _ => Msg::prompt_x_value(count),
             },

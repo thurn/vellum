@@ -12,6 +12,7 @@ mod accessors;
 mod attack_keywords;
 mod behavior;
 mod block_keywords;
+mod cast_keywords;
 mod chapter;
 mod commander;
 mod companion;

@@ -50,6 +50,7 @@ pub enum CastingName {
     WebSlinging,
     Sneak,
     JumpStart,
+    Squad,
 }
 
 impl From<CastingOption> for CastingName {
@@ -89,6 +90,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Multikicker(_) => CastingName::Multikicker,
             CastingOption::Aftermath => CastingName::Aftermath,
             CastingOption::Gift => CastingName::Gift,
+            CastingOption::Squad(_) => CastingName::Squad,
             CastingOption::Keyed { keyword, .. } => match keyword {
                 CostKeyword::Spectacle => CastingName::Spectacle,
                 CostKeyword::Surge => CastingName::Surge,

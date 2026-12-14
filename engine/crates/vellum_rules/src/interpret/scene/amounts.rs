@@ -137,10 +137,16 @@ impl<L: Layout> Scene<'_, L> {
                 self.subject.info.amount.to_i64()
             }
             // The times the source, a spell or the permanent it became, was kicked: what it
-            // remembers of its multikicker payments (see CR 702.33c), 0 once it is a new object.
-            Amount::TimesKicked => self
-                .source()
-                .map_or(0, |spell| self.s.times_kicked(spell.slot).to_i64()),
+            // remembers of its multikicker or squad payments (see CR 702.33c, CR 702.157a).
+            // Squad's ability kept the count as it triggered (`trigger::fires`) for a creature
+            // that has since left; any other reads 0 once its source is a new object.
+            Amount::TimesKicked => match self.source() {
+                Some(spell) => self.s.times_kicked(spell.slot).to_i64(),
+                None if crate::stack::trigger::ability(self.t, &self.subject.of).is_squad() => {
+                    self.subject.info.amount.to_i64()
+                }
+                None => 0,
+            },
             // The colors of mana spent to cast this spell, which it remembers on the stack
             // while it resolves; a copy remembers none, and an ability is no spell.
             Amount::ColorsSpent => match self.source() {

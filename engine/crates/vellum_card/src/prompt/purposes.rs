@@ -432,4 +432,10 @@ purposes! {
     /// [`CounterKind::ALL`](crate::CounterKind::ALL) as a number option, in that order, and
     /// an "up to" removal offers Done last.
     RemoveCounterKind = "remove-counter-kind" => Mode,
+    /// How many times to pay a creature spell's squad cost as it is cast
+    /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)): "As an additional
+    /// cost to cast this spell, you may pay [cost] any number of times". The prompt's cost is
+    /// the squad cost, and `most` is the greatest number of times it can be paid. Zero is
+    /// option 0.
+    Squad = "squad" => Number,
 }

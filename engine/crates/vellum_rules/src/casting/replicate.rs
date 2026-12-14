@@ -1,8 +1,9 @@
-//! Replicate and multikicker additional costs (CR 702.56a, CR 702.33c): how many times the
+//! Replicate, multikicker and squad additional costs (CR 702.56a, CR 702.33c, CR 702.157a):
+//! how many times the
 //! cost is paid, announced as an additional cost as the spell is cast (see CR 601.2b), and
 //! added to the spell's total cost (see CR 601.2f).
 //!
-//! Implements: CR 702.56a, CR 702.33c, CR 702.33d
+//! Implements: CR 702.56a, CR 702.33c, CR 702.33d, CR 702.157a
 //!
 //! [CR 702.56a](https://yawgatog.com/resources/magic-rules/#R70256a): "'Replicate [cost]'
 //! means 'As an additional cost to cast this spell, you may pay [cost] any number of times'
@@ -20,6 +21,13 @@
 //! Multikicker asks the same question with [`Purpose::Multikicker`]. As the spell becomes
 //! cast, a count of one or more marks the multikicker option paid, so the spell is kicked,
 //! and the spell remembers the count ([`Memo::Kicked`]) for "for each time it was kicked".
+//!
+//! [CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a): "“Squad [cost]” means
+//! “As an additional cost to cast this spell, you may pay [cost] any number of times” and “When
+//! this creature enters, if its squad cost was paid, create a token that’s a copy of it for
+//! each time its squad cost was paid.”" Squad asks with [`Purpose::Squad`] and remembers the
+//! count as multikicker does, which its entering trigger reads. Its option names no casting
+//! kind, so a squad spell is not kicked.
 //!
 //! Priority offers a single cast option for a spell with replicate. Once X and any Phyrexian
 //! payment are settled, casting computes the greatest number of times the replicate cost can
@@ -76,8 +84,8 @@ fn option_of<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<CastingO
     repeated(t.def(card).face(face)).map(|(_, option)| option)
 }
 
-/// The option printed on `face` whose cost may be paid any number of times, replicate or
-/// multikicker, with its index among the face's options.
+/// The option printed on `face` whose cost may be paid any number of times, replicate,
+/// multikicker or squad, with its index among the face's options.
 fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
     face.casting
         .iter()
@@ -86,14 +94,17 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
         .find(|(_, option)| {
             matches!(
                 option,
-                CastingOption::Replicate(_) | CastingOption::Multikicker(_)
+                CastingOption::Replicate(_)
+                    | CastingOption::Multikicker(_)
+                    | CastingOption::Squad(_)
             )
         })
 }
 
-/// Records the replicate or multikicker option after its mana was paid so the stack keeps
-/// that choice after casting (CR 702.56a), and, for multikicker, the number of times it was
-/// paid (CR 702.33c), which the spell and the permanent it becomes remember. Adding the
+/// Records the replicate, multikicker or squad option after its mana was paid so the stack
+/// keeps that choice after casting (CR 702.56a), and, for multikicker and squad, the number of
+/// times it was paid (CR 702.33c, CR 702.157a), which the spell and the permanent it becomes
+/// remember. Adding the
 /// option sooner would also charge it as an ordinary additional cost.
 #[allow(
     clippy::disallowed_methods,
@@ -111,37 +122,20 @@ pub(super) fn record_paid<L: Layout>(
         repeated(t.def(entry.card()).face(entry.face())).expect("a spell paid replicate");
     let spell = entry.spell().expect("a spell").slot;
     s.record_paid_option(u8::try_from(index).expect("casting option indices fit in a byte"));
-    if let CastingOption::Multikicker(_) = option {
+    if let CastingOption::Multikicker(_) | CastingOption::Squad(_) = option {
         s.remember(spell, Memo::Kicked(times))?;
     }
     Ok(())
 }
 
 /// The number of times the spell in `slot` was kicked with its multikicker cost, read before
-/// it moves so that the permanent it becomes remembers it too ([`remember_kicked`]).
+/// it moves so that the permanent it becomes remembers it too (`replacement::event::Entry::kicked`).
 #[inline]
 pub(crate) fn times_kicked<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> L::Count {
     if t.can(Capability::Replicate) {
         s.times_kicked(slot)
     } else {
         L::Count::ZERO
-    }
-}
-
-/// Has the permanent in `slot`, which a spell kicked `times` times just became, remember the
-/// count ([`Memo::Kicked`]) for "for each time it was kicked" (see CR 702.33c).
-#[inline]
-pub(crate) fn remember_kicked<L: Layout>(
-    s: &mut State<L>,
-    slot: L::Slot,
-    times: L::Count,
-) -> Result<(), Full> {
-    if times.is_zero() {
-        return Ok(());
-    }
-    match s.permanent_at(slot) {
-        Some(permanent) => s.remember(permanent.slot(), Memo::Kicked(times)),
-        None => Ok(()),
     }
 }
 
@@ -272,10 +266,10 @@ pub(super) fn decision<L: Layout>(
             L::Count::try_from_u64(u64::from(n)).ok_or_else(Full::here)?,
         ))?;
     }
-    let purpose = if let CastingOption::Multikicker(_) = option {
-        Purpose::Multikicker
-    } else {
-        Purpose::Replicate
+    let purpose = match option {
+        CastingOption::Multikicker(_) => Purpose::Multikicker,
+        CastingOption::Squad(_) => Purpose::Squad,
+        _ => Purpose::Replicate,
     };
     let prompt = Prompt::new(purpose).cost(option.cost()).most(max);
     Ok(Decision::options(player, DecisionKind::Mode, out, prompt))

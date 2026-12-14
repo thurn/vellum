@@ -156,3 +156,5 @@ prompt-way-web-slinging = Web-slinging
 prompt-way-sneak = Sneak
 # Composed: as `prompt-way-spectacle`.
 prompt-way-jump-start = Jump-start
+# Composed: as `prompt-way-spectacle`.
+prompt-way-squad = Squad

@@ -42,6 +42,7 @@ mod cant_gain_life;
 mod capabilities;
 mod cascade;
 mod cast;
+mod cast_copies;
 mod cast_limit;
 mod cast_triggers;
 mod cast_with_objects;

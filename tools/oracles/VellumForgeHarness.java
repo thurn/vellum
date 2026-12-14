@@ -309,7 +309,7 @@ public final class VellumForgeHarness {
         FlipRandom random;
         // The keyword cost (offspring) of the spell being cast, which Forge asks about as it casts.
         String keywordCost;
-        // How many times replicate or multikicker was paid for the spell being cast, read before
+        // How many times replicate, multikicker or squad was paid for the spell being cast, read before
         // targets and consumed when Forge calls `chooseNumberForKeywordCost`.
         Integer pendingReplicate;
         // The cards the cast being played splices onto its spell (CR 702.47a), in order.
@@ -712,10 +712,15 @@ public final class VellumForgeHarness {
         }
 
         /** Takes the next answer only if its prompt is for `purpose`, without checking asserts first. */
-        /** The count of a cost paid any number of times: replicate or multikicker. */
+        /** The count of a cost paid any number of times: replicate, multikicker or squad. */
         JsonObject takeRepeatedCount(Player player) {
-            JsonObject replicate = takeFollowingFor(player, "replicate");
-            return replicate != null ? replicate : takeFollowingFor(player, "multikicker");
+            for (String purpose : List.of("replicate", "multikicker", "squad")) {
+                JsonObject count = takeFollowingFor(player, purpose);
+                if (count != null) {
+                    return count;
+                }
+            }
+            return null;
         }
 
         JsonObject takeFollowingFor(Player player, String purpose) {

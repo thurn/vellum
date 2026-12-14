@@ -86,7 +86,8 @@ impl Scope<'_> {
             | Amount::Blockers {
                 of: Objects::This, ..
             } => Ok(()),
-            // "For each time it was kicked" counts the payments of the face's multikicker cost.
+            // "For each time it was kicked" counts the payments of the face's multikicker cost,
+            // and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.multikicked() => Ok(()),
             Amount::TimesKicked => Err(Malformed::Paid),
             Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),

@@ -443,7 +443,11 @@ def cast_targets(
 ) -> list[Json]:
     """The target choices following this cast, or the choices Vellum made without asking."""
     first = index + 1
-    if first < len(trace) and trace[first].purpose in ("replicate", "multikicker"):
+    if first < len(trace) and trace[first].purpose in (
+        "replicate",
+        "multikicker",
+        "squad",
+    ):
         first += 1
     answers: list[Json] = []
     for action in actions[first:]:

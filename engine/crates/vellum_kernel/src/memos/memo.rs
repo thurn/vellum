@@ -235,8 +235,9 @@ pub enum Memo<L: Layout = Small> {
     /// One card spliced onto this spell: the spell has that card's effects after its own.
     /// One memo for each spliced card, in the order they were spliced.
     Spliced(L::Card),
-    /// The number of times a multikicker cost was paid for this spell, kept by the spell and
-    /// then by the permanent it becomes. Never 0. No rule writes it yet.
+    /// The number of times this spell's multikicker or squad cost, a cost paid any number of
+    /// times, was paid. The count step of casting writes it as the spell is cast; the spell's
+    /// copies and the permanent it becomes keep it. Never 0.
     Kicked(L::Count),
     /// The number of creatures this permanent devoured as it entered. Never 0. No rule
     /// writes it yet.

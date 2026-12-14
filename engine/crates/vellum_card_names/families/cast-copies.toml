@@ -1,0 +1,8 @@
+# Payments and copies made as a spell is cast: extort's drain as its controller casts a spell
+# (Lightning Bolt), squad's token copies for each payment of its cost, conspire's copy for two
+# tapped creatures and demonstrate's copies for both players.
+cards = [
+    "Syndic of Tithes",
+    "Powder Ganger",
+    "Lightning Bolt",
+]
