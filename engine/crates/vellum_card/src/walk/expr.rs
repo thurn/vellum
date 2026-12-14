@@ -83,7 +83,9 @@ impl Objects {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked => {}
-            Objects::DrawnThisTurn(players) => players.walk(visit),
+            Objects::DrawnThisTurn(players) | Objects::CardsIn { players, .. } => {
+                players.walk(visit);
+            }
             Objects::All { filter, .. } | Objects::Everywhere(filter) => filter.walk(visit),
             Objects::InZoneOf {
                 players, filter, ..
@@ -91,7 +93,6 @@ impl Objects {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Objects::CardsIn { players, .. } => players.walk(visit),
             Objects::LibraryTop { players, count } => {
                 players.walk(visit);
                 count.walk(visit);

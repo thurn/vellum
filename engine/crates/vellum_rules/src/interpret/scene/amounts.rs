@@ -475,12 +475,12 @@ impl<L: Layout> Scene<'_, L> {
     /// is applied." A negative amount takes none. An amount too large for the state to
     /// hold ([`Full`]) is larger than any library, so it takes every card.
     pub(crate) fn top_count(&self, count: Amount) -> usize {
-        match count {
-            Amount::Fixed(n) => usize::from(n),
-            _ => self.value(count).map_or(usize::MAX, |n| {
-                usize::try_from(n.max(0)).unwrap_or(usize::MAX)
-            }),
+        if let Amount::Fixed(n) = count {
+            return usize::from(n);
         }
+        self.value(count).map_or(usize::MAX, |n| {
+            usize::try_from(n.max(0)).unwrap_or(usize::MAX)
+        })
     }
 }
 
