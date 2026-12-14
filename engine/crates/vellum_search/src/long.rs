@@ -70,6 +70,7 @@ use crate::{Agent, AgentDecision, ExpertAgent, Search, Sight, Widen};
 
 mod adaptive;
 mod paired;
+mod plan;
 mod prior;
 mod trace;
 mod turn;
@@ -226,6 +227,12 @@ pub struct Options {
     /// Scales the budgeted turn search's scoring world limit with the engine-step budget.
     /// At [`crate::DEEP_WORK`], it scores up to 4,096 worlds.
     pub scale_worlds: bool,
+    /// At its own priority in its own main phase with an empty stack, the agent asks the win
+    /// prover ([`crate::prove`]) for a win through its next turn, from one world dealt from
+    /// its observation, with an eighth of the decision's work ([`plan::PROVE_SHARE`]); the search
+    /// gets the rest. A proof becomes the agent's plan, whose answers it then gives at each
+    /// of its decisions while the next one is among the candidates ([`plan::Plan`]).
+    pub prove: bool,
 }
 
 /// A searcher's settings.
@@ -385,7 +392,7 @@ impl FromStr for Family {
                  hidden, hands or omniscient; \
                  rollout, cutN or eval; estimate, tuned or fitted; options anchor, expert, \
                  guard, mid, means, hold, waste, combat, order, sure, paired, first, walker, prior, bonus, \
-                 fitroll, fitroot, race, cede and scale-worlds joined by + in that order; expert, guard, sure and \
+                 fitroll, fitroot, race, cede, scale-worlds and prove joined by + in that order; expert, guard, sure and \
                  paired require anchor; first requires paired; walker requires combat; fitroll \
                  and fitroot require tuned, one at a time; race and scale-worlds require turnbudget72)"
             )
@@ -421,6 +428,7 @@ impl FromStr for Family {
                         "race" => &mut o.race,
                         "cede" => &mut o.cede,
                         "scale-worlds" => &mut o.scale_worlds,
+                        "prove" => &mut o.prove,
                         _ => return Err(bad()),
                     };
                     *flag = true;
@@ -527,7 +535,7 @@ fn requirements(
 impl Options {
     /// The options as a family's name spells them, joined by `+` in this order:
     /// `anchor+expert+guard+mid+means+hold+waste+combat+order+sure+paired+first+walker+prior`
-    /// `+bonus+fitroll+fitroot+race+cede+scale-worlds`; empty for none.
+    /// `+bonus+fitroll+fitroot+race+cede+scale-worlds+prove`; empty for none.
     fn to_name(self) -> String {
         [
             (self.anchor, "anchor"),
@@ -550,6 +558,7 @@ impl Options {
             (self.race, "race"),
             (self.cede, "cede"),
             (self.scale_worlds, "scale-worlds"),
+            (self.prove, "prove"),
         ]
         .into_iter()
         .filter_map(|(on, name)| on.then_some(name))
@@ -582,6 +591,8 @@ pub struct LongSearch<L: Layout = Small> {
     /// The next decision's index among the agent's own.
     decision: AgentDecision,
     kept: Option<Kept<L, Tree<L>>>,
+    /// The proven win the agent is following ([`Options::prove`]), dropped where `kept` is.
+    plan: Option<plan::Plan<L>>,
     last: Option<Search>,
     /// A time limit on each decision, for an AI seat of an interactive game
     /// ([`LongSearch::with_deadline`]); none for a search that only its step budget ends.
@@ -616,6 +627,7 @@ impl<L: Layout> LongSearch<L> {
             seed,
             decision,
             kept: None,
+            plan: None,
             last: None,
             timing: None,
             adaptive: None,
@@ -1171,6 +1183,7 @@ impl Widen for LongSearch<Small> {
             seed: self.seed,
             decision: self.decision,
             kept: None,
+            plan: None,
             last: None,
             timing: self.timing.clone(),
             adaptive: self.adaptive.as_ref().map(Adaptive::widened),
@@ -1210,6 +1223,7 @@ impl<L: Layout> LongSearch<L> {
             // A game resumed, or taken back by an undo: what was kept from the decisions
             // before belongs to another line of play.
             self.kept = None;
+            self.plan = None;
             self.combat_plan = combat::Plan::default();
             if self.expert.is_some() {
                 self.expert = Some(ExpertAgent::new(&self.table, self.seed));
@@ -1218,7 +1232,13 @@ impl<L: Layout> LongSearch<L> {
         self.decision = decision.next();
         self.last = None;
         let kept = self.kept.take();
-        if d.len() < 2 || d.prompt.orders_library_bottom() {
+        if d.len() < 2 {
+            return Choice(0);
+        }
+        if let Some(c) = self.follow_plan(obs, d) {
+            return c;
+        }
+        if d.prompt.orders_library_bottom() {
             return Choice(0);
         }
         if !self.policy.combos().is_empty()
@@ -1226,6 +1246,33 @@ impl<L: Layout> LongSearch<L> {
         {
             return c;
         }
+        let mut proving = 0;
+        if self.plans_here(obs, d) {
+            match self.prove_root(obs, d, decision) {
+                Ok(c) => return c,
+                Err(spent) => proving = spent,
+            }
+        }
+        if proving == 0 {
+            return self.search_root(obs, d, decision, kept, capture);
+        }
+        // The prover's steps came out of this decision's work, so the search gets the rest.
+        let full = self.settings.work;
+        self.settings.work = full.saturating_sub(proving).max(1);
+        let choice = self.search_root(obs, d, decision, kept, capture);
+        self.settings.work = full;
+        choice
+    }
+
+    /// The answer to `d` past the prover: the shortcuts and the search.
+    fn search_root(
+        &mut self,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+        decision: AgentDecision,
+        kept: Option<Kept<L, Tree<L>>>,
+        capture: Option<&mut Capture<L>>,
+    ) -> Choice {
         if self.settings.family.options.sure
             && (d.kind == DecisionKind::ChooseUpTo
                 || (d.kind == DecisionKind::YesNo && d.prompt.purpose == Purpose::MaySearch))

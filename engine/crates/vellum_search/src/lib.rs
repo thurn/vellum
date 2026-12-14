@@ -615,6 +615,7 @@ pub const DEEP_SEER: Family = Family {
         race: false,
         cede: false,
         scale_worlds: false,
+        prove: false,
     },
 };
 
@@ -678,6 +679,7 @@ pub const DEEP_SEARCHER: Family = Family {
         race: false,
         cede: true,
         scale_worlds: false,
+        prove: false,
     },
 };
 

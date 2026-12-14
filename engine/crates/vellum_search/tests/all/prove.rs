@@ -1,13 +1,18 @@
 //! The win prover (`vellum_search::prove`) on Doomsday positions: a pile cracked this turn, a
 //! pile built now and cracked next turn, and a win that would need the order of a library the
-//! player has not seen, which it must not prove.
+//! player has not seen, which it must not prove; and the champion with the `prove` option
+//! following a proven pile to its win.
 
 use vellum_card_names::decks::LEGACY_DOOMSDAY;
 use vellum_cards::CARDS;
 use vellum_cards::names::*;
-use vellum_engine::{Counts, GameTable, Replay, Scratch, State, Step, next};
+use vellum_engine::{
+    Choice, Counts, Decision, GameTable, Opt, Outcome, Replay, Scratch, State, Step, apply, next,
+    observe,
+};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_search::prove::{Proof, ProveSettings, Prover, find};
+use vellum_search::{Agent, AgentDecision, DEEP_SEARCHER, Family, LongSearch, Options, Settings};
 
 /// The rest of the Doomsday deck once `out` are taken from it.
 fn rest_of_deck(out: &[&str]) -> &'static [&'static str] {
@@ -23,7 +28,7 @@ fn rest_of_deck(out: &[&str]) -> &'static [&'static str] {
 }
 
 /// The game of `scenario` at its first decision, which is seat 0's.
-fn at_first_decision(scenario: &Scenario) -> (GameTable, State, vellum_engine::Decision) {
+fn at_first_decision(scenario: &Scenario) -> (GameTable, State, Decision) {
     let (t, mut s) = vellum_scenario::position(&CARDS, scenario).unwrap();
     let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {
         panic!("the game is over before it starts");
@@ -138,4 +143,77 @@ fn prover_never_proves_from_the_order_of_an_unknown_library() {
         settings,
     );
     assert!(part.is_none(), "{part:?}");
+}
+
+/// A pass, a no, a finish or a keep where `d` offers one, else its first candidate.
+fn passive(d: &Decision) -> Choice {
+    (0..d.len())
+        .map(|i| Choice(u16::try_from(i).unwrap()))
+        .find(|&c| {
+            matches!(
+                d.candidates.option(c),
+                Some(Opt::Pass | Opt::No | Opt::Done | Opt::Keep)
+            )
+        })
+        .unwrap_or(Choice(0))
+}
+
+/// The champion with `prove`, from the position the prover builds a pile in for next turn,
+/// against an opponent that passes: it proves the win at its first decision, then answers
+/// every decision with more than one candidate from the plan (casting Doomsday, picking and
+/// ordering the pile, and the next turn's plays), never searching, until it wins.
+#[test]
+fn the_champion_with_prove_follows_its_plan_to_the_win() {
+    let scenario = doomsday(
+        "Ritual into Doomsday with Brainstorm and a land in hand",
+        &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP],
+        &[DARK_RITUAL, DOOMSDAY, BRAINSTORM, ISLAND],
+    );
+    let family = Family {
+        options: Options {
+            prove: true,
+            ..DEEP_SEARCHER.options
+        },
+        ..DEEP_SEARCHER
+    };
+    let settings = Settings {
+        family,
+        // The prover gets an eighth: twice what it spends on this position.
+        work: 28_000_000,
+        threads: 1,
+        miniature: None,
+    };
+    let (t, mut s, mut d) = at_first_decision(&scenario);
+    let first_turn = s.turn().number();
+    let mut agent = LongSearch::new(&t, settings, 0);
+    let mut x = Scratch::new();
+    let mut at = AgentDecision(0);
+    let mut planned = 0;
+    for _ in 0..2_000 {
+        let c = if d.decider == P0 {
+            let c = agent.choose(observe(&s, &t, &mut x, P0), &d, at);
+            at = at.next();
+            if d.len() > 1 {
+                assert!(
+                    agent.last_search().is_none(),
+                    "searched at {:?} after {planned} answers from the plan",
+                    d.kind
+                );
+                planned += 1;
+            }
+            c
+        } else {
+            passive(&d)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(n) => d = n,
+            Step::Over(outcome) => {
+                assert_eq!(outcome, Outcome::Win(P0));
+                assert!(s.turn().number() > first_turn, "the win comes next turn");
+                return;
+            }
+        }
+    }
+    panic!("no end to the game");
 }
