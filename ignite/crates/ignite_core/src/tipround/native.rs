@@ -122,7 +122,7 @@ pub fn schedules(
             });
             continue;
         }
-        let portable = [config.portable_verifier(name).unwrap_or(Os::Linux)];
+        let portable = [config.portable_scheduler(name).unwrap_or(Os::Linux)];
         for &platform in family.platforms.tip_platforms().unwrap_or(&portable) {
             let host = hosts
                 .get(&platform)

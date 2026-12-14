@@ -34,13 +34,35 @@ impl Config {
         hosts
     }
 
+    /// The platform whose canonical host lists and runs `family`'s portable checks in a
+    /// candidate. A host whose `tip_families` leaves the family out does not verify it in tip
+    /// rounds, so the family goes to the next host whose `families` and `tip_families` both name
+    /// it. Only when no host does is it given to the first host whose `families` names it.
+    ///
+    /// Assigning by `families` alone gave the Linux host families its `tip_families` left out
+    /// (black, rust-format, oracle and ignite among them): it never listed some and left others
+    /// past its budget, and the macOS host waited for their results forever.
     pub fn portable_verifier(&self, family: &str) -> Option<Os> {
+        self.portable_host(family, true)
+            .or_else(|| self.portable_host(family, false))
+    }
+
+    /// The platform whose canonical host runs a scheduled portable family outside tip rounds:
+    /// the first whose `families` names it. Its `tip_families` does not matter there.
+    pub fn portable_scheduler(&self, family: &str) -> Option<Os> {
+        self.portable_host(family, false)
+    }
+
+    fn portable_host(&self, family: &str, in_tip_rounds: bool) -> Option<Os> {
         let hosts = self.candidate_hosts();
+        let names =
+            |list: Option<&Vec<String>>| list.is_none_or(|list| list.iter().any(|f| f == family));
         [Os::Linux, Os::Macos, Os::Windows].into_iter().find(|os| {
             hosts.get(os).is_some_and(|host| {
-                self.machine(host)
-                    .and_then(|machine| machine.families.as_ref())
-                    .is_none_or(|list| list.iter().any(|f| f == family))
+                self.machine(host).is_none_or(|machine| {
+                    names(machine.families.as_ref())
+                        && (!in_tip_rounds || names(machine.tip_families.as_ref()))
+                })
             })
         })
     }

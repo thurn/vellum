@@ -1,3 +1,4 @@
+mod peer_deferred;
 mod shared;
 mod shared_blocked;
 mod shares;
