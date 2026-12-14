@@ -16,6 +16,27 @@ use crate::verbproc::Remote;
 /// How many landing trees idle work leaves free for landings and tip verification.
 const KEEP_FREE: u32 = 1;
 
+impl RemoteIdleHost {
+    fn lease_keeping(
+        &self,
+        holder: &str,
+        commit: &Commit,
+        keep_free: u32,
+    ) -> Result<Option<(TreeId, PathBuf)>> {
+        let call = LeaseLanding {
+            handle: self.remote.link.handle().clone(),
+            holder: holder.to_owned(),
+            commit: commit.clone(),
+            keep_free,
+            products: None,
+        };
+        Ok(match self.remote.link.lease_landing(&call)? {
+            LeaseLandingReply::Leased { tree, path, .. } => Some((tree, path)),
+            LeaseLandingReply::Busy => None,
+        })
+    }
+}
+
 /// [`IdleHost`] for a verb process.
 pub struct RemoteIdleHost {
     pub remote: Arc<Remote>,
@@ -29,17 +50,13 @@ impl IdleHost for RemoteIdleHost {
     }
 
     fn lease(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
-        let call = LeaseLanding {
-            handle: self.remote.link.handle().clone(),
-            holder: super::LANDING_HOLDER.to_owned(),
-            commit: commit.clone(),
-            keep_free: KEEP_FREE,
-            products: None,
-        };
-        Ok(match self.remote.link.lease_landing(&call)? {
-            LeaseLandingReply::Leased { tree, path, .. } => Some((tree, path)),
-            LeaseLandingReply::Busy => None,
-        })
+        self.lease_keeping(super::LANDING_HOLDER, commit, KEEP_FREE)
+    }
+
+    /// Takes the last free tree under [`super::AUDIT_HOLDER`]. The tree records the idle job's
+    /// handle as its owner, which a landing that needs the tree asks to stop.
+    fn lease_preemptible(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
+        self.lease_keeping(super::AUDIT_HOLDER, commit, 0)
     }
 
     fn release(&self, tree: &TreeId, built_at: Option<&Commit>) -> Result<()> {

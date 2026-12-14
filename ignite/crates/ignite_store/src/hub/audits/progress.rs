@@ -42,8 +42,9 @@ pub(super) fn read(conn: &Connection, reply: &mut AuditReply, now: Timestamp) ->
     ) = conn.query_row(
         "SELECT coalesce(sum(outcome IS NOT NULL),0),
             total(CASE WHEN outcome IS NOT NULL THEN cpu_s END),
-            coalesce(sum(finished_at IS NOT NULL AND outcome IS NULL AND coalesce(cpu_s,0)=0),0),
-            coalesce(sum(finished_at IS NOT NULL AND outcome IS NULL AND cpu_s>0),0)
+            coalesce(sum(finished_at IS NOT NULL AND outcome IS NULL AND coalesce(cpu_s,0)=0
+                AND stopped=0),0),
+            coalesce(sum(finished_at IS NOT NULL AND outcome IS NULL AND (cpu_s>0 OR stopped=1)),0)
         FROM audit_runs WHERE ticket IS NULL AND assigned_at>?1",
         [now.plus_seconds(-86_400.).to_string()],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),

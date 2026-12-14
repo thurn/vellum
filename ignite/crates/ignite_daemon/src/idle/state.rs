@@ -48,8 +48,8 @@ pub(super) struct State {
     pub failing: BTreeMap<String, Failing>,
     /// Recovery reports the hub has not accepted, keyed by job and failure streak.
     pub recovered: BTreeSet<(String, Timestamp)>,
-    /// No scheduled audit is asked for before this time, because the last one found no spare
-    /// landing tree.
+    /// No scheduled audit is asked for before this time, because the last one found no free
+    /// landing tree or was stopped so that a landing could take its tree.
     pub scheduled_wait: Option<Timestamp>,
 }
 

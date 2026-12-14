@@ -119,7 +119,7 @@ fn ordinary_limit(total: u32) -> u32 {
 }
 
 fn uses_ordinary_slot(row: &rows::Tree) -> bool {
-    row.kind == Kind::Ticket.as_str() || row.ticket.as_deref() == Some(crate::idle::LANDING_HOLDER)
+    row.kind == Kind::Ticket.as_str() || crate::idle::is_idle_holder(row.ticket.as_deref())
 }
 
 /// The lock stays beside the checkout, so an output cleanup or a reset cannot unlink it.

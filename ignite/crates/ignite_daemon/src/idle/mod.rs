@@ -61,6 +61,16 @@ use state::{Report, State};
 
 pub(crate) const LANDING_HOLDER: &str = "idle work";
 
+/// The holder of a landing tree that a funded scheduled audit leased without leaving another
+/// free. A landing or a tip round that finds no free landing tree stops the audit and takes
+/// its tree (see `crate::trees::Trees::lease_landing_keeping`).
+pub(crate) const AUDIT_HOLDER: &str = "idle audit";
+
+/// Whether `holder` is idle work: it holds a tree only while nothing else needs it.
+pub(crate) fn is_idle_holder(holder: Option<&str>) -> bool {
+    matches!(holder, Some(LANDING_HOLDER | AUDIT_HOLDER))
+}
+
 /// One piece of idle work.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum IdleJob {
@@ -113,6 +123,13 @@ pub trait IdleHost: Send + Sync {
     /// Leases a landing tree checked out at `commit`, leaving another free for landings and
     /// tip verification; `None` while fewer than two landing trees are free.
     fn lease(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>>;
+    /// Leases a landing tree checked out at `commit` for a funded scheduled audit, which may
+    /// take the last free one because a landing or a tip round that needs it stops the audit.
+    /// Only a lease under the idle job's handle can be stopped that way, so a host without one
+    /// leases as [`IdleHost::lease`] does.
+    fn lease_preemptible(&self, commit: &Commit) -> Result<Option<(TreeId, PathBuf)>> {
+        self.lease(commit)
+    }
     /// Frees a tree that [`IdleHost::lease`] gave; `built_at` is the commit its builds match.
     fn release(&self, tree: &TreeId, built_at: Option<&Commit>) -> Result<()>;
     /// How many commits `to` has that `from` does not.

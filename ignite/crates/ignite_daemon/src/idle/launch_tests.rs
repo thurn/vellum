@@ -27,8 +27,8 @@ use crate::verbproc::{Link, Remote, Timing};
 /// The verb processes of every daemon in a test: they outlive each simulated restart, as the
 /// real ones do, and a job finishes when the test says so.
 #[derive(Default)]
-struct Processes {
-    started: Mutex<Vec<(Handle, IdleJob)>>,
+pub(super) struct Processes {
+    pub(super) started: Mutex<Vec<(Handle, IdleJob)>>,
     reply: Mutex<Option<Reply>>,
     waits: AtomicUsize,
 }
@@ -44,7 +44,7 @@ impl Processes {
 }
 
 /// What one daemon's idle loop starts jobs with.
-struct Runner(Arc<Processes>);
+pub(super) struct Runner(pub(super) Arc<Processes>);
 
 impl JobRunner for Runner {
     fn start(&self, job: &IdleJob, named: &mut dyn FnMut(&Handle)) -> Result<Handle> {
@@ -425,7 +425,7 @@ fn processes_sharing_the_state_file_lose_none_of_each_others_changes() {
 }
 
 /// Landing trees in a verb process are leased through the daemon for the idle job's handle,
-/// leaving one free.
+/// leaving one free, except for a funded audit, which a landing may stop.
 #[test]
 fn a_verb_process_leases_idle_trees_through_the_daemon_leaving_one_free() {
     struct Local;
@@ -483,6 +483,22 @@ fn a_verb_process_leases_idle_trees_through_the_daemon_leaving_one_free() {
     assert_eq!(lease.1["keep_free"], 1);
     assert_eq!(lease.1["handle"], "I-4");
     assert_eq!(host.released().len(), 1);
+    // A funded audit takes the last free tree, under the holder a landing may stop.
+    host.script_lease(LeaseLandingReply::Busy);
+    assert!(
+        idle_host
+            .lease_preemptible(&commit("aaaaaaa"))
+            .unwrap()
+            .is_none()
+    );
+    let calls = host.calls();
+    let leases: Vec<_> = calls
+        .iter()
+        .filter(|(verb, _)| verb == "host-lease-landing")
+        .collect();
+    assert_eq!(leases.len(), 2);
+    assert_eq!(leases[1].1["keep_free"], 0);
+    assert_eq!(leases[1].1["holder"], crate::idle::AUDIT_HOLDER);
     assert_eq!(
         idle_host
             .commits_between(&commit("aaaa"), &commit("bbbb"))
@@ -522,7 +538,7 @@ fn an_off_machine_settles_its_running_idle_job_and_resumes_on_an_active_notice()
     assert_eq!(processes.starts(), 2);
 }
 
-/// A scheduled audit that finds no spare landing tree reports that it never started, and the
+/// A scheduled audit that finds no free landing tree reports that it never started, and the
 /// loop asks for no other for five minutes. Before, a machine whose tip round kept one of its
 /// two landing trees asked every 30 seconds all day, starting a verb process each time that
 /// ran nothing, while the idle work that keeps a tree built waited behind them.

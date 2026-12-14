@@ -1,0 +1,123 @@
+//! A funded scheduled audit may lease the last free landing tree, and a landing or a tip round
+//! that then finds none free stops the audit and takes its tree.
+
+use std::time::Duration;
+
+use ignite_core::ids::Handle;
+use ignite_store::local::handles as handle_store;
+
+use super::*;
+use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER};
+use crate::steps::{Activity, Kind as StepKind, Work};
+
+impl Fixture {
+    /// Records the handle `id` in the trees' database as `state`, as the server does for a verb.
+    pub(crate) fn record_handle(&self, id: &str, state: &str) {
+        handle_store::upsert(
+            &self.trees.lock().db,
+            &rows::Handle {
+                id: id.to_owned(),
+                verb: "land".to_owned(),
+                session: Some("local_a".to_owned()),
+                tree: Some("tree-01".to_owned()),
+                state: state.to_owned(),
+                exit: None,
+                reply: None,
+                started_at: "2026-11-18T00:00:00.000Z".to_owned(),
+                finished_at: None,
+                pid: None,
+                executable: None,
+                protocol: None,
+            },
+        )
+        .unwrap();
+    }
+}
+
+/// The idle job `I-1`, running, as the daemon lists a verb process.
+fn audit_job(f: &Fixture) -> (Handle, Arc<Activity>) {
+    let owner = Handle::new("I-1").unwrap();
+    f.record_handle(owner.as_str(), "running");
+    let activity =
+        crate::steps::global().begin(StepKind::Verb("idle-job".to_owned()), Work::default());
+    activity.attach_handle(&owner);
+    (owner, activity)
+}
+
+/// Two landing trees: a tip round keeps one, and the audit leases the other, the last free one.
+fn audit_on_the_last_tree(f: &Fixture) -> (TreeLease, Handle, Arc<Activity>) {
+    f.trees
+        .lease_landing("tip round", &f.tip())
+        .unwrap()
+        .unwrap();
+    let (owner, activity) = audit_job(f);
+    let audit = f
+        .trees
+        .lease_landing_keeping(AUDIT_HOLDER, Some(&owner), &f.tip(), 0)
+        .unwrap()
+        .expect("the audit takes the last free tree");
+    (audit, owner, activity)
+}
+
+#[test]
+fn a_landing_stops_the_audit_on_the_last_free_tree_and_takes_it() {
+    let f = Fixture::with_landing(0, 2, 2);
+    let (audit, _, activity) = audit_on_the_last_tree(&f);
+    // Idle work, and work that leaves a tree free, wait rather than stop the audit.
+    assert!(
+        f.trees
+            .lease_spare_landing(LANDING_HOLDER, &f.tip())
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.trees
+            .lease_landing_keeping("attribution", None, &f.tip(), 1)
+            .unwrap()
+            .is_none()
+    );
+    assert!(!activity.stop_requested());
+
+    let (trees, tree, job) = (f.trees.clone(), audit.tree.clone(), activity.clone());
+    let stopping = std::thread::spawn(move || {
+        // The audit's commands end, and its job frees the tree and reports before it exits.
+        assert!(job.wait_stop_requested(Duration::from_secs(60)));
+        trees.release_landing(&tree, None).unwrap();
+        job.finish();
+    });
+    let landing = f
+        .trees
+        .lease_landing("land", &f.tip())
+        .unwrap()
+        .expect("the landing takes the audit's tree");
+    stopping.join().unwrap();
+
+    assert_eq!(landing.tree, audit.tree);
+    let row = f.trees.row(&landing.tree).unwrap();
+    assert_eq!(row.ticket.as_deref(), Some("land"));
+    assert_eq!(row.owner, None);
+}
+
+/// A landing waits only while the audit stops: an audit that refuses the stop costs it no wait,
+/// and one that agrees but never frees its tree costs it the stop wait, after which the landing
+/// gets no tree, as when no audit held one.
+#[test]
+fn a_landing_never_waits_longer_than_the_audit_takes_to_stop() {
+    let mut f = Fixture::with_landing(0, 2, 2);
+    // A refused stop that waited would wait an hour, past the test's timeout.
+    Arc::get_mut(&mut f.trees.inner).unwrap().stop_wait = Duration::from_secs(3600);
+    let (audit, _, activity) = audit_on_the_last_tree(&f);
+    assert!(activity.refuse_stop("writing its result"));
+    assert!(f.trees.lease_landing("land", &f.tip()).unwrap().is_none());
+    assert!(!activity.stop_requested());
+    assert_eq!(f.state(audit.tree.as_str()), "landing");
+    activity.finish();
+
+    let mut f = Fixture::with_landing(0, 2, 2);
+    Arc::get_mut(&mut f.trees.inner).unwrap().stop_wait = Duration::from_millis(50);
+    let (audit, _, activity) = audit_on_the_last_tree(&f);
+    assert!(f.trees.lease_landing("land", &f.tip()).unwrap().is_none());
+    assert!(activity.stop_requested());
+    assert_eq!(f.state(audit.tree.as_str()), "landing");
+    activity.finish();
+}

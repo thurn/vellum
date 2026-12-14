@@ -383,6 +383,7 @@ crate::tables! {
         cpu_s: Option<f64>,
         outcome: Option<String>,
         matrix_job: Option<String>,
+        stopped: i64,
     }
 
     AuditNight = "audit_nights" {

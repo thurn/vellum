@@ -43,6 +43,7 @@ fn finish_run(id: i64, cpu_s: f64, outcome: Option<Outcome>) -> AuditRequest {
         outcome,
         finds: vec![],
         report: None,
+        stopped: false,
     })
 }
 
@@ -222,6 +223,35 @@ fn status_tells_unmeasured_from_none_due_and_a_family_without_results_yields_its
     assert!(text.contains("Debt 2.0 CPU seconds"), "{text}");
 }
 
+/// A run the machine stopped to give its landing tree to a landing counts as stopped, even
+/// when it was stopped before any command used CPU, and its debt stays unpaid.
+#[test]
+fn a_run_stopped_for_a_landing_counts_as_stopped_and_leaves_its_debt() {
+    let mut db = setup();
+    let req = AuditRequest::Poll {
+        master: pin(),
+        os: Os::Linux,
+        cores: 10,
+        available: vec!["random".into()],
+    };
+    work(&mut db, "host", &req, start()).unwrap();
+    let at = start().plus_seconds(3600.);
+    let job = work(&mut db, "host", &req, at).unwrap().assigned.unwrap();
+    let stopped = AuditRequest::Finish(Completion {
+        id: job.id,
+        cpu_s: 0.,
+        outcome: None,
+        finds: vec![],
+        report: None,
+        stopped: true,
+    });
+    work(&mut db, "host", &stopped, at).unwrap();
+    let text = status(&mut db, at);
+    assert!(text.contains("0 never started"), "{text}");
+    assert!(text.contains("1 stopped without a result"), "{text}");
+    assert!(!text.contains("Debt 0.0 CPU seconds"), "{text}");
+}
+
 fn capacity(db: &Connection, enabled: bool) {
     let settings = FleetSettings {
         cloud: Some(CloudPolicy {
@@ -380,6 +410,7 @@ fn a_funded_matrix_uses_the_same_night_and_cannot_report_a_different_master() {
                 incomplete: None,
                 missing_manifest: false,
             }),
+            stopped: false,
         })
     };
     assert!(

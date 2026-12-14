@@ -593,6 +593,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("slices.sql"),
         code: None,
     },
+    Migration {
+        version: 103,
+        sql: "ALTER TABLE audit_runs ADD COLUMN stopped INTEGER NOT NULL DEFAULT 0;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

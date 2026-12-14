@@ -110,7 +110,10 @@ impl Trees {
             Some(tree) => (tree, None),
             None => match self.take_free_landing(holder, owner, tip, keep_free, products)? {
                 Some((tree, guard)) => (tree, Some(guard)),
-                None => return Ok(None),
+                None => match self.take_from_audit(holder, owner, tip, keep_free, products)? {
+                    Some((tree, guard)) => (tree, Some(guard)),
+                    None => return Ok(None),
+                },
             },
         };
         let path = PathBuf::from(self.row(&tree)?.path);
@@ -310,7 +313,7 @@ impl Trees {
             (missing, behind, tree)
         });
         let idle_can_take_slot =
-            holder != crate::idle::LANDING_HOLDER || self.idle_can_take_slot(&locked, &rows);
+            !crate::idle::is_idle_holder(Some(holder)) || self.idle_can_take_slot(&locked, &rows);
         let mut ready = 0;
         let mut chosen = None;
         for row in free {
@@ -347,6 +350,57 @@ impl Trees {
         Ok(Some((super::disk::id_of(row)?, guard)))
     }
 
+    /// When no landing tree is free, a landing or a tip round stops a funded scheduled audit
+    /// that holds one (see [`crate::idle::AUDIT_HOLDER`]) and takes its tree. Only a lease that
+    /// leaves no tree free does: idle work and leases that leave one free never stop an audit.
+    ///
+    /// The audit's verb process frees its tree when its commands end, then reports its run as
+    /// stopped. This waits for that, and for the process to exit, at most as long as freeing a
+    /// tree waits for its verbs ([`crate::stop::STOP_WAIT`]). An audit that refuses the stop,
+    /// or that the daemon cannot reach, costs no wait: the lease returns `None` at once, as it
+    /// did before audits could take the last free tree.
+    fn take_from_audit(
+        &self,
+        holder: &str,
+        owner: Option<&Handle>,
+        tip: &Commit,
+        keep_free: usize,
+        products: &[String],
+    ) -> Result<Option<(TreeId, File)>> {
+        if keep_free > 0 || crate::idle::is_idle_holder(Some(holder)) {
+            return Ok(None);
+        }
+        let audits: Vec<(String, Handle)> = {
+            let locked = self.lock();
+            let rows = store::all(&locked.db).map_err(|e| store_error(&e))?;
+            let root = self.root_in(&locked.db);
+            rows.into_iter()
+                .filter(|row| {
+                    row.kind == Kind::Landing.as_str()
+                        && row.state == store::State::Landing.as_str()
+                        && row.ticket.as_deref() == Some(crate::idle::AUDIT_HOLDER)
+                        && self.inner.config.uses(&root, row)
+                })
+                .filter_map(|row| Some((row.id, Handle::new(row.owner?).ok()?)))
+                .collect()
+        };
+        let Some(activity) = audits.iter().find_map(|(tree, audit)| {
+            let activity = self.inner.steps.by_handle(audit)?;
+            activity.request_stop().ok()?;
+            eprintln!("ignite: stopping the audit {audit} in {tree} so that {holder} can use it");
+            Some(activity)
+        }) else {
+            return Ok(None);
+        };
+        let since = std::time::Instant::now();
+        let wait = self.inner.stop_wait;
+        if activity.wait_finished(wait) {
+            self.process_exited(&activity, wait.saturating_sub(since.elapsed()));
+        }
+        self.free_dead_owners(&self.lock())?;
+        self.take_free_landing(holder, owner, tip, keep_free, products)
+    }
+
     /// A verb stopped while waiting for cleanup can release its lease even while
     /// another process still uses the tree. Keep the next checkout reset behind
     /// the same protections as build output cleanup.
@@ -381,7 +435,7 @@ impl Trees {
                 continue;
             };
             if row.state == store::State::Landing.as_str() && !owner_alive(&locked.db, owner) {
-                let _guard = if row.ticket.as_deref() == Some(crate::idle::LANDING_HOLDER) {
+                let _guard = if crate::idle::is_idle_holder(row.ticket.as_deref()) {
                     let Some(guard) = self.landing_reset_guard(locked, &row)? else {
                         continue;
                     };

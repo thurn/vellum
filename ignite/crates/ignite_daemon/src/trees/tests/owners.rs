@@ -9,7 +9,6 @@ use ignite_core::ids::Handle;
 use ignite_core::protocol::{Class, Usage};
 use ignite_core::time::SystemClock;
 use ignite_core::traits::{CommandSpec, Launcher, RunResult};
-use ignite_store::local::handles as handle_store;
 
 use super::*;
 use crate::adopt::{AdoptingLauncher, HANDLE_VARIABLE, Previous, TREE_COMMIT_VARIABLE};
@@ -19,26 +18,8 @@ fn handle(name: &str) -> Handle {
     Handle::new(name).unwrap()
 }
 
-/// Records the handle `id` in the trees' database as `state`, as the server does for a verb.
 fn record_handle(f: &Fixture, id: &str, state: &str) {
-    handle_store::upsert(
-        &f.trees.lock().db,
-        &rows::Handle {
-            id: id.to_owned(),
-            verb: "land".to_owned(),
-            session: Some("local_a".to_owned()),
-            tree: Some("tree-01".to_owned()),
-            state: state.to_owned(),
-            exit: None,
-            reply: None,
-            started_at: "2026-11-18T00:00:00.000Z".to_owned(),
-            finished_at: None,
-            pid: None,
-            executable: None,
-            protocol: None,
-        },
-    )
-    .unwrap();
+    f.record_handle(id, state);
 }
 
 fn reset_at_start_now(f: &Fixture) -> Vec<PathBuf> {

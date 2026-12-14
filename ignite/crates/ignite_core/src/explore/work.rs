@@ -38,6 +38,10 @@ pub struct Completion {
     pub finds: Vec<ExplorationFind>,
     #[serde(default)]
     pub report: Option<crate::tipround::native::Request>,
+    /// The machine stopped the run to give its landing tree to a landing or a tip round. A
+    /// stopped run has no outcome, and its CPU stays unpaid.
+    #[serde(default)]
+    pub stopped: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -90,10 +94,11 @@ pub struct RecentRuns {
     pub executed: i64,
     /// CPU seconds the executed runs used.
     pub cpu_s: f64,
-    /// Runs that ended without using any CPU: no spare landing tree was free, or the family
+    /// Runs that ended without using any CPU: no landing tree was free, or the family
     /// had nothing to run.
     pub unstarted: i64,
-    /// Runs that used CPU but ended without a result: a failed build or a preemption.
+    /// Runs that ended without a result after using CPU, such as a failed build, and runs the
+    /// machine stopped so that a landing or a tip round could take their landing tree.
     pub stopped: i64,
 }
 
@@ -143,7 +148,7 @@ impl AuditReply {
                 },
             ),
             format!(
-                "{runs}; {} never started (no spare landing tree, or nothing to run) and {} stopped without a result.",
+                "{runs}; {} never started (no free landing tree, or nothing to run) and {} stopped without a result.",
                 recent.unstarted, recent.stopped
             ),
             samples,

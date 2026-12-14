@@ -18,8 +18,8 @@ use crate::server::Context;
 
 mod meter;
 
-/// How long the idle loop waits to ask for another scheduled audit after one found no spare
-/// landing tree.
+/// How long the idle loop waits to ask for another scheduled audit after one found no free
+/// landing tree, or was stopped so that a landing could take its tree.
 const NO_TREE_WAIT_S: f64 = 300.0;
 
 pub(crate) fn audit_options() -> RunOptions {
@@ -135,6 +135,7 @@ impl Idle {
             outcome: None,
             finds: Vec::new(),
             report: None,
+            stopped: false,
         };
         let (measured, meter) = meter::measure(ctx, job, self.parallel(job));
         let ran = self.run_pinned(&measured, job, &mut result);
@@ -146,7 +147,16 @@ impl Idle {
             result.finds.clear();
             result.report = None;
         }
-        self.update(|state| state.pending_audit = Some(result))?;
+        result.stopped = result.outcome.is_none() && crate::steps::stop_requested();
+        let stopped = result.stopped;
+        self.update(|state| {
+            state.pending_audit = Some(result);
+            // A landing that stopped this run to take its tree builds there for minutes, and
+            // the next audit would only stop again at once.
+            if stopped && job.ticket.is_none() {
+                state.scheduled_wait = Some(self.clock.now().plus_seconds(NO_TREE_WAIT_S));
+            }
+        })?;
         self.flush_audit(ctx)?;
         ran?;
         Ok((cpu_s, completed))
@@ -182,11 +192,15 @@ impl Idle {
                 self.play_batch(ctx, job, tree, path, result)
             });
         }
-        let Some((tree, path)) = self.host.lease(&job.commit)? else {
-            // A machine whose tip round keeps one of its two landing trees has no spare one
-            // for minutes at a time. On 2026-12-13 cygnus asked for an audit every 30 seconds
-            // for hours, and nearly all of 469 found no tree, each in a verb process that
-            // ran nothing, while the idle work that keeps a tree built waited behind them.
+        // A funded audit may take the last free landing tree: a landing or a tip round that
+        // then needs it stops the audit, whose run ends without a result and leaves its CPU
+        // unpaid. Leaving one tree free kept the audits from running at all on a machine whose
+        // tip round keeps one of its two landing trees.
+        let Some((tree, path)) = self.host.lease_preemptible(&job.commit)? else {
+            // Every landing tree can be busy for minutes at a time. On 2026-12-13 cygnus asked
+            // for an audit every 30 seconds for hours, and nearly all of 469 found no tree,
+            // each in a verb process that ran nothing, while the idle work that keeps a tree
+            // built waited behind them.
             let until = self.clock.now().plus_seconds(NO_TREE_WAIT_S);
             return self.update(|state| state.scheduled_wait = Some(until));
         };

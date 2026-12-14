@@ -334,7 +334,7 @@ fn resets_at_start(db: &Connection, row: &rows::Tree) -> bool {
     // Idle leases are reclaimed by the next landing lease. A dead verb can have
     // been waiting for another process's build, which still owns the command lock.
     if row.state == store::State::Landing.as_str()
-        && row.ticket.as_deref() == Some(crate::idle::LANDING_HOLDER)
+        && crate::idle::is_idle_holder(row.ticket.as_deref())
         && row.owner.is_some()
         && Path::new(&row.path).join(".git").exists()
     {

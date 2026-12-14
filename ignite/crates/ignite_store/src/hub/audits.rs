@@ -309,9 +309,16 @@ fn finish(conn: &Connection, machine: &str, done: &Completion, now: Timestamp) -
     };
     let row = conn
         .query_row(
-            "UPDATE audit_runs SET finished_at=?1,cpu_s=?2,outcome=?3
+            "UPDATE audit_runs SET finished_at=?1,cpu_s=?2,outcome=?3,stopped=?6
          WHERE id=?4 AND machine=?5 AND finished_at IS NULL RETURNING lane,sample,ticket",
-            params![now.to_string(), done.cpu_s, outcome, done.id, machine],
+            params![
+                now.to_string(),
+                done.cpu_s,
+                outcome,
+                done.id,
+                machine,
+                outcome.is_none() && done.stopped
+            ],
             |r| {
                 Ok((
                     usize::from(r.get::<_, u8>(0)?),

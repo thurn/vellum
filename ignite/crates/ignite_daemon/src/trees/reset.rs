@@ -178,7 +178,11 @@ impl Trees {
     /// Waits up to `within` for the verb process of `activity`'s handle to exit, once its verb
     /// has written its reply, so nothing of it is left when the tree is reset. True at once for a
     /// verb that runs in the daemon, whose handle's row names no process.
-    fn process_exited(&self, activity: &crate::steps::Activity, within: Duration) -> bool {
+    pub(super) fn process_exited(
+        &self,
+        activity: &crate::steps::Activity,
+        within: Duration,
+    ) -> bool {
         let Some(handle) = activity.handle() else {
             return true;
         };

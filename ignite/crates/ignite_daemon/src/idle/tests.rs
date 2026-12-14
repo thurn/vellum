@@ -31,6 +31,8 @@ use crate::testhub::SpyHub;
 mod backoff;
 #[path = "launch_tests.rs"]
 mod launch;
+#[path = "preempt_tests.rs"]
+mod preempt;
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
