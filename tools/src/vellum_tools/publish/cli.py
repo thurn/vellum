@@ -14,6 +14,7 @@ from typing import Callable
 
 from .. import paths, secrets
 from . import (
+    canary as canary_module,
     history as history_module,
     manifest,
     minisign,
@@ -346,6 +347,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     )
     verbs = p.add_subparsers(dest="verb", required=True)
     release.register(verbs)
+    canary_module.register(verbs)
     v = verbs.add_parser("status", help="what the public channel serves")
     v.add_argument("--verify-key", action="store_true")
     v.set_defaults(func=status)

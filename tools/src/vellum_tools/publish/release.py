@@ -11,7 +11,9 @@ to Sentry when Sentry is configured, and then replaces the public channel's mani
 follows the public channel unless it was started with `--channel canary`, and downloads the new
 version at its next poll. Nothing is tested before the upload: the host's launch guard returns an
 install to its previous version when a new one crashes at launch, and pushing an older commit
-again (with `--commit`) undoes a bad push.
+again (with `--commit`) undoes a bad push. After a macOS push, `canary` updates a temporary
+install of the previous release to the new one through the bucket and fails the push, without
+rolling it back, when the install does not keep the new version.
 
 `installer` does the same, and also packs, signs and notarizes the macOS disk image, whose seed is
 that same manifest, uploads the installed host's files to `files/<sha256>` and lists them in
@@ -615,7 +617,7 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
     r.root.mkdir(parents=True, exist_ok=True)
     try:
         with system.file_lock(r.root / "publish.lock"):
-            publish(
+            published = publish(
                 r,
                 store,
                 signer,
@@ -625,6 +627,15 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
                 identity=identity,
                 notary_profile=profile,
             )
+            # Only macOS has a host the canary can run, and a dry run serves no install. The
+            # canary checks that an install of the previous release updates to this one and
+            # keeps it, with the tree still checked out at the published commit.
+            if not args.dry_run and r.platform == PLATFORMS[0]:
+                from . import canary
+
+                if canary.run_for(r, store, published.sha) != 0:
+                    print(f"{name}: the canary failed", file=sys.stderr)
+                    return 1
     except (
         Stop,
         release_build.Refused,
