@@ -18,6 +18,7 @@ use super::{Candidate, LIBRARY_LOW, Pick, PolicyWeights, Rules};
 use crate::values::{CardInfo, CardValues};
 
 mod combat;
+mod costs;
 mod cycling;
 mod limits;
 mod mounts;
@@ -481,6 +482,9 @@ impl<L: Layout> Policy<'_, L> {
             return 0;
         }
         let cost = a.cost();
+        if let Some(worth) = Self::milling_cost_worth(a) {
+            return worth;
+        }
         // `Cost::does` answers only for a cost that sacrifices the source itself.
         if cost.parts().iter().any(|part| {
             matches!(

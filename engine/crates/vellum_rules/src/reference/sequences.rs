@@ -192,10 +192,12 @@ fn activations<L: Layout>(
         {
             continue;
         }
-        let can_tap = !(o.is_tapped()
-            || (d.types.intersects(Types::CREATURE)
-                && o.is_summoning_sick()
-                && !d.keywords.contains(Keywords::HASTE)));
+        let sick = d.types.intersects(Types::CREATURE)
+            && o.is_summoning_sick()
+            && !d.keywords.contains(Keywords::HASTE);
+        let can_tap = !(o.is_tapped() || sick);
+        // A {Q} is paid only by a tapped source (see CR 107.6).
+        let can_untap = o.is_tapped() && !sick;
         let changes = if can_tap {
             live_mana_changes(s, t, slot)?
         } else {
@@ -211,6 +213,7 @@ fn activations<L: Layout>(
             let words = s.ability_words(slot, ability);
             if a.kind() != AbilityKind::Mana
                 || (!can_tap && a.cost().does(CostAction::Tap))
+                || (!can_untap && a.cost().untaps())
                 || a.timing() == Timing::AsInstant
                 || super::outlets::is_outlet(a)
                 || !spendable(s, t, paying, slot, a)

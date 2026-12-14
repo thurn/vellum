@@ -147,7 +147,8 @@ pub(super) fn pay_with<L: Layout>(
             Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
             None => Ok(()),
         },
-        CostAction::Sacrifice
+        CostAction::Untap
+        | CostAction::Sacrifice
         | CostAction::Discard
         | CostAction::Exile
         | CostAction::Reveal

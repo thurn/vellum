@@ -217,6 +217,7 @@ impl CostPart {
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
             | CostPart::PayCounters(..)
+            | CostPart::Mill(_)
             | CostPart::DiscardHand => {}
             CostPart::Chosen(action, chosen) => {
                 if let CostAction::PutCounters(kind, _) = action {

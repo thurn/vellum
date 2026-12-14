@@ -101,7 +101,12 @@ fn activations<'s, L: Layout>(
             let tappable = can_tap(s, player, slot, d);
             s.abilities(t, slot).filter_map(move |(_, a)| {
                 let taps = a.cost().does(CostAction::Tap);
-                (a.kind() == AbilityKind::Activated && !a.is_loyalty() && (tappable || !taps))
+                // An ability with {Q} only while its source is tapped (see CR 107.6).
+                let untaps = a.cost().untaps() && !s.object(slot).is_tapped();
+                (a.kind() == AbilityKind::Activated
+                    && !a.is_loyalty()
+                    && (tappable || !taps)
+                    && !untaps)
                     .then_some((slot, a, taps.then_some(slot)))
             })
         })

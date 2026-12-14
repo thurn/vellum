@@ -41,7 +41,7 @@ mod kinds {
     pub(super) const THIS: u8 = 1 << 3;
     pub(super) const LOYALTY: u8 = 1 << 4;
     pub(super) const CHOSEN: u8 = 1 << 5;
-    /// A payment of life or player counters, or a choice of costs.
+    /// A payment of life or player counters, a choice of costs, or a mill.
     pub(super) const OTHER: u8 = 1 << 6;
     /// Discarding the whole hand.
     pub(super) const HAND: u8 = 1 << 7;
@@ -77,6 +77,21 @@ pub enum CostPart {
     DiscardHand,
     /// Pay by removing this many counters of the given kind from the payer.
     PayCounters(CounterKind, u8),
+    /// "Mill N cards" as a cost: the top N cards of the payer's library put into their
+    /// graveyard ([CR 701.17a]): "For a player to mill a number of cards, that player puts that
+    /// many cards from the top of their library into their graveyard." It can't be paid with
+    /// fewer cards in the library ([CR 701.17b]): "the player can't pay a cost that includes
+    /// milling a number of cards greater than the number of cards in their library." It moves
+    /// cards from the library to a public zone, so it is paid after the other parts
+    /// ([CR 601.2h]), and an ability with it is never a mana ability ([CR 605.1a]). Millikin's
+    /// and Deranged Assistant's "{T}, Mill a card: Add {C}.", Rot Farm Skeleton's "Mill four
+    /// cards".
+    ///
+    /// [CR 701.17a]: https://yawgatog.com/resources/magic-rules/#R70117a
+    /// [CR 701.17b]: https://yawgatog.com/resources/magic-rules/#R70117b
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    Mill(u8),
     /// Craft's materials ([CR 702.167a]): "Exile [materials] from among permanents you control
     /// and/or cards in your graveyard". The objects are chosen from both zones together
     /// ([`Chosen::materials`]), and each one exiled is linked to the object the cost is on, as
@@ -98,6 +113,13 @@ pub enum CostAction {
     /// ([CR 107.5](https://yawgatog.com/resources/magic-rules/#R1075)): "The tap symbol in an
     /// activation cost means 'Tap this permanent.'"
     Tap,
+    /// Of the object the cost is on, the untap symbol ([CR 107.6]): "The untap symbol in an
+    /// activation cost means 'Untap this permanent.' A permanent that's already untapped can't
+    /// be untapped again to pay the cost." Silkbind Faerie's "{1}{W/U}, {Q}: Tap target
+    /// creature." and Pili-Pala's "{2}, {Q}: Add one mana of any color."
+    ///
+    /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
+    Untap,
     /// [CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a): "To sacrifice a
     /// permanent, its controller moves it from the battlefield directly to its owner's
     /// graveyard."
@@ -241,12 +263,15 @@ impl CostPart {
             | Self::OneOf(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
+            | Self::Mill(_)
             | Self::Materials(_) => None,
         }
     }
 
     /// "{T}" (CR 107.5).
     pub const TAP: CostPart = CostPart::This(CostAction::Tap);
+    /// "{Q}" (CR 107.6).
+    pub const UNTAP: CostPart = CostPart::This(CostAction::Untap);
     /// "Sacrifice this permanent".
     pub const SACRIFICE: CostPart = CostPart::This(CostAction::Sacrifice);
     /// "Discard this card".
@@ -437,6 +462,7 @@ impl CostPart {
             | Self::Life(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
+            | Self::Mill(_)
             | Self::Materials(_) => &[],
         }
     }
@@ -528,7 +554,10 @@ impl Cost {
                 CostPart::This(_) => kinds::THIS,
                 CostPart::Loyalty(_) => kinds::LOYALTY,
                 CostPart::Chosen(..) | CostPart::Materials(_) => kinds::CHOSEN,
-                CostPart::Life(_) | CostPart::PayCounters(..) | CostPart::OneOf(_) => kinds::OTHER,
+                CostPart::Life(_)
+                | CostPart::PayCounters(..)
+                | CostPart::OneOf(_)
+                | CostPart::Mill(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
             };
             i += 1;
@@ -578,7 +607,8 @@ impl Cost {
             CostAction::Tap => self.kinds & kinds::TAP != 0,
             CostAction::Sacrifice => self.kinds & kinds::SACRIFICE != 0,
             CostAction::Discard => self.kinds & kinds::DISCARD != 0,
-            CostAction::Exile
+            CostAction::Untap
+            | CostAction::Exile
             | CostAction::Reveal
             | CostAction::RemoveCounter(_)
             | CostAction::RemoveCounters(..)
@@ -591,6 +621,29 @@ impl Cost {
                         .any(|part| matches!(part, CostPart::This(done) if *done == action))
             }
         }
+    }
+
+    /// Whether paying it untaps the object it is on ({Q}, CR 107.6). Such an ability can be
+    /// activated only while that object is tapped, so the mana solver never offers it as a
+    /// source to tap.
+    #[inline]
+    pub fn untaps(&self) -> bool {
+        self.does(CostAction::Untap)
+    }
+
+    /// The cards it mills from its payer's library ([`CostPart::Mill`]), if it mills any.
+    #[inline]
+    pub fn mills(&self) -> Option<u8> {
+        if !self.pays_player_resources_or_chooses() {
+            return None;
+        }
+        self.parts.iter().find_map(|part| {
+            if let CostPart::Mill(n) = part {
+                Some(*n)
+            } else {
+                None
+            }
+        })
     }
 
     /// Whether it is a loyalty ability's cost
@@ -620,8 +673,9 @@ impl Cost {
         })
     }
 
-    /// Whether it has a payment of life, player counters or a choice of costs ([`CostPart::Life`],
-    /// [`CostPart::OneOf`]): most costs have neither, so a caller may skip looking at the parts.
+    /// Whether it has a payment of life, player counters, a choice of costs or a mill
+    /// ([`CostPart::Life`], [`CostPart::OneOf`], [`CostPart::Mill`]): most costs have none, so
+    /// a caller may skip looking at the parts.
     #[inline]
     pub const fn pays_player_resources_or_chooses(&self) -> bool {
         self.kinds & kinds::OTHER != 0
@@ -647,6 +701,7 @@ impl Cost {
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::Mill(_)
             | CostPart::Materials(_) => None,
         })
     }
@@ -668,6 +723,7 @@ impl Cost {
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::Mill(_)
             | CostPart::Materials(_) => None,
         })
     }
@@ -686,6 +742,7 @@ impl Cost {
             | CostPart::Life(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
+            | CostPart::Mill(_)
             | CostPart::DiscardHand => None,
         })
     }

@@ -167,13 +167,17 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     words: Words,
 ) -> Option<Activation> {
     let tapped = a.cost().does(CostAction::Tap);
-    let payable = (tapped || a.cost().mana.is_zero())
+    // A mana price with {Q} (see CR 107.6): the caller reads it only of a tapped source.
+    let payable = (tapped || a.cost().mana.is_zero() || a.cost().untaps())
         && !a.cost().parts().is_empty()
         && a.cost().parts().iter().all(|part| {
             matches!(
                 part,
                 CostPart::This(
-                    CostAction::Tap | CostAction::Sacrifice | CostAction::RemoveCounter(_)
+                    CostAction::Tap
+                        | CostAction::Untap
+                        | CostAction::Sacrifice
+                        | CostAction::RemoveCounter(_)
                 )
             )
         });

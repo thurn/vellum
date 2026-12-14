@@ -247,8 +247,8 @@ pub(super) fn early(def: &'static CardDef, place: Place) -> bool {
 }
 
 /// The card as a permanent with face `f` up: a planeswalker with the loyalty its costliest
-/// ability takes, a permanent that enters with counters with those, and one whose ability
-/// removes a counter with one of that kind.
+/// ability takes, a permanent that enters with counters with those, one whose ability
+/// removes a counter with one of that kind, and one whose ability untaps it tapped.
 fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
     let face = def.face(f);
     let mut permanent = Permanent::new(def.name);
@@ -284,6 +284,11 @@ fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
         permanent = permanent.counters(kind, n);
     } else if let Some((kind, n)) = costs().find_map(Cost::removes) {
         permanent = permanent.counters(kind, n);
+    }
+    // An ability with {Q} can be activated only while its permanent is tapped (see CR 107.6),
+    // so a permanent with one starts tapped, as one that attacked would be.
+    if costs().any(Cost::untaps) {
+        permanent = permanent.tapped();
     }
     permanent
 }

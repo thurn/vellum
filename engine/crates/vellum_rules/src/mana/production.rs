@@ -30,6 +30,7 @@ use super::solver::lowest_kind;
 /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_lines)]
 pub(super) fn activate_product<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -53,6 +54,9 @@ pub(super) fn activate_product<L: Layout>(
     };
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
+    } else if printed.cost().untaps() {
+        // {Q} (see CR 107.6).
+        event::untap(s, t, sink, permanent)?;
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
     let words = s.ability_words(slot, ability);

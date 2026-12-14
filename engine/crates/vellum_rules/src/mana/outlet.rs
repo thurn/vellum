@@ -309,7 +309,8 @@ fn activate_outlet_whole<L: Layout>(
                 event::set_tapped(s, t, sink, target, true)?;
             }
         }
-        CostAction::Discard
+        CostAction::Untap
+        | CostAction::Discard
         | CostAction::Exile
         | CostAction::Reveal
         | CostAction::RemoveCounter(_)

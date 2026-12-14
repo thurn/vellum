@@ -81,6 +81,12 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             count: Some(n),
             ..PartFacts::default()
         },
+        // "Mill N cards": how many.
+        CostPart::Mill(n) => PartFacts {
+            action: "Mill".to_owned(),
+            count: Some(n),
+            ..PartFacts::default()
+        },
         CostPart::DiscardHand => PartFacts {
             action: "DiscardHand".to_owned(),
             ..PartFacts::default()

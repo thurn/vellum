@@ -774,4 +774,5 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
 
 mod dice;
 mod flanking;
+mod mill;
 mod ward;

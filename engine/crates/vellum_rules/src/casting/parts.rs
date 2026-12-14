@@ -39,6 +39,7 @@ pub(super) use decision::decision;
 use decision::{after_delve, end_substitutes, pay_with};
 mod eligibility;
 mod materials;
+mod mill;
 mod moving;
 mod paid;
 mod substitutes;
@@ -51,6 +52,7 @@ pub(in crate::casting) use eligibility::payable_through;
 use eligibility::power_of;
 pub(crate) use eligibility::{candidates, candidates_through, payable, purpose};
 pub(crate) use materials::materials_payable;
+pub(crate) use mill::can_mill;
 pub(crate) use player_counters::{
     counter_parts_fit, counter_payment_fits, pay_player_counter_count, pay_player_counters,
 };
@@ -185,6 +187,7 @@ pub(super) fn substitute(
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
+        | CostPart::Mill(_)
         | CostPart::Materials(_) => None,
     })
 }
@@ -240,6 +243,7 @@ fn spell_parts_payable<L: Layout>(
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::DiscardHand
+            | CostPart::Mill(_)
             | CostPart::Materials(_) => {
                 unreachable!("the card table refuses a spell's cost the engine cannot pay")
             }
@@ -390,6 +394,8 @@ pub(super) fn pay<L: Layout>(
                 let player = top(s).controller();
                 life::lose(&mut Game::new(s, t, sink), player, L::Life::from(n))?;
             }
+            // Paid after every other part, its mana too ([`mill::pay_last`]).
+            CostPart::Mill(_) => {}
             // Only a mana ability activated as an instant discards its controller's hand,
             // and it never goes on the stack (`mana::activate` pays it).
             CostPart::OneOf(_) | CostPart::DiscardHand => {
@@ -399,6 +405,7 @@ pub(super) fn pay<L: Layout>(
         index += 1;
     }
     if mana_paid {
+        mill::pay_last(s, t, sink)?;
         finish(s, t, sink, c)
     } else {
         pay_substitutes(s, t, sink, c)

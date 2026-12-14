@@ -158,6 +158,19 @@ pub fn is_tap_with_mana_price(a: &Ability) -> bool {
             || (a.cost().does(CostAction::Tap) && has_self_sacrifice_parts(a)))
 }
 
+/// Whether a mana ability costs a fixed mana price and {Q}, as Pili-Pala's "{2}, {Q}: Add one
+/// mana of any color." It can be activated only while its source is tapped (see [CR 107.6]):
+/// "A permanent that's already untapped can't be untapped again to pay the cost." The rich
+/// solver pays the price, then untaps the source.
+///
+/// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
+pub fn is_untap_with_mana_price(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana
+        && !a.cost().mana.is_zero()
+        && a.cost().mana.x == 0
+        && matches!(a.cost().parts(), [CostPart::UNTAP])
+}
+
 /// Whether a mana ability's whole cost is sacrificing its source, with an optional {T}.
 /// A Treasure pays both (see [CR 111.10a]): "{T}, Sacrifice this token: Add one mana of any
 /// color." A payment plan consumes the source in either case.
