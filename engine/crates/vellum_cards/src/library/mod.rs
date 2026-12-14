@@ -346,6 +346,12 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::SPARAS_HEADQUARTERS,
         ability_costs::CYCLING,
     ),
+    (
+        "ability_costs",
+        names::SILKBIND_FAERIE,
+        ability_costs::UNTAP,
+    ),
+    ("ability_costs", names::MILLIKIN, ability_costs::MILL),
     ("costs", names::TITHING_BLADE, costs::CRAFT),
     (
         "costs",

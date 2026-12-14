@@ -10,6 +10,7 @@ mod production;
 mod restricted;
 mod split;
 mod supply;
+mod untap;
 
 pub(crate) use alternative::is_alternative;
 use alternative::may_sacrifice_for_mana;
@@ -19,6 +20,7 @@ pub(super) use production::{
     amount_alternatives, may_have_rich_mana, needs_change_scan, sacrifice_without_tap, source,
     source_unless_changed,
 };
+pub(super) use untap::can_untap;
 
 use crate::bitboard::Bitboard;
 #[cfg(doc)]

@@ -39,7 +39,8 @@ pub(super) fn removes(action: CostAction) -> bool {
 }
 
 /// Pays the parts of the cost of the ability on top of the stack that take its source off the
-/// battlefield, once its mana is paid ([`super::pay`] says why they wait).
+/// battlefield, once its mana is paid ([`super::pay`] says why they wait), and then its mill
+/// ([`super::mill::pay_last`]), which follows every other part.
 pub(in crate::casting) fn pay_removing_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -57,7 +58,7 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
             pay_with_source(s, t, sink, action)?;
         }
     }
-    Ok(())
+    super::mill::pay_last(s, t, sink)
 }
 
 /// Does `action` to the source of the ability `entry`, as the part of its cost that says so.
@@ -71,6 +72,12 @@ pub(super) fn pay_with_source<L: Layout>(
     match action {
         CostAction::Tap => match s.permanent(source) {
             Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
+            None => Ok(()),
+        },
+        // {Q} (see CR 107.6): through the untap that every other untap takes, so what triggers
+        // when a permanent becomes untapped sees it.
+        CostAction::Untap => match s.permanent(source) {
+            Some(permanent) => event::untap(s, t, sink, permanent),
             None => Ok(()),
         },
         CostAction::Sacrifice => {

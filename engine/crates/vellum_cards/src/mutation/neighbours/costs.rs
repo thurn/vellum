@@ -58,7 +58,10 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
     };
     match part {
         CostPart::This(CostAction::Tap) => vec![("sacrifice".to_owned(), CostPart::SACRIFICE)],
-        CostPart::This(CostAction::Sacrifice) => vec![("tap".to_owned(), CostPart::TAP)],
+        CostPart::This(CostAction::Sacrifice | CostAction::Untap) => {
+            vec![("tap".to_owned(), CostPart::TAP)]
+        }
+        CostPart::Mill(n) => number(n, CostPart::Mill),
         CostPart::This(_) | CostPart::DiscardHand => Vec::new(),
         CostPart::Life(n) => number(n, CostPart::Life),
         CostPart::PayCounters(kind, n) => unsigned(n)

@@ -25,6 +25,7 @@ const COSTLY_MANA: u8 = 1;
 const MANA_BEYOND_TAP: u8 = 2;
 /// A face flag kept in `FaceFacts::mana_flags`, whose byte has room that `flags` lacks.
 const STARTS_ENGINES: u8 = 4;
+const UNTAP_MANA: u8 = 8;
 
 /// What the engine's scans over every permanent read of a face, found once per game rather
 /// than from its abilities each time.
@@ -42,7 +43,8 @@ pub struct FaceFacts {
     /// The face's mana flags, sharing a byte for the same reason: whether it has a mana ability
     /// that does more than add its mana ([`FaceFacts::has_costly_mana`]), and one whose cost is
     /// more than {T} ([`FaceFacts::has_mana_beyond_tap`]). It also holds start your engines!
-    /// ([`FaceFacts::starts_engines`]), for which `flags` has no bit left.
+    /// ([`FaceFacts::starts_engines`]), for which `flags` has no bit left, and whether it has a
+    /// mana ability with {Q} ([`FaceFacts::untaps_for_mana`]).
     mana_flags: u8,
     /// What its static abilities read as the layers apply that no layer writes.
     pub inputs: Inputs,
@@ -134,6 +136,14 @@ impl FaceFacts {
         self.mana_flags & MANA_BEYOND_TAP != 0
     }
 
+    /// Whether the face has a mana ability with {Q} in its cost
+    /// ([`super::is_untap_with_mana_price`]), which only a tapped source may activate. The mana
+    /// solver reads a tapped permanent's abilities for one only where this says so.
+    #[inline]
+    pub fn untaps_for_mana(self) -> bool {
+        self.mana_flags & UNTAP_MANA != 0
+    }
+
     /// Whether the face has a mana ability that does more than add its mana ([`is_costly`]).
     #[inline]
     pub fn has_costly_mana(self) -> bool {
@@ -209,6 +219,9 @@ impl FaceFacts {
             }
             if a.kind() == AbilityKind::Mana && a.cost().parts() != [vellum_card::CostPart::TAP] {
                 facts.mana_flags |= MANA_BEYOND_TAP;
+            }
+            if super::is_untap_with_mana_price(a) {
+                facts.mana_flags |= UNTAP_MANA;
             }
             if a.kind() == AbilityKind::Mana
                 && a.cost().does(vellum_card::CostAction::Tap)

@@ -106,6 +106,7 @@ impl Ctx {
 pub(super) fn paid_object(action: CostAction) -> &'static str {
     match action {
         CostAction::Tap => "the tapped permanent",
+        CostAction::Untap => "the untapped permanent",
         CostAction::Sacrifice => "the sacrificed permanent",
         CostAction::ReturnToHand => "the returned permanent",
         CostAction::Discard => "the discarded card",

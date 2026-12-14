@@ -249,6 +249,7 @@ pub(super) fn delve_most<S: SlotId>(face: &Face, costs: Castings, cards: Bitboar
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::Mill(_)
             | CostPart::Materials(_) => 0,
         })
         .sum();

@@ -14,7 +14,7 @@ use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, is_sacrificed, is_tap_for_mana, is_tap_with_mana_price,
-    removed_counter,
+    is_untap_with_mana_price, removed_counter,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
@@ -237,7 +237,12 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<bool, Full> {
     let can_tap = can_tap(s, player, slot, d);
-    if !can_tap && (d.controller != player || !t.can(Capability::SacrificeAlternative)) {
+    // A tapped source may still untap for mana ({Q}), which few faces have.
+    let can_untap = !can_tap && super::super::sources::can_untap(s, t, player, slot, d);
+    if !can_tap
+        && !can_untap
+        && (d.controller != player || !t.can(Capability::SacrificeAlternative))
+    {
         return Ok(false);
     }
     let changes = match changes {
@@ -311,6 +316,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     for (obj_ability, a) in abilities {
         if a.kind() != AbilityKind::Mana
             || (!can_tap && a.cost().does(CostAction::Tap))
+            || (!can_untap && a.cost().untaps())
             || a.timing() == Timing::AsInstant
             || !allowed(s, t, slot, a, player, || s.ability_words(slot, obj_ability))
             || super::super::limits::used_up(s, slot, obj_ability, a)
@@ -462,6 +468,7 @@ fn eval_activation<L: Layout>(
     if !is_sacrificed(a)
         && !is_tap_for_mana(a)
         && !is_tap_with_mana_price(a)
+        && !is_untap_with_mana_price(a)
         && removed_counter(a).is_none()
     {
         return Ok(());

@@ -1,9 +1,11 @@
-//! Scenarios for a static ability that makes other sources' activated abilities cost less:
-//! a cost reduction in the total cost of each activation
+//! Scenarios for the costs of activated abilities: the untap symbol, milling as a cost, cycling,
+//! and a static ability that makes other sources' activated abilities cost less: a cost
+//! reduction in the total cost of each activation
 //! ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): "The total cost is the
 //! mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and
 //! cost increases, and minus all cost reductions."
 
+use vellum_engine::card::ManaColor;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -110,3 +112,70 @@ pub const CYCLING: &[Scenario] = &[Scenario::new("Cycling Spara's Headquarters")
         Resolve,
         ME.has(Zone::Hand, names::ISLAND, 1),
     ])];
+
+/// The untap symbol ([CR 107.6]): "The untap symbol in an activation cost means 'Untap this
+/// permanent.'" Silkbind Faerie, tapped by attacking on P0's turn, is still tapped on P1's, so
+/// P0 untaps it there to tap P1's creature before it can attack.
+///
+/// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
+pub const UNTAP: &[Scenario] =
+    &[
+        Scenario::new("Silkbind Faerie untaps in the opponent's turn to tap their creature")
+            .battlefield(P0, &[names::SILKBIND_FAERIE, names::ISLAND, names::ISLAND])
+            .battlefield(P1, &[BEARS])
+            .library(P0, &[names::ISLAND, names::ISLAND])
+            .library(P1, &[names::ISLAND, names::ISLAND])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(names::SILKBIND_FAERIE),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(19),
+                ME.tapped(names::SILKBIND_FAERIE, 1),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.passes(),
+                ME.activates(names::SILKBIND_FAERIE, 0),
+                ME.targets(BEARS),
+                // Neither player has anything else to do, so the ability resolves.
+                stack(0),
+                ME.tapped(names::SILKBIND_FAERIE, 0),
+                ME.tapped(names::ISLAND, 2),
+                THEM.tapped(BEARS, 1),
+            ]),
+    ];
+
+/// Milling as a cost ([CR 701.17b]): Millikin's "{T}, Mill a card: Add {C}." mills as it is
+/// activated, and is no mana ability ([CR 605.1a]): it waits on the stack, where Stifle counters
+/// it, so the card stays milled and no mana is added.
+///
+/// [CR 701.17b]: https://yawgatog.com/resources/magic-rules/#R70117b
+/// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+pub const MILL: &[Scenario] = &[
+    Scenario::new("Millikin mills a card and adds {C} as its ability resolves")
+        .battlefield(P0, &[names::MILLIKIN])
+        .hand(P0, &[names::ISLAND])
+        .library(P0, &[names::PLAINS, names::ISLAND])
+        .actions(&[
+            ME.activates(names::MILLIKIN, 0),
+            stack(1),
+            ME.has(Zone::Graveyard, names::PLAINS, 1),
+            ME.mana(ManaColor::Colorless, 0),
+            Resolve,
+            ME.mana(ManaColor::Colorless, 1),
+        ]),
+    Scenario::new("Stifle counters Millikin's ability after its card is milled")
+        .interaction(&[names::STIFLE])
+        .battlefield(P0, &[names::MILLIKIN])
+        .hand(P0, &[names::ISLAND])
+        .library(P0, &[names::PLAINS, names::ISLAND])
+        .battlefield(P1, &[names::ISLAND])
+        .hand(P1, &[names::STIFLE])
+        .actions(&[
+            ME.activates(names::MILLIKIN, 0),
+            THEM.casts(names::STIFLE),
+            stack(0),
+            ME.has(Zone::Graveyard, names::PLAINS, 1),
+            ME.mana(ManaColor::Colorless, 0),
+            THEM.has(Zone::Graveyard, names::STIFLE, 1),
+        ]),
+];

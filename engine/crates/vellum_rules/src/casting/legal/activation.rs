@@ -31,7 +31,9 @@ use super::{Situation, split_second};
 /// mana.
 pub(in crate::casting) fn spent_by_cost<S: SlotId>(slot: S, a: &Ability) -> Bitboard<S> {
     let mut b = Bitboard::EMPTY;
-    if a.cost().does(CostAction::Tap) || a.cost().does(CostAction::Sacrifice) {
+    // An untapped source pays no mana for the ability whose {Q} untapped it: its mana
+    // abilities are activated before the cost is paid (see CR 601.2g).
+    if a.cost().does(CostAction::Tap) || a.cost().does(CostAction::Sacrifice) || a.cost().untaps() {
         b.insert(slot);
     }
     b
@@ -106,6 +108,9 @@ fn activatable_printed<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
         {
             return false;
         }
+    }
+    if a.cost().untaps() && !can_untap(s, slot) {
+        return false;
     }
     // CR 118.3: "A player can't pay a cost without having the necessary resources to pay it
     // fully."
@@ -641,6 +646,7 @@ fn ability_payable<L: Layout>(
         | CostPart::Life(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
+        | CostPart::Mill(_)
         | CostPart::DiscardHand => true,
     })
 }
@@ -660,6 +666,7 @@ fn player_resources_payable<L: Layout>(
         CostPart::PayCounters(kind, _) => {
             parts::counter_parts_fit(s, t, player, *kind, || parts.iter())
         }
+        CostPart::Mill(n) => parts::can_mill(s, player, *n),
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
@@ -667,4 +674,21 @@ fn player_resources_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::Materials(_) => true,
     })
+}
+
+/// Whether the source in `slot` can be untapped to pay a {Q} (see [CR 107.6]): "A permanent that's
+/// already untapped can't be untapped again to pay the cost. A creature's activated ability
+/// with the untap symbol in its activation cost can't be activated unless the creature has
+/// been under its controller's control continuously since their most recent turn began." Haste
+/// lifts that, as it does for {T} (see CR 702.10c). Out of line: only an ability with {Q} asks.
+///
+/// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
+#[cold]
+#[inline(never)]
+fn can_untap<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
+    let o = s.object(slot);
+    o.is_tapped()
+        && !(s.derived(slot).types.intersects(Types::CREATURE)
+            && o.is_summoning_sick()
+            && !s.derived(slot).keywords.contains(Keywords::HASTE))
 }

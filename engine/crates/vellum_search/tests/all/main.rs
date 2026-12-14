@@ -35,6 +35,7 @@ mod long;
 mod lucca_pairings;
 mod main_two;
 mod mcts;
+mod mill_costs;
 mod miniature;
 mod multiplayer;
 mod omni_aluren;

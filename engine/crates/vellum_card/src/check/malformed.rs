@@ -217,6 +217,12 @@ pub enum Malformed {
     /// A face with [`crate::CastingOption::Megamorph`] or [`crate::CastingOption::Disguise`]
     /// that is no creature card: the face-down routes turn up only a creature card.
     FaceDownCost,
+    /// An [`Ability::mana`] whose cost mills ([`crate::CostPart::Mill`]): an ability whose cost
+    /// moves a card from a library is no mana ability
+    /// ([CR 605.1a](https://yawgatog.com/resources/magic-rules/#R6051a)): "An activated ability
+    /// is a mana ability if it meets all of the following criteria: ... its cost and effect
+    /// don't move any card to or from a library."
+    MillingManaAbility,
 }
 
 impl Malformed {
@@ -394,6 +400,9 @@ impl Malformed {
             }
             Malformed::FaceDownCost => {
                 "`CastingOption::Megamorph` and `CastingOption::Disguise` belong on a creature card's face: a card cast face down with them turns face up as a creature"
+            }
+            Malformed::MillingManaAbility => {
+                "an ability whose cost mills is no mana ability (CR 605.1a): write it `Ability::activated(cost)` with `.effect(&add_mana_of_kind(...))`, which uses the stack"
             }
             Malformed::NotYet(_) => {
                 "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or escalate the card in `data/card-escalations.json`"

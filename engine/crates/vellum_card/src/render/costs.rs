@@ -215,6 +215,7 @@ impl Ctx {
     pub(super) fn cost_part(&mut self, part: CostPart) -> Option<String> {
         Some(match part {
             CostPart::This(CostAction::Tap) => "{T}".to_owned(),
+            CostPart::This(CostAction::Untap) => "{Q}".to_owned(),
             CostPart::This(CostAction::Sacrifice) => format!("sacrifice {}", self.this),
             CostPart::This(CostAction::ReturnToHand) => {
                 format!("return {} to its owner's hand", self.this)
@@ -268,6 +269,8 @@ impl Ctx {
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::PayCounters(kind, n) => counter_payment(kind, n),
             CostPart::DiscardHand => "discard your hand".to_owned(),
+            CostPart::Mill(1) => "mill a card".to_owned(),
+            CostPart::Mill(n) => format!("mill {} cards", number(n)),
             // "blight 2 or pay {1}": an alternative of mana alone is paid, and each other is
             // its instructions.
             CostPart::OneOf(costs) => {
@@ -297,6 +300,7 @@ impl Ctx {
         }
         let verb = match action {
             CostAction::Tap => "tap",
+            CostAction::Untap => "untap",
             CostAction::Sacrifice => "sacrifice",
             CostAction::ReturnToHand => "return",
             CostAction::Discard => "discard",
@@ -418,6 +422,7 @@ fn blight_chosen() -> Chosen {
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
+        | CostPart::Mill(_)
         | CostPart::Materials(_) => unreachable!("blight chooses a creature"),
     }
 }
@@ -445,6 +450,7 @@ pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::Life(_)
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
+        | CostPart::Mill(_)
         | CostPart::Materials(_) => None,
     })
 }

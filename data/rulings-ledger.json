@@ -7299,6 +7299,15 @@
       ]
     }
   ],
+  "Millikin": [
+    {
+      "published_at": "2026-08-05",
+      "hash": "c29f5d22d678",
+      "scenario": [
+        "Stifle counters Millikin's ability after its card is milled"
+      ]
+    }
+  ],
   "Mind Bend": [
     {
       "published_at": "2004-10-04",
@@ -10149,6 +10158,23 @@
     }
   ],
   "Silent Arbiter": [],
+  "Silkbind Faerie": [
+    {
+      "published_at": "2008-05-01",
+      "hash": "2e601a9633ba",
+      "covered": "CostAction::Untap"
+    },
+    {
+      "published_at": "2008-05-01",
+      "hash": "c586498b3edb",
+      "covered": "CostAction::Untap"
+    },
+    {
+      "published_at": "2008-05-01",
+      "hash": "51004c35ccbc",
+      "covered": "CostAction::Untap"
+    }
+  ],
   "Silkweaver Elite": [
     {
       "published_at": "2017-02-09",

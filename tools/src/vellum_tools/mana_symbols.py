@@ -223,7 +223,17 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         words.append(cast(str, cost["mana"]))
     if {"action": "Tap", "of": "This"} in parts:
         words.append("{T}")
+    if {"action": "Untap", "of": "This"} in parts:
+        # CR 107.6: the untap symbol.
+        words.append("{Q}")
     for part in parts:
+        if part["action"] == "Mill":
+            # CR 701.17b: milling as a cost, "Mill a card" or "Mill N cards".
+            count = cast(int, part["count"])
+            words.append(
+                "Mill a card" if count == 1 else f"Mill {_NUMBER_WORDS[count]} cards"
+            )
+            continue
         if part["action"] == "Life":
             # CR 119.4: paying life is a cost of its own, written "Pay N life".
             words.append(f"Pay {part['amount']} life")
@@ -233,7 +243,7 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         if part.get("of") != "This":
             return None
         action = part["action"]
-        if action == "Tap":
+        if action in ("Tap", "Untap"):
             continue
         if action == "Sacrifice":
             return ", ".join([*words, "Sacrifice"])

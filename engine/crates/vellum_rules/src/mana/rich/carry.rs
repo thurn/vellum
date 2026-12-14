@@ -193,7 +193,7 @@ impl<L: Layout> Steps<'_, L> {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub(in crate::mana) fn activate_extra_step<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -247,6 +247,9 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     if ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap)) {
         event::set_tapped(s, t, sink, permanent, true)?;
         sink.note_mana_tap_payment(permanent.into(), price_spend);
+    } else if ability.is_some_and(|a| a.cost().untaps()) {
+        // {Q} (see CR 107.6), through the untap every other untap takes.
+        event::untap(s, t, sink, permanent)?;
     }
     super::super::production::remove_cost_counter(s, t, sink, permanent.into(), act.removes)?;
     if act.consumed {

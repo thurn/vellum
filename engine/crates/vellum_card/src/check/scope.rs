@@ -10,7 +10,7 @@ use super::{
 
 impl Scope<'_> {
     pub(super) const fn ability(self) -> Checked {
-        if let Err(error) = trigger::check(self.ability) {
+        if let Err(error) = both(trigger::check(self.ability), mana_cost(self.ability)) {
             return Err(error);
         }
         if !valid_rule(self.ability.rule()) {
@@ -591,4 +591,27 @@ impl Scope<'_> {
             | Filter::InZone(_) => Ok(()),
         }
     }
+}
+
+/// Whether a mana ability's cost moves no card from a library (see CR 605.1a): it mills
+/// ([`Malformed::MillingManaAbility`]).
+const fn mana_cost(ability: &crate::Ability) -> Checked {
+    if matches!(ability.kind(), crate::AbilityKind::Mana) && mills(ability.cost()) {
+        Err(Malformed::MillingManaAbility)
+    } else {
+        Ok(())
+    }
+}
+
+/// Whether `cost` has a [`CostPart::Mill`]. [`Cost::mills`] is not for a `const fn`.
+const fn mills(cost: &Cost) -> bool {
+    let parts = cost.parts();
+    let mut i = 0;
+    while i < parts.len() {
+        if let CostPart::Mill(_) = parts[i] {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
