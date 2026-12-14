@@ -52,7 +52,7 @@ from .card_facts import (
     payment_position,
 )
 from .xmage_start import life_setup
-from .xmage_take import activated_take, refuse_unfinished_take
+from .xmage_take import activated_take, flush_look_take, refuse_unfinished_take
 from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
 from .xmage_trace import (
     Combat,
@@ -145,6 +145,8 @@ class Exporter:
         self.clashing = False  # the last answer was a clash's top-or-bottom choice
         # A scry in progress: who scries, the cards for the bottom, and those ordered on top.
         self.scry: tuple[str, list[str], list[str]] | None = None
+        # A dig-choose look in progress: who looks, and the cards chosen so far.
+        self.look_take: tuple[str, list[str]] | None = None
         self.devour: tuple[str, list[str]] | None = None
         self.surveil: xmage_answer.Surveil | None = None
         # A `Cards.takes` card cast but not yet resolved by its picks, and the cards chosen for the
@@ -259,6 +261,8 @@ class Exporter:
             self.reach(p.turn, p.step)
             if action["action"] != "Answer":
                 xmage_devour.end_scry(self)
+            if action["action"] != "Answer" or action.get("kind") != "ChooseUpTo":
+                flush_look_take(self)
             p.check_simultaneous_emblem_triggers()
             self.act(action, p)
             if action.get("kind") in ("Mode", "Target") and i + 1 < len(trace):
@@ -270,6 +274,7 @@ class Exporter:
         if self.mana_distribution:
             raise Unsupported("a partial choice of mana colors")
         xmage_devour.end_scry(self)
+        flush_look_take(self)
         if self.surveil is not None:
             raise Unsupported("an unfinished surveil choice")
         refuse_unfinished_take(self, trace)

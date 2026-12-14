@@ -40,6 +40,37 @@ def queue_take(exporter: Exporter, who: str, cards: list[str]) -> None:
     exporter.emit(f"addTarget({who}, {java_string('^'.join(cards))});")
 
 
+def flush_look_take(exporter: Exporter) -> None:
+    """Flushes a `Taken::Choose` look (`dig_choose`) queued across `ChooseUpTo` answers."""
+    if exporter.look_take is None:
+        return
+    who, cards = exporter.look_take
+    exporter.look_take = None
+    if cards:
+        queue_take(exporter, who, cards)
+    else:
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+
+
+def look_take(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
+    """Queues or flushes one `ChooseUpTo` answer of a `Taken::Choose` look (`dig_choose`)."""
+    if exporter.look_take is None:
+        exporter.look_take = (who, [])
+    if card is not None:
+        exporter.look_take[1].append(p.object_name(card))
+    else:
+        flush_look_take(exporter)
+
+
+def choice_command(exporter: Exporter, source: str | None, kind: str) -> str:
+    """The queue XMage takes a choice of a card from."""
+    targets = exporter.cards.choices_as_targets(source or "") and kind in (
+        "ChooseObject",
+        "ChooseUpTo",
+    )
+    return "addTarget" if targets else "setChoice"
+
+
 def take(
     exporter: Exporter, who: str, source: str, card: str, remaining: int | None = None
 ) -> None:

@@ -102,7 +102,8 @@ impl Ctx {
     }
 
     /// A search's split between two places: "put one onto the battlefield tapped and the
-    /// other into your hand", or "the others" when it may find more than two.
+    /// other into your hand", or "the others" when it may find more than two, with
+    /// "reveal those cards" first when either destination reveals.
     pub(in crate::render) fn found_split(
         &mut self,
         player: Players,
@@ -110,9 +111,23 @@ impl Ctx {
         put: &str,
         two: bool,
     ) -> String {
-        let first = self.put_to(player, first);
-        let rest = self.put_to(player, rest);
+        let reveal = matches!(
+            (first, rest),
+            (PutTo::Hand { reveal: true }, _) | (_, PutTo::Hand { reveal: true })
+        );
+        let first_text = self.put_to(player, first);
+        let rest_text = self.put_to(player, rest);
         let other = if two { "the other" } else { "the others" };
-        format!("{put} one {first} and {other} {rest}")
+        let split = format!("{put} one {first_text} and {other} {rest_text}");
+        if reveal {
+            let reveal_verb = if self.may {
+                "reveal"
+            } else {
+                self.verb("reveal", "reveals")
+            };
+            format!("{reveal_verb} those cards, {split}")
+        } else {
+            split
+        }
     }
 }

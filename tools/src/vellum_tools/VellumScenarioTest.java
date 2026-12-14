@@ -451,6 +451,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
          */
         @Override
         public TriggeredAbility chooseTriggeredAbility(List<TriggeredAbility> abilities, Game game) {
+            return withOptional(choice -> false, () -> chooseTriggeredAbilityInner(abilities, game));
+        }
+
+        private TriggeredAbility chooseTriggeredAbilityInner(List<TriggeredAbility> abilities, Game game) {
             List<String> choices = getChoices();
             String choice = choices.isEmpty() ? "" : choices.get(0);
             if (choice.startsWith("vellum-trigger\t")) {
@@ -492,6 +496,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 if (!namesTrigger) {
                     return abilities.get(0);
                 }
+            }
+            List<TriggeredAbility> bySource = choice.isEmpty() ? List.of() : abilities.stream()
+                    .filter(ability -> {
+                        MageObject source = ability.getSourceObject(game);
+                        return source != null && source.getName().equals(choice);
+                    })
+                    .collect(Collectors.toList());
+            if (bySource.size() == 1) {
+                choices.remove(0);
+                return bySource.get(0);
             }
             return super.chooseTriggeredAbility(abilities, game);
         }

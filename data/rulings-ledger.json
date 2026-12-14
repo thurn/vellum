@@ -2597,6 +2597,15 @@
       ]
     }
   ],
+  "Collected Company": [
+    {
+      "published_at": "2015-02-25",
+      "hash": "4c0640619402",
+      "scenario": [
+        "Each creature's mana value counts, not their total"
+      ]
+    }
+  ],
   "Collector Ouphe": [
     {
       "published_at": "2019-06-14",
@@ -3020,6 +3029,15 @@
       "hash": "81732e7cd202",
       "scenario": [
         "Culling Drone deals combat damage and the opponent exiles their top card"
+      ]
+    }
+  ],
+  "Cultivate": [
+    {
+      "published_at": "2010-08-15",
+      "hash": "190d4ac1be1f",
+      "scenario": [
+        "One basic land found goes onto the battlefield tapped"
       ]
     }
   ],

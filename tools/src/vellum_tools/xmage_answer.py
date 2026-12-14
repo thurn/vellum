@@ -30,7 +30,13 @@ from .xmage_java import (
 )
 from .xmage_devour import amplify_answer, queue_entry_sacrifice, queue_scry_bottom
 from .xmage_payment import offered_cast_choices, split_mana_ability
-from .xmage_take import automatic_take, conditionally_takes, take
+from .xmage_take import (
+    automatic_take,
+    choice_command,
+    conditionally_takes,
+    look_take,
+    take,
+)
 from .xmage_trace import (
     TAPPED_FOR_A_SPELL,
     ObjectPayment,
@@ -438,6 +444,9 @@ def queue_answer(
     ):
         exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
         exporter.may_choose = None
+    elif kind == "ChooseUpTo" and action.get("purpose", p.purpose) == "look":
+        look_take(exporter, who, p, card)
+        return
     elif may_choose is not None and kind == "YesNo":
         asks, command = may_choose
         if asks:
@@ -587,7 +596,7 @@ def queue_answer(
         )
         if discard_together:
             command = "addTarget"
-        elif purpose in ("discard", "sacrifice"):
+        elif purpose in ("discard", "sacrifice", "choose"):
             # These picks use the choice queue even when a later search needs targets.
             command = "setChoice"
         else:
@@ -678,15 +687,6 @@ def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:
     return len(picks) > 1 or any(
         isinstance(i.get("count"), int) and i["count"] > 1 for i in picks
     )
-
-
-def choice_command(exporter: Exporter, source: str | None, kind: str) -> str:
-    """The queue XMage takes a choice of a card from."""
-    targets = exporter.cards.choices_as_targets(source or "") and kind in (
-        "ChooseObject",
-        "ChooseUpTo",
-    )
-    return "addTarget" if targets else "setChoice"
 
 
 def unasked(exporter: Exporter, p: Position) -> None:
