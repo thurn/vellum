@@ -67,6 +67,7 @@ fixed in the same session. Newest first.
   next player's search deals. Other picks from a hand that pause before another
   player's question, such as an optional discard (`may_pick`), still record an
   index, so the class is guarded only where such a test exists.
+
 - **Memorial Vault exiled one card where it should have exiled one plus the
   sacrificed artifact's mana value.** The count of "the top X cards"
   (`Objects::LibraryTop`) became an amount that can read what a cost took, but
