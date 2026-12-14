@@ -66,8 +66,14 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => of(amount),
             Amount::Count(&Objects::All { filter, .. }) => filter_reads(filter),
-            // Whose life "your life total" is: a change of control changes it.
-            Amount::Life(vellum_card::Players::You) => Characteristics::CONTROLLER,
+            // Whose life "your life total" is: a change of control changes it. A devotion
+            // reads who controls each permanent, and their mana costs, which only copy effects
+            // change, and those apply before every layer.
+            Amount::Life(vellum_card::Players::You)
+            | Amount::Devotion {
+                players: vellum_card::Players::You,
+                ..
+            } => Characteristics::CONTROLLER,
             Amount::Count(objects)
                 if matches!(
                     GraveyardScope::of(objects),
@@ -76,12 +82,6 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             {
                 Characteristics::CONTROLLER
             }
-            // A devotion reads who controls each permanent, and their mana costs, which only
-            // copy effects change, and those apply before every layer.
-            Amount::Devotion {
-                players: vellum_card::Players::You,
-                ..
-            } => Characteristics::CONTROLLER,
             Amount::ThatMany
             | Amount::Carried
             | Amount::ThoseOf(_)
