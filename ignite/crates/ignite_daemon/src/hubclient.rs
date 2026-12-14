@@ -726,10 +726,13 @@ impl Hub for HubClient {
         self.get("/machines/versions", &[])
     }
 
-    /// `GET /tickets/<id>` with its comments and history.
+    /// `GET /tickets/<id>` with its comments and history. The reply is read up to
+    /// `MAX_BODY_BYTES` rather than the HTTP client's default 10 MiB, because a long-lived
+    /// ticket (one whose body upkeep rewrites every round) can hold more history than that, and
+    /// `ignite start` on it failed with "the response body is larger than request limit".
     fn ticket(&self, id: &TicketId) -> Result<TicketDetail> {
         let query = [("comments", "1".to_owned()), ("history", "1".to_owned())];
-        self.get(&format!("/tickets/{id}"), &query)
+        self.get_with_limit(&format!("/tickets/{id}"), &query, Some(MAX_BODY_BYTES))
     }
 
     fn tickets(&self, query: &TicketQuery) -> Result<Vec<Ticket>> {

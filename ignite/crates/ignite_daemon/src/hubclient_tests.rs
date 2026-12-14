@@ -771,3 +771,28 @@ fn a_machine_state_edit_preserves_concurrent_fleet_changes() {
             .all(|call| call.actor.as_deref() == Some("operator"))
     );
 }
+
+#[test]
+fn a_ticket_whose_history_is_over_ten_mebibytes_is_read_whole() {
+    let mut ticket = serde_json::json!({
+        "id": "BIG01", "parent": null, "next_child": 1, "title": "Long-lived",
+        "body": "", "type": "task", "status": "open", "priority": 0, "assignee": null,
+        "labels": [], "defer_until": null, "close_reason": null,
+        "created_at": "2027-01-01T00:00:00.000Z", "created_by": "test",
+        "updated_at": "2027-01-01T00:00:00.000Z", "closed_at": null, "version": 1,
+        "session": null, "edges": [], "children": [], "ready": false, "blocked_by": [],
+    });
+    let row = |seq: u64| {
+        serde_json::json!({
+            "ticket": "BIG01", "seq": seq, "at": "2027-01-01T00:00:00.000Z", "actor": "upkeep",
+            "change": {"body": ["x".repeat(1000), "y".repeat(1000)]},
+        })
+    };
+    ticket["history"] = (1..=6000).map(row).collect();
+    let body = ticket.to_string();
+    assert!(body.len() > 10 * 1024 * 1024);
+    let hub = FakeHttpHub::start(move |_, _, _| (200, body.clone()));
+    let id = TicketId::new("BIG01").unwrap();
+    let detail = hub.client().ticket(&id).unwrap();
+    assert_eq!(detail.history.unwrap().len(), 6000);
+}
