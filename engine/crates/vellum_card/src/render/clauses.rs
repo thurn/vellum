@@ -654,7 +654,7 @@ pub(super) fn third_person(action: &str) -> String {
 }
 
 /// Adds `clause` to `clauses`, joined to the last with ", then" where `then` says so:
-/// "Choose a nonland card name, then target player reveals their hand".
+/// "Choose a card name, then target player mills a card".
 fn push_joined(clauses: &mut Vec<String>, clause: String, then: bool) {
     match clauses.last_mut() {
         Some(last) if then => {

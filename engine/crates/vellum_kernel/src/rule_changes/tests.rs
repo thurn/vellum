@@ -119,7 +119,7 @@ fn a_prohibition_on_filtered_permanents_applies_to_players() {
     assert!(RuleKind::CantActivateMana.of_players());
     assert!(RuleKind::CantActivateFiltered.of_players());
     assert_eq!(
-        activate(Filter::HasChosenName, true),
+        activate(Filter::Chosen(vellum_card::ChosenKind::CardName), true),
         Err(Unchecked::Filter)
     );
 }
@@ -180,7 +180,7 @@ fn a_cost_change_is_asked_of_its_permanent() {
 fn only_a_static_cost_change_can_read_its_sources_chosen_name() {
     static RULE: RuleChange = RuleChange::spell_costs(
         Players::EachPlayer,
-        Filter::HasChosenName,
+        Filter::Chosen(vellum_card::ChosenKind::CardName),
         vellum_card::SpellCost::More(3),
     );
     let mut rules = RuleChanges::default();

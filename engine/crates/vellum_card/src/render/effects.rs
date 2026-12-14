@@ -279,6 +279,14 @@ impl Ctx {
                     format!("at {}", c.objects(cards))
                 })]
             }
+            // "Target opponent reveals their hand", as Fertile Imagination says.
+            Effect::Reveal(Objects::InZoneOf {
+                zone: crate::ids::Zone::Hand,
+                players,
+                filter: crate::Filter::Any,
+            }) => vec![self.clause(*players, ("reveal", "reveals"), |c| {
+                format!("{} hand", c.possessive(*players))
+            })],
             Effect::Reveal(objects) => vec![self.acts(("reveal", "reveals"), objects, "")],
             Effect::ManifestDread(player) => {
                 vec![

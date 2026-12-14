@@ -277,7 +277,7 @@ pub(super) fn fires<L: Layout>(
             if !from_matches || !whose(controller) {
                 return Ok(None);
             }
-            let matches = if t.can(Capability::ManaValueAmount) {
+            let matches = if t.can_either(Capability::ManaValueAmount, Capability::ReadsChosen) {
                 subject.matches_cast(spell, words)?
             } else {
                 subject.matches(spell, words)

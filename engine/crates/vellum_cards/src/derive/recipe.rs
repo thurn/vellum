@@ -512,7 +512,7 @@ fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe>) {
     }
     for rule in abilities.iter().filter_map(Ability::rule) {
         if let Governed::SpellCosts {
-            spells: Filter::HasChosenName,
+            spells: Filter::Chosen(ChosenKind::CardName),
             change,
         } = rule.what
         {

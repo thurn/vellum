@@ -57,7 +57,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::InZone(_) => {
             unreachable!("the card table refuses a filter that is not of a spell's own")
         }

@@ -425,6 +425,16 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("damage", names::SWOOPING_PROTECTOR, damage::SHIELD_COUNTER),
     ("damage", names::SWOOPING_PROTECTOR, damage::SHIELD_RULINGS),
     ("chosen", names::STUFFY_DOLL, chosen::CHOSEN_PLAYER),
+    (
+        "chosen",
+        names::GRUMGULLY_THE_GENEROUS,
+        chosen::OTHERS_ENTER_WITH_COUNTERS,
+    ),
+    (
+        "chosen",
+        names::FERTILE_IMAGINATION,
+        chosen::CHOSEN_CARD_TYPE,
+    ),
     ("crimes", names::BLOOD_HUSTLER, crimes::CRIMES),
     ("damage", names::HYPNOTIC_SPECTER, damage::DAMAGE_TO_PLAYER),
     (

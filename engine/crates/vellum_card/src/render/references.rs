@@ -679,6 +679,13 @@ impl Ctx {
                 super::words::with_article(singular),
                 self.one_of_counted(*objects)
             ),
+            // "Create two 1/1 green Saproling creature tokens for each card of the chosen type
+            // revealed this way."
+            Amount::Times(n, Amount::Count(objects)) => format!(
+                "{} for each {}",
+                counted(n, singular, plural),
+                self.one_of_counted(**objects)
+            ),
             // "For each creature blocking it beyond the first" (rampage's count).
             Amount::Blockers { of, beyond } => format!(
                 "{} for each creature {}",

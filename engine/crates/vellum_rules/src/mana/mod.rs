@@ -31,6 +31,7 @@ mod printed;
 mod priority;
 mod production;
 mod remembered;
+pub(crate) use remembered::{chosen_type, may_pay_for};
 mod rich;
 mod solver;
 mod sources;

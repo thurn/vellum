@@ -119,9 +119,9 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The members of `objects` that pass `filter`, which compares names with objects the
-    /// resolution names ([`Filter::SameNameAs`]); its other parts are read as
-    /// [`Scene::passing`] reads any filter. Out of line: only a game with a card that compares
-    /// names comes here.
+    /// resolution names ([`Filter::SameNameAs`]), reads a chosen value ([`Filter::Chosen`]) or
+    /// compares with an amount; its other parts are read as [`Scene::passing`] reads any
+    /// filter. Out of line: only a game with a card that reads one of these comes here.
     #[cold]
     #[inline(never)]
     pub(crate) fn passing_by_name(
@@ -136,7 +136,17 @@ impl<L: Layout> Scene<'_, L> {
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
-            Filter::HasChosenName => self.has_the_chosen_name(slot),
+            Filter::Chosen(ChosenKind::CardName) => self.has_the_chosen_name(slot),
+            // Another value is compared as X ([`ChosenValue::x`]): the one this resolution
+            // chose, else the one its source chose as it entered.
+            Filter::Chosen(_) => filter.matches_x(
+                self.s,
+                self.t,
+                slot,
+                self.you(),
+                words,
+                self.chosen_x(filter),
+            ),
             // The amount is evaluated here, for the resolving ability, and compared as X is.
             Filter::Stat {
                 value: StatValue::Amount(amount),
@@ -190,8 +200,28 @@ impl<L: Layout> Scene<'_, L> {
         }
     }
 
+    /// The value of X for `filter`, which reads a chosen value (see [CR 607.2d]): the value of
+    /// its kind this resolution chose ([`vellum_card::Effect::ChooseValue`]), else the one the
+    /// resolution's source chose as it entered, if that source is still the same object.
+    /// Zero, which nothing passes, without one.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    pub(crate) fn chosen_x(&self, filter: Filter) -> u32 {
+        let kind = match filter.chosen_kind() {
+            Some(ChosenKind::Opponent) | None => ChosenKind::Player,
+            Some(kind) => kind,
+        };
+        match self.registers.chosen.filter(|value| value.kind() == kind) {
+            Some(value) => value.x(),
+            None => self
+                .source()
+                .filter(|&source| self.s.is_current(source))
+                .map_or(0, |source| self.s.chosen_x(self.t, source.slot, &filter)),
+        }
+    }
+
     /// Whether the object in `slot` has the card name chosen earlier in this resolution
-    /// ([`Filter::HasChosenName`]; see [CR 201.2a]): "Two or more objects have the same name if
+    /// ([`Filter::Chosen`] of [`ChosenKind::CardName`]; see [CR 201.2a]): "Two or more objects have the same name if
     /// they have at least one name in common". "Another card" is no card's name.
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a

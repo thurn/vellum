@@ -417,7 +417,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::EachOther(_) => format!("{who} casts"),
         };
-        let mut noun = if spells == Filter::HasChosenName {
+        let mut noun = if spells == Filter::Chosen(crate::ChosenKind::CardName) {
             let mut noun = self.noun(Filter::Any, Kind::Spell);
             noun.prepend_suffix("with the chosen name".to_owned());
             noun
@@ -683,11 +683,6 @@ impl Ctx {
         let spell = self
             .noun(restriction.cast, Kind::Spell)
             .indefinite(Kind::Spell);
-        let chosen = if restriction.of_chosen_type {
-            " of the chosen type"
-        } else {
-            ""
-        };
         let rider = match restriction.rider {
             Some(&RuleChange {
                 what: Governed::Counter(_),
@@ -705,11 +700,11 @@ impl Ctx {
                 .noun(abilities, Kind::Permanent)
                 .plural(Kind::Permanent);
             return format!(
-                "Spend this mana only to cast {spells}{chosen} or activate abilities of \
+                "Spend this mana only to cast {spells} or activate abilities of \
                  {sources}{rider}."
             );
         }
-        format!("Spend this mana only to cast {spell}{chosen}{rider}.")
+        format!("Spend this mana only to cast {spell}{rider}.")
     }
 }
 

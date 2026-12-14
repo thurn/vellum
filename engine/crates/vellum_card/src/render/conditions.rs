@@ -687,7 +687,7 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)

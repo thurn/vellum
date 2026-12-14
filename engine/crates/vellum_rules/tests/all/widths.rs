@@ -855,7 +855,6 @@ fn a_wide_generic_cost_combines_floating_and_restricted_mana() {
     static CREATURES: ManaRestriction = ManaRestriction {
         cast: vellum_card::Filter::Types(Types::CREATURE),
         abilities: None,
-        of_chosen_type: false,
         rider: None,
     };
     static SOURCE: CardDef = vellum_card::card(

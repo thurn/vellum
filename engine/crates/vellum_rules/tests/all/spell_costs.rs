@@ -157,7 +157,7 @@ fn a_floor_makes_up_the_total_in_generic_mana() {
 
 static NAMED_TAX_RULE: RuleChange = RuleChange::spell_costs(
     Players::EachPlayer,
-    Filter::HasChosenName,
+    Filter::Chosen(ChosenKind::CardName),
     SpellCost::More(3),
 );
 static NAMED_TAX: CardDef = vellum_card::definition::card(

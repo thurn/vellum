@@ -711,17 +711,16 @@ impl Term {
 /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 #[derive(Clone, Copy, Debug)]
 pub struct ManaRestriction {
-    /// The spells it may be spent to cast, read of each spell's own characteristics.
+    /// The spells it may be spent to cast, read of each spell's own characteristics. A value
+    /// the mana's source chose as it entered ([`Filter::Chosen`]) is remembered with the mana
+    /// as it is made, as the source may be gone by the time the mana is spent: Cavern of Souls'
+    /// "creature spell of the chosen type".
     pub cast: Filter,
     /// The permanents whose activated abilities it may also be spent to activate, read of each
     /// permanent's characteristics as it is: "or activate abilities of colorless Eldrazi". A
     /// card that is not on the battlefield is no permanent, so the mana pays for none of its
     /// abilities. `None` where the mana pays only for spells.
     pub abilities: Option<&'static Filter>,
-    /// Whether the spell must also have the creature type the mana's source chose as it
-    /// entered ([`crate::Replacement::choose_as_enters`]). The type is remembered with the
-    /// mana as it is made: the source may be gone by the time the mana is spent.
-    pub of_chosen_type: bool,
     /// What it does to the spell it is spent on: a rule change on that spell, for as long as
     /// the spell is on the stack.
     pub rider: Option<&'static RuleChange>,

@@ -8,7 +8,8 @@ mod combined;
 pub use vellum_card::Filter;
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CardDef, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue, Words,
+    CardDef, ChosenKind, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue,
+    Words,
 };
 
 pub(crate) use self::combined::passes_so_far;
@@ -183,7 +184,7 @@ impl Evaluate for Filter {
             // Only a resolution names the other object or chooses a name, and its interpreter
             // reads the names itself (`vellum_rules`' `Scene::passing`): here there is no object
             // or name to compare with.
-            Filter::SameNameAs(_) | Filter::HasChosenName => false,
+            Filter::SameNameAs(_) | Filter::Chosen(ChosenKind::CardName) => false,
             Filter::InZone(zone) => o.zone == zone,
             // The filters of a few mechanics are read out of line too, so the common ones'
             // match stays as small as it was.
@@ -195,7 +196,8 @@ impl Evaluate for Filter {
             | Filter::Renowned
             | Filter::RingBearer(_)
             | Filter::FaceDown
-            | Filter::Saddled => combined(self, s, t, slot, you, words, x),
+            | Filter::Saddled
+            | Filter::Chosen(_) => combined(self, s, t, slot, you, words, x),
         }
     }
 }
@@ -348,7 +350,7 @@ fn matches_printed(
         | Filter::Token
         | Filter::Commander
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -476,7 +478,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::ManaCostIs(_)

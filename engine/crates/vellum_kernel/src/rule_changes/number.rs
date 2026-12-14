@@ -82,7 +82,7 @@ fn number_for(
                 || matches!(
                     rule.what,
                     Governed::SpellCosts {
-                        spells: Filter::HasChosenName,
+                        spells: Filter::Chosen(vellum_card::ChosenKind::CardName),
                         ..
                     }
                 ) =>

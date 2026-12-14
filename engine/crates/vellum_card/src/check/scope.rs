@@ -558,6 +558,10 @@ impl Scope<'_> {
     }
 
     pub(super) const fn filter(self, filter: &Filter) -> Checked {
+        let chosen = filter.chosen_values();
+        if filter.chooses_no_characteristic() || (chosen > 0 && chosen + filter.stat_values() > 1) {
+            return Err(Malformed::ChosenValues);
+        }
         match filter {
             Filter::Whose(players) | Filter::Owned(players) => self.players(players),
             Filter::Not(filter) => self.filter(filter),
@@ -596,7 +600,7 @@ impl Scope<'_> {
             | Filter::Tapped
             | Filter::Token
             | Filter::Commander
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

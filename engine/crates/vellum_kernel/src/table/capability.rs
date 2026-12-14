@@ -331,7 +331,7 @@ pub enum Capability {
     /// ([`crate::State::record_last_known`]).
     ReadsTriggeringController,
     /// A filter compares names with another object's ([`vellum_card::Filter::SameNameAs`]) or
-    /// with a chosen name ([`vellum_card::Filter::HasChosenName`]), as Surgical Extraction's
+    /// with a chosen name ([`vellum_card::Filter::Chosen(ChosenKind::CardName)`]), as Surgical Extraction's
     /// "cards with the same name as that card", so the interpreter reads names in a filter.
     SameName,
     /// A card asks whether a player has cast a spell this game, as Once Upon a Time's "If this
@@ -496,7 +496,8 @@ pub enum Capability {
     /// A face's filter, modification or mana ability reads a value chosen as the permanent
     /// entered or as the spell resolved as its X (a chosen player, color, card type, basic
     /// land type or name), so the engine computes the chosen value where the face is read. Set
-    /// by "the chosen player" ([`vellum_card::Players::Chosen`]).
+    /// by "the chosen player" ([`vellum_card::Players::Chosen`]) and by a filter of a chosen
+    /// value other than a name ([`vellum_card::Filter::Chosen`]).
     ReadsChosen,
     /// A face says "Cast this spell only …", so the priority decision reads the face's cast
     /// condition before it offers the cast. No face sets it yet.

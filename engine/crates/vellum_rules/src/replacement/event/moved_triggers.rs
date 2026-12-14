@@ -79,7 +79,8 @@ pub(super) fn entered_with_counters<L: Layout>(
         }
         let object = s.object_ref(slot);
         let lore = (!entry.saga_lore.is_zero()).then_some((CounterKind::Lore, entry.saga_lore));
-        for (kind, amount) in entry.counters.into_iter().chain(lore) {
+        let counters = entry.counters.into_iter().chain(entry.additional);
+        for (kind, amount) in counters.chain(lore) {
             let e = Event::CountersAdded {
                 object,
                 kind,

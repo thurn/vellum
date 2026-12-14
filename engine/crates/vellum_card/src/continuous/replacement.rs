@@ -264,6 +264,31 @@ impl Replacement {
         }
     }
 
+    /// "Each other [objects] enters with an additional [n] [kind] counters on it": Grumgully,
+    /// the Generous's "Each other non-Human creature you control enters with an additional
+    /// +1/+1 counter on it." and Metallic Mimic's "Each other creature you control of the chosen
+    /// type ...". The filter is read for the permanent's controller, of the entering object as
+    /// it would exist on the battlefield ([CR 614.12]): "To determine which replacement effects
+    /// apply and how they apply, check the characteristics of the permanent as it would exist
+    /// on the battlefield". The permanent with the ability is not yet on the battlefield as it
+    /// enters itself, so its own ability never gives it counters. The amount is
+    /// [`Amount::Fixed`]: the card table refuses any other.
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    pub const fn others_enter_with_counters(
+        objects: &'static Filter,
+        kind: CounterKind,
+        n: &'static Amount,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EntersWithCounters(kind, n),
+        }
+    }
+
     /// "Prevent all damage that would be dealt to [players]" (Glacial Chasm, Solitary
     /// Confinement), "you" being the permanent's controller.
     pub const fn prevents_damage_to(players: Players) -> Replacement {

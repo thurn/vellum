@@ -5,8 +5,9 @@
 //!
 //! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 
+use vellum_card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, Scenario};
+use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::names;
@@ -34,5 +35,51 @@ pub const CHOSEN_PLAYER: &[Scenario] =
                 THEM.life(19),
                 ME.life(20),
                 ME.has(Zone::Battlefield, DOLL, 1),
+            ]),
+    ];
+
+const GRUMGULLY: &str = names::GRUMGULLY_THE_GENEROUS;
+const RAGING_GOBLIN: &str = names::RAGING_GOBLIN;
+const MOTHER: &str = names::MOTHER_OF_RUNES;
+const FERTILE: &str = names::FERTILE_IMAGINATION;
+const FOREST: &str = names::FOREST;
+const PLAINS: &str = names::PLAINS;
+
+/// Grumgully, the Generous gives each other non-Human creature its controller casts an
+/// additional +1/+1 counter as it enters: a Goblin gets one, and a Human none.
+pub const OTHERS_ENTER_WITH_COUNTERS: &[Scenario] =
+    &[
+        Scenario::new("Grumgully gives an entering Goblin a +1/+1 counter and a Human none")
+            .interaction(&[MOTHER])
+            .battlefield(P0, &[GRUMGULLY, MOUNTAIN, PLAINS])
+            .hand(P0, &[RAGING_GOBLIN, MOTHER])
+            .actions(&[
+                ME.casts(RAGING_GOBLIN),
+                Resolve,
+                ME.counters(RAGING_GOBLIN, CounterKind::PlusOne, 1),
+                ME.pt(RAGING_GOBLIN, 2, 2),
+                ME.casts(MOTHER),
+                Resolve,
+                ME.counters(MOTHER, CounterKind::PlusOne, 0),
+                ME.counters(GRUMGULLY, CounterKind::PlusOne, 0),
+            ]),
+    ];
+
+/// Fertile Imagination choosing creature against a hand of two creatures and a land creates
+/// two Saprolings for each creature card revealed: four.
+pub const CHOSEN_CARD_TYPE: &[Scenario] =
+    &[
+        Scenario::new("Fertile Imagination naming creature makes two Saprolings per creature card")
+            .interaction(&[MOTHER])
+            .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST])
+            .hand(P0, &[FERTILE])
+            .hand(P1, &[RAGING_GOBLIN, MOTHER, PLAINS])
+            .actions(&[
+                ME.casts(FERTILE),
+                Resolve,
+                ME.chooses_named("Creature"),
+                ME.controls("Saproling Token", 4),
+                THEM.has(Zone::Hand, PLAINS, 1),
+                ME.has(Zone::Graveyard, FERTILE, 1),
             ]),
     ];

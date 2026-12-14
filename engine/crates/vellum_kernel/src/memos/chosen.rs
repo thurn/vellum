@@ -5,7 +5,8 @@
 use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ChosenValue;
 use crate::ids::Seat;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
+use vellum_card::{ChosenKind, Filter};
 
 impl<L: Layout> State<L> {
     /// The value the permanent in `slot` chose as it entered
@@ -52,5 +53,38 @@ impl<L: Layout> State<L> {
                 let name = chosen.card_name(t).filter(|name| !name.is_empty())?;
                 self.permanent_at(entry.slot).map(|_| (entry.slot, name))
             })
+    }
+
+    /// The value of X with which `filter`, read for the permanent or source in `slot`, is
+    /// evaluated: the value of the kind it reads that the permanent chose as it entered
+    /// ([`ChosenValue::x`]), or the chosen player's seat for "the chosen player's", or zero, for
+    /// which nothing passes. Zero with no card in the game reading one: one test of the table.
+    #[inline]
+    pub fn chosen_x(&self, t: &GameTable, slot: L::Slot, filter: &Filter) -> u32 {
+        if !t.can(Capability::ReadsChosen) || !filter.reads_chosen() {
+            return 0;
+        }
+        self.chosen_x_slow(slot, filter)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn chosen_x_slow(&self, slot: L::Slot, filter: &Filter) -> u32 {
+        let Some(value) = self.chosen(slot) else {
+            return 0;
+        };
+        let reads = match filter.chosen_kind() {
+            // An opponent is remembered as the player it is, and a filter that names no kind
+            // (`Players::Chosen`) reads a player.
+            Some(ChosenKind::Opponent) | None => ChosenKind::Player,
+            Some(kind) => kind,
+        };
+        if value.kind() != reads {
+            return 0;
+        }
+        match value.player() {
+            Some(seat) if !self.players().contains(seat) => 0,
+            _ => value.x(),
+        }
     }
 }

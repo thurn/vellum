@@ -184,6 +184,11 @@ pub enum Malformed {
     /// A filter that compares stats with two values other than a printed number, which its
     /// reader can't pass: it passes one evaluated number.
     TwoStatValues,
+    /// A filter that reads a chosen value no reader passes it as: [`crate::Filter::Chosen`] of
+    /// a player or a word, which is no characteristic, or more than one chosen value or one
+    /// with another evaluated value ([`crate::Filter::stat_values`]), since a source remembers
+    /// one chosen value and the filter's reader passes one number for X.
+    ChosenValues,
     /// An instruction that needs its ability's source object (`Effect::DealDamage`,
     /// `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`,
     /// `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`) in an
@@ -414,6 +419,9 @@ impl Malformed {
             }
             Malformed::TwoStatValues => {
                 "a filter compares stats with at most one value other than `StatValue::Number`, since its reader passes one evaluated number: escalate the card in `data/card-escalations.json`"
+            }
+            Malformed::ChosenValues => {
+                "a filter reads at most one chosen value, with no other value than `StatValue::Number`, since its reader passes one number for X, and `Filter::Chosen` names no player or word: write \"the chosen player's\" as `Filter::Whose(&Players::Chosen)`, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::NeedsSource => {
                 "a dungeon room, an emblem's ability or a designation's ability has no source object, so it cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"

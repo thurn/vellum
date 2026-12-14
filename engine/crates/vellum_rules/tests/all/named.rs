@@ -1,5 +1,5 @@
 //! A card name chosen among the names of cards of a kind, and the cards with that name
-//! (`Effect::ChooseValue` with `among`, `Filter::HasChosenName`), as Cabal Therapy's "Choose a
+//! (`Effect::ChooseValue` with `among`, `Filter::Chosen(ChosenKind::CardName)`), as Cabal Therapy's "Choose a
 //! nonland card name, then target player reveals their hand and discards all cards with that
 //! name." A catalog of names longer than one decision holds is asked a page at a time.
 
@@ -39,7 +39,7 @@ static THERAPY: CardDef = vellum_card::definition::card(
                 discard_cards(cards_in(
                     Zone::Hand,
                     &target_player(),
-                    Filter::HasChosenName,
+                    Filter::Chosen(ChosenKind::CardName),
                 )),
             ]))])],
 );

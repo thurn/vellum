@@ -6,7 +6,7 @@ use super::super::costs;
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
-    rule_change, x_range_start,
+    x_range_start,
 };
 use vellum_kernel::layout::PaymentCost;
 
@@ -30,7 +30,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     if t.can(Capability::RemembersMana)
         && t.restrictions()
             .iter()
-            .any(|r| rule_change::accepts(r.cast, face_ref, 0))
+            .any(|r| mana::may_pay_for(r.cast, face_ref))
     {
         let Some(restricted) = now.restricted(s, t) else {
             return true;
@@ -39,7 +39,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         if has_pool
             || restricted
                 .iter()
-                .any(|r| rule_change::accepts(t.restriction(r.restriction).cast, face_ref, 0))
+                .any(|r| mana::may_pay_for(t.restriction(r.restriction).cast, face_ref))
         {
             let paying = mana::Paying::casting(s, t, slot, face);
             if paying.reads_restrictions(t)

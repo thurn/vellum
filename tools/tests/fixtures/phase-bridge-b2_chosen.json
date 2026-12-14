@@ -870,5 +870,410 @@
       "VMA",
       "WC01"
     ]
+  },
+  "heraldic_banner": {
+    "name": "Heraldic Banner",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Mana",
+          "produced": {
+            "type": "ChosenColor",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            }
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{T}: Add one mana of the chosen color.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "IsChosenColor"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 1
+          },
+          {
+            "type": "AddToughness",
+            "value": 0
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Creatures you control of the chosen color get +1/+0."
+      }
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "Color",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "As this artifact enters, choose a color.",
+        "condition": null
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "3525e263-e29a-49bf-a29f-fb3ce43bbd33",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ELD",
+      "FDN",
+      "PLST",
+      "SCD"
+    ],
+    "rulings": [
+      {
+        "date": "2019-10-04",
+        "text": "If there is somehow no chosen color, Heraldic Banner's static ability has no effect, and its mana ability produces no mana if you activate it. Colorless creatures won't get +1/+0, and you won't add {C}."
+      },
+      {
+        "date": "2019-10-04",
+        "text": "You must choose white, blue, black, red, or green for Heraldic Banner's ability. You can't choose \"multicolor,\" \"gold,\" or \"colorless.\""
+      }
+    ]
+  },
+  "archon_of_valors_reach": {
+    "name": "Archon of Valor's Reach",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "White"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Archon"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying, vigilance, trample\nAs this creature enters, choose artifact, enchantment, instant, sorcery, or planeswalker.\nPlayers can't cast spells of the chosen type.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying",
+      "Trample",
+      "Vigilance"
+    ],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Unimplemented",
+          "name": "replacement_structure",
+          "description": "Replacement pattern matched but line failed replacement parser: As this creature enters, choose artifact, enchantment, instant, sorcery, or planeswalker."
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "As this creature enters, choose artifact, enchantment, instant, sorcery, or planeswalker.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": {
+          "CantBeCast": {
+            "who": "AllPlayers"
+          }
+        },
+        "affected": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": null,
+          "properties": [
+            {
+              "type": "IsChosenCardType"
+            }
+          ]
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Players can't cast spells of the chosen type."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "baff00b8-b109-4e31-942b-38aeb1e45ab2",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BBD",
+      "C20"
+    ],
+    "rulings": [
+      {
+        "date": "2018-06-08",
+        "text": "The enters-the-battlefield effect of Archon of Valor\u2019s Reach is a replacement effect that doesn\u2019t use the stack. No player can cast spells or activate abilities after it has entered the battlefield but before you choose a card type."
+      },
+      {
+        "date": "2018-06-08",
+        "text": "Whether it\u2019s legal to cast a spell is determined before its costs are paid. This means that if Archon of Valor\u2019s Reach has sorcery as the chosen type, you can\u2019t cast Morbid Curiosity, even if you wish to sacrifice Archon of Valor\u2019s Reach to do so."
+      }
+    ]
+  },
+  "adaptive_automaton": {
+    "name": "Adaptive Automaton",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Construct"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nOther creatures you control of the chosen type get +1/+1.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddChosenSubtype",
+            "kind": "BasicLandType"
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ is the chosen type in addition to its other types."
+      },
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "IsChosenCreatureType"
+            },
+            {
+              "type": "Another"
+            }
+          ]
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": 1
+          },
+          {
+            "type": "AddToughness",
+            "value": 1
+          }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Other creatures you control of the chosen type get +1/+1."
+      }
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "CreatureType",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "As this creature enters, choose a creature type.",
+        "condition": null
+      }
+    ],
+    "color_override": null,
+    "scryfall_oracle_id": "53c730c6-2f8c-4af8-b400-b9d573a71e60",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2XM",
+      "BRR",
+      "E02",
+      "FDN",
+      "M12",
+      "SLD"
+    ],
+    "rulings": [
+      {
+        "date": "2024-11-08",
+        "text": "Even though Adaptive Automaton is a Construct, other Construct creatures you control won't get +1/+1 unless you chose Construct as Adaptive Automaton entered the battlefield."
+      },
+      {
+        "date": "2024-11-08",
+        "text": "The choice of creature type is made as Adaptive Automaton enters. Players can't take any actions between the time the choice is made and the time the appropriate creatures begin to get +1/+1."
+      },
+      {
+        "date": "2024-11-08",
+        "text": "You must choose an existing creature type, such as Human or Warrior. Card types such as artifact and supertypes such as legendary can't be chosen."
+      }
+    ]
   }
 }

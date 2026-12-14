@@ -29,8 +29,6 @@ use crate::mana::{self, Funds, Paying};
 use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
-use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::mana_memory::RememberedMana;
 
 mod combat;
 mod grants;
@@ -558,10 +556,7 @@ fn spendable<L: Layout>(
     let Some(restriction) = a.spend() else {
         return true;
     };
-    let chosen_type = match s.chosen(slot) {
-        Some(ChosenValue::CreatureType(Some(n))) => n,
-        _ => RememberedMana::<L>::NO_TYPE,
-    };
+    let chosen_type = crate::mana::chosen_type(s, slot);
     paying.reads_restrictions(t)
         && t.restriction_id(restriction)
             .is_some_and(|id| paying.accepts(t, id, chosen_type))

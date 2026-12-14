@@ -5043,6 +5043,25 @@
       ]
     }
   ],
+  "Grumgully, the Generous": [
+    {
+      "published_at": "2019-10-04",
+      "hash": "4f7a39cc868f",
+      "covered": "Replacement::others_enter_with_counters"
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "3de81767348e",
+      "scenario": [
+        "Grumgully gives an entering Goblin a +1/+1 counter and a Human none"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "4ee6af19a97c",
+      "covered": "Replacement::others_enter_with_counters"
+    }
+  ],
   "Guardian Scalelord": [
     {
       "published_at": "2023-04-14",

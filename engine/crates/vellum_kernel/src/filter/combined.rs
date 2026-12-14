@@ -78,6 +78,10 @@ pub(super) fn combined<L: Layout>(
         // See CR 702.171b: "Once a permanent has become saddled, it stays saddled until the end
         // of the turn or it leaves the battlefield." The mark ends with its permanent.
         Filter::Saddled => s.marks(slot).contains(crate::memos::ObjectMarks::SADDLED),
+        // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
+        // which its reader passes; zero, no value, passes nothing.
+        Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
+            .is_some_and(|value| has_chosen(s, t, slot, value)),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -101,7 +105,6 @@ pub(super) fn combined<L: Layout>(
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
         | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
     }
 }
@@ -158,7 +161,32 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::InZone(_) => filter.matches(s, t, slot, you, words),
     }
+}
+
+/// Whether the object in `slot` has the chosen `value` (see [CR 607.2d]): "The second ability
+/// refers only to a choice made as a result of the first ability." Its characteristics are
+/// read as [`Filter::Types`], [`Filter::ColorWords`] and [`Filter::SubtypeWord`] read them: a
+/// permanent's after the layers, anything else's as it is where it is.
+///
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+#[cold]
+#[inline(never)]
+fn has_chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    value: crate::chosen::ChosenValue<L>,
+) -> bool {
+    let subtypes = if s.object(slot).on_battlefield() {
+        s.derived(slot).subtypes
+    } else if s.reaches_elsewhere() || t.can(crate::table::Capability::OtherZoneCharacteristics) {
+        s.elsewhere(t, slot).subtypes
+    } else {
+        let face = s.definition(slot).face(t);
+        t.subtypes().of(face.subtypes.read(&s.words_of(slot)))
+    };
+    value.is_of(t, s.types(t, slot), s.colors(t, slot), subtypes)
 }

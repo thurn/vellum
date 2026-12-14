@@ -614,5 +614,12 @@
     "scenario": "Springheart Nantuko stays when the enchanted creature dies",
     "cr": "CR 702.103f (https://yawgatog.com/resources/magic-rules/#R702103f): \"If a bestowed Aura becomes unattached, it ceases to be bestowed. If a bestowed Aura is attached to an illegal object or player, it becomes unattached and ceases to be bestowed. This is an exception to rule 704.5m.\"",
     "reason": "XMage's state-based check finds no target on a permanent cast with BestowAbility once its creature has left, so it keeps the stale attachment instead of unattaching it; CR 702.103f says the bestowed Aura becomes unattached. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fertile Imagination",
+    "scenario": "generated 2: cast from hand",
+    "cr": "CR 205.2a (https://yawgatog.com/resources/magic-rules/#R2052a): \"The card types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard.\"",
+    "reason": "XMage's card type choice for Fertile Imagination offers Artifact, Creature, Enchantment, Instant, Land, Planeswalker, Sorcery and Kindred but not Battle, which the card's own reminder text lists, so it cannot answer Vellum's choice of Battle."
   }
 ]

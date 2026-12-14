@@ -5,11 +5,11 @@
 use vellum_card::{Filter, StatValue};
 
 /// Whether a filter of the permanents whose abilities can't be activated reads only what a
-/// permanent is and the controller of the permanent that makes the change: no chosen name, no X
-/// and no other object.
+/// permanent is and the controller of the permanent that makes the change: no chosen value, no
+/// X and no other object. A rule change's reader passes no chosen value.
 pub(super) fn of_a_permanent(filter: Filter) -> bool {
     match filter {
-        Filter::HasChosenName | Filter::SameNameAs(_) => false,
+        Filter::Chosen(_) | Filter::SameNameAs(_) => false,
         // A printed number only: X, the source's power and an amount are another object's or
         // a resolution's.
         Filter::Stat { value, .. } => matches!(value, StatValue::Number(_)),
@@ -84,7 +84,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::InZone(_) => false,
     }
 }

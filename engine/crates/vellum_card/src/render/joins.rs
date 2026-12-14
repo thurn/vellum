@@ -195,9 +195,36 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::Exile(Objects::InZoneOf { .. }),
             Effect::ShuffleInto { .. }
         ) | (
-            // "Choose a card name, then target player mills a card".
+            // "Choose a card name, then target player mills a card". "Target opponent reveals
+            // their hand" is a sentence of its own, as Fertile Imagination says after "Choose a
+            // card type."
             Effect::ChooseValue { .. },
-            Effect::Mill { .. } | Effect::Reveal(_)
+            Effect::Mill { .. }
+                | Effect::Reveal(
+                    Objects::This
+                        | Objects::Target(_)
+                        | Objects::AttachedTo
+                        | Objects::Those
+                        | Objects::Each
+                        | Objects::LastOfThose
+                        | Objects::TriggeredOn
+                        | Objects::TriggeredOnIn(_)
+                        | Objects::ExiledWithThis
+                        | Objects::Pair
+                        | Objects::LibraryTop { .. }
+                        | Objects::Matching(..)
+                        | Objects::ExceptThose(_)
+                        | Objects::PutOntoBattlefieldWithThis
+                        | Objects::Convoked
+                        | Objects::Carried
+                        | Objects::CarriedYouControl
+                        | Objects::CardsIn { .. }
+                        | Objects::Everywhere(_)
+                        | Objects::Paid(_)
+                        | Objects::Other(_)
+                        | Objects::All { .. }
+                        | Objects::DrawnThisTurn(_)
+                )
         ) | (
             // "Create a creature token, then mill a card."
             Effect::CreateTokens {

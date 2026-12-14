@@ -53,6 +53,9 @@ impl Ctx {
                     self.controlled(n, *filter)
                 )]
             }
+            (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) => {
+                vec![self.others_enter_with_counters(*objects, kind, *n)]
+            }
             (_, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.enters_with_counters(&this, kind, *n)]
             }
@@ -418,6 +421,30 @@ impl Ctx {
         let text = self.enters_with_counters(&this, *kind, **n);
         let text = text.replacen(" enters with ", " enters tapped with ", 1);
         Some(super::abilities::sentences(&[text]))
+    }
+
+    /// "Each other non-Human creature you control enters with an additional +1/+1 counter on
+    /// it" ([`crate::Replacement::others_enter_with_counters`]).
+    fn others_enter_with_counters(
+        &mut self,
+        objects: Filter,
+        kind: CounterKind,
+        n: Amount,
+    ) -> String {
+        let noun = Kind::Permanent;
+        let what = self.noun(objects, noun).singular(noun);
+        let name = kind.name();
+        let counters = if let Amount::Fixed(k) = n {
+            if k == 1 {
+                format!("an additional {name} counter")
+            } else {
+                format!("{} additional {name} counters", number(k))
+            }
+        } else {
+            let one = format!("additional {name} counter");
+            self.count_of(n, &one, &format!("{one}s"))
+        };
+        format!("each other {what} enters with {counters} on it")
     }
 
     fn enters_with_counters(&mut self, this: &str, kind: CounterKind, n: Amount) -> String {

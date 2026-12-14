@@ -732,6 +732,10 @@ impl<L: Layout> Scene<'_, L> {
         {
             return self.passing_by_name(objects, filter);
         }
+        // A chosen value is the resolution's, or its source's memo.
+        if self.t.can(crate::table::Capability::ReadsChosen) && filter.reads_chosen() {
+            return self.passing_by_name(objects, filter);
+        }
         filter.select_x(
             self.s,
             self.t,

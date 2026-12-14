@@ -31,6 +31,15 @@ impl Ctx {
             }
             // "For each instant and sorcery card exiled with it": the count follows the
             // sentence that names this object, so it is "it".
+            // "For each card of the chosen type revealed this way": the cards the instruction
+            // before revealed.
+            Objects::Matching(&Objects::Those, filter) => {
+                let card = Kind::Card(None);
+                format!(
+                    "{} revealed this way",
+                    self.noun(filter, card).singular(card)
+                )
+            }
             Objects::Matching(&Objects::ExiledWithThis, filter) => {
                 let card = Kind::Card(None);
                 format!("{} exiled with it", self.noun(filter, card).singular(card))

@@ -1,5 +1,6 @@
 //! `Filter`: the predicates targets and affected sets are written in.
 
+use crate::ChosenKind;
 use crate::characteristics::{Colors, Keywords, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
 use crate::effect::Players;
@@ -101,16 +102,6 @@ pub enum Filter {
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     SameNameAs(&'static crate::Objects),
-    /// Has the card name an [`crate::Effect::ChooseValue`] earlier in the same resolution
-    /// chose, as Cabal Therapy's "discards all cards with that name" and Slaughter Games'
-    /// "any number of cards with that name" ([CR 201.2a]): "Two or more objects have the same
-    /// name if they have at least one name in common". A name is a copiable value, so a
-    /// split card has both of its halves' names. With no name chosen, or "another card"
-    /// chosen, no object passes. Only a resolution chooses the name, so only the interpreter
-    /// reads it ([`Filter::compares_names`]).
-    ///
-    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
-    HasChosenName,
     /// Has a mana value, power or toughness that compares with a number as `cmp` says:
     /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
     /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],
@@ -197,6 +188,36 @@ pub enum Filter {
     ///
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
     Blocked,
+    /// Has the value of `kind` chosen as the permanent the filter is printed on entered
+    /// ([`crate::Replacement::choose_as_enters`]), or chosen earlier in the same resolution
+    /// ([`crate::Effect::ChooseValue`]) ([CR 607.2d]): "If an object has an ability printed on
+    /// it that causes a player to 'choose a [value]' and an ability printed on it that refers to
+    /// 'the chosen [value],' ... those abilities are linked." With no value chosen, nothing
+    /// passes. By kind:
+    ///
+    /// - [`ChosenKind::Color`]: its colors include the chosen color, as Heraldic Banner's
+    ///   "Creatures you control of the chosen color".
+    /// - [`ChosenKind::CreatureType`]: it has the chosen creature type, as Metallic Mimic's
+    ///   "creature you control of the chosen type" and Cavern of Souls' "creature spell of the
+    ///   chosen type"; a changeling has every one.
+    /// - [`ChosenKind::BasicLandType`]: it has the chosen basic land type.
+    /// - [`ChosenKind::CardType`]: it has the chosen card type, as Fertile Imagination's "each
+    ///   card of the chosen type".
+    /// - [`ChosenKind::CardName`]: it has the chosen name, as Cabal Therapy's "discards all
+    ///   cards with that name" and Disruptor Flute's "Spells with the chosen name" ([CR 201.2a]):
+    ///   "Two or more objects have the same name if they have at least one name in common". A
+    ///   name is a copiable value, so a split card has both of its halves' names, and "another
+    ///   card" is no card's name. Only a resolution or a spell's cost reads it
+    ///   ([`Filter::compares_names`]).
+    ///
+    /// A chosen player is no characteristic: "the chosen player's" is
+    /// `Filter::Whose(&Players::Chosen)`, and `check` refuses this of a player or a word. A
+    /// source remembers one chosen value, so a filter reads at most one
+    /// ([`Filter::reads_chosen`]).
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    Chosen(ChosenKind),
 }
 
 mod queries;

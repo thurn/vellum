@@ -177,7 +177,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::Not(_)
             | Filter::All(_)
             | Filter::AnyOf(_)

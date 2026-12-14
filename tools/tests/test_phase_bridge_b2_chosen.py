@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, phase_draft
-from vellum_tools.phase_draft import effects
+from vellum_tools.phase_draft import effects, targets
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b2_chosen.json"
 
@@ -118,3 +118,56 @@ def test_the_chosen_player_clause_stays_unsupported(
     trigger = cast(list[card_store.Json], phase["stuffy_doll"]["triggers"])[0]
     with pytest.raises(phase_draft.Unsupported):
         phase_draft.triggered(trigger)
+
+
+def affected(card: card_store.Json, index: int = 0) -> card_store.Json:
+    statics = cast(list[card_store.Json], card["static_abilities"])
+    return cast(card_store.Json, statics[index]["affected"])
+
+
+def read_filter(raw: card_store.Json) -> str:
+    return targets.filter_of(
+        phase_draft.Node(copy.deepcopy(raw), "target"), phase_draft.Build()
+    )
+
+
+@pytest.mark.parametrize(
+    ("card", "index", "expression"),
+    [
+        (
+            "heraldic_banner",
+            0,
+            "Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), "
+            "Filter::Chosen(ChosenKind::Color)])",
+        ),
+        ("archon_of_valors_reach", 0, "Filter::Chosen(ChosenKind::CardType)"),
+    ],
+)
+def test_a_chosen_value_property_is_a_chosen_filter(
+    phase: dict[str, card_store.Json], card: str, index: int, expression: str
+) -> None:
+    assert read_filter(affected(phase[card], index)) == expression
+
+
+def test_a_chosen_creature_type_property_is_a_chosen_filter(
+    phase: dict[str, card_store.Json],
+) -> None:
+    # Adaptive Automaton's "Other creatures you control of the chosen type": the property
+    # list is read in order, and "Another" is the next property's reader.
+    raw = copy.deepcopy(affected(phase["adaptive_automaton"], 1))
+    properties = cast(list[card_store.Json], raw["properties"])
+    raw["properties"] = properties[:1]
+    assert read_filter(raw) == (
+        "Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), "
+        "Filter::Chosen(ChosenKind::CreatureType)])"
+    )
+
+
+def test_a_chosen_value_property_with_more_fields_is_rejected(
+    phase: dict[str, card_store.Json],
+) -> None:
+    raw = copy.deepcopy(affected(phase["heraldic_banner"]))
+    properties = cast(list[card_store.Json], raw["properties"])
+    properties[0] = {"type": "IsChosenColor", "color": "Red"}
+    with pytest.raises(phase_draft.Unsupported):
+        read_filter(raw)

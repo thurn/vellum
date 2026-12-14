@@ -288,8 +288,7 @@ impl Ctx {
                 let that = self.same_name_as(*objects);
                 noun.suffix(format!("with the same name as {that}"));
             }
-            // "All cards with that name", as Cabal Therapy says of the name it chose.
-            Filter::HasChosenName => noun.suffix("with that name".to_owned()),
+            Filter::Chosen(kind) => noun.suffix(super::chosen::filter(kind).to_owned()),
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
@@ -409,7 +408,7 @@ impl Ctx {
             | Filter::RingBearer(_)
             | Filter::Saddled
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::InZone(_)
             | Filter::Unblocked
             | Filter::Blocking

@@ -113,7 +113,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::InZone(_)
             | Filter::Attacking

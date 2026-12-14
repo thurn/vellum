@@ -1,4 +1,6 @@
-"""Chosen values: the Phase `Choose` effect, as an as-enters choice or a resolution choice.
+"""Chosen values: the Phase `Choose` effect, as an as-enters choice or a resolution choice,
+and the target properties that read the value back ("creatures you control of the chosen
+color").
 
 Phase's `Choose` node has a `choice_type` and a `persist` flag. With `persist: true`
 inside an as-enters replacement it is Vellum's `Replacement::choose_as_enters`. With
@@ -11,7 +13,7 @@ from __future__ import annotations
 
 from ..build import Ability, Build
 from ..node import Node, Unsupported
-from ..registry import EFFECTS, REPLACEMENTS
+from ..registry import EFFECTS, PROPERTIES, REPLACEMENTS
 
 # Phase's `choice_type` and the `ChosenKind` Vellum names it with. `LandType`, which
 # Phase writes for "choose a land type", is not a basic land type and is left out.
@@ -96,3 +98,23 @@ EFFECTS.register("Choose", choose)
 # `compose` registered the `Moved` reader for entering tapped, and a registry holds one
 # reader per tag, so this module wraps that reader and replaces it.
 REPLACEMENTS.readers["Moved"] = moved(REPLACEMENTS.readers["Moved"])  # type: ignore[assignment]
+
+
+def chosen_property(kind: str) -> object:
+    """The reader of a target property that asks for the chosen value of `kind`: Heraldic
+    Banner's "Creatures you control of the chosen color" is `Filter::Chosen(ChosenKind::Color)`
+    beside the creature and controller filters. The property has no field but its type.
+    """
+
+    def read(node: Node, build: Build) -> str:
+        return f"Filter::Chosen(ChosenKind::{kind})"
+
+    return read
+
+
+for _key, _kind in (
+    ("IsChosenCreatureType", "CreatureType"),
+    ("IsChosenColor", "Color"),
+    ("IsChosenCardType", "CardType"),
+):
+    PROPERTIES.register(_key, chosen_property(_kind))  # type: ignore[arg-type]

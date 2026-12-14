@@ -47,7 +47,7 @@ static THERAPY: CardDef = CardDef {
                     among: Some(&NONLAND),
                 },
                 Effect::Reveal(their_hand(Filter::Any)),
-                Effect::DiscardCards(their_hand(Filter::HasChosenName)),
+                Effect::DiscardCards(their_hand(Filter::Chosen(ChosenKind::CardName))),
             ]))])],
 };
 

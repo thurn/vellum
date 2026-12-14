@@ -64,13 +64,6 @@
       "Bloodghast: [-landfall —-] whenever a land you control enters , you may return ~ from your graveyard to the battlefield ."
     ]
   },
-  "Cabal Therapy": {
-    "reason": "wording",
-    "note": "Oracle ends the naming sentence with a period and starts a second sentence at \"Target player reveals\"; the renderer joins them with \", then\". Same order: the name is chosen first, then the hand is revealed and the cards with that name are discarded.",
-    "diff": [
-      "Cabal Therapy: choose a nonland card name [-.-] {+, then+} target player reveals their hand and discards all cards with that name . flashback — sacrifice a creature ."
-    ]
-  },
   "Cerebral Vortex": {
     "reason": "wording",
     "note": "Oracle says \"deals damage to that player equal to the number of cards they've drawn this turn\"; the renderer moves \"to that player\" to the end and says \"that player drew\" for \"they've drawn\". Same recipient and same count, and the draw and the damage are one spell's two instructions.",

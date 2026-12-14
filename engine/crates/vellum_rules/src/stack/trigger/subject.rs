@@ -9,7 +9,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, ObjectRef, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -72,7 +72,8 @@ impl<L: Layout> MatchSubject<'_, L> {
     }
 
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
-    /// filter may compare the spell's mana value with an amount ([`vellum_card::StatValue::Amount`]). The
+    /// filter may read a value its source chose ([`vellum_card::Filter::Chosen`]) or compare the
+    /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]). The
     /// amount is read now, for the ability's source, as the spell is cast (see [CR 603.2]):
     /// "Whenever a game event or game state matches a triggered ability's trigger event, that
     /// ability automatically triggers." Nothing reads it again: a counter put on the source
@@ -89,23 +90,28 @@ impl<L: Layout> MatchSubject<'_, L> {
         let (Subject::A(filter) | Subject::Another(filter)) = self.subject else {
             return Ok(self.matches(spell, words));
         };
-        let Some(amount) = filter.reads_amount() else {
+        let amount = filter.reads_amount();
+        let chosen = self.table.can(Capability::ReadsChosen) && filter.reads_chosen();
+        if amount.is_none() && !chosen {
             return Ok(self.matches(spell, words));
-        };
+        }
         if (self.source == Some(spell.slot) && matches!(self.subject, Subject::Another(_)))
             || !self.state.is_current(spell)
         {
             return Ok(false);
         }
         let words = words();
-        let x = match self.source {
-            Some(source) => {
+        let x = match (self.source, amount) {
+            // The value the source chose as it entered (see CR 607.2d), which `check` lets
+            // no filter read beside an amount.
+            (Some(source), _) if chosen => self.state.chosen_x(self.table, source, filter),
+            (Some(source), Some(amount)) => {
                 let count = crate::interpret::counted_amount_through(
                     self.state, self.table, source, *amount, words,
                 )?;
                 u32::try_from(count.to_i64()).unwrap_or(0)
             }
-            None => 0,
+            (None, _) | (Some(_), None) => 0,
         };
         Ok(filter.matches_x(
             self.state,

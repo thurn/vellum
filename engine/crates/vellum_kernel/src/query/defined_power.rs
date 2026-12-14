@@ -395,7 +395,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::InZone(_) => false,
     }
 }

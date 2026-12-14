@@ -26,13 +26,11 @@ fn restricted_mana_for_spells_and_abilities_renders_as_its_oracle_text() {
     static ELDRAZI: ManaRestriction = ManaRestriction {
         cast: COLORLESS_ELDRAZI,
         abilities: Some(&COLORLESS_ELDRAZI),
-        of_chosen_type: false,
         rider: None,
     };
     static COLORED: ManaRestriction = ManaRestriction {
         cast: Filter::Colored,
         abilities: None,
-        of_chosen_type: false,
         rider: None,
     };
     let two = ManaSet {

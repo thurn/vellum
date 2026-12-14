@@ -15,7 +15,6 @@ static COLORLESS_ELDRAZI: Filter =
 static FOR_COLORLESS_ELDRAZI: ManaRestriction = ManaRestriction {
     cast: COLORLESS_ELDRAZI,
     abilities: Some(&COLORLESS_ELDRAZI),
-    of_chosen_type: false,
     rider: None,
 };
 

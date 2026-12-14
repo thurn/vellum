@@ -25,3 +25,20 @@ pub(super) const fn kind(kind: ChosenKind) -> &'static str {
         ChosenKind::CardType => "a card type",
     }
 }
+
+/// What [`crate::Filter::Chosen`] of `kind` says after its noun: "creature spell of the chosen
+/// type", "card of the chosen type", "creatures you control of the chosen color", and "all
+/// cards with that name", as Cabal Therapy says of the name it chose. Oracle text says "type"
+/// for a creature type, a basic land type and a card type alike.
+pub(super) const fn filter(kind: ChosenKind) -> &'static str {
+    match kind {
+        ChosenKind::Color => "of the chosen color",
+        ChosenKind::CreatureType | ChosenKind::BasicLandType | ChosenKind::CardType => {
+            "of the chosen type"
+        }
+        ChosenKind::CardName => "with that name",
+        // `check` refuses a filter of these: a chosen player is `Filter::Whose`.
+        ChosenKind::Player | ChosenKind::Opponent => "of the chosen player",
+        ChosenKind::Word => "with the chosen word",
+    }
+}

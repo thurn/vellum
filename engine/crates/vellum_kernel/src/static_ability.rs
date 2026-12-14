@@ -20,8 +20,8 @@
 //! Implements: none. Checks static ability definitions and reads their conditions.
 
 use vellum_card::{
-    Amount, Behavior, CardDef, Comparison, Filter, LayerSpec, Modification, Objects, Stat,
-    StatValue, Zone,
+    Amount, Behavior, CardDef, ChosenKind, Comparison, Filter, LayerSpec, Modification, Objects,
+    Stat, StatValue, Zone,
 };
 
 mod condition;
@@ -326,6 +326,14 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         }
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
+        // The value the ability's permanent chose is its memo, made before it entered (see
+        // CR 614.12a), and the color, types and subtypes compared with it are the layers'.
+        | Filter::Chosen(
+            ChosenKind::Color
+            | ChosenKind::CreatureType
+            | ChosenKind::BasicLandType
+            | ChosenKind::CardType,
+        )
         | Filter::InZone(_) => true,
         // The layers have no resolution X input and do not watch changes to combat roles or
         // attack history. Reading power in earlier layers requires dependency ordering because
@@ -337,7 +345,7 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking

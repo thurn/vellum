@@ -264,7 +264,7 @@ pub(in crate::derive) fn printed(
         Filter::Keywords(keywords) => face.keywords.contains(keywords),
         Filter::Stat { .. }
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Not(_)

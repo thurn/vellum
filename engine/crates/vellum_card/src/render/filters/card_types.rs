@@ -35,7 +35,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::Renowned
         | Filter::Unpaired

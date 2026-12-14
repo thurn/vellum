@@ -33,7 +33,6 @@ const COLORLESS_ELDRAZI: Filter =
 static ELDRAZI_ONLY: ManaRestriction = ManaRestriction {
     cast: COLORLESS_ELDRAZI,
     abilities: Some(&COLORLESS_ELDRAZI),
-    of_chosen_type: false,
     rider: None,
 };
 

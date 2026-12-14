@@ -2,6 +2,8 @@
 //! variant grows the enum and these matches without crossing the source file limit.
 
 use super::{Filter, Stat, StatValue};
+use crate::ChosenKind;
+use crate::effect::Players;
 
 impl Filter {
     /// Whether this accepts at most one permanent of each player's: their Ring-bearer
@@ -57,7 +59,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
@@ -109,7 +111,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
@@ -158,7 +160,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
@@ -195,7 +197,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
@@ -211,10 +213,11 @@ impl Filter {
     }
 
     /// Whether this compares names with other objects ([`Filter::SameNameAs`]) or with a
-    /// chosen name ([`Filter::HasChosenName`]), itself or through a filter it is made of.
+    /// chosen name ([`Filter::Chosen`] of [`ChosenKind::CardName`]), itself or through a filter
+    /// it is made of.
     pub const fn compares_names(&self) -> bool {
         match self {
-            Filter::SameNameAs(_) | Filter::HasChosenName => true,
+            Filter::SameNameAs(_) | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -226,7 +229,8 @@ impl Filter {
                 }
                 false
             }
-            Filter::Any
+            Filter::Chosen(_)
+            | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::SubtypeWord(_)
@@ -287,7 +291,9 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::InZone(_) => false,
-            Filter::HasChosenName => true,
+            // A chosen name is offered and compared only by a resolution; every other chosen
+            // value is remembered by the permanent too, and read where the filter is.
+            Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
             Filter::SameNameAs(objects) => objects.needs_a_resolution(),
             Filter::Stat { value, .. } => match value {
                 StatValue::X => true,
@@ -308,6 +314,211 @@ impl Filter {
                 }
                 false
             }
+        }
+    }
+
+    /// Whether this reads a value its source chose ([`Filter::Chosen`]) or the chosen player
+    /// (`Filter::Whose(&Players::Chosen)`, `Filter::Owned(&Players::Chosen)`), itself or
+    /// through a filter it is made of: its reader passes the chosen value as X.
+    pub const fn reads_chosen(&self) -> bool {
+        match self {
+            Filter::Chosen(_) | Filter::Whose(Players::Chosen) | Filter::Owned(Players::Chosen) => {
+                true
+            }
+            Filter::Not(filter) => filter.reads_chosen(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_chosen() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_)
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::InZone(_) => false,
+        }
+    }
+
+    /// The kind of the chosen value this reads ([`Filter::Chosen`]), the first one found
+    /// itself or through a filter it is made of. A chosen player is no [`Filter::Chosen`].
+    pub const fn chosen_kind(&self) -> Option<ChosenKind> {
+        match self {
+            Filter::Chosen(kind) => Some(*kind),
+            Filter::Not(filter) => filter.chosen_kind(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if let Some(kind) = filters[i].chosen_kind() {
+                        return Some(kind);
+                    }
+                    i += 1;
+                }
+                None
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_)
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::InZone(_) => None,
+        }
+    }
+
+    /// How many chosen values this reads as X ([`Filter::reads_chosen`]), itself or through
+    /// the filters it is made of: a chosen name is compared by its reader and counts none
+    /// (`check`'s `Malformed::ChosenValues`).
+    pub const fn chosen_values(&self) -> usize {
+        match self {
+            Filter::Chosen(ChosenKind::CardName) => 0,
+            Filter::Chosen(_) | Filter::Whose(Players::Chosen) | Filter::Owned(Players::Chosen) => {
+                1
+            }
+            Filter::Not(filter) => filter.chosen_values(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut total = 0;
+                let mut i = 0;
+                while i < filters.len() {
+                    total += filters[i].chosen_values();
+                    i += 1;
+                }
+                total
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_)
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::InZone(_) => 0,
+        }
+    }
+
+    /// Whether this is or has a [`Filter::Chosen`] of a player or a word, which are no
+    /// characteristics (`check`'s `Malformed::ChosenValues`).
+    pub const fn chooses_no_characteristic(&self) -> bool {
+        match self {
+            Filter::Chosen(kind) => matches!(
+                kind,
+                ChosenKind::Player | ChosenKind::Opponent | ChosenKind::Word
+            ),
+            Filter::Not(filter) => filter.chooses_no_characteristic(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].chooses_no_characteristic() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_)
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::InZone(_) => false,
         }
     }
 }

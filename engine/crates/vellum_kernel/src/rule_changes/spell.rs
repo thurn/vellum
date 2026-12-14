@@ -12,7 +12,9 @@ use super::{RuleKind, Unchecked};
 /// to the total cost, or an alternative cost. An alternative cost other than none would be
 /// priced where the mana cost is, and no code does that yet.
 pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchecked> {
-    if matches!(what, Governed::SpellCosts { .. }) && spells == Filter::HasChosenName {
+    if matches!(what, Governed::SpellCosts { .. })
+        && spells == Filter::Chosen(vellum_card::ChosenKind::CardName)
+    {
         return Ok(RuleKind::SpellCost);
     }
     if !of_a_spells_characteristics(spells) {
@@ -114,7 +116,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::InZone(_) => false,
         Filter::Not(filter) => of_spell_characteristics(*filter, allow_mana_value_at_most),
         Filter::All(filters) | Filter::AnyOf(filters) => filters

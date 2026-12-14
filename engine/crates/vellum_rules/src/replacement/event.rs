@@ -65,6 +65,11 @@ pub struct Entry<L: Layout = Small> {
     pub face: FaceIx,
     /// Counters it enters with ("enters with N time counters").
     pub counters: Option<(CounterKind, L::Count)>,
+    /// Counters of another kind than [`Entry::counters`] that it enters with too, which
+    /// another permanent's replacement gives it ("enters with an additional +1/+1 counter on
+    /// it"), so a planeswalker keeps its loyalty and gets them both. Counters of the same kind
+    /// are added to [`Entry::counters`] instead.
+    pub additional: Option<(CounterKind, L::Count)>,
     /// The lore counters of a Saga's intrinsic entering replacement (one, unless a replacement
     /// of counters changed the number), which can be placed alongside other entry counters.
     pub saga_lore: L::Count,
@@ -128,6 +133,12 @@ pub(crate) fn arrive<L: Layout>(
         attach: entry.attach,
     };
     s.arrive(permanent, arrival)?;
+    if let Some((kind, amount)) = entry.additional {
+        let object = s
+            .current(crate::state::ObjectRef::from(permanent))
+            .expect("just arrived");
+        let _ = s.add_counters(object, kind, amount, false)?;
+    }
     crate::keywords::echo::entered(s, t, permanent)?;
     if entry.saga_lore > L::Count::default() {
         crate::saga::place_entry_lore(s, permanent, entry.saga_lore)?;

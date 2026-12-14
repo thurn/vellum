@@ -153,7 +153,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)

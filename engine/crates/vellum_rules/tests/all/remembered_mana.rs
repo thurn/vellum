@@ -30,9 +30,11 @@ static CANT_BE_COUNTERED: RuleChange = RuleChange {
 };
 
 static CHOSEN_CREATURES: ManaRestriction = ManaRestriction {
-    cast: vellum_card::Filter::Types(Types::CREATURE),
+    cast: vellum_card::Filter::All(&[
+        vellum_card::Filter::Types(Types::CREATURE),
+        vellum_card::Filter::Chosen(ChosenKind::CreatureType),
+    ]),
     abilities: None,
-    of_chosen_type: true,
     rider: Some(&CANT_BE_COUNTERED),
 };
 
@@ -59,7 +61,6 @@ static CAVERN: CardDef = CardDef {
 static CREATURE_SPELLS: ManaRestriction = ManaRestriction {
     cast: vellum_card::Filter::Types(Types::CREATURE),
     abilities: None,
-    of_chosen_type: false,
     rider: None,
 };
 

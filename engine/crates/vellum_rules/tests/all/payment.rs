@@ -222,7 +222,6 @@ fn cached_funds_merge_restricted_mana_into_the_sources_actual_bucket() {
     static CREATURES: ManaRestriction = ManaRestriction {
         cast: vellum_card::Filter::Types(Types::CREATURE),
         abilities: None,
-        of_chosen_type: false,
         rider: None,
     };
     static SOURCE: CardDef = vellum_card::card(

@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::CabalTherapy
             discard_cards(cards_in(
                 Zone::Hand,
                 &target_player(),
-                Filter::HasChosenName,
+                Filter::Chosen(ChosenKind::CardName),
             )),
         ]))])
     .casting(&[CastingOption::Flashback {

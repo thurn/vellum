@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Filter evaluation for the layer effects in the parent module.
 
-use vellum_card::{Comparison, Stat, StatValue};
+use vellum_card::{ChosenKind, Comparison, Stat, StatValue};
 use vellum_kernel::derive::Rederive;
 
 use super::Reader;
@@ -58,6 +58,14 @@ pub(super) fn passes<L: Layout>(
             filter::is_for(players, d.controller, by.you)
                 && s.ring_bearer_memo(s.battlefield()[i]) == Some(d.controller)
         }
+        // The value the ability's permanent chose as it entered (see CR 607.2d: "The second
+        // ability refers only to a choice made as a result of the first ability."), compared
+        // with the layer results so far. An effect of a resolved spell has no such permanent.
+        Filter::Chosen(kind) => by
+            .at
+            .and_then(|at| s.chosen(s.battlefield()[at]))
+            .filter(|value| value.kind() == kind)
+            .is_some_and(|value| value.is_of(t, d.types, d.colors, d.subtypes)),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
@@ -68,7 +76,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking
@@ -127,12 +134,20 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(
+            ChosenKind::CardName | ChosenKind::Player | ChosenKind::Opponent | ChosenKind::Word,
+        )
         | Filter::InZone(_) => Characteristics::NONE,
-        Filter::Types(_) => Characteristics::TYPES,
+        Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,
         Filter::Supertypes(_) => Characteristics::SUPERTYPES,
-        Filter::SubtypeWord(_) => Characteristics::SUBTYPES,
-        Filter::ColorWords(_) | Filter::Colorless | Filter::Colored => Characteristics::COLORS,
+        Filter::SubtypeWord(_)
+        | Filter::Chosen(ChosenKind::CreatureType | ChosenKind::BasicLandType) => {
+            Characteristics::SUBTYPES
+        }
+        Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Chosen(ChosenKind::Color) => Characteristics::COLORS,
         Filter::Whose(_) | Filter::RingBearer(_) => Characteristics::CONTROLLER,
         // The card table refuses it in a layer effect ([`passes`]), but these filters would read power or toughness.
         Filter::Stat { stat, value, .. } => {

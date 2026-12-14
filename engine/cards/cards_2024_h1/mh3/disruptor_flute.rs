@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::DisruptorFlute
         Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CardName)),
         Ability::rule_change(&RuleChange::spell_costs(
             Players::EachPlayer,
-            Filter::HasChosenName,
+            Filter::Chosen(ChosenKind::CardName),
             SpellCost::More(3),
         )),
         Ability::rule_change(&RuleChange {

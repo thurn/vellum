@@ -41,7 +41,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::InZone(_) => false,
     }
 }
@@ -82,7 +82,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::InZone(_) => false,
     }
 }

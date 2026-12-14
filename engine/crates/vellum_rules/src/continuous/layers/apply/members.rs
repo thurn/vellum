@@ -256,7 +256,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::SameNameAs(_)
-            | Filter::HasChosenName
+            | Filter::Chosen(_)
             | Filter::Not(_)
             | Filter::AnyOf(_)
             | Filter::InZone(_)

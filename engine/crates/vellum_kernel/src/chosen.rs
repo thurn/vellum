@@ -239,6 +239,46 @@ impl<L: Layout> ChosenValue<L> {
         }
     }
 
+    /// The value of X a filter that reads it ([`vellum_card::Filter::Chosen`]) is evaluated
+    /// with: its number plus one, so that X of zero, which a reader that passes no chosen value
+    /// gives, is no value and nothing passes. A player is its seat plus one.
+    #[inline]
+    pub fn x(self) -> u32 {
+        u32::from(self.number()) + 1
+    }
+
+    /// The value of `kind` that X stands for ([`ChosenValue::x`]), if any.
+    #[inline]
+    pub fn of_x(kind: ChosenKind, x: u32) -> Option<ChosenValue<L>> {
+        let n = u8::try_from(x.checked_sub(1)?).ok()?;
+        ChosenValue::of_number(kind, n)
+    }
+
+    /// Whether an object with these card types, colors and subtypes has the value (see
+    /// [CR 607.2d]): "The second ability refers only to a choice made as a result of the first
+    /// ability." A changeling has every creature type, including one no card of the game names
+    /// ([`ANOTHER`]). A player, a word or a name is no characteristic, and nothing has one here.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    pub fn is_of(
+        self,
+        t: &GameTable,
+        types: Types,
+        colors: Colors,
+        subtypes: crate::subtypes::GameSubtypes,
+    ) -> bool {
+        match self {
+            ChosenValue::Color(color) => colors.intersects(color),
+            ChosenValue::CreatureType(n) => subtypes.has_creature_type(n.unwrap_or(ANOTHER)),
+            ChosenValue::BasicLandType(n) => {
+                let (_, subtype) = vellum_card::BasicLandTypes::SUBTYPES[usize::from(n)];
+                subtypes.contains(t.subtypes(), subtype)
+            }
+            ChosenValue::CardType(n) => types.intersects(CARD_TYPES[usize::from(n)].0),
+            ChosenValue::Name(_) | ChosenValue::Word(_) | ChosenValue::Player(_) => false,
+        }
+    }
+
     /// The chosen card name, when a card in the game has it.
     pub fn card_name(self, t: &GameTable) -> Option<&'static str> {
         if let ChosenValue::Name(Some(number)) = self {

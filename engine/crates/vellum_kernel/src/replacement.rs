@@ -144,6 +144,17 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             (Replaced::Enters { .. }, Rewrite::ToZone(instead)) if instead != Zone::Battlefield => {
                 mask = mask | ReplacementKind::Move;
             }
+            // "Each other creature you control enters with an additional +1/+1 counter on it":
+            // counters placed on the entering object, applied with the other replacements of
+            // counters as it enters.
+            (
+                Replaced::Enters {
+                    not_cast: false, ..
+                },
+                Rewrite::EntersWithCounters(_, &vellum_card::Amount::Fixed(n)),
+            ) if n > 0 => {
+                mask = mask | ReplacementKind::Counters;
+            }
             // Dredge works from a graveyard, not the battlefield, so it adds no kind to the
             // mask the layers fold over permanents: the game's table says whether any card has
             // it ([`crate::table::Capability::Dredge`]).

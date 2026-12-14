@@ -1,0 +1,303 @@
+//! Abilities that read back the value their permanent chose as it entered
+//! (`Filter::Chosen`), and other permanents entering with additional counters
+//! (`Replacement::others_enter_with_counters`), with test-only cards ([CR 607.2d]): "If an
+//! object has an ability printed on it that causes a player to 'choose a [value]' and an
+//! ability printed on it that refers to 'the chosen [value],' ... those abilities are linked."
+//!
+//! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+
+use vellum_card::{
+    Amount, ChosenKind, Colors, CounterKind, Filter, Keywords, LayerSpec, Modification, Objects,
+    Players, Subtype, SubtypeWord, Subtypes, Zone as CardZone,
+};
+use vellum_kernel::chosen::ChosenValue;
+
+use crate::facade::card::{Ability, CardDef, Face, Replacement, SubtypeWords, Types};
+use crate::facade::scratch::Scratch;
+use crate::facade::state::{Zone, ZoneKey};
+use crate::facade::zone::Place;
+use crate::facade::{
+    CardTable, DecisionKind, GameTable, Opt, Profile, Replay, Seat, Slot, State, apply,
+};
+use vellum_kernel::format::Format;
+
+use super::begin;
+use super::cast::{cast, index_of};
+use super::chosen::{decide, to_hand};
+
+const CREATURES_YOU_CONTROL: Filter =
+    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
+
+/// "As this artifact enters, choose a creature type. Each other creature you control of the
+/// chosen type enters with an additional +1/+1 counter on it.", as Metallic Mimic says.
+static MIMIC: CardDef = CardDef {
+    name: "Test Mimic",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CreatureType)),
+            Ability::replacing(&Replacement::others_enter_with_counters(
+                &Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                    Filter::Chosen(ChosenKind::CreatureType),
+                ]),
+                CounterKind::PlusOne,
+                &Amount::Fixed(1),
+            )),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "As this artifact enters, choose a color. Creatures you control of the chosen color get
+/// +1/+0.", as Heraldic Banner's first two abilities say.
+static BANNER: CardDef = CardDef {
+    name: "Test Banner",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Color)),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::All {
+                    zone: CardZone::Battlefield,
+                    filter: Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                        Filter::Chosen(ChosenKind::Color),
+                    ]),
+                },
+                condition: None,
+                modifications: &[Modification::ModifyPt(1, 0)],
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Creatures you control are Goblins in addition to their other types."
+static GOBLIN_MAKER: CardDef = CardDef {
+    name: "Test Goblin Maker",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: CardZone::Battlefield,
+                filter: CREATURES_YOU_CONTROL,
+            },
+            condition: None,
+            modifications: &[Modification::AddSubtypeWord(SubtypeWord::new(
+                Subtype::Goblin,
+            ))],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static GOBLIN_FACE: [Face; 1] = [Face {
+    types: Types::CREATURE,
+    subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Goblin])),
+    colors: Colors::RED,
+    power: Some(1),
+    toughness: Some(1),
+    has_mana_cost: true,
+    ..Face::EMPTY
+}];
+
+static BEAR_FACE: [Face; 1] = [Face {
+    types: Types::CREATURE,
+    subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Bear])),
+    colors: Colors::GREEN,
+    power: Some(1),
+    toughness: Some(1),
+    has_mana_cost: true,
+    ..Face::EMPTY
+}];
+
+static SHIFTER_FACE: [Face; 1] = [Face {
+    types: Types::CREATURE,
+    // Changeling's every creature type is on the face, as the card build writes it.
+    subtypes: SubtypeWords::new(Subtypes::every(Types::CREATURE)),
+    keywords: Keywords::CHANGELING,
+    power: Some(1),
+    toughness: Some(1),
+    has_mana_cost: true,
+    ..Face::EMPTY
+}];
+
+static GOBLIN: CardDef = CardDef {
+    name: "Test Red Goblin",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &GOBLIN_FACE,
+    tokens: &[],
+};
+
+static BEAR: CardDef = CardDef {
+    name: "Test Green Bear",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &BEAR_FACE,
+    tokens: &[],
+};
+
+/// A changeling: every creature type.
+static SHIFTER: CardDef = CardDef {
+    name: "Test Changeling",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &SHIFTER_FACE,
+    tokens: &[],
+};
+
+static LAND: CardDef = CardDef {
+    name: "Test Filler Land",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static CARDS: CardTable = CardTable::new(&[
+    &MIMIC,
+    &BANNER,
+    &GOBLIN_MAKER,
+    &GOBLIN,
+    &BEAR,
+    &SHIFTER,
+    &LAND,
+]);
+
+const DECK: &[(u8, &str)] = &[
+    (2, "Test Mimic"),
+    (2, "Test Banner"),
+    (2, "Test Goblin Maker"),
+    (4, "Test Red Goblin"),
+    (4, "Test Green Bear"),
+    (4, "Test Changeling"),
+    (22, "Test Filler Land"),
+];
+
+/// A game in the starting player's first main phase, with that player.
+fn game() -> (GameTable, State, Seat, Scratch) {
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    (t, s, p, Scratch::new())
+}
+
+/// Casts the free spell `name` from `player`'s library by way of their hand, answers the
+/// value it chooses as it enters with `value` if it asks, and passes until it has resolved.
+fn resolve(
+    t: &GameTable,
+    s: &mut State,
+    x: &mut Scratch,
+    player: Seat,
+    name: &str,
+    value: Option<ChosenValue>,
+) -> Slot {
+    let slot = to_hand(t, s, player, name);
+    let d = decide(t, s, x, &mut Replay);
+    apply(
+        s,
+        t,
+        x,
+        &mut Replay,
+        index_of(&d, cast(slot)).expect("castable"),
+    );
+    loop {
+        let d = decide(t, s, x, &mut Replay);
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            return slot;
+        }
+        let choice = match (d.kind, value) {
+            (DecisionKind::Priority, _) => index_of(&d, Opt::Pass).unwrap(),
+            (_, Some(value)) => index_of(&d, Opt::Number(value.number())).unwrap(),
+            (kind, None) => panic!("an unexpected {kind:?} decision"),
+        };
+        apply(s, t, x, &mut Replay, choice);
+    }
+}
+
+/// The game's number for the Goblin creature type, as a chosen value.
+fn goblin(t: &GameTable) -> ChosenValue {
+    let (n, _) = (t.subtypes().creature_types())
+        .find(|&(_, subtype)| subtype == Subtype::Goblin)
+        .unwrap();
+    ChosenValue::CreatureType(Some(n))
+}
+
+/// The +1/+1 counters on the permanent in `slot`.
+fn counters(s: &State, slot: Slot) -> u32 {
+    u32::from(s.counters_of(slot, CounterKind::PlusOne))
+}
+
+/// With Goblin chosen, an entering Goblin and an entering changeling each get the
+/// additional counter, and a Bear gets none.
+#[test]
+fn a_changeling_has_the_chosen_creature_type() {
+    let (t, mut s, p, mut x) = game();
+    let mimic = resolve(&t, &mut s, &mut x, p, "Test Mimic", Some(goblin(&t)));
+    assert_eq!(s.chosen(mimic), Some(goblin(&t)));
+    let red = resolve(&t, &mut s, &mut x, p, "Test Red Goblin", None);
+    let shifter = resolve(&t, &mut s, &mut x, p, "Test Changeling", None);
+    let bear = resolve(&t, &mut s, &mut x, p, "Test Green Bear", None);
+    assert_eq!(
+        [counters(&s, red), counters(&s, shifter), counters(&s, bear)],
+        [1, 1, 0]
+    );
+    assert_eq!(counters(&s, mimic), 0, "not its own ability's");
+}
+
+/// The replacement reads the entering creature as it would exist on the battlefield (see
+/// CR 614.12): a Bear that an effect would make a Goblin there gets the counter.
+#[test]
+fn an_entering_creature_is_read_with_the_types_it_would_have() {
+    let (t, mut s, p, mut x) = game();
+    resolve(&t, &mut s, &mut x, p, "Test Mimic", Some(goblin(&t)));
+    resolve(&t, &mut s, &mut x, p, "Test Goblin Maker", None);
+    let bear = resolve(&t, &mut s, &mut x, p, "Test Green Bear", None);
+    assert_eq!(counters(&s, bear), 1);
+}
+
+/// A permanent that is on the battlefield without having chosen, as a copy put there without
+/// entering would be, has no chosen value: its ability reads nothing and gives no counter.
+#[test]
+fn a_permanent_that_chose_nothing_matches_nothing() {
+    let (t, mut s, p, mut x) = game();
+    let mimic = to_hand(&t, &mut s, p, "Test Mimic");
+    s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        mimic,
+        Zone::Battlefield,
+        Place::Top,
+    )
+    .unwrap();
+    assert_eq!(s.zone(ZoneKey::Of(p, Zone::Battlefield)).count(), 1);
+    assert_eq!(s.chosen(mimic), None);
+    let red = resolve(&t, &mut s, &mut x, p, "Test Red Goblin", None);
+    let shifter = resolve(&t, &mut s, &mut x, p, "Test Changeling", None);
+    assert_eq!([counters(&s, red), counters(&s, shifter)], [0, 0]);
+}
+
+/// A static ability's affected set reads its permanent's chosen color: with red chosen, the
+/// red Goblin gets +1/+0 and the green Bear does not.
+#[test]
+fn a_static_ability_affects_the_permanents_of_the_chosen_color() {
+    let (t, mut s, p, mut x) = game();
+    let red = ChosenValue::Color(Colors::RED);
+    resolve(&t, &mut s, &mut x, p, "Test Banner", Some(red));
+    let goblin = resolve(&t, &mut s, &mut x, p, "Test Red Goblin", None);
+    let bear = resolve(&t, &mut s, &mut x, p, "Test Green Bear", None);
+    assert_eq!((s.power(&t, goblin), s.toughness(&t, goblin)), (2, 1));
+    assert_eq!((s.power(&t, bear), s.toughness(&t, bear)), (1, 1));
+}

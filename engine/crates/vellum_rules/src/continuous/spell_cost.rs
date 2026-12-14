@@ -185,7 +185,7 @@ impl<L: Layout> SpellCosts<L> {
             let Governed::SpellCosts { spells, change } = t.rule(*id).what else {
                 unreachable!("a rule change about what a spell costs");
             };
-            let applies = if spells == Filter::HasChosenName {
+            let applies = if spells == Filter::Chosen(vellum_card::ChosenKind::CardName) {
                 has_chosen_name(s, t, *source, spell, face)
             } else {
                 accepts(spells, face, x)
@@ -251,7 +251,7 @@ fn last_drop_in_filter(
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
-        | Filter::HasChosenName
+        | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::Renowned
         | Filter::Unpaired
@@ -479,7 +479,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         let Governed::SpellCosts { spells, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if spells == Filter::HasChosenName || accepts(spells, face, x) {
+        if spells == Filter::Chosen(vellum_card::ChosenKind::CardName) || accepts(spells, face, x) {
             matching = matching.with(id);
         }
     }
@@ -499,7 +499,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                 unreachable!("a rule change about what a spell costs");
             };
             if filter::is_for(&rule.players, player, d.controller)
-                && (spells != Filter::HasChosenName || has_chosen_name(s, t, slot, spell, face))
+                && (spells != Filter::Chosen(vellum_card::ChosenKind::CardName)
+                    || has_chosen_name(s, t, slot, spell, face))
                 && cost_rule_holds(s, t, slot, id, lost)
             {
                 let by = count_of(s, t, slot, d.controller, player, change)?;
