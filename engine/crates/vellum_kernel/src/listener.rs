@@ -277,9 +277,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     subject.and(whose)?;
     // Only the matcher of a cast reads the amount a spell's mana value is compared with
-    // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]).
+    // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]) and passes the
+    // source a spell's targets are compared with ([`vellum_card::Filter::Targets`]).
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
-        && filter.reads_amount().is_some()
+        && (filter.reads_amount().is_some() || filter.reads_spell_targets())
         && kind != EventKind::Cast
     {
         return Err(Unmatched::Subject);

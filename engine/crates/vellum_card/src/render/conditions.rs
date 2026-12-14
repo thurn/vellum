@@ -696,6 +696,7 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::Not(_)
         | Filter::All(_)
         | Filter::AnyOf(_)

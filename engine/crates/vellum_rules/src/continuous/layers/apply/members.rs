@@ -255,6 +255,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
             | Filter::Not(_)

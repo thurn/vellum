@@ -115,6 +115,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Saddled
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
+        | Filter::Targets { .. }
         | Filter::InZone(_) => false,
         Filter::Not(filter) => of_spell_characteristics(*filter, allow_mana_value_at_most),
         Filter::All(filters) | Filter::AnyOf(filters) => filters

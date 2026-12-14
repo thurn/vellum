@@ -246,6 +246,8 @@ pub(in crate::derive) fn printed(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        // A permanent a position starts with is no spell.
+        | Filter::Targets { .. }
         | Filter::Commander => false,
         Filter::Token => permanent.token,
         Filter::Named(name) => face.name == name,

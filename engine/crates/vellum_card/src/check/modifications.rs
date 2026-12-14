@@ -66,7 +66,7 @@ impl Scope<'_> {
             change: SpellCost::MoreBy(amount),
         } = rule.what
         {
-            return both(self.filter(&spells), self.amount(amount));
+            return both(self.spell_filter(&spells), self.amount(amount));
         }
         if let Governed::CastSpells(filter) = rule.what
             && matches!(rule.when, When::Never)

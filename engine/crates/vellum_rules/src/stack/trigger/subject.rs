@@ -72,7 +72,9 @@ impl<L: Layout> MatchSubject<'_, L> {
     }
 
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
-    /// filter may compare the spell's mana value with an amount ([`vellum_card::StatValue::Amount`]). The
+    /// filter may compare the spell's mana value with an amount ([`vellum_card::StatValue::Amount`])
+    /// or ask what the spell targets ([`vellum_card::Filter::Targets`]), which reads the
+    /// ability's source. The
     /// amount is read now, for the ability's source, as the spell is cast (see [CR 603.2]):
     /// "Whenever a game event or game state matches a triggered ability's trigger event, that
     /// ability automatically triggers." Nothing reads it again: a counter put on the source
@@ -89,23 +91,27 @@ impl<L: Layout> MatchSubject<'_, L> {
         let (Subject::A(filter) | Subject::Another(filter)) = self.subject else {
             return Ok(self.matches(spell, words));
         };
-        let Some(amount) = filter.reads_amount() else {
+        let amount = filter.reads_amount();
+        if amount.is_none() && !filter.reads_spell_targets() {
             return Ok(self.matches(spell, words));
-        };
+        }
         if (self.source == Some(spell.slot) && matches!(self.subject, Subject::Another(_)))
             || !self.state.is_current(spell)
         {
             return Ok(false);
         }
         let words = words();
-        let x = match self.source {
-            Some(source) => {
+        let x = match (self.source, amount) {
+            (Some(source), Some(amount)) => {
                 let count = crate::interpret::counted_amount_through(
                     self.state, self.table, source, *amount, words,
                 )?;
                 u32::try_from(count.to_i64()).unwrap_or(0)
             }
-            None => 0,
+            // A filter that asks what the spell targets reads "this creature" as the
+            // source's slot ([`vellum_card::Filter::Targets`]); with no source, nothing is.
+            (Some(source), None) => crate::filter::source_as_x(source),
+            (None, _) => 0,
         };
         Ok(filter.matches_x(
             self.state,

@@ -177,6 +177,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Landfall => changed.landfall(),
         Designation::Coven => changed.coven(),
         Designation::Battalion if changed.trigger().is_some() => changed.battalion(),
+        Designation::Heroic if changed.trigger().is_some() => changed.heroic(),
         _ => changed,
     };
     if ability.shares_paragraph() {

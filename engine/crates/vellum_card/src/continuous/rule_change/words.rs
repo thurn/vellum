@@ -159,6 +159,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

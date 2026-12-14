@@ -318,10 +318,13 @@ pub enum Capability {
     /// A card creates an emblem with a static ability, so the layers and player rules read
     /// each player's emblems.
     EmblemStatics,
-    /// A cast trigger's spell compares its mana value with an amount
-    /// ([`vellum_card::StatValue::Amount`]), as Chalice of the Void's "a spell with mana value
-    /// equal to the number of charge counters on this artifact", so matching a cast reads that
-    /// amount for the ability's source.
+    /// A spell's filter reads something of the source of the ability or rule it is part of,
+    /// which its reader passes it: a cast trigger's spell compares its mana value with an
+    /// amount ([`vellum_card::StatValue::Amount`]), as Chalice of the Void's "a spell with mana
+    /// value equal to the number of charge counters on this artifact", so matching a cast reads
+    /// that amount for the ability's source; or a spell's targets are compared with the source
+    /// ([`vellum_card::Filter::Targets`]), as heroic's "a spell that targets this creature", so
+    /// matching a cast, choosing a spell target and pricing a spell pass the source.
     ManaValueAmount,
     /// A triggered ability names the controller of the object it triggered on ([`vellum_card::Players::ControllerOf`] of
     /// [`vellum_card::Objects::TriggeredOn`]), as the monarch's "its controller becomes the

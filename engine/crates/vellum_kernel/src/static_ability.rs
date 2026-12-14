@@ -336,6 +336,7 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::Attacking

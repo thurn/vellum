@@ -258,6 +258,7 @@ fn last_drop_in_filter(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking

@@ -67,6 +67,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::Attacking
@@ -126,6 +127,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::HasChosenName
         | Filter::InZone(_) => Characteristics::NONE,

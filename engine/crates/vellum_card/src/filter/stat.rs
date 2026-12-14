@@ -79,13 +79,16 @@ impl Filter {
     }
 
     /// How many [`Filter::Stat`] values other than [`StatValue::Number`] this filter holds,
-    /// itself or through the filters it is made of (`check`'s `Malformed::TwoStatValues`).
+    /// itself or through the filters it is made of (`check`'s `Malformed::TwoStatValues`). A
+    /// [`Filter::Targets`] counts as one, since its reader passes the source's slot where it
+    /// would pass X.
     pub const fn stat_values(&self) -> usize {
         match self {
             Filter::Stat {
                 value: StatValue::X | StatValue::SourcePower | StatValue::Amount(_),
                 ..
-            } => 1,
+            }
+            | Filter::Targets { .. } => 1,
             Filter::Not(filter) => filter.stat_values(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut total = 0;

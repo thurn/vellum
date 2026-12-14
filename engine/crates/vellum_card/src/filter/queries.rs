@@ -65,6 +65,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
     }
@@ -117,6 +118,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
     }
@@ -166,6 +168,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
     }
@@ -206,6 +209,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
     }
@@ -254,6 +258,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
     }
@@ -286,6 +291,7 @@ impl Filter {
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::InZone(_) => false,
             Filter::HasChosenName => true,
             Filter::SameNameAs(objects) => objects.needs_a_resolution(),
@@ -308,6 +314,57 @@ impl Filter {
                 }
                 false
             }
+        }
+    }
+
+    /// Whether this asks what a spell or ability targets ([`Filter::Targets`]), itself or
+    /// through a filter it is made of. The caller passes the slot of the filter's source as
+    /// X, for "this creature".
+    pub const fn reads_spell_targets(&self) -> bool {
+        match self {
+            Filter::Targets { .. } => true,
+            Filter::Not(filter) => filter.reads_spell_targets(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_spell_targets() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::HasChosenName
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_)
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::InZone(_) => false,
         }
     }
 }

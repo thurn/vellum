@@ -377,6 +377,9 @@
     "tools/tests/test_phase_bridge_b2_combat_roles.py": [
       "tools/tests/fixtures/phase-bridge-b2_combat_roles.json"
     ],
+    "tools/tests/test_phase_bridge_b2_targets_filter.py": [
+      "tools/tests/fixtures/phase-bridge-b2_targets_filter.json"
+    ],
     "tools/tests/test_phase_bridge_b3_blocked_by.py": [
       "tools/tests/fixtures/phase-bridge-b3-blocked-by.json"
     ],

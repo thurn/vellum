@@ -184,6 +184,16 @@ pub const fn your_commander_in_command_zone() -> Objects {
     }
 }
 
+/// "A spell that targets this creature" ([`Filter::Targets`] of the source): heroic's, as
+/// Akroan Skyguard's and Gnarlback Rhino's "Whenever you cast a spell that targets this
+/// creature" say, and Icefall Regent's "Spells your opponents cast that target this creature".
+pub const fn targets_this() -> Filter {
+    Filter::Targets {
+        what: &crate::Recipients::Permanents(Objects::This),
+        only: false,
+    }
+}
+
 /// Matches a creature you control.
 pub const fn creature_you_control() -> Filter {
     Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])

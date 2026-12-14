@@ -56,6 +56,10 @@ pub enum Designation {
     /// "whenever this creature and at least two other creatures attack"
     /// ([`crate::phrases::battalion`]): Boros Elite, Firemane Avenger.
     Battalion,
+    /// The heroic ability word (see CR 207.2c), rendered "Heroic — [text]", on "whenever you
+    /// cast a spell that targets this creature" ([`crate::phrases::targets_this`]): Akroan
+    /// Skyguard, Favored Hoplite.
+    Heroic,
 }
 
 const YOUR_END_STEP: Trigger = Trigger::step(TurnStep::End, Players::You);
@@ -199,6 +203,21 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Enrage,
+            ..self
+        }
+    }
+
+    /// Marks a triggered ability with the heroic ability word (see CR 207.2c).
+    ///
+    /// # Panics
+    ///
+    /// If this is not a triggered ability or already has a designation.
+    #[must_use]
+    pub const fn heroic(self) -> Self {
+        assert!(matches!(self.kind, AbilityKind::Triggered));
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Heroic,
             ..self
         }
     }

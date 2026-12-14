@@ -176,6 +176,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::HasChosenName
             | Filter::Not(_)
@@ -280,7 +281,8 @@ fn candidates_through<L: Layout>(
 
 /// The number a target filter compares mana values with: X, or for a filter that compares
 /// with its source's power ([`vellum_card::StatValue::SourcePower`]), that power, read as the
-/// filter is. None where no object can pass, as below a negative power.
+/// filter is, or for a filter that asks what a spell targets, its source. None where no
+/// object can pass, as below a negative power.
 #[inline]
 fn compared_with<L: Layout>(
     s: &State<L>,
@@ -291,6 +293,10 @@ fn compared_with<L: Layout>(
 ) -> Option<u32> {
     if t.can(Capability::ReadsSourcePower) && spec.filter.reads_source_power() {
         source_power(s, t, source.map(|r| r.slot))
+    } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_spell_targets() {
+        // A spell target "that targets this creature" reads the ability's source as its X
+        // ([`vellum_card::Filter::Targets`]).
+        Some(source.map_or(0, |r| crate::filter::source_as_x(r.slot)))
     } else {
         Some(u32::from(x))
     }
