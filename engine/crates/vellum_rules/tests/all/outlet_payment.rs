@@ -223,6 +223,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TRINKET,
     &THOPTER,
     &ELF,
+    &SPAWN,
     &SPELL_3,
     &SPELL_5,
     &SPELL_2U,
@@ -230,7 +231,7 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 
 const OUTLETS: [&str; 3] = ["Outlet Ironworks", "Outlet Altar", "Outlet Drum"];
-const OTHERS: [&str; 7] = [
+const OTHERS: [&str; 8] = [
     "Test Land",
     "Test Island",
     "Outlet Rock",
@@ -238,6 +239,7 @@ const OTHERS: [&str; 7] = [
     "Outlet Trinket",
     "Outlet Thopter",
     "Outlet Elf",
+    "Outlet Spawn",
 ];
 const SPELLS: [&str; 4] = [
     "Outlet Spell 3",
@@ -258,6 +260,7 @@ fn table() -> GameTable {
         (3, "Outlet Trinket"),
         (3, "Outlet Thopter"),
         (3, "Outlet Elf"),
+        (3, "Outlet Spawn"),
         (3, "Outlet Spell 3"),
         (3, "Outlet Spell 5"),
         (3, "Outlet Spell 2U"),

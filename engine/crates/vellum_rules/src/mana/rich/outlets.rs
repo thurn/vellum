@@ -10,8 +10,9 @@
 //! payment". After each, the rest is checked as [`super::pays_from_units`] checks it, with
 //! the permanents used so far left out. A permanent is taken at most once. A permanent may be
 //! tapped for its own mana before it is sacrificed, since a tapped permanent can still be
-//! sacrificed. An outlet may be sacrificed to itself, which ends its use, and one with {T} in
-//! its cost is used once.
+//! sacrificed. A permanent an outlet taps may still sacrifice itself for its own mana where
+//! that ability's cost has no {T}, as an Eldrazi Spawn's does. An outlet may be sacrificed to
+//! itself, which ends its use, and one with {T} in its cost is used once.
 //!
 //! Implements: none. Counts outlet mana in the payability check of CR 605.3a.
 //!
@@ -21,7 +22,7 @@ use std::collections::BTreeSet;
 use vellum_card::mana::SymbolCount;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, CostAction, ManaCost, ObjectAbility};
+use crate::card::{Ability, CostAction, ManaCost, ManaSet, ObjectAbility};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -31,7 +32,9 @@ use crate::table::{FaceFacts, GameTable, outlet_part};
 
 use super::super::outlet::outlet_candidates;
 use super::super::remembered::Paying;
-use super::super::sources::{Sources, abilities_if, allowed, can_tap, controlled};
+use super::super::sources::{
+    Sources, abilities_if, allowed, can_tap, controlled, sacrifice_without_tap,
+};
 use super::{RichSupply, each_units_payment, pays_from_units};
 
 /// One outlet mana ability that a player could activate now, and the permanents it could take.
@@ -150,9 +153,11 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         sources: Sources::of(s, t, player, exclude, paying)?,
         outlets: &outlets,
         plain: Vec::new(),
+        tapped_mana: Vec::new(),
     };
     let search = Search {
         plain: search.plain_groups(),
+        tapped_mana: search.tapped_mana(),
         ..search
     };
     let (most, counted) = search.most(&pool);
@@ -193,6 +198,10 @@ struct Search<'a, L: Layout> {
     /// The permanents the outlets could take that add nothing to a payment but what an outlet
     /// makes of them, grouped by the outlets that could take them ([`Search::plain_groups`]).
     plain: Vec<Bitboard<L::Slot>>,
+    /// The permanents an outlet could tap whose own mana ability sacrifices them without {T}
+    /// ([`sacrifice_without_tap`]), and the mana it makes, so that one the search has tapped
+    /// can still be sacrificed for it ([`Search::tapped_mana`]).
+    tapped_mana: Vec<(L::Slot, ManaSet)>,
 }
 
 /// A position of the search: the permanents sacrificed, those tapped, the mana that may pay a
@@ -321,6 +330,28 @@ impl<L: Layout> Search<'_, L> {
         groups.into_iter().map(|(_, group)| group).collect()
     }
 
+    /// The permanents [`Search::tapped_mana`] lists: those an outlet could tap, as fodder or
+    /// by its own {T}, that have a mana ability that sacrifices them and has no {T} in its cost.
+    /// The other sources leave out every permanent the search has tapped, as tapped, so this
+    /// is the mana such a permanent still makes. Empty where no outlet taps.
+    fn tapped_mana(&self) -> Vec<(L::Slot, ManaSet)> {
+        let tappable = (self.outlets.iter()).fold(Bitboard::EMPTY, |mut all, o| {
+            if o.action == CostAction::Tap {
+                all |= o.fodder;
+            }
+            if o.taps_self {
+                all.insert(o.slot);
+            }
+            all
+        });
+        (tappable.sorted(|slot| slot).into_iter())
+            .filter_map(|slot| {
+                sacrifice_without_tap(self.s, self.t, self.player, slot)
+                    .map(|(_, made)| (slot, made))
+            })
+            .collect()
+    }
+
     /// One permanent of `able` for each that leads to a different payment: of interchangeable
     /// objects ([`collapse`]) the first, and of each group of [`Search::plain_groups`] the
     /// lowest.
@@ -372,6 +403,20 @@ impl<L: Layout> Search<'_, L> {
         }
         if self.rest_pays(pool, restricted, gone | tapped)? {
             return Ok(true);
+        }
+        // A permanent tapped so far, left out of the other sources, sacrificed for its own mana
+        // by an ability whose cost has no {T}.
+        for &(x, made) in &self.tapped_mana {
+            if !tapped.contains(x) || gone.contains(x) {
+                continue;
+            }
+            let mut next_gone = gone;
+            next_gone.insert(x);
+            for p in Self::add_mana(made, pool) {
+                if self.dfs(next_gone, tapped, &p, restricted, seen)? {
+                    return Ok(true);
+                }
+            }
         }
         for o in self.outlets {
             if gone.contains(o.slot) || (o.taps_self && tapped.contains(o.slot)) {
@@ -457,7 +502,12 @@ impl<L: Layout> Search<'_, L> {
     /// The pools after `o` adds its mana to `pool`: one for each kind it could add, where its
     /// mana is all one kind chosen from several.
     fn outlet_mana(o: &Outlet<L>, pool: &RichSupply) -> Vec<RichSupply> {
-        let product = o.printed.produces();
+        Self::add_mana(o.printed.produces(), pool)
+    }
+
+    /// The pools after `product` is added to `pool`: one for each kind it could add, where its
+    /// mana is all one kind chosen from several.
+    fn add_mana(product: ManaSet, pool: &RichSupply) -> Vec<RichSupply> {
         let amount = u16::from(product.amount);
         if product.colors.is_power_of_two() || product.amount == 1 {
             let mut p = *pool;

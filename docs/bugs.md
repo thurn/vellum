@@ -6,6 +6,23 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A spell payable only by tapping an Eldrazi Spawn to Springleaf Drum and then
+  sacrificing it was not offered.** With Springleaf Drum ("{T}, Tap an untapped
+  creature you control: Add one mana of any color"), an Eldrazi Spawn
+  ("Sacrifice this creature: Add {C}") and {C} floating, the payability check
+  said {3} could not be paid, though the Drum taps the Spawn for one mana and
+  the tapped Spawn can still sacrifice itself for {C}. The search over outlet
+  activations (`Search::dfs` in `vellum_rules/src/mana/rich/outlets.rs`) left
+  every permanent it had tapped out of the payer's other sources, including its
+  mana abilities whose cost has no {T}. The search now offers, for each
+  permanent it has tapped, its own mana ability that sacrifices it without {T}
+  (`Search::tapped_mana`). Prevention: Outlet Spawn joins the seeded boards of
+  `outlet_payments_agree_with_the_reference_on_200_seeded_boards` in
+  `vellum_rules/tests/all/outlet_payment.rs`, which compares the check with a
+  brute force over every sequence of mana abilities. The differential test
+  catches this class only for the cards on its boards, so each new kind of
+  outlet or fodder belongs there.
+
 - **A creature whose power or toughness is defined by devotion would have
   panicked off the battlefield.** The layers could read "your devotion to white"
   in layer 7a, so the card table admitted such a definition, but the read for a
