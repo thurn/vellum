@@ -30,7 +30,39 @@ impl Scope<'_> {
                 }
                 Ok(())
             }
-            _ => self.filter(filter),
+            Filter::All(_)
+            | Filter::AnyOf(_)
+            | Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::HasChosenName
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_)
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::InZone(_) => self.filter(filter),
         }
     }
 }
@@ -80,7 +112,37 @@ const fn whats_read(filter: &Filter) -> Checked {
             }
             Ok(())
         }
-        _ => Ok(()),
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::HasChosenName
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::Keywords(_)
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::InZone(_) => Ok(()),
     }
 }
 

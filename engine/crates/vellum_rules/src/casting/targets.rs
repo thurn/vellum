@@ -717,8 +717,10 @@ pub(super) fn target_options<L: Layout>(
     if spec.distinct || later {
         distinct::announce(s, t, entry, c.spec, itself, &mut set);
     }
-    // A table too small to try a choice offers the targets as they are.
-    if costs::priced(t) && costs::affordable(s, t, c, entry, &mut set).is_err() {}
+    if costs::priced(t) {
+        // A table too small to try a choice offers the targets as they are.
+        costs::affordable(s, t, c, entry, &mut set).unwrap_or_default();
+    }
     set
 }
 

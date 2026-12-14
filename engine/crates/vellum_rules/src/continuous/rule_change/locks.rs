@@ -260,11 +260,12 @@ fn matching<L: Layout>(
 /// change it is part of: "you" and the color words and subtypes a text change can change.
 fn reads_its_maker(filter: Filter) -> bool {
     match filter {
-        Filter::Whose(_) | Filter::Owned(_) | Filter::SubtypeWord(_) | Filter::ColorWords(_) => {
-            true
-        }
         // A spell's targets are compared with the maker and read for its controller.
-        Filter::Targets { .. } => true,
+        Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Targets { .. } => true,
         Filter::Not(filter) => reads_its_maker(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| reads_its_maker(filter))

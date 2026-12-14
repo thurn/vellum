@@ -89,7 +89,38 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
             filters.iter().all(|&f| of_targets_and_characteristics(f))
         }
         Filter::Not(&Filter::Targets { .. }) => false,
-        other => of_a_spells_characteristics(other),
+        Filter::Not(_)
+        | Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::HasChosenName
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::Keywords(_)
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::InZone(_) => of_a_spells_characteristics(filter),
     }
 }
 

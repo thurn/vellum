@@ -33,6 +33,10 @@ pub(in crate::casting) fn priced(t: &GameTable) -> bool {
 /// for were it to choose them for its `spec`th target, after the targets it has chosen.
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the cost of the face the spell is cast with"
+)]
 pub(super) fn affordable<L: Layout>(
     s: &State<L>,
     t: &GameTable,

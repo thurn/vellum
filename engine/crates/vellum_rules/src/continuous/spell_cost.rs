@@ -566,7 +566,37 @@ fn targeted<L: Layout>(
         Filter::Not(inner) => !read(*inner),
         Filter::All(filters) => filters.iter().all(|&f| read(f)),
         Filter::AnyOf(filters) => filters.iter().any(|&f| read(f)),
-        other => accepts(other, face, x),
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::Keywords(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::EnteredThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::HasChosenName
+        | Filter::Stat { .. }
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::ManaCostIs(_)
+        | Filter::InZone(_)
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked => accepts(spells, face, x),
     }
 }
 
