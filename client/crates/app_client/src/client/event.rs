@@ -47,6 +47,9 @@ pub enum Input {
         brand: String,
         cores: u32,
     },
+    /// The newest unfinished saved game was not resumed at launch, because the player quit the
+    /// desktop app on purpose, and the main menu offers to continue it (`SessionCommand::Resume`).
+    SavedGame,
     /// The agents a person may play, in the order they are offered (`vellum_session::agents`).
     /// The client shows the start screen when they arrive before any view of a game.
     Agents(Vec<AgentView>),

@@ -561,6 +561,10 @@ fn a_game_resumed_from_its_save_plays_on_as_if_it_never_stopped() {
     let second = Sessions::new(&CARDS, Some(dir.path().to_owned()), move |u| {
         sent.send(u).unwrap();
     });
+    // Looking for it, as the start screen does after the player quit, starts no game.
+    let found = second.find_latest();
+    assert!(found.unfinished && found.session.is_none(), "{found:?}");
+    assert_eq!(second.current(), None, "finding the game resumes nothing");
     let session = (second.resume_latest().session).expect("the unfinished game resumes");
     assert_eq!(
         second.resume_latest().session,
@@ -694,6 +698,7 @@ fn only_an_unfinished_game_that_still_replays_is_resumed() {
     unknown.save(&newer).unwrap();
     let moved = Resumed {
         session: None,
+        unfinished: false,
         moved_aside: 1,
     };
     assert_eq!(sessions.resume_latest(), moved, "an unknown card");

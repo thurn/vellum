@@ -198,6 +198,9 @@ pub(super) struct Features {
     /// was last built (`game_hud::hud::badges::plates_held`).
     pub shown_plates: PerSide<game_hud::hud::badges::Plates>,
     pub companion_inspected: Option<vellum_protocol::protocol::Side>,
+    /// Whether the main menu offers Continue: the host left an unfinished saved game for the
+    /// player to resume (`Input::SavedGame`), and no game has started or resumed since.
+    pub saved_game: bool,
     pub screen_cards: super::viewing::ScreenCards,
     pub screen: Screen,
     pub music: Option<Music>,
@@ -259,6 +262,7 @@ impl Default for Features {
             shown_focus: None,
             shown_plates: PerSide::filled(2, game_hud::hud::badges::Plates::default()),
             companion_inspected: None,
+            saved_game: false,
             screen_cards: super::viewing::ScreenCards::default(),
             screen: Screen::Game,
             music: None,

@@ -61,6 +61,16 @@ impl Dirs {
         Dirs { data, logs, bugs }
     }
 
+    /// The file whose presence says the player quit the desktop app on purpose, so that the
+    /// next launch opens the main menu, offering Continue, rather than resuming the newest
+    /// unfinished game. The desktop app writes it when the player quits; a crash, a library
+    /// swap or a phone's app being stopped writes nothing, so those launches resume the game.
+    /// Starting or resuming a game removes it.
+    #[must_use]
+    pub fn quit_marker(&self) -> PathBuf {
+        self.data.join("quit")
+    }
+
     /// Makes these folders the process's: bug reports go to [`Dirs::bugs`], and the journal
     /// is opened in [`Dirs::logs`]. Journals a warning for an invalid `VELLUM_PROFILE`.
     pub fn open(&self) {

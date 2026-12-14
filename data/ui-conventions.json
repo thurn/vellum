@@ -3318,6 +3318,11 @@
     },
     {
       "kind": "no-equivalent",
+      "name": "Continuing a saved game",
+      "rule": "After the player quits the desktop app with Quit Game, by closing its window or with Cmd+Q, the next launch opens the main menu rather than the game. When an unfinished game is saved, Continue is the menu's first button, with the focus ring on it, and it resumes that game. With no unfinished game, the menu shows no Continue. Starting a new game from Single Player concedes the saved one, as it concedes a game in progress. Every other launch resumes the unfinished game at once: one after a crash, after a lost graphics device, or on a phone, whose system can stop the app without the player quitting it."
+    },
+    {
+      "kind": "no-equivalent",
       "name": "Nothing overlaps",
       "rule": "The hand, the stack and their indicators never cover a control or each other. No layer of a library, graveyard or exile pile covers a card in play, for either seat, however long a row grows. The opponent's piles keep the band above their back row to themselves.",
       "reports": [

@@ -38,15 +38,28 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
     }
     let body = match page {
         Page::Home => {
-            let home = card.home(
-                &title,
-                [
-                    link(Page::SinglePlayer),
-                    card.action(&words.format(&Msg::screen_settings()))
-                        .on_press(SettingsMessage::Open),
-                    link(Page::About),
-                ],
-            );
+            let settings = card
+                .action(&words.format(&Msg::screen_settings()))
+                .on_press(SettingsMessage::Open);
+            let home = if input.saved_game {
+                let resume = card
+                    .action(&words.format(&Msg::screen_continue()))
+                    .on_press(Message::Continue);
+                card.home(
+                    &title,
+                    [
+                        resume,
+                        link(Page::SinglePlayer),
+                        settings,
+                        link(Page::About),
+                    ],
+                )
+            } else {
+                card.home(
+                    &title,
+                    [link(Page::SinglePlayer), settings, link(Page::About)],
+                )
+            };
             return if input.column.is_some() || cfg!(any(target_os = "ios", target_os = "android"))
             {
                 home

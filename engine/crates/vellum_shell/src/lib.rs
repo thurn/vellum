@@ -2,7 +2,7 @@
 //! they keep one set of data: the profile an instance runs as ([`Profile`]), the folders it
 //! keeps its data, logs and bug reports in ([`Dirs`]), the game sessions that save replays and
 //! the games ledger there ([`sessions`]), resuming the newest unfinished game
-//! ([`resume_latest`]), finding and zipping a saved bug report ([`reports`]), and removing the
+//! ([`resume_latest`]) unless the player quit to leave it ([`Dirs::quit_marker`]), finding and zipping a saved bug report ([`reports`]), and removing the
 //! player's paths and names from any text before it leaves the machine ([`Scrubber`]). A game saved
 //! by either app resumes in the other. Nothing here names a Tauri or windowing type.
 

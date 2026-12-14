@@ -154,7 +154,8 @@ enum Waiting {
     /// Nothing: a view arriving now leaves the screen as it is.
     #[default]
     Nothing,
-    /// Take the player from Start to the game the host resumed at launch.
+    /// Take the player from Start to the game the host resumed at launch, or that Continue
+    /// resumed.
     Resume,
     /// The session confirmed a saved game. Keep Start hidden until the first board.
     Board,
@@ -167,6 +168,8 @@ enum Waiting {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Message {
     Menu(menu::MenuAction),
+    /// Resume the saved game the main menu offers (`Inputs::saved_game`).
+    Continue,
     Agents(Vec<AgentView>, bool),
     Resuming,
     /// A view arrived from a session newer than any the client had shown: the first view at
@@ -232,6 +235,8 @@ pub struct Form {
 
 pub enum Command {
     Concede(SessionId),
+    /// Resume the newest unfinished saved game.
+    Continue,
     Start(StartRequest),
 }
 
@@ -257,6 +262,9 @@ pub struct Inputs<'a> {
     pub window: Window,
     pub column: Option<ScreenColumn>,
     pub in_progress: bool,
+    /// Whether the main menu offers Continue, for an unfinished saved game the host did not
+    /// resume at launch.
+    pub saved_game: bool,
     pub session: Option<SessionId>,
     pub has_recordings: bool,
     pub fields: &'a Fields,
@@ -272,6 +280,7 @@ pub struct ViewKey {
     window: Window,
     column: Option<ScreenColumn>,
     in_progress: bool,
+    saved_game: bool,
     session: Option<SessionId>,
     has_recordings: bool,
     words: Words,
@@ -310,6 +319,7 @@ impl Feature for StartScreen {
                     context.request(Request::AwaitGame);
                 }
             }
+            Message::Continue => return continue_saved(state, context, reset),
             Message::Resuming => {
                 state.waiting = Waiting::Board;
                 context.request(Request::ResumeGame);
@@ -401,6 +411,7 @@ impl Feature for StartScreen {
             window: inputs.window,
             column: inputs.column,
             in_progress: inputs.in_progress,
+            saved_game: inputs.saved_game,
             session: inputs.session,
             has_recordings: inputs.has_recordings,
             words: inputs.words.clone(),
@@ -489,6 +500,18 @@ impl State {
     pub fn dealing(&self) -> bool {
         self.waiting == Waiting::Deal
     }
+}
+
+/// Asks the session to resume the saved game the main menu offers. Its first view takes the
+/// player to it (`Message::NewSession`). Returns `reset`, as `update` does.
+fn continue_saved(
+    state: &mut State,
+    context: &mut Context<'_, Command, Request>,
+    reset: bool,
+) -> bool {
+    state.waiting = Waiting::Resume;
+    context.command(Command::Continue);
+    reset
 }
 
 /// Sets every control of the form to `form`'s values, as a new version of the library does.

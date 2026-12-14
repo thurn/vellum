@@ -60,6 +60,7 @@ fn input(input: &Input) -> HandledBy {
         | Input::Updated(_)
         | Input::Version(_)
         | Input::Agents(_)
+        | Input::SavedGame
         | Input::GameStopped(_)
         | Input::GameStarted { .. }
         | Input::AiMove { .. } => Library("The session and updater run in the library."),

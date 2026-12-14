@@ -655,3 +655,85 @@ fn assert_launch_resumes_older(
     assert!(replays.join("unreadable/9999999999999-1.json").is_file());
     live.end();
 }
+
+#[test]
+fn after_a_quit_launch_offers_continue_which_enter_resumes() {
+    use kit_frame::frame::Role;
+    use kit_ui::input::{Insets, Key, KeyCode, KeyPhase, Modifiers, Size};
+
+    let scratch = tempfile::tempdir().unwrap();
+    let data = scratch.path();
+    let dirs = vellum_shell::Dirs {
+        data: data.to_owned(),
+        logs: data.join("logs"),
+        bugs: data.join("bugs"),
+    };
+    let held = make_unfinished_save(&dirs);
+    std::fs::rename(held, data.join("replays/1000-1.json")).unwrap();
+    std::fs::write(dirs.quit_marker(), b"").unwrap();
+
+    let (sender, inbox) = channel();
+    let mut live = session::Live::new(Some(dirs.clone()), Inbox::new(sender, || true));
+    let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
+    client.handle(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 1600.0,
+            height: 900.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    live.begin();
+    let mut offered = false;
+    loop {
+        let input = inbox
+            .recv()
+            .expect("the live session sends its launch inputs");
+        match &input {
+            Input::SavedGame => offered = true,
+            Input::GameStarted { .. } => panic!("a launch after a quit resumes nothing"),
+            _ => {}
+        }
+        let agents = matches!(input, Input::Agents(_));
+        client.handle(input);
+        if agents {
+            break;
+        }
+    }
+    assert!(offered, "the saved game is offered before the start screen");
+
+    // Continue is the main menu's first button, focused with its ring shown.
+    client.frame(1_000_000_000);
+    let frame = client.frame(2_000_000_000);
+    let buttons: Vec<&str> = (frame.resolved.iter())
+        .filter(|element| element.role == Role::Button)
+        .map(|element| frame.name(element.name))
+        .filter(|name| ["Continue", "Single Player"].contains(name))
+        .collect();
+    assert_eq!(buttons, ["Continue", "Single Player"]);
+    assert!(client.focus_shown(), "the focus ring shows");
+
+    for phase in [KeyPhase::Down, KeyPhase::Up] {
+        client.handle(Input::Device(DeviceInput::Key(Key {
+            code: KeyCode::Enter,
+            phase,
+            modifiers: Modifiers::default(),
+        })));
+    }
+    let command = std::iter::from_fn(|| client.next_command())
+        .find(|command| matches!(command, SessionCommand::Resume))
+        .expect("Enter on Continue resumes the saved game");
+    assert!(matches!(live.run(command), Reply::Done(Ok(()))));
+    loop {
+        let input = inbox.recv().expect("the resumed game starts");
+        if let Input::GameStarted { game, resumed, .. } = &input {
+            assert_eq!((game.as_deref(), *resumed), (Some("1000-1"), true));
+            break;
+        }
+    }
+    assert!(
+        !dirs.quit_marker().exists(),
+        "the next launch resumes the game it is in"
+    );
+    live.end();
+}

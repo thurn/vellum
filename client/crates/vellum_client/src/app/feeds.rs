@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use vellum_host::{Feed, Inbox};
 
-use super::{AppFeed, Finish, Installed, Source, StandIn, game, journal, swap, telemetry};
+use super::{AppFeed, Exit, Finish, Installed, Source, StandIn, game, journal, swap, telemetry};
 use crate::audio::Audio;
 use crate::bugs::Bugs;
 use crate::fixture::Fixture;
@@ -43,6 +43,7 @@ pub(crate) fn surface_fixture_feed(
             saver: None,
             tier: Rc::default(),
             swap: None,
+            quit_marker: None,
         },
     )
 }
@@ -129,7 +130,11 @@ pub(crate) fn surface_live_feed(
     monitor_version: Option<(&Path, &Path)>,
     inbox: Inbox,
 ) -> Box<dyn Feed> {
+    // Only the desktop app writes the quit marker, and not for an agent's stand-in game: a
+    // phone cannot tell the player closing its app from the system stopping it.
+    let quits = matches!(place, Place::Computer(_)) && stand_in.is_none();
     let (dirs, log_dir, installed, tier, swap, channel) = place.into_parts();
+    let quit_marker = quits.then(|| dirs.quit_marker());
     journal::open_player_dirs(&dirs);
     journal::report_write_failures(inbox.clone());
     let mut telemetry = telemetry::Hooks::for_surface(
@@ -182,6 +187,7 @@ pub(crate) fn surface_live_feed(
         saver,
         tier,
         swap,
+        quit_marker,
     };
     let commands = session::spawn(
         vellum_host::Class::Default,
@@ -229,6 +235,8 @@ struct Parts {
     tier: crate::tier::Pending,
     /// Watches for safe moments to request a library swap, when the updater is running.
     swap: Option<swap::SwapWatch>,
+    /// The file written when the player quits the desktop app (`Dirs::quit_marker`).
+    quit_marker: Option<PathBuf>,
 }
 
 /// The feed of `source` that the C functions' host holds, writing its frame log in `log_dir`
@@ -249,6 +257,7 @@ fn surface_app_feed(
         saver,
         tier,
         swap,
+        quit_marker,
     } = parts;
     Box::new(AppFeed {
         source: Some(source),
@@ -256,7 +265,10 @@ fn surface_app_feed(
         log_dir,
         finish,
         ended: false,
-        quit: false,
+        exit: Exit {
+            marker: quit_marker,
+            ..Exit::default()
+        },
         run: Run {
             checkout: checkout(),
             pid: std::process::id(),

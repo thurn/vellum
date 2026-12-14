@@ -21,8 +21,8 @@ use vellum_shell::Dirs;
 use super::LIVE_SOCKET;
 use super::installed::Installed;
 use super::{
-    AppFeed, Finish, Finished, IMAGES_STARTED, Logged, SIZE, Source, WINDOWLESS_HZ, game, journal,
-    saved, telemetry,
+    AppFeed, Exit, Finish, Finished, IMAGES_STARTED, Logged, SIZE, Source, WINDOWLESS_HZ, game,
+    journal, saved, telemetry,
 };
 #[cfg(feature = "tools")]
 use crate::fixture::Fixture;
@@ -110,7 +110,8 @@ fn run_in(
             Finish::AtExit
         },
         ended: false,
-        quit: false,
+        // A developer's run resumes the newest game at every launch: it writes no quit marker.
+        exit: Exit::default(),
         run: run.clone(),
         searching: false,
         shown_first: false,

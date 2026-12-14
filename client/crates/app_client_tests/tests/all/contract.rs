@@ -289,6 +289,7 @@ mod milestone_three {
                         window: input.window,
                         column: input.profile.screen_column(),
                         in_progress: false,
+                        saved_game: false,
                         session: None,
                         has_recordings: false,
                         fields: &FIELDS,

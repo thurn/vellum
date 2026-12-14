@@ -206,6 +206,9 @@ pub struct Live {
     played_by: Option<(StartGame, Option<String>)>,
     /// The replay file `--replay` asked to resume in place of the newest game.
     resume: Option<PathBuf>,
+    /// The file that says the player quit the desktop app on purpose (`Dirs::quit_marker`),
+    /// when the sessions save their games.
+    quit_marker: Option<PathBuf>,
     /// The agents `--offer` puts before the session's own on the start screen, whose games are
     /// played against the first agent offered.
     offered: Vec<AgentView>,
@@ -250,6 +253,7 @@ impl Live {
             views.send(Input::Update(Box::new(update)));
         };
         let (stops, moves, started) = (inbox.clone(), inbox.clone(), inbox.clone());
+        let quit_marker = dirs.as_ref().map(Dirs::quit_marker);
         let sessions = match dirs {
             Some(dirs) => vellum_shell::sessions(&vellum_cards::CARDS, &dirs, emit),
             None => Sessions::new(&vellum_cards::CARDS, None, emit),
@@ -286,10 +290,26 @@ impl Live {
             calibration,
             played_by: None,
             resume: None,
+            quit_marker,
             offered: Vec::new(),
             cards,
             by_view,
             playground: None,
+        }
+    }
+
+    /// Removes the quit marker as a game starts or resumes, so that a crash in that game, or a
+    /// library swap after it ends, resumes the newest game again at the next launch.
+    fn forget_quit(&self) {
+        if let Some(marker) = &self.quit_marker
+            && let Err(error) = std::fs::remove_file(marker)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            vellum_session::journal::warn(
+                "session",
+                "the quit marker could not be removed",
+                serde_json::json!({ "marker": marker, "error": error.to_string() }),
+            );
         }
     }
 
@@ -486,10 +506,12 @@ pub fn search_report(searches: &[Searched]) -> Option<String> {
 }
 
 impl Session for Live {
-    /// Starts the game `played_by` asked for, or resumes the replay file `resuming` named, or
-    /// otherwise resumes the newest unfinished game, as the web app does on launch. Then it
-    /// sends the agents a person may play, which put the client on the
-    /// start screen when no game has sent a view.
+    /// Starts the game `played_by` asked for, or resumes the replay file `resuming` named.
+    /// Otherwise, after the player quit on purpose (`Dirs::quit_marker`), it only looks for the
+    /// newest unfinished game and tells the client it can be continued (`Input::SavedGame`);
+    /// after any other end of the app, such as a crash or a phone's app being stopped, it
+    /// resumes that game. Then it sends the agents a person may play, which put the client on
+    /// the start screen when no game has sent a view.
     fn begin(&mut self) {
         let mut moved_aside = false;
         let mut resumed = false;
@@ -500,6 +522,16 @@ impl Session for Live {
         } else if let Some(path) = &self.resume {
             if let Err(error) = self.sessions.resume_replay(path) {
                 eprintln!("vellum: {} does not resume: {error}", path.display());
+            }
+        } else if self
+            .quit_marker
+            .as_ref()
+            .is_some_and(|marker| marker.exists())
+        {
+            let found = self.sessions.find_latest();
+            moved_aside = found.moved_aside > 0;
+            if found.unfinished {
+                self.inbox.send(Input::SavedGame);
             }
         } else {
             let restored = vellum_shell::resume_latest(&self.sessions);
@@ -526,6 +558,14 @@ impl Session for Live {
 
     fn run(&mut self, command: SessionCommand) -> Reply {
         self.cancel_calibration_for(&command);
+        if matches!(
+            command,
+            SessionCommand::Start(_)
+                | SessionCommand::Resume
+                | SessionCommand::PlaygroundStart { .. }
+        ) {
+            self.forget_quit();
+        }
         let sessions = &self.sessions;
         match command {
             SessionCommand::Click(request) => Reply::Click(sessions.click(request)),

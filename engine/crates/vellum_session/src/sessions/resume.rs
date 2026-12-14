@@ -29,11 +29,23 @@ const RESUMES_WITHOUT_PROGRESS: u32 = 3;
 /// What [`Sessions::resume_latest`] did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Resumed {
-    /// The game resumed, or the one already in progress; none if there was nothing to resume.
+    /// The game resumed, or the one already in progress; none if there was nothing to resume,
+    /// and none from [`Sessions::find_latest`], which resumes nothing.
     pub session: Option<SessionId>,
+    /// Whether an unfinished game was found: the one resumed, the one in progress, or the one
+    /// [`Sessions::find_latest`] would resume.
+    pub unfinished: bool,
     /// How many saved games could not be restored and were moved to the `unreadable` folder
     /// inside the replay folder on the way.
     pub moved_aside: u32,
+}
+
+/// What one saved game that replays is.
+enum Found {
+    /// Its game is over, or the human has left it.
+    Over,
+    /// Its game is unfinished, and resumed in this session if one is given.
+    Unfinished(Option<SessionId>),
 }
 
 /// Why one saved game was not resumed.
@@ -72,9 +84,23 @@ impl Sessions {
     /// one would mean replaying every game ever played. Pending ledger records are reconciled
     /// before this search, including records for games older than the newest save.
     pub fn resume_latest(&self) -> Resumed {
+        self.latest(true)
+    }
+
+    /// Looks for the game [`Sessions::resume_latest`] would resume, replaying it to see that it
+    /// is unfinished but starting no session, so that the start screen can offer Continue. It
+    /// moves aside the saved games that cannot be restored, as `resume_latest` does, but does
+    /// not count toward the launches that resume a save at the same point.
+    pub fn find_latest(&self) -> Resumed {
+        self.latest(false)
+    }
+
+    /// The search of [`Sessions::resume_latest`], resuming the game it finds if `resume`.
+    fn latest(&self, resume: bool) -> Resumed {
         if let Some((session, _)) = &self.lock().game {
             return Resumed {
                 session: Some(*session),
+                unfinished: true,
                 moved_aside: 0,
             };
         }
@@ -86,13 +112,14 @@ impl Sessions {
             ledger.recover(dir, |path| self.verify_completion(path));
         }
         for path in replay_candidates(dir) {
-            match self.try_resume(dir, &path) {
-                Ok(Some(session)) => {
-                    resumed.session = Some(session);
+            match self.try_resume(dir, &path, resume) {
+                Ok(Found::Unfinished(session)) => {
+                    resumed.session = session;
+                    resumed.unfinished = true;
                     break;
                 }
                 // The newest game that replays is over.
-                Ok(None) => break,
+                Ok(Found::Over) => break,
                 Err(Unusable::Skip(e)) => journal::info(
                     "session",
                     format!("a saved game is passed over: {e}"),
@@ -134,9 +161,8 @@ impl Sessions {
         }
     }
 
-    /// Resumes the saved game at `path` if it is unfinished. `Ok(None)` if it is over, or the
-    /// human has left it.
-    fn try_resume(&self, dir: &Path, path: &Path) -> Result<Option<SessionId>, Unusable> {
+    /// Resumes the saved game at `path` if it is unfinished and `resume`.
+    fn try_resume(&self, dir: &Path, path: &Path, resume: bool) -> Result<Found, Unusable> {
         let unfinished = contained(|| {
             // The oldest format migrations replay the game as part of loading it.
             let file = ReplayFile::load(path, self.cards)?;
@@ -156,15 +182,19 @@ impl Sessions {
             Ok((!over).then_some(file))
         })?;
         let Some(file) = unfinished else {
-            return Ok(None);
+            return Ok(Found::Over);
         };
+        if !resume {
+            return Ok(Found::Unfinished(None));
+        }
         let launches = LastResume::note(dir, path, file.log.len());
         if launches > RESUMES_WITHOUT_PROGRESS {
             return Err(Unusable::MoveAside(format!(
                 "{RESUMES_WITHOUT_PROGRESS} launches in a row resumed it at the same point"
             )));
         }
-        contained(|| self.resume_file(&file, path, Some(path))).map(Some)
+        contained(|| self.resume_file(&file, path, Some(path)))
+            .map(|session| Found::Unfinished(Some(session)))
     }
 }
 

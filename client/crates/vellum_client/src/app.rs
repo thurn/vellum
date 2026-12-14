@@ -85,10 +85,6 @@ enum Source {
 }
 
 /// What the app adds to the host's frame loop.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each flag is a separate fact about the run"
-)]
 struct AppFeed {
     source: Option<Source>,
     /// The frame log, made when the host opens and read back after the run.
@@ -100,8 +96,8 @@ struct AppFeed {
     /// Whether the source has ended: a replayed recording has played to its end, or a view of
     /// the live game has said the game is over.
     ended: bool,
-    /// Whether the player asked to quit (`Request::Quit`), which ends the run.
-    quit: bool,
+    /// Whether the player asked to quit, and what the run's end writes.
+    exit: Exit,
     /// The run as known before the host opened; the host fills in the display and adapter.
     run: Run,
     /// Whether the latest view says the AI is searching.
@@ -129,6 +125,19 @@ struct AppFeed {
     /// The socket `just client live` speaks to, in a build that has one.
     #[cfg(all(feature = "tools", any(unix, windows)))]
     live: Option<crate::live::Live>,
+}
+
+/// How the run ends.
+#[derive(Default)]
+struct Exit {
+    /// Whether the player asked to quit (`Request::Quit`), which ends the run.
+    quit: bool,
+    /// The file written when the player quits the desktop app (`Dirs::quit_marker`), in a
+    /// desktop game a person plays.
+    marker: Option<PathBuf>,
+    /// Whether the host asked for this library's handoff, which it does only before it swaps
+    /// in another library, so that the close that follows is not the player quitting.
+    handed_off: bool,
 }
 
 /// When the frame log is finished and its summary written.
@@ -280,6 +289,7 @@ impl Drop for AppFeed {
 
 impl Feed for AppFeed {
     fn handoff(&mut self, handoff: &mut serde_json::Map<String, serde_json::Value>) {
+        self.exit.handed_off = true;
         if let Some(swap) = &self.swap {
             swap.handoff(handoff);
         }
@@ -425,7 +435,7 @@ impl Feed for AppFeed {
     }
 
     fn platform_request(&mut self) -> Option<Request> {
-        if self.quit {
+        if self.exit.quit {
             return None;
         }
         self.swap.as_mut().and_then(swap::SwapWatch::take_request)
@@ -450,7 +460,7 @@ impl Feed for AppFeed {
                 }
             }
             Request::Quit => {
-                self.quit = true;
+                self.exit.quit = true;
                 if let Some(swap) = &mut self.swap {
                     swap.request(request);
                 }
@@ -530,9 +540,18 @@ impl Feed for AppFeed {
         }
     }
 
+    /// Besides the exit work, a desktop app the player closed (Quit Game, closing the window,
+    /// Cmd+Q) writes the quit marker, so that the next launch opens the main menu with Continue
+    /// rather than the game. A close that follows a handoff is a library swap, which writes
+    /// none, and the host calls this for no client that failed.
     fn exiting(&mut self) {
         timing::exiting(self);
         self.telemetry.exiting();
+        if let Some(marker) = self.exit.marker.as_ref().filter(|_| !self.exit.handed_off)
+            && let Err(error) = std::fs::write(marker, b"")
+        {
+            vellum_session::journal::write_failed("quit marker", &error);
+        }
     }
 
     fn shutdown_workers(&mut self) {
@@ -547,7 +566,7 @@ impl Feed for AppFeed {
         if self.live.as_ref().is_some_and(crate::live::Live::quit) {
             return true;
         }
-        self.quit
+        self.exit.quit
             || (self.finish == Finish::GameOver && self.ended)
             || (self.finish == Finish::AtFirstFrame && self.shown_first)
     }

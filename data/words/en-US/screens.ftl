@@ -16,6 +16,9 @@
 # Composed: the title of the main menu.
 screen-vellum = Vellum
 
+# Composed: the main menu's button that resumes the saved game the app did not resume at launch.
+screen-continue = Continue
+
 # Composed: the game setup page.
 screen-single-player = Single Player
 

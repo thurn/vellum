@@ -414,6 +414,7 @@ fn a_save_resumed_three_launches_in_a_row_at_one_point_is_moved_aside() {
         launch(0),
         Resumed {
             session: None,
+            unfinished: false,
             moved_aside: 1
         },
         "the fourth launch at the same point moves the save aside"

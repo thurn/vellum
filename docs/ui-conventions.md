@@ -1367,6 +1367,15 @@ restore the old behavior.
   The cards of one zone move together, and the next zone's begin 0.3 s later.
 - **Chrome.** Round icon buttons; the log toggle top left; the bug button above
   undo with no gap kept for a missing button (by-kib, by-8g4).
+- **Continuing a saved game.** After the player quits the desktop app with Quit
+  Game, by closing its window or with Cmd+Q, the next launch opens the main menu
+  rather than the game. When an unfinished game is saved, Continue is the menu's
+  first button, with the focus ring on it, and it resumes that game. With no
+  unfinished game, the menu shows no Continue. Starting a new game from Single
+  Player concedes the saved one, as it concedes a game in progress. Every other
+  launch resumes the unfinished game at once: one after a crash, after a lost
+  graphics device, or on a phone, whose system can stop the app without the
+  player quitting it.
 - **Nothing overlaps.** The hand, the stack and their indicators never cover a
   control or each other. No layer of a library, graveyard or exile pile covers a
   card in play, for either seat, however long a row grows. The opponent's piles

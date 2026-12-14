@@ -257,6 +257,14 @@ impl Client {
                 brand,
                 cores,
             } => self.take_calibration(level, brand, cores),
+            // Continue is the first row of the main menu, and focus starts on it with its ring
+            // shown, so that Enter or a controller's A takes the player back to their game.
+            Input::SavedGame => {
+                self.features.saved_game = true;
+                self.reset_menu_focus();
+                self.show_focus();
+                self.show_screen();
+            }
             Input::Agents(agents) => {
                 self.update_start(&start::Message::Agents(agents, self.views == 0));
                 self.show_screen();
