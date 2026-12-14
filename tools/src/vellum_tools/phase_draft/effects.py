@@ -36,16 +36,22 @@ def effect(
     keyword: str = "",
     *,
     all_players: bool = False,
+    distribute: object = None,
+    multi_target: object = None,
 ) -> str:
     """The `Effect` expression of an effect node. A reader of a targeted effect adds the
     target's TargetSpec to `build`."""
     kind = code.take("type")
     if not isinstance(kind, str):
         raise Unsupported(f"effect.type: unsupported value {kind!r}")
+    if distribute is not None and kind not in ("DealDamage", "PutCounter"):
+        raise Unsupported(
+            f"ability.distribute: unsupported on {kind}", f"distribute:{kind}"
+        )
     reader = EFFECTS.reader(kind)
     if up_to and kind != "Pump":
         raise Unsupported(f"ability.multi_target: unsupported on {kind}")
-    build.scope = Scope(duration, up_to, keyword, all_players)
+    build.scope = Scope(duration, up_to, keyword, all_players, distribute, multi_target)
     result = reader(code, build)
     code.finish()
     return result

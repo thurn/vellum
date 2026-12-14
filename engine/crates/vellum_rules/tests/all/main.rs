@@ -94,6 +94,7 @@ mod discard;
 mod discard_batches;
 mod distinct_targets;
 mod disturb;
+mod divide;
 mod divided_amount;
 mod divided_damage;
 mod do_once_triggers;

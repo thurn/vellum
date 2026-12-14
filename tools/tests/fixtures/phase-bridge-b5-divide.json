@@ -1,0 +1,679 @@
+{
+  "Rolling Thunder": {
+    "name": "Rolling Thunder",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "X",
+        "Red",
+        "Red"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Rolling Thunder deals X damage divided as you choose among any number of targets.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Ref",
+            "qty": {
+              "type": "Variable",
+              "name": "X"
+            }
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Rolling Thunder deals X damage divided as you choose among any number of targets.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": 1,
+          "max": null
+        },
+        "distribute": {
+          "type": "Damage"
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "9c47888b-28a5-4c43-9ee4-a9059e3c367d",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BFZ",
+      "BRB",
+      "GNT",
+      "HOP",
+      "PLST",
+      "TMP",
+      "TPR"
+    ],
+    "rulings": [
+      {
+        "date": "2004-10-04",
+        "text": "If X is 0, you can\u2019t choose any targets."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "If Rolling Thunder is copied, the copy will retain the original damage divsion. The spell or ability will likely allow you to choose new targets, but you can\u2019t change the way damage is divided."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "If some, but not all, of the targets become illegal by the time Rolling Thunder tries to resolve, the original division of damage still applies, but no damage is dealt to illegal targets. If all the targets are illegal, the spell won\u2019t resolve."
+      },
+      {
+        "date": "2015-08-25",
+        "text": "You choose how many targets Rolling Thunder has and how the damage is divided as you cast the spell. Each target must receive at least 1 damage."
+      }
+    ]
+  },
+  "Abzan Charm": {
+    "name": "Abzan Charm",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Black",
+        "Green"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Choose one \u2014\n\u2022 Exile target creature with power 3 or greater.\n\u2022 You draw two cards and you lose 2 life.\n\u2022 Distribute two +1/+1 counters among one or two target creatures.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZone",
+          "origin": null,
+          "destination": "Exile",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "PowerGE",
+                "value": {
+                  "type": "Fixed",
+                  "value": 3
+                }
+              }
+            ]
+          },
+          "owner_library": false,
+          "enter_transformed": false,
+          "under_your_control": false,
+          "enter_tapped": false,
+          "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 2
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "LoseLife",
+            "amount": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "target": {
+              "type": "Controller"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "PutCounter",
+          "counter_type": "P1P1",
+          "count": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "distribute": {
+          "type": "Counters",
+          "data": "+1/+1"
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Black",
+      "Green",
+      "White"
+    ],
+    "scryfall_oracle_id": "4137a22c-f793-4e27-a9b2-72740a6e2121",
+    "modal": {
+      "min_choices": 1,
+      "max_choices": 1,
+      "mode_count": 3,
+      "mode_descriptions": [
+        "Exile target creature with power 3 or greater.",
+        "You draw two cards and you lose 2 life.",
+        "Distribute two +1/+1 counters among one or two target creatures."
+      ],
+      "allow_repeat_modes": false
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2X2",
+      "C16",
+      "C20",
+      "DMC",
+      "KTK",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2014-09-20",
+        "text": "If you choose the third mode, you choose how the counters will be distributed as you cast the spell. Notably, if you choose to put one +1/+1 counter on each of two target creatures, and one of those creatures becomes an illegal target in response, the +1/+1 counter that would have been put on that creature is lost. It can't be put on the remaining legal target."
+      }
+    ]
+  },
+  "Elven Rite": {
+    "name": "Elven Rite",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Distribute two +1/+1 counters among one or two target creatures.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "PutCounter",
+          "counter_type": "P1P1",
+          "count": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Distribute two +1/+1 counters among one or two target creatures.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "distribute": {
+          "type": "Counters",
+          "data": "+1/+1"
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "755dbf29-7484-444f-b5df-29ec4b4bbc82",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "STH",
+      "TPR"
+    ]
+  },
+  "Fury": {
+    "name": "Fury",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Red"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Elemental",
+        "Incarnation"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Double strike\nWhen this creature enters, it deals 4 damage divided as you choose among any number of target creatures and/or planeswalkers.\nEvoke\u2014Exile a red card from your hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "DoubleStrike"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DealDamage",
+            "amount": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "target": {
+              "type": "Or",
+              "filters": [
+                {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": null,
+                  "properties": []
+                },
+                {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Planeswalker"
+                  ],
+                  "controller": null,
+                  "properties": []
+                }
+              ]
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "multi_target": {
+            "min": 1,
+            "max": null
+          },
+          "distribute": {
+            "type": "Damage"
+          },
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When this creature enters, it deals 4 damage divided as you choose among any number of target creatures and/or planeswalkers.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "fbf9f8c5-849f-45d5-8129-5fc683c21a04",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "banned",
+      "legacy": "legal",
+      "modern": "banned",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ECC",
+      "H2R",
+      "MH2",
+      "PMH2",
+      "PRM",
+      "SLD",
+      "SPG"
+    ],
+    "rulings": [
+      {
+        "date": "2021-06-18",
+        "text": "If some of the targets are illegal as the triggered ability tries to resolve, the original division of damage still applies, but the damage that would have been dealt to the illegal targets isn't dealt at all."
+      },
+      {
+        "date": "2021-06-18",
+        "text": "If you pay the evoke cost, you can have the creature's own triggered ability resolve before the evoke triggered ability. You can cast spells after that ability resolves but before you have to sacrifice the creature."
+      },
+      {
+        "date": "2021-06-18",
+        "text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying (such as an evoke cost), add any cost increases, then apply any cost reductions. The mana value of the spell is determined by only its mana cost, no matter what the total cost to cast that spell was."
+      },
+      {
+        "date": "2021-06-18",
+        "text": "You divide the damage as you put the triggered ability on the stack, not as it resolves. Each target must be assigned at least 1 damage. You can't choose more than four targets and deal 0 damage to some of them."
+      }
+    ]
+  },
+  "Fireball": {
+    "name": "Fireball",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "X",
+        "Red"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This spell costs {1} more to cast for each target beyond the first.\nFireball deals X damage divided evenly, rounded down, among any number of targets.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Ref",
+            "qty": {
+              "type": "Variable",
+              "name": "X"
+            }
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Fireball deals X damage divided evenly, rounded down, among any number of targets.",
+        "target_prompt": null,
+        "sorcery_speed": false,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": 1,
+          "max": null
+        },
+        "distribute": {
+          "type": "EvenSplitDamage"
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": {
+          "RaiseCost": {
+            "amount": {
+              "type": "Cost",
+              "shards": [],
+              "generic": 1
+            },
+            "spell_filter": null,
+            "dynamic_count": {
+              "type": "ObjectCount",
+              "filter": {
+                "type": "Typed",
+                "type_filters": [],
+                "controller": null,
+                "properties": []
+              }
+            }
+          }
+        },
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Card"
+          ],
+          "controller": null,
+          "properties": []
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "This spell costs {1} more to cast for each target beyond the first."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "aa7714b0-2bfb-458a-8ebf-37ec2c53383e",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2ED",
+      "30A",
+      "3ED",
+      "4BB",
+      "4ED",
+      "5ED",
+      "ARC",
+      "ATH",
+      "BTD",
+      "C13",
+      "CED",
+      "CEI",
+      "CLB",
+      "DD2",
+      "DST",
+      "FBB",
+      "IMA",
+      "ITP",
+      "JVC",
+      "LEA",
+      "LEB",
+      "M10",
+      "M11",
+      "M12",
+      "ME4",
+      "OLEP",
+      "P05",
+      "PARL",
+      "PD2",
+      "PLST",
+      "PMEI",
+      "PRM",
+      "PTC",
+      "RQS",
+      "SUM",
+      "WC04"
+    ],
+    "rulings": [
+      {
+        "date": "2017-11-17",
+        "text": "Fireball's damage is divided as Fireball resolves, not as it's cast, because there are no choices involved. The division involves only targets that are still legal as Fireball resolves."
+      },
+      {
+        "date": "2017-11-17",
+        "text": "For example, if X is 5 and you choose three target creatures, Fireball has a total cost of {7}{R} (even though its mana cost is just {5}{R} and its mana value is 6). If those creatures are all still legal targets as Fireball resolves, it deals 1 damage to each of them."
+      },
+      {
+        "date": "2017-11-17",
+        "text": "You can target more than X creatures. However, if the number of legal targets at the time Fireball resolves is greater than X, none of them will be dealt any damage."
+      },
+      {
+        "date": "2017-11-17",
+        "text": "You may cast Fireball with zero targets, regardless of the value chosen for X. If you do so, it will not be a targeted spell, and no damage will actually be dealt when it resolves."
+      }
+    ]
+  }
+}

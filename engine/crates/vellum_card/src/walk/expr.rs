@@ -52,7 +52,6 @@ impl Filter {
                     players.walk(visit);
                     objects.walk(visit);
                 }
-                crate::Recipients::Divided { .. } => {}
             },
             Filter::Not(filter) => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -138,7 +137,8 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
-            | Amount::ColorsSpent => {}
+            | Amount::ColorsSpent
+            | Amount::Divided { .. } => {}
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.walk(visit),

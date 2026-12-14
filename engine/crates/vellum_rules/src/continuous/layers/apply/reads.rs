@@ -95,6 +95,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::Counters(..)

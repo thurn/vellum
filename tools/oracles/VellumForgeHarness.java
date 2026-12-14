@@ -1582,7 +1582,7 @@ public final class VellumForgeHarness {
                         } else if (remaining == others + 1) {
                             share = 1;
                         } else {
-                            JsonObject pick = takeFollowing(player, Set.of("DivideDamage"));
+                            JsonObject pick = takeFollowing(player, Set.of("DivideDamage", "DistributeCounters"));
                             if (pick == null) {
                                 throw new StepFailed("unscripted divided damage share for " + part);
                             }

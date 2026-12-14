@@ -51,12 +51,12 @@ pub enum CastStep<L: Layout = Small> {
     },
     /// Announcing the spell's modes (see CR 601.2b).
     Modes(vellum_card::ModePicks),
-    /// Announcing the next target's share, with `remaining` points still to give
+    /// Announcing the next target's share, with `remaining` points or counters still to give
     /// (see CR 601.2d).
-    DivideDamage {
+    Divide {
         place: crate::state::TargetPlace,
-        remaining: u8,
-        most: u8,
+        remaining: L::Count,
+        most: L::Count,
     },
     /// Choosing how many times to pay a spell's replicate cost as an additional cost
     /// (see CR 702.56a and see CR 601.2b), in a game whose cards have replicate.

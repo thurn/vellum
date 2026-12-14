@@ -582,7 +582,7 @@ pub(crate) fn instruction<L: Layout>(
     to: Recipients,
     amount: Amount,
 ) -> Result<Outcome<L>, Full> {
-    if let Recipients::Divided { spec, total } = to {
+    if let Amount::Divided { spec, total } = amount {
         return divided(run, spec, total);
     }
     let (players, permanents) = parts(to);
@@ -628,16 +628,13 @@ fn parts(to: Recipients) -> (Option<Players>, Option<Objects>) {
         Recipients::Players(players) => (Some(players), None),
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
-        Recipients::Divided { .. } => unreachable!("divided damage is dealt separately"),
     }
 }
 
-/// Deals the announced shares. The share at an illegal target's place is lost
-/// (see [CR 608.2b]): "Illegal targets, if any, won't be affected by parts of a resolving
-/// spell's effect for which they're illegal."
-///
-/// See [CR 601.2d]: "Each of these targets must receive at least one of whatever is being divided."
-/// A forced share is one point if several recipients remain, and the remainder for the last.
+/// Deals the announced shares. The share at an illegal target's place is lost (see [CR 608.2b]):
+/// "Illegal targets, if any, won't be affected by parts of a resolving spell's effect for which
+/// they're illegal." See [CR 601.2d]: "Each of these targets must receive at least one of whatever
+/// is being divided." A forced share is one point if several recipients remain, else the remainder.
 ///
 /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 /// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
@@ -646,15 +643,18 @@ fn parts(to: Recipients) -> (Option<Players>, Option<Objects>) {
 fn divided<L: Layout>(
     run: &mut Run<'_, '_, L>,
     spec: vellum_card::SpecIx,
-    mut remaining: u8,
+    total: vellum_card::DividedTotal,
 ) -> Result<Outcome<L>, Full> {
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
+    let mut remaining = match total {
+        vellum_card::DividedTotal::Fixed(n) => L::Count::from(n),
+        vellum_card::DividedTotal::X => run.resolution().entry.x,
+    };
     let allocated = {
         let resolution = run.resolution();
-        let scene = run.scene();
-        let legal = &scene.registers.legal;
+        let legal = &run.scene().registers.legal;
         let mut allocated: L::Queue<_, { crate::state::TARGETS }> = Default::default();
         let mut targets = crate::state::placed(resolution.entry.targets.as_slice())
             .filter(|&(_, target)| target.spec() == spec)
@@ -664,11 +664,10 @@ fn divided<L: Layout>(
             let share = if targets.peek().is_none() {
                 remaining
             } else {
-                announced.max(1)
+                announced.max(L::Count::ONE)
             };
             remaining -= share;
             if legal.contains(place) {
-                // At most one share per target in the entry's queue.
                 allocated.push_bounded((target, share));
             }
         }
@@ -685,7 +684,7 @@ fn divided<L: Layout>(
             damaged.insert(object.slot);
             Recipient::Permanent(object)
         };
-        let damage = gain.deal(run.game(), source, to, L::Count::from(share))?;
+        let damage = gain.deal(run.game(), source, to, share)?;
         dealt = dealt
             .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
             .ok_or(Full::here())?;

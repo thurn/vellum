@@ -162,9 +162,8 @@ const fn what_read(what: &Recipients) -> Checked {
         {
             Ok(())
         }
-        Recipients::Permanents(_)
-        | Recipients::Players(_)
-        | Recipients::Both(..)
-        | Recipients::Divided { .. } => Err(Malformed::SpellTargets),
+        Recipients::Permanents(_) | Recipients::Players(_) | Recipients::Both(..) => {
+            Err(Malformed::SpellTargets)
+        }
     }
 }

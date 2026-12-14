@@ -170,6 +170,8 @@ impl<L: Layout> Scene<'_, L> {
                 },
                 |_| 0,
             ),
+            // Divided amounts are read directly by the damage and counter interpreters.
+            Amount::Divided { .. } => 0,
             // The total amount of mana spent to cast each spell (or the spell that became
             // each permanent); 0 for copies or spells cast without spending mana.
             // See CR 702.82b: "“It devoured” means “sacrificed as a result of its devour

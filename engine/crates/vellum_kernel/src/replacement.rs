@@ -56,7 +56,6 @@ fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
             reads_players(players)?;
             permanents(objects)
         }
-        Some(Recipients::Divided { .. }) => Err(Unreplaced::Rewrite),
     }
 }
 

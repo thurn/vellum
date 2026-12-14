@@ -31,12 +31,12 @@ use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number, Queue};
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
 use crate::state::{
-    CastKind, Casting, DamageShares, StackEntry, StackItem, State, Target, TargetPlace,
-    TargetPlaces, Zone, ZoneKey, placed,
+    CastKind, Casting, Shares, StackEntry, StackItem, State, Target, TargetPlace, TargetPlaces,
+    Zone, ZoneKey, placed,
 };
 use crate::table::{Capability, GameTable};
 
@@ -357,13 +357,13 @@ fn take_part<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     targets: &[Target<L>],
     legal: &TargetPlaces<L>,
-    shares: &DamageShares<L>,
+    shares: &Shares<L>,
     from: usize,
     to: usize,
 ) {
     resolution.entry.targets.clear();
     resolution.legal = TargetPlaces::default();
-    resolution.damage_shares = DamageShares::default();
+    resolution.damage_shares = Shares::default();
     for (place, target) in placed(targets) {
         let spec = target.spec().index();
         if !(from..to).contains(&spec) {
@@ -371,7 +371,7 @@ fn take_part<L: Layout>(
         }
         let local_place = TargetPlace::new(resolution.entry.targets.len());
         let share = shares.get(place);
-        if share != 0 {
+        if !share.is_zero() {
             resolution.damage_shares.record(local_place, share);
         }
         if legal.contains(place) {

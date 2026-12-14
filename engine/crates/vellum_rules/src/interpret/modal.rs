@@ -6,9 +6,9 @@ use vellum_card::{Modal, SpecIx};
 
 use crate::card::Flow;
 use crate::game::Game;
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number, Queue};
 use crate::resolution::Resolution;
-use crate::state::{DamageShares, TargetPlace, TargetPlaces, placed};
+use crate::state::{Shares, TargetPlace, TargetPlaces, placed};
 
 /// See [CR 608.2c]: "The controller of the spell or ability follows its instructions in the
 /// order written." See CR 700.2d: "If a particular mode is chosen multiple times, the spell
@@ -36,14 +36,14 @@ pub(super) fn resolve<'a, L: Layout>(
         let to = from + mode.targets.len();
         resolution.entry.targets.clear();
         resolution.legal = TargetPlaces::default();
-        resolution.damage_shares = DamageShares::default();
+        resolution.damage_shares = Shares::default();
         resolution.mode_specs = Some(mode.targets);
         for (place, target) in placed(targets.as_slice()) {
             let spec = target.spec().index();
             if (from..to).contains(&spec) {
                 let local_place = TargetPlace::new(resolution.entry.targets.len());
                 let share = shares.get(place);
-                if share != 0 {
+                if !share.is_zero() {
                     resolution.damage_shares.record(local_place, share);
                 }
                 if legal.contains(place) {

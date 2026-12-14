@@ -548,8 +548,16 @@ impl Ctx {
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn amount(&mut self, amount: Amount) -> String {
         match amount {
-            Amount::Fixed(n) => n.to_string(),
-            Amount::X => "X".to_owned(),
+            Amount::Fixed(n)
+            | Amount::Divided {
+                total: crate::DividedTotal::Fixed(n),
+                ..
+            } => n.to_string(),
+            Amount::X
+            | Amount::Divided {
+                total: crate::DividedTotal::X,
+                ..
+            } => "X".to_owned(),
             Amount::ThatMany => self
                 .paid_this_way
                 .clone()
@@ -649,10 +657,19 @@ impl Ctx {
 
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
     /// each creature you control".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn count_of(&mut self, amount: Amount, singular: &str, plural: &str) -> String {
         match amount {
-            Amount::Fixed(n) => counted(n, singular, plural),
-            Amount::X => format!("X {plural}"),
+            Amount::Fixed(n)
+            | Amount::Divided {
+                total: crate::DividedTotal::Fixed(n),
+                ..
+            } => counted(n, singular, plural),
+            Amount::X
+            | Amount::Divided {
+                total: crate::DividedTotal::X,
+                ..
+            } => format!("X {plural}"),
             // The trigger's amount, "that many": Light of Promise's "put that many +1/+1
             // counters on this creature" after "whenever you gain life".
             Amount::ThatMany | Amount::Carried => format!("that many {plural}"),

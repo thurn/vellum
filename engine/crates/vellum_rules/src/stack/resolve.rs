@@ -30,7 +30,7 @@ use crate::resolution::Resolution;
 use crate::scratch::Scratch;
 use crate::stack::{batch, trigger};
 use crate::state::{
-    AbilityRef, CounterKind, DamageShares, Pending, PendingTrigger, StackEntry, StackItem, State,
+    AbilityRef, CounterKind, Pending, PendingTrigger, Shares, StackEntry, StackItem, State,
     TargetPlaces, TriggeredAbility, Zone, hidden_pick_answer, placed,
 };
 use crate::table::{Capability, GameTable};
@@ -544,7 +544,7 @@ fn body<L: Layout>(
     mut answers: Option<&mut dyn Answers<L>>,
     entry: StackEntry<L>,
     ability: Option<&'static Ability>,
-    shares: DamageShares<L>,
+    shares: Shares<L>,
     popped: bool,
 ) -> Result<Option<Decision<L>>, Full> {
     let def = t.def(entry.card());

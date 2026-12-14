@@ -2,11 +2,22 @@
 
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players, Span, Tally};
+use crate::index::SpecIx;
 use crate::{Colors, Stat, Types};
 
 mod aggregate;
 
 pub use aggregate::Quality;
+
+/// The total divided among a spell's or ability's targets ([`Amount::Divided`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DividedTotal {
+    /// A fixed printed total: "deals 4 damage divided as you choose", "Distribute two +1/+1
+    /// counters".
+    Fixed(u8),
+    /// The X announced for the spell or ability: "deals X damage divided as you choose".
+    X,
+}
 
 /// A number an instruction uses, read as the instruction is reached ([CR 608.2h]): "If an effect
 /// requires information from the game (such as the number of creatures on the battlefield), the
@@ -251,6 +262,16 @@ pub enum Amount {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     ColorsOf(Objects),
+    /// This recipient's announced share of a total divided among the targets of `spec`
+    /// ([CR 601.2d]): "If the spell requires the player to divide or distribute an effect
+    /// (such as damage or counters) among one or more targets, the player announces the
+    /// division. Each of these targets must receive at least one of whatever is being divided."
+    /// Legal only as the `amount` of [`crate::Effect::DealDamage`] or the `count` of
+    /// [`crate::Effect::AddCounters`] whose recipients are the targets of `spec`. Fury, Fire //
+    /// Ice, Rolling Thunder, Elven Rite and Abzan Charm divide damage or counters this way.
+    ///
+    /// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
+    Divided { spec: SpecIx, total: DividedTotal },
 }
 
 impl Amount {
@@ -301,7 +322,8 @@ impl Amount {
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::SpellsCastBefore
-            | Amount::ColorsSpent => true,
+            | Amount::ColorsSpent
+            | Amount::Divided { .. } => true,
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.needs_a_resolution(),
@@ -356,7 +378,8 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
-            | Amount::ColorsSpent => false,
+            | Amount::ColorsSpent
+            | Amount::Divided { .. } => false,
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects) => objects.names_paid(),

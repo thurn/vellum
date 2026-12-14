@@ -569,14 +569,14 @@ class Exporter:
                 f"{java_string(spell)});"
             )
         cost_face = face if chosen.face is None else chosen.face
-        damage = self.cards.instruction(card, "DealDamage", cost_face)
-        if damage and "divided" in damage:
+        divided = self.cards.divided_total(card, cost_face)
+        if divided is not None:
             answers = cast_targets(self.actions, self.trace, self.index)
             self.lines.extend(
                 divided_damage(
                     who,
                     answers,
-                    cast(int, damage["divided"]),
+                    divided,
                     p.object_name,
                     self.player,
                 )

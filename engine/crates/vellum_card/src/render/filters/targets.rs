@@ -35,10 +35,9 @@ impl Ctx {
             Recipients::Players(Players::You) => "you".to_owned(),
             Recipients::Players(Players::EachOpponent) => "an opponent".to_owned(),
             // The definition check refuses any other.
-            Recipients::Players(_)
-            | Recipients::Permanents(_)
-            | Recipients::Both(..)
-            | Recipients::Divided { .. } => "it".to_owned(),
+            Recipients::Players(_) | Recipients::Permanents(_) | Recipients::Both(..) => {
+                "it".to_owned()
+            }
         };
         if only { format!("only {named}") } else { named }
     }

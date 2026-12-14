@@ -456,8 +456,8 @@ def cast_targets(
         ):
             break
         answers.append(action)
-    if not answers and first < len(trace):
-        for forced in trace[first].forced:
+    if first + len(answers) < len(trace):
+        for forced in trace[first + len(answers)].forced:
             if forced["kind"] != "Target":
                 break
             answers.append(forced)

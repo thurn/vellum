@@ -83,10 +83,10 @@ pub use definition::{
 };
 pub use effect::{
     Amount, Attacking, CastFace, CastTerms, Comparison, Condition, CopyChange, CopyException,
-    DieResult, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect, LibraryOrder,
-    LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players, PreventSide,
-    Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect,
-    Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
+    DieResult, DividedTotal, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect,
+    LibraryOrder, LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players,
+    PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
+    StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
 pub use facts::Quantities;

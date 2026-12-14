@@ -11,20 +11,32 @@ use super::facts::facts_read_by_rule;
 use super::{Capabilities, Capability};
 use crate::rule_changes::RuleKind;
 
+/// Whether `instruction` divides damage or counters with a total that can require a share choice.
+fn is_multi_share_divided(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::DealDamage {
+            amount: vellum_card::Amount::Divided {
+                total: vellum_card::DividedTotal::Fixed(3..) | vellum_card::DividedTotal::X,
+                ..
+            },
+            ..
+        } | Effect::AddCounters {
+            count: vellum_card::Amount::Divided {
+                total: vellum_card::DividedTotal::Fixed(3..) | vellum_card::DividedTotal::X,
+                ..
+            },
+            ..
+        }
+    )
+}
+
 /// The capabilities needed by the instructions a spell or ability can carry out.
 pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
     match body {
         Behavior::Data(effect) => {
             let mut found = Capabilities::NONE;
-            if effect.any(&|instruction| {
-                matches!(
-                    instruction,
-                    Effect::DealDamage {
-                        to: vellum_card::Recipients::Divided { total: 3.., .. },
-                        ..
-                    }
-                )
-            }) {
+            if effect.any(&|instruction| is_multi_share_divided(instruction)) {
                 found |= Capability::DividesDamage.bit();
             }
             if effect.any(&|instruction| {

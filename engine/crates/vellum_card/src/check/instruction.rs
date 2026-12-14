@@ -4,7 +4,7 @@ use super::{Checked, Malformed, Scope, both};
 use crate::PutOnto;
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
-use crate::effect::{Amount, Effect, Objects, Operands, Players, Recipients};
+use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
 
@@ -219,31 +219,34 @@ impl Scope<'_> {
             } => Err(Malformed::WhileControlled),
             Effect::ChangeRule { rule, .. } => self.rule(rule),
             Effect::DealDamage {
-                to: Recipients::Divided { spec, total },
-                amount,
+                to,
+                amount: Amount::Divided { spec, total },
             } => {
-                let targets = self.ability.targets();
-                if spec.index() < targets.len()
-                    && *total > 0
-                    && matches!(amount, Amount::Fixed(n) if *n == *total)
-                    && targets[spec.index()].required() <= 1
-                    && targets[spec.index()].count == *total
-                    && matches!(
-                        targets[spec.index()].kind,
-                        crate::TargetKind::Permanent
-                            | crate::TargetKind::Player
-                            | crate::TargetKind::PermanentOrPlayer
-                    )
-                {
-                    Ok(())
-                } else {
-                    Err(Malformed::Target)
-                }
+                let allow_players = match to {
+                    Recipients::Both(Players::Target(a), Objects::Target(b))
+                        if a.index() == spec.index() && b.index() == spec.index() =>
+                    {
+                        true
+                    }
+                    Recipients::Permanents(Objects::Target(a)) if a.index() == spec.index() => {
+                        false
+                    }
+                    Recipients::Players(_) | Recipients::Permanents(_) | Recipients::Both(..) => {
+                        return Err(Malformed::Target);
+                    }
+                };
+                self.divided_target(*spec, *total, allow_players)
             }
-            Effect::PreventDamage {
-                to: Recipients::Divided { .. },
+            Effect::AddCounters {
+                objects,
+                count: Amount::Divided { spec, total },
                 ..
-            } => Err(Malformed::Target),
+            } => {
+                if !matches!(objects, Objects::Target(a) if a.index() == spec.index()) {
+                    return Err(Malformed::Target);
+                }
+                self.divided_target(*spec, *total, false)
+            }
             Effect::PreventDamage { to, side, .. }
                 if !matches!(side, crate::PreventSide::To)
                     && !matches!(to, Recipients::Permanents(_)) =>
@@ -383,6 +386,7 @@ impl Scope<'_> {
                 | Amount::Toughness(_)
                 | Amount::Devoured(_)
                 | Amount::Blockers { .. }
+                | Amount::Divided { .. }
                 | Amount::ManaValue(_)
                 | Amount::ColorsOf(_)
                 | Amount::Counters(..)
@@ -613,7 +617,53 @@ impl Scope<'_> {
             | Effect::AdditionalPhases { .. }
             | Effect::ExtraTurn(_, None) => Ok(()),
         };
-        both(source, both(entry, self.operands(effect.operands())))
+        let operands = if matches!(
+            effect,
+            Effect::DealDamage {
+                amount: Amount::Divided { .. },
+                ..
+            } | Effect::AddCounters {
+                count: Amount::Divided { .. },
+                ..
+            }
+        ) {
+            Ok(())
+        } else {
+            self.operands(effect.operands())
+        };
+        both(source, both(entry, operands))
+    }
+
+    const fn divided_target(
+        self,
+        spec: crate::SpecIx,
+        total: DividedTotal,
+        allow_players: bool,
+    ) -> Checked {
+        let targets = self.ability.targets();
+        if spec.index() >= targets.len() {
+            return Err(Malformed::Target);
+        }
+        let target = targets[spec.index()];
+        let total_ok = match total {
+            DividedTotal::Fixed(n) => n > 0 && !target.up_to_x && target.count == n,
+            DividedTotal::X => target.up_to_x,
+        };
+        let kind_ok = if allow_players {
+            matches!(
+                target.kind,
+                crate::TargetKind::Permanent
+                    | crate::TargetKind::Player
+                    | crate::TargetKind::PermanentOrPlayer
+            )
+        } else {
+            matches!(target.kind, crate::TargetKind::Permanent)
+        };
+        if target.required() <= 1 && total_ok && kind_ok {
+            Ok(())
+        } else {
+            Err(Malformed::Target)
+        }
     }
 
     const fn operands(self, operands: Operands) -> Checked {

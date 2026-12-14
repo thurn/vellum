@@ -291,6 +291,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::Toughness(_)
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
+        | Amount::Divided { .. }
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::Counters(..)

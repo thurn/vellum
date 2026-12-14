@@ -118,11 +118,11 @@ static TEN_POINTS_AND_LIFE: CardDef = card(
                     amount: Amount::Fixed(1),
                 },
                 Effect::DealDamage {
-                    to: Recipients::Divided {
+                    to: Recipients::target(SpecIx::new(1)),
+                    amount: Amount::Divided {
                         spec: SpecIx::new(1),
-                        total: 10,
+                        total: vellum_card::DividedTotal::Fixed(10),
                     },
-                    amount: Amount::Fixed(10),
                 },
             ]))],
         ..INSTANT
@@ -303,27 +303,25 @@ fn share_rows_follow_stack_entries_when_the_state_widens_and_an_entry_leaves() {
     for position in 1..8 {
         game.s.put_on_stack(&mut sink, entry).unwrap();
         let first = if position == 3 { 2 } else { 1 };
-        game.s
-            .announce_damage_share(TargetPlace::FIRST, first)
-            .unwrap();
+        game.s.announce_share(TargetPlace::FIRST, first).unwrap();
     }
     game.s.put_on_stack(&mut sink, entry).unwrap();
     assert_eq!(
-        game.s.announce_damage_share(TargetPlace::FIRST, 2),
+        game.s.announce_share(TargetPlace::FIRST, 2),
         Err(crate::facade::fixed::Full::here())
     );
 
     let mut wide = game.s.widen();
     let mut sink = Sink::off();
-    wide.announce_damage_share(TargetPlace::FIRST, 2).unwrap();
+    wide.announce_share(TargetPlace::FIRST, 2).unwrap();
     assert!(wide.take_ability_off_stack(&mut sink, 2).is_some());
-    assert_eq!(wide.stack_damage_shares(0).get(TargetPlace::FIRST), 3);
-    assert_eq!(wide.stack_damage_shares(2).get(TargetPlace::FIRST), 2);
-    assert_eq!(wide.stack_damage_shares(3).get(TargetPlace::FIRST), 1);
+    assert_eq!(wide.stack_shares(0).get(TargetPlace::FIRST), 3);
+    assert_eq!(wide.stack_shares(2).get(TargetPlace::FIRST), 2);
+    assert_eq!(wide.stack_shares(3).get(TargetPlace::FIRST), 1);
     let (_, shares) = wide.pop_resolving_entry(&game.t);
     assert_eq!(shares.get(TargetPlace::FIRST), 2);
     assert_eq!(
-        wide.stack_damage_shares(wide.stack().len())
+        wide.stack_shares(wide.stack().len())
             .get(TargetPlace::FIRST),
         0
     );

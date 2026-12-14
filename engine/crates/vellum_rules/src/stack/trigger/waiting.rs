@@ -198,8 +198,7 @@ pub(crate) fn same_trigger_again<L: Layout>(
         && (top.x, top.words) == (beneath.x, beneath.words)
         && top.targets.as_slice() == beneath.targets.as_slice()
         && (!t.can(crate::table::Capability::DividesDamage)
-            || s.stack_damage_shares(s.stack().len() - 1)
-                == s.stack_damage_shares(s.stack().len() - 2))
+            || s.stack_shares(s.stack().len() - 1) == s.stack_shares(s.stack().len() - 2))
         && (match (a.source, b.source) {
             (Some(x), Some(y)) => alike(x, y),
             (x, y) => x == y,

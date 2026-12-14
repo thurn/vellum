@@ -5,13 +5,17 @@ use vellum_card::{Amount, Effect, Filter, PreventSide, Prevention, Recipients};
 use super::{Kind, Neighbours, amounts, objects, players};
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
-    if let Recipients::Divided { spec, .. } = to {
+    if let Amount::Divided { spec, total } = amount {
+        let full = match total {
+            vellum_card::DividedTotal::Fixed(n) => Amount::Fixed(n),
+            vellum_card::DividedTotal::X => Amount::X,
+        };
         add(
             Kind::DamageRecipients,
             "all damage to each target".to_owned(),
             Effect::DealDamage {
                 to: Recipients::target(spec),
-                amount,
+                amount: full,
             },
         );
         return;
@@ -107,7 +111,6 @@ pub(super) fn preventing(
 /// players or only the permanents of the two.
 fn recipients(to: Recipients) -> Neighbours<Recipients> {
     match to {
-        Recipients::Divided { .. } => Vec::new(),
         Recipients::Players(p) => players(p)
             .into_iter()
             .map(|(n, p)| (n, Recipients::Players(p)))

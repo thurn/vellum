@@ -13,7 +13,7 @@ use crate::card::Stop;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Queue, UnsignedNumber};
 use crate::replacement;
 use crate::replacement::event::{self, Event, Sink};
 use crate::state::{CounterKind, ObjectRef, State, Zone};
@@ -233,6 +233,9 @@ pub(crate) fn add_instruction<L: Layout>(
     kind: CounterKind,
     count: Amount,
 ) -> Result<Outcome<L>, Full> {
+    if let Amount::Divided { spec, total } = count {
+        return add_divided(run, spec, kind, total);
+    }
     // An effect puts these counters.
     let outcome = if together::listened(run.game().table) {
         together::add_instruction(run, objects, kind, count)?
@@ -245,6 +248,74 @@ pub(crate) fn add_instruction<L: Layout>(
         return Ok(outcome);
     }
     in_exile(run, objects, kind, count, true)
+}
+
+/// Puts the announced shares of counters on each legal target (see [CR 601.2d] and see [CR 608.2b]).
+/// Counters meant for a target that became illegal are lost; the other targets keep their shares.
+///
+/// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[cold]
+#[inline(never)]
+fn add_divided<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    spec: vellum_card::SpecIx,
+    kind: CounterKind,
+    total: vellum_card::DividedTotal,
+) -> Result<Outcome<L>, Full> {
+    let mut remaining = match total {
+        vellum_card::DividedTotal::Fixed(n) => L::Count::from(n),
+        vellum_card::DividedTotal::X => run.resolution().entry.x,
+    };
+    let allocated = {
+        let resolution = run.resolution();
+        let legal = &run.scene().registers.legal;
+        let mut allocated: L::Queue<_, { crate::state::TARGETS }> = Default::default();
+        let mut targets = crate::state::placed(resolution.entry.targets.as_slice())
+            .filter(|&(_, target)| target.spec() == spec)
+            .peekable();
+        while let Some((place, target)) = targets.next() {
+            let announced = resolution.damage_shares.get(place);
+            let share = if targets.peek().is_none() {
+                remaining
+            } else {
+                announced.max(L::Count::ONE)
+            };
+            remaining -= share;
+            if legal.contains(place) {
+                let object = target.as_object().expect("a permanent target");
+                allocated.push_bounded((object, share));
+            }
+        }
+        allocated
+    };
+    let mut affected = crate::bitboard::Bitboard::EMPTY;
+    let mut added = 0_u32;
+    if together::listened(run.game().table) {
+        let mut together = together::Together::new();
+        for &(object, share) in allocated.as_slice() {
+            if let Some(permanent) = run.state().permanent(object) {
+                affected.insert(object.slot);
+                added = added
+                    .checked_add(u32::try_from(share.to_u64()).map_err(|_| Full::here())?)
+                    .ok_or(Full::here())?;
+                together.add(run.game(), permanent, kind, share)?;
+            }
+        }
+        let game = run.game();
+        together.finish(game.state, game.table)?;
+    } else {
+        for &(object, share) in allocated.as_slice() {
+            if let Some(permanent) = run.state().permanent(object) {
+                affected.insert(object.slot);
+                added = added
+                    .checked_add(u32::try_from(share.to_u64()).map_err(|_| Full::here())?)
+                    .ok_or(Full::here())?;
+                add(run.game(), permanent, kind, share, true)?;
+            }
+        }
+    }
+    Outcome::of(affected, added)
 }
 
 /// [`Effect::DoubleCounters`](vellum_card::Effect::DoubleCounters): "Double the number of

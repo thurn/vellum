@@ -32,6 +32,8 @@ class Scope:
     up_to: int = 0
     keyword: str = ""
     all_players: bool = False
+    distribute: object = None
+    multi_target: object = None
 
 
 @dataclass

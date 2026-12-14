@@ -472,8 +472,6 @@ impl Effect {
                 Recipients::Players(players) | Recipients::Both(players, _) => {
                     includes_opponent(players)
                 }
-                // Damage divided among targets may go to a player.
-                Recipients::Divided { .. } => true,
                 Recipients::Permanents(_) => false,
             }
         {

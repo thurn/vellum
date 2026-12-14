@@ -129,14 +129,14 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::Replicate { most } => CastStep::Replicate { most: number(most) },
                     CastStep::Modes(picks) => CastStep::Modes(picks),
                     CastStep::TargetCount => CastStep::TargetCount,
-                    CastStep::DivideDamage {
+                    CastStep::Divide {
                         place,
                         remaining,
                         most,
-                    } => CastStep::DivideDamage {
+                    } => CastStep::Divide {
                         place,
-                        remaining,
-                        most,
+                        remaining: number(remaining),
+                        most: number(most),
                     },
                     CastStep::Target { left } => CastStep::Target { left },
                     CastStep::Plan => CastStep::Plan,

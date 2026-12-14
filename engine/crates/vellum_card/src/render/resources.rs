@@ -5,7 +5,7 @@ mod tokens;
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{list, mana_set, number, symbol, with_article};
+use super::words::{list, mana_set, number, symbol};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
@@ -180,22 +180,6 @@ impl Ctx {
         vec![self.clause(Players::You, verb, |_| rest.clone())]
     }
 
-    /// "Move a +1/+1 counter from this creature onto that creature".
-    pub(super) fn move_counter(
-        &mut self,
-        kind: CounterKind,
-        from: Objects,
-        to: Objects,
-    ) -> Vec<String> {
-        let rest = format!(
-            "{} counter from {} onto {}",
-            with_article(kind.name()),
-            self.objects(from),
-            self.objects(to)
-        );
-        vec![self.clause(Players::You, ("move", "moves"), |_| rest.clone())]
-    }
-
     /// The objects affected individually, as in "to each creature" and
     /// "on each creature you control".
     pub(super) fn each_of(&mut self, objects: Objects) -> String {
@@ -205,19 +189,6 @@ impl Ctx {
         } else {
             self.objects(objects)
         }
-    }
-
-    /// "Remove all counters from it".
-    pub(super) fn remove_all_counters(&mut self, objects: Objects) -> Vec<String> {
-        let from = format!("all counters from {}", self.objects(objects));
-        vec![self.clause(Players::You, ("remove", "removes"), |_| from.clone())]
-    }
-
-    /// "Double the number of +1/+1 counters on each creature you control".
-    pub(super) fn double_counters(&mut self, objects: Objects, kind: CounterKind) -> Vec<String> {
-        let target = self.each_of(objects);
-        let on = format!("the number of {} counters on {target}", kind.name());
-        vec![self.clause(Players::You, ("double", "doubles"), |_| on.clone())]
     }
 
     /// "Add {G}{G}", or "add an amount of {G} equal to its power".
@@ -245,6 +216,7 @@ impl Ctx {
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::Counters(..)
@@ -296,6 +268,7 @@ impl Ctx {
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::Counters(..)
@@ -361,6 +334,7 @@ impl Ctx {
                         | Amount::Toughness(_)
                         | Amount::Devoured(_)
                         | Amount::Blockers { .. }
+                        | Amount::Divided { .. }
                         | Amount::ManaValue(_)
                         | Amount::ColorsOf(_)
                         | Amount::Counters(..)
@@ -556,6 +530,7 @@ impl Ctx {
                 | Amount::Toughness(_)
                 | Amount::Devoured(_)
                 | Amount::Blockers { .. }
+                | Amount::Divided { .. }
                 | Amount::ManaValue(_)
                 | Amount::ColorsOf(_)
                 | Amount::Counters(..)
@@ -630,6 +605,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::Counters(..)

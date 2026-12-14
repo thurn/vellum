@@ -216,6 +216,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Party(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }
+            | Amount::Divided { .. }
             | Amount::Fewest(..) => false,
         }
     }
@@ -253,6 +254,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Toughness(_)
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
+        | Amount::Divided { .. }
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::Counters(..)
@@ -299,6 +301,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Toughness(_)
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
+        | Amount::Divided { .. }
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::Counters(..)
@@ -343,6 +346,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Toughness(_)
         | Amount::Devoured(_)
         | Amount::Blockers { .. }
+        | Amount::Divided { .. }
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::Counters(..)

@@ -153,10 +153,14 @@ class Cards:
             (i for i in self.instructions(name, face) if i["kind"] == kind), None
         )
 
+    def divided_total(self, name: str, face: int | None = None) -> int | None:
+        for i in self.instructions(name, face):
+            if i["kind"] in ("DealDamage", "AddCounters") and "divided" in i:
+                return cast(int, i["divided"])
+        return None
+
     def ability(self, card: str, how: str, index: int) -> Json | None:
-        """The ability a scenario activates as `{how: index}`: its own by index, or the
-        `index`th granted. A granted ability is found only when one card in the scenario
-        grants abilities: the order of grants from several is a fact of the game."""
+        """The ability a scenario activates as `{how: index}`."""
         if how == "Own":
             wanted = f"Own {index}"
             return next((a for a in self.abilities(card) if a["index"] == wanted), None)
@@ -789,12 +793,8 @@ def setup_face(spec: Json) -> int:
 
 
 def as_their_own(action: Json, decides_for: object) -> Json:
-    """`action` as the player it was decided for takes it: a scenario names the player who
-    answers, who controls that player this turn (CR 724.5) when the dump's `decides_for` says
-    so. Neither oracle's harness scripts a controlling player: XMage's test players act for
-    themselves while controlled, and Forge gives the controlled player a controller of its
-    own, so both play the decision as the controlled player's, with that player's cards.
-    """
+    """`action` as the player it was decided for takes it (CR 724.5): neither oracle scripts
+    a controlling player, so both play the decision as the controlled player's."""
     if decides_for is None or "player" not in action:
         return action
     return {**action, "player": decides_for}

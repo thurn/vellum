@@ -17,6 +17,29 @@ use crate::protocol::ObjectId;
 use crate::protocol::{Side, ZoneName, division_targets, mana_text, shown, side, slots};
 use crate::script::Subject;
 
+fn show_division<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Decision<L>) {
+    let Some(targets) = division_targets(obs) else {
+        return;
+    };
+    let total = u64::from(d.prompt.count);
+    let used = u64::try_from(targets.len()).expect("target count fits u64");
+    view.about = targets
+        .iter()
+        .filter_map(|target| match *target {
+            Subject::Object { slot } => Some(slot),
+            _ => None,
+        })
+        .collect();
+    view.body = ShapeBody::Divide {
+        total,
+        left: total - used,
+        shares: targets
+            .into_iter()
+            .map(|on| super::Share { on, amount: 1 })
+            .collect(),
+    };
+}
+
 /// The prompt the pick `d` asks belongs to, as the seat `obs` sees for is sent it; `asker`
 /// names the spell or ability whose resolution asks, and `what` says one card its filter
 /// describes where the decision names that filter ([`Decision::filter`]).
@@ -113,26 +136,11 @@ pub(crate) fn prompt_view<L: Layout>(
     if d.prompt.purpose == Purpose::Modes {
         show_modes(&mut view, t, obs, d, &holes);
     }
-    if d.prompt.purpose == Purpose::DivideDamage
-        && let Some(targets) = division_targets(obs)
-    {
-        let total = u64::from(d.prompt.count);
-        let used = u64::try_from(targets.len()).expect("target count fits u64");
-        view.about = targets
-            .iter()
-            .filter_map(|target| match *target {
-                Subject::Object { slot } => Some(slot),
-                _ => None,
-            })
-            .collect();
-        view.body = ShapeBody::Divide {
-            total,
-            left: total - used,
-            shares: targets
-                .into_iter()
-                .map(|on| super::Share { on, amount: 1 })
-                .collect(),
-        };
+    if matches!(
+        d.prompt.purpose,
+        Purpose::DivideDamage | Purpose::DistributeCounters
+    ) {
+        show_division(&mut view, obs, d);
     }
     if d.prompt.purpose == Purpose::Target
         && d.prompt.part == Part::Pick

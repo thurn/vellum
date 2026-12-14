@@ -145,8 +145,8 @@ pub struct DepartedSpell<L: Layout = Small> {
     pub colors: vellum_card::Colors,
     /// The modes announced as the spell was cast (see CR 707.10).
     pub modes: vellum_card::ModePicks,
-    /// The damage shares announced as the spell was cast (see CR 707.10).
-    pub damage_shares: crate::stack::DamageShares<L>,
+    /// The shares announced as the spell was cast (see CR 707.10).
+    pub damage_shares: crate::stack::Shares<L>,
 }
 
 impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
@@ -362,7 +362,7 @@ impl<L: Layout> State<L> {
         t: &GameTable,
         spell: Spell<L>,
         entry: &StackEntry<L>,
-        damage_shares: crate::stack::DamageShares<L>,
+        damage_shares: crate::stack::Shares<L>,
     ) -> Result<(), Full> {
         if !t.can_either(
             Capability::ReadsDepartedSpell,
