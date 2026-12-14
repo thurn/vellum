@@ -582,6 +582,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("roles", names::MONSTROUS_RAGE, roles::SCENARIOS),
     ("roles", names::MONSTROUS_RAGE, roles::DOUBLED),
     ("tokens", names::DALKOVAN_PACKBEASTS, tokens::MOBILIZE),
+    ("tokens", names::FLAMERUSH_RIDER, tokens::ARRIVING_COPIES),
     ("tokens", names::FRACTURED_IDENTITY, tokens::COPIES),
     ("tokens", names::PARALLEL_LIVES, tokens::DOUBLED),
     ("triggers", names::THIEVING_SKYDIVER, triggers::X_FROM_SPELL),
