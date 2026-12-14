@@ -67,6 +67,18 @@ fixed in the same session. Newest first.
   next player's search deals. Other picks from a hand that pause before another
   player's question, such as an optional discard (`may_pick`), still record an
   index, so the class is guarded only where such a test exists.
+- **Memorial Vault exiled one card where it should have exiled one plus the
+  sacrificed artifact's mana value.** The count of "the top X cards"
+  (`Objects::LibraryTop`) became an amount that can read what a cost took, but
+  `Objects::names_paid` in `vellum_card/src/effect/reference.rs`, which decides
+  whether an activated ability remembers the object its cost took, did not look
+  inside that count. The sacrificed artifact was not remembered, and its mana
+  value read as 0. `names_paid` now reads the count. Prevention: the test
+  `library_top_reads_the_mana_value_of_a_sacrificed_artifact` in
+  `vellum_rules/tests/all/cost_slots.rs`. `names_paid` is a `const fn` with its
+  own match, apart from the `walk` visitor that the capability table reads, so
+  no type keeps the two in step; a test of each expression that can hold
+  `Objects::Paid` is the guard.
 
 - **A creature whose power or toughness is defined by devotion would have
   panicked off the battlefield.** The layers could read "your devotion to white"
