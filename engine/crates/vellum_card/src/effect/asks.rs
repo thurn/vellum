@@ -17,6 +17,25 @@ impl Effect {
             // Counters of any kind, or "up to" a number, ask which kind of each.
             Effect::RemoveCounters { kind: None, .. }
             | Effect::RemoveCounters { up_to: true, .. }
+            // Which defender each permanent arriving attacking attacks (see CR 508.4).
+            | Effect::CreateTokens {
+                arrival: super::Arrival {
+                    attacking: Some(super::Attacking::Players(_)),
+                    ..
+                },
+                ..
+            }
+            | Effect::CreateCopies {
+                arrival: super::Arrival {
+                    attacking: Some(super::Attacking::Players(_)),
+                    ..
+                },
+                ..
+            }
+            | Effect::PutOntoBattlefield(&super::PutOnto {
+                attacking: Some(super::Attacking::Players(_)),
+                ..
+            })
             | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::MayPayAnyCounters { .. }
