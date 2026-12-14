@@ -185,7 +185,12 @@ pub enum Entry {
     /// An AI seat's search RNG was reseeded, since version 19.
     Reseed { seat: u8, seed: u64 },
     /// The game's chance stream was reset to draw fresh outcomes from here on, since version 19.
-    ChanceReset,
+    /// A `seed` of `0` comes from earlier version-19 files that recorded `"chanceReset"` without
+    /// a seed, in which case replay derives a seed from the replay seed and log position.
+    ChanceReset {
+        #[serde(default)]
+        seed: u64,
+    },
 }
 
 impl Entry {

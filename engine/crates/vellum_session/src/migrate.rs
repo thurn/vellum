@@ -47,7 +47,16 @@ pub const CHAIN: [Step; FORMAT_VERSION as usize - 1] = [
 /// `file`, a replay file of any version this build knows, in the format it writes. `cards`
 /// are the cards its games are played with, which the migrations that replay need.
 pub fn to_current(file: Value, cards: &'static CardTable) -> Result<ReplayFile, SessionError> {
-    serde_json::from_value(upgrade(file, cards, &CHAIN)?).map_err(|e| bad(&e))
+    let mut upgraded = upgrade(file, cards, &CHAIN)?;
+    // Earlier version-19 saves wrote unit `"chanceReset"` before `seed` was added.
+    if let Some(log) = upgraded.get_mut("log").and_then(Value::as_array_mut) {
+        for entry in log {
+            if entry.as_str() == Some("chanceReset") {
+                *entry = serde_json::json!({ "chanceReset": { "seed": 0 } });
+            }
+        }
+    }
+    serde_json::from_value(upgraded).map_err(|e| bad(&e))
 }
 
 /// `file` run up `chain`, whose step `i` upgrades version `i + 1`, to the version after its

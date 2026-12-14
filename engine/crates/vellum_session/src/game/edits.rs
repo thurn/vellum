@@ -165,17 +165,25 @@ impl Game {
         Ok(())
     }
 
-    /// Replays a recorded [`Entry::ChanceReset`], reseeding the game's RNG deterministically so
-    /// subsequent unrecorded draws diverge from the pre-reset stream.
+    /// Replays a recorded [`Entry::ChanceReset`], reseeding the game's RNG and shuffling unseen
+    /// library cards deterministically so subsequent unrecorded draws diverge from the pre-reset
+    /// stream while preserving every card whose position a player knows.
     #[cold]
-    pub(super) fn replay_chance_reset(&mut self) {
+    pub(super) fn replay_chance_reset(&mut self, seed: u64) {
         self.replay.edited = true;
-        self.replay.log.push(Entry::ChanceReset);
-        let new_seed = SplitMix64::new(
-            self.replay.seed ^ 0x517c_c1b7_2722_0a95 ^ (self.replay.log.len() as u64),
-        )
-        .next_u64();
-        on_board!(&mut self.board, b => b.state.reseed(new_seed));
+        self.replay.log.push(Entry::ChanceReset { seed });
+        let new_seed = if seed != 0 {
+            seed
+        } else {
+            SplitMix64::new(
+                self.replay.seed ^ 0x517c_c1b7_2722_0a95 ^ (self.replay.log.len() as u64),
+            )
+            .next_u64()
+        };
+        on_board!(&mut self.board, b => {
+            b.state.reseed(new_seed);
+            b.state.shuffle_unseen_libraries();
+        });
     }
 }
 

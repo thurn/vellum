@@ -1,26 +1,22 @@
 //! Replaying a record's log into a game, as [`Game::from_replay`] and [`Game::replay_exactly`] do.
 
-use std::collections::VecDeque;
 use vellum_messages::Msg;
-use vellum_protocol::prompt::MsgText;
 
 use vellum_engine::card::Purpose;
 use vellum_engine::chance::{Mismatch, Random};
-use vellum_engine::{
-    CardTable, Choice, Decision, DecisionKind, GameTable, Large, Opt, Relayout, Seat, view,
-};
+use vellum_engine::{CardTable, Choice, Decision, DecisionKind, Large, Opt, Relayout, Seat, view};
 use vellum_search::Budget;
 
 use serde_json::json;
 
 use crate::SessionError;
-use crate::checkpoint::Checkpoint;
 use crate::perturb::Dealt;
 use crate::protocol::{CandidateIndex, PlayerView, SessionId};
-use crate::replay::{Entry, FORMAT_VERSION, ReplayFile};
+use crate::replay::{Entry, ReplayFile};
 use crate::save::{self, Chosen, KindBeforeV10};
 use crate::{journal, perturb};
 
+use super::checks::Checks;
 use super::playing::{only_nonland_mana, without_floating};
 use super::{Answer, At, Boards, ChoiceOrigin, Game, Open, OpenDecision, on_board};
 
@@ -30,145 +26,6 @@ use super::{Answer, At, Boards, ChoiceOrigin, Game, Open, OpenDecision, on_board
 pub(super) struct Drift {
     pub(super) moved: u32,
     pub(super) lenient: u32,
-}
-
-/// The record's turn-start checkpoints as a replay reaches them ([`Game::from_replay`]).
-pub(super) struct Checks<'a> {
-    /// Those not reached yet, in order: the board the record was rebuilt from, if it was, then
-    /// those its log has.
-    pub(super) ahead: VecDeque<&'a Checkpoint>,
-    /// Those reached, in order.
-    pub(super) reached: Vec<&'a Checkpoint>,
-    /// The turns of those dropped unreached, in order.
-    pub(super) missed: Vec<u16>,
-}
-
-impl<'a> Checks<'a> {
-    pub(super) fn new(file: &'a ReplayFile) -> Checks<'a> {
-        let mut logged = file
-            .log
-            .iter()
-            .filter_map(|e| match e {
-                Entry::Checkpoint(c) => Some(&**c),
-                _ => None,
-            })
-            .peekable();
-        // Resuming from a checkpoint records that same opening board in the new log.
-        // It is one reached board, not a second turn that exact replay must reach again.
-        if logged.peek().copied() == file.from.as_deref() {
-            logged.next();
-        }
-        Checks {
-            ahead: file.from.as_deref().into_iter().chain(logged).collect(),
-            reached: Vec::new(),
-            missed: Vec::new(),
-        }
-    }
-
-    /// Checks the turn start that the latest advance recorded, if one began.
-    fn check_advance(&mut self, t: &GameTable, entries: &[Entry]) -> Result<bool, SessionError> {
-        let Some(board) = entries.iter().find_map(|entry| match entry {
-            Entry::Checkpoint(board) => Some(board),
-            _ => None,
-        }) else {
-            return Ok(false);
-        };
-        self.reached(t, board)?;
-        Ok(true)
-    }
-
-    /// Checks `board`, the board a replay reached as a turn began, against the record's
-    /// checkpoint of that turn, if it has one: where they differ, the replay has diverged.
-    /// Checkpoints of earlier turns not reached are dropped; an undo past a turn's beginning
-    /// begins it again, so a record may have two of a turn, which the replay reaches in turn.
-    pub(super) fn reached(
-        &mut self,
-        t: &GameTable,
-        board: &Checkpoint,
-    ) -> Result<(), SessionError> {
-        let time = board.elapsed_turns();
-        while let Some(missed) = self.ahead.pop_front_if(|c| c.elapsed_turns() < time) {
-            self.missed.push(missed.turn);
-        }
-        let Some(recorded) = self
-            .ahead
-            .front()
-            .copied()
-            .filter(|c| c.elapsed_turns() == time)
-        else {
-            return Ok(());
-        };
-        self.ahead.pop_front();
-        let difference = recorded.difference(t, board);
-        // A standalone board can be rebuilt directly. A checkpoint with subgame or restart history
-        // can be recovered only if replay matched the recorded position.
-        if difference.is_none() || (recorded.outer.is_none() && recorded.elapsed.is_none()) {
-            self.reached.push(recorded);
-        }
-        match difference {
-            None => Ok(()),
-            Some(difference) => Err(SessionError::BadReplay {
-                reason: Msg::error_replay_board_differs(i64::from(board.turn), difference.clone()),
-            }),
-        }
-    }
-
-    /// `file` rebuilt from the latest checkpoint the replay reached of turn `turn` or before,
-    /// where the replay stopped for `reason` in turn `turn`: the board as that turn began, with
-    /// no log yet. Fails with `reason` where there is none, or where something lasting past
-    /// that turn's beginning off the board would be lost ([`Checkpoint::lingering`]).
-    pub(super) fn rebuild(
-        &self,
-        file: &ReplayFile,
-        turn: u16,
-        reason: Msg,
-    ) -> Result<(ReplayFile, bool), SessionError> {
-        let Some(from) = self
-            .reached
-            .iter()
-            .rev()
-            .find(|c| c.elapsed_turns() <= turn)
-        else {
-            return Err(SessionError::BadReplay { reason });
-        };
-        if from.outer.is_some() || from.elapsed.is_some() {
-            let end = file.log.iter().position(|entry| {
-                matches!(entry, Entry::Checkpoint(checkpoint) if std::ptr::eq(checkpoint.as_ref(), *from))
-            }).ok_or_else(|| SessionError::BadReplay { reason: reason.clone() })?;
-            let mut prefix = file.clone();
-            prefix.log.truncate(end + 1);
-            journal::warn(
-                "replay",
-                "replayed to an earlier checkpoint",
-                json!({ "turn": from.turn, "reason": MsgText(&reason).to_string() }),
-            );
-            return Ok((prefix, true));
-        }
-        if let Some(lingering) = &from.lingering {
-            return Err(SessionError::BadReplay {
-                reason: Msg::error_replay_no_rebuild(
-                    reason,
-                    i64::from(from.turn),
-                    lingering.clone(),
-                ),
-            });
-        }
-        journal::warn(
-            "replay",
-            "rebuilt the game from a turn's beginning",
-            json!({ "turn": from.turn, "reason": MsgText(&reason).to_string() }),
-        );
-        Ok((
-            ReplayFile {
-                format_version: FORMAT_VERSION,
-                chooser: None,
-                from: Some(Box::new((*from).clone())),
-                log: Vec::new(),
-                ..file.clone()
-            },
-            false,
-        ))
-    }
 }
 
 impl Game {
@@ -327,6 +184,7 @@ impl Game {
         game.flip_winner = None;
         game.replay.chooser = None;
         game.replay.from = Some(from.clone());
+        game.replay.edited = file.edited;
         Ok(game)
     }
 
@@ -380,11 +238,21 @@ impl Game {
                 self.play_on(true);
                 self.chance_reproduced()?;
                 let entries = self.replay.log.get(logged..).unwrap_or_default();
-                if checks.check_advance(&self.table, entries)?
-                    && stop_at_checkpoint
-                    && checks.ahead.is_empty()
-                {
-                    break;
+                if checks.check_advance(&self.table, entries)? {
+                    self.replay_checkpoint_resets(&mut steps, &mut drift, &mut dealt, chance)?;
+                    if stop_at_checkpoint && checks.ahead.is_empty() {
+                        break;
+                    }
+                    if checks.ahead.is_empty()
+                        && steps.peek().is_none()
+                        && self.chance_spent().is_ok()
+                    {
+                        // All recorded checkpoints, entries, and chance outcomes have been
+                        // replayed. Release chance replay so advancing from a turn-start rewind
+                        // through the Draw step records fresh outcomes instead of failing on an
+                        // unrecorded reveal.
+                        self.chance.stop_replaying();
+                    }
                 }
                 if matches!(self.at, At::Playing) {
                     // A step began, and live play went on after its view.
@@ -444,6 +312,36 @@ impl Game {
                 "the record replayed with drift",
                 json!({ "moved": drift.moved, "lenient": drift.lenient }),
             );
+        }
+        Ok(())
+    }
+
+    /// Applies any `Reseed` or `ChanceReset` entries recorded immediately at a turn checkpoint,
+    /// before the turn advances into Upkeep and Draw, dealing any recorded random outcomes
+    /// attached to them.
+    fn replay_checkpoint_resets(
+        &mut self,
+        steps: &mut std::iter::Peekable<std::vec::IntoIter<(&Entry, Vec<Random>)>>,
+        drift: &mut Drift,
+        dealt: &mut bool,
+        chance: bool,
+    ) -> Result<(), SessionError> {
+        while let Some((entry, outcomes)) = steps.peek_mut() {
+            if !matches!(entry, Entry::Reseed { .. } | Entry::ChanceReset { .. }) {
+                break;
+            }
+            if !*dealt {
+                self.chance_spent()?;
+                if chance {
+                    self.chance.replay(std::mem::take(outcomes));
+                }
+                *dealt = true;
+            }
+            let entry: &Entry = entry;
+            self.replay_entry(entry, drift)?;
+            self.chance_reproduced()?;
+            steps.next();
+            *dealt = false;
         }
         Ok(())
     }
@@ -629,11 +527,17 @@ impl Game {
             (At::Agent(_) | At::Human(..) | At::Stopped, Entry::Edit(edit)) => {
                 self.replay_edit(edit)?;
             }
-            (At::Agent(_) | At::Human(..) | At::Stopped, &Entry::Reseed { seat, seed }) => {
+            (
+                At::Playing | At::Agent(_) | At::Human(..) | At::Stopped,
+                &Entry::Reseed { seat, seed },
+            ) => {
                 self.replay_reseed(seat, seed)?;
             }
-            (At::Agent(_) | At::Human(..) | At::Stopped, Entry::ChanceReset) => {
-                self.replay_chance_reset();
+            (
+                At::Playing | At::Agent(_) | At::Human(..) | At::Stopped,
+                &Entry::ChanceReset { seed },
+            ) => {
+                self.replay_chance_reset(seed);
             }
             (At::Over { .. }, _) => return Err(self.parted("the log goes on after the game ended")),
             // A halt the record lacks: the human goes on from it, their one candidate.

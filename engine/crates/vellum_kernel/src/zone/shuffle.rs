@@ -4,7 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
-use crate::ids::Seat;
+use crate::ids::{Seat, Slot, SlotId as _};
 use crate::layout::{Layout, PileCards, Piles, Queue};
 use crate::state::{State, Zone, ZoneKey};
 
@@ -60,5 +60,55 @@ impl<L: Layout> State<L> {
             self.knowledge[sharer.index()] |= top;
         }
         Ok(top)
+    }
+
+    /// Randomizes the unseen cards of every library without emitting events or triggers.
+    ///
+    /// This sits outside the Comprehensive Rules (skipping the library-shuffling rules, see
+    /// CR 701.24, and any shuffle triggers): it is used when replaying a chance reset so upcoming
+    /// draws diverge while preserving the exact position and identity of every card any player
+    /// knows.
+    #[cold]
+    #[inline(never)]
+    pub fn shuffle_unseen_libraries(&mut self) {
+        let mut known = Bitboard::default();
+        for seat in self.seated().in_seat_order() {
+            known |= self.knowledge[seat.index()];
+        }
+        let mut rng = self.rng.shuffle;
+        if self.shares_zones() {
+            shuffle_unseen_pile::<L>(self.zones.library.list_mut(0), known, &mut rng);
+        } else {
+            for seat in self.seated().in_seat_order() {
+                let pile = self.pile_of(seat);
+                shuffle_unseen_pile::<L>(self.zones.library.list_mut(pile), known, &mut rng);
+            }
+        }
+        self.rng.shuffle = rng;
+    }
+}
+
+fn shuffle_unseen_pile<L: Layout>(
+    slots: &mut [L::Slot],
+    known: Bitboard<L::Slot>,
+    rng: &mut crate::rng::SplitMix64,
+) {
+    let mut unseen: L::Queue<L::Slot, { Slot::SHARED_DECK_SLOTS }> = Default::default();
+    for &slot in slots.iter() {
+        if !known.contains(slot) {
+            // A library holds at most `SHARED_DECK_SLOTS` cards in `Small` and grows in
+            // `Large`, so pushing a subset of its slots cannot overflow.
+            unseen
+                .push(slot)
+                .expect("a subset of library slots fits in a library queue");
+        }
+    }
+    rng.shuffle(unseen.as_mut_slice());
+    let mut next = 0;
+    for slot in slots.iter_mut() {
+        if !known.contains(*slot) {
+            *slot = unseen.as_slice()[next];
+            next += 1;
+        }
     }
 }

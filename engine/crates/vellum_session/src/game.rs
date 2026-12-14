@@ -29,6 +29,7 @@ use crate::replay::{Entry, FORMAT_VERSION, ReplayFile};
 use crate::{HandOver, Prepared, SessionError, StartGame};
 
 mod boards;
+mod checks;
 mod combo;
 mod edits;
 mod inspect;

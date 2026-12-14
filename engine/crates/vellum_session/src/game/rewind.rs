@@ -47,27 +47,58 @@ impl ReplayFile {
     /// where the record has fewer of the human's answers than it asks to take back, or no
     /// checkpoint of the turn it names.
     pub fn rewound(&self, rewind: &Rewind) -> Result<ReplayFile, SessionError> {
-        let end = match rewind.to {
-            RewindTo::Decisions(n) => self.before_answers(n)?,
-            RewindTo::Turn(turn) => self.turn_start(turn)?,
+        let mut file = match rewind.to {
+            RewindTo::Decisions(n) => {
+                let end = self.before_answers(n)?;
+                let mut file = self.clone();
+                file.log.truncate(end);
+                file
+            }
+            RewindTo::Turn(turn) => self.at_turn_start(turn)?,
         };
-        let mut file = self.clone();
-        file.log.truncate(end);
         if rewind.reroll {
-            // Mixed with how many rerolls the record had, so that rerolling at one point again
-            // gives other seeds.
-            let rerolls = self
-                .log
-                .iter()
-                .filter(|e| matches!(e, Entry::Reseed { .. }));
-            let salt = file.seed ^ (file.log.len() as u64) << 20 ^ (rerolls.count() as u64) << 40;
+            // Mixed with prior reseeds and their seeds so that rerolling at one point again
+            // gives other seeds even when the log is truncated to the same length.
+            let mut prev = 0u64;
+            let mut count = 0u64;
+            for entry in &self.log {
+                if let Entry::Reseed { seed, .. } = entry {
+                    prev = prev.rotate_left(7) ^ seed;
+                    count += 1;
+                }
+            }
+            let salt = file.seed
+                ^ (file.log.len() as u64).wrapping_shl(20)
+                ^ count.wrapping_shl(40)
+                ^ prev;
             for &(seat, _) in &self.agents {
                 let seed = SplitMix64::new(salt ^ u64::from(seat)).next_u64();
                 file.log.push(Entry::Reseed { seat, seed });
             }
+            file.edited = true;
         }
         if rewind.reshuffle {
-            file.log.push(Entry::ChanceReset);
+            // Mixed with prior chance resets and their seeds so repeated reshuffles at the
+            // same turn diverge while remaining deterministic on replay.
+            let mut prev = 0u64;
+            let mut count = 0u64;
+            for entry in &self.log {
+                if let Entry::ChanceReset { seed } = entry {
+                    prev = prev.rotate_left(7) ^ seed;
+                    count += 1;
+                }
+            }
+            let salt = file.seed
+                ^ 0x517c_c1b7_2722_0a95
+                ^ (file.log.len() as u64).wrapping_shl(20)
+                ^ count.wrapping_shl(40)
+                ^ prev;
+            let mut seed = SplitMix64::new(salt).next_u64();
+            if seed == 0 {
+                seed = 1;
+            }
+            file.log.push(Entry::ChanceReset { seed });
+            file.edited = true;
         }
         Ok(file)
     }
@@ -132,15 +163,43 @@ impl ReplayFile {
         turns
     }
 
-    /// The length of the log up to and including the checkpoint of the latest turn numbered
-    /// `turn`, or none of it where that turn is the one the record was rebuilt from.
-    fn turn_start(&self, turn: u16) -> Result<usize, SessionError> {
+    /// This record cut back to the beginning of the latest turn numbered `turn`.
+    ///
+    /// A standalone checkpoint (no subgame `outer`, no `elapsed` turn count across games, and no
+    /// `lingering` off-board state) becomes [`ReplayFile::from`] with an empty log so replay
+    /// starts directly from that turn's checkpoint. Otherwise, the prefix up to and including
+    /// that checkpoint is kept so replay reaches it with full history intact.
+    fn at_turn_start(&self, turn: u16) -> Result<ReplayFile, SessionError> {
         let logged = self.log.iter().rposition(
             |entry| matches!(entry, Entry::Checkpoint(checkpoint) if checkpoint.turn == turn),
         );
         match logged {
-            Some(index) => Ok(index + 1),
-            None if self.from.as_ref().is_some_and(|from| from.turn == turn) => Ok(0),
+            Some(index) => {
+                let Entry::Checkpoint(checkpoint) = &self.log[index] else {
+                    unreachable!("matched a checkpoint");
+                };
+                if checkpoint.outer.is_none()
+                    && checkpoint.elapsed.is_none()
+                    && checkpoint.lingering.is_none()
+                {
+                    Ok(ReplayFile {
+                        format_version: crate::replay::FORMAT_VERSION,
+                        chooser: None,
+                        from: Some(checkpoint.clone()),
+                        log: Vec::new(),
+                        ..self.clone()
+                    })
+                } else {
+                    let mut file = self.clone();
+                    file.log.truncate(index + 1);
+                    Ok(file)
+                }
+            }
+            None if self.from.as_ref().is_some_and(|from| from.turn == turn) => {
+                let mut file = self.clone();
+                file.log.clear();
+                Ok(file)
+            }
             None => Err(SessionError::BadReplay {
                 reason: Msg::error_cause(format!("the record has no beginning of turn {turn}")),
             }),

@@ -481,7 +481,7 @@ fn reseed_and_chance_reset_replay() {
 
     let mut file: ReplayFile = game.replay().clone();
     file.log.push(Entry::Reseed { seat: 1, seed: 42 });
-    file.log.push(Entry::ChanceReset);
+    file.log.push(Entry::ChanceReset { seed: 99 });
     file.edited = true;
 
     let bytes = file.to_bytes().expect("serializes");
@@ -496,7 +496,26 @@ fn reseed_and_chance_reset_replay() {
             .log
             .contains(&Entry::Reseed { seat: 1, seed: 42 })
     );
-    assert!(replayed.replay().log.contains(&Entry::ChanceReset));
+    assert!(
+        replayed
+            .replay()
+            .log
+            .contains(&Entry::ChanceReset { seed: 99 })
+    );
+
+    // Earlier v19 saves wrote unit `"chanceReset"` without a seed; they must still load and replay.
+    let mut legacy_value: serde_json::Value = serde_json::from_slice(&bytes).expect("valid json");
+    let log = legacy_value["log"].as_array_mut().expect("log array");
+    *log.last_mut().expect("last entry") = serde_json::json!("chanceReset");
+    let legacy_loaded = migrate::to_current(legacy_value, &CARDS).expect("loads legacy v19");
+    let (legacy_replayed, _) =
+        Game::replay_exactly(&CARDS, &legacy_loaded, SESSION).expect("replays legacy chance reset");
+    assert!(
+        legacy_replayed
+            .replay()
+            .log
+            .contains(&Entry::ChanceReset { seed: 0 })
+    );
 }
 
 #[test]
