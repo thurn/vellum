@@ -16,11 +16,10 @@ pub enum SeatBoundKind {
     /// lasts for it yet.
     NextEndStep,
     /// "For as long as you control [the source]": it ends once that player no longer
-    /// controls the effect's source. No effect lasts for it yet.
+    /// controls the effect's source (`State::end_unbound`).
     YouControlSource,
     /// "For as long as you control [the source] and it remains tapped": it ends once that
-    /// player no longer controls the source or the source untaps. No effect lasts for it
-    /// yet.
+    /// player no longer controls the source or the source untaps (`State::end_unbound`).
     YouControlSourceTapped,
 }
 

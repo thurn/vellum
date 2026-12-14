@@ -63,6 +63,7 @@ pub use characteristics::{
 };
 pub use check::Malformed;
 pub use combo::{ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep};
+pub use continuous::SourceBound;
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, BlockedBy, ChosenKind, Draws,
     Duration, GOADED, Governed, Layer, LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange,
@@ -111,6 +112,7 @@ pub use words::{
 /// Everything a card file uses: the vocabulary's types and its builders,
 /// `use vellum_card::prelude::*;`.
 pub mod prelude {
+    pub use crate::SourceBound;
     pub use crate::backup;
     pub use crate::effect::build::*;
     pub use crate::effect::{row, row_up};

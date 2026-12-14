@@ -116,6 +116,9 @@ pub enum MatchedEvent<L: Layout> {
         first_for_attacker: bool,
         first_for_blocker: bool,
     },
+    Unblocked {
+        attacker: ObjectRef<L>,
+    },
     /// `amount` counters of `kind` were removed from `object`. How many are left is read from
     /// the state, which the removal has already changed as the event is matched.
     CountersRemoved {
@@ -231,7 +234,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::BecomesMonstrous { .. } => EventKind::BecomesMonstrous,
             Self::DesignationTaken { .. } => EventKind::DesignationTaken,
             Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
-            Self::Blocked { .. } => EventKind::Blocked,
+            Self::Blocked { .. } | Self::Unblocked { .. } => EventKind::Blocked,
             Self::CountersRemoved { .. } => EventKind::CountersRemoved,
             Self::DealtDamage { .. } => EventKind::DealtDamage,
             Self::Tapped { .. } => EventKind::Tapped,
@@ -366,6 +369,7 @@ impl<L: Layout> Event<L> {
                 first_for_attacker,
                 first_for_blocker,
             },
+            &Event::Unblocked { attacker } => MatchedEvent::Unblocked { attacker },
             &Event::CountersRemoved {
                 object,
                 kind,
@@ -491,6 +495,7 @@ impl<L: Layout> Event<L> {
             | Event::GameRestarted
             | Event::LibraryCardPlacedOnTop { .. }
             | Event::Blocked { .. }
+            | Event::Unblocked { .. }
             | Event::Cycled { .. }
             | Event::Crime { .. }
             | Event::RingTempted { .. }

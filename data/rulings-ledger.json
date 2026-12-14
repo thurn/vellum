@@ -7829,6 +7829,16 @@
       ]
     }
   ],
+  "Murk Dwellers": [
+    {
+      "published_at": "2013-04-15",
+      "hash": "0692828f90a1",
+      "scenario": [
+        "Murk Dwellers unblocked deals 4 and is 2/2 after combat",
+        "Murk Dwellers gets no bonus when blocked"
+      ]
+    }
+  ],
   "Murktide Regent": [
     {
       "published_at": "2021-06-18",
@@ -10510,6 +10520,20 @@
       "scenario": [
         "Soul Warden sees three creatures returning alongside it"
       ]
+    }
+  ],
+  "Sower of Temptation": [
+    {
+      "published_at": "2007-10-01",
+      "hash": "11776da6e09b",
+      "scenario": [
+        "Sower of Temptation bounced in response steals nothing"
+      ]
+    },
+    {
+      "published_at": "2007-10-01",
+      "hash": "27adc53f2aeb",
+      "covered": "SourceBound::REMAINS"
     }
   ],
   "Sowing Mycospawn": [

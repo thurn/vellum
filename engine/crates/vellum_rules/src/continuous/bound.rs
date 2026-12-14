@@ -1,0 +1,87 @@
+//! Durations bound to the source of what is resolving: "for as long as [this permanent]
+//! ...", whose effects start only if the duration has begun ([`bound_source`]), held by the
+//! source.
+//!
+//! Implements: CR 611.2b
+
+use vellum_kernel::reference::Permanent;
+use vellum_kernel::store::SeatBoundKind;
+
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::interpret::Run;
+use crate::layout::Layout;
+use crate::resolution::Resolution;
+use crate::state::{Continuous, Duration};
+
+use super::layers;
+
+/// The source of what is resolving, if a duration bound to it begins now ([CR 611.2b]):
+/// "If the 'for as long as' duration never starts, the effect does nothing. Similarly, if
+/// that duration ends before the moment the effect would first be applied and doesn't begin
+/// again during that spell or ability's resolution, the effect does nothing. It doesn't start
+/// and immediately stop again, and it doesn't last forever." The source is the same object it
+/// was as the ability was put on the stack (see CR 400.7), still on the battlefield, tapped
+/// if the duration asks that, and controlled by the player the duration names if it asks
+/// that. `None` for a duration not bound to a source.
+///
+/// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+pub(super) fn bound_source<L: Layout>(
+    game: &Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    duration: Duration,
+) -> Option<Permanent<L>> {
+    let source = resolution.entry.source()?;
+    let s = &*game.state;
+    if !s.is_current(source) {
+        return None;
+    }
+    let permanent = s.permanent_at(source.slot)?;
+    let tapped = s.object(source.slot).is_tapped();
+    let holds = match duration {
+        Duration::WhileSourceHere => true,
+        Duration::WhileSourceTapped => tapped,
+        Duration::Seated(bound) => {
+            let controls = s.controller(source.slot) == bound.seat();
+            match bound.kind() {
+                SeatBoundKind::YouControlSource => controls,
+                SeatBoundKind::YouControlSourceTapped => controls && tapped,
+                SeatBoundKind::NextTurn | SeatBoundKind::NextEndStep => false,
+            }
+        }
+        Duration::EndOfTurn
+        | Duration::Indefinite
+        | Duration::WhileControlled
+        | Duration::WhileAttached
+        | Duration::EndOfCombat => false,
+    };
+    holds.then_some(permanent)
+}
+
+/// [`start`] for a duration bound to the source of what is resolving, out of line: the
+/// effect starts held by the source only if the duration begins (see CR 611.2b at
+/// [`bound_source`]); otherwise nothing starts.
+#[cold]
+#[inline(never)]
+pub(super) fn start_bound<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    effect: Continuous<L>,
+    duration: Duration,
+) -> Result<(), Full> {
+    let Some(source) = bound_source(game, resolution, duration) else {
+        return Ok(());
+    };
+    (game.state).start_bound(source, resolution.entry.card(), effect, duration)?;
+    layers::refresh(game.state, game.table, game.sink)?;
+    crate::game::designations::check_permanents(game.state, game.table, game.sink)
+}
+
+/// Whether a duration bound to the source of what `run` resolves begins now
+/// ([`bound_source`]), asked before the instruction does anything, out of line.
+#[cold]
+#[inline(never)]
+pub(super) fn bound_source_begins<L: Layout>(run: &mut Run<'_, '_, L>, duration: Duration) -> bool {
+    let (game, resolution) = run.resolving();
+    bound_source(game, resolution, duration).is_some()
+}

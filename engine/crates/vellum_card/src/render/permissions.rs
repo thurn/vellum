@@ -102,9 +102,63 @@ impl Ctx {
         ))
     }
 
+    /// How long a resolved effect lasts, ahead of what it does: "until end of turn, ", "for as
+    /// long as this creature remains on the battlefield, ", or nothing for no duration.
+    pub(super) fn duration_prefix(&self, duration: Duration) -> String {
+        match duration {
+            Duration::EndOfTurn => "until end of turn, ".to_owned(),
+            Duration::UntilYourNextTurn => "until your next turn, ".to_owned(),
+            Duration::WhileControlled => {
+                "until you lose control of the spell or the permanent it becomes, ".to_owned()
+            }
+            Duration::WhileAttached => "until it becomes unattached, ".to_owned(),
+            Duration::EndOfCombat => "until end of combat, ".to_owned(),
+            Duration::WhileSource(bound) => {
+                format!("{}, ", super::words::source_bound(bound, &self.this))
+            }
+            Duration::Indefinite => String::new(),
+        }
+    }
+
+    /// A lock on other permanents, which Oracle words with its duration after it: "That
+    /// creature doesn't untap during its controller's untap step for as long as you control
+    /// this creature", "They don't untap during their controllers' untap steps for as long as
+    /// this artifact remains tapped".
+    fn untap_lock(&mut self, rule: &RuleChange, duration: Duration) -> Option<String> {
+        let (Governed::UntapInUntapStep(objects), When::Never) = (rule.what, rule.when) else {
+            return None;
+        };
+        if objects == Objects::This {
+            return None;
+        }
+        let suffix = super::words::duration_suffix(duration, &self.this);
+        let text = if self.is_plural(objects) {
+            let what = if objects == Objects::Those {
+                "they".to_owned()
+            } else {
+                self.objects(objects)
+            };
+            format!("{what} don't untap during their controllers' untap steps{suffix}")
+        } else {
+            let what = if let Objects::Target(n) = objects
+                && self.mentioned.get(n.index()) == Some(&true)
+            {
+                let filter = self.targets[n.index()].filter;
+                self.noun(filter, Kind::Permanent).that_permanent()
+            } else {
+                self.objects(objects)
+            };
+            format!("{what} doesn't untap during its controller's untap step{suffix}")
+        };
+        Some(text)
+    }
+
     /// A rule change from a resolving spell or ability, with how long it lasts: "until end of
     /// turn, ..." ahead of it, or "this turn" after a prevention of all damage.
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
+        if let Some(lock) = self.untap_lock(rule, duration) {
+            return vec![lock];
+        }
         if matches!(
             rule.what,
             Governed::PreventDamage
@@ -191,15 +245,7 @@ impl Ctx {
         {
             return vec![self.cant_gain_life(rule.players, Some(duration))];
         }
-        let prefix = match duration {
-            Duration::EndOfTurn => "until end of turn, ",
-            Duration::UntilYourNextTurn => "until your next turn, ",
-            Duration::WhileControlled => {
-                "until you lose control of the spell or the permanent it becomes, "
-            }
-            Duration::WhileAttached => "until it becomes unattached, ",
-            Duration::Indefinite => "",
-        };
+        let prefix = self.duration_prefix(duration);
         let clause = if let Governed::Player(changes) = rule.what {
             self.player_rules(rule.players, changes, true)
         } else {
@@ -274,15 +320,7 @@ impl Ctx {
     /// "until end of turn, whenever a player taps an Island for mana, that player adds an
     /// additional {U}".
     pub(super) fn change_mana(&mut self, change: &ManaChange, duration: Duration) -> Vec<String> {
-        let prefix = match duration {
-            Duration::EndOfTurn => "until end of turn, ",
-            Duration::UntilYourNextTurn => "until your next turn, ",
-            Duration::WhileControlled => {
-                "until you lose control of the spell or the permanent it becomes, "
-            }
-            Duration::WhileAttached => "until it becomes unattached, ",
-            Duration::Indefinite => "",
-        };
+        let prefix = self.duration_prefix(duration);
         vec![format!("{prefix}{}", self.mana_change_clause(change))]
     }
 
@@ -343,6 +381,9 @@ impl Ctx {
                 " until you lose control of the spell or the permanent it becomes",
             ),
             Duration::WhileAttached => (String::new(), what, " until it becomes unattached"),
+            Duration::EndOfCombat | Duration::WhileSource(_) => {
+                (self.duration_prefix(duration), what, "")
+            }
         };
         self.may = true;
         let verb = if terms.played {

@@ -15,6 +15,7 @@ use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
+mod bound;
 pub mod combat_rules;
 pub(crate) mod land_plays;
 pub mod layers;
@@ -37,6 +38,7 @@ use crate::replacement::event::{Event, Impact};
 use crate::resolution::Resolution;
 use crate::state::{Continuous, Duration, LayerChange, Subject};
 use crate::table::Capability;
+use vellum_kernel::store::{SeatBound, SeatBoundKind};
 
 /// Starts a continuous effect of what is resolving, on one object or as a rule changed for a
 /// player (see [CR 611.2](https://yawgatog.com/resources/magic-rules/#R6112)): "A continuous
@@ -53,6 +55,9 @@ pub fn start<L: Layout>(
         && !game.state.is_current(object)
     {
         return Ok(());
+    }
+    if duration.bound_to_source() {
+        return bound::start_bound(game, resolution, effect, duration);
     }
     (game.state).start_effect(resolution.entry.card(), effect, duration)?;
     layers::refresh(game.state, game.table, game.sink)?;
@@ -75,7 +80,15 @@ pub fn start_on_set<L: Layout>(
     duration: Duration,
 ) -> Result<(), Full> {
     let card = resolution.entry.card();
-    (game.state).start_effect_on_set(card, permanents, changes, duration)?;
+    if duration.bound_to_source() {
+        // See CR 611.2b at `bound_source`: nothing starts if the duration does not begin.
+        let Some(source) = bound::bound_source(game, resolution, duration) else {
+            return Ok(());
+        };
+        (game.state).start_bound_on_set(source, card, permanents, changes, duration)?;
+    } else {
+        (game.state).start_effect_on_set(card, permanents, changes, duration)?;
+    }
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)
 }
@@ -175,6 +188,11 @@ pub(crate) fn instruction<L: Layout>(
     let duration = lasting(duration, you);
     if duration == Duration::WhileControlled {
         on_spells(run, objects, modifications, duration)?;
+    }
+    // A duration bound to the source that never begins: the effect does nothing (see
+    // CR 611.2b at `bound_source`), so no control changes and nothing is acted on.
+    if duration.bound_to_source() && !bound::bound_source_begins(run, duration) {
+        return Ok(Outcome::NOTHING);
     }
     let permanents = run.permanents(objects);
     // "Gain control of": each permanent's own effect, which says it has a new controller
@@ -463,6 +481,19 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // "Until it becomes unattached" (see CR 702.151b): the rules end it as they unattach
         // the object or attach it to something else.
         vellum_card::Duration::WhileAttached => Duration::WhileAttached,
+        // "Until end of combat" (see CR 500.5a): it ends as the combat phase ends.
+        vellum_card::Duration::EndOfCombat => Duration::EndOfCombat,
+        // "For as long as [this permanent] ..." (see CR 611.2b): the source holds it, and a
+        // duration that asks for control names the player who controls the ability now.
+        vellum_card::Duration::WhileSource(bound) => {
+            let kind = match (bound.you_control, bound.tapped) {
+                (false, false) => return Duration::WhileSourceHere,
+                (false, true) => return Duration::WhileSourceTapped,
+                (true, false) => SeatBoundKind::YouControlSource,
+                (true, true) => SeatBoundKind::YouControlSourceTapped,
+            };
+            Duration::Seated(SeatBound::new(kind, you))
+        }
     }
 }
 
@@ -532,6 +563,10 @@ pub(crate) fn change_rule_instruction<L: Layout>(
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let duration = lasting(duration, run.resolution().entry.controller());
+    // See CR 611.2b at `bound_source`: a duration that never begins changes no rule.
+    if duration.bound_to_source() && !bound::bound_source_begins(run, duration) {
+        return Ok(Outcome::NOTHING);
+    }
     if let Governed::BlocksIfAble {
         blockers,
         attackers,

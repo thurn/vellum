@@ -341,6 +341,16 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         names::VIGILANCE,
         continuous::ABILITIES_IN_TIMESTAMP_ORDER,
     ),
+    (
+        "continuous",
+        names::SOWER_OF_TEMPTATION,
+        continuous::WHILE_SOURCE_REMAINS,
+    ),
+    (
+        "continuous",
+        names::MURK_DWELLERS,
+        continuous::UNTIL_END_OF_COMBAT,
+    ),
     ("costs", names::THIRST_FOR_DISCOVERY, costs::SCENARIOS),
     (
         "ability_costs",

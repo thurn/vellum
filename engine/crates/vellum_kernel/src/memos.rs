@@ -41,6 +41,7 @@ mod control;
 mod designation;
 mod face_down;
 mod graveyard_cast;
+mod holds;
 mod kinds;
 mod link;
 mod marks;

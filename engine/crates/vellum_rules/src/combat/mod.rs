@@ -553,13 +553,19 @@ fn can_declare_blockers_as<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
 /// defending player, the first who can block declares first (see CR 802.4).
 ///
 /// [CR 509.1]: https://yawgatog.com/resources/magic-rules/#R5091
-pub(crate) fn begin_blockers<L: Layout>(s: &mut State<L>, t: &GameTable) {
+///
+/// With no player able to declare a blocker, the declaration is complete at once, so an
+/// "attacks and isn't blocked" ability of each attacker triggers then (see CR 509.3g).
+pub(crate) fn begin_blockers<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     if let Some((_, done)) = defenders::next_blocking_player(s, t, PlayerSet::NOBODY) {
         s.ask(Pending::DeclareBlockers {
             blocker: None,
             done,
         });
+    } else if t.listens_anywhere().hears(EventKind::Blocked) {
+        blocks::raise_blocked_pairs(s, t)?;
     }
+    Ok(())
 }
 
 /// The next pick of the block declaration: a creature or done, or, for the creature just

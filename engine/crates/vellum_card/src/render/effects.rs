@@ -488,7 +488,7 @@ impl Ctx {
                 if let Some(text) = self.animate_land(objects, modifications) {
                     return vec![format!(
                         "{text}{}. It's still a land",
-                        duration_suffix(duration)
+                        duration_suffix(duration, &self.this)
                     )];
                 }
                 if duration == Duration::EndOfTurn
@@ -498,7 +498,7 @@ impl Ctx {
                     return vec![text];
                 }
                 let text = self.modify(objects, modifications);
-                let duration = duration_suffix(duration);
+                let duration = duration_suffix(duration, &self.this);
                 if let Some((change, amount)) = text.split_once(", where ") {
                     return vec![format!("{change}{duration}, where {amount}")];
                 }
@@ -519,7 +519,7 @@ impl Ctx {
                 "change the text of {} by replacing all instances of {}{}",
                 self.objects(objects),
                 words.phrase(),
-                duration_suffix(duration)
+                duration_suffix(duration, &self.this)
             )],
             Effect::ChangeRule { rule, duration } => self.change_rule(rule, duration),
             Effect::ChangeMana { change, duration } => self.change_mana(change, duration),

@@ -104,7 +104,8 @@ pub enum RuleKind {
     CantPreventDamage,
     /// The affected players skip a named step (see CR 500.11).
     SkipStep,
-    /// The permanent with this ability stays tapped during its controller's untap step.
+    /// The permanent with this ability, or one an effect names, stays tapped during its
+    /// controller's untap step.
     StaysTapped,
     /// The affected player may spend mana as though it were mana of any color to activate
     /// abilities of permanents accepted by the rule's filter.
@@ -310,9 +311,10 @@ impl RuleKind {
             // Its controller declares the block (see CR 509.1a), so the change is asked of the
             // creature, and is for "you" or for nobody.
             (Governed::Block(Objects::This), When::Never) => for_controller(RuleKind::CantBlock),
-            (Governed::UntapInUntapStep(Objects::This), When::Never) => {
-                for_controller(RuleKind::StaysTapped)
-            }
+            // "This creature doesn't untap during your untap step" as a static ability, and
+            // "That creature doesn't untap during its controller's untap step for as long as
+            // ..." as a resolved effect on each permanent it names.
+            (Governed::UntapInUntapStep(_), When::Never) => for_controller(RuleKind::StaysTapped),
             (Governed::BlockAnyNumber(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }

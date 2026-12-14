@@ -92,6 +92,7 @@ impl Ctx {
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::AttacksWith(_)
+            | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::IsDealtDamage {
@@ -324,6 +325,7 @@ impl Ctx {
                     trigger.event,
                     TriggerEvent::Attacks
                         | TriggerEvent::AttacksWith(_)
+                        | TriggerEvent::AttacksAndIsntBlocked
                         | TriggerEvent::Blocks
                         | TriggerEvent::DealsDamage { .. }
                         | TriggerEvent::BecomesTargetOfSpell
@@ -387,7 +389,13 @@ impl Ctx {
         };
         match trigger.event {
             // "When this creature becomes the target of a spell or ability, sacrifice it."
-            TriggerEvent::BecomesTarget if matches!(trigger.subject, Subject::This) => "it",
+            // So too "Whenever this creature attacks and isn't blocked, it gets +2/+0 until end
+            // of combat."
+            TriggerEvent::BecomesTarget | TriggerEvent::AttacksAndIsntBlocked
+                if matches!(trigger.subject, Subject::This) =>
+            {
+                "it"
+            }
             // "Whenever a creature attacks you or a planeswalker you control, it gets -1/-0."
             TriggerEvent::Attacks
                 if matches!(trigger.subject, Subject::AttackingYouOrYourPlaneswalkers) =>
@@ -420,6 +428,7 @@ impl Ctx {
             | TriggerEvent::Dies
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksWith(_)
+            | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::Blocks
             | TriggerEvent::Mutates
             | TriggerEvent::PlayerAttacks(_)
@@ -512,6 +521,7 @@ impl Ctx {
             }
             TriggerEvent::Attacks => "attacks".to_owned(),
             TriggerEvent::AttacksWith(declared) => Self::attacks_with_verb(declared),
+            TriggerEvent::AttacksAndIsntBlocked => "attacks and isn't blocked".to_owned(),
             TriggerEvent::Blocks => "blocks".to_owned(),
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
             TriggerEvent::BlocksOrBecomesBlocked { by } => {

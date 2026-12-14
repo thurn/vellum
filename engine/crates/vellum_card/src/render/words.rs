@@ -449,14 +449,31 @@ pub(super) fn how_many(comparison: Comparison, n: u8) -> String {
 
 /// How long a continuous effect from a resolving spell lasts, after what it does
 /// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): "until end of turn".
-pub(super) fn duration_suffix(duration: crate::continuous::Duration) -> &'static str {
+/// `this` is how the object refers to itself, for a duration bound to it.
+pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str) -> String {
     match duration {
-        crate::continuous::Duration::EndOfTurn => " until end of turn",
-        crate::continuous::Duration::UntilYourNextTurn => " until your next turn",
+        crate::continuous::Duration::EndOfTurn => " until end of turn".to_owned(),
+        crate::continuous::Duration::UntilYourNextTurn => " until your next turn".to_owned(),
         crate::continuous::Duration::WhileControlled => {
-            " until you lose control of the spell or the permanent it becomes"
+            " until you lose control of the spell or the permanent it becomes".to_owned()
         }
-        crate::continuous::Duration::WhileAttached => " until it becomes unattached",
-        crate::continuous::Duration::Indefinite => "",
+        crate::continuous::Duration::WhileAttached => " until it becomes unattached".to_owned(),
+        crate::continuous::Duration::EndOfCombat => " until end of combat".to_owned(),
+        crate::continuous::Duration::WhileSource(bound) => {
+            format!(" {}", source_bound(bound, this))
+        }
+        crate::continuous::Duration::Indefinite => String::new(),
+    }
+}
+
+/// How long a duration bound to its source lasts, with `this` as the source's name for
+/// itself: "for as long as this creature remains on the battlefield", "for as long as you
+/// control Rubinia Soulsinger and Rubinia Soulsinger remains tapped".
+pub(super) fn source_bound(bound: crate::continuous::SourceBound, this: &str) -> String {
+    match (bound.you_control, bound.tapped) {
+        (false, false) => format!("for as long as {this} remains on the battlefield"),
+        (true, false) => format!("for as long as you control {this}"),
+        (false, true) => format!("for as long as {this} remains tapped"),
+        (true, true) => format!("for as long as you control {this} and {this} remains tapped"),
     }
 }

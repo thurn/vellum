@@ -470,9 +470,11 @@ pub enum Capability {
     /// state-based checks end such an effect once its object's controller changes
     /// ([`crate::State::end_lost_control`]). A card that makes the Ring tempt a player sets it
     /// too, for a Ring-bearer stops being one in the same way
-    /// ([`crate::State::end_lost_ring_bearers`]). It will also gate the durations bound to a
-    /// source ("for as long as you control", "for as long as it remains tapped", "while it
-    /// remains on the battlefield") and effects that last "until end of combat".
+    /// ([`crate::State::end_lost_ring_bearers`]). It also gates the durations bound to a
+    /// source ("for as long as you control", "for as long as it remains tapped", "for as long
+    /// as it remains on the battlefield"), which the state-based checks end
+    /// ([`crate::State::end_unbound`]), and effects that last "until end of combat", which end
+    /// as the combat phase ends.
     BoundDurations,
     /// A face has soulbond, so creatures can be paired, and the state-based checks end a pair
     /// that is broken ([`crate::State::end_broken_pairs`]).

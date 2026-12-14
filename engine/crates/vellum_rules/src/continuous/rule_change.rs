@@ -524,8 +524,11 @@ pub(crate) fn own_rule_holds<L: Layout>(
     if of_kind.is_empty() {
         return false;
     }
+    // An effect may keep a permanent tapped, which the untap step reads apart (its
+    // `locked_by_effects`); no effect makes any other rule asked of a permanent.
     debug_assert!(
-        (s.effect_rules_on(s.object_ref(slot)).common(of_kind)).is_empty(),
+        kind == RuleKind::StaysTapped
+            || (s.effect_rules_on(s.object_ref(slot)).common(of_kind)).is_empty(),
         "an effect that changes a rule asked of a permanent"
     );
     let own = object_rules(s, t, slot).common(of_kind);

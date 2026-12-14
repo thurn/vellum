@@ -211,7 +211,7 @@ fn own(index: u8) -> AbilityKey {
 /// The event variants, in the order their hashes number them.
 fn event_numbers() {
     let object = crate::object::ObjectRef::default();
-    let events: [(Event<Small>, isize); 4] = [
+    let events: [(Event<Small>, isize); 5] = [
         (
             Event::Cycled {
                 player: Seat::P0,
@@ -235,6 +235,7 @@ fn event_numbers() {
             },
             50,
         ),
+        (Event::Unblocked { attacker: object }, 54),
     ];
     for (event, number) in events {
         assert_eq!(variant(&event), number, "{event:?}");

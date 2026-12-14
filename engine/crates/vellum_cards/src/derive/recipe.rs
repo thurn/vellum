@@ -243,9 +243,13 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             Recipe::Destroy(if player == P0 { P1 } else { P0 })
         }),
         // Attacking taps the attacker, and the untap step untaps the source tapped before it.
+        // An attack is also what "attacks and isn't blocked" needs, which a branch with a
+        // blocker available leaves unblocked: two blockers would only ask how the attacker
+        // divides its damage, which the oracles do not answer alike.
         TriggerEvent::Attacks
         | TriggerEvent::PlayerAttacks(_)
         | TriggerEvent::AttacksWith(_)
+        | TriggerEvent::AttacksAndIsntBlocked
         | TriggerEvent::BecomesTapped => on(event, Recipe::Attack),
         TriggerEvent::BecomesUntapped => vec![Recipe::BeginTurnWithTappedSource],
         TriggerEvent::Blocks => vec![Recipe::Attack(P1)],

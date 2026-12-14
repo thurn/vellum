@@ -451,20 +451,25 @@ what kind of step began.
   a triggered ability, each with only the fields of its kind), controller, up to
   eight targets with their damage divisions, modes, X, the chosen costs, and
   which set of captured text changes its words read (§9).
+
 - `triggers`: abilities that have triggered and wait to be put on the stack,
   with their source and event payload; what they read of an object that left is
   a row of the last-known table (§5).
+
 - `delayed`: delayed triggered abilities with their duration and source (Mana
   Drain, Sneak Attack, Memory Jar, Fable's Reflection).
+
 - `stack_damage` and `carried_objects`: queues that hold only what a few entries
   need. `stack_damage` holds the damage shares announced for a spell or
   triggered ability whose damage is divided among several targets and was given
   a choice; it is keyed by stack position because a triggered ability has no
   object slot for a memo. `carried_objects` holds the objects a delayed ability
   carries when it needs more than one.
+
 - `player_counters`: counters on a player (energy), as rows of player, kind and
   count; a ninth row is `Full`. `Capability::PlayerCounters` gates it, so a game
   with no such card never reads it.
+
 - `player_marks`: who holds each designation a player can have, and where each
   player is in a dungeon (`vellum_kernel/src/player_marks.rs`). The monarch (CR
   726\) and the initiative (CR 727) each have at most one holder, and a
@@ -478,6 +483,7 @@ what kind of step began.
   store empty in every other game, and the store's eight bytes are part of the
   budget of §4.1 (`size_of::<State<Small>>()` is 20,648). The card store carries
   the Undercity as a dungeon card, which it draws from a token record.
+
 - `effects`, `memos` and `trackers`: the three stores of what cards create
   (**K4**; `vellum_kernel`'s contract, "Stores"). Effects are continuous effects
   with a source, timestamp and duration, whose affected side is an object, a
@@ -487,6 +493,18 @@ what kind of step began.
   zones. Trackers are this turn's facts that a card of the game reads. Each
   store implements duration, expiry, layout conversion, saving and observation
   once.
+
+  An effect whose duration is bound to its source ("for as long as this creature
+  remains on the battlefield", "for as long as you control this creature", "for
+  as long as this artifact remains tapped") cannot name that source in its
+  entry: the entry's `source` is a card index, which names a definition, not an
+  object, so it cannot tell two Sowers of Temptation apart. The link lives on
+  the source permanent instead, as a `Memo::Holds` with the effect's timestamp
+  (`State::start_bound`). The source leaving the battlefield ends the effects it
+  holds as its memos end (`State::forget_keyed`), and a state-based check under
+  `Capability::BoundDurations` ends those whose source has untapped or changed
+  controller (`State::end_unbound`). Renumbering timestamps renumbers the memos
+  with the effects.
 
 ## 5. Identity, zone changes and last-known information
 
