@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 110.2a, CR 400.2, CR 400.3, CR 400.4a
 
+mod arrival;
 mod attacking;
 pub(crate) mod command;
 pub mod counters;
@@ -15,11 +16,11 @@ pub(crate) mod piles;
 pub(crate) mod proliferate;
 pub mod tokens;
 
-use vellum_card::{Objects, Players, PutOnto, Types};
+use vellum_card::{Attacking, Objects, Players, PutOnto, Types};
 use vellum_kernel::reference::{Cards, ZoneMark};
 
 use crate::bitboard::Bitboard;
-use crate::card::FaceIx;
+use crate::card::{FaceIx, Stop};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -190,7 +191,7 @@ pub(crate) fn return_instruction<L: Layout>(
 pub(crate) fn put_onto_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     onto: &PutOnto,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     // A permanent has one controller: players that are not one player put nothing there,
     // which the card table refuses to say (`Malformed::Under`).
     let controller = match onto.under {
@@ -206,26 +207,41 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     let source = (onto.attacking.is_some() || onto.linked)
         .then(|| run.resolution().needed_source())
         .flatten();
-    let attacking = onto.attacking.and_then(|how| {
-        // Under its owner's control, which for the card an ability puts onto the battlefield
-        // from its owner's hand is the player who activated it.
-        let source = source?;
-        let s = run.state();
-        let under = controller.or_else(|| s.object(source.slot).owner());
-        attacking::target(s, how, source, under?)
-    });
-    // See CR 122.6: an object "given counters as it enters the battlefield" has them as it
-    // arrives.
-    let counters = onto.counters.map(|(kind, n)| (kind, L::Count::from(n)));
+    let arrival = onto.arrival();
+    // Attacking players: under the one player who puts them there, or else under the player
+    // whose ability it is, who chooses what each attacks.
+    let (entry, aimed) = match arrival.attacking {
+        Some(Attacking::Players(defenders)) => {
+            let defending = run.scene().players(*defenders.players());
+            let attacker = controller.unwrap_or_else(|| run.resolution().controller());
+            let arriving = arrival::plan(run.game(), arrival, attacker, defending)?;
+            (arriving.entry, Some((arriving, attacker)))
+        }
+        Some(Attacking::WhatCostAttacked) | None => {
+            let attacking = onto.attacking.and_then(|how| {
+                // Under its owner's control, which for the card an ability puts onto the
+                // battlefield from its owner's hand is the player who activated it.
+                let source = source?;
+                let s = run.state();
+                let under = controller.or_else(|| s.object(source.slot).owner());
+                attacking::target(s, how, source, under?)
+            });
+            let entry = Entry {
+                attacking,
+                ..arrival::entry(arrival)
+            };
+            (entry, None)
+        }
+    };
     let entry = Entry {
         controller,
-        tapped: onto.tapped,
-        attacking,
-        counters,
-        ..Entry::default()
+        ..entry
     };
     let outcome = onto_battlefield(run, onto.objects, entry)?;
-    if attacking.is_some() {
+    if let Some((arriving, attacker)) = &aimed {
+        let (game, resolution) = run.resolving();
+        arrival::aim(game, resolution, *attacker, outcome.objects, arriving)?;
+    } else if entry.attacking.is_some() {
         attacking::leave_noncreatures(run.game(), outcome.objects)?;
     }
     if onto.linked {

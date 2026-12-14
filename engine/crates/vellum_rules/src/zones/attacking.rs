@@ -1,6 +1,7 @@
 //! Putting a permanent onto the battlefield attacking what the creature returned to pay its
 //! ability's cost was attacking, as ninjutsu does, and leaving a noncreature permanent that
-//! enters this way out of combat. Tokens created attacking are `tokens`' (see CR 508.4).
+//! enters this way out of combat. Permanents that attack players an effect names are
+//! `arrival`'s (see CR 508.4).
 //!
 //! Implements: CR 506.3a, CR 702.49
 
@@ -49,6 +50,8 @@ pub(super) fn target<L: Layout>(
 ) -> Option<AttackTarget<L>> {
     match how {
         Attacking::WhatCostAttacked => {}
+        // The arrival's players, which `arrival` reads.
+        Attacking::Players(_) => return None,
     }
     if !combat::in_combat(s.turn().step()) || s.turn().active() != controller {
         return None;

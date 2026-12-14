@@ -169,6 +169,8 @@ impl Ctx {
     /// "that creature" or "that card".
     fn carried_reference(&self) -> String {
         match self.carried_tokens_plural {
+            Some(false) if self.carried_the_tokens => "the token",
+            Some(true) if self.carried_the_tokens => "the tokens",
             Some(false) => "it",
             Some(true) => "them",
             None if self.carried_noun() == "creature" => "that creature",

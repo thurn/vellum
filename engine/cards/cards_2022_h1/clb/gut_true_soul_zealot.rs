@@ -20,12 +20,7 @@ static SACRIFICE_THEN_SKELETON: Effect = sequence(&[
     may(you(), &SACRIFICE_ANOTHER),
     if_then(
         Condition::Did,
-        &Effect::CreateAttackingTokens {
-            player: Players::You,
-            token: &SKELETON,
-            count: Amount::Fixed(1),
-            attacking: Players::EachOpponent,
-        },
+        &create_attacking_tokens(you(), &SKELETON, 1, each_opponent()),
     ),
 ]);
 

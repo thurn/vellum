@@ -1,0 +1,197 @@
+//! How a permanent arrives on the battlefield as an effect creates it or puts it there:
+//! tapped, attacking, and with counters ([`Arrival`]). Tokens
+//! ([`Effect::CreateTokens`](vellum_card::Effect::CreateTokens)), token copies
+//! ([`Effect::CreateCopies`](vellum_card::Effect::CreateCopies)) and permanents put onto the
+//! battlefield ([`PutOnto::arrival`](vellum_card::PutOnto::arrival)) all arrive through here.
+//!
+//! Implements: CR 506.3b, CR 506.3c, CR 508.4
+
+use vellum_card::{Arrival, Attacking};
+
+use crate::PlayerSet;
+use crate::bitboard::Bitboard;
+use crate::card::{Part, Prompt, Purpose, Stop, Types};
+use crate::combat;
+use crate::decision::{OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::interpret::choices;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::Entry;
+use crate::resolution::Resolution;
+use crate::state::AttackTarget;
+
+/// Permanents that arrive as `arrival` says under `controller`'s control: what they enter
+/// with ([`Arriving::entry`]) and, when they enter attacking, what their controller may
+/// choose for each of them to attack.
+pub(crate) struct Arriving<L: Layout> {
+    /// How each enters: tapped, with its counters, and attacking the first player it may.
+    pub entry: Entry<L>,
+    /// What each may attack, when its controller has a choice.
+    choices: Option<L::Queue<Opt<L>, OPTIONS>>,
+}
+
+impl<L: Layout> Arriving<L> {
+    /// Whether the permanents may be one stack of tokens: they need no choice of what each
+    /// attacks, and they enter with no counters.
+    pub fn may_stack(&self) -> bool {
+        self.choices.is_none() && self.entry.counters.is_none()
+    }
+}
+
+/// How permanents arrive under `controller`'s control as `arrival` says, attacking one of
+/// `defending` when it says "attacking".
+///
+/// It enters tapped as it says, so it never "becomes tapped" (see [CR 603.2e]): "An ability
+/// that triggers when a permanent “becomes tapped” or “becomes untapped” doesn't trigger if
+/// the permanent enters the battlefield in that state." Its counters are on it as it arrives
+/// (see [CR 122.6]): "This refers to putting counters on that object while it’s on the
+/// battlefield and also to an object that’s given counters as it enters the battlefield."
+///
+/// It attacks one of `defending`, or a planeswalker or battle of theirs, as its controller
+/// chooses ([CR 508.4]): "If a creature is put onto the battlefield attacking, its controller
+/// chooses which defending player, planeswalker a defending player controls, or battle a
+/// defending player protects it's attacking as it enters the battlefield". Only the attacking
+/// player's permanents can be ([CR 506.3b]): "If an effect would put a creature onto the
+/// battlefield attacking under the control of any player except an attacking player, that
+/// creature does enter the battlefield, but it's never considered to be an attacking
+/// creature." There is an attacking player only during combat (see [CR 506.2]): "During the
+/// combat phase, the active player is the attacking player". Nor can it attack a player who is
+/// not a defending player ([CR 506.3c]): the creature "does enter the battlefield, but it's
+/// never considered to be an attacking creature."
+///
+/// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+/// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+/// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+/// [CR 506.3b]: https://yawgatog.com/resources/magic-rules/#R5063b
+/// [CR 506.2]: https://yawgatog.com/resources/magic-rules/#R5062
+/// [CR 506.3c]: https://yawgatog.com/resources/magic-rules/#R5063c
+pub(crate) fn plan<L: Layout>(
+    game: &Game<'_, L>,
+    arrival: Arrival,
+    controller: Seat,
+    defending: PlayerSet,
+) -> Result<Arriving<L>, Full> {
+    let mut entry = entry(arrival);
+    let Some(Attacking::Players(_)) = arrival.attacking else {
+        return Ok(Arriving {
+            entry,
+            choices: None,
+        });
+    };
+    let s = &*game.state;
+    let attacked = (combat::in_combat(s.turn().step()) && s.turn().active() == controller)
+        .then(|| {
+            let attackable = defending.filter(|player| s.defending_players().contains(player));
+            s.players_in_turn_order(attackable).next()
+        })
+        .flatten();
+    entry.attacking = attacked.map(AttackTarget::Player);
+    let choices = attacked
+        .map(|_| {
+            let mut opts = combat::attack_targets(s)?;
+            // Only `defending` may be attacked (see CR 506.2: "that player, planeswalkers they
+            // control, and battles they protect may be attacked"), so a planeswalker another
+            // defending player controls is not offered either.
+            opts.retain(|opt| {
+                if let Opt::AttackPlayer(p) = opt {
+                    return defending.contains(*p);
+                }
+                if let Opt::Defender(Some(slot)) = opt {
+                    let walker = s.types(game.table, *slot).contains(Types::PLANESWALKER);
+                    return !walker || defending.contains(s.controller(*slot));
+                }
+                true
+            });
+            Ok::<_, Full>(opts)
+        })
+        .transpose()?
+        .filter(|opts| opts.len() > 1);
+    Ok(Arriving { entry, choices })
+}
+
+/// How a permanent arriving as `arrival` says enters, but for what it attacks: tapped, and
+/// with its counters (see CR 122.6).
+pub(crate) fn entry<L: Layout>(arrival: Arrival) -> Entry<L> {
+    Entry {
+        tapped: arrival.tapped,
+        counters: arrival.counters.map(|(kind, n)| (kind, L::Count::from(n))),
+        ..Entry::default()
+    }
+}
+
+/// Has `controller` choose what each of `arrived`, which arrived as `arriving` says, attacks,
+/// when there is a choice, and takes out of combat each that is not a creature (see
+/// CR 506.3a).
+pub(crate) fn aim<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    controller: Seat,
+    arrived: Bitboard<L::Slot>,
+    arriving: &Arriving<L>,
+) -> Result<(), Stop> {
+    if arriving.entry.attacking.is_none() {
+        return Ok(());
+    }
+    if let Some(opts) = &arriving.choices {
+        // Show the permanents while their controller chooses. As with other choices during
+        // resolution, the engine replays the instruction with each answer as it arrives.
+        let prompt = Prompt::new(Purpose::Attack).part(Part::Aim);
+        for &slot in game.state.in_game_order(game.table, arrived)?.iter() {
+            let aimed = Bitboard::single(slot);
+            let chosen =
+                choices::aim(game, resolution, controller, aimed, opts.as_slice(), prompt)?;
+            let target = if let Opt::AttackPlayer(player) = chosen {
+                AttackTarget::Player(player)
+            } else {
+                let Opt::Defender(walker) = chosen else {
+                    unreachable!("a defender")
+                };
+                // The player it arrived attacking.
+                let Some(walker) = walker else {
+                    continue;
+                };
+                combat::battles::attacked(game.state, walker)
+            };
+            if let Some(permanent) = game.state.permanent_at(slot) {
+                game.state.choose_attacked(permanent, target);
+            }
+        }
+    }
+    super::attacking::leave_noncreatures(game, arrived)?;
+    Ok(())
+}
+
+/// Creates permanents with `make` under `controller`'s control, arriving as `arrival` says
+/// ([`plan`], then [`aim`]). `make` takes how each enters and whether they may be one stack
+/// of tokens, and returns them. An arrival of [`Arrival::NONE`] costs one compare.
+pub(crate) fn arrive<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    controller: Seat,
+    arrival: Arrival,
+    defending: PlayerSet,
+    make: impl FnOnce(&mut Game<'_, L>, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    if arrival.is_none() {
+        return Ok(make(game, Entry::default(), true)?);
+    }
+    arrive_cold(game, resolution, controller, arrival, defending, make)
+}
+
+#[cold]
+#[inline(never)]
+fn arrive_cold<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    controller: Seat,
+    arrival: Arrival,
+    defending: PlayerSet,
+    make: impl FnOnce(&mut Game<'_, L>, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let arriving = plan(game, arrival, controller, defending)?;
+    let arrived = make(game, arriving.entry, arriving.may_stack())?;
+    aim(game, resolution, controller, arrived, &arriving)?;
+    Ok(arrived)
+}

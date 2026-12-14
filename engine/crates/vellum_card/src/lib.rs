@@ -82,8 +82,8 @@ pub use definition::{
     FaceAbility, FaceIx, FlavorWord, ObjectAbility, card, card_with_shape,
 };
 pub use effect::{
-    Amount, Attacking, CastFace, CastTerms, Comparison, Condition, CopyChange, CopyException,
-    DieResult, DividedTotal, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect,
+    Amount, Arrival, Attacking, CastFace, CastTerms, Comparison, Condition, CopyChange, CopyException,
+    Defenders, DieResult, DividedTotal, Drawers, Effect, ExileMatch, FaceDownWay, Found, KeywordEffect,
     LibraryOrder, LibraryPosition, LibraryRest, Manifest, Objects, PermitStatus, Players,
     PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
     StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
@@ -137,7 +137,7 @@ pub mod prelude {
     };
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Added, Amount,
-        Army, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace, CastNumber,
+        Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef, CastFace, CastNumber,
         CastTerms, CastingKind, CastingOption, Castings, Choose, Chosen, ChosenKind, Colors,
         ComboAnswer, ComboDef, ComboOutcome, ComboPick, ComboStep, CommanderKeyword, Comparison,
         Condition, CopyChange, CopyException, Cost, CostAction, CostPart, CounterKind, DamageMatch,

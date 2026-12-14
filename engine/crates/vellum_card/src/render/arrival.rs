@@ -1,0 +1,64 @@
+//! The rules text of how a created token arrives ([`crate::Arrival`]): "a tapped Treasure
+//! token", "... that are tapped and attacking", "a token that's a copy of ... and that's
+//! tapped and attacking".
+
+use super::Ctx;
+use super::words::counted;
+use crate::definition::CardDef;
+use crate::effect::{Amount, Arrival, Attacking, Defenders, Players};
+
+impl Ctx {
+    /// "Create a tapped Treasure token", "create a 1/1 white Soldier creature token that's
+    /// tapped and attacking that player or a planeswalker they control".
+    pub(super) fn create_tokens(
+        &mut self,
+        player: Players,
+        token: &'static CardDef,
+        count: Amount,
+        arrival: Arrival,
+    ) -> String {
+        self.clause(player, ("create", "creates"), |c| {
+            // "Tapped" alone is an adjective before the token: "a tapped Treasure token".
+            let adjective = if arrival.tapped && arrival.attacking.is_none() {
+                "tapped "
+            } else {
+                ""
+            };
+            let tokens = c.tokens_with_adjectives(token, count, adjective);
+            match c.arrival_words(arrival, count) {
+                Some(words) => format!("{tokens} {words}"),
+                None => tokens,
+            }
+        })
+    }
+
+    /// The words after the tokens that say how they arrive, beyond a "tapped" before them:
+    /// "that's tapped and attacking", "that are tapped and attacking that player or a
+    /// planeswalker they control", "with two +1/+1 counters on it". `None` when nothing
+    /// follows.
+    pub(super) fn arrival_words(&mut self, arrival: Arrival, count: Amount) -> Option<String> {
+        let one = matches!(count, Amount::Fixed(1));
+        let mut words = Vec::new();
+        if let Some(attacking) = arrival.attacking {
+            let that = if one { "that's" } else { "that are" };
+            words.push(match attacking {
+                // Oracle leaves the defender unsaid when any opponent may be attacked ("tapped
+                // and attacking", as Hero of Bladehold's tokens): its controller chooses.
+                Attacking::Players(Defenders::EachOpponent) | Attacking::WhatCostAttacked => {
+                    format!("{that} tapped and attacking")
+                }
+                Attacking::Players(whom) => {
+                    let whom = self.player(*whom.players());
+                    format!("{that} tapped and attacking {whom} or a planeswalker they control")
+                }
+            });
+        }
+        if let Some((kind, n)) = arrival.counters {
+            let name = kind.name();
+            let counters = counted(n, &format!("{name} counter"), &format!("{name} counters"));
+            let on = if one { "it" } else { "them" };
+            words.push(format!("with {counters} on {on}"));
+        }
+        (!words.is_empty()).then(|| words.join(" "))
+    }
+}

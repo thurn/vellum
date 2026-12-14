@@ -127,8 +127,7 @@ impl CardDef {
     }
 
     /// Calls `visit` with every token and emblem the effect data of the card's faces
-    /// creates ([`Effect::CreateTokens`], [`Effect::CreateTappedTokens`],
-    /// [`Effect::CreateAttackingTokens`],
+    /// creates ([`Effect::CreateTokens`],
     /// [`Effect::Amass`], [`Effect::GetEmblem`], the Ring's emblems of an [`Effect::RingTempts`]
     /// ([`crate::designations::RING_LEVELS`]), and the token of an [`Effect::Keyword`], such
     /// as fabricate's Servo): what the card must list among what it creates ([`CardDef::tokens`])
@@ -161,8 +160,6 @@ impl CardDef {
                         }
                     } else if !emblems_only
                         && let Effect::CreateTokens { token: made, .. }
-                        | Effect::CreateTappedTokens { token: made, .. }
-                        | Effect::CreateAttackingTokens { token: made, .. }
                         | Effect::Amass {
                             army: crate::Army { token: made, .. },
                             ..

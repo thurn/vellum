@@ -4,7 +4,7 @@
 //! Implements: none. Helpers for batched resolution under the parent module's rules.
 
 use vellum_card::{
-    Ability, Amount, Behavior, Comparison, Condition, Effect, Objects, Recipients, Types,
+    Ability, Amount, Arrival, Behavior, Comparison, Condition, Effect, Objects, Recipients, Types,
     Zone as CardZone,
 };
 use vellum_kernel::PlayerSet;
@@ -138,6 +138,7 @@ pub(super) fn resolve_sequence<L: Layout>(
                 player,
                 token,
                 count: amt,
+                arrival: Arrival::NONE,
             } => {
                 if !amount_is_invariant(&amt)
                     || replaces.replaces(ReplacementKind::Tokens)
@@ -338,7 +339,15 @@ pub(super) fn condition_is_invariant<L: Layout>(
             to: Recipients::Players(_),
             ..
         } => true,
-        Effect::CreateTokens { token, .. } | Effect::CreateTappedTokens { token, .. } => {
+        // Tokens created tapped are as many as untapped ones; attacking ones were never
+        // treated as invariant.
+        Effect::CreateTokens {
+            token,
+            arrival: Arrival {
+                attacking: None, ..
+            },
+            ..
+        } => {
             let what: Copiable<L> = tokens::predefined(t, token);
             !filter_may_match_types(filter, what.types(t))
         }

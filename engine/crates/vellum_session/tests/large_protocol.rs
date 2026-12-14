@@ -48,6 +48,7 @@ static LEGION_MAKER: CardDef = CardDef {
                 player: you(),
                 token: &SOLDIER_TOKEN,
                 count: Amount::Fixed(200),
+                arrival: vellum_card::Arrival::NONE,
             }),
         ],
         has_mana_cost: true,

@@ -315,25 +315,16 @@ impl<L: Layout> Run<'_, '_, L> {
                 player,
                 token,
                 count,
-            } => tokens::create_instruction(self, player, token, count)?,
-            Effect::CreateTappedTokens {
-                player,
-                token,
-                count,
-            } => tokens::create_tapped_instruction(self, player, token, count)?,
+                arrival,
+            } => tokens::create_instruction(self, player, token, count, arrival)?,
             Effect::CreateSizedTokens(sized) => tokens::create_sized_instruction(self, sized)?,
-            Effect::CreateAttackingTokens {
-                player,
-                token,
-                count,
-                attacking,
-            } => tokens::create_attacking_instruction(self, player, token, count, attacking)?,
             Effect::CreateCopies {
                 player,
                 of,
                 count,
                 except,
-            } => tokens::create_copies_instruction(self, player, of, count, except)?,
+                arrival,
+            } => tokens::create_copies_instruction(self, player, of, count, except, arrival)?,
             Effect::BecomeCopy {
                 objects,
                 of,
@@ -552,9 +543,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::CreateTokens { .. }
-            | Effect::CreateTappedTokens { .. }
             | Effect::CreateSizedTokens(_)
-            | Effect::CreateAttackingTokens { .. }
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }

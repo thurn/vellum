@@ -130,32 +130,6 @@ impl Ctx {
         clause
     }
 
-    /// "Create a 1/1 white Soldier creature token that's tapped and attacking that player or
-    /// a planeswalker they control".
-    pub(super) fn create_attacking_tokens(
-        &mut self,
-        player: Players,
-        token: &'static CardDef,
-        count: Amount,
-        attacking: Players,
-    ) -> Vec<String> {
-        vec![self.clause(player, ("create", "creates"), |c| {
-            let tokens = c.tokens(token, count);
-            let that = if matches!(count, Amount::Fixed(1)) {
-                "that's"
-            } else {
-                "that are"
-            };
-            // Oracle leaves the defender unsaid when any opponent may be attacked ("tapped and
-            // attacking", as Gut, True Soul Zealot's token): its controller chooses the defender.
-            if attacking == Players::EachOpponent {
-                return format!("{tokens} {that} tapped and attacking");
-            }
-            let whom = c.player(attacking);
-            format!("{tokens} {that} tapped and attacking {whom} or a planeswalker they control")
-        })]
-    }
-
     /// "Put a +1/+1 counter on target creature", or with `on` false, "remove two charge
     /// counters from this artifact".
     pub(super) fn counters(

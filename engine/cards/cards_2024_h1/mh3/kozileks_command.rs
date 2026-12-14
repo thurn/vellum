@@ -25,6 +25,7 @@ pub static CARD: CardDef = Printed::KozileksCommand
                     player: target_player(),
                     token: &ELDRAZI_SPAWN,
                     count: Amount::X,
+                    arrival: Arrival::NONE,
                 },
                 &[TargetSpec::player()],
             ),

@@ -29,6 +29,7 @@ mod abilities;
 mod acts;
 mod amounts;
 mod assigns;
+mod arrival;
 mod attached;
 mod attack_keywords;
 mod auras;
@@ -168,6 +169,8 @@ struct Ctx {
     /// cards exiled with this creature" are "cards exiled this way" ([`Ctx::exile_run`]).
     linked_this_way: bool,
     carried_tokens_plural: Option<bool>,
+    /// Whether the carried tokens are "the token" rather than "it" ([`Ctx::delay`]).
+    carried_the_tokens: bool,
     /// What the text calls the card one player picked from a hand and put onto the battlefield
     /// ([`Ctx::hidden_put`]), when a later instruction refers to it: "that creature" in "That
     /// creature gains haste. Sacrifice that creature at the beginning of the next end step."
@@ -301,6 +304,7 @@ impl Ctx {
             exiled_one: false,
             linked_this_way: false,
             carried_tokens_plural: None,
+            carried_the_tokens: false,
             put_from_hand: None,
             done_this_way: None,
             attached_said: None,

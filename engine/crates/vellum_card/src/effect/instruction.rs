@@ -390,21 +390,16 @@ pub enum Effect {
     GainLife { player: Players, amount: Amount },
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },
-    /// "[Player] creates [count] [token] tokens" ([`super::build::create_tokens`]).
+    /// "[Player] creates [count] [token] tokens[ that are tapped and attacking]"
+    /// ([`super::build::create_tokens_arriving`]).
     CreateTokens {
         player: Players,
         token: &'static CardDef,
         count: Amount,
+        arrival: super::Arrival,
     },
-    /// "[Player] creates [count] [token] tokens that are tapped and attacking [players]"
-    /// ([`super::build::create_attacking_tokens`]).
-    CreateAttackingTokens {
-        player: Players,
-        token: &'static CardDef,
-        count: Amount,
-        attacking: Players,
-    },
-    /// "[Player] creates [count] tokens that are copies of [object]" ([`super::build::create_copy`]).
+    /// "[Player] creates [count] tokens that are copies of [object][, tapped and attacking]"
+    /// ([`super::build::create_copies_arriving`]).
     CreateCopies {
         player: Players,
         of: Objects,
@@ -412,6 +407,7 @@ pub enum Effect {
         /// The exception of the ability's own face the copies are made with
         /// ([`crate::Face::excepts`]), or none for exact copies.
         except: Option<ExceptIx>,
+        arrival: super::Arrival,
     },
     /// "[Objects] become a copy of [of]" ([`super::build::become_copy`],
     /// [`super::build::become_copy_except`]).
@@ -699,13 +695,6 @@ pub enum Effect {
     OnStack(super::StackEffect),
     /// "[First] fights [second]" ([`super::build::fight`]): Prey Upon and Kraul Harpooner.
     Fight(Objects, Objects),
-    /// "[Player] creates [count] tapped [token] tokens", which never became tapped (see
-    /// CR 603.2e): Baloth Prime's 4/4 Beast and Magda, the Hoardmaster's Treasure.
-    CreateTappedTokens {
-        player: Players,
-        token: &'static CardDef,
-        count: Amount,
-    },
     /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none. Sharktocrab.
     Adapt(u8),
     /// "Unattach [objects]": each attached object becomes attached to nothing and stays on the

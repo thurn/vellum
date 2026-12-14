@@ -97,6 +97,7 @@ fn what_a_card_creates_includes_what_its_modes_create() {
         player: Players::You,
         token: &TOKEN,
         count: Amount::Fixed(1),
+        arrival: crate::Arrival::NONE,
     };
     static SPELL: CardDef = card(
         "Command",

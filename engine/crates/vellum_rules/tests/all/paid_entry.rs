@@ -76,6 +76,7 @@ static COPY_TARGET: Effect = Effect::CreateCopies {
     of: target(),
     count: Amount::Fixed(1),
     except: None,
+    arrival: vellum_card::Arrival::NONE,
 };
 
 /// "Create a token that's a copy of target artifact."

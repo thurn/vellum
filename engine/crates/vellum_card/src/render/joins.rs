@@ -1,7 +1,7 @@
 //! Which instructions Oracle text joins into one sentence: with ", then" or with "and".
 
 use super::Ctx;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Arrival, Effect, Objects, Players};
 use crate::{Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, SpecIx, TargetSpec};
 
@@ -299,8 +299,9 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect) -> bool {
             }
         ) | (
             // "Create a tapped 4/4 Beast creature token and untap this creature."
-            Effect::CreateTappedTokens {
+            Effect::CreateTokens {
                 player: Players::You,
+                arrival: Arrival::TAPPED,
                 ..
             },
             Effect::Untap(Objects::This)

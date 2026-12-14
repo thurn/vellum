@@ -12,7 +12,7 @@ use sequence::{
 };
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CounterKind, Effect, Keywords, Objects, Recipients,
+    Ability, AbilityKind, Arrival, Behavior, CounterKind, Effect, Keywords, Objects, Recipients,
     TriggerEvent, Types,
 };
 use vellum_kernel::format::SimultaneousDraws;
@@ -478,6 +478,7 @@ fn resolve_linear<L: Layout>(
             player,
             token,
             count: amt,
+            arrival: Arrival::NONE,
         } => {
             if !amount_is_invariant(&amt)
                 || replaces.replaces(ReplacementKind::Tokens)
@@ -513,6 +514,7 @@ fn resolve_linear<L: Layout>(
             of: Objects::This,
             count: amt,
             except,
+            arrival: Arrival::NONE,
         } => {
             if !amount_is_invariant(&amt)
                 || replaces.replaces(ReplacementKind::Tokens)

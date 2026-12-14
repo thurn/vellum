@@ -13,6 +13,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             player,
             token,
             count,
+            arrival,
         } => player_count(
             player,
             count,
@@ -20,36 +21,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 player,
                 token,
                 count,
-            },
-            add,
-        ),
-        Effect::CreateTappedTokens {
-            player,
-            token,
-            count,
-        } => player_count(
-            player,
-            count,
-            |player, count| Effect::CreateTappedTokens {
-                player,
-                token,
-                count,
-            },
-            add,
-        ),
-        Effect::CreateAttackingTokens {
-            player,
-            token,
-            count,
-            attacking,
-        } => player_count(
-            player,
-            count,
-            |player, count| Effect::CreateAttackingTokens {
-                player,
-                token,
-                count,
-                attacking,
+                arrival,
             },
             add,
         ),

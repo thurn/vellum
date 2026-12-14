@@ -495,13 +495,30 @@ impl Ctx {
     /// Render an instruction whose wording can depend on the preceding instruction.
     fn sequence_step(&mut self, previous: Option<&Effect>, effect: &Effect) -> Vec<String> {
         match (previous, effect) {
+            // After a copy "that's tapped and attacking", "it" could be the creature copied, so
+            // Oracle says "the token": "Exile the token at end of combat."
             (
-                Some(
-                    Effect::CreateCopies { count, .. }
-                    | Effect::CreateTokens { count, .. }
-                    | Effect::CreateTappedTokens { count, .. }
-                    | Effect::CreateAttackingTokens { count, .. },
-                ),
+                Some(Effect::CreateCopies {
+                    count,
+                    arrival:
+                        crate::Arrival {
+                            attacking: Some(_), ..
+                        },
+                    ..
+                }),
+                Effect::Delay {
+                    ability,
+                    object: Some(Objects::Those),
+                    ..
+                },
+            ) => {
+                self.carried_the_tokens = true;
+                let clauses = self.delay(*ability, Some(*count != Amount::Fixed(1)));
+                self.carried_the_tokens = false;
+                clauses
+            }
+            (
+                Some(Effect::CreateCopies { count, .. } | Effect::CreateTokens { count, .. }),
                 Effect::Delay {
                     ability,
                     object: Some(Objects::Those),

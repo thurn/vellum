@@ -427,14 +427,13 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             );
         }
         Effect::CreateTokens { .. }
-        | Effect::CreateTappedTokens { .. }
-        | Effect::CreateAttackingTokens { .. }
         | Effect::CreateSizedTokens(_) => tokens::neighbours(*effect, &mut add),
         Effect::CreateCopies {
             player,
             of,
             count,
             except,
+            arrival,
         } => {
             for (name, count) in amounts(count) {
                 add(
@@ -445,6 +444,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                         of,
                         count,
                         except,
+                        arrival,
                     },
                 );
             }

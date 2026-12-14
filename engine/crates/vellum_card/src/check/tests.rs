@@ -248,6 +248,7 @@ fn a_copy_with_an_exception_its_face_does_not_list_is_refused() {
         of: Objects::This,
         count: Amount::Fixed(1),
         except: Some(ExceptIx::new(0)),
+        arrival: crate::Arrival::NONE,
     };
     const COPY: &[Ability] = &[Ability::spell().effect(&EXCEPTED)];
     assert_eq!(checked(COPY), Err(Malformed::Copy));

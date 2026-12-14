@@ -39,8 +39,6 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::GainLife { player, .. }
         | Effect::LoseLife { player, .. }
         | Effect::CreateTokens { player, .. }
-        | Effect::CreateTappedTokens { player, .. }
-        | Effect::CreateAttackingTokens { player, .. }
         | Effect::CreateCopies { player, .. }
         | Effect::CreateSizedTokens(&crate::SizedTokens { player, .. })
         | Effect::AddMana { player, .. }

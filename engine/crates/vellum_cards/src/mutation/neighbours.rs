@@ -73,8 +73,7 @@ pub(super) fn mutants(def: &'static CardDef) -> Vec<Mutant> {
 
 /// `def` with its `k`th token or emblem replaced by `made`: in [`CardDef::tokens`], so a game's
 /// table holds it, and in every instruction that creates the old one, which names it by
-/// pointer ([`Effect::CreateTokens`], [`Effect::CreateAttackingTokens`],
-/// [`Effect::GetEmblem`]).
+/// pointer ([`Effect::CreateTokens`], [`Effect::GetEmblem`]).
 pub(super) fn making(def: &'static CardDef, k: usize, made: &'static CardDef) -> &'static CardDef {
     let old = def.tokens[k];
     let mut tokens = def.tokens.to_vec();
@@ -162,30 +161,12 @@ fn replaced(
             player,
             token,
             count,
+            arrival,
         } if std::ptr::eq(token, old) => Some(Effect::CreateTokens {
             player,
             token: made,
             count,
-        }),
-        Effect::CreateTappedTokens {
-            player,
-            token,
-            count,
-        } if std::ptr::eq(token, old) => Some(Effect::CreateTappedTokens {
-            player,
-            token: made,
-            count,
-        }),
-        Effect::CreateAttackingTokens {
-            player,
-            token,
-            count,
-            attacking,
-        } if std::ptr::eq(token, old) => Some(Effect::CreateAttackingTokens {
-            player,
-            token: made,
-            count,
-            attacking,
+            arrival,
         }),
         Effect::GetEmblem { player, emblem } if std::ptr::eq(emblem, old) => {
             Some(Effect::GetEmblem {

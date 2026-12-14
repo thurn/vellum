@@ -104,7 +104,6 @@ impl Effect {
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::CreateTokens { .. }
-            | Effect::CreateTappedTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
@@ -141,7 +140,6 @@ impl Effect {
             | Effect::ChooseValue { .. }
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
-            | Effect::CreateAttackingTokens { .. }
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::ReturnTransformed { .. }

@@ -3,7 +3,7 @@
 use super::Ctx;
 use crate::ability::{Ability, Behavior};
 use crate::characteristics::{Colors, Keywords, Subtype, Subtypes, Types};
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Arrival, Attacking, Defenders, Effect, Objects, Players};
 use crate::ids::TurnStep;
 use crate::trigger::{Trigger, TriggerEvent};
 use crate::words::SubtypeWords;
@@ -30,11 +30,16 @@ fn mobilize_parts(
 ) -> Option<(u8, AbilityIx, &'static CardDef)> {
     let Behavior::Data(Effect::Sequence(
         [
-            Effect::CreateAttackingTokens {
+            Effect::CreateTokens {
                 player: Players::You,
                 token,
                 count: Amount::Fixed(n),
-                attacking: Players::EachOpponent,
+                arrival:
+                    Arrival {
+                        tapped: true,
+                        attacking: Some(Attacking::Players(Defenders::EachOpponent)),
+                        counters: None,
+                    },
             },
             Effect::Delay {
                 ability: sacrifice,

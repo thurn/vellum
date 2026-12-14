@@ -49,5 +49,6 @@ pub(super) fn instruction<L: Layout>(
         }
     }
     let count = vellum_card::Amount::Fixed(count);
-    Ok(tokens::create_instruction(run, Players::You, servo, count)?)
+    let arrival = vellum_card::Arrival::NONE;
+    tokens::create_instruction(run, Players::You, servo, count, arrival)
 }

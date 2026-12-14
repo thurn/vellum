@@ -103,6 +103,7 @@ impl Ability {
                 of: Objects::This,
                 count: crate::effect::Amount::Fixed(1),
                 except: None,
+                arrival: crate::Arrival::NONE,
             }
         ) && matches!(
             haste,

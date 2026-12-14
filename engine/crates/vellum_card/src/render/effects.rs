@@ -355,25 +355,14 @@ impl Ctx {
                     }
                 })]
             }
+            // "Create a tapped Treasure token", "create two tapped 4/4 green Beast creature
+            // tokens", "... that are tapped and attacking".
             Effect::CreateTokens {
                 player,
                 token,
                 count,
-            } => vec![self.clause(player, ("create", "creates"), |c| c.tokens(token, count))],
-            Effect::CreateAttackingTokens {
-                player,
-                token,
-                count,
-                attacking,
-            } => self.create_attacking_tokens(player, token, count, attacking),
-            // "Create a tapped Treasure token", "create two tapped 4/4 green Beast creature tokens".
-            Effect::CreateTappedTokens {
-                player,
-                token,
-                count,
-            } => vec![self.clause(player, ("create", "creates"), |c| {
-                c.tokens_with_adjectives(token, count, "tapped ")
-            })],
+                arrival,
+            } => vec![self.create_tokens(player, token, count, arrival)],
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::AddCounters {
                 kind,
@@ -483,7 +472,8 @@ impl Ctx {
                 of,
                 count,
                 except,
-            } => vec![self.create_copies(player, of, count, except)],
+                arrival,
+            } => vec![self.create_copies(player, of, count, except, arrival)],
             Effect::BecomeCopy {
                 objects,
                 of,

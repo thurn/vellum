@@ -21,6 +21,7 @@ pub static CARD: CardDef = Printed::Mycoloth
                 player: you(),
                 token: &SAPROLING,
                 count: Amount::Counters(Objects::This, CounterKind::PlusOne),
+                arrival: Arrival::NONE,
             },
         ),
     ])
