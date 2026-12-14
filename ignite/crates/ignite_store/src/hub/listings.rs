@@ -6,8 +6,9 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, 
 
 use crate::Result;
 
-/// How many listings of one family are kept; older ones are forgotten. Machines on different
-/// platforms and branches store their own, so this is more than one machine keeps. At 48 the
+/// How many listings of one family each machine keeps; older ones are forgotten. Partitioning
+/// by `(family, machine)` stops busy ticket workers on one platform from evicting another
+/// platform's listing that tip verification needs. At 48 per family without deduplication the
 /// listings and their texts were 1.3 GB of the hub's database on 2026-12-03.
 pub const KEPT: i64 = 8;
 
@@ -61,16 +62,16 @@ pub fn put(
     Ok(())
 }
 
-/// Forgets all but the [`KEPT`] newest listings of each family, and the texts no listing names
-/// any more; returns how many listings it forgot. Upkeep runs it, so that a machine storing a
-/// listing never waits while megabytes of old ones are deleted.
+/// Forgets all but the [`KEPT`] newest listings of each family per machine, and the texts no
+/// listing names any more; returns how many listings it forgot. Upkeep runs it, so that a
+/// machine storing a listing never waits while megabytes of old ones are deleted.
 pub fn prune(conn: &Connection) -> Result<u64> {
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
     let forgotten = tx.execute(
         "DELETE FROM listings WHERE rowid IN (
            SELECT rowid FROM (
              SELECT rowid, row_number() OVER (
-               PARTITION BY family ORDER BY at DESC, rowid DESC) AS newest
+               PARTITION BY family, machine ORDER BY at DESC, rowid DESC) AS newest
              FROM listings)
            WHERE newest > ?1)",
         params![KEPT],
@@ -105,7 +106,7 @@ mod tests {
         assert_eq!(get(&conn, "unit", "h1").unwrap(), None);
         for n in 1..=KEPT {
             let at = format!("2026-11-02T00:{:02}:{:02}.000Z", n / 60, n % 60);
-            put(&conn, "unit", &format!("h{n}"), "[n]", "m-2", &at).unwrap();
+            put(&conn, "unit", &format!("h{n}"), "[n]", "m-1", &at).unwrap();
         }
         assert!(
             get(&conn, "unit", "h0").unwrap().is_some(),
@@ -125,6 +126,30 @@ mod tests {
             texts(&conn),
             1,
             "the text only the oldest named is gone too"
+        );
+    }
+
+    #[test]
+    fn listings_from_one_machine_do_not_evict_another_machines_listing() {
+        let conn = open_in_memory().unwrap();
+        put(
+            &conn,
+            "unit",
+            "linux-hash",
+            "[linux]",
+            "m-linux",
+            "2026-11-01T00:00:00.000Z",
+        )
+        .unwrap();
+        for n in 1..=KEPT + 2 {
+            let at = format!("2026-11-02T00:{:02}:{:02}.000Z", n / 60, n % 60);
+            put(&conn, "unit", &format!("mac-{n}"), "[mac]", "m-mac", &at).unwrap();
+        }
+        assert_eq!(prune(&conn).unwrap(), 2);
+        assert_eq!(
+            get(&conn, "unit", "linux-hash").unwrap().as_deref(),
+            Some("[linux]"),
+            "another machine's listing survives pruning"
         );
     }
 
