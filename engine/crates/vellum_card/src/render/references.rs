@@ -363,6 +363,12 @@ impl Ctx {
             }
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => "its".to_owned(),
             Objects::This if self.this_is_it => "its".to_owned(),
+            Objects::Target(n)
+                if let Some((target, name)) = &self.named_condition_target
+                    && n == *target =>
+            {
+                format!("{name}'s")
+            }
             Objects::Target(n) => match self.target(n) {
                 Some(phrase) => format!("{phrase}'s"),
                 None if self.target_is_plural(n) => "their".to_owned(),

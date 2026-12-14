@@ -331,6 +331,14 @@ const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          controller is also the returning card's owner",
     ),
     (
+        "Silversmote Ghoul",
+        "ability 0",
+        "under Players::You",
+        "the card's owner controls its graveyard trigger, so both versions return it under \
+         that player's control. In the shared graveyard the card has no owner, so both \
+         versions give it to the player whose ability returns it",
+    ),
+    (
         "Winds of Abandon",
         "ability 0, step 1",
         "Players::EachOpponent",

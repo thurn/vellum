@@ -1,11 +1,43 @@
 //! Wording for conditions about who controls a permanent.
 
-use crate::{Condition, Effect, Filter, Objects, Players, Zone};
+use crate::{Condition, Effect, Filter, Objects, Players, SpecIx, Zone};
 
 use super::super::filters::Kind;
 use super::Ctx;
 
 impl Ctx {
+    /// The antecedent of "if that artifact is put into a graveyard this way" after a
+    /// destroy instruction. Its outcome includes all objects that left the battlefield,
+    /// so the condition checks which zone they reached.
+    pub(in crate::render) fn destroyed_target_in_graveyard(
+        &mut self,
+        condition: Condition,
+        previous: Option<&Effect>,
+    ) -> Option<(SpecIx, String)> {
+        if condition != Condition::Is(Objects::Those, Filter::InZone(Zone::Graveyard)) {
+            return None;
+        }
+        let previous = previous?;
+        let previous = if let Effect::May { effect, .. } = previous {
+            *effect
+        } else {
+            previous
+        };
+        let Effect::Destroy {
+            objects: Objects::Target(target),
+            ..
+        } = *previous
+        else {
+            return None;
+        };
+        let spec = self.targets.get(target.index())?;
+        if spec.several() {
+            return None;
+        }
+        let noun = self.noun(super::kind_of(spec.filter), Kind::Permanent);
+        Some((target, format!("that {}", noun.singular(Kind::Permanent))))
+    }
+
     /// A condition about the controller of the permanent just put onto the battlefield.
     pub(in crate::render) fn condition_after(
         &mut self,

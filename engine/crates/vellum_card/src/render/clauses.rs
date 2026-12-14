@@ -262,11 +262,19 @@ impl Ctx {
             condition,
             Condition::Compare(crate::Amount::Counters(Objects::This, _), ..)
         );
-        let condition = self.condition_after(condition, previous);
+        let named_target = self.destroyed_target_in_graveyard(condition, previous);
+        let condition = match &named_target {
+            Some((_, name)) => format!("{name} is put into a graveyard this way"),
+            None => self.condition_after(condition, previous),
+        };
         let saved = std::mem::replace(&mut self.state_you, state_you);
         let saved_it = self.this_is_it;
         self.this_is_it |= names_this;
+        let saved_target = named_target.map(|target| self.named_condition_target.replace(target));
         let mut clauses = self.effect(then);
+        if let Some(saved_target) = saved_target {
+            self.named_condition_target = saved_target;
+        }
         self.this_is_it = saved_it;
         if did
             && cast_trigger

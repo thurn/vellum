@@ -250,6 +250,33 @@
       ]
     }
   ],
+  "Afflicted Deserter // Werewolf Ransacker": [
+    {
+      "published_at": "2011-01-22",
+      "hash": "1aacf0cdc541",
+      "scenario": ["Declining to destroy the chosen artifact deals no damage"]
+    },
+    {
+      "published_at": "2011-01-22",
+      "hash": "c36686535e51",
+      "scenario": ["Copying the Ransacker does not trigger artifact destruction"]
+    },
+    {
+      "published_at": "2011-01-22",
+      "hash": "48e420f2e1d6",
+      "scenario": ["Destroying an artifact token deals damage to its controller"]
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "b219d30a3dbe",
+      "scenario": [
+        "An indestructible artifact stays and its controller takes no damage",
+        "A regeneration shield saves the artifact and prevents the damage",
+        "Declining to destroy the chosen artifact deals no damage",
+        "Rest in Peace exiles the destroyed artifact and prevents the damage"
+      ]
+    }
+  ],
   "Agatha's Soul Cauldron": [
     {
       "published_at": "2023-09-01",
@@ -10849,6 +10876,33 @@
       ]
     }
   ],
+  "Resplendent Angel": [
+    {
+      "published_at": "2018-07-13",
+      "hash": "1224cdf075ab",
+      "scenario": ["Two gains of five before the Angel enters make only one token"]
+    },
+    {
+      "published_at": "2018-07-13",
+      "hash": "9905719ae9f8",
+      "scenario": ["Two gains totaling five make an Angel on the opponent's turn"]
+    },
+    {
+      "published_at": "2018-07-13",
+      "hash": "ef1cfe49719d",
+      "untestable": "Vellum does not implement Two-Headed Giant or shared team life totals."
+    },
+    {
+      "published_at": "2018-07-13",
+      "hash": "48042fe53f3f",
+      "scenario": ["Life gained at the end step cannot trigger Resplendent Angel"]
+    },
+    {
+      "published_at": "2018-07-13",
+      "hash": "86bb7bb335f4",
+      "scenario": ["Two gains of five before the Angel enters make only one token"]
+    }
+  ],
   "Rest in Peace": [
     {
       "published_at": "2018-03-16",
@@ -11561,6 +11615,26 @@
       "published_at": "2017-02-09",
       "hash": "a370b4c39056",
       "covered": "Condition::PermanentLeftBattlefield"
+    }
+  ],
+  "Silversmote Ghoul": [
+    {
+      "published_at": "2020-06-23",
+      "hash": "dda31180a561",
+      "scenario": [
+        "Four life gained returns the Ghoul despite losing six",
+        "Life gained before the Ghoul left your hand still counts"
+      ]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "381f73c45a50",
+      "scenario": ["Exiling the Ghoul before the end step prevents its trigger"]
+    },
+    {
+      "published_at": "2020-06-23",
+      "hash": "3608abf43093",
+      "scenario": ["Gaining three life during the end step is too late"]
     }
   ],
   "Simian Spirit Guide": [

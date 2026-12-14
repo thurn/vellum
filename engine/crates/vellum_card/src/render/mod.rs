@@ -129,6 +129,8 @@ struct Ctx {
     targets: &'static [TargetSpec],
     /// Which targets the text has named, so the next mention is "it".
     mentioned: Vec<bool>,
+    /// The target a condition just named, when "its" would be ambiguous.
+    named_condition_target: Option<(crate::SpecIx, String)>,
     /// The ability's trigger, for "that card" or "that spell" ([`crate::Objects::TriggeredOn`]).
     trigger: Option<&'static Trigger>,
     /// The player the clause being written is about: their library is "their library".
@@ -289,6 +291,7 @@ impl Ctx {
             attached: Attached::Neither,
             targets: &[],
             mentioned: Vec::new(),
+            named_condition_target: None,
             trigger: None,
             subject: None,
             may: false,
