@@ -185,3 +185,56 @@ fn a_newer_divergent_release_is_left_alone_and_the_queued_commit_refused() {
         "{settled:?}"
     );
 }
+
+/// A cloud world in verdict mode whose release family has two checks, one of which the gate
+/// leaves to tip verification, beside another family.
+fn verdict_cloud_world() -> World {
+    let mut world = release_world(
+        vec![
+            ("unit:a", vec!["a.txt"]),
+            ("rel:smoke", vec!["ignite/lib.rs"]),
+            ("rel:slow", vec!["ignite/lib.rs"]),
+        ],
+        vec!["rel:slow"],
+        Vec::new(),
+    );
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
+    as_cloud(world)
+}
+
+#[test]
+fn probe_retry_after_tip_moved_during_gate() {
+    let world = verdict_cloud_world();
+    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("other.txt", "x")]));
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let landed = world.git.tip_now();
+    assert_eq!(world.landings()[0].release.as_ref(), Some(&landed), "{}", reply.text);
+}
+
+#[test]
+fn probe_retry_after_tip_moved_during_family_run() {
+    let world = verdict_cloud_world();
+    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+    let git = world.git.clone();
+    *world.gate.on_family.lock().unwrap() =
+        Some(Box::new(move || git.land_other(&[("other.txt", "x")])));
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let landed = world.git.tip_now();
+    assert_eq!(world.landings()[0].release.as_ref(), Some(&landed), "{}", reply.text);
+}
+
+#[test]
+fn probe_retry_after_tip_moved_touching_release_inputs() {
+    let world = verdict_cloud_world();
+    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("a.txt", "x")]));
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let landed = world.git.tip_now();
+    assert_eq!(world.landings()[0].release.as_ref(), Some(&landed), "{}", reply.text);
+}
