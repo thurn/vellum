@@ -15,7 +15,7 @@ use vellum_kernel::filter::Evaluate;
 
 use super::LAND;
 use super::cast::Game;
-use crate::facade::ids::{Seat, Slot};
+use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::zones::counters;
@@ -25,14 +25,12 @@ const fn card(name: &'static str, face: &'static Face) -> CardDef {
     vellum_card::prelude::card(name, std::slice::from_ref(face))
 }
 
-/// "Creature you control" with `filter`.
-const fn yours(filter: &'static Filter) -> Filter {
-    Filter::All(&[
-        Filter::Types(Types::CREATURE),
-        Filter::Whose(&Players::You),
-        *filter,
-    ])
-}
+/// "Modified creature you control".
+const MODIFIED_YOURS: Filter = Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::You),
+    Filter::Modified,
+]);
 
 /// A green 2/2.
 static BEAR: CardDef = card(
@@ -84,7 +82,7 @@ static TRAMPLER: CardDef = card(
         .cost(ManaCost::NONE)
         .types(Types::ENCHANTMENT)
         .abilities(&[Ability::static_ability(&LayerSpec {
-            affected: permanents(yours(&Filter::Modified)),
+            affected: permanents(MODIFIED_YOURS),
             condition: None,
             modifications: &[Modification::AddKeywords(Keywords::TRAMPLE)],
         })]),
@@ -122,7 +120,10 @@ fn game() -> Game {
     Game::with(&CARDS, DECK, Profile::EXACT)
 }
 
-fn put(g: &mut Game, player: Seat, name: &str) -> Slot {
+/// Puts `name` onto the battlefield under the starting player's control, or with `mine`
+/// false under the other player's.
+fn put(g: &mut Game, mine: bool, name: &str) -> Slot {
+    let player = if mine { g.me } else { g.them };
     g.give(player, name, Zone::Battlefield)
 }
 
@@ -158,7 +159,7 @@ fn remove_counter(g: &mut Game, slot: Slot, kind: CounterKind) {
 #[test]
 fn a_counter_of_any_kind_modifies_a_creature() {
     let mut g = game();
-    let bear = put(&mut g, g.me, BEAR.name);
+    let bear = put(&mut g, true, BEAR.name);
     assert!(!passes(&g, Filter::Modified, bear));
     // A -1/-1 counter is a counter like any other (see CR 700.9).
     add_counter(&mut g, bear, CounterKind::MinusOne);
@@ -171,13 +172,13 @@ fn a_counter_of_any_kind_modifies_a_creature() {
 #[test]
 fn an_equipment_equips_and_modifies_and_an_attached_artifact_that_is_none_does_not() {
     let mut g = game();
-    let bear = put(&mut g, g.me, BEAR.name);
-    let trinket = put(&mut g, g.me, TRINKET.name);
+    let bear = put(&mut g, true, BEAR.name);
+    let trinket = put(&mut g, true, TRINKET.name);
     attach(&mut g, trinket, bear);
     assert!(!passes(&g, Filter::Equipped, bear));
     assert!(!passes(&g, Filter::Modified, bear));
     // An Equipment an opponent controls equips it too.
-    let gear = put(&mut g, g.them, GEAR.name);
+    let gear = put(&mut g, false, GEAR.name);
     attach(&mut g, gear, bear);
     assert!(passes(&g, Filter::Equipped, bear));
     assert!(passes(&g, Filter::Modified, bear));
@@ -187,8 +188,8 @@ fn an_equipment_equips_and_modifies_and_an_attached_artifact_that_is_none_does_n
 #[test]
 fn only_an_aura_its_controller_controls_modifies_a_creature() {
     let mut g = game();
-    let bear = put(&mut g, g.me, BEAR.name);
-    let aura = put(&mut g, g.them, AURA.name);
+    let bear = put(&mut g, true, BEAR.name);
+    let aura = put(&mut g, false, AURA.name);
     attach(&mut g, aura, bear);
     assert!(passes(&g, Filter::Enchanted { ours: false }, bear));
     assert!(!passes(&g, Filter::Enchanted { ours: true }, bear));
@@ -203,9 +204,9 @@ fn only_an_aura_its_controller_controls_modifies_a_creature() {
 #[test]
 fn trample_for_modified_creatures_follows_a_counter_as_it_comes_and_goes() {
     let mut g = game();
-    put(&mut g, g.me, TRAMPLER.name);
-    let bear = put(&mut g, g.me, BEAR.name);
-    let theirs = put(&mut g, g.them, BEAR.name);
+    put(&mut g, true, TRAMPLER.name);
+    let bear = put(&mut g, true, BEAR.name);
+    let theirs = put(&mut g, false, BEAR.name);
     refresh(&mut g);
     let trample = |g: &Game, slot| g.s.keywords(&g.t, slot).matches(Keywords::TRAMPLE);
     assert!(!trample(&g, bear));
@@ -216,7 +217,7 @@ fn trample_for_modified_creatures_follows_a_counter_as_it_comes_and_goes() {
     remove_counter(&mut g, bear, CounterKind::PlusOne);
     assert!(!trample(&g, bear));
     // An Equipment attached and then unattached.
-    let gear = put(&mut g, g.me, GEAR.name);
+    let gear = put(&mut g, true, GEAR.name);
     attach(&mut g, gear, bear);
     assert!(trample(&g, bear));
     let permanent = g.s.permanent(g.s.object_ref(gear)).unwrap();
@@ -228,17 +229,17 @@ fn trample_for_modified_creatures_follows_a_counter_as_it_comes_and_goes() {
 #[test]
 fn a_creature_made_two_colors_is_multicolored_and_a_colorless_one_is_neither() {
     let mut g = game();
-    let bear = put(&mut g, g.me, BEAR.name);
-    let golem = put(&mut g, g.me, GOLEM.name);
+    let bear = put(&mut g, true, BEAR.name);
+    let golem = put(&mut g, true, GOLEM.name);
     refresh(&mut g);
     assert!(passes(&g, Filter::Colored, bear));
     assert!(!passes(&g, Filter::Multicolored, bear));
-    put(&mut g, g.me, PAINT.name);
+    put(&mut g, true, PAINT.name);
     refresh(&mut g);
     assert!(passes(&g, Filter::Multicolored, bear));
     // White alone is one color.
     assert!(!passes(&g, Filter::Multicolored, golem));
-    let unpainted = put(&mut g, g.them, GOLEM.name);
+    let unpainted = put(&mut g, false, GOLEM.name);
     refresh(&mut g);
     assert!(!passes(&g, Filter::Colored, unpainted));
     assert!(!passes(&g, Filter::Multicolored, unpainted));
