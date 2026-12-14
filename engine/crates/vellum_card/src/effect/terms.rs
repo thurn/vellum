@@ -588,7 +588,16 @@ impl Defenders {
             Players::EachOpponent => Defenders::EachOpponent,
             Players::ThatPlayer => Defenders::ThatPlayer,
             Players::DefendingPlayer => Defenders::DefendingPlayer,
-            _ => panic!("a token can attack only an opponent or that player"),
+            Players::You
+            | Players::EachPlayer
+            | Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::SubgameNonwinners
+            | Players::EachOther(_)
+            | Players::Enchanted
+            | Players::GiftRecipient
+            | Players::Chosen => panic!("a token can attack only an opponent or that player"),
         }
     }
 
