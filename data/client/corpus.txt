@@ -2638,7 +2638,6 @@ lands-crowded
 late-game
 lavaspur-boots/a-creature-the-boots-left-has-no-ward
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered
-lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered-0
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered-ask-7
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered-pass
 lavaspur-boots/an-opponents-planeswalker-ability-aimed-at-the-equipped-creature-is-countered-yes-7
@@ -2735,7 +2734,6 @@ lightning-bolt/generated-8-cast-from-hand-with-a-shield-counter
 lightning-bolt/generated-9-cast-from-hand-with-a-shield-counter
 lightning-bolt/lethal-damage-destroys-only-the-targeted-creature
 lightning-greaves/moves-between-creatures-before-its-host-dies
-lightning-greaves/moves-between-creatures-before-its-host-dies-0
 lightning-greaves/moves-between-creatures-before-its-host-dies-bounced-0
 lightning-greaves/prevents-oust-and-another-equipment-from-targeting-the-equipped-creature
 lightning-greaves/prevents-oust-and-another-equipment-from-targeting-the-equipped-creature-bounced-0
@@ -2760,7 +2758,6 @@ lion-sash/cannot-reconfigure-onto-itself-pass
 lion-sash/grows-reconfigures-onto-a-creature-that-attacks-and-unattaches
 lion-sash/grows-reconfigures-onto-a-creature-that-attacks-and-unattaches-pass
 lion-sash/is-untapped-after-its-creature-attacks-and-it-unattaches
-lion-sash/is-untapped-after-its-creature-attacks-and-it-unattaches-0
 lion-sash/is-untapped-after-its-creature-attacks-and-it-unattaches-bounced-0
 lion-sash/is-untapped-after-its-creature-attacks-and-it-unattaches-pass
 lion-sash/leonin-scimitar-falls-off-lion-sash-as-it-reconfigures
@@ -4052,11 +4049,9 @@ skateboard/moving-skateboard-removes-the-power-bonus-from-its-old-rider
 skateboard/moving-skateboard-removes-the-power-bonus-from-its-old-rider-bounced-2
 skateboard/taps-a-blocker-and-its-new-rider-attacks-immediately
 skateboard/taps-a-blocker-and-its-new-rider-attacks-immediately-1
-skateboard/taps-a-blocker-and-its-new-rider-attacks-immediately-3
 skateboard/taps-a-blocker-and-its-new-rider-attacks-immediately-bounced-3
 skateboard/taps-a-blocker-and-its-new-rider-attacks-immediately-pass
 skullclamp/does-not-trigger-when-its-creature-is-exiled
-skullclamp/does-not-trigger-when-its-creature-is-exiled-0
 skullclamp/does-not-trigger-when-its-creature-is-exiled-bounced-0
 skullclamp/does-not-trigger-when-its-creature-is-exiled-next-turn
 skullclamp/does-not-trigger-when-its-creature-is-exiled-pass
