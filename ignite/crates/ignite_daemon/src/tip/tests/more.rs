@@ -507,3 +507,21 @@ fn a_family_no_machine_of_its_platform_runs_is_reported_at_once() {
     assert_eq!(world.hub.tips_waiting().len(), 1);
     assert_eq!(world.master(), commit("aaaa000"));
 }
+
+#[test]
+fn a_waiting_round_names_its_missing_listings_and_counts_the_rest_by_family() {
+    let names: Vec<CheckName> = [
+        "black:listing",
+        "rust:a",
+        "pytest:x",
+        "rust:b",
+        "markdown:listing",
+    ]
+    .into_iter()
+    .map(|name| CheckName::new(name).unwrap())
+    .collect();
+    assert_eq!(
+        super::machines::waiting_summary(&names),
+        "listings of [black, markdown]; checks of [rust 2, pytest 1]"
+    );
+}

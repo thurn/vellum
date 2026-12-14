@@ -721,9 +721,9 @@ impl TipVerifier {
             }
             TipOutcome::Waiting { checks, unrunnable } => {
                 eprintln!(
-                    "ignite: tip {tip} waits for {} checks, first {}; trying again in {} minutes",
+                    "ignite: tip {tip} waits for {} checks ({}); trying again in {} minutes",
                     checks.len(),
-                    checks.first().map_or("none", CheckName::as_str),
+                    machines::waiting_summary(checks),
                     WAITING_RETRY_S / 60.0
                 );
                 for line in unrunnable {

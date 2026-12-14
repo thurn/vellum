@@ -74,3 +74,27 @@ impl TipVerifier {
         Ok(lines)
     }
 }
+
+/// Says what a waiting tip waits on, for the round's log line: every family whose listing is
+/// missing by name, then the other checks counted by family, largest first. Before, the line
+/// named only the first check in sort order, so a tip that waited on hundreds of checks for
+/// hours showed nothing but `black:listing`, and nobody could tell which families it lacked.
+pub(super) fn waiting_summary(checks: &[CheckName]) -> String {
+    let mut listings = Vec::new();
+    let mut families: BTreeMap<&str, usize> = BTreeMap::new();
+    for check in checks {
+        if check.as_str().ends_with(":listing") {
+            listings.push(check.family());
+        } else {
+            *families.entry(check.family()).or_default() += 1;
+        }
+    }
+    let mut counted: Vec<_> = families.into_iter().collect();
+    counted.sort_by(|(a, left), (b, right)| right.cmp(left).then(a.cmp(b)));
+    let counted: Vec<_> = counted.iter().map(|(f, n)| format!("{f} {n}")).collect();
+    format!(
+        "listings of [{}]; checks of [{}]",
+        listings.join(", "),
+        counted.join(", ")
+    )
+}
