@@ -143,6 +143,7 @@ const BLOCKED_BY_BLOCKERS: Witness = Witness {
     theirs_graveyard: &[],
     mine_graveyard: &[],
     mine_library: &[],
+    life: None,
     prelude: &[],
 };
 
