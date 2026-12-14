@@ -231,7 +231,7 @@ fn recent_result_evidence_keeps_long_rounds_running_without_dispatch() {
         issue.view.estimated_reserved_finish_at,
         Some(now.plus_seconds(8000.0))
     );
-    assert_eq!(issue.view.owner.as_deref(), Some("local"));
+    assert_eq!(issue.view.owner, None);
     assert!(!issue.retried);
     assert!(all_tickets(&conn, now).is_empty());
 }

@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::IncompleteReason;
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Result;
 
@@ -73,10 +74,12 @@ impl TipVerifier {
             let mut next = BTreeMap::<_, Vec<_>>::new();
             for ((low, high), names) in pending {
                 if high - low == 1 {
-                    search.confirm(low, depth, &names, &mut found)?;
+                    search.confirm_range(low, high, depth, None, &names, &mut found)?;
                     continue;
                 }
                 if depth == MAX_RUNS {
+                    let why = format!("it reached its limit of {MAX_RUNS} runs");
+                    search.confirm_range(low, high, depth, Some(why), &names, &mut found)?;
                     continue;
                 }
                 let mid = usize::midpoint(low, high);
@@ -84,13 +87,19 @@ impl TipVerifier {
                     continue;
                 };
                 let outcomes = search.probe(at, &names, false)?;
+                let mut stopped = Vec::new();
                 for name in names {
-                    let range = match outcomes.get(&name) {
-                        Some(Outcome::Fail) => (low, mid),
-                        Some(Outcome::Pass) => (mid, high),
-                        _ => continue,
-                    };
-                    next.entry(range).or_default().push(name);
+                    match outcomes.get(&name) {
+                        Some(Outcome::Fail) => next.entry((low, mid)).or_default().push(name),
+                        Some(Outcome::Pass | Outcome::Flaky) => {
+                            next.entry((mid, high)).or_default().push(name);
+                        }
+                        _ => stopped.push(name),
+                    }
+                }
+                if !stopped.is_empty() {
+                    let why = format!("the run at {at} was incomplete");
+                    search.confirm_range(low, high, depth + 1, Some(why), &stopped, &mut found)?;
                 }
             }
             pending = next;
@@ -107,23 +116,34 @@ impl Search<'_> {
             .verifier
             .probe(self.ctx, at, names, fresh)
             .into_iter()
-            .map(|run| (run.check, run.outcome))
+            .map(|run| {
+                let outcome = if run.outcome == Outcome::Incomplete
+                    && run.reason == Some(IncompleteReason::NotListed)
+                {
+                    Outcome::Pass
+                } else {
+                    run.outcome
+                };
+                (run.check, outcome)
+            })
             .collect())
     }
 
-    fn confirm(
+    fn confirm_range(
         &self,
-        pos: usize,
+        low: usize,
+        high: usize,
         depth: u32,
+        stopped: Option<String>,
         names: &[CheckName],
         found: &mut Found,
     ) -> Result<()> {
-        let index = self.candidates[pos];
-        let landing = &self.landings[index];
-        let Some(bad) = landing.last() else {
+        let first = self.candidates[low];
+        let last = self.candidates[high - 1];
+        let Some(bad) = self.landings[last].last() else {
             return Ok(());
         };
-        let Some(before) = index
+        let Some(before) = first
             .checked_sub(1)
             .map_or(Some(self.good), |i| self.landings[i].last())
         else {
@@ -139,11 +159,20 @@ impl Search<'_> {
         let prior = self.probe(before, names, true)?;
         let fresh = self.probe(bad, names, true)?;
         let runs = depth + 2 + u32::from(original.is_some());
+        let suspects = self.landings[first..=last].to_vec();
+        let search = match stopped {
+            None if suspects.len() == 1 => CulpritSearch::Bisected { runs },
+            why => CulpritSearch::EndedEarly {
+                runs,
+                candidates: u32::try_from(suspects.len()).unwrap_or(u32::MAX),
+                why: why.unwrap_or_else(|| "the search ended with a bounded range".to_owned()),
+            },
+        };
         for name in names {
             if original
                 .as_ref()
                 .is_some_and(|results| results.get(name) != Some(&Outcome::Fail))
-                || prior.get(name) != Some(&Outcome::Pass)
+                || !matches!(prior.get(name), Some(Outcome::Pass | Outcome::Flaky))
                 || fresh.get(name) != Some(&Outcome::Fail)
             {
                 continue;
@@ -151,11 +180,11 @@ impl Search<'_> {
             found.insert(
                 name.clone(),
                 Culprit {
-                    suspects: vec![landing.clone()],
+                    suspects: suspects.clone(),
                     first_bad: bad.clone(),
                     last_good: before.clone(),
                     runs,
-                    search: CulpritSearch::Bisected { runs },
+                    search: search.clone(),
                     unconfirmed: None,
                 },
             );

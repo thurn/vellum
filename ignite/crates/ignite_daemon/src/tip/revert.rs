@@ -65,6 +65,9 @@ use crate::update::scope::{Source, checks_dir, ignite_change};
 /// at something other than a bad landing, so the rest are reported.
 pub const MAX_REVERTS: usize = 3;
 
+/// The most landings undone together in one bounded range revert under revert-first.
+const MAX_RANGE_REVERTS: usize = 12;
+
 /// How many times a revert is built for a tip that keeps moving before the round reports the
 /// regression instead.
 pub const MAX_ATTEMPTS: u32 = 3;
@@ -171,6 +174,7 @@ impl TipVerifier {
 
     /// [`TipVerifier::try_revert`] with the reason when nothing was reverted. `why`, when
     /// given, opens the culprit's output on its reopened ticket.
+    #[allow(clippy::too_many_lines)]
     fn revert(
         &mut self,
         ctx: &Context,
@@ -180,17 +184,32 @@ impl TipVerifier {
         output: Option<&str>,
         why: Option<&str>,
     ) -> Result<Handled, String> {
-        let ([landing], CulpritSearch::OneCandidate | CulpritSearch::Bisected { .. }) =
-            (culprit.suspects.as_slice(), &culprit.search)
-        else {
-            return Err("the search did not end at one landing".to_owned());
+        let suspects = match (culprit.suspects.as_slice(), &culprit.search) {
+            ([landing], CulpritSearch::OneCandidate | CulpritSearch::Bisected { .. }) => {
+                std::slice::from_ref(landing)
+            }
+            (range, CulpritSearch::EndedEarly { .. })
+                if ctx.config.revert_first()
+                    && !range.is_empty()
+                    && range.len() <= MAX_RANGE_REVERTS =>
+            {
+                range
+            }
+            _ => return Err("the search did not end at one landing".to_owned()),
         };
-        if landing.commits.is_empty() {
+        if suspects.iter().any(|l| l.commits.is_empty()) {
             return Err("the landing has no commits".to_owned());
         }
-        // A previous check in this round already triggered a revert of this landing. The
+        let landing = &suspects[0];
+        // A previous check in this round already triggered a revert of these landings. The
         // revert stands for this check too once the check passes there.
-        if let Some((_, revert)) = self.reverted.iter().find(|(c, _)| *c == landing.commits) {
+        if let Some((_, revert)) = self.reverted.iter().find(|(c, _)| *c == landing.commits)
+            && suspects.iter().all(|s| {
+                self.reverted
+                    .iter()
+                    .any(|(c, r)| *c == s.commits && r == revert)
+            })
+        {
             let revert = revert.clone();
             if !self.passes_at(ctx, &revert, check) {
                 return Err(format!("the check does not pass at the revert {revert}"));
@@ -199,9 +218,9 @@ impl TipVerifier {
             return Ok(Handled::Reverted);
         }
         let checks = checks_dir(&ctx.config);
-        if let Some(path) = landing
-            .paths
+        if let Some(path) = suspects
             .iter()
+            .flat_map(|l| &l.paths)
             .find(|p| ignite_change(Source::ignite(&checks), p))
         {
             return Err(format!("it changed Ignite's own source, {path}"));
@@ -212,7 +231,7 @@ impl TipVerifier {
             ));
         }
         if ctx.config.revert_first() {
-            self.confirm_culprit(ctx, tip, culprit, landing)?;
+            self.confirm_culprit(ctx, tip, culprit, suspects)?;
         } else if landing.ticket.is_none()
             && subjects(ctx, landing)?
                 .iter()
@@ -227,7 +246,7 @@ impl TipVerifier {
         {
             return Err(format!("the check did not fail again at {tip}"));
         }
-        let (revert, undone) = match self.push_revert(ctx, tip, check, landing)? {
+        let (revert, undone) = match self.push_revert(ctx, tip, check, suspects)? {
             Pushed::Done(revert, undone) => (revert, undone),
             Pushed::NextRound(base) => {
                 if let Some(base) = base {
@@ -254,7 +273,7 @@ impl TipVerifier {
             self.reverted.push((undone.commits.clone(), revert.clone()));
             // A later landing was undone only because it uses what the culprit added, so its
             // ticket says so before the check's output.
-            let output = if undone.commits == landing.commits {
+            let output = if suspects.iter().any(|s| s.commits == undone.commits) {
                 match why {
                     Some(why) => format!("{why}\n\n{output}"),
                     None => output.clone(),
@@ -319,31 +338,33 @@ impl TipVerifier {
         ctx: &Context,
         tip: &Commit,
         culprit: &Culprit,
-        landing: &TipLanding,
+        suspects: &[TipLanding],
     ) -> Result<(), String> {
         self.check_pin(ctx, tip).map_err(|e| e.to_string())?;
-        if let Some(release) = &ctx.config.repository.release
-            && landing
-                .commits
-                .contains(&ctx.git.tip(release).map_err(|e| e.to_string())?)
-        {
-            return Err("the landing contains the current Ignite release".into());
+        if let Some(release) = &ctx.config.repository.release {
+            let rel = ctx.git.tip(release).map_err(|e| e.to_string())?;
+            if suspects.iter().any(|l| l.commits.contains(&rel)) {
+                return Err("the landing contains the current Ignite release".into());
+            }
         }
-        // The shared search probes both sides uncached, even for one suspect.
-        if !matches!(culprit.search, CulpritSearch::Bisected { .. })
-            || culprit.unconfirmed.is_some()
-        {
+        // The shared search probes both sides uncached, even for one suspect or a bounded range.
+        let confirmed_search = matches!(culprit.search, CulpritSearch::Bisected { .. })
+            || (suspects.len() > 1 && matches!(culprit.search, CulpritSearch::EndedEarly { .. }));
+        if !confirmed_search || culprit.unconfirmed.is_some() {
             return Err("the shared search did not confirm this boundary".into());
         }
-        if subjects(ctx, landing)?
-            .iter()
-            .any(|s| s.starts_with(REVERT_PREFIX) || s.starts_with("Revert "))
-        {
-            return Err("the landing includes an earlier revert".into());
+        for landing in suspects {
+            if subjects(ctx, landing)?
+                .iter()
+                .any(|s| s.starts_with(REVERT_PREFIX) || s.starts_with("Revert "))
+            {
+                return Err("the landing includes an earlier revert".into());
+            }
         }
         let first_bad = &culprit.first_bad;
         let preceding = &culprit.last_good;
-        if landing.last() != Some(first_bad)
+        let commits: Vec<Commit> = suspects.iter().flat_map(|l| l.commits.clone()).collect();
+        if suspects.last().and_then(TipLanding::last) != Some(first_bad)
             || !ctx
                 .git
                 .is_ancestor(preceding, first_bad)
@@ -356,7 +377,7 @@ impl TipVerifier {
                 .work
                 .candidate_history(ctx, preceding, first_bad)
                 .map_err(|e| e.to_string())?
-                != landing.commits
+                != commits
         {
             return Err(
                 "the passing predecessor does not immediately precede the suspect landing".into(),
@@ -402,14 +423,15 @@ impl TipVerifier {
         ctx: &Context,
         tip: &Commit,
         check: &TipCheck,
-        landing: &TipLanding,
+        suspects: &[TipLanding],
     ) -> Result<Pushed, String> {
+        let landing = &suspects[0];
         let staging = &ctx.config.repository.staging;
         let holder = self.attempt.map_or_else(
             || format!("{}:revert", ctx.machine),
             |serial| format!("{}:revert:{serial}", ctx.machine),
         );
-        let mut undone = vec![landing.clone()];
+        let mut undone = suspects.to_vec();
         let mut widened = ctx.config.revert_first();
         let mut attempts = 0;
         while attempts < MAX_ATTEMPTS {
@@ -426,11 +448,6 @@ impl TipVerifier {
                     && !ctx.git.is_ancestor(tip, &base).map_err(|e| e.to_string())?
                 {
                     return Err("the staging tip no longer contains the candidate".into());
-                }
-                // A failure on different inputs can have a different cause.
-                // Let the next candidate locate its own first bad landing.
-                if ctx.config.revert_first() && touches(&changed, &check.inputs) {
-                    return Ok(Pushed::NextRound(Some(base)));
                 }
                 if (ctx.config.revert_first() || touches(&changed, &check.inputs))
                     && self.outcome_at(ctx, &base, check, ctx.config.revert_first())
@@ -471,6 +488,9 @@ impl TipVerifier {
                 }
             };
             if !self.passes_at(ctx, &revert, check) {
+                if ctx.config.revert_first() && base != *tip {
+                    return Ok(Pushed::NextRound(Some(base)));
+                }
                 return Err(format!("the check does not pass at the revert {revert}"));
             }
             let paths: Vec<String> = undone.iter().flat_map(|l| l.paths.clone()).collect();

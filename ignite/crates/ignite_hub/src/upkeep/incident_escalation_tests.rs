@@ -417,3 +417,56 @@ fn a_failed_check_without_a_tip_verdict_gets_an_incident_on_the_first_round() {
             .is_empty()
     );
 }
+
+#[test]
+fn changing_failure_signatures_keep_one_stall_and_an_accountable_owner() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    // Three rounds fail on three different checks while `bbbb` remains the oldest
+    // outstanding landing.
+    let rounds = [
+        ("bbbb", "unit:first"),
+        ("cccc", "unit:second"),
+        ("dddd", "unit:third"),
+    ];
+    let mut history = Vec::new();
+    for (commit, check) in rounds {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        // A running round must never name a machine as the incident owner.
+        let running = incidents::current(&conn).unwrap().unwrap();
+        assert_eq!(running.view.owner, None);
+        block_with(&mut conn, commit, failed_check(check), clock.now());
+    }
+
+    let pass = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(pass.tickets_filed.len(), 1);
+    let ticket_id = pass.tickets_filed[0].clone();
+
+    let live = incidents::current(&conn).unwrap().unwrap();
+    assert_eq!(live.view.empty_rounds, 3);
+    assert_eq!(live.view.ticket.as_deref(), Some(ticket_id.as_str()));
+    assert_eq!(live.view.owner.as_deref(), Some(ticket_id.as_str()));
+
+    let row_count: i64 = conn
+        .query_row(
+            "SELECT count(*) FROM incidents WHERE oldest_outstanding_landing = ?1",
+            [sha("bbbb").as_str()],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        row_count, 1,
+        "different signatures must not split the stall"
+    );
+
+    // Pinning a fourth candidate preserves the accountable ticket as owner.
+    clock.advance(60.0);
+    history.push("eeee");
+    pin(&mut conn, &history, clock.now());
+    let next = incidents::current(&conn).unwrap().unwrap();
+    assert_eq!(next.view.owner.as_deref(), Some(ticket_id.as_str()));
+}

@@ -128,3 +128,102 @@ fn load_legacy(conn: &Connection, details: &str, legacy: &str) {
     )
     .unwrap();
 }
+
+#[test]
+fn revert_first_probes_are_admitted_past_budget_and_incidents_track_one_stall() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let mut p = policy(&conn).unwrap().unwrap();
+    p.candidate.revert_first = true;
+    publish(&conn, &p).unwrap();
+    let now = Timestamp::EPOCH;
+    let first = sha("bbbb");
+    accept(&conn, &first, now, true).unwrap();
+    assert_eq!(
+        poll(&mut conn, Os::Macos, &["bbbb"], 0.0),
+        Some(first.clone())
+    );
+
+    // Exhaust the 1-minute candidate CPU allowance with build records.
+    conn.execute(
+        "INSERT INTO records(machine,verb,class,queued_s,wall_s,cpu_s,peak_mb,ignite,at)
+         VALUES('a','build','tip',0,60,120,0,'aaaa','now')",
+        [],
+    )
+    .unwrap();
+    let probe = Command::Probe {
+        platform: Os::Macos,
+        checks: vec![CheckName::new("unit:a").unwrap()],
+    };
+    let reply = apply(&mut conn, &probe, now).unwrap();
+    assert_eq!(reply.admitted, 1);
+    assert!(reply.shortfall.is_none());
+
+    // Three rounds on the same oldest outstanding landing with three different
+    // failure signatures must update one incident row (no superseded rows) and
+    // never store a machine name as the owner.
+    let checks = ["unit:first", "unit:second", "unit:third"];
+    let mut history = Vec::new();
+    for (i, check_name) in checks.iter().enumerate() {
+        let sha_str = match i {
+            0 => "bbbb",
+            1 => "cccc",
+            _ => "dddd",
+        };
+        let commit = sha(sha_str);
+        if i > 0 {
+            accept(&conn, &commit, now.plus_seconds(i as f64 * 60.0), true).unwrap();
+        }
+        history.push(sha_str);
+        if i > 0 {
+            assert_eq!(
+                poll(&mut conn, Os::Macos, &history, i as f64 * 60.0),
+                Some(commit.clone())
+            );
+        }
+        let issue = incidents::current(&conn).unwrap().unwrap();
+        assert_eq!(issue.view.owner, None);
+        apply(
+            &mut conn,
+            &Command::Blocked {
+                commit: commit.clone(),
+                platform: Os::Macos,
+                broken_build: false,
+                obstacles: vec![Obstacle {
+                    check: CheckName::new(*check_name).unwrap(),
+                    cause: "failed check".into(),
+                    inputs: Vec::new(),
+                    infrastructure: false,
+                    broken_green: false,
+                    repair: None,
+                }],
+                omitted: 0,
+            },
+            now.plus_seconds(i as f64 * 60.0 + 10.0),
+        )
+        .unwrap();
+        apply(
+            &mut conn,
+            &Command::Finished {
+                commit,
+                platform: Os::Linux,
+                broken_build: false,
+            },
+            now.plus_seconds(i as f64 * 60.0 + 15.0),
+        )
+        .unwrap();
+    }
+    let rows: Vec<(String, Option<String>, i64)> = conn
+        .prepare(
+            "SELECT state, owner, empty_rounds FROM incidents
+             WHERE oldest_outstanding_landing = ?1",
+        )
+        .unwrap()
+        .query_map([first.as_str()], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .unwrap()
+        .map(std::result::Result::unwrap)
+        .collect();
+    assert_eq!(rows, vec![("active".to_owned(), None, 3)]);
+}

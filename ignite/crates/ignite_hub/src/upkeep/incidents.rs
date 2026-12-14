@@ -280,7 +280,6 @@ fn inspect(conn: &Connection, issue: &mut Incident, now: Timestamp) -> Result<bo
         }
         if !issue.retried && candidate_round::retry(conn, &v.candidate, &machine.name)? {
             issue.retried = true;
-            v.owner = Some(machine.name);
             v.next_action = "Retry on the assigned canonical verifier.".into();
         }
         issue.note(now, &summary);
@@ -358,7 +357,12 @@ fn escalate_once(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Res
         |tx, id| {
             if let Some(mut latest) = incidents::current(tx)? {
                 latest.view.ticket = Some(id.to_owned());
-                latest.view.owner.get_or_insert_with(|| id.to_owned());
+                latest.view.owner = latest
+                    .view
+                    .obstacles
+                    .iter()
+                    .find_map(|block| block.repair.clone())
+                    .or_else(|| Some(id.to_owned()));
                 latest.note(now, "The hub filed one priority zero repair.");
                 latest.save(tx, ACTIVE)?;
             }

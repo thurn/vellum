@@ -131,13 +131,11 @@ impl Incident {
             &mut self.pending_missing,
             &mut self.pending_omitted,
         );
-        if !self.running && !self.retried {
-            v.owner = v
-                .obstacles
-                .iter()
-                .find_map(|block| block.repair.clone())
-                .or_else(|| v.ticket.clone());
-        }
+        v.owner = v
+            .obstacles
+            .iter()
+            .find_map(|block| block.repair.clone())
+            .or_else(|| v.ticket.clone());
         Ok(())
     }
 
@@ -167,12 +165,13 @@ impl Incident {
             }
             format!("sha256:{:x}", hash.finalize())
         };
-        // Changing the diagnosis preserves the previous round count, owner
-        // and ticket. There is only one chain of failed rounds per landing.
+        // A new failure signature on the same oldest outstanding landing is the
+        // same stall, not a fresh incident. Replace any prior active, closing or
+        // superseded row for this landing so one row tracks the stall.
         conn.execute(
-            "UPDATE incidents SET state='superseded'
-              WHERE oldest_outstanding_landing=?1 AND failure_signature!=?2 AND (state='active' OR (state='closing' AND ?3='resolved'))",
-            params![v.oldest.as_str(), signature, state],
+            "DELETE FROM incidents
+              WHERE oldest_outstanding_landing=?1 AND failure_signature!=?2 AND state!='resolved'",
+            params![v.oldest.as_str(), signature],
         )?;
         conn.execute(
             "INSERT INTO incidents (oldest_outstanding_landing, failure_signature, state,
@@ -260,7 +259,6 @@ pub(super) fn start(
     history: &[Commit],
     landing: Option<&AcceptedLanding>,
     candidate: &Commit,
-    owner: Option<String>,
     now: Timestamp,
 ) -> Result<()> {
     let oldest = landing.map_or_else(|| history.first().unwrap_or(candidate), |l| &l.commit);
@@ -309,7 +307,7 @@ pub(super) fn start(
     issue.path = history[index..].to_vec();
     issue.view.master = master.clone();
     issue.view.candidate = candidate.clone();
-    issue.view.owner = owner;
+    issue.refresh_repairs(conn)?;
     issue.view.next_action = "Verify the remaining candidate checks.".into();
     issue.running = true;
     issue.pinned_at = now;

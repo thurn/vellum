@@ -341,15 +341,7 @@ impl State {
             CandidateDecision::Cut(commit) => {
                 if incidents::enabled(&s.policy) {
                     let (all, _) = receipts(conn, history)?;
-                    incidents::start(
-                        conn,
-                        master,
-                        history,
-                        all.first(),
-                        &commit,
-                        s.policy.candidate.canonical_hosts.get(&platform).cloned(),
-                        now,
-                    )?;
+                    incidents::start(conn, master, history, all.first(), &commit, now)?;
                 }
                 see_candidate(conn, &commit, None, now)?;
                 meta::put(conn, CANDIDATE_KEY, &TipCandidate::staging(commit.clone()))?;

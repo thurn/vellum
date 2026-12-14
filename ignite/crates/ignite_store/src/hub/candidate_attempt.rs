@@ -165,8 +165,12 @@ impl State {
         let limit = self.status.policy.candidate.budget_cpu_minutes as f64 * 60.0;
         let spent = self.reserved_by.get(&platform).copied().unwrap_or_default();
         let unavailable = super::retry::unavailable_platforms(conn, now)?;
-        if self.status.reserved_cpu_s + seconds > limit
-            || spent + seconds > self.share(platform, &unavailable)
+        // Verification builds can exhaust the allowance before the first
+        // recovery probe. Revert-first bounds the search and preflight
+        // attempts separately, but still records their CPU reservations.
+        if !self.status.policy.candidate.revert_first
+            && (self.status.reserved_cpu_s + seconds > limit
+                || spent + seconds > self.share(platform, &unavailable))
         {
             let reason = format!(
                 "the next probe needs {seconds:.1} CPU seconds beyond the remaining allowance"
