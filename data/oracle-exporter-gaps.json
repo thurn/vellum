@@ -1570,5 +1570,41 @@
     "card": "Powder Ganger",
     "scenario": "Squad paid twice makes two token copies of the creature",
     "gap": "XMage asks to order the two token copies' identical enters triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Agatha's Soul Cauldron",
+    "scenario": "A 1/1 creature pays seven life to draw seven cards",
+    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and the Cauldron, and it has no way to activate an ability that the Cauldron lends to a creature."
+  },
+  {
+    "oracle": "forge",
+    "card": "Agatha's Soul Cauldron",
+    "scenario": "A 1/1 creature pays seven life to draw seven cards",
+    "gap": "Forge's card descriptions do not list an ability that the Cauldron lends to a creature, so the harness cannot pick the lent ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Agatha's Soul Cauldron",
+    "scenario": "A borrower levels up without gaining the level abilities",
+    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and the Cauldron, and it has no way to activate an ability that the Cauldron lends to a creature."
+  },
+  {
+    "oracle": "forge",
+    "card": "Agatha's Soul Cauldron",
+    "scenario": "A borrower levels up without gaining the level abilities",
+    "gap": "Forge's card descriptions do not list an ability that the Cauldron lends to a creature, so the harness cannot pick the lent ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Agatha's Soul Cauldron",
+    "scenario": "A borrower taps to protect itself from a red spell",
+    "gap": "The exporter can place cards in exile but cannot seed the link between an exiled card and the Cauldron, and it has no way to activate an ability that the Cauldron lends to a creature."
+  },
+  {
+    "oracle": "forge",
+    "card": "Agatha's Soul Cauldron",
+    "scenario": "A borrower taps to protect itself from a red spell",
+    "gap": "Forge's card descriptions do not list an ability that the Cauldron lends to a creature, so the harness cannot pick the lent ability to activate."
   }
 ]
