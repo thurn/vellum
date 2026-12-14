@@ -95,12 +95,7 @@ const C2_LINE: &[Action] = &[
     wins(ME),
 ];
 
-const ORACLE_LINE: &[Action] = &[
-    ME.casts(THASSAS_ORACLE),
-    Resolve,
-    Resolve,
-    wins(ME),
-];
+const ORACLE_LINE: &[Action] = &[ME.casts(THASSAS_ORACLE), Resolve, Resolve, wins(ME)];
 
 const BOWMASTERS_LINE: &[Action] = &[
     ME.casts(ORCISH_BOWMASTERS),
@@ -170,11 +165,7 @@ const SHOW_LINE: &[Action] = &[
     Resolve,
 ];
 
-const OMNI_LINE: &[Action] = &[
-    free(ACERERAK_THE_ARCHLICH),
-    Resolve,
-    Resolve,
-];
+const OMNI_LINE: &[Action] = &[free(ACERERAK_THE_ARCHLICH), Resolve, Resolve];
 
 /// Four Forests and four creatures with no abilities, so the Forests pay for the spell and the
 /// creatures are free to attack.
@@ -271,14 +262,7 @@ fn positions() -> Vec<Position> {
                 .hand(P0, &[NATURAL_ORDER])
                 .library(
                     P0,
-                    &[
-                        ISLAND,
-                        CRATERHOOF_BEHEMOTH,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                    ],
+                    &[ISLAND, CRATERHOOF_BEHEMOTH, ISLAND, ISLAND, ISLAND, ISLAND],
                 ),
             line: Some(ORDER_LINE),
             settings: settings(0, 3_000, 20),
@@ -306,14 +290,7 @@ fn positions() -> Vec<Position> {
                 .hand(P0, &[GREEN_SUNS_ZENITH])
                 .library(
                     P0,
-                    &[
-                        ISLAND,
-                        CRATERHOOF_BEHEMOTH,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                        ISLAND,
-                    ],
+                    &[ISLAND, CRATERHOOF_BEHEMOTH, ISLAND, ISLAND, ISLAND, ISLAND],
                 ),
             line: Some(ZENITH_LINE),
             settings: settings(0, 14_000, 20),
@@ -332,7 +309,9 @@ fn positions() -> Vec<Position> {
         },
         Position {
             name: "Combat: Swords removes the only blocker",
-            setup: seer_vs_guide.titled("Swords on the lone blocker").hand(P0, &[SWORDS_TO_PLOWSHARES]),
+            setup: seer_vs_guide
+                .titled("Swords on the lone blocker")
+                .hand(P0, &[SWORDS_TO_PLOWSHARES]),
             line: Some(C1_LINE),
             settings: settings(0, 300, 12),
             want: Want::Win,
@@ -389,7 +368,13 @@ fn positions() -> Vec<Position> {
                 .titled("Brainstorm might find Reality Smasher")
                 .battlefield(
                     P0,
-                    &[THOUGHT_KNOT_SEER, ISLAND, ANCIENT_TOMB, ANCIENT_TOMB, ANCIENT_TOMB],
+                    &[
+                        THOUGHT_KNOT_SEER,
+                        ISLAND,
+                        ANCIENT_TOMB,
+                        ANCIENT_TOMB,
+                        ANCIENT_TOMB,
+                    ],
                 )
                 .hand(P0, &[BRAINSTORM])
                 .library(
@@ -418,7 +403,15 @@ fn positions() -> Vec<Position> {
             name: "No win: midgame, Eldrazi against Ajani's side",
             setup: main
                 .titled("Eldrazi board against Ocelot Pride")
-                .battlefield(P0, &[THOUGHT_KNOT_SEER, REALITY_SMASHER, ANCIENT_TOMB, ELDRAZI_TEMPLE])
+                .battlefield(
+                    P0,
+                    &[
+                        THOUGHT_KNOT_SEER,
+                        REALITY_SMASHER,
+                        ANCIENT_TOMB,
+                        ELDRAZI_TEMPLE,
+                    ],
+                )
                 .hand(P0, &[CHALICE_OF_THE_VOID, LOTUS_PETAL])
                 .battlefield(P1, &[OCELOT_PRIDE, GUIDE_OF_SOULS, PLAINS, SWAMP, PLAINS])
                 .hand(P1, &[SWORDS_TO_PLOWSHARES]),
@@ -481,9 +474,17 @@ fn the_prover_proves_the_wins_and_only_the_wins() {
             broken.push(format!("{}: {e}", p.name));
         }
     }
-    assert!(broken.is_empty(), "hand-played lines fail:\n{}", broken.join("\n"));
-    let (mut proved, mut wins, mut false_proofs) = (0, 0, Vec::new());
-    println!("{:<64} {:>7} {:>12} {:>12}", "position", "proved", "steps", "budget");
+    assert!(
+        broken.is_empty(),
+        "hand-played lines fail:\n{}",
+        broken.join("\n")
+    );
+    let (mut proved, mut wins) = (0, 0);
+    let (mut missed, mut false_proofs) = (Vec::new(), Vec::new());
+    println!(
+        "{:<64} {:>7} {:>12} {:>12}",
+        "position", "proved", "steps", "budget"
+    );
     for p in &positions {
         let (found, steps) = prove(&p.setup, p.settings);
         println!(
@@ -494,12 +495,22 @@ fn the_prover_proves_the_wins_and_only_the_wins() {
             Want::Win => {
                 wins += 1;
                 proved += usize::from(found);
+                if !found {
+                    missed.push(p.name);
+                }
             }
             Want::NoWin if found => false_proofs.push(p.name),
             Want::NoWin => {}
         }
     }
     println!("proved {proved} of {wins} win positions");
-    assert!(false_proofs.is_empty(), "proved a win that is not there: {false_proofs:?}");
+    assert!(
+        false_proofs.is_empty(),
+        "proved a win that is not there: {false_proofs:?}"
+    );
+    assert!(
+        missed.is_empty(),
+        "the prover missed wins at their budgets: {missed:?}"
+    );
     assert!(proved >= 10, "proved only {proved} of {wins} win positions");
 }
