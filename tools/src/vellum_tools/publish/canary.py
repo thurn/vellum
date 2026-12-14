@@ -51,7 +51,7 @@ from .store import Store
 
 # Long enough for the updater's first poll, a download from the bucket (patches or `.zst`
 # copies), the swap on the start screen and its ten-second trial.
-RUN_MS: int = 25000
+RUN_MS: int = 90000
 # How long after the swap was requested the quitting run ends: well inside the ten-second trial.
 QUIT_AFTER_SWAP_MS: int = 3000
 # How much longer the quitting run is made when the swap did not happen before it ended, and how
