@@ -171,8 +171,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::CastOrCopy => (About::Filtered, true),
         // The permanent sacrificed, this one or any the filter accepts, and the player who
         // sacrificed it: it is matched as it leaves, looking back (see CR 603.10a), as "dies".
-        ClassifiedTrigger::Sacrificed => (About::Either, true),
-        ClassifiedTrigger::Damage(
+        ClassifiedTrigger::Sacrificed
+        | ClassifiedTrigger::Damage(
             DamageTrigger::Source {
                 to: Toward::Player | Toward::PlayerOrPlaneswalker,
                 ..
