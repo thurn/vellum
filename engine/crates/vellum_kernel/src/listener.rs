@@ -192,7 +192,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // which this table does not index yet, and nobody acts as day and night change.
         ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
         ClassifiedTrigger::Acted(_) => return Err(Unmatched::Subject),
-        ClassifiedTrigger::Step(_)
+        // The player who spent mana to cast a spell and crossed the expend threshold.
+        ClassifiedTrigger::Expended(_)
+        | ClassifiedTrigger::Step(_)
         | ClassifiedTrigger::Draw(_)
         | ClassifiedTrigger::DesignationTaken(_)
         | ClassifiedTrigger::LifeGained

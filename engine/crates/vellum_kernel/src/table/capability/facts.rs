@@ -3,12 +3,30 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Condition, CostPart, Draws, Filter, Governed, Limit, Node,
-    Objects, PlayerRules, Players, RuleChange, StatValue, TriggerEvent, Zone,
+    Ability, AbilityKind, Amount, CardDef, Condition, CostPart, Draws, Filter, Governed, Limit,
+    Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue, TriggerEvent, Zone,
 };
 
 use super::face::counter_capabilities;
 use super::{Capabilities, Capability};
+use crate::trackers::Count;
+
+/// The turn tallies (`(Count, Span)`) read by the game's cards beyond the five counts kept
+/// through their capabilities.
+pub(in crate::table) fn tallies_read_by_game(defs: &[&CardDef]) -> Vec<(Count, Span)> {
+    let mut reads = Vec::new();
+    for face in defs.iter().flat_map(|def| def.faces) {
+        if face.abilities.iter().chain(face.grants).any(|ability| {
+            ability
+                .trigger()
+                .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Expends(_)))
+        }) {
+            reads.push((Count::ManaSpentOnSpells, Span::ThisTurn));
+            return reads;
+        }
+    }
+    reads
+}
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
 /// they appear in its body, its modes, its replacement effect or its conditions.

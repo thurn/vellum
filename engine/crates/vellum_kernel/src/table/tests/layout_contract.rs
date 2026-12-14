@@ -299,6 +299,7 @@ fn store_bits() {
         Count::CreaturesDied,
         Count::Descended,
         Count::Crimes,
+        Count::ManaSpentOnSpells,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

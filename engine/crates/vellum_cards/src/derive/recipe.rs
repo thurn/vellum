@@ -101,6 +101,8 @@ enum Recipe {
     /// The player performs the act with a spell of their own: a scry, a surveil, a search of
     /// their library.
     Act(Seat, Act),
+    /// The player spends at least `n` mana casting spells this turn.
+    Expend(Seat, u8),
     CreateTokens(Seat),
     CastPlaneswalker,
     ReturnCreature,
@@ -306,6 +308,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             .filter(|&act| acts.has(act))
             .flat_map(|act| on(event, move |player| Recipe::Act(player, act)))
             .collect(),
+        TriggerEvent::Expends(n) => on(event, move |player| Recipe::Expend(player, n)),
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),
         // A draw outside the draw step reaches the second card of a turn, and an `n`th card

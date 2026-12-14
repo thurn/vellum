@@ -112,6 +112,7 @@ mod evasion;
 mod events;
 mod every_creature_type;
 mod exert;
+mod expend;
 mod face_down;
 mod fight;
 mod finality;

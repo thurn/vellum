@@ -28,6 +28,7 @@ pub mod dungeons;
 mod eldrazi_aggro;
 mod elves;
 pub mod emblems;
+pub mod expend;
 pub mod first_time;
 pub mod keywords;
 #[expect(
@@ -488,6 +489,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         library_acts::ARCHIVIST,
         library_acts::SEARCH,
     ),
+    ("expend", expend::BRUISER, expend::SCENARIOS),
     (
         "devotion",
         names::PURPHOROS_GOD_OF_THE_FORGE,

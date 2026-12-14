@@ -129,3 +129,23 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
     out.cast(def, player, spell);
     Some(out)
 }
+
+/// `player` casts enough 2-mana Grizzly Bears to spend at least `n` mana on spells this turn.
+pub(super) fn expend(def: &'static CardDef, place: Place, player: Seat, n: u8) -> Opening {
+    let mut out = Opening::new(def, place, "expend mana on spells");
+    out.own_turn(player);
+    let count = usize::from(n).div_ceil(2).max(1);
+    for _ in 0..count * 2 {
+        out.permanent(player, names::FOREST);
+    }
+    for _ in 0..count {
+        out.cast(def, player, names::GRIZZLY_BEARS);
+    }
+    if count > 1 {
+        let setup = &mut out.start.setup.players[player.index()];
+        let mut hand = setup.hand.to_vec();
+        hand.extend(std::iter::repeat_n(names::GRIZZLY_BEARS, count - 1));
+        setup.hand = Vec::leak(hand);
+    }
+    out
+}

@@ -14,6 +14,7 @@ mod face;
 mod facts;
 mod set;
 
+pub(in crate::table) use facts::tallies_read_by_game;
 pub use set::Capabilities;
 
 use crate::event::{EventKind, Listens};

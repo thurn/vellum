@@ -23,6 +23,7 @@ mod delve;
 mod disturb;
 mod divide;
 mod emerge;
+mod expend;
 pub(crate) mod gift;
 mod graveyard;
 mod keyed;

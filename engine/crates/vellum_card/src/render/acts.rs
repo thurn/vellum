@@ -26,6 +26,12 @@ impl Ctx {
     }
 }
 
+/// "Whenever [who] expend N" or "whenever [who] expends N", for [`TriggerEvent::Expends`].
+pub(super) fn expends_trigger_text(n: u8, who: &str, third: bool) -> String {
+    let verb = if third { "expends" } else { "expend" };
+    format!("whenever {who} {verb} {n}")
+}
+
 /// What a permanent does or has done to it, after the subject: "crews a Vehicle", "saddles a
 /// Mount or crews a Vehicle", "becomes crewed". Empty for a player's act, which has no
 /// subject.

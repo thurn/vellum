@@ -33,6 +33,10 @@ pub enum Tally {
     PermanentsLeft,
     /// Whether a source the player controlled dealt damage: kept as yes or no.
     DealtDamage,
+    /// The mana the player spent to cast spells this turn (see CR 700.14): kept for
+    /// [`Span::ThisTurn`] only. Bark-Knuckle Boxer's and Junkblade Bruiser's "whenever you
+    /// expend 4" read it.
+    ManaSpentOnSpells,
 }
 
 /// When a [`Tally`] is counted over.

@@ -141,6 +141,14 @@ kinds! {
         ///
         /// [CR 700.13]: https://yawgatog.com/resources/magic-rules/#R70013
         Crimes = "crimes committed this turn" => None,
+        /// The mana the player spent to cast spells this turn (see [CR 700.14]): "A player
+        /// expends N if they pay a cost to cast a spell and the amount of mana that player
+        /// spent this turn to cast spells prior to paying that cost was less than N and
+        /// became at least N after paying that cost." Bark-Knuckle Boxer's and Junkblade
+        /// Bruiser's "whenever you expend 4" read it.
+        ///
+        /// [CR 700.14]: https://yawgatog.com/resources/magic-rules/#R70014
+        ManaSpentOnSpells = "mana spent to cast spells this turn" => None,
     }
 }
 

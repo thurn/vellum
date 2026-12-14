@@ -146,7 +146,13 @@ pub(super) fn record<L: Layout>(
         Capability::ColorsSpent,
         Capability::ManaSpent,
         Capability::ManaSpentOnAnySpell,
-    ]) {
+    ]) && t
+        .tally_place(
+            crate::state::Count::ManaSpentOnSpells,
+            vellum_card::Span::ThisTurn,
+        )
+        .is_none()
+    {
         return Ok(());
     }
     record_read(s, t, c, spent)
@@ -189,6 +195,14 @@ fn record_read<L: Layout>(
                     s.add_color_spent(spell.slot, color, count)?;
                 }
             }
+        }
+        if t.tally_place(
+            crate::state::Count::ManaSpentOnSpells,
+            vellum_card::Span::ThisTurn,
+        )
+        .is_some()
+        {
+            super::expend::record(s, t, c.player, &spent)?;
         }
         return Ok(());
     }

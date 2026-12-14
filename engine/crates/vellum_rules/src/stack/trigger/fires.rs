@@ -471,17 +471,27 @@ pub(super) fn fires<L: Layout>(
             counters::put(&subject, wanted, object, kind, count, words)
         }
         // The player who acted, and for a crew or saddle the Vehicle or Mount. An act of the
-        // trigger's set by a player it is for.
+        // trigger's set by a player it is for, or an expend whose threshold was crossed
+        // (see CR 700.14).
         MatchedEvent::Acted {
             act,
             player,
             object,
+            before,
+            after,
             ..
         } => {
-            let ClassifiedTrigger::Acted(acts) = classified else {
+            if let ClassifiedTrigger::Acted(acts) = classified {
+                (acts.has(act) && whose(player)).then(|| info(object, player, L::Count::ZERO))
+            } else if let ClassifiedTrigger::Expended(n) = classified {
+                (act == crate::card::Act::Expend
+                    && before.to_i64() < i64::from(n)
+                    && i64::from(n) <= after.to_i64()
+                    && whose(player))
+                .then(|| info(None, player, L::Count::ZERO))
+            } else {
                 return Ok(None);
-            };
-            (acts.has(act) && whose(player)).then(|| info(object, player, L::Count::ZERO))
+            }
         }
         // The cycled card where it now is, the cycler, and the X paid in the cycling cost (see
         // CR 702.29c). "This card" is the card's own ability, found where the card went.

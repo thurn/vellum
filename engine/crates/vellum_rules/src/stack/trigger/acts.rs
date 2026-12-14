@@ -38,3 +38,28 @@ pub(crate) fn player_acted<L: Layout>(
         },
     )
 }
+
+/// Matches `player` spending mana on a spell so their turn total rose from `before` to
+/// `after`, against the expend triggers of the game.
+#[cold]
+#[inline(never)]
+pub(crate) fn expended<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    before: L::Count,
+    after: L::Count,
+) -> Result<(), Full> {
+    match_kind(
+        s,
+        t,
+        &MatchedEvent::Acted {
+            act: Act::Expend,
+            player,
+            by: None,
+            object: None,
+            before,
+            after,
+        },
+    )
+}

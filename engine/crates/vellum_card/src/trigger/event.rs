@@ -42,6 +42,8 @@ impl TriggerEvent {
                     // The player who scried, surveilled or searched: "Whenever an opponent
                     // searches their library, that player ..."
                     | Self::Acts(_)
+                    // The player who expended N mana casting spells this turn.
+                    | Self::Expends(_)
             )
     }
 

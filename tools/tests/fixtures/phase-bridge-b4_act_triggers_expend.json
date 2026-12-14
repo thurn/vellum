@@ -1,0 +1,252 @@
+{
+  "bark-knuckle boxer": {
+    "name": "Bark-Knuckle Boxer",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Raccoon",
+        "Berserker"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever you expend 4, this creature gains indestructible until end of turn. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ManaExpend",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "Continuous",
+                "affected": {
+                  "type": "SelfRef"
+                },
+                "modifications": [
+                  {
+                    "type": "AddKeyword",
+                    "keyword": "Indestructible"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "gain indestructible"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever you expend 4, this creature gains indestructible until end of turn.",
+        "constraint": null,
+        "condition": null,
+        "batched": false,
+        "expend_threshold": 4
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "08e173e3-4c28-49d2-bb57-ccf533f20daf",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BLB"
+    ],
+    "rulings": [
+      {
+        "date": "2024-07-26",
+        "text": "A permanent with an ability that triggers whenever you \u201cexpend N\u201d will see mana you spent to cast spells the turn it enters, including mana you spent before it entered. For example, if you cast Junkblade Bruiser (a creature with a mana value of 5 and an ability that triggers whenever you expend 4) by paying its full cost of five mana, you\u2019ll already have spent four mana on spells before Junkblade Bruiser enters, and therefore its ability that triggers whenever you expend 4 won\u2019t be able to trigger at all that turn."
+      },
+      {
+        "date": "2024-07-26",
+        "text": "Abilities that trigger whenever you \u201cexpend N\u201d only trigger when you reach that specific amount of mana spent on casting spells that turn. This can only happen once per turn. For example, if you\u2019ve spent three mana on spells so far this turn and you control a permanent with an ability that triggers \u201cwhenever you expend 4,\u201d that ability will trigger the next time you spend at least one mana to cast a spell this turn. It won\u2019t trigger again if you spend another four mana to cast spells later in the turn."
+      },
+      {
+        "date": "2024-07-26",
+        "text": "If the cost to cast a spell is increased, decreased, or changed because of additional or alternative costs, expend counts only the mana you actually spent."
+      }
+    ]
+  },
+  "junkblade bruiser": {
+    "name": "Junkblade Bruiser",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "RedGreen",
+        "RedGreen"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Raccoon",
+        "Berserker"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 5
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Trample\nWhenever you expend 4, this creature gets +2/+1 until end of turn. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Trample"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ManaExpend",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Pump",
+            "power": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "sorcery_speed": false,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever you expend 4, this creature gets +2/+1 until end of turn.",
+        "constraint": null,
+        "condition": null,
+        "batched": false,
+        "expend_threshold": 4
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": [
+      "Green",
+      "Red"
+    ],
+    "scryfall_oracle_id": "0a2fbdd3-4940-4bbf-ae19-f6d00d7ff294",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "pauper": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BLB"
+    ],
+    "rulings": [
+      {
+        "date": "2024-07-26",
+        "text": "A permanent with an ability that triggers whenever you \u201cexpend N\u201d will see mana you spent to cast spells the turn it enters, including mana you spent before it entered. For example, if you cast Junkblade Bruiser (a creature with a mana value of 5 and an ability that triggers whenever you expend 4) by paying its full cost of five mana, you\u2019ll already have spent four mana on spells before Junkblade Bruiser enters, and therefore its ability that triggers whenever you expend 4 won\u2019t be able to trigger at all that turn."
+      },
+      {
+        "date": "2024-07-26",
+        "text": "Abilities that trigger whenever you \u201cexpend N\u201d only trigger when you reach that specific amount of mana spent on casting spells that turn. This can only happen once per turn. For example, if you\u2019ve spent three mana on spells so far this turn and you control a permanent with an ability that triggers \u201cwhenever you expend 4,\u201d that ability will trigger the next time you spend at least one mana to cast a spell this turn. It won\u2019t trigger again if you spend another four mana to cast spells later in the turn."
+      },
+      {
+        "date": "2024-07-26",
+        "text": "If the cost to cast a spell is increased, decreased, or changed because of additional or alternative costs, expend counts only the mana you actually spent."
+      }
+    ]
+  }
+}

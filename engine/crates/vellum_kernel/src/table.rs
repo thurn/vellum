@@ -482,6 +482,10 @@ impl GameTable {
                     .collect()
             })
             .collect();
+        let tallies = crate::trackers::Tallies::assign(
+            |c| capabilities.contains(c),
+            &capability::tallies_read_by_game(&defs),
+        );
         let mut table = Self {
             format,
             cards,
@@ -510,9 +514,7 @@ impl GameTable {
             face_down_copy,
             face_down_ward,
             needy,
-            // The five first counts are read through their capabilities; no vocabulary entry
-            // reads another count yet.
-            tallies: crate::trackers::Tallies::assign(|c| capabilities.contains(c), &[]),
+            tallies,
             capabilities,
             rule_changes,
             restrictions,

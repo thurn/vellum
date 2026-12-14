@@ -488,6 +488,15 @@ pub enum TriggerEvent {
     ///
     /// [CR 701.22d]: https://yawgatog.com/resources/magic-rules/#R70122d
     Acts(Acts),
+    /// "Whenever [whose] expend N" ([CR 700.14]): "A player expends N if they pay a cost to
+    /// cast a spell and the amount of mana that player spent this turn to cast spells prior
+    /// to paying that cost was less than N and became at least N after paying that cost."
+    /// N is 1 or more (the card check refuses 0). The player is the one who spent the mana;
+    /// the subject is [`Subject::A`] of [`Filter::Any`]. Bark-Knuckle Boxer's and Junkblade
+    /// Bruiser's "whenever you expend 4".
+    ///
+    /// [CR 700.14]: https://yawgatog.com/resources/magic-rules/#R70014
+    Expends(u8),
 }
 
 impl Trigger {

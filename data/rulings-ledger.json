@@ -6096,6 +6096,27 @@
       "covered": "Effect::ShuffleInto"
     }
   ],
+  "Junkblade Bruiser": [
+    {
+      "published_at": "2024-07-26",
+      "hash": "de7d18efd274",
+      "scenario": [
+        "Demonic Tutor, Giant Growth and Lightning Bolt cross expend 4 on Junkblade Bruiser"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "bf13260423f2",
+      "scenario": [
+        "Casting Junkblade Bruiser for 5 mana crosses 4 before it enters"
+      ]
+    },
+    {
+      "published_at": "2024-07-26",
+      "hash": "474b011bc4d5",
+      "covered": "Trigger::expends"
+    }
+  ],
   "Kabira Outrider": [
     {
       "published_at": "2020-09-25",

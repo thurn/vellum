@@ -95,6 +95,9 @@ pub enum Malformed {
     /// permanent's acts and day and night changing, holds [`crate::Act::Expend`] or none, or
     /// names a player for day and night changing, which nobody does.
     Acts,
+    /// An expend trigger ([`crate::TriggerEvent::Expends`]) whose threshold is 0: expend N
+    /// requires N of 1 or more.
+    Expends,
     /// [`crate::TriggerEvent::AttacksWith`] names its creature by a filter only to say "attacks
     /// alone" (exalted's "a creature you control attacks alone"): no printed card counts other
     /// attackers beside a creature it names by filter.
@@ -387,6 +390,7 @@ impl Malformed {
             Malformed::Acts => {
                 "an act trigger's set holds acts of one kind (a player's, a permanent's, or day and night changing) and never `Act::Expend`, and day and night changing is for `Players::EachPlayer`"
             }
+            Malformed::Expends => "an expend trigger's amount must be 1 or more",
             Malformed::FirstTime => {
                 "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"
             }

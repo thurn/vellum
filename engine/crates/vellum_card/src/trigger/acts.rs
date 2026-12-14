@@ -178,4 +178,10 @@ impl Trigger {
     pub const fn searches_library(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::SearchOwnLibrary))
     }
+
+    /// "Whenever [whose] expend N" ([`TriggerEvent::Expends`]): Bark-Knuckle Boxer's and
+    /// Junkblade Bruiser's "Whenever you expend 4".
+    pub const fn expends(whose: Players, n: u8) -> Trigger {
+        Trigger::of(TriggerEvent::Expends(n), Subject::A(Filter::Any)).whose(whose)
+    }
 }

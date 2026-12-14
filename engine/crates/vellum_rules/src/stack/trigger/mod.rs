@@ -40,7 +40,7 @@ mod times;
 mod waiting;
 mod zone_batch;
 
-pub(crate) use acts::player_acted;
+pub(crate) use acts::{expended, player_acted};
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use exploits::exploited;
 use fires::fires;

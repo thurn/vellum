@@ -22,6 +22,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     {
         return Err(Malformed::Acts);
     }
+    if matches!(trigger.event, TriggerEvent::Expends(0)) {
+        return Err(Malformed::Expends);
+    }
     if let TriggerEvent::AttacksWith(declared) = trigger.event
         && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
         && !matches!(declared, Declared::ALONE)
