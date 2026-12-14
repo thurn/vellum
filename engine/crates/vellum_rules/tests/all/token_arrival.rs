@@ -193,3 +193,13 @@ fn a_token_created_with_counters_has_them() {
     assert_eq!(s.counters_of(token, CounterKind::PlusOne), 2);
     assert!(!s.object(token).is_tapped());
 }
+
+/// Which defender each token arriving attacking attacks is asked as it resolves (see
+/// CR 508.4), so an ability that creates them says it may pause; tokens arriving only tapped
+/// ask nothing.
+#[test]
+fn an_arrival_attacking_named_players_may_ask() {
+    assert!(ATTACKING_INSECT.asks());
+    assert!(ATTACKING_COPY.asks());
+    assert!(!TAPPED_INSECT.asks());
+}
