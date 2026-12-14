@@ -53,6 +53,27 @@ fixed in the same session. Newest first.
   `entry_choices_counters::ravenous_with_x_five_draws_a_card` casts a ravenous
   creature with X = 5 and checks the draw.
 
+- **A four-seat game hung for an hour checking one cost through outlets.**
+  `just play` of the four Commander test decks at `--work 1M` stopped on turn 18
+  while the Reki player's search ran, with one core busy and memory growing past
+  20 GB. A rollout was asking whether an X spell could be paid at a large X:
+  {147}{G} with Phyrexian Altar, 143 creatures (mostly Scute Swarm copies), a
+  Forest and four Eldrazi Spawn ("Sacrifice this creature: Add {C}").
+  `mana::rich::pays_through_outlets` first checks that the most mana the outlets
+  could make pays the cost. That bound counted each Spawn both sacrificed to the
+  Altar and sacrificed for its own {C}, 148 mana where the board makes 144. The
+  search then proved the cost unpayable over every set of creatures the Altar
+  could take, keeping each set it saw. The bound now counts a permanent whose own
+  mana ability sacrifices it once, for whichever makes more. The search also
+  takes the permanents that no other mana ability of the payer reads, grouped by
+  the outlets that could take them, as a count rather than a set
+  (`Search::plain_groups`), so that a cost the bound still lets through is
+  searched in time that grows with the board, not exponentially. The guard is
+  `outlet_payment::costs_past_the_first_bound_are_searched_by_counts_of_alike_fodder`,
+  whose costs get past the bound beside 30 Thopters that are all different. As
+  sets they took 2^30 positions, and the test ran for minutes before it was
+  stopped.
+
 - **Exiling a stolen permanent could give its controller a token instead of
   returning the permanent.** The test for who controlled it read the owner after
   exile. It now reads the controller saved when the effect moved it. Two

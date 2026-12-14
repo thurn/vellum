@@ -133,6 +133,24 @@ static THOPTER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// A 0/1 creature with "Sacrifice this creature: Add {C}.", as an Eldrazi Spawn token.
+static SPAWN: CardDef = CardDef {
+    name: "Outlet Spawn",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(1),
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::This(CostAction::Sacrifice)]),
+            ManaSet::of(ManaColor::Colorless, 1),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// A creature with "{T}: Add {G}."
 static ELF: CardDef = CardDef {
     name: "Outlet Elf",
@@ -518,5 +536,84 @@ fn a_sacrifice_cost_spell_pays_green_through_an_outlet_beside_many_creatures() {
             .join()
             .unwrap();
         });
+    }
+}
+
+static CROWD_CARDS: CardTable = CardTable::new(&[&SAC_ARTIFACT, &SAC_CREATURE, &THOPTER, &SPAWN]);
+
+/// The number of Outlet Thopters on the board of [`crowd`], each with a different number of
+/// +1/+1 counters, so that no two are interchangeable.
+const CROWD: u8 = 30;
+
+/// A board of Outlet Ironworks, Outlet Altar, four Outlet Spawn and [`CROWD`] Outlet Thopters,
+/// and the player who controls it.
+fn crowd() -> (GameTable, State, crate::facade::Seat) {
+    let deck: &[(u8, &str)] = &[
+        (1, "Outlet Ironworks"),
+        (1, "Outlet Altar"),
+        (4, "Outlet Spawn"),
+        (CROWD, "Outlet Thopter"),
+    ];
+    let t = GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &CROWD_CARDS,
+        [deck, deck],
+    )
+    .unwrap();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    super::begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let cards: Vec<_> = (s.library(p).iter().copied())
+        .chain(s.hand_by_definition(p).iter().copied())
+        .collect();
+    let mut counters = 0;
+    for slot in cards {
+        s.board().place(slot, Zone::Battlefield).unwrap();
+        if s.definition_name(&t, slot) == "Outlet Thopter" {
+            counters += 1;
+            (s.board())
+                .set_counters(slot, crate::facade::state::CounterKind::PlusOne, counters)
+                .unwrap();
+        }
+    }
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    (t, s, p)
+}
+
+/// Costs on a board of Outlet Ironworks ("Sacrifice an artifact: Add {C}{C}"), Outlet Altar
+/// ("Sacrifice a creature: Add one mana of any color"), four Outlet Spawn ("Sacrifice this
+/// creature: Add {C}") and 30 Outlet Thopters, artifact creatures that make no mana of their
+/// own. Green comes only from the Altar, one for each creature, and each Thopter the Altar takes
+/// is {C}{C} less from Ironworks. So the most is 68 mana with no green (each Thopter and the
+/// Altar to Ironworks, Ironworks to itself, each Spawn to itself), one less for each green, and
+/// at most 34 green.
+///
+/// The first bound of the check through outlets counts each Thopter as {C}{C} of any color,
+/// since Ironworks makes the most and the Altar any color, so each cost here with more green
+/// than the board makes gets past it, and the search then proves it unpayable. It once took
+/// the Thopters as a set, 2^30 of them; it takes them as a count, since which ones are gone
+/// does not change what the rest pays. A four-seat Commander game hung for an hour and grew to
+/// 20 GB that way, beside 143 creatures, Phyrexian Altar and Eldrazi Spawn.
+#[test]
+fn costs_past_the_first_bound_are_searched_by_counts_of_alike_fodder() {
+    let (t, s, p) = crowd();
+    let none = Bitboard::EMPTY;
+    let nothing = mana::Paying::NOTHING;
+    let green = |n: usize| "{G}".repeat(n);
+    for (cost, payable) in [
+        (green(34), true),
+        (green(35), false),
+        (format!("{{52}}{}", green(10)), true),
+        (format!("{{53}}{}", green(10)), false),
+        (format!("{{30}}{}", green(31)), false),
+        ("{68}".to_owned(), true),
+        ("{69}".to_owned(), false),
+    ] {
+        let mana: ManaCost = vellum_card::mana(&cost);
+        assert_eq!(
+            mana::payable(&s, &t, p, mana, none, nothing).unwrap(),
+            payable,
+            "{cost}"
+        );
     }
 }

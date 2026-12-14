@@ -149,6 +149,11 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         paying,
         sources: Sources::of(s, t, player, exclude, paying)?,
         outlets: &outlets,
+        plain: Vec::new(),
+    };
+    let search = Search {
+        plain: search.plain_groups(),
+        ..search
     };
     let (most, counted) = search.most(&pool);
     if !search.rest_pays(&most, &RichSupply::NONE, counted)? {
@@ -164,6 +169,15 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
     )
 }
 
+/// The mana a permanent makes with its own mana abilities ([`Search::own_taps`]): the most
+/// one makes, the kinds they make, and whether each sacrifices the permanent.
+#[derive(Clone, Copy)]
+struct OwnMana {
+    amount: u8,
+    kinds: u8,
+    consumed: bool,
+}
+
 /// The fixed inputs of one [`pays_through_outlets`].
 struct Search<'a, L: Layout> {
     s: &'a State<L>,
@@ -176,6 +190,9 @@ struct Search<'a, L: Layout> {
     /// own mana before it is sacrificed.
     sources: Sources<L>,
     outlets: &'a [Outlet<L>],
+    /// The permanents the outlets could take that add nothing to a payment but what an outlet
+    /// makes of them, grouped by the outlets that could take them ([`Search::plain_groups`]).
+    plain: Vec<Bitboard<L::Slot>>,
 }
 
 /// A position of the search: the permanents sacrificed, those tapped, the mana that may pay a
@@ -192,15 +209,17 @@ impl<L: Layout> Search<'_, L> {
     /// units to add to them, and the permanents whose own mana those units already count, which
     /// the other sources leave out. Each permanent an outlet could take is tapped by the outlet
     /// that taps one for the most mana or for its own mana, whichever makes more, since either
-    /// taps it, and then sacrificed to the outlet that sacrifices one for the most. Each unit is
-    /// any kind those make, and each outlet whose cost has {T} counts once.
+    /// taps it, and then sacrificed to the outlet that sacrifices one for the most, or to its
+    /// own mana ability if that sacrifices it and makes more. Each unit is any kind those make,
+    /// and each outlet whose cost has {T} counts once.
     ///
     /// Where this says the cost is payable and no order of activations pays it, the search
-    /// tries every set of permanents the outlets could take. Two looser bounds did that: one
+    /// tries every set of permanents the outlets could take. Three looser bounds did that: one
     /// counted Phyrexian Altar's mana as colorless, so a cost with {C} beside 37 creatures got
-    /// through, and one counted 21 Treasures both tapped by Urza, Lord High Artificer and
-    /// tapped for their own mana. Each held millions of positions, gigabytes, in a search's
-    /// rollout.
+    /// through; one counted 21 Treasures both tapped by Urza, Lord High Artificer and
+    /// tapped for their own mana; and one counted four Eldrazi Spawn both sacrificed to the
+    /// Altar and sacrificed for their own {C}. Each held millions of positions, gigabytes, in
+    /// a search's rollout.
     fn most(&self, pool: &RichSupply) -> (RichSupply, Bitboard<L::Slot>) {
         let best = |action, slot| {
             (self.outlets.iter())
@@ -213,15 +232,28 @@ impl<L: Layout> Search<'_, L> {
         let mut counted = Bitboard::EMPTY;
         let fodder = (self.outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.fodder);
         for slot in fodder.sorted(|slot| slot) {
-            let (sacrificed, kinds) = best(CostAction::Sacrifice, slot);
-            most.add(kinds, sacrificed.into());
+            let (sacrificed, sacrificed_kinds) = best(CostAction::Sacrifice, slot);
             let (tapped, kinds) = best(CostAction::Tap, slot);
             match self.own_taps(slot) {
-                Some((own, own_kinds)) if tapped > 0 => {
-                    most.add(kinds | own_kinds, own.max(tapped).into());
+                // Its own mana ability sacrifices it, as an Eldrazi Spawn's does, so it adds
+                // that mana or goes to an outlet that sacrifices, never both.
+                Some(own) if own.consumed => {
+                    most.add(
+                        sacrificed_kinds | own.kinds,
+                        sacrificed.max(own.amount).into(),
+                    );
+                    most.add(kinds, tapped.into());
                     counted.insert(slot);
                 }
-                _ => most.add(kinds, tapped.into()),
+                Some(own) if tapped > 0 => {
+                    most.add(sacrificed_kinds, sacrificed.into());
+                    most.add(kinds | own.kinds, own.amount.max(tapped).into());
+                    counted.insert(slot);
+                }
+                _ => {
+                    most.add(sacrificed_kinds, sacrificed.into());
+                    most.add(kinds, tapped.into());
+                }
             }
         }
         for o in self.outlets.iter().filter(|o| o.taps_self) {
@@ -230,23 +262,77 @@ impl<L: Layout> Search<'_, L> {
         (most, counted)
     }
 
-    /// The most mana the permanent in `slot` makes when it is tapped for its own mana, and the
-    /// kinds, where the classes of sources say it once: `None` where it makes none, or where it
-    /// is one of several sources in its slot or has a mana ability with a price, which the
-    /// other sources then count as they are.
-    fn own_taps(&self, slot: L::Slot) -> Option<(u8, u8)> {
+    /// The most mana the permanent in `slot` makes when it is tapped for its own mana, where
+    /// the classes of sources say it once: `None` where it makes none, or where it is one of
+    /// several sources in its slot or has a mana ability with a price, which the other sources
+    /// then count as they are.
+    fn own_taps(&self, slot: L::Slot) -> Option<OwnMana> {
         if (self.sources.extras.iter()).any(|e| e.members.contains(slot)) {
             return None;
         }
-        let mut own = None;
+        let mut own: Option<OwnMana> = None;
         for c in (self.sources.classes().iter()).filter(|c| c.members.contains(slot)) {
             if u32::from(c.count()) != c.members.count() {
                 return None;
             }
-            let (amount, kinds) = own.unwrap_or((0, 0));
-            own = Some((amount.max(c.amount), kinds | c.kinds));
+            own = Some(match own {
+                None => OwnMana {
+                    amount: c.amount,
+                    kinds: c.kinds,
+                    consumed: c.is_consumed(),
+                },
+                Some(o) => OwnMana {
+                    amount: o.amount.max(c.amount),
+                    kinds: o.kinds | c.kinds,
+                    consumed: o.consumed && c.is_consumed(),
+                },
+            });
         }
         own
+    }
+
+    /// The permanents the outlets could take that are no outlet and no source of the payer's
+    /// other mana abilities, so that the rest of the payment is the same whichever of them an
+    /// outlet takes, grouped by the outlets that could take them. Within a group, which ones
+    /// were taken does not matter, only how many, so the search takes the lowest of a group
+    /// that is left ([`Search::takes`]). Without the groups, a cost that the first bound lets
+    /// through and no order pays was searched over every set of creatures beside Phyrexian
+    /// Altar: 143 creatures held the search for an hour and 20 GB.
+    fn plain_groups(&self) -> Vec<Bitboard<L::Slot>> {
+        let fodder = (self.outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.fodder);
+        let sources = (self.sources.classes().iter())
+            .map(|c| c.members)
+            .chain(self.sources.extras.iter().map(|e| e.members))
+            .fold(Bitboard::EMPTY, |all, m| all | m);
+        let outlets = (self.outlets.iter()).fold(Bitboard::EMPTY, |mut all, o| {
+            all.insert(o.slot);
+            all
+        });
+        let mut groups: Vec<(Vec<bool>, Bitboard<L::Slot>)> = Vec::new();
+        for slot in (fodder & !sources & !outlets).sorted(|slot| slot) {
+            let takers: Vec<bool> = (self.outlets.iter())
+                .map(|o| o.fodder.contains(slot))
+                .collect();
+            match groups.iter_mut().find(|(k, _)| *k == takers) {
+                Some((_, group)) => group.insert(slot),
+                None => groups.push((takers, Bitboard::single(slot))),
+            }
+        }
+        groups.into_iter().map(|(_, group)| group).collect()
+    }
+
+    /// One permanent of `able` for each that leads to a different payment: of interchangeable
+    /// objects ([`collapse`]) the first, and of each group of [`Search::plain_groups`] the
+    /// lowest.
+    fn takes(&self, able: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        let plain = (self.plain.iter()).fold(Bitboard::EMPTY, |all, &g| all | g);
+        let mut takes = collapse(self.s, able & !plain);
+        for &group in &self.plain {
+            if let Some(lowest) = (able & group).min(|slot| slot) {
+                takes.insert(lowest);
+            }
+        }
+        takes
     }
 
     /// Whether the cost is paid from `pool` and `restricted` and the other mana abilities of
@@ -295,7 +381,7 @@ impl<L: Layout> Search<'_, L> {
             if o.action == CostAction::Tap {
                 able &= !tapped;
             }
-            let takes = collapse(self.s, able & !tapped) | collapse(self.s, able & tapped);
+            let takes = self.takes(able & !tapped) | self.takes(able & tapped);
             for x in takes.sorted(|slot| slot) {
                 let mut next_gone = gone;
                 let mut next_tapped = tapped;
