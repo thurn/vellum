@@ -266,7 +266,9 @@ pub enum Filter {
     /// Aura you control" says. Without it, any Aura: "enchanted creature".
     ///
     /// [CR 303.4]: https://yawgatog.com/resources/magic-rules/#R3034
-    Enchanted { ours: bool },
+    Enchanted {
+        ours: bool,
+    },
     /// A multicolored object ([CR 105.2b]): "A multicolored object is two or more of the five
     /// colors." Read of its colors as [`Filter::Colored`] is. Glass of the Guildpact's
     /// "Multicolored creatures you control", Guildpact Greenwalker and Maze Abomination.

@@ -61,18 +61,19 @@ pub const MODIFIED: &[Scenario] = &[
 ];
 
 /// Glass of the Guildpact pumps a green and white creature and not a green one.
-pub const MULTICOLORED: &[Scenario] = &[Scenario::new(
-    "Glass of the Guildpact pumps a two-color creature and not a one-color one",
-)
-.battlefield(
-    P0,
+pub const MULTICOLORED: &[Scenario] =
     &[
-        names::GLASS_OF_THE_GUILDPACT,
-        props::GREEN_WHITE_CREATURE.card,
-        props::GREEN_CREATURE.card,
-    ],
-)
-.actions(&[
-    ME.pt(props::GREEN_WHITE_CREATURE.card, 4, 4),
-    ME.pt(props::GREEN_CREATURE.card, 2, 2),
-])];
+        Scenario::new("Glass of the Guildpact pumps a two-color creature and not a one-color one")
+            .battlefield(
+                P0,
+                &[
+                    names::GLASS_OF_THE_GUILDPACT,
+                    props::GREEN_WHITE_CREATURE.card,
+                    props::GREEN_CREATURE.card,
+                ],
+            )
+            .actions(&[
+                ME.pt(props::GREEN_WHITE_CREATURE.card, 4, 4),
+                ME.pt(props::GREEN_CREATURE.card, 2, 2),
+            ]),
+    ];
