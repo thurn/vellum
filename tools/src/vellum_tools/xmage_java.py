@@ -39,6 +39,8 @@ BASE: Path = Path(__file__).parent / "VellumScenarioTest.java"
 # waterbend's permanents, which Vellum asks as a payment whose purpose says so.
 CHOICE_KINDS = ("ChooseUpTo", "ChooseObject", "TriggerOrder")
 YES_NO_KINDS = ("YesNo", "CastOffer")
+# The purposes of the questions that ask how many times to pay a repeated cost.
+REPEATED: frozenset[str] = frozenset({"replicate", "multikicker", "squad"})
 # The colors by the number Vellum gives each, in the order of CR 105.1 ("white, blue, black,
 # red, and green"), as XMage's color choice names them.
 COLORS = ("White", "Blue", "Black", "Red", "Green")

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
-from .xmage_java import Faces, java_string, trample_amount
+from .xmage_java import REPEATED, Faces, java_string, trample_amount
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -443,11 +443,7 @@ def cast_targets(
 ) -> list[Json]:
     """The target choices following this cast, or the choices Vellum made without asking."""
     first = index + 1
-    if first < len(trace) and trace[first].purpose in (
-        "replicate",
-        "multikicker",
-        "squad",
-    ):
+    if first < len(trace) and trace[first].purpose in REPEATED:
         first += 1
     answers: list[Json] = []
     for action in actions[first:]:

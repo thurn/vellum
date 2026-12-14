@@ -137,7 +137,7 @@ impl<L: Layout> Scene<'_, L> {
                 self.subject.info.amount.to_i64()
             }
             // The times the source, a spell or the permanent it became, was kicked: what it
-            // remembers of its multikicker or squad payments (see CR 702.33c, CR 702.157a).
+            // remembers of its multikicker or squad payments (see CR 702.33c; see CR 702.157a).
             // Squad's ability kept the count as it triggered (`trigger::fires`) for a creature
             // that has since left; any other reads 0 once its source is a new object.
             Amount::TimesKicked => match self.source() {

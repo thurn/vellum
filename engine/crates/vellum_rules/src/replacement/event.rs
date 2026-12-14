@@ -84,7 +84,7 @@ pub struct Entry<L: Layout = Small> {
     /// CR 702.82b), which a permanent whose face asks it remembers ([`Memo::Devoured`]).
     pub devoured: L::Count,
     /// The times its spell's multikicker or squad cost was paid (see CR 702.33c and
-    /// CR 702.157a), which the permanent remembers ([`Memo::Kicked`]) before any of its enters
+    /// see CR 702.157a), which the permanent remembers ([`Memo::Kicked`]) before any of its enters
     /// abilities checks an intervening "if" that counts them.
     pub kicked: L::Count,
     /// Whether it gains the keywords its "may enter with an additional counter" replacement

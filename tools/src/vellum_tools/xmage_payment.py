@@ -20,7 +20,7 @@ from .mana_symbols import (
     priced_mana_text,
     untapped_counter_mana,
 )
-from .xmage_java import java_string
+from .xmage_java import REPEATED, java_string
 from .xmage_trace import ObjectPayment, Position
 
 if TYPE_CHECKING:
@@ -450,10 +450,6 @@ def cast_answers(
         else:
             answers.append((f"Cast with {keyword}", "Cast with no"))
     return answers
-
-
-# The purposes of the questions that ask how many times to pay a repeated cost.
-REPEATED: frozenset[str] = frozenset({"replicate", "multikicker", "squad"})
 
 
 def cast_choices(
