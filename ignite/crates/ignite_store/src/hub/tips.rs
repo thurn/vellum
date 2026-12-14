@@ -134,6 +134,25 @@ pub fn failures_at(conn: &Connection, commit: &str) -> Result<Option<TipCheckFai
     .transpose()
 }
 
+/// A newer candidate may still be running. Order finished tips by their place
+/// in tip history so verifying a prefix later cannot hide its failed descendant.
+pub fn latest_failed_tip(conn: &Connection) -> Result<Option<Commit>> {
+    let latest: Option<(String, bool)> = conn
+        .query_row(
+            "SELECT commit_sha, state = 'failed' FROM tips
+             WHERE state IN ('verified', 'failed')
+             ORDER BY seen DESC, commit_sha DESC LIMIT 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    let Some((sha, true)) = latest else {
+        return Ok(None);
+    };
+    let commit = parse("tip", &sha)?;
+    Ok((!super::incidents::promoted(conn, &commit)?).then_some(commit))
+}
+
 /// The latest failed required checks in this lag episode, for context while a newer
 /// candidate collects its own results. The boolean says whether the round recorded a verdict.
 pub fn latest_failure(

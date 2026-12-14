@@ -295,7 +295,6 @@ impl TipVerifier {
         if failed_descendant.is_none() {
             self.waiting_since.clear();
             self.flagged.clear();
-            self.deferred.clear();
         }
         Ok(TipOutcome::Verified)
     }

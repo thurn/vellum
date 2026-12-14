@@ -234,3 +234,65 @@ fn a_long_wait_on_a_busy_host_asks_only_for_tickets_holding_master_back() {
     assert!(!request.master_only);
     assert_eq!(request.pressure.as_ref().unwrap().queue_seconds, 150);
 }
+
+#[test]
+fn status_reports_a_failed_tip_until_a_later_verdict_and_lists_incidents() {
+    use crate::doctor::StatusSection;
+    use crate::hubclient::tests::FakeHttpHub;
+    use ignite_core::ids::Commit;
+    use ignite_core::tipround::shared::Reply;
+
+    let rig = rig(&[]);
+    assert_eq!(
+        rig.pool(&["pause"], Some("local_operator")).exit,
+        Exit::Success
+    );
+    hear_fleet_state(&rig);
+
+    // A newer candidate is running and the ticket for the fix has already closed.
+    let verdict = Arc::new(Mutex::new(Some(Commit::new("bbbb").unwrap())));
+    let current = verdict.clone();
+    let hub = FakeHttpHub::start(move |_, url, _| {
+        if url.ends_with("/tips/shared") {
+            let reply = Reply {
+                failed_tip: lock(&current).clone(),
+                ..Reply::default()
+            };
+            (200, serde_json::to_string(&reply).unwrap())
+        } else if url.contains("/tickets") {
+            (200, "[]".into())
+        } else {
+            (404, String::new())
+        }
+    });
+    let mut status = crate::pool::PauseSection {
+        headless_dispatch: rig.headless_dispatch.clone(),
+        hub: Arc::new(hub.client()),
+        clock: rig.clock.clone(),
+    };
+    let lines = status.lines();
+    assert!(
+        lines
+            .iter()
+            .any(|line| line == "master held back by failed tip bbbb"),
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|line| line == "nothing holds master back"));
+    *lock(&verdict) = None;
+    assert!(
+        status
+            .lines()
+            .iter()
+            .any(|line| line == "nothing holds master back")
+    );
+
+    status.hub = rig.hub.clone();
+    reserve(&rig, "I.1", "reservation-1", &["incident"]);
+    let lines = status.lines();
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.starts_with("master held back by I.1")),
+        "{lines:?}"
+    );
+}

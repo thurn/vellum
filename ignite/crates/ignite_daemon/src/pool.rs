@@ -507,8 +507,13 @@ impl PoolVerb {
 }
 
 /// The labels of the tickets that hold `master` back: a regression (a check that tip
-/// verification found failing) and a justiciar ticket (a fault in Ignite itself).
-const HOLDING_MASTER: [&str; 2] = ["regression", ignite_core::dispatch::JUSTICIAR];
+/// verification found failing), a justiciar ticket (a fault in Ignite itself), and an incident
+/// ticket (a candidate stall or unowned tip failure).
+const HOLDING_MASTER: [&str; 3] = [
+    "regression",
+    ignite_core::dispatch::JUSTICIAR,
+    ignite_core::protocol::tickets::INCIDENT_LABEL,
+];
 
 /// The machine's fleet state, any hand-off pauses and usage holds, and the tickets holding
 /// `master` back while work is paused.
@@ -571,7 +576,7 @@ impl crate::doctor::StatusSection for PauseSection {
                     .filter(|t| t.status != ignite_core::protocol::tickets::Status::Closed)
                     .collect();
                 if holding.is_empty() {
-                    lines.push("nothing holds master back".to_owned());
+                    lines.push(master_status(self.hub.as_ref()));
                 }
                 for ticket in holding {
                     let working = match ticket.status {
@@ -588,6 +593,29 @@ impl crate::doctor::StatusSection for PauseSection {
         lines.extend(self.headless_dispatch.worker_room_line());
         lines
     }
+}
+
+/// A regression may have closed with a fix that the next candidate has yet
+/// to verify. Ask about the last verdict even when no ticket is open.
+fn master_status(hub: &dyn ignite_core::traits::Hub) -> String {
+    let reply = match hub.candidate_round(&ignite_core::tipround::shared::Command::Recovery) {
+        Ok(reply) => reply,
+        Err(error) => return format!("could not check what holds master back: {error}"),
+    };
+    if let Some(tip) = reply.failed_tip {
+        return format!("master held back by failed tip {tip}");
+    }
+    if let Some(recovery) = reply.recovery
+        && (recovery.empty_rounds > 0
+            || !recovery.obstacles.is_empty()
+            || recovery.broken_commit.is_some())
+    {
+        return format!(
+            "master waiting on candidate {}: {}",
+            recovery.candidate, recovery.resource
+        );
+    }
+    "nothing holds master back".to_owned()
 }
 
 fn format_worker(worker: &WorkerState) -> String {

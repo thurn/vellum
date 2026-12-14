@@ -1,15 +1,16 @@
 //! A candidate can wait hours while checks are making progress. The hub
-//! queues a repair only for repeated failure or an infrastructure failure
+//! queues a repair for repeated stalls or a failed check
 //! with no owner. It never files a ticket for somebody to wait.
 
 use super::filing::{self, Filed, Filing, UPKEEP};
 use super::signature::Signature;
 use super::{Upkeep, clearing};
 use crate::staging_landings::StagingRepo;
+use ignite_core::protocol::hub::CheckState;
 use ignite_core::protocol::tickets::{Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{
-    candidate_round, fleet, fleet_settings,
+    candidate_round, check_state, fleet, fleet_settings,
     incidents::{self, ACTIVE, Incident, RESOLVED, STALE},
     tickets,
 };
@@ -61,21 +62,15 @@ impl Upkeep {
                 .obstacles
                 .iter()
                 .any(|o| o.infrastructure && o.repair.is_none());
-            let orphaned = orphaned(&tx, &issue)?;
+            let orphaned = orphaned(&tx, &issue, now)?;
             if !orphaned.is_empty() {
                 unowned = true;
-                let names: Vec<String> = orphaned
-                    .iter()
-                    .map(|(check, ticket)| format!("{check} ({ticket})"))
-                    .collect();
-                issue.view.resource = format!(
-                    "failures whose regression tickets closed without a fix: {}",
-                    names.join(", ")
-                );
+                let names = orphaned.join(", ");
+                issue.view.resource = format!("failing checks with no open repair ticket: {names}");
                 issue.view.next_action =
                     "Fix or revert the failures that still hold master back.".into();
                 if issue.view.ticket.is_none() {
-                    issue.note(now, &format!("No ticket owns {}.", names.join(", ")));
+                    issue.note(now, &format!("No ticket owns {names}."));
                 }
             }
             if now >= issue.view.deadline
@@ -137,22 +132,19 @@ fn contains(
     ignite_git::refs::is_ancestor(&repo.repo, &issue.view.oldest, &head).map_err(git_error)
 }
 
-/// The failing checks of the last completed round whose regression ticket closed with no
-/// landed fix, such as one closed as not reproducible, each with that ticket.
-///
-/// On 2026-12-13 a worker ran one of 14 failing oracle checks on another machine, saw it pass
-/// and closed its regression as not reproducible. The candidate still listed all 14 failures,
-/// so `master` stayed put, but nothing owned them any more. Such a failure makes the incident
-/// unowned, so the hub files its one priority zero ticket, which stays open until `master`
-/// contains the oldest landing. A regression closed by a landed fix is left to the next round:
-/// a failure that outlives the fix reopens it.
-fn orphaned(conn: &Connection, issue: &Incident) -> Result<Vec<(String, String)>> {
+/// A verifier can finish a round without ever filing a regression. A worker can also
+/// close a regression as not reproducible while the candidate still fails. In either
+/// case, name the checks the incident must own until master moves. Give a landed fix
+/// time to reach the next candidate.
+fn orphaned(conn: &Connection, issue: &Incident, now: Timestamp) -> Result<Vec<String>> {
+    let failed_at = candidate_seen(conn, issue.view.candidate.as_str())?
+        .map_or_else(|| issue.pinned_at(), |seen| seen.min(issue.pinned_at()));
     let mut query = conn.prepare_cached(
         "SELECT r.ticket FROM regressions r JOIN tickets t ON t.id = r.ticket
          WHERE r.check_name = ?1 AND t.status = 'closed'
            AND t.landed_at IS NULL AND t.landed IS NULL",
     )?;
-    let mut found = Vec::new();
+    let mut found = BTreeMap::new();
     for obstacle in &issue.view.obstacles {
         if obstacle.repair.is_some()
             || obstacle.infrastructure
@@ -164,12 +156,16 @@ fn orphaned(conn: &Connection, issue: &Incident) -> Result<Vec<(String, String)>
         if let Some(ticket) = query
             .query_row([check], |row| row.get::<_, String>(0))
             .optional()?
-            && !found.iter().any(|(seen, _)| seen == check)
         {
-            found.push((check.to_owned(), ticket));
+            found.insert(check, format!("{check} (closed ticket {ticket})"));
+        } else if ignite_core::tipround::shared::failed(&obstacle.cause)
+            && check_state::state(conn, check)? != Some(CheckState::Off)
+            && (obstacle.broken_green || !repaired_waiting(conn, check, failed_at, now)?)
+        {
+            found.insert(check, check.to_owned());
         }
     }
-    Ok(found)
+    Ok(found.into_values().collect())
 }
 
 /// Whether every obstacle from the last completed round is already handled without

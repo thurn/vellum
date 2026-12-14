@@ -308,3 +308,112 @@ fn running_post_close_candidate_waits_for_completion_before_reopening() {
     assert_eq!(reopened.tickets_filed, vec![id.clone()]);
     assert_eq!(ticket(&conn, &id).status, Status::Open);
 }
+
+#[test]
+fn a_new_pin_cannot_hide_an_unowned_check_beside_an_owned_failure() {
+    use ignite_core::ids::{InputHash, MachineId};
+    use ignite_core::protocol::hub::{ResultKey, TipFailure, TipState, TipVerified};
+
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let check = "rust:partners";
+    let owned = "autoplay:game";
+    let existing = open_regression(&mut conn, owned, clock.now());
+
+    tips::seen(&conn, "aaaa", clock.now()).unwrap();
+    tips::verified(
+        &conn,
+        &TipVerified {
+            commit: sha("aaaa"),
+            machine: MachineId::new("m-1").unwrap(),
+            state: TipState::Verified,
+            regression_passes: Some(Vec::new()),
+            regression_absences: None,
+            regression_listed: None,
+            failure: None,
+            failed_descendant: None,
+        },
+        clock.now(),
+    )
+    .unwrap();
+
+    clock.advance(60.0);
+    pin(&mut conn, &["bbbb"], clock.now());
+    tips::verified(
+        &conn,
+        &TipVerified {
+            commit: sha("bbbb"),
+            machine: MachineId::new("m-1").unwrap(),
+            state: TipState::Failed,
+            regression_passes: None,
+            regression_absences: None,
+            regression_listed: None,
+            failure: Some(TipFailure {
+                checks: [check, owned]
+                    .map(|name| ResultKey {
+                        check: CheckName::new(name).unwrap(),
+                        hash: InputHash::new("b".repeat(64)).unwrap(),
+                        platform: Some(Os::Linux),
+                    })
+                    .to_vec(),
+                unverified_commits: Vec::new(),
+            }),
+            failed_descendant: None,
+        },
+        clock.now(),
+    )
+    .unwrap();
+    // Let the active verifier finish its search before filing a second repair.
+    assert!(
+        upkeep
+            .pass(&mut conn, clock.now())
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+    block_with(&mut conn, "bbbb", failed_check(check), clock.now());
+    clock.advance(60.0);
+    pin(&mut conn, &["bbbb", "cccc"], clock.now());
+    let reply = candidate_round::apply(&mut conn, &Command::Recovery, clock.now()).unwrap();
+    assert_eq!(reply.failed_tip, Some(sha("bbbb")));
+    assert_eq!(reply.recovery.unwrap().candidate, sha("cccc"));
+
+    // Checks with the same first bad commit share one regression ticket.
+    let report = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(report.tickets_filed, std::slice::from_ref(&existing));
+    assert_eq!(ticket(&conn, &existing).status, Status::Open);
+    let owners = tips::open_regressions(&conn).unwrap();
+    assert!(owners.contains(&(owned.into(), existing.clone())));
+    assert!(owners.contains(&(check.into(), existing)));
+    assert!(
+        incidents::current(&conn)
+            .unwrap()
+            .unwrap()
+            .view
+            .ticket
+            .is_none()
+    );
+}
+
+#[test]
+fn a_failed_check_without_a_tip_verdict_gets_an_incident_on_the_first_round() {
+    let now = start().now();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    pin(&mut conn, &["bbbb"], now);
+    block_with(&mut conn, "bbbb", failed_check("pytest:grant"), now);
+    let report = upkeep.pass(&mut conn, now).unwrap();
+    assert_eq!(report.tickets_filed.len(), 1);
+    let inc = ticket(&conn, &report.tickets_filed[0]);
+    assert_eq!(inc.status, Status::Open);
+    assert_eq!(inc.priority, 0);
+    assert!(inc.labels.iter().any(|label| label == "incident"));
+    assert!(
+        upkeep
+            .pass(&mut conn, now)
+            .unwrap()
+            .tickets_filed
+            .is_empty()
+    );
+}

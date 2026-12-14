@@ -9,15 +9,17 @@
 use rusqlite::{Connection, OptionalExtension, params};
 
 use ignite_core::ids::Commit;
-use ignite_core::protocol::hub::{FoundBy, LandingRegression, RegressionReport, TipCheckFailures};
+use ignite_core::protocol::hub::{
+    CheckState, FoundBy, LandingRegression, RegressionReport, TipCheckFailures,
+};
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{CulpritSearch, TipCandidateUpdate};
 use ignite_store::Result;
 use ignite_store::hub::tip_streaks::{self, Streak};
-use ignite_store::hub::{incidents, tips};
+use ignite_store::hub::{candidate_round, check_state, incidents, tips};
 
-use super::super::filing::Author;
+use super::super::filing::{Author, UPKEEP};
 use super::super::parse_time;
 use super::landing;
 
@@ -32,7 +34,30 @@ pub fn file_streaks(
     now: Timestamp,
 ) -> Result<()> {
     let streaks = tip_streaks::streaks(conn, &failures.commit)?;
-    file_all(conn, author, &failures.commit, streaks, Why::Streak, now)
+    file_all(conn, author, &failures.commit, streaks, Why::Streak, now)?;
+    Ok(())
+}
+
+/// Ensures every failing check of the latest finished failed tip has an open regression ticket
+/// while `master` is behind it. Skips a candidate whose shared round is still pinned (its
+/// verifier may still be bisecting or reverting it) and checks that have been switched off.
+pub fn file_latest_failed_tip(conn: &mut Connection, now: Timestamp) -> Result<Vec<String>> {
+    let Some(commit) = tips::latest_failed_tip(conn)? else {
+        return Ok(Vec::new());
+    };
+    if candidate_round::enabled(conn)?
+        && candidate_round::status(conn)?
+            .is_some_and(|status| status.pinned.as_ref() == Some(&commit))
+    {
+        return Ok(Vec::new());
+    }
+    let mut failed = Vec::new();
+    for streak in tip_streaks::verdict_failures(conn, &commit)? {
+        if check_state::state(conn, streak.key.check.as_str())? != Some(CheckState::Off) {
+            failed.push(streak);
+        }
+    }
+    file_all(conn, UPKEEP, &commit, failed, Why::FailedTip, now)
 }
 
 /// Files a regression for each check of the failed verdict at the candidate that `update`
@@ -76,6 +101,8 @@ enum Why {
     Streak,
     /// A newer tip replaced a tip whose verdict failed the check.
     Replaced,
+    /// The latest finished tip failed the check and no regression ticket owned it.
+    FailedTip,
 }
 
 /// Files each of `streaks`, which end at `newest`, whose check has no open regression.
@@ -86,12 +113,13 @@ fn file_all(
     streaks: Vec<Streak>,
     why: Why,
     now: Timestamp,
-) -> Result<()> {
+) -> Result<Vec<String>> {
     if streaks.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
     let tip_seen = tip_seen(conn, newest)?;
     let open = tips::open_regressions(conn)?;
+    let mut filed = Vec::new();
     for streak in streaks {
         if open
             .iter()
@@ -115,7 +143,7 @@ fn file_all(
             report,
             input_hash: None,
         };
-        landing::file_handoff(
+        let ticket = landing::file_handoff(
             conn,
             Author {
                 actor: author.actor,
@@ -124,8 +152,11 @@ fn file_all(
             &baseline,
             now,
         )?;
+        if !filed.contains(&ticket) {
+            filed.push(ticket);
+        }
     }
-    Ok(())
+    Ok(filed)
 }
 
 /// The inputs that the current candidate incident lists for `check`, so that the pooled
@@ -207,6 +238,9 @@ fn report(newest: &Commit, streak: &Streak, why: Why) -> RegressionReport {
         Why::Replaced => format!(
             "the verdict at {newest} failed the check, and a newer tip replaced it before its \
              round reported a search"
+        ),
+        Why::FailedTip => format!(
+            "the verdict at {newest} failed the check, and no regression ticket was filed for it"
         ),
     };
     let output = match &streak.output {
@@ -385,5 +419,71 @@ mod tests {
         file_streaks(&mut conn, AUTHOR, &tip_d, at(12.0)).unwrap();
         let loaded = tickets::load(&conn, &ticket_id).unwrap().unwrap();
         assert_eq!(loaded.status, Status::Open);
+    }
+
+    fn failed_verdict(conn: &mut Connection, sha: &str, seconds: f64, check: &str, hash: char) {
+        tips::seen(conn, sha, at(seconds)).unwrap();
+        let verified = TipVerified {
+            commit: Commit::new(sha).unwrap(),
+            machine: MachineId::new("m-1").unwrap(),
+            state: TipState::Failed,
+            regression_passes: None,
+            regression_absences: None,
+            regression_listed: None,
+            failure: Some(ignite_core::protocol::hub::TipFailure {
+                checks: vec![key(check, hash)],
+                unverified_commits: Vec::new(),
+            }),
+            failed_descendant: None,
+        };
+        tips::verified(conn, &verified, at(seconds)).unwrap();
+    }
+
+    #[test]
+    fn latest_failed_tip_files_regression_for_single_unowned_failure() {
+        let mut conn = hub::open_in_memory().unwrap();
+        verified_tip(&mut conn, "aaaa", 1.0);
+        failed_verdict(&mut conn, "bbbb", 2.0, "pytest:grant", 'b');
+
+        let filed = file_latest_failed_tip(&mut conn, at(3.0)).unwrap();
+        assert_eq!(filed.len(), 1);
+        let loaded = tickets::load(&conn, &filed[0]).unwrap().unwrap();
+        assert_eq!(loaded.status, Status::Open);
+
+        // Idempotent once the check has an open regression ticket.
+        assert!(
+            file_latest_failed_tip(&mut conn, at(4.0))
+                .unwrap()
+                .is_empty()
+        );
+
+        // A fix on staging closes its ticket. The old verdict stays visible until
+        // verification catches up, without reopening a ticket against that fix.
+        close_ticket(
+            &mut conn,
+            &filed[0],
+            4.5,
+            Some(LandedWork {
+                commits: vec![Commit::new("cccc").unwrap()],
+                ..LandedWork::default()
+            }),
+        );
+        tips::seen(&conn, "cccc", at(5.0)).unwrap();
+        assert!(
+            file_latest_failed_tip(&mut conn, at(5.1))
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            tips::latest_failed_tip(&conn).unwrap(),
+            Some(Commit::new("bbbb").unwrap())
+        );
+        verified_tip(&mut conn, "cccc", 5.5);
+        assert_eq!(tips::latest_failed_tip(&conn).unwrap(), None);
+        assert!(
+            file_latest_failed_tip(&mut conn, at(6.0))
+                .unwrap()
+                .is_empty()
+        );
     }
 }

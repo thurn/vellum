@@ -556,10 +556,10 @@ fn a_build_failure_that_does_not_repeat_is_reported() {
 }
 
 /// A tip that moved during the search with a change to what the check reads may already hold
-/// a fix, or another machine's revert: nothing is reverted, and the next round runs the check
-/// at the new tip first.
+/// a fix, or another machine's revert: nothing is reverted, and the regression is still reported
+/// so the failed tip has an owner until a verified tip clears it.
 #[test]
-fn a_tip_that_changed_the_checks_inputs_is_left_to_the_next_round() {
+fn a_tip_that_changed_the_checks_inputs_is_reported_without_reverting() {
     let failing = vet("a", 'a');
     let (world, ctx, tip) = broken(&failing, &["src/a/lib.rs"], true);
     clean_revert(&world);
@@ -573,7 +573,8 @@ fn a_tip_that_changed_the_checks_inputs_is_left_to_the_next_round() {
 
     reverting(&world).verify(&ctx, &tip).unwrap();
 
-    assert!(world.hub.regressions().is_empty());
+    assert_eq!(world.hub.regressions().len(), 1);
+    assert_eq!(world.hub.regressions()[0].check, failing.check);
     assert!(staging_pushes(&world).is_empty());
     assert!(world.hub.reverted_landings().is_empty());
 }

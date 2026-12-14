@@ -445,11 +445,8 @@ impl TipVerifier {
                     self.reported.insert(check.key.clone());
                     return Ok(true);
                 }
-                Handled::NextRound if self.deferred.insert(check.check.clone()) => {
-                    return Ok(true);
-                }
                 Handled::PreflightBlocked(text) => note = Some(text),
-                Handled::NextRound | Handled::Report => {}
+                Handled::Report => {}
             }
         }
         super::round::require_running()?;

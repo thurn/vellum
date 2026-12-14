@@ -276,6 +276,10 @@ pub struct Reply {
     pub displaced_catches: Option<std::collections::BTreeSet<CheckName>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery: Option<Recovery>,
+    /// The latest finished tip if it failed and is still outside master. A newer
+    /// candidate may already be running when status asks for recovery.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub failed_tip: Option<Commit>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub builds: BTreeMap<CheckName, BuildRepair>,
     pub selected: Option<Commit>,

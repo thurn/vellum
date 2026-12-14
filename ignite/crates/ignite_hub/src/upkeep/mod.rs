@@ -408,15 +408,7 @@ impl Upkeep {
                 }),
         );
         freeze_and_holds(conn, &self.rules, now, &mut steps, &mut report);
-        steps.keep(
-            "incidents::pass",
-            self.incident_pass(conn, now)
-                .map(|filed| note(&mut report, filed)),
-        );
-        steps.keep(
-            "justiciar::master_lag",
-            master_lag_when_inactive(conn, now).map(|filed| note(&mut report, filed)),
-        );
+        self.recover_failed_tips(conn, now, &mut steps, &mut report);
         steps.keep(
             "resource_stalls::file",
             resource_stalls::file(conn, now).map(|filed| note(&mut report, filed)),
@@ -481,6 +473,30 @@ impl Upkeep {
         self.backups(conn, now, &mut steps, &mut report, measure);
         steps.finish()?;
         Ok(report)
+    }
+
+    /// File missing regressions before checking which failures still need an incident.
+    fn recover_failed_tips(
+        &self,
+        conn: &mut Connection,
+        now: Timestamp,
+        steps: &mut Steps,
+        report: &mut UpkeepReport,
+    ) {
+        steps.keep(
+            "regressions::file_latest_failed_tip",
+            regressions::file_latest_failed_tip(conn, now)
+                .map(|filed| report.tickets_filed.extend(filed)),
+        );
+        steps.keep(
+            "incidents::pass",
+            self.incident_pass(conn, now)
+                .map(|filed| note(report, filed)),
+        );
+        steps.keep(
+            "justiciar::master_lag",
+            master_lag_when_inactive(conn, now).map(|filed| note(report, filed)),
+        );
     }
 
     /// The pass's steps that file remedies for invalid regressions and flakes, and switch off

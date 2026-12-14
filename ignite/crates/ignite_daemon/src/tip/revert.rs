@@ -86,11 +86,6 @@ pub(super) enum Handled {
     /// Its landing was reverted, now or earlier in the round, and the check passes at the
     /// revert. No regression is reported.
     Reverted,
-    /// The tip moved with a change to what the check reads, and the check does not fail there.
-    /// Nothing is reverted. `blame` leaves
-    /// the check to the next round, which runs it at the new tip first, or reports it when the
-    /// check was left to a later round before.
-    NextRound,
     /// The regression is reported, as for any failing check.
     Report,
     /// Preflight could not confirm the revert was safe to push. The regression is reported
@@ -103,9 +98,7 @@ enum Pushed {
     /// The revert commit is on `staging`. It undoes these landings, oldest first: the culprit,
     /// then any later landings that had to be undone with it.
     Done(Commit, Vec<TipLanding>),
-    /// The tip moved with a change to what the check reads, and the check does not fail there
-    /// (carrying that tip when known, so the shared candidate can jump to it); the next round
-    /// runs it there.
+    /// A newer tip needs its own verdict. Carry that tip when known.
     NextRound(Option<Commit>),
     /// Preflight blocked the push. The text says what was tried.
     PreflightBlocked(String),
@@ -240,7 +233,9 @@ impl TipVerifier {
                 if let Some(base) = base {
                     super::candidate::advance_to_best_effort(ctx, &base);
                 }
-                return Ok(Handled::NextRound);
+                // The next round decides whether the newer tip passes. Until then,
+                // the failed verdict still needs a regression ticket.
+                return Ok(Handled::Report);
             }
             Pushed::PreflightBlocked(note) => return Ok(Handled::PreflightBlocked(note)),
         };
@@ -399,10 +394,8 @@ impl TipVerifier {
     ///
     /// When the revert conflicts or fails preflight, the later landings that use what
     /// `landing` added are undone in the same commit, once (see `dependents`). The push
-    /// requires a passing preflight. The round gives up with
-    /// [`Pushed::NextRound`] when the tip moved past `tip` with a change to the check's inputs
-    /// and the check does not fail at the new tip: a fix, or another machine's revert, landed,
-    /// and the next round runs the check there, as `blame` leaves such a check.
+    /// requires a passing preflight. Return [`Pushed::NextRound`] if a newer tip
+    /// changed the inputs under revert-first or the failure did not repeat there.
     #[allow(clippy::too_many_lines)]
     fn push_revert(
         &self,

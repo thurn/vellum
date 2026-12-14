@@ -469,6 +469,7 @@ fn execute(
     if matches!(command, Command::Recovery) {
         return Ok(Reply {
             recovery: incidents::current(conn)?.map(|issue| issue.view),
+            failed_tip: super::tips::latest_failed_tip(conn)?,
             ..Reply::default()
         });
     }

@@ -697,6 +697,12 @@ fn a_later_fix_or_a_different_failure_never_reverts_the_old_culprit() {
         let _ = verifier.verify(&ctx, &broken).unwrap();
         assert!(w.hub.reverted_landings().is_empty());
         assert!(w.git.pushes().iter().all(|(_, _, name)| name != "staging"));
+        assert_eq!(
+            w.hub.regressions().len(),
+            1,
+            "failed tip {broken} must still file a regression when revert defers (changed={changed}, outcome={outcome:?})"
+        );
+        assert_eq!(w.hub.regressions()[0].check, check.check);
         assert_eq!(verifier.next_target(&ctx).unwrap(), Some(latest));
     }
 }
