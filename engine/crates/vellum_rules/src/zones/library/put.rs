@@ -1,8 +1,7 @@
 //! Where the cards a player looked at, revealed or found go ([`PutTo`]), and where the cards
 //! left over go ([`LibraryRest`]).
 //!
-//! Implements: none. Moves cards through the zone mutators of [`crate::zones`] and orders a
-//! library's cards as [`super`] does (CR 401.4).
+//! Implements: none. Uses the zone mutators and the library's ordering.
 
 use vellum_card::{Choose, Filter, LibraryOrder, LibraryRest, PutTo, prompt};
 

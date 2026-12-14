@@ -339,10 +339,8 @@ pub(crate) fn zones_instruction<L: Layout>(
 /// [`Found::Split`]: "put one [first] and the other [rest]", as Cultivate's "put one onto the
 /// battlefield tapped and the other into your hand". With two or more cards found, `player`
 /// chooses the one that goes to `first` as the instruction is followed
-/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a
-/// spell or ability offers any choices other than choices already made as part of casting the
-/// spell, activating the ability, or otherwise putting it on the stack, the player announces
-/// these while applying the effect." That card goes first, then the others. One card found
+/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player
+/// announces these while applying the effect." That card goes first, then the others. One card found
 /// goes to `first`, as Cultivate's ruling says of a search that finds one land.
 #[cold]
 #[inline(never)]
