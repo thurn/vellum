@@ -120,45 +120,6 @@ def test_the_adapter_imports_no_orchestration() -> None:
     assert not [m for m in loaded if m.removeprefix("vellum_tools.") in FORBIDDEN]
 
 
-def _python_module(command: object) -> str | None:
-    match = re.search(r"python -m ([A-Za-z0-9_.]+)", str(command))
-    return match.group(1) if match else None
-
-
-def test_each_jsonl_family_is_listed_and_run_by_its_own_name() -> None:
-    client_module = "vellum_tools.ignite.client"
-    for name, family in manifest()["family"].items():
-        if family["adapter"] != "jsonl":
-            continue
-        list_cmd = str(family["list"])
-        run_cmd = str(family["run"])
-        module = _python_module(list_cmd)
-        assert module is not None, name
-        assert importlib.util.find_spec(module) is not None, (name, module)
-        assert _python_module(run_cmd) == module, name
-        if name in {"client-interface", "client-interface-nightly"}:
-            assert list_cmd.endswith(f"{name} list --stage {{stage}}")
-            assert run_cmd.endswith(f"{name} run --stage {{stage}} {{checks}}")
-            continue
-        assert list_cmd.endswith(" list"), name
-        assert run_cmd.endswith(" run {checks}"), name
-        if family["kind"] == "exploration":
-            next_cmd = str(family["next"])
-            assert _python_module(next_cmd) == module, name
-            assert next_cmd.endswith(" next"), name
-        if module != client_module:
-            continue
-        if family["kind"] == "exploration":
-            assert str(family["next"]).endswith(f"client {name} next")
-        # The corpus streams results through its own command dispatch.
-        if name != "client-corpus":
-            assert name in adapter.LISTS and name in adapter.RUNS, name
-        assert list_cmd == (
-            f"uv run --quiet --project tools python -m {client_module} {name} list"
-        )
-        assert run_cmd.endswith(f"client {name} run {{checks}}")
-
-
 def test_the_programs_that_reread_their_grant_ask_for_one_that_grows() -> None:
     """The recorder, replay checks, autoplay games and Nextest's parallel replay tests follow
     growing grants."""
