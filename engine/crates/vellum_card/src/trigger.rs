@@ -16,7 +16,7 @@ mod identity;
 mod room;
 mod subject;
 
-pub use damage::DamageTaker;
+pub use damage::{DamageTaker, Dealing, DealtTo};
 pub use room::Room;
 pub use subject::Subject;
 
@@ -77,13 +77,6 @@ pub enum CastNumber {
     ByCaster(u8),
 }
 
-/// The recipients a combat damage trigger accepts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CombatDamageRecipient {
-    Player,
-    PlayerOrPlaneswalker,
-}
-
 /// The event of a trigger: one of the kinds of event the engine raises. An entry names what
 /// happens and never which object or player it happens to ([`Subject`], [`Players`]).
 ///
@@ -127,9 +120,6 @@ pub enum TriggerEvent {
     /// one or more creatures that player controls are declared as attackers." The subject is
     /// the attackers it counts: "whenever you attack with one or more [subject]".
     PlayerAttacks,
-    /// "Whenever [subject] deals combat damage to [whose]": the player dealt it, or the
-    /// controller of the planeswalker dealt it when the trigger also accepts planeswalkers.
-    DealsCombatDamageToPlayer(CombatDamageRecipient),
     /// "At the beginning of [whose] [step]"
     /// ([CR 500.6](https://yawgatog.com/resources/magic-rules/#R5006)): "When a phase or
     /// step begins, any abilities that trigger 'at the beginning of' that phase or step
@@ -186,8 +176,20 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
     State(&'static Condition),
-    /// When an object deals damage of any kind to any recipient.
-    DealsDamage,
+    /// "Whenever [subject] deals [dealing] damage [to]": a source dealing damage
+    /// ([CR 120.1]): "An object that deals damage is the source of that damage." `dealing` says
+    /// whether combat damage, noncombat damage or either counts, and `to` whom it is dealt
+    /// ([`DealtTo`]), which also says what the trigger's object and player are. Damage that was
+    /// prevented was never dealt ([CR 603.2g]): "An event that's prevented or replaced won't
+    /// trigger anything." Each recipient of each event of damage is an occurrence, so a creature
+    /// blocked by two creatures that deals combat damage to both triggers "deals combat damage
+    /// to a creature" twice, and one with double strike triggers in both combat damage steps.
+    /// Hypnotic Specter, Abyssal Specter, Stigma Lasher, Voracious Cobra and Kashi-Tribe
+    /// Warriors.
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    /// [CR 603.2g]: https://yawgatog.com/resources/magic-rules/#R6032g
+    DealsDamage { dealing: Dealing, to: DealtTo },
     /// When a face-down permanent turns face up (see CR 708.8).
     TurnedFaceUp,
     /// "When [subject] becomes monstrous" ([CR 701.37a]): the monstrosity action made it
@@ -394,19 +396,6 @@ pub enum TriggerEvent {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     CastsOrCopies,
-    /// "Whenever [subject] deals damage to [whose]", combat damage or not: a source dealing
-    /// damage to a player ([CR 120.1]): "Objects can deal damage to battles, creatures,
-    /// planeswalkers, and players." The player is the one dealt the damage ("that player"), the
-    /// object the source, and the amount the damage dealt. Damage to a planeswalker is dealt
-    /// to it, not to its controller, and damage that was prevented was never dealt
-    /// ([CR 603.2g]): "An event that's prevented or replaced won't trigger anything." Each
-    /// event of damage triggers it once, so a creature with double strike that deals damage in
-    /// both combat damage steps triggers it twice. Hypnotic Specter, Abyssal Specter and
-    /// Stigma Lasher.
-    ///
-    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
-    /// [CR 603.2g]: https://yawgatog.com/resources/magic-rules/#R6032g
-    DealsDamageToPlayer,
     /// "Whenever [whose] gain life": a player gains life, once for each life-gain event
     /// ([CR 119.9]): "Some triggered abilities are written, 'Whenever [a player] gains life,
     /// . . . .' Such abilities are treated as though they are written, 'Whenever a source
@@ -520,8 +509,6 @@ impl Trigger {
     pub const MUTATES: Trigger = Trigger::of(TriggerEvent::Mutates, Subject::This);
     /// "When you reveal this card this way" ([`TriggerEvent::Miracle`]).
     pub const MIRACLE: Trigger = Trigger::of(TriggerEvent::Miracle, Subject::This);
-    /// "Whenever this deals damage."
-    pub const DEALS_DAMAGE: Trigger = Trigger::of(TriggerEvent::DealsDamage, Subject::This);
     pub const TURNED_FACE_UP: Trigger = Trigger::of(TriggerEvent::TurnedFaceUp, Subject::This);
     /// "Whenever this becomes tapped."
     pub const BECOMES_TAPPED: Trigger = Trigger::becomes_tapped(Subject::This);
@@ -530,23 +517,6 @@ impl Trigger {
     /// "When this becomes monstrous."
     pub const BECOMES_MONSTROUS: Trigger =
         Trigger::of(TriggerEvent::BecomesMonstrous, Subject::This);
-
-    /// "Whenever this deals combat damage to a player."
-    pub const DEALS_COMBAT_DAMAGE_TO_A_PLAYER: Trigger = Trigger::of(
-        TriggerEvent::DealsCombatDamageToPlayer(CombatDamageRecipient::Player),
-        Subject::This,
-    );
-    /// "Whenever this deals damage to a player" ([`TriggerEvent::DealsDamageToPlayer`]).
-    pub const DEALS_DAMAGE_TO_A_PLAYER: Trigger =
-        Trigger::of(TriggerEvent::DealsDamageToPlayer, Subject::This);
-    /// "Whenever this deals damage to an opponent" ([`TriggerEvent::DealsDamageToPlayer`]).
-    pub const DEALS_DAMAGE_TO_AN_OPPONENT: Trigger =
-        Trigger::of(TriggerEvent::DealsDamageToPlayer, Subject::This).whose(Players::EachOpponent);
-    /// "Whenever this deals combat damage to a player or planeswalker."
-    pub const DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_PLANESWALKER: Trigger = Trigger::of(
-        TriggerEvent::DealsCombatDamageToPlayer(CombatDamageRecipient::PlayerOrPlaneswalker),
-        Subject::This,
-    );
 
     /// The trigger of a reflexive triggered ability, "when [something happens] this way",
     /// which an [`crate::Effect::Reflexive`] of its face names and makes trigger (CR 603.12).

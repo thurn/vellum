@@ -441,3 +441,33 @@ pub const SUBTYPE_PROTECTION: &[Scenario] =
                 ME.life(20),
             ]),
     ];
+
+const KASHI: &str = names::KASHI_TRIBE_WARRIORS;
+
+/// "Whenever this creature deals combat damage to a creature" ([CR 603.2c]): "An ability
+/// triggers only once each time its trigger event occurs. However, it can trigger repeatedly if
+/// one event contains multiple occurrences." Each creature dealt combat damage is one, and is
+/// the trigger's "that creature". Kashi-Tribe Warriors blocks a 3/3, which is tapped and
+/// doesn't untap during its controller's next untap step.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+pub const DEALS_DAMAGE_TO_A_CREATURE: &[Scenario] = &[Scenario::new(
+    "Kashi-Tribe Warriors blocks a 3/3, which doesn't untap in its controller's next untap step",
+)
+.battlefield(P0, &[KASHI])
+.battlefield(P1, &[WOLF])
+.library(P0, &[names::ISLAND; 4])
+.library(P1, &[names::ISLAND; 4])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.answers(DecisionKind::Attacker, vellum_scenario_types::Pick::Done),
+    advance_to(2, TurnStep::BeginningOfCombat),
+    THEM.passes(),
+    THEM.attacks_with(WOLF),
+    ME.chooses(DecisionKind::Blocker, KASHI),
+    advance_to(2, TurnStep::CombatDamage),
+    Resolve,
+    advance_to(4, TurnStep::Upkeep),
+    THEM.tapped(WOLF, 1),
+])];

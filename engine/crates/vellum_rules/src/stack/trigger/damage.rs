@@ -4,9 +4,10 @@
 //!
 //! Implements: none. Matches damage triggers under the rules its parent module declares.
 
-use vellum_card::{CombatDamageRecipient, DamageTaker};
+use vellum_card::{DamageTaker, Dealing, DealtTo, Filter};
+use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::Number as _;
-use vellum_kernel::listener::{ClassifiedTrigger, DamageTrigger};
+use vellum_kernel::listener::{ClassifiedTrigger, DamageTrigger, Toward};
 
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
@@ -28,16 +29,29 @@ pub(super) struct Dealt<L: Layout> {
     pub(super) combat: bool,
 }
 
-/// The source's side: "whenever this deals damage", with the source as the trigger's object,
-/// "whenever this deals combat damage to a player", with the player (or the controller of
-/// the planeswalker) as its player, and "whenever this deals damage to a player", combat
-/// damage or not, with the player dealt the damage as its player.
+/// The source's side ([`TriggerEvent::DealsDamage`]): the damage counts when `dealing` accepts
+/// it, combat or noncombat, and the recipient is one `to` accepts. "Whenever this deals damage"
+/// has the source as the trigger's object and the ability's controller as its player;
+/// "whenever this deals combat damage to a player" the player (or the controller of the
+/// planeswalker) as its player; and "whenever this deals combat damage to a creature" the
+/// damaged creature as its object and that creature's controller as its player. Combat damage
+/// is raised once for each source and recipient, so a creature that deals combat damage to two
+/// blockers matches twice, once with each ([CR 603.2c]): "An ability triggers only once each
+/// time its trigger event occurs. However, it can trigger repeatedly if one event contains
+/// multiple occurrences."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the trigger's parts and the event's, as the other arms of the matcher read them"
+)]
 pub(super) fn source_side<L: Layout>(
     s: &State<L>,
     subject: &MatchSubject<'_, L>,
     whose: &Players,
     you: Seat,
     kind: DamageTrigger,
+    event: TriggerEvent,
     dealt: Dealt<L>,
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
@@ -47,33 +61,67 @@ pub(super) fn source_side<L: Layout>(
         amount,
         combat,
     } = dealt;
+    let DamageTrigger::Source { dealing, to: toward } = kind;
+    let counts = match dealing {
+        Dealing::Any => true,
+        Dealing::Combat => combat,
+        Dealing::Noncombat => !combat,
+    };
+    if !counts {
+        return None;
+    }
     let whose = |player: Seat| is_for(whose, player, you);
-    match kind {
-        DamageTrigger::DealsDamage => subject
+    match (toward, to) {
+        (Toward::Anything, _) => subject
             .matches(source, words)
             .then(|| TriggerInfo::new(Some(source), you, amount)),
-        DamageTrigger::DealsCombatDamageToPlayer(recipient) if combat => match to {
-            Recipient::Player(player) if whose(player) && subject.matches(source, &words) => {
-                Some(TriggerInfo::new(Some(source), player, amount))
-            }
-            Recipient::Permanent(object)
-                if recipient == CombatDamageRecipient::PlayerOrPlaneswalker =>
-            {
-                planeswalker_controller(s, object)
-                    .filter(|&player| whose(player) && subject.matches(source, &words))
-                    .map(|player| TriggerInfo::new(Some(source), player, amount))
-            }
-            Recipient::Player(_) | Recipient::Permanent(_) => None,
-        },
-        DamageTrigger::DealsCombatDamageToPlayer(_) => None,
-        // "Whenever this deals damage to a player", combat damage or not (see CR 120.1).
-        DamageTrigger::DealsDamageToPlayer => match to {
-            Recipient::Player(player) if whose(player) && subject.matches(source, &words) => {
-                Some(TriggerInfo::new(Some(source), player, amount))
-            }
-            Recipient::Player(_) | Recipient::Permanent(_) => None,
-        },
+        (Toward::Player | Toward::PlayerOrPlaneswalker, Recipient::Player(player))
+            if whose(player) && subject.matches(source, &words) =>
+        {
+            Some(TriggerInfo::new(Some(source), player, amount))
+        }
+        (Toward::PlayerOrPlaneswalker, Recipient::Permanent(object)) => {
+            planeswalker_controller(s, object)
+                .filter(|&player| whose(player) && subject.matches(source, &words))
+                .map(|player| TriggerInfo::new(Some(source), player, amount))
+        }
+        (Toward::Permanent, Recipient::Permanent(object)) => {
+            let TriggerEvent::DealsDamage {
+                to: DealtTo::Permanent(filter),
+                ..
+            } = event
+            else {
+                return None;
+            };
+            subject
+                .matches(source, &words)
+                .then(|| damaged_permanent(subject, filter, object, &words))
+                .flatten()
+                .map(|player| TriggerInfo::new(Some(object), player, amount))
+        }
+        (Toward::Player | Toward::PlayerOrPlaneswalker, Recipient::Player(_))
+        | (Toward::Player, Recipient::Permanent(_))
+        | (Toward::Permanent, Recipient::Player(_)) => None,
     }
+}
+
+/// The controller of a permanent dealt damage that the trigger's filter accepts, read for the
+/// ability's controller after the event (see [CR 603.10]), as [`planeswalker_controller`]
+/// reads a planeswalker. A permanent that has left the battlefield since is no longer one.
+///
+/// [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
+#[cold]
+#[inline(never)]
+fn damaged_permanent<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    filter: &Filter,
+    object: ObjectRef<L>,
+    words: impl Fn() -> Words,
+) -> Option<Seat> {
+    let s = subject.state;
+    (s.permanent(object).is_some()
+        && filter.matches(s, subject.table, object.slot, subject.controller, &words()))
+    .then(|| s.controller(object.slot))
 }
 
 /// The controller of a planeswalker dealt combat damage. Check the recipient's types

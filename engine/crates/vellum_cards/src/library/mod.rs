@@ -394,6 +394,11 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ("damage", names::HYPNOTIC_SPECTER, damage::DAMAGE_TO_PLAYER),
     (
         "damage",
+        names::KASHI_TRIBE_WARRIORS,
+        damage::DEALS_DAMAGE_TO_A_CREATURE,
+    ),
+    (
+        "damage",
         names::WARREN_SCOURGE_ELF,
         damage::SUBTYPE_PROTECTION,
     ),

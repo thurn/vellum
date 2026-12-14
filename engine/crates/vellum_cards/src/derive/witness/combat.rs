@@ -2,7 +2,7 @@
 //! flanking, the evasion keywords, and infect and wither tell apart, and the second attacker
 //! that "attacks alone" needs.
 
-use vellum_card::{Governed, Keywords, Modification};
+use vellum_card::{DealtTo, Governed, Keywords, Modification};
 use vellum_engine::card::{Ability, CardDef, TriggerEvent};
 use vellum_scenario::Permanent;
 
@@ -123,6 +123,24 @@ const BLOCKED_BY_BLOCKERS: Witness = Witness {
     prelude: &[],
 };
 
+/// "Deals combat damage to a creature" (see CR 603.2c): player 1 gets two untapped
+/// creatures, Balduvian Bears and Ornithopter, which the listener attacks into or blocks, so
+/// that it deals combat damage to one or two creatures and triggers once for each. A mutant
+/// that triggers on damage to a player instead triggers on none of them.
+const CREATURES_TO_DAMAGE: Witness = Witness {
+    words: "with creatures to block and be blocked by",
+    mine: &[],
+    theirs: &[
+        Permanent::new(names::BALDUVIAN_BEARS),
+        Permanent::new(names::ORNITHOPTER),
+    ],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// Whether a static ability of `def` restricts which creatures may block, or how many.
 fn restricts_blockers(def: &CardDef) -> bool {
     (def.faces
@@ -165,6 +183,21 @@ pub(super) fn combat_witnesses(def: &CardDef) -> Vec<&'static Witness> {
             .is_some_and(|trigger| trigger.event == TriggerEvent::AttacksAlone)
     }) {
         found.push(&SECOND_ATTACKER);
+    }
+    if (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .filter_map(Ability::trigger)
+        .any(|trigger| {
+            matches!(
+                trigger.event,
+                TriggerEvent::DealsDamage {
+                    to: DealtTo::Permanent(_),
+                    ..
+                }
+            )
+        })
+    {
+        found.push(&CREATURES_TO_DAMAGE);
     }
     if has_any(def, BLOCKING_RESTRICTIONS) {
         found.push(&EVASION_BLOCKERS);

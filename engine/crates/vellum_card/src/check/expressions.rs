@@ -89,8 +89,7 @@ impl Scope<'_> {
                 Some(trigger) if trigger.delayed => Ok(()),
                 Some(Trigger {
                     event:
-                        TriggerEvent::DealsDamage
-                        | TriggerEvent::DealsDamageToPlayer
+                        TriggerEvent::DealsDamage { .. }
                         | TriggerEvent::IsDealtDamage { .. }
                         | TriggerEvent::GainsLife
                         | TriggerEvent::LosesLife,

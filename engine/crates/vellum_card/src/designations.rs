@@ -10,7 +10,7 @@ use crate::effect::build::{
     sacrifice, sequence, take_initiative, venture_into_undercity, you,
 };
 use crate::{
-    Ability, Amount, BlockedBy, CardDef, CombatDamageRecipient, Comparison, Condition, Effect,
+    Ability, Amount, BlockedBy, CardDef, Comparison, Dealing, DealtTo, Condition, Effect,
     Face, Filter, LayerSpec, Modification, Objects, PlayerDesignation, Players, Subject,
     Supertypes, Trigger, TriggerEvent, TurnStep, Types, card, card_with_shape,
 };
@@ -26,11 +26,8 @@ pub static THE_MONARCH: CardDef = card_with_shape(
     &[Face::EMPTY.abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&draw(you(), 1)),
         Ability::triggered(
-            &Trigger::of(
-                TriggerEvent::DealsCombatDamageToPlayer(CombatDamageRecipient::Player),
-                Subject::A(creature()),
-            )
-            .whose(Players::You),
+            &Trigger::deals_damage(Subject::A(creature()), Dealing::Combat, DealtTo::Player)
+                .whose(Players::You),
         )
         .effect(&become_monarch(Players::ControllerOf(Objects::TriggeredOn))),
     ])],
@@ -142,9 +139,10 @@ const SACRIFICES: Ability =
         .effect(&sacrifice(carried_object()));
 
 /// "Whenever your Ring-bearer deals combat damage to a player, each opponent loses 3 life."
-const DRAINS: Ability = Ability::triggered(&Trigger::of(
-    TriggerEvent::DealsCombatDamageToPlayer(CombatDamageRecipient::Player),
+const DRAINS: Ability = Ability::triggered(&Trigger::deals_damage(
     Subject::A(RING_BEARER),
+    Dealing::Combat,
+    DealtTo::Player,
 ))
 .effect(&lose_life(Players::EachOpponent, 3));
 

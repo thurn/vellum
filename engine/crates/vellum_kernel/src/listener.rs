@@ -21,7 +21,7 @@ use crate::filter::reads;
 mod classify;
 pub use classify::{
     AttackTrigger, BlockedTrigger, CastTrigger, ClassifiedTrigger, DamageTrigger, EntersTrigger,
-    EventlessTrigger, StepTrigger, TargetedTrigger,
+    EventlessTrigger, StepTrigger, TargetedTrigger, Toward,
 };
 
 /// One triggered ability of a card of the game, under the kind of event it listens to.
@@ -150,7 +150,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
         | ClassifiedTrigger::Block
         | ClassifiedTrigger::CountersRemoved(_)
-        | ClassifiedTrigger::Damage(DamageTrigger::DealsDamage)
+        // The source; under a permanent recipient, the permanent dealt the damage.
+        | ClassifiedTrigger::Damage(DamageTrigger::Source {
+            to: Toward::Anything | Toward::Permanent,
+            ..
+        })
         | ClassifiedTrigger::ClassLevel(_)
         | ClassifiedTrigger::BecomesMonstrous
         // The face with the ability is the one up after the event, so only "this" is matched.
@@ -168,7 +172,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy => (About::Filtered, true),
         ClassifiedTrigger::Damage(
-            DamageTrigger::DealsCombatDamageToPlayer(_) | DamageTrigger::DealsDamageToPlayer,
+            DamageTrigger::Source {
+                to: Toward::Player | Toward::PlayerOrPlaneswalker,
+                ..
+            },
         )
         | ClassifiedTrigger::PutIntoGraveyard { .. }
         | ClassifiedTrigger::LeavesGraveyard

@@ -3,7 +3,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, BasicLandTypes, Behavior, Condition, Cost, Designation, Face, Filter,
-    ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep, ZoneSet,
+    Dealing, DealtTo, ManaColor, ManaSet, Subject, Timing, Trigger, TriggerEvent, TurnStep,
+    ZoneSet,
 };
 use vellum_kernel::listener::listens_to;
 use vellum_kernel::table::{is_sacrificed, is_simple};
@@ -328,16 +329,29 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Casts | Event::Cycles => Event::Discards,
         // One trigger for the batch, or one for each creature of it; any damage to a player,
         // or combat damage only.
-        Event::DealsCombatDamageToPlayer(
-            vellum_card::CombatDamageRecipient::PlayerOrPlaneswalker,
-        )
-        | Event::CombatDamageBatch
-        | Event::DealsDamageToPlayer => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
+        Event::DealsDamage {
+            to: DealtTo::PlayerOrPlaneswalker,
+            ..
+        }
+        | Event::DealsDamage {
+            dealing: Dealing::Any | Dealing::Noncombat,
+            to: DealtTo::Player,
+        }
+        | Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
+        // Combat damage to a creature, or to a player.
+        Event::DealsDamage {
+            to: DealtTo::Permanent(_),
+            ..
+        } => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
+        // Only combat or noncombat damage, or any.
+        Event::DealsDamage {
+            dealing: Dealing::Combat | Dealing::Noncombat,
+            to: DealtTo::Anything,
+        } => Trigger::DEALS_DAMAGE.event,
         // A spell only, or a spell or an ability.
         Event::BecomesTargetOfSpellOrAbility => Event::BecomesTargetOfSpell,
         Event::BecomesTargetOfSpell
-        | Event::DealsCombatDamageToPlayer(_)
-        | Event::DealsDamage
+        | Event::DealsDamage { .. }
         | Event::Mutates
         | Event::BecomesMonstrous
         | Event::TurnedFaceUp => Event::BecomesTarget,
