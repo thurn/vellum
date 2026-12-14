@@ -271,40 +271,6 @@ class Export:
     seats: str | None = None
 
 
-def trample_amount(
-    faces: Faces, attacker: str, blocker: str, combatants: list[Json] | None = None
-) -> int | None:
-    """The damage XMage's question gives `blocker`, the lone creature blocking `attacker`, if
-    `attacker` has trample; None if it has not. XMage asks how a blocked trampler divides its
-    damage even with one blocker, as amounts for its blockers with the rest trampling over.
-    Vellum asks nothing there: the blocker gets lethal damage and the rest goes to what the
-    trampler attacks. With two or more blockers Vellum's division is a decision of its own,
-    which the exporter does not translate.
-
-    `combatants` are the trace's creatures at the choice of blockers: an attacker another
-    permanent gives trample has it there, and a blocker's lethal damage there counts its
-    counters and the damage marked on it. Without them, the printed text and toughness.
-    """
-    facts = combatants or []
-    text = re.sub(r"\([^)]*\)", "", faces.oracle.get(attacker, ""))
-    lines = (line.split(",") for line in text.split("\n"))
-    printed = any("trample" in (k.strip().lower() for k in line) for line in lines)
-    granted = any(c.get("card") == attacker and c.get("trample") for c in facts)
-    if not printed and not granted:
-        return None
-    lethal = {cast(int, c["lethal"]) for c in facts if c.get("card") == blocker}
-    if len(lethal) > 1:
-        raise Unsupported(
-            f"a trampler blocked by one of several {blocker}s of different toughness"
-        )
-    if lethal:
-        return max(lethal.pop(), 0)
-    toughness = faces.toughness.get(blocker)
-    if toughness is None:
-        raise Unsupported(f"a trampler blocked by {blocker}, whose toughness varies")
-    return toughness
-
-
 def xmage_spelling(text: str) -> str:
     """`text` as XMage spells it: accents dropped and Æ written Ae, so `Dandân` is `Dandan`
     (XMage's set files and card classes are ASCII). Other characters stay."""

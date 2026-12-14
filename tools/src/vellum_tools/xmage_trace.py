@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
-from .xmage_java import REPEATED, Faces, java_string, trample_amount
+from .xmage_java import REPEATED, Faces, java_string
+from .xmage_trample import queued_amount
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -104,8 +105,7 @@ class Position:
     keep_tapped: int | None = None
     surveil_look: list[str] = field(default_factory=list)
     automatic_takes: list[AutomaticTake] = field(default_factory=list)
-    # At a choice of blockers, each creature's `card`, whether it has `trample` now and the
-    # damage `lethal` to it now.
+    # At a choice of blockers: each creature's `card`, `trample` and `lethal` damage.
     combatants: list[Json] = field(default_factory=list)
 
     def supported_castings(self, action: Json) -> int:
@@ -695,14 +695,9 @@ class Combat:
         export.emit(
             f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
         )
-        amount = trample_amount(self.faces, attacker, card, p.combatants)
-        has_exact_pick = any(
-            later.turn == p.turn
-            and later.damage_choice
-            and later.damage_choice["source"] == attacker
-            for later in export.trace[export.index + 1 :]
-        )
-        if amount is not None and not has_exact_pick:
+        later = export.trace[export.index + 1 :]
+        amount = queued_amount(self.faces, attacker, card, p, later)
+        if amount is not None:
             if p.turn in self.trampled:
                 raise Unsupported("a trampler blocked by more than one creature")
             self.trampled.add(p.turn)
