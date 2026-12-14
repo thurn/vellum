@@ -179,6 +179,17 @@ class Payments:
                 "a payment chaining several priced mana abilities, which XMage cannot solve"
             )
         if land_types_change or any(map(self.cards.mana_choice, taps)):
+            # A filter land among the sources needs mana from another source of the payment
+            # for its own cost. Scripting each tap was refused above (Gaea's Cradle's
+            # mana has no ability text to name), and left to itself XMage's payment can
+            # fail to feed the filter land, so the cast is not found as playable (seed 69
+            # of the generated games: Island and Mystic Gate and Gaea's Cradle for
+            # Arcane Proxy's prototype cost).
+            if priced_count and len(taps) > 1:
+                raise Unsupported(
+                    "a payment through a filter land and a source with no ability text "
+                    "to tap it by, which XMage cannot solve"
+                )
             if who in self.left_to_xmage:
                 raise Unsupported("a payment after one XMage chose the sources of")
             self.require_no_mana_type_prompt(who)

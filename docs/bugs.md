@@ -4031,3 +4031,17 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/chosen.rs`) explicitly script the
   `BasicLandType` choice after `Resolve` and are checked against Vellum, XMage
   and Forge.
+
+- **The check for an object in the stack zone with no stack entry failed in a
+  game that had just ended.** Listing the oracle checks panicked with "an object
+  is in the stack zone without a stack entry" while generating scenarios for
+  Jace, Wielder of Mysteries, so every `oracle` check, among them
+  `Generated/Generated+69/xmage`, was reported as failing. In the generated
+  game, a Thirst for Discovery resolving under Jace made its controller draw
+  from an empty library, Jace's replacement won them the game in the middle of
+  the resolution, and the spell stayed in the stack zone because the game ended
+  before anything moved it. The check, added in `State::check_invariants` with
+  the kernel edit primitives, did not skip a game with an outcome, as the
+  neighbouring check for a player who has lost already does. It now skips a
+  finished game (CR 104.1). Prevention: the generated scenarios of Jace run in
+  every dump, and the dump fails if one of them breaks an invariant.

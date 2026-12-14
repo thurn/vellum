@@ -501,6 +501,11 @@ impl<L: Layout> State<L> {
                 )?;
             }
         }
+        // A spell whose resolution ended the game stays in the stack zone: the game stopped
+        // partway through it, with no later step to move it.
+        // See [CR 104.1](https://yawgatog.com/resources/magic-rules/#R1041): "A game ends
+        // immediately when a player wins, when the game is a draw, or when the game is
+        // restarted."
         if self.outcome.is_none() && self.pending == Pending::None {
             let mut stack_spells = Bitboard::EMPTY;
             for e in self.stack.iter() {

@@ -342,6 +342,73 @@ def test_payments_are_left_to_xmage_where_land_types_change() -> None:
     assert repeated.unsupported == "a payment after one XMage chose the sources of"
 
 
+def test_a_filter_land_payment_xmage_would_have_to_solve_is_refused() -> None:
+    # Get Lost costs {1}{W}. Vellum paid with a Plains, a Mystic Gate (a filter land, paid for
+    # with the Plains' mana) and a Gaea's Cradle, whose mana no ability text names, so the taps
+    # cannot be scripted. XMage's own payment can fail to feed the filter land, and then it
+    # reports the spell as not castable, so the scenario is refused instead.
+    name = "Get Lost on a creature gives two Maps; one explores a land into hand"
+    entry = next(e for e in json.loads(FIXTURE.read_text()) if e["name"] == name)
+    player = entry["setup"]["players"][0]
+    player["battlefield"][1]["card"] = "Mystic Gate"
+    player["battlefield"][2]["card"] = "Gaea's Cradle"
+    tap_this = {"parts": [{"action": "Tap", "of": "This"}]}
+    entry["cards"]["Mystic Gate"] = {
+        "faces": [
+            {
+                "name": "Mystic Gate",
+                "abilities": [
+                    {
+                        "index": f"Own {i}",
+                        "kind": "Mana",
+                        "cost": {"mana": "{W/U}", **tap_this},
+                        "produces": {"colors": colors, "amount": 2},
+                    }
+                    for i, colors in enumerate((["White"], ["Blue"]))
+                ],
+            }
+        ],
+    }
+    entry["cards"]["Gaea's Cradle"] = {
+        "faces": [
+            {
+                "name": "Gaea's Cradle",
+                "abilities": [
+                    {
+                        "index": "Own 0",
+                        "kind": "Mana",
+                        "cost": tap_this,
+                        "produces": {"colors": ["Green"], "amount": 0},
+                    }
+                ],
+            }
+        ],
+    }
+    entry["trace"][2].update(
+        taps=["Plains", "Gaea's Cradle", "Mystic Gate"],
+        mana=[
+            {"source": "Plains", "color": "White", "amount": 1, "restricted": False},
+            {
+                "source": "Gaea's Cradle",
+                "color": "Green",
+                "amount": 1,
+                "restricted": False,
+            },
+            {
+                "source": "Mystic Gate",
+                "color": "White",
+                "amount": 2,
+                "restricted": False,
+            },
+        ],
+    )
+    faces = xmage_java.Faces.load(card_store.STORE, card_facts.named_cards([entry]))
+    known = XMAGE_CARDS | {"Mystic Gate", "Gaea's Cradle"}
+    export = xmage_export.export_one(entry, 1, faces, known)
+    assert export.unsupported is not None
+    assert "through a filter land" in export.unsupported, export.unsupported
+
+
 def test_activation_replays_recorded_mana_with_land_type_changer_in_hand() -> None:
     sanctuary, tomb = "Mystic Sanctuary", "Ancient Tomb"
     mutavault, yavimaya = "Mutavault", "Yavimaya, Cradle of Growth"
