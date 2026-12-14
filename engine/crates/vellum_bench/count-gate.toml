@@ -92,9 +92,10 @@ runtime = { guest = "debian 13", valgrind = "valgrind-3.24.0" }
 # 2,156,634,547 and 2,156,634,452 instructions; the bar was the higher of the two, raised since
 # under reasons 1 and 5 as the commits that raised it say. The rollout policy's combo rule then
 # stopped looking ahead at each priority, which lowered it to 876,587,347. "Another target" among
-# a spell's targets raised it by 618,295 to 877,205,642 (reason 5).
+# a spell's targets raised it by 618,295 to 877,205,642 (reason 5). It was lowered since to
+# 862,171,730, measured at the recorded revision.
 [profile.m-cf83bfb6]
-revision = "0116dbbe9d6291181775cfed0b580eb9fdb3b139"
+revision = "28db7457303ee60222e93211842309228710521d"
 fixture = "lucca-champion-decisions/v1"
 
 [profile.m-cf83bfb6.runtime]
@@ -106,7 +107,7 @@ rustc = "rustc 1.98.1 (48a229cea 2026-09-01)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-cf83bfb6.limits]
-instructions = 877_205_642
+instructions = 862_171_730
 
 # Multivac, counting in an aarch64 Lima guest. Two runs at the recorded revision measured
 # 2,645,499,487 and 2,645,499,438 instructions; the bar was the higher of the two. Reconfigure's
