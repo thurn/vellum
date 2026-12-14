@@ -211,7 +211,12 @@ fn probe_retry_after_tip_moved_during_gate() {
     let reply = world.land_as("tree-01", "local_a");
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     let landed = world.git.tip_now();
-    assert_eq!(world.landings()[0].release.as_ref(), Some(&landed), "{}", reply.text);
+    assert_eq!(
+        world.landings()[0].release.as_ref(),
+        Some(&landed),
+        "{}",
+        reply.text
+    );
 }
 
 #[test]
@@ -224,7 +229,12 @@ fn probe_retry_after_tip_moved_during_family_run() {
     let reply = world.land_as("tree-01", "local_a");
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     let landed = world.git.tip_now();
-    assert_eq!(world.landings()[0].release.as_ref(), Some(&landed), "{}", reply.text);
+    assert_eq!(
+        world.landings()[0].release.as_ref(),
+        Some(&landed),
+        "{}",
+        reply.text
+    );
 }
 
 #[test]
@@ -236,5 +246,10 @@ fn probe_retry_after_tip_moved_touching_release_inputs() {
     let reply = world.land_as("tree-01", "local_a");
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     let landed = world.git.tip_now();
-    assert_eq!(world.landings()[0].release.as_ref(), Some(&landed), "{}", reply.text);
+    assert_eq!(
+        world.landings()[0].release.as_ref(),
+        Some(&landed),
+        "{}",
+        reply.text
+    );
 }
