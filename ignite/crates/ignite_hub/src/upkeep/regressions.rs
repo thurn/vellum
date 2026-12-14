@@ -478,13 +478,19 @@ fn attribution(
 /// example because upkeep had switched it off. Without the verified tip, a check switched off
 /// before its fix landed never recorded a pass, and its row stayed `open` after the ticket
 /// closed. Upkeep then took the closed ticket's check for an unowned failure.
+///
+/// A regression filed on one platform counts only passes on that platform. On Dec 14,
+/// `client-startup-counts:startup` failed on Linux only, and a macOS pass after its first
+/// ticket closed marked the Linux regression fixed. Freeze recovery then took the still-failing
+/// Linux check for an unowned failure and refused to wait for the ticket repairing it.
 pub fn mark_fixed(conn: &Connection) -> Result<Vec<String>> {
     let mut select = conn.prepare(
         "SELECT r.check_name FROM regressions r
          JOIN tickets t ON t.id = r.ticket
          WHERE r.state IN (?1, ?2) AND t.status = 'closed' AND (EXISTS (
            SELECT 1 FROM results p
-           WHERE p.check_name = r.check_name AND p.outcome = 'pass' AND p.at >= t.closed_at)
+           WHERE p.check_name = r.check_name AND p.outcome = 'pass' AND p.at >= t.closed_at
+             AND (coalesce(r.platform, '') = '' OR p.platform = r.platform))
            OR EXISTS (
            SELECT 1 FROM tips v
            WHERE v.state = 'verified' AND v.seen > coalesce(t.landed_at, t.closed_at)))

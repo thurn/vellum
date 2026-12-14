@@ -7,9 +7,10 @@
 //! after the fix") and the landing gate listed the check as known-failing under it, so the old
 //! ticket could never stay closed.
 //!
-//! A move points the row at the target and records the move on both tickets. The target gets
-//! the `regression` and `check:<family>` labels, so dispatch treats it as a regression, and
-//! [`ADDED_KEY`], so that only tips seen after the move can settle it (see [`super::resolution`]).
+//! A move points the row at the target, reopens a row marked fixed, and records the move on
+//! both tickets. The target gets the `regression` and `check:<family>` labels, so dispatch
+//! treats it as a regression, and [`ADDED_KEY`], so that only tips seen after the move can
+//! settle it (see [`super::resolution`]).
 //! The source keeps its other checks and settles once they pass. Moving a check onto the ticket
 //! that already holds it changes nothing, so a repeated request is harmless.
 //!
@@ -30,7 +31,7 @@ use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{cycles, tickets};
+use ignite_store::hub::{cycles, tickets, tips};
 use ignite_store::{Result, StoreError};
 
 use super::ADDED_KEY;
@@ -98,6 +99,13 @@ pub fn move_check(
     tx.execute(
         "UPDATE regressions SET ticket = ?2 WHERE check_name = ?1",
         params![check.as_str(), to.as_str()],
+    )?;
+    // The target is open, so a check moved onto it is one somebody is still repairing. A row
+    // left `fixed` (by a pass on another platform, say) made the check look unowned, and freeze
+    // recovery refused to wait for the target's repair.
+    tx.execute(
+        "UPDATE regressions SET state = ?2 WHERE check_name = ?1 AND state = ?3",
+        params![check.as_str(), tips::REOPENED, tips::FIXED],
     )?;
     let remaining = remaining(&tx, from.as_str())?;
     let left = if remaining.is_empty() {

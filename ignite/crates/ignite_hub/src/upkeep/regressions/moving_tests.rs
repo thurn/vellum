@@ -2,15 +2,17 @@ use std::collections::BTreeMap;
 
 use rusqlite::Connection;
 
-use ignite_core::ids::{CheckName, Commit};
-use ignite_core::protocol::hub::{FoundBy, RegressionReport};
+use ignite_core::config::Os;
+use ignite_core::ids::{CheckName, Commit, InputHash, MachineId, RecordId};
+use ignite_core::protocol::Outcome as ResultOutcome;
+use ignite_core::protocol::hub::{FoundBy, NewResult, RegressionReport, ResultCost, ResultKey};
 use ignite_core::protocol::tickets::{EdgeKind, Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
 use ignite_store::StoreError;
-use ignite_store::hub::{self, edges, tickets};
+use ignite_store::hub::{self, edges, results, tickets};
 
-use super::super::{ADDED_KEY, Outcome, file};
+use super::super::{ADDED_KEY, Outcome, file, mark_fixed};
 use super::{Moved, move_check};
 use crate::upkeep::filing::{Author, UPKEEP};
 use crate::upkeep::freeze_holds::{HOLD_TICKET, TICKET_HOLD_LASTS_S};
@@ -400,4 +402,75 @@ fn moving_a_check_onto_the_ticket_a_hold_names_ends_the_hold() {
     let said = &said.last().unwrap().text;
     assert!(said.contains(&format!("moved to {fixing}")), "{said}");
     assert!(said.contains("remain on it: rust:a::one"), "{said}");
+}
+
+fn passed_on(conn: &mut Connection, check: &str, platform: Os, now: Timestamp) {
+    let result = NewResult {
+        key: ResultKey {
+            check: name(check),
+            hash: InputHash::new(platform.as_str().len().to_string().repeat(64)).unwrap(),
+            platform: Some(platform),
+        },
+        outcome: ResultOutcome::Pass,
+        machine: MachineId::new("m-1").unwrap(),
+        record: RecordId(1),
+        output: None,
+        tail: None,
+        cost: ResultCost::default(),
+        areas: Vec::new(),
+        stage: None,
+    };
+    results::store(conn, &[result], now).unwrap();
+}
+
+fn state(conn: &Connection, check: &str) -> String {
+    conn.query_row(
+        "SELECT state FROM regressions WHERE check_name = ?1",
+        [check],
+        |row| row.get(0),
+    )
+    .unwrap()
+}
+
+/// During the Dec 14 landings freeze, `client-startup-counts:startup` failed on Linux only. A
+/// macOS pass after its first regression ticket closed marked the Linux regression fixed, and
+/// moving the check onto the open ticket repairing it kept it fixed. Freeze recovery then took
+/// the Linux failure for one nobody owned and refused to wait for the repair.
+#[test]
+fn a_platform_regression_is_fixed_only_by_a_pass_on_its_platform() {
+    let clock = start();
+    let mut conn = hub::open_in_memory().unwrap();
+    let check = "client-startup-counts:startup";
+    let report = RegressionReport {
+        platform: Some(Os::Linux),
+        ..failing(check, "1111")
+    };
+    let (first, _) = file(&mut conn, UPKEEP, &report, clock.now()).unwrap();
+    clock.advance(60.0);
+    close(&mut conn, &first, clock.now());
+
+    clock.advance(60.0);
+    passed_on(&mut conn, check, Os::Macos, clock.now());
+    assert!(mark_fixed(&conn).unwrap().is_empty());
+    assert_eq!(state(&conn, check), "open");
+
+    // A row already marked fixed, as the hub's was, is reopened by a move onto an open ticket.
+    conn.execute(
+        "UPDATE regressions SET state = 'fixed' WHERE check_name = ?1",
+        [check],
+    )
+    .unwrap();
+    let repair = apply(
+        &mut conn,
+        vec![create("Fix Linux startup", TicketType::Bug, None, &[])],
+        clock.now(),
+    );
+    move_check(&mut conn, WORKER, &name(check), &repair[0], clock.now()).unwrap();
+    assert_eq!(state(&conn, check), "reopened");
+
+    clock.advance(60.0);
+    close(&mut conn, &repair[0], clock.now());
+    clock.advance(60.0);
+    passed_on(&mut conn, check, Os::Linux, clock.now());
+    assert_eq!(mark_fixed(&conn).unwrap(), [check]);
 }
