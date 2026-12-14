@@ -550,6 +550,56 @@ fn thinking_indicator_clears_the_opening_text_in_a_compact_window() {
     }
 }
 
+/// When an Undo returns to the opening hand while a turn banner is still announcing, the turn
+/// banner hides behind the opening screen so it never overlaps an opening card.
+#[test]
+fn undo_to_opening_hides_turn_banner() {
+    use vellum_protocol::script::Notice;
+
+    let mut client = client();
+    let names = [
+        "Plains", "Island", "Plains", "Island", "Plains", "Island", "Plains",
+    ];
+    let (opening, _) = mulligan_update(1, &names);
+    client.handle(Input::Update(Box::new(opening.clone())));
+    let mut now = 0;
+    for _ in 0..10 {
+        now += TICK_NS;
+        client.frame(now);
+    }
+
+    let mut turn1 = opening.clone();
+    turn1.view.turn.number = 1;
+    turn1.view.status = Status::Playing;
+    with_timed_script(
+        &opening.view,
+        &mut turn1,
+        vec![Act::Announce {
+            notice: Notice::Turn { active: Side::YOU },
+        }],
+    );
+    client.handle(Input::Update(Box::new(turn1)));
+    for _ in 0..5 {
+        now += TICK_NS;
+        client.frame(now);
+    }
+    assert!(
+        frame_names(client.last_frame())
+            .iter()
+            .any(|name| name == "Your Turn"),
+        "turn banner should be visible on turn 1"
+    );
+
+    let (undo_opening, _) = mulligan_update(2, &names);
+    client.handle(Input::Update(Box::new(undo_opening)));
+    now += TICK_NS;
+    let frame = client.frame(now);
+    assert!(
+        frame_names(frame).iter().all(|name| name != "Your Turn"),
+        "turn banner must hide while the opening screen is shown"
+    );
+}
+
 fn frame_names(frame: &Frame) -> Vec<String> {
     frame
         .resolved

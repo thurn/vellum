@@ -251,7 +251,7 @@ fn update_hud_features(
         notices: show.notices(),
         now: table_now,
         table,
-        visible,
+        visible: visible && !opening,
     });
     // Solve the HUD floats' anchors before sampling the step banner so that `Banner::write`
     // sees the opponent's life-change popup at its current-frame box rather than None or a
