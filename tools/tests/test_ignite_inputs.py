@@ -382,9 +382,12 @@ def test_the_lightweight_client_check_is_a_cargo_product_for_only_the_public_int
     )
     assert "crate-lib:vellum_client" in build["inputs"]
     protocol = {"vellum_protocol", "vellum_messages"}
-    assert set(boundary["zero_extra_builds_always_when"]) == {
-        f"engine/crates/{name}/**" for name in protocol
-    }
+    # The narrowed trigger lists only files the boundary build compiles; the test below holds
+    # its exact contents.
+    assert all(
+        glob.startswith(tuple(f"engine/crates/{name}/" for name in protocol))
+        for glob in boundary["zero_extra_builds_always_when"]
+    )
     native = checks["family"]["client-validation"]
     assert native["always"] and native["list_needs"] == ["python-env"]
     for crate in protocol | {"vellum_rules"}:

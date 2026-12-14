@@ -329,6 +329,7 @@ digest_inputs = [
   "tools/src/vellum_tools/xmage_java.py",
   "tools/src/vellum_tools/xmage_payment.py",
   "tools/src/vellum_tools/xmage_retarget.py",
+  "tools/src/vellum_tools/xmage_ring.py",
   "tools/src/vellum_tools/xmage_start.py",
   "tools/src/vellum_tools/xmage_take.py",
   "tools/src/vellum_tools/xmage_trace.py",
