@@ -547,11 +547,11 @@
   },
   "Ugin, Eye of the Storms": {
     "reason": "wording",
-    "note": "Oracle says \"permanent that's one or more colors\"; the renderer says \"colored permanent\", which is the same test (a colored object has one or more colors). Oracle says \"until end of turn\" (written first, which the comparison moves to the end) and \"those cards\"; the renderer says \"them this turn\". Same cards, same duration, same free cast.",
+    "note": "Oracle says \"permanent that's one or more colors\"; the renderer says \"colored permanent\", which is the same test (a colored object has one or more colors). Oracle says \"until end of turn\" (written first, which the comparison moves to the end) ; the renderer says \"this turn\". Same cards, same duration, same free cast.",
     "diff": [
       "Ugin, Eye of the Storms: when you cast ~ , exile up to one target {+colored+} permanent [-that's one or more colors-] .",
       "Ugin, Eye of the Storms: whenever you cast a colorless spell , exile up to one target {+colored+} permanent [-that's one or more colors-] .",
-      "Ugin, Eye of the Storms: -11 : search your library for any number of colorless nonland cards , exile them , then shuffle . you may cast [-those cards-] {+them this turn+} without paying their mana costs [-until end of turn-] ."
+      "Ugin, Eye of the Storms: -11 : search your library for any number of colorless nonland cards , exile them , then shuffle . you may cast those cards {+this turn+} without paying their mana costs [-until end of turn-] ."
     ]
   },
   "Ad Nauseam": {
