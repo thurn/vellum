@@ -32,6 +32,7 @@ mod combat;
 mod devotion;
 mod entry;
 mod keywords;
+mod library;
 
 use combat::FIGHT_PAIR;
 use keywords::{
@@ -557,6 +558,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         effect if stuns(effect) => out.push(&TAPPED_CREATURE),
         _ => {}
     }
+    out.extend(library::library_witnesses(effect));
     let operands = effect.operands();
     let names_an_object_s_player = [operands.players, operands.others]
         .into_iter()
