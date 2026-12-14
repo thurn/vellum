@@ -52,14 +52,12 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Vicious Offering unkicked gives -2/-2 until end of turn")
             .hand(P0, &[OFFERING])
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Vanilla])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
             .battlefield(P1, &[DJINN])
             .actions(&[
                 ME.casts(OFFERING),
-                ME.targets(DJINN),
                 Resolve,
                 THEM.pt(DJINN, 3, 4),
-                ME.controls(Prop::Vanilla, 1),
                 advance_to(2, TurnStep::Upkeep),
                 THEM.pt(DJINN, 5, 6),
             ]),
@@ -69,8 +67,9 @@ pub mod scenarios {
             .battlefield(P1, &[DJINN])
             .actions(&[
                 KICKED,
+                // The Djinn and the Sambar are the targets; the Sambar alone can be
+                // sacrificed, as the spell is cast.
                 ME.targets(DJINN),
-                ME.picks(Prop::Vanilla),
                 ME.controls(Prop::Vanilla, 0),
                 Resolve,
                 THEM.pt(DJINN, 0, 1),

@@ -142,6 +142,9 @@ def test_exile_top_of_an_announced_x() -> None:
 
 def test_memorial_vaults_x_defined_in_the_text_is_rejected() -> None:
     build = build_of("Memorial Vault")
+    abilities = cast(list[dict[str, object]], CARDS["Memorial Vault"]["abilities"])
+    build.description = str(abilities[0]["description"])
+    effect = phase_draft.Node(abilities[0]["effect"], "effect")
     with pytest.raises(Unsupported) as error:
-        first_ability("Memorial Vault", build)
+        phase_draft.effects.effect(effect, build, None)
     assert error.value.node_kind == "ExileTop.count:X-in-text"

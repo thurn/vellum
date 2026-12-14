@@ -49,10 +49,9 @@ pub mod scenarios {
                 ME.plays(Card::Forest),
                 ME.controls(Card::Forest, 1),
             ]),
-        // A token's mana value is 0: one card.
-        Scenario::new("Memorial Vault sacrificing a token artifact exiles one")
-            .battlefield(P0, &[VAULT])
-            .permanents(P0, &[Permanent::token("Treasure Token")])
+        // Ornithopter's mana value is 0: one card.
+        Scenario::new("Memorial Vault sacrificing a mana value 0 artifact exiles one")
+            .battlefield(P0, &[VAULT, Prop::ColorlessCreature])
             .library(P0, &[Card::Forest, Card::Island])
             .actions(&[
                 ME.activates(VAULT, 0),

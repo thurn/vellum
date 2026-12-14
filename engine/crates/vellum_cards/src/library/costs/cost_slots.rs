@@ -33,7 +33,6 @@ pub const KICKER_SACRIFICE: &[Scenario] = &[Scenario::new(
             costs: Castings::only(0),
         },
         ME.targets(DJINN),
-        ME.picks(props::VANILLA.card),
         ME.controls(props::VANILLA.card, 0),
         Resolve,
         THEM.pt(DJINN, 0, 1),
