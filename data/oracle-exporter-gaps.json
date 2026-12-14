@@ -1612,5 +1612,11 @@
     "card": "Agatha's Soul Cauldron",
     "scenario": "A borrower taps to protect itself from a red spell",
     "gap": "Forge's card descriptions do not list an ability that the Cauldron lends to a creature, so the harness cannot pick the lent ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Basilica Screecher",
+    "scenario": "Two Basilica Screechers trigger extort separately",
+    "gap": "XMage asks to order the two identical extort triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
   }
 ]

@@ -3,6 +3,8 @@
 # tapped creatures and demonstrate's copies for both players.
 cards = [
     "Syndic of Tithes",
+    "Basilica Screecher",
     "Powder Ganger",
+    "Galadhrim Brigade",
     "Lightning Bolt",
 ]

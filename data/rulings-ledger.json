@@ -990,6 +990,30 @@
       ]
     }
   ],
+  "Basilica Screecher": [
+    {
+      "published_at": "2024-01-12",
+      "hash": "7eaca5417cfd",
+      "scenario": [
+        "Basilica Screecher extorts as Lightning Bolt is cast"
+      ]
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9ecd31039ffd",
+      "covered": "Ability::EXTORT"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9f9a6b1a5f6a",
+      "covered": "Ability::EXTORT"
+    },
+    {
+      "published_at": "2024-01-12",
+      "hash": "9cb93af58f68",
+      "covered": "Ability::EXTORT"
+    }
+  ],
   "Batterskull": [
     {
       "published_at": "2020-08-07",
@@ -4879,6 +4903,34 @@
       "published_at": "2021-06-18",
       "hash": "12049a8e23ba",
       "covered": "Ability::evoke"
+    }
+  ],
+  "Galadhrim Brigade": [
+    {
+      "published_at": "2023-11-03",
+      "hash": "6eefea1e54b3",
+      "scenario": [
+        "Galadhrim Brigade squad tokens trigger no cast ability"
+      ]
+    },
+    {
+      "published_at": "2023-11-03",
+      "hash": "77fc9c2fb046",
+      "scenario": [
+        "Countered Galadhrim Brigade makes no tokens"
+      ]
+    },
+    {
+      "published_at": "2023-11-03",
+      "hash": "a43534ff0e22",
+      "covered": "Ability::SQUAD"
+    },
+    {
+      "published_at": "2023-11-03",
+      "hash": "7e6633387b7e",
+      "scenario": [
+        "Galadhrim Brigade with squad paid twice is three 4/4s"
+      ]
     }
   ],
   "Gastal Thrillseeker": [
