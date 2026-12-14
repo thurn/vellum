@@ -299,6 +299,10 @@ impl<'a> CardInputs<'a> {
         self.inspected.origin + self.place.offset
     }
 
+    pub(super) fn log_toggle(&self) -> Option<Rect> {
+        self.log_toggle
+    }
+
     pub(super) fn area(&self) -> Rect {
         self.area
     }

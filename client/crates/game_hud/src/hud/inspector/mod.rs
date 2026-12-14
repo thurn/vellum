@@ -213,6 +213,12 @@ impl StateUpdate<Inspector> for Draw<'_> {
                 area,
                 &state.controls,
             );
+            let corner = clear_of_toggle(
+                corner,
+                self.layer.float_size(floats::INSPECTOR),
+                area,
+                inputs.log_toggle(),
+            );
             // A focused hand card rises after this frame. The inspector's chosen screen
             // position must not follow the card over the log toggle as the hand animates.
             self.layer.set_float_look(
@@ -241,6 +247,31 @@ fn clamp_to_area(corner: glam::Vec2, size: Option<glam::Vec2>, area: Rect) -> gl
     let max_x = (area.x + area.width - size.x).max(area.x);
     let max_y = (area.y + area.height - size.y).max(area.y);
     glam::Vec2::new(corner.x.clamp(area.x, max_x), corner.y.clamp(area.y, max_y))
+}
+
+/// Moves a float's `corner` down below the log toggle when the float covers it and the box still
+/// fits in `area` there. Placement keeps clear of the toggle where it can, but a tall card with
+/// every other spot taken settles on the position that covers the least, which can be the toggle
+/// at the top left. A float is drawn over the toggle, so the player could not see the button.
+fn clear_of_toggle(
+    corner: glam::Vec2,
+    size: Option<glam::Vec2>,
+    area: Rect,
+    toggle: Option<Rect>,
+) -> glam::Vec2 {
+    let (Some(size), Some(toggle)) = (size, toggle) else {
+        return corner;
+    };
+    let covers = corner.x < toggle.x + toggle.width
+        && toggle.x < corner.x + size.x
+        && corner.y < toggle.y + toggle.height
+        && toggle.y < corner.y + size.y;
+    let below = toggle.y + toggle.height + kit_base::tokens::space::S;
+    if covers && below + size.y <= area.y + area.height {
+        glam::Vec2::new(corner.x, below)
+    } else {
+        corner
+    }
 }
 
 /// Nudges a laid-out float's `corner` upward inside `area` when its full box (`size`) reaches
