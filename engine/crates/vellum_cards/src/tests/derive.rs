@@ -1,5 +1,5 @@
-//! The generated scenarios of the cards built from library effects: they pass where the hand-written ones do, they are the same each time,
-//! and they exercise every ability of their card.
+//! The generated scenarios of the cards built from library effects: they pass where the hand-written ones do, and they are the same each time.
+//! Every ability is exercised by some scenario: `every_ability_and_casting_option_is_exercised_by_a_scenario`.
 
 use vellum_engine::card::CardDef;
 use vellum_engine::coverage::{self, address};
@@ -14,9 +14,6 @@ mod optional_payment;
 /// The cards with a Rust body, which get no generated scenarios: none since the port to
 /// effect data.
 const CUSTOM: &[&str] = &[];
-
-mod unreached;
-use unreached::UNREACHED;
 
 /// `check` of each card's generated scenarios, the cards shared among threads: the failures,
 /// in the order of the cards.
@@ -396,57 +393,4 @@ fn generated_casts_return_each_named_payment_candidate() {
         returned.len() >= 2,
         "generated return payments: {returned:?}"
     );
-}
-
-/// The abilities and casting options of `def`'s faces, each named for a report, with the
-/// address coverage records it by.
-fn parts_of(def: &'static CardDef) -> Vec<(String, usize)> {
-    let mut parts = Vec::new();
-    for (f, face) in def.faces.iter().enumerate() {
-        let name = if f == 0 { def.name } else { face.name };
-        for (i, a) in face.abilities.iter().enumerate() {
-            parts.push((format!("{name}: ability {i} ({:?})", a.kind()), address(a)));
-        }
-        for (i, option) in face.casting.iter().enumerate() {
-            let what = format!("{name}: casting option {i} ({option:?})");
-            parts.push((what, address(option)));
-        }
-    }
-    parts
-}
-
-/// Each ability and casting option of a generated card is exercised by one of its own
-/// generated scenarios (architecture §17.3), but those [`UNREACHED`] lists.
-#[test]
-fn every_ability_of_a_generated_card_is_exercised_by_its_generated_scenarios() {
-    let failures = each_card(|def, scenarios| {
-        // A dungeon's generated scenarios venture into it once, from a card that ventures, so
-        // they reach only its first room. Its hand-written scenarios play the other rooms.
-        if def
-            .front()
-            .types
-            .contains(vellum_engine::card::Types::DUNGEON)
-        {
-            return Vec::new();
-        }
-        coverage::start();
-        for scenario in scenarios {
-            // `generated_scenarios_pass_in_every_slot_order` reports failures.
-            let _ = vellum_scenario::run(&CARDS, scenario);
-        }
-        let hits = coverage::take();
-        let mut failures = Vec::new();
-        for (what, address) in parts_of(def) {
-            let listed = UNREACHED.iter().any(|&(u, _)| u == what);
-            match (hits.contains(&address), listed) {
-                (false, false) => failures.push(format!("no generated scenario exercises {what}")),
-                (true, true) => {
-                    failures.push(format!("a generated scenario exercises {what}: unlist it"));
-                }
-                _ => {}
-            }
-        }
-        failures
-    });
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
