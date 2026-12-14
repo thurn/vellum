@@ -2696,8 +2696,8 @@ that proposes a loop on its own (§12.3) remains future work.
 - **A third seat.** §12.4 says what breaks.
 - **A card from outside the game in a subgame.** The subgame's table holds no
   sideboard.
-- **Omen and Station cards**, day and night, and votes. Omens follow the
-  Adventure pattern and Stations are counters; the rest are new store entries.
+- **Omen cards** and votes. Omens follow the Adventure pattern; votes are a new
+  store entry.
 - **A session match:** best of three and sideboarding between games.
 
 ## Appendix: decisions
