@@ -244,6 +244,7 @@ fn last_drop_in_filter(
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
@@ -578,6 +579,7 @@ fn targeted<L: Layout>(
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)

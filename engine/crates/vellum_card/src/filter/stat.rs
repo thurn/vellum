@@ -81,14 +81,16 @@ impl Filter {
     /// How many [`Filter::Stat`] values other than [`StatValue::Number`] this filter holds,
     /// itself or through the filters it is made of (`check`'s `Malformed::TwoStatValues`). A
     /// [`Filter::Targets`] counts as one, since its reader passes the source's slot where it
-    /// would pass X.
+    /// would pass X, and so does a [`Filter::SharesColorWithThis`], whose reader passes the
+    /// spell's colors.
     pub const fn stat_values(&self) -> usize {
         match self {
             Filter::Stat {
                 value: StatValue::X | StatValue::SourcePower | StatValue::Amount(_),
                 ..
             }
-            | Filter::Targets { .. } => 1,
+            | Filter::Targets { .. }
+            | Filter::SharesColorWithThis => 1,
             Filter::Not(filter) => filter.stat_values(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut total = 0;

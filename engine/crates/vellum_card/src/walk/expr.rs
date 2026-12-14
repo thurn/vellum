@@ -17,6 +17,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Attacking
             | Filter::Unblocked

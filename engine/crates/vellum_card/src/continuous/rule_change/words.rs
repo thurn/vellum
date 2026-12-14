@@ -150,6 +150,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)

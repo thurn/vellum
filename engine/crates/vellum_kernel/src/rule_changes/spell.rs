@@ -98,6 +98,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
@@ -178,6 +179,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
+        | Filter::SharesColorWithThis
         | Filter::InZone(_) => false,
         Filter::Not(filter) => of_spell_characteristics(*filter, allow_mana_value_at_most),
         Filter::All(filters) | Filter::AnyOf(filters) => filters

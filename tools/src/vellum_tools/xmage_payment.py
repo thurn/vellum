@@ -403,8 +403,9 @@ def _extra_type_choices(name: str, text: str, mana: list[Json]) -> list[str]:
     return choices
 
 
-# Additional costs whose yes-or-no question XMage skips when the cost cannot be paid.
-ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset({"Bargain", "Casualty"})
+# Additional costs whose yes-or-no question XMage skips when the cost cannot be paid: conspire
+# is not asked without two untapped creatures that share a color with the spell.
+ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset({"Bargain", "Casualty", "Conspire"})
 
 
 def sacrifices_to_kick(option: Json) -> bool:

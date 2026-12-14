@@ -133,6 +133,7 @@ static COPY: Effect = Effect::CopySpell {
     count: vellum_card::Amount::Fixed(1),
     except: None,
     new_targets: true,
+    controller: Players::You,
 };
 
 /// {U} Instant. "Copy target instant or sorcery spell. You may choose new targets for the

@@ -19,6 +19,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
@@ -65,6 +66,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)

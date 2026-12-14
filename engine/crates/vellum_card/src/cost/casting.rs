@@ -11,8 +11,8 @@ mod option;
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
-    BARGAIN_PARTS, CASUALTY_PARTS, CastingOption, ESCAPE_EXILES, OptionKind, OptionTrigger,
-    RETRACE_PARTS,
+    BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastingOption, ESCAPE_EXILES,
+    OptionKind, OptionTrigger, RETRACE_PARTS,
 };
 
 /// A set of a face's casting options ([`Face::casting`]): those chosen for one cast, as its

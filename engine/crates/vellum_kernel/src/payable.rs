@@ -99,6 +99,16 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 measure: Measure::Count(1),
                 ..
             },
+        )
+        // Station's "Tap another untapped creature you control" and conspire's "tap two
+        // untapped creatures you control" (see CR 702.78a) take a count.
+        | CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::Count(_),
+                ..
+            },
         ) => true,
         // An activation's {Q} (see CR 107.6) and its mill (see CR 701.17b): a spell's cost
         // has neither.
@@ -118,8 +128,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
-                // Station's "Tap another untapped creature you control" takes a count.
-                measure: Measure::TotalPower(_) | Measure::ForGeneric(_) | Measure::Count(_),
+                measure: Measure::TotalPower(_) | Measure::ForGeneric(_),
                 ..
             },
         ) => context != CostContext::Spell,

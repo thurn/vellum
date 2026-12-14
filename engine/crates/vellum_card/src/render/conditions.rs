@@ -690,6 +690,7 @@ fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)

@@ -114,6 +114,7 @@ static FORK: CardDef = card(
             count: Amount::Fixed(1),
             except: None,
             new_targets: true,
+            controller: vellum_card::Players::You,
         })]),
 );
 

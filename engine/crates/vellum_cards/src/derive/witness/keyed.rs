@@ -1,8 +1,9 @@
 //! Witnesses for the ways to cast a card that a keyword of the `CostKeyword` table names: the
 //! positions under which a keyed way is offered, so that its cost and condition are seen. Also
-//! squad's, a cost paid any number of times, with the mana for two payments.
+//! squad's, a cost paid any number of times, with the mana for two payments, and conspire's,
+//! with creatures that share a color with the spell.
 
-use vellum_engine::card::{CardDef, CastingOption, CostKeyword, ReducingKeyword};
+use vellum_engine::card::{CardDef, CastingOption, Colors, CostKeyword, ReducingKeyword};
 use vellum_scenario::Permanent;
 
 use super::{DAMAGED_OPPONENT, Witness};
@@ -72,12 +73,72 @@ const CREATURE_TO_TAP: Witness = Witness {
     prelude: &[],
 };
 
+/// Conspire's creatures for a spell of one color (CR 702.78a): two untapped creatures of that
+/// color, which pay the cost, and one of that color beside a colorless Ornithopter, which
+/// can't, so that the copy is made only where two creatures share a color with the spell.
+macro_rules! conspire_pair {
+    ($two:ident, $one:ident, $card:expr, $color:literal) => {
+        const $two: Witness = Witness {
+            words: concat!("with two ", $color, " creatures to tap"),
+            mine: &[Permanent::new($card), Permanent::new($card)],
+            theirs: &[],
+            hand: &[],
+            theirs_graveyard: &[],
+            mine_graveyard: &[],
+            mine_library: &[],
+            prelude: &[],
+        };
+        const $one: Witness = Witness {
+            words: concat!("with one ", $color, " creature and a colorless one to tap"),
+            mine: &[
+                Permanent::new($card),
+                Permanent::new(props::COLORLESS_CREATURE.card),
+            ],
+            theirs: &[],
+            hand: &[],
+            theirs_graveyard: &[],
+            mine_graveyard: &[],
+            mine_library: &[],
+            prelude: &[],
+        };
+    };
+}
+
+conspire_pair!(TWO_WHITE, ONE_WHITE, props::FLIER.card, "white");
+conspire_pair!(TWO_BLUE, ONE_BLUE, props::VANILLA.card, "blue");
+conspire_pair!(TWO_BLACK, ONE_BLACK, props::FLASH_CREATURE.card, "black");
+conspire_pair!(TWO_RED, ONE_RED, names::GRAY_OGRE, "red");
+conspire_pair!(TWO_GREEN, ONE_GREEN, props::GREEN_CREATURE.card, "green");
+
+/// Conspire's two witnesses for the first color of the face that has it, in WUBRG order. A
+/// colorless spell can't conspire, so it has none.
+fn conspire_witnesses(def: &CardDef) -> Vec<&'static Witness> {
+    let Some(face) = def.faces.iter().find(|face| {
+        face.casting
+            .iter()
+            .any(|option| matches!(option, CastingOption::Conspire))
+    }) else {
+        return Vec::new();
+    };
+    let pairs: [(Colors, &'static Witness, &'static Witness); 5] = [
+        (Colors::WHITE, &TWO_WHITE, &ONE_WHITE),
+        (Colors::BLUE, &TWO_BLUE, &ONE_BLUE),
+        (Colors::BLACK, &TWO_BLACK, &ONE_BLACK),
+        (Colors::RED, &TWO_RED, &ONE_RED),
+        (Colors::GREEN, &TWO_GREEN, &ONE_GREEN),
+    ];
+    pairs
+        .into_iter()
+        .find(|(color, ..)| face.colors.intersects(*color))
+        .map_or_else(Vec::new, |(_, two, one)| vec![two, one])
+}
+
 /// The witnesses of `def`'s keyed ways: after Lightning Bolt to the opponent for spectacle
 /// (an opponent lost life) and surge (a spell was cast this turn), a tapped creature for
-/// web-slinging, a card to discard for jump-start, a creature to tap for harmonize, and
-/// squad's mana.
+/// web-slinging, a card to discard for jump-start, a creature to tap for harmonize, squad's
+/// mana and conspire's creatures.
 pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
-    let mut found: Vec<&'static Witness> = Vec::new();
+    let mut found: Vec<&'static Witness> = conspire_witnesses(def);
     if def
         .faces
         .iter()

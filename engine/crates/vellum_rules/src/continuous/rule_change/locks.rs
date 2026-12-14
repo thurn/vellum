@@ -275,6 +275,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Supertypes(_)
         | Filter::Keywords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Tapped
         | Filter::EnteredThisTurn

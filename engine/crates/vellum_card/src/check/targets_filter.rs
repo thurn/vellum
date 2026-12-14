@@ -41,6 +41,7 @@ impl Scope<'_> {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -128,6 +129,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)

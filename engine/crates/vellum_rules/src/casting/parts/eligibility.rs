@@ -44,6 +44,7 @@ pub(crate) fn candidates_through<L: Layout>(
     chosen: &Chosen,
     words: Words,
 ) -> Bitboard<L::Slot> {
+    let x = this_colors(s, t, itself, chosen);
     match chosen.zone {
         Zone::Battlefield => s
             .battlefield()
@@ -52,13 +53,14 @@ pub(crate) fn candidates_through<L: Layout>(
             .filter(|&slot| {
                 !(chosen.other && slot == itself)
                     && s.controller(slot) == player
-                    && chosen.filter.matches(s, t, slot, player, &words)
+                    && chosen.filter.matches_x(s, t, slot, player, &words, x)
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
             })
             .collect(),
         // The command zone keeps its own set, not one for each owner.
-        Zone::Command => (s.in_zone(Zone::Command) & s.commanders_of(player))
-            .filter(|slot| slot != itself && chosen.filter.matches(s, t, slot, player, &words)),
+        Zone::Command => (s.in_zone(Zone::Command) & s.commanders_of(player)).filter(|slot| {
+            slot != itself && chosen.filter.matches_x(s, t, slot, player, &words, x)
+        }),
         zone @ (Zone::Library
         | Zone::Hand
         | Zone::Graveyard
@@ -69,9 +71,23 @@ pub(crate) fn candidates_through<L: Layout>(
             let mut cards = s.zone(ZoneKey::Of(player, zone));
             cards.remove(itself);
             cards.filter(|slot| {
-                s.card_behind(slot).is_some() && chosen.filter.matches(s, t, slot, player, &words)
+                s.card_behind(slot).is_some()
+                    && chosen.filter.matches_x(s, t, slot, player, &words, x)
             })
         }
+    }
+}
+
+/// The X a part's filter is read with: the colors of the spell the cost is on, for conspire's
+/// "creatures you control that each share a color with it" (see CR 702.78a), and 0 for every
+/// other filter. The spell's colors are its own wherever it is, in its caster's hand as its
+/// cast is offered or on the stack as its cost is paid.
+#[inline]
+fn this_colors<L: Layout>(s: &State<L>, t: &GameTable, itself: L::Slot, chosen: &Chosen) -> u32 {
+    if chosen.filter.reads_this_colors() {
+        u32::from(s.colors(t, itself).0)
+    } else {
+        0
     }
 }
 
@@ -108,10 +124,12 @@ pub(in crate::casting) fn payable_through<L: Layout>(
 ) -> bool {
     match chosen.measure {
         Measure::Count(n) if chosen.zone != Zone::Battlefield => {
+            let x = this_colors(s, t, itself, chosen);
             let mut cards = s.zone(ZoneKey::Of(player, chosen.zone));
             cards.remove(itself);
             cards.at_least(usize::from(n), |slot| {
-                s.card_behind(slot).is_some() && chosen.filter.matches(s, t, slot, player, &words)
+                s.card_behind(slot).is_some()
+                    && chosen.filter.matches_x(s, t, slot, player, &words, x)
             })
         }
         Measure::Count(n) | Measure::AtLeast(n) => {

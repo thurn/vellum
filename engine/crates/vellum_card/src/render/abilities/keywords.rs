@@ -53,6 +53,7 @@ impl Ctx {
             count: Amount::SpellsCastBefore,
             except: None,
             new_targets: true,
+            controller: crate::Players::You,
         }) = ability.body()
             && ability
                 .trigger()
@@ -388,6 +389,9 @@ fn cast_keyword(ability: &Ability) -> Option<String> {
     }
     if ability.is_extort() && trigger.event == TriggerEvent::Casts {
         return Some("Extort".to_owned());
+    }
+    if ability.is_demonstrate() {
+        return Some("Demonstrate".to_owned());
     }
     None
 }

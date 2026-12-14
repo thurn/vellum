@@ -112,6 +112,7 @@ static COPIER: CardDef = card(
                 count: Amount::Fixed(1),
                 except: None,
                 new_targets: false,
+                controller: Players::You,
             })]),
 );
 

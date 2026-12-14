@@ -20,6 +20,8 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
             .contains(word.read(&Words::NONE)),
         Filter::ColorWords(colors) => face.defined_colors().intersects(colors.read(&Words::NONE)),
         Filter::Colorless => face.defined_colors().is_empty(),
+        // X is the colors of the spell the filter is part of (see CR 702.78a).
+        Filter::SharesColorWithThis => u64::from(face.defined_colors().0) & x != 0,
         Filter::Colored => !face.defined_colors().is_empty(),
         Filter::Not(filter) => !accepts_composed(*filter, face, x),
         Filter::All(filters) => filters

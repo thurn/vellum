@@ -595,12 +595,13 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                     Capability::MovesPermanentToCast.bit() | Capability::GraveyardCasts.bit()
                 }
                 CastingOption::Reduced { .. } => Capability::MovesPermanentToCast.bit(),
-                // Madness's exile trigger, blitz's end-step sacrifice and casualty's copy are
-                // abilities the paid option supplies. The opponent promised a gift is
+                // Madness's exile trigger, blitz's end-step sacrifice and casualty's and
+                // conspire's copy are abilities the paid option supplies. The opponent promised a gift is
                 // remembered as the spell becomes cast, and by the permanent it becomes.
                 CastingOption::Madness(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Casualty(_)
+                | CastingOption::Conspire
                 | CastingOption::Gift => Capability::CastResolutionTriggers.bit(),
                 // Buyback reads, as the spell resolves, whether its cost was paid.
                 CastingOption::Buyback(_) => Capability::RemembersCast.bit(),

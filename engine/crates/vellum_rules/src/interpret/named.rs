@@ -170,6 +170,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)

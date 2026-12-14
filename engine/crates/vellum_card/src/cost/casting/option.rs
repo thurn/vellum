@@ -2,10 +2,7 @@
 //! is.
 
 use crate::Ability;
-use crate::characteristics::Types;
-use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
-use crate::effect::Comparison;
-use crate::filter::{Filter, Stat, StatValue};
+use crate::cost::{Cost, CostPart};
 use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
@@ -250,89 +247,21 @@ pub enum CastingOption {
     },
     /// Squad's cost, paid any number of times ([`CastingOption::squad`] has its rules).
     Squad(ManaCost),
+    /// Conspire ([CR 702.78a]): "“Conspire” means “As an additional cost to cast this spell, you
+    /// may tap two untapped creatures you control that each share a color with it” and “When
+    /// you cast this spell, if its conspire cost was paid, copy it. If the spell has any
+    /// targets, you may choose new targets for the copy.”" The cost is [`CONSPIRE_PARTS`] and
+    /// the copy [`COPY_ON_CAST`]. Ghastly Discovery and Burn Trail have it.
+    ///
+    /// [CR 702.78a]: https://yawgatog.com/resources/magic-rules/#R70278a
+    Conspire,
 }
 
-/// The part of a granted escape cost that is not mana ([`CastingOption::Escape`]): "exile
-/// three other cards from your graveyard". The one card that grants escape says three, so the
-/// number is fixed here rather than carried by every cast.
-pub static ESCAPE_EXILES: [CostPart; 1] = [CostPart::exile_other(3, Zone::Graveyard, Filter::Any)];
+mod parts;
 
-/// Retrace's additional cost ([`CastingOption::Retrace`]): "discarding a land card".
-pub static RETRACE_PARTS: [CostPart; 1] = [CostPart::Chosen(
-    CostAction::Discard,
-    Chosen {
-        zone: Zone::Hand,
-        filter: Filter::Types(Types::LAND),
-        other: false,
-        measure: Measure::Count(1),
-    },
-)];
-
-/// Bargain's additional cost ([`CastingOption::Bargain`]): "sacrifice an artifact,
-/// enchantment, or token".
-pub static BARGAIN_PARTS: [CostPart; 1] = [CostPart::sacrifice(Filter::AnyOf(&[
-    Filter::Types(Types::ARTIFACT),
-    Filter::Types(Types::ENCHANTMENT),
-    Filter::Token,
-]))];
-
-/// Casualty N's additional cost ([`CastingOption::Casualty`]): "sacrifice a creature with
-/// power N or greater", for N from 1 to 4, the values printed on cards (Make Disappear's
-/// "Casualty 1", Ob Nixilis, the Adversary's "Casualty X" aside).
-pub static CASUALTY_PARTS: [[CostPart; 1]; 4] =
-    [[casualty(1)], [casualty(2)], [casualty(3)], [casualty(4)]];
-
-/// "Sacrifice a creature with power `n` or greater".
-const fn casualty(n: i8) -> CostPart {
-    CostPart::sacrifice(Filter::All(match n {
-        1 => &[
-            Filter::Types(Types::CREATURE),
-            Filter::Stat {
-                stat: Stat::Power,
-                cmp: Comparison::AtLeast,
-                value: StatValue::Number(1),
-            },
-        ],
-        2 => &[
-            Filter::Types(Types::CREATURE),
-            Filter::Stat {
-                stat: Stat::Power,
-                cmp: Comparison::AtLeast,
-                value: StatValue::Number(2),
-            },
-        ],
-        3 => &[
-            Filter::Types(Types::CREATURE),
-            Filter::Stat {
-                stat: Stat::Power,
-                cmp: Comparison::AtLeast,
-                value: StatValue::Number(3),
-            },
-        ],
-        _ => &[
-            Filter::Types(Types::CREATURE),
-            Filter::Stat {
-                stat: Stat::Power,
-                cmp: Comparison::AtLeast,
-                value: StatValue::Number(4),
-            },
-        ],
-    }))
-}
-
-/// Casualty's second ability ([CR 702.153a](https://yawgatog.com/resources/magic-rules/#R702153a)):
-/// "When you cast this spell, if a casualty cost was paid for it, copy it. If the spell has any
-/// targets, you may choose new targets for the copy." It works on the stack. Only a spell cast
-/// with its casualty cost paid has it triggered ([`OptionTrigger::Cast`]), so it needs no
-/// condition, and the copy, which is not cast, never triggers it again.
-pub static CASUALTY_COPY: Ability = Ability::triggered(&crate::Trigger::CAST)
-    .on_the_stack()
-    .effect(&crate::Effect::CopySpell {
-        spells: crate::Objects::This,
-        count: crate::Amount::Fixed(1),
-        except: None,
-        new_targets: true,
-    });
+pub use parts::{
+    BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS,
+};
 
 /// Which [`CastingOption`] an option is, without its costs: one variant for each, in the same
 /// order, as a protocol message or an ability that names an option says it.
@@ -373,6 +302,7 @@ pub enum OptionKind {
     Disguise,
     Keyed(CostKeyword),
     Squad,
+    Conspire,
 }
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
@@ -420,7 +350,9 @@ impl CastingOption {
         match self {
             CastingOption::Dash(_) => Some((OptionTrigger::Resolution, &Ability::DASH_RETURN)),
             CastingOption::Warp(_) => Some((OptionTrigger::Resolution, const { &Ability::warp() })),
-            CastingOption::Casualty(_) => Some((OptionTrigger::Cast, &CASUALTY_COPY)),
+            CastingOption::Casualty(_) | CastingOption::Conspire => {
+                Some((OptionTrigger::Cast, &COPY_ON_CAST))
+            }
             CastingOption::Madness(_) => Some((OptionTrigger::Exiled, &crate::MADNESS_CAST)),
             CastingOption::Blitz { .. } => {
                 Some((OptionTrigger::Resolution, &Ability::BLITZ_SACRIFICE))
@@ -506,6 +438,7 @@ impl CastingOption {
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
+            | CastingOption::Conspire
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
@@ -518,7 +451,7 @@ impl CastingOption {
     /// The kind of cost paid by choosing this option, which an effect may ask about later.
     /// Morph, fuse, prototype, bestow and disturb select a different set of spell
     /// characteristics, which supply the base cost and say what was cast. Nothing asks later
-    /// whether emerge, retrace, casualty, buyback, entwine or aftermath was paid. A
+    /// whether emerge, retrace, casualty, conspire, buyback, entwine or aftermath was paid. A
     /// multikicker cost is a kicker cost ([CR 702.33c]), so "if it was kicked" reads it
     /// ([CR 702.33d]): "If a spell's controller declares the intention to pay any of that
     /// spell's kicker costs, that spell has been 'kicked.'" Squad's cost is no kicker cost, so
@@ -557,6 +490,7 @@ impl CastingOption {
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
             | CastingOption::Casualty(_)
+            | CastingOption::Conspire
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Squad(_)
@@ -601,6 +535,7 @@ impl CastingOption {
             | CastingOption::Retrace
             | CastingOption::Bargain
             | CastingOption::Casualty(_)
+            | CastingOption::Conspire
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
@@ -647,6 +582,7 @@ impl CastingOption {
             CastingOption::Aftermath => OptionKind::Aftermath,
             CastingOption::Keyed { keyword, .. } => OptionKind::Keyed(keyword),
             CastingOption::Squad(_) => OptionKind::Squad,
+            CastingOption::Conspire => OptionKind::Conspire,
         }
     }
 
@@ -734,6 +670,7 @@ impl CastingOption {
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
+            | CastingOption::Conspire
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -752,6 +689,7 @@ impl CastingOption {
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,
+            CastingOption::Conspire => &CONSPIRE_PARTS,
             CastingOption::Casualty(n) => usize::from(n)
                 .checked_sub(1)
                 .and_then(|i| CASUALTY_PARTS.get(i))

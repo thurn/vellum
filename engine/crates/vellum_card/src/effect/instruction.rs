@@ -114,12 +114,15 @@ pub enum Effect {
     /// nowhere else ([`crate::Malformed::Countered`]).
     CounterInto { spells: Objects, zone: Zone },
     /// "Copy [spells][ [count] times][, except ...]".
-    /// Its rules and rulings are on the docs of `build::copy_spell_except`.
+    /// Its rules and rulings are on the docs of `build::copy_spell_except`. `controller` is
+    /// who puts the copies on the stack and controls them: [`Players::You`] but for
+    /// demonstrate's chosen opponent ([`crate::Ability::DEMONSTRATE`], `build::copy_spell_for`).
     CopySpell {
         spells: Objects,
         count: Amount,
         except: Option<ExceptIx>,
         new_targets: bool,
+        controller: Players,
     },
     /// "Destroy [permanents]" ([CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)):
     /// "To destroy a permanent, move it from the battlefield to its owner's graveyard."

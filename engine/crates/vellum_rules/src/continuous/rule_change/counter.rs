@@ -72,6 +72,7 @@ fn matches_spell<L: Layout>(
         | Filter::Supertypes(_)
         | Filter::SubtypeWord(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Named(_)
         | Filter::ManaCostIs(_)

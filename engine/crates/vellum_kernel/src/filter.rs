@@ -208,7 +208,8 @@ impl Evaluate for Filter {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Chosen(_)
-            | Filter::Targets { .. } => combined(self, s, t, slot, you, words, x),
+            | Filter::Targets { .. }
+            | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, x),
         }
     }
 }
@@ -338,6 +339,14 @@ fn matches_printed(
                 .keywords
                 .union(back.map_or(Keywords::NONE, |f| f.keywords));
             keywords.define_colors(combined).is_multicolored()
+        }
+        // X is the colors of the spell the filter is part of (see CR 702.78a).
+        Filter::SharesColorWithThis => {
+            let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));
+            let keywords = front
+                .keywords
+                .union(back.map_or(Keywords::NONE, |f| f.keywords));
+            u32::from(keywords.define_colors(combined).0) & x != 0
         }
         Filter::Whose(players) | Filter::Owned(players) => is_for(players, owner, owner),
         Filter::Stat { stat, cmp, value } => {
@@ -516,6 +525,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)

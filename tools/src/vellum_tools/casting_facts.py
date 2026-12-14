@@ -69,6 +69,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Squad",
     # `OptionKind::Reduced` is named by its `ReducingKeyword`: emerge above, harmonize here.
     "Harmonize",
+    "Conspire",
 )
 
 # The options that cast a card from its owner's graveyard (`CastingOption::from_graveyard`).

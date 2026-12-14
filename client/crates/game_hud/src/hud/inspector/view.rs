@@ -688,6 +688,7 @@ fn paid_word(cost: PaidCost) -> Msg {
         PaidCost::Cleave => Msg::hud_inspector_paid_cleave(),
         PaidCost::Squad => Msg::hud_inspector_paid_squad(),
         PaidCost::Harmonize => Msg::hud_inspector_paid_harmonize(),
+        PaidCost::Conspire => Msg::hud_inspector_paid_conspire(),
     }
 }
 

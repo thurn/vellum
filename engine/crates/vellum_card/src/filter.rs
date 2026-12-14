@@ -275,6 +275,14 @@ pub enum Filter {
     ///
     /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
     Multicolored,
+    /// Shares at least one color with the spell the filter is part of, as conspire's "tap two
+    /// untapped creatures you control that each share a color with it"
+    /// ([CR 702.78a](https://yawgatog.com/resources/magic-rules/#R70278a)). A colorless spell
+    /// shares a color with nothing. The caller passes the spell's colors as X
+    /// ([`Filter::reads_this_colors`]). Ghastly Discovery and Burn Trail have it through
+    /// conspire, and Wort, the Raidmother gives it to the instants and sorceries its
+    /// controller casts.
+    SharesColorWithThis,
 }
 
 mod queries;

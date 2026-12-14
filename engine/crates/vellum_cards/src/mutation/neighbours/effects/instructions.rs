@@ -454,12 +454,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             count,
             except,
             new_targets,
+            controller,
         } => {
             let copy = |count, except, new_targets| Effect::CopySpell {
                 spells,
                 count,
                 except,
                 new_targets,
+                controller,
             };
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, copy(count, except, new_targets));

@@ -4147,6 +4147,39 @@
       ]
     }
   ],
+  "Excavation Technique": [
+    {
+      "published_at": "2021-04-16",
+      "hash": "de017fc8128b",
+      "scenario": [
+        "Excavation Technique demonstrated: each player's copy destroys a permanent"
+      ]
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "344bfed42ec8",
+      "covered": "Ability::DEMONSTRATE"
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "af2375b70189",
+      "covered": "Ability::DEMONSTRATE"
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "323ee648cb89",
+      "scenario": [
+        "Excavation Technique demonstrated: each player's copy destroys a permanent"
+      ]
+    },
+    {
+      "published_at": "2021-04-16",
+      "hash": "c9743c2540d8",
+      "scenario": [
+        "Excavation Technique not demonstrated destroys one permanent"
+      ]
+    }
+  ],
   "Expedition Map": [
     {
       "published_at": "2009-10-01",

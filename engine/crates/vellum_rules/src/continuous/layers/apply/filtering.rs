@@ -29,6 +29,8 @@ pub(super) fn passes<L: Layout>(
         Filter::SubtypeWord(word) => d.subtypes.contains(t.subtypes(), word.read(&by.words)),
         Filter::ColorWords(colors) => d.colors.intersects(colors.read(&by.words)),
         Filter::Colorless => d.colors.is_empty(),
+        // Only a spell's cost reads it, never a layer.
+        Filter::SharesColorWithThis => false,
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::Whose(vellum_card::Players::Chosen) => {
@@ -187,6 +189,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         }
         Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Multicolored
         | Filter::Chosen(ChosenKind::Color) => Characteristics::COLORS,

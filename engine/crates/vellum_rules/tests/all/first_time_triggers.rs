@@ -129,6 +129,7 @@ static FORK: CardDef = instant!(
             count: Amount::Fixed(1),
             except: None,
             new_targets: true,
+            controller: Players::You,
         })],
 );
 /// "Whenever you cast a spell for the first time each turn": refused, as the game keeps no

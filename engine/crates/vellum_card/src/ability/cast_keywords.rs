@@ -1,8 +1,11 @@
-//! The keywords whose abilities read what was paid as a spell was cast: extort, which pays
-//! as its controller casts a spell, and squad's entering half, which counts the payments of
-//! squad's cost.
+//! The keywords whose abilities read what was paid as a spell was cast, or copy it as it is
+//! cast: extort, which pays as its controller casts a spell, squad's entering half, which counts
+//! the payments of squad's cost, and demonstrate, whose copies go to its caster and an
+//! opponent.
 
 use super::{Ability, Behavior};
+use crate::continuous::ChosenKind;
+use crate::effect::build::{choose_value, copy_spell, copy_spell_for};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::mana;
@@ -38,6 +41,18 @@ static SQUAD_COPIES: Effect = Effect::CreateCopies {
     arrival: crate::Arrival::NONE,
 };
 
+/// Demonstrate's copies: "you may copy it and you may choose new targets for the copy. If you
+/// copy the spell, choose an opponent. That player copies the spell and may choose new targets
+/// for that copy." The opponent's copy is put on the stack last, so it resolves first.
+static DEMONSTRATE_COPIES: Effect = Effect::May {
+    player: Players::You,
+    effect: &Effect::Sequence(&[
+        copy_spell(Objects::This),
+        choose_value(Players::You, ChosenKind::Opponent),
+        copy_spell_for(Players::Chosen, Objects::This),
+    ]),
+};
+
 impl Ability {
     /// Extort ([CR 702.101a]): "“Extort” means “Whenever you cast a spell, you may pay {W/B}.
     /// If you do, each opponent loses 1 life and you gain life equal to the total life lost
@@ -61,6 +76,25 @@ impl Ability {
     pub const SQUAD: Ability = Ability::triggered(&Trigger::ENTERS)
         .only_if(&SQUAD_PAID)
         .effect(&SQUAD_COPIES);
+
+    /// Demonstrate ([CR 702.144a]): "“Demonstrate” means “When you cast this spell, you may copy
+    /// it and you may choose new targets for the copy. If you copy the spell, choose an
+    /// opponent. That player copies the spell and may choose new targets for that copy.”" It
+    /// works on the stack. The opponent is chosen, not targeted, and is asked nothing when there
+    /// is only one. Its copy is that player's, who chooses its targets, and it resolves first,
+    /// then the caster's copy, then the spell. Excavation Technique and Healing Technique have
+    /// it.
+    ///
+    /// [CR 702.144a]: https://yawgatog.com/resources/magic-rules/#R702144a
+    pub const DEMONSTRATE: Ability = Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .effect(&DEMONSTRATE_COPIES);
+
+    /// Whether this is [`Ability::DEMONSTRATE`], whose line is the keyword alone.
+    pub fn is_demonstrate(&self) -> bool {
+        matches!(self.body(), Behavior::Data(effect)
+            if std::ptr::eq(effect, &raw const DEMONSTRATE_COPIES))
+    }
 
     /// Whether this is [`Ability::EXTORT`]: its effect is extort's.
     pub fn is_extort(&self) -> bool {

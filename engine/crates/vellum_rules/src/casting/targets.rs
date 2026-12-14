@@ -158,6 +158,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Owned(_)
             | Filter::Attacking

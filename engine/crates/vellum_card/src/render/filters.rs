@@ -266,6 +266,10 @@ impl Ctx {
                 .push(list(&colors(set.read(&self.words)), "or")),
             Filter::Colorless => noun.adjectives.push("colorless".to_owned()),
             Filter::Colored => noun.adjectives.push("colored".to_owned()),
+            Filter::SharesColorWithThis => noun.numbered_suffix(
+                "that shares a color with it".to_owned(),
+                "that each share a color with it".to_owned(),
+            ),
             Filter::Whose(players) => self.add_whose(noun, *players, kind),
             Filter::Owned(players) => {
                 let owner = self.zone_owner(*players);
@@ -465,6 +469,7 @@ impl Ctx {
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)
             | Filter::Targets { .. }
+            | Filter::SharesColorWithThis
             | Filter::InZone(_)
             | Filter::Unblocked
             | Filter::Blocking

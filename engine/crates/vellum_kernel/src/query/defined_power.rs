@@ -388,6 +388,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Tapped
         | Filter::Attacking

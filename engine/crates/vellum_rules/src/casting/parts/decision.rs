@@ -77,9 +77,15 @@ pub(in crate::casting) fn decision<L: Layout>(
     }
     let (action, chosen) = part_being_paid(t, entry, c);
     // Craft's materials are never the craft permanent, which its cost exiles first: "exile".
-    // Only a tap of creatures by power or of one creature can be saddle's or station's.
+    // Only a tap of creatures by power or of one creature can be saddle's or station's. A
+    // spell's tap of a number of creatures, conspire's, is asked as harmonize's tap is.
     let purpose = if materials::is_materials(part_at(t, entry, step(c).part)) {
         Purpose::ExileCost
+    } else if action == CostAction::Tap
+        && entry.spell().is_some()
+        && matches!(chosen.measure, Measure::Count(_))
+    {
+        Purpose::TapCost
     } else if action == CostAction::Tap
         && matches!(chosen.measure, Measure::TotalPower(_) | Measure::Count(1))
     {

@@ -86,6 +86,10 @@ pub(super) fn combined<L: Layout>(
         Filter::Modified => modified(s, t, slot),
         Filter::Equipped => attached(s, t, slot, Subtype::Equipment, false),
         Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, ours),
+        // X is the colors of the spell the filter is part of, which its reader passes
+        // ([`Filter::reads_this_colors`]): conspire's "that each share a color with it" (see
+        // CR 702.78a). A colorless spell passes 0, which shares a color with nothing.
+        Filter::SharesColorWithThis => u32::from(s.colors(t, slot).0) & x != 0,
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -281,6 +285,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
+        | Filter::SharesColorWithThis
         | Filter::InZone(_) => filter.matches(s, t, slot, you, words),
     }
 }

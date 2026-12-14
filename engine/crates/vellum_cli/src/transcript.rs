@@ -497,6 +497,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Entwine { .. } => " entwined",
         CastingOption::Multikicker(_) => " multikicked",
         CastingOption::Squad(_) => " with squad",
+        CastingOption::Conspire => " conspired",
         CastingOption::Aftermath => " with aftermath",
         CastingOption::Keyed { keyword, .. } => match keyword {
             vellum_engine::card::CostKeyword::Spectacle => " for spectacle",

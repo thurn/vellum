@@ -92,7 +92,8 @@ impl Ctx {
                 count,
                 except,
                 new_targets,
-            } => self.copy_spell(spells, count, except, new_targets),
+                controller,
+            } => self.copy_spell(spells, count, except, new_targets, controller),
             // Permanents, where they are.
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]

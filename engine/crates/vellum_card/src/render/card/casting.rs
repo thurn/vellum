@@ -172,6 +172,8 @@ pub(super) fn casting_line(
         CastingOption::Retrace => (false, "Retrace".to_owned()),
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
+        // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).
+        CastingOption::Conspire => (false, "Conspire".to_owned()),
         CastingOption::Buyback(cost) => (true, format!("Buyback {}", mana_text(cost))),
         CastingOption::Entwine { cost, parts } => (
             false,

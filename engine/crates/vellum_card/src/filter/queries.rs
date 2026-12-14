@@ -44,6 +44,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -102,6 +103,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -155,6 +157,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -197,6 +200,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -256,6 +260,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -297,6 +302,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Attacking
             | Filter::Unblocked
@@ -374,6 +380,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
@@ -428,6 +435,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
@@ -485,6 +493,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
@@ -542,6 +551,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
@@ -595,6 +605,7 @@ impl Filter {
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
             | Filter::Colorless
+            | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
@@ -619,6 +630,62 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
+            | Filter::InZone(_) => false,
+        }
+    }
+
+    /// Whether this asks whether an object shares a color with the spell it is part of
+    /// ([`Filter::SharesColorWithThis`]), itself or through a filter it is made of. The caller
+    /// passes the spell's colors as X.
+    pub const fn reads_this_colors(&self) -> bool {
+        match self {
+            Filter::SharesColorWithThis => true,
+            Filter::Not(filter) => filter.reads_this_colors(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_this_colors() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Whose(_)
+            | Filter::Owned(_)
+            | Filter::Tapped
+            | Filter::Attacking
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Named(_)
+            | Filter::SameNameAs(_)
+            | Filter::Chosen(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::Keywords(_)
+            | Filter::Renowned
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::Targets { .. }
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

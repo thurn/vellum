@@ -298,6 +298,11 @@ prompt-station =
 prompt-tap-cost =
     .title = Tap up to one untapped creature you control.
 
+# Arena's words for conspire's cost, the pick of the two creatures it taps, which has no
+# decline.
+prompt-tap-two =
+    .title = Tap two untapped creatures you control.
+
 # Arena: 0VsYGs88NXA 20:46.0, SswBO8aOOgc 23:48.5 ("Auto Pay", under a cost being paid).
 prompt-auto-pay = Auto Pay
 

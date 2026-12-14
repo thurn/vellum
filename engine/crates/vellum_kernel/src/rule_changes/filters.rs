@@ -10,7 +10,10 @@ use vellum_card::{Filter, StatValue};
 pub(super) fn of_a_permanent(filter: Filter) -> bool {
     match filter {
         // What a spell targets is no permanent's.
-        Filter::Chosen(_) | Filter::SameNameAs(_) | Filter::Targets { .. } => false,
+        Filter::Chosen(_)
+        | Filter::SameNameAs(_)
+        | Filter::Targets { .. }
+        | Filter::SharesColorWithThis => false,
         // A printed number only: X, the source's power and an amount are another object's or
         // a resolution's.
         Filter::Stat { value, .. } => matches!(value, StatValue::Number(_)),
@@ -69,6 +72,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Supertypes(_)
         | Filter::Keywords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Tapped
         | Filter::Attacking

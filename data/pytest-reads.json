@@ -464,6 +464,9 @@
     "tools/tests/test_phase_bridge_b6_combat_triggers.py": [
       "tools/tests/fixtures/phase-bridge-b6_combat_triggers.json"
     ],
+    "tools/tests/test_phase_bridge_b6_conspire_demonstrate.py": [
+      "tools/tests/fixtures/phase-bridge-b6-conspire-demonstrate.json"
+    ],
     "tools/tests/test_phase_bridge_b6_entry_counters.py": [
       "tools/tests/fixtures/phase-bridge-b6-entry-counters.json"
     ],

@@ -234,6 +234,7 @@ impl Ability {
             count: Amount::TimesReplicated,
             except: None,
             new_targets: true,
+            controller: Players::You,
         };
         Ability::triggered(&Trigger::CAST)
             .only_if(&Condition::Compare(
@@ -254,6 +255,7 @@ impl Ability {
                 count: Amount::TimesReplicated,
                 except: None,
                 new_targets: true,
+                controller: Players::You,
             })
         )
     }
@@ -270,6 +272,7 @@ impl Ability {
             count: Amount::SpellsCastBefore,
             except: None,
             new_targets: true,
+            controller: Players::You,
         };
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()

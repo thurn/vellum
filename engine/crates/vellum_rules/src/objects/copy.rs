@@ -18,7 +18,7 @@
 //!
 //! Implements: CR 700.2f, CR 700.2g, CR 707.10
 
-use vellum_card::{Amount, ExceptIx, ModePicks, Objects, Words};
+use vellum_card::{Amount, ExceptIx, ModePicks, Objects, Players, Words};
 use vellum_kernel::memos::Memo;
 use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -56,9 +56,11 @@ const TARGETED_BATCH_CAP: u64 = 64;
 /// spell has, is copied as it last existed there ([`State::departed_spell`]), since the
 /// ability exists independently of it (see [CR 113.7a]) and uses its last known information
 /// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
-/// information." The ability's controller controls and owns the copies ([CR 707.10]): "A copy
-/// of a spell is owned by the player under whose control it was put on the stack." The
-/// outcome is the copies.
+/// information." The player `controller` names puts the copies on the stack, so controls and
+/// owns them and chooses their new targets ([CR 707.10]): "A copy of a spell is owned by the
+/// player under whose control it was put on the stack." That is the ability's controller but
+/// for demonstrate's opponent (see CR 702.144a), and with no such player, as when no opponent
+/// was chosen, nothing is copied. The outcome is the copies.
 ///
 /// [`State::departed_spell`]: crate::state::State::departed_spell
 /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
@@ -70,11 +72,18 @@ pub(crate) fn instruction<L: Layout>(
     count: Amount,
     except: Option<ExceptIx>,
     new_targets: bool,
+    controller: Players,
 ) -> Result<Outcome<L>, Stop> {
+    let controller = if controller == Players::You {
+        run.resolution().entry.controller()
+    } else if let Some(player) = run.chooser(controller) {
+        player
+    } else {
+        return Ok(Outcome::NOTHING);
+    };
     let count = run.scene().amount(count)?;
     let chosen = run.scene().objects(spells);
     let entry = &run.resolution().entry;
-    let controller = entry.controller();
     // See CR 707.9b: the exception is one the ability's own face lists, and the copy takes it
     // after those of what it copies. Its color words read through the text changes of the
     // spell or ability making the copy (see CR 612.1), as they are now.

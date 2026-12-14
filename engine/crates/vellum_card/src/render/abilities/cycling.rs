@@ -58,6 +58,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Keywords(_)
         | Filter::ColorWords(_)
         | Filter::Colorless
+        | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)

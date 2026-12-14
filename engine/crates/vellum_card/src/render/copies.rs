@@ -69,15 +69,9 @@ impl Ctx {
         })
     }
 
-    /// "Copy [spells], except that the copy is red. You may choose new targets for the copy."
-    pub(super) fn copy_spell(
-        &mut self,
-        spells: Objects,
-        count: Amount,
-        except: Option<ExceptIx>,
-        new_targets: bool,
-    ) -> Vec<String> {
-        let times = match count {
+    /// How many copies: "", " twice", " 3 times" or " for each of [amount]".
+    fn copy_times(&mut self, count: Amount) -> String {
+        match count {
             Amount::Fixed(1) => String::new(),
             Amount::Fixed(2) => " twice".to_owned(),
             Amount::Fixed(n) => format!(" {n} times"),
@@ -119,7 +113,19 @@ impl Ctx {
             | Amount::TimesKicked
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)) => format!(" for each of {}", self.amount(other)),
-        };
+        }
+    }
+
+    /// "Copy [spells], except that the copy is red. You may choose new targets for the copy."
+    pub(super) fn copy_spell(
+        &mut self,
+        spells: Objects,
+        count: Amount,
+        except: Option<ExceptIx>,
+        new_targets: bool,
+        controller: Players,
+    ) -> Vec<String> {
+        let times = self.copy_times(count);
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))
             .map_or(&[][..], |exception| exception.0);
@@ -171,10 +177,21 @@ impl Ctx {
                 except.push_str(&self.copy_change(change, count != Amount::Fixed(1)));
             }
         }
-        let copy = self.acts(("copy", "copies"), spells, &format!("{times}{except}"));
+        let rest = format!("{times}{except}");
+        // Demonstrate's "That player copies the spell": another player puts the copy on the
+        // stack and chooses its targets.
+        let copy = if controller == Players::You {
+            self.acts(("copy", "copies"), spells, &rest)
+        } else {
+            self.clause(controller, ("copy", "copies"), |c| {
+                format!("{}{rest}", c.moved(spells))
+            })
+        };
         let mut clauses = vec![copy];
-        if new_targets {
+        if new_targets && controller == Players::You {
             clauses.push(format!("you may choose new targets for {the_copy}"));
+        } else if new_targets {
+            clauses.push(format!("they may choose new targets for {the_copy}"));
         }
         clauses
     }

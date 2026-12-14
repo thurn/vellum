@@ -171,6 +171,32 @@ pub const fn copy_spell_except(spells: Objects, except: ExceptIx) -> Effect {
         count: Amount::Fixed(1),
         except: Some(except),
         new_targets: true,
+        controller: Players::You,
+    }
+}
+
+/// [`Effect::CopySpell`] of one copy, for which its controller may choose new targets: "Copy
+/// [spell]. You may choose new targets for the copy", as conspire's and demonstrate's copy
+/// ([`copy_spell_except`] has the rules).
+pub const fn copy_spell(spells: Objects) -> Effect {
+    copy_spell_for(Players::You, spells)
+}
+
+/// [`Effect::CopySpell`] of one copy that `controller` puts on the stack and controls, and for
+/// which they may choose new targets: demonstrate's "That player copies the spell and may
+/// choose new targets for that copy" ([CR 702.144a]), where `controller` is the opponent
+/// chosen ([`Players::Chosen`]). A copy of a spell is owned and controlled by the player who
+/// put it on the stack ([CR 707.10]).
+///
+/// [CR 702.144a]: https://yawgatog.com/resources/magic-rules/#R702144a
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+pub const fn copy_spell_for(controller: Players, spells: Objects) -> Effect {
+    Effect::CopySpell {
+        spells,
+        count: Amount::Fixed(1),
+        except: None,
+        new_targets: true,
+        controller,
     }
 }
 
@@ -182,6 +208,7 @@ pub const fn copy_spell_except_keeping_targets(spells: Objects, except: ExceptIx
         count: Amount::Fixed(1),
         except: Some(except),
         new_targets: false,
+        controller: Players::You,
     }
 }
 

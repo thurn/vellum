@@ -173,7 +173,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
                 except,
                 new_targets,
-            } => copy::instruction(self, spells, count, except, new_targets)?,
+                controller,
+            } => copy::instruction(self, spells, count, except, new_targets, controller)?,
             Effect::Destroy {
                 objects,
                 regeneration,

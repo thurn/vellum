@@ -38,6 +38,9 @@ pub enum PaidCost {
     /// Cast from a graveyard with harmonize
     /// ([CR 702.180a](https://yawgatog.com/resources/magic-rules/#R702180a)).
     Harmonize,
+    /// A spell whose conspire cost was paid
+    /// ([CR 702.78a](https://yawgatog.com/resources/magic-rules/#R70278a)).
+    Conspire,
 }
 
 /// A player or an object, as a target or a recipient of damage.

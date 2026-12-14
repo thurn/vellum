@@ -53,6 +53,7 @@ pub enum CastingName {
     Cleave,
     Squad,
     Harmonize,
+    Conspire,
 }
 
 impl From<CastingOption> for CastingName {
@@ -99,6 +100,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Aftermath => CastingName::Aftermath,
             CastingOption::Gift => CastingName::Gift,
             CastingOption::Squad(_) => CastingName::Squad,
+            CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Keyed { keyword, .. } => match keyword {
                 CostKeyword::Spectacle => CastingName::Spectacle,
                 CostKeyword::Surge => CastingName::Surge,

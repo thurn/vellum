@@ -160,6 +160,7 @@ static COPY: CardDef = instant(
                 count: Amount::Fixed(1),
                 except: None,
                 new_targets: true,
+                controller: Players::You,
             })],
         ..INSTANT
     }],

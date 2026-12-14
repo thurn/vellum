@@ -9,9 +9,9 @@ use crate::mana::ManaCost;
 
 mod casting;
 pub use casting::{
-    BARGAIN_PARTS, CASUALTY_PARTS, CastWindow, CastingKind, CastingKinds, CastingOption, Castings,
-    CostKeyword, ESCAPE_EXILES, OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy,
-    ReducingKeyword, RewritingKeyword,
+    BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
+    CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, OptionKind, OptionTrigger,
+    RETRACE_PARTS, ReducedBy, ReducingKeyword, RewritingKeyword,
 };
 
 /// A cost ([CR 118.1](https://yawgatog.com/resources/magic-rules/#R1181)): "A cost is an

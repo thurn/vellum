@@ -269,8 +269,10 @@ pub(in crate::derive) fn printed(
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::InZone(expected) => zone == expected,
         Filter::Keywords(keywords) => face.keywords.contains(keywords),
+        // Another object's colors, the spell's.
         Filter::Stat { .. }
         | Filter::SameNameAs(_)
+        | Filter::SharesColorWithThis
         | Filter::Chosen(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
@@ -401,6 +403,7 @@ mod tests {
             | Filter::Equipped
             | Filter::Enchanted { .. }
             | Filter::Targets { .. }
+            | Filter::SharesColorWithThis
             | Filter::Commander => (false, true),
             Filter::Stat { .. } | Filter::SameNameAs(_) | Filter::Chosen(_) => (false, false),
             Filter::Not(part) => {

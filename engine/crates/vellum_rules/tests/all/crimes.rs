@@ -127,6 +127,7 @@ static COPY: CardDef = card(
                 count: Amount::Fixed(1),
                 except: None,
                 new_targets: false,
+                controller: vellum_card::Players::You,
             })]),
 );
 

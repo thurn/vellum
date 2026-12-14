@@ -399,7 +399,11 @@ impl Holes<'_> {
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
             // Harmonize's pick of up to one creature to tap, which a decline ends with none
             // tapped and the full cost to pay.
-            Purpose::TapCost => Said::picks(Msg::prompt_tap_cost_title()).declining(),
+            Purpose::TapCost if self.optional => {
+                Said::picks(Msg::prompt_tap_cost_title()).declining()
+            }
+            // Conspire's two creatures, which the cost must tap to be paid.
+            Purpose::TapCost => Said::picks(Msg::prompt_tap_two_title()),
             // An optional sacrifice, asked first (`Part::Whether`) and folded into the pick:
             // "Sacrifice a creature?" over Decline and Submit 0.
             // Emerge's cost names the permanent as a choice, "Select an artifact to sacrifice."

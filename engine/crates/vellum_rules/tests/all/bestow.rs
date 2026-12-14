@@ -76,6 +76,7 @@ static COPY: CardDef = vellum_card::card(
                 count: Amount::Fixed(1),
                 except: None,
                 new_targets: false,
+                controller: vellum_card::Players::You,
             })],
         has_mana_cost: true,
         ..Face::EMPTY

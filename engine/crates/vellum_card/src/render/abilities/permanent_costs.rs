@@ -110,6 +110,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Entwine => "entwine",
         OptionKind::Multikicker => "multikicker",
         OptionKind::Squad => "squad",
+        OptionKind::Conspire => "conspire",
         OptionKind::Aftermath => "aftermath",
         OptionKind::Gift => "gift",
         OptionKind::Keyed(keyword) => match keyword {

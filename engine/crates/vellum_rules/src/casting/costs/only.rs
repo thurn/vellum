@@ -31,6 +31,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
+                | CastingOption::Conspire
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_) => {}
                 CastingOption::Miracle(_)

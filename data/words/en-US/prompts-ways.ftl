@@ -162,3 +162,5 @@ prompt-way-cleave = Cleave
 prompt-way-squad = Squad
 # Composed: as `prompt-way-spectacle`.
 prompt-way-harmonize = Harmonize
+# Composed: as `prompt-way-spectacle`.
+prompt-way-conspire = Conspire

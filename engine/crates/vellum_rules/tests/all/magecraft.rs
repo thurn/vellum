@@ -61,6 +61,7 @@ static COPY: CardDef = card(
                 count: Amount::Fixed(1),
                 except: None,
                 new_targets: false,
+                controller: Players::You,
             })]),
 );
 
@@ -91,6 +92,7 @@ static TRIPLE: CardDef = card(
                 count: Amount::Fixed(3),
                 except: None,
                 new_targets: true,
+                controller: Players::You,
             })]),
 );
 
@@ -110,6 +112,7 @@ static BILLION: CardDef = card(
                 ),
                 except: None,
                 new_targets: false,
+                controller: Players::You,
             })]),
 );
 

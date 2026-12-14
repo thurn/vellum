@@ -80,6 +80,8 @@ hud-inspector-paid-cleave = cleave
 hud-inspector-paid-squad = squad
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-harmonize = harmonize
+# Composed: as `hud-inspector-paid-kicker`.
+hud-inspector-paid-conspire = conspire
 
 # Composed: why a card can't be played or a creature can't attack. `$by` is the source's name.
 hud-inspector-refusal-timing-by = Sorcery speed: { $by }
