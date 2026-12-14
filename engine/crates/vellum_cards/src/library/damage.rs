@@ -468,6 +468,9 @@ pub const DEALS_DAMAGE_TO_A_CREATURE: &[Scenario] = &[Scenario::new(
     ME.chooses(DecisionKind::Blocker, KASHI),
     advance_to(2, TurnStep::CombatDamage),
     Resolve,
+    advance_to(3, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.answers(DecisionKind::Attacker, vellum_scenario_types::Pick::Done),
     advance_to(4, TurnStep::Upkeep),
     THEM.tapped(WOLF, 1),
 ])];
