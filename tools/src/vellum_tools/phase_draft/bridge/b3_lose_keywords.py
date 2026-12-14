@@ -58,6 +58,7 @@ def flag(keyword: str) -> str | None:
     name = re.sub(r"(?<!^)(?=[A-Z])", "_", keyword).upper()
     return name if name in FLAGS else None
 
+
 LOST: re.Pattern[str] = re.compile(r"Modification::LoseKeywords\(Keywords::(\w+)\)")
 # "lose first strike and can't have or gain first strike", the same words twice.
 CANT_HAVE: re.Pattern[str] = re.compile(
