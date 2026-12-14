@@ -156,10 +156,14 @@ fn life(g: &Game, player: Seat) -> i64 {
     vellum_kernel::Number::to_i64(g.s.player(player).life())
 }
 
-/// Both players pass until the stack is empty.
+/// Both players pass until the stack is empty, putting triggers on it in the first order.
 fn settle(g: &mut Game) {
-    while !g.s.stack().is_empty() {
-        g.pass_both();
+    while !g.s.stack().is_empty() || g.current().kind == DecisionKind::TriggerOrder {
+        if g.current().kind == DecisionKind::TriggerOrder {
+            g.choose(crate::facade::Choice(0));
+        } else {
+            g.pass_both();
+        }
     }
 }
 
