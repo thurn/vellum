@@ -68,6 +68,9 @@ struct State {
     pin_failed: bool,
     /// The checks without a verdict that the verifiers of the current pin reported.
     pin_missing: u64,
+    /// Attempts in a row each platform began on this pin after one that reserved no check.
+    /// See [`State::note_attempt`].
+    idle_attempts: BTreeMap<Os, u32>,
     /// The last pin that stopped only because the CPU budget ran out, and how many checks
     /// it left without a verdict. See [`State::settle`].
     budget_retry: Option<BudgetRetry>,
@@ -499,7 +502,10 @@ fn execute(
     if incidents::enabled(&state.status.policy)
         && matches!(
             command,
-            Command::Waiting { .. } | Command::Finished { .. } | Command::Blocked { .. }
+            Command::Begin { .. }
+                | Command::Waiting { .. }
+                | Command::Finished { .. }
+                | Command::Blocked { .. }
         )
         && let Some(pin) = prior.status.pinned.as_ref()
         && state.status.pinned.is_none()

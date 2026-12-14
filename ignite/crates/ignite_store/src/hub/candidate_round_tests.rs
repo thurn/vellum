@@ -750,3 +750,33 @@ mod waiver_tests;
 
 #[path = "nightly_rotation_tests.rs"]
 mod rotation_tests;
+
+#[test]
+fn a_failed_pin_settles_a_platform_whose_attempts_reserve_nothing() {
+    let mut conn = open_in_memory().unwrap();
+    setup(&conn);
+    let now = Timestamp::EPOCH;
+    accept(&conn, &sha("bbbb"), now, true).unwrap();
+    assert_eq!(
+        poll(&mut conn, Os::Linux, &["bbbb"], 0.0),
+        Some(sha("bbbb"))
+    );
+    finish(&mut conn, Os::Macos, false);
+    // Linux ends each round in an error before it reports, then begins again.
+    let begin = Command::Begin {
+        commit: sha("bbbb"),
+        platform: Os::Linux,
+    };
+    for _ in 0..retry::IDLE_ATTEMPTS {
+        apply(&mut conn, &begin, now).unwrap();
+        assert_eq!(status(&conn).unwrap().unwrap().pinned, Some(sha("bbbb")));
+    }
+    apply(&mut conn, &begin, now).unwrap();
+    let settled = status(&conn).unwrap().unwrap();
+    assert_eq!(settled.pinned, None);
+    assert!(settled.completed.contains(&Os::Linux));
+    // The urgent cut that waited behind the failed pin goes ahead.
+    let history = ["bbbb", "cccc"];
+    accept(&conn, &sha("cccc"), now, true).unwrap();
+    assert_eq!(poll(&mut conn, Os::Linux, &history, 1.0), Some(sha("cccc")));
+}

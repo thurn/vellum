@@ -3,10 +3,14 @@
 
 use serde::{Deserialize, Serialize};
 
+use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::tipround::shared::{Obstacle, Status, failed};
 
 use super::State;
+
+/// Attempts in a row that reserve no check before a failed pin's platform is settled as blocked.
+pub(super) const IDLE_ATTEMPTS: u32 = 3;
 
 /// A pin to verify again at the same commit with a fresh allowance.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -55,9 +59,40 @@ impl State {
         self.urgent_after_pin = false;
         self.pin_failed = false;
         self.pin_missing = 0;
+        self.idle_attempts.clear();
         if let Some(retry) = &mut self.budget_retry {
             retry.due = false;
         }
+    }
+
+    /// Counts the attempts in a row on `platform` that followed one that reserved no check
+    /// (`idle`), and settles the platform as blocked once a pin that already failed has seen
+    /// [`IDLE_ATTEMPTS`] of them.
+    ///
+    /// A failed pin can never promote, but it holds every later cut until each canonical
+    /// verifier reports `Blocked`, `Finished` or `Waiting`. On 2026-12-14 the linux verifier
+    /// failed on a check whose regression ticket was already closed by a later fix. The hub
+    /// would not reopen that ticket for an older commit, so the verifier's round ended in an
+    /// error before it reported anything. It began a new attempt about once a minute and
+    /// reserved nothing in any of them, and an urgent operator cut waited behind the pin for
+    /// half an hour. A verifier that restarts on the same pin without reserving anything makes
+    /// no progress, so after a few such attempts the hub settles the platform as a `Blocked`
+    /// report would have.
+    pub(super) fn note_attempt(&mut self, platform: Os, idle: bool) {
+        let count = self.idle_attempts.entry(platform).or_default();
+        *count = if idle { count.saturating_add(1) } else { 0 };
+        if !self.pin_failed || *count < IDLE_ATTEMPTS {
+            return;
+        }
+        self.status.blocked.get_or_insert_with(|| {
+            format!(
+                "{platform} began {IDLE_ATTEMPTS} attempts in a row on a failed candidate \
+                 without reserving a check"
+            )
+        });
+        self.status.completed.insert(platform);
+        self.settle_costs(platform);
+        self.settle();
     }
 
     /// Releases the pin once every canonical verifier has finished or waits on a peer.

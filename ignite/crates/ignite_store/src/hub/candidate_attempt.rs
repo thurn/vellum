@@ -23,6 +23,11 @@ impl State {
         platform: Os,
     ) -> Result<u64> {
         self.require_active(commit, platform)?;
+        let idle = self.attempts.contains_key(&platform)
+            && self
+                .reserved
+                .get(&platform)
+                .is_none_or(std::collections::BTreeSet::is_empty);
         let serial = meta::get::<u64>(conn, SERIAL)?.unwrap_or_default() + 1;
         meta::put(conn, SERIAL, &serial)?;
         self.attempts.insert(platform, serial);
@@ -33,6 +38,7 @@ impl State {
         self.reserved.remove(&platform);
         let spent = self.reserved_by.get(&platform).copied().unwrap_or_default();
         self.attempt_base.insert(platform, spent);
+        self.note_attempt(platform, idle);
         Ok(serial)
     }
 

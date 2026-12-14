@@ -170,14 +170,13 @@ impl TipVerifier {
                         input_hash: None,
                     })?;
                     match disposition()? {
-                        Disposition::Keep => continue,
                         Disposition::Off => {}
-                        Disposition::NeedsTicket => {
-                            return Err(Error::Conflict(format!(
-                                "no live repair ticket for {}",
-                                check.check
-                            )));
-                        }
+                        // The hub files no ticket for a tip older than the fix that closed the
+                        // check's last one, so asking again never switches the check off. An
+                        // error here ended the round before it told the hub it was done, and
+                        // the failed pin then held every later cut. The check stays on, so the
+                        // round reports the failure and the next candidate brings the fix.
+                        Disposition::Keep | Disposition::NeedsTicket => continue,
                     }
                 }
             }
