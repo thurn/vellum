@@ -38,8 +38,13 @@
 [family.script]
 # A seat or oracle variant of one case is still the same card behavior.
 behavior_path = true
-stage = "gate"
-cpu_minutes = 1.7
+# Under family shares the family runs in the candidate, not the gate. In the 30 days to
+# 2026-12-13 its gate runs spent about one CPU-minute in all and caught no product defect, and
+# the gate's 12 CPU-minute budget had no room left for the `rust` family's share. All of its
+# checks together cost 2.75 CPU-minutes a run, so the candidate share holds the whole list.
+stage = "candidate"
+cpu_minutes = 3.0
+legacy_stage = "gate"
 # In a gate that forbids extra builds, play only edited cards when the listing
 # products are current. A candidate and a rollback still list every moment.
 gate_list_paths = ["engine/cards/*/*/*.rs"]

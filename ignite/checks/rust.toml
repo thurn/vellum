@@ -52,7 +52,13 @@
 # Generated card checks may be the only test of a card's behavior.
 preserve_prefixes = ["vellum_cards::", "vellum_cards:"]
 stage = "gate"
-cpu_minutes = 0.9
+# A gate family's share also limits it in the candidate, so a test past the share waits for
+# Nightly. In the 30 days to 2026-12-13 the family caught 57 product defects, more than any
+# family but `client-interface`. Its share at 0.9 minutes left out
+# `vellum_cards::tests::derive::every_ability_of_a_generated_card_is_exercised_by_its_generated_scenarios`
+# (35 s a run, six product catches): ranked by value, the tests up to and including it cost
+# 2.71 CPU-minutes. Three minutes holds it with about ten percent to spare.
+cpu_minutes = 3.0
 kind = "regression"
 adapter = "nextest"
 platforms = "any"
