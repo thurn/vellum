@@ -100,7 +100,10 @@ impl Upkeep {
                 issue.view.ticket = None;
             }
             let escalate = issue.view.ticket.is_none()
-                && (issue.view.empty_rounds >= super::freeze::STALLED_CANDIDATE_ROUNDS || unowned);
+                && (unowned
+                    || (issue.view.empty_rounds >= super::freeze::STALLED_CANDIDATE_ROUNDS
+                        && !(issue.running && now < issue.view.deadline)
+                        && !all_obstacles_handled(&tx, &issue, now)?));
             issue.save(&tx, ACTIVE)?;
             tx.commit()?;
             if escalate && let Some(result) = escalate_once(conn, &issue, now)? {
@@ -167,6 +170,71 @@ fn orphaned(conn: &Connection, issue: &Incident) -> Result<Vec<(String, String)>
         }
     }
     Ok(found)
+}
+
+/// Whether every obstacle from the last completed round is already handled without
+/// needing a `candidate-incident` ticket: either an open regression ticket owns it,
+/// a regression ticket already landed a fix after the failed candidate was seen or
+/// pinned (within `STALE`), or it is a transient `Unreported` incomplete check that
+/// has not yet persisted for `STALLED_CANDIDATE_ROUNDS` consecutive rounds.
+fn all_obstacles_handled(conn: &Connection, issue: &Incident, now: Timestamp) -> Result<bool> {
+    let v = &issue.view;
+    if v.missing_results != 0 || v.obstacles.is_empty() {
+        return Ok(false);
+    }
+    let failed_at = candidate_seen(conn, v.candidate.as_str())?
+        .map_or_else(|| issue.pinned_at(), |seen| seen.min(issue.pinned_at()));
+    let mut saw_transient_unreported = false;
+    for obstacle in &v.obstacles {
+        if obstacle.repair.is_some() {
+            continue;
+        }
+        if incidents::is_transient_unreported(obstacle) {
+            saw_transient_unreported = true;
+            continue;
+        }
+        if !obstacle.infrastructure
+            && !obstacle.broken_green
+            && repaired_waiting(conn, obstacle.check.as_str(), failed_at, now)?
+        {
+            continue;
+        }
+        return Ok(false);
+    }
+    Ok(!saw_transient_unreported
+        || issue.transient_unreported_rounds < super::freeze::STALLED_CANDIDATE_ROUNDS)
+}
+
+fn candidate_seen(conn: &Connection, commit: &str) -> Result<Option<Timestamp>> {
+    let seen: Option<String> = conn
+        .query_row(
+            "SELECT seen FROM tips WHERE commit_sha = ?1",
+            [commit],
+            |row| row.get(0),
+        )
+        .optional()?;
+    seen.as_deref().map(super::parse_time).transpose()
+}
+
+fn repaired_waiting(
+    conn: &Connection,
+    check: &str,
+    failed_at: Timestamp,
+    now: Timestamp,
+) -> Result<bool> {
+    let landed_at: Option<String> = conn
+        .query_row(
+            "SELECT t.landed_at FROM regressions r JOIN tickets t ON t.id = r.ticket
+             WHERE r.check_name = ?1 AND t.status = 'closed' AND t.landed_at IS NOT NULL",
+            [check],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(landed_at) = landed_at else {
+        return Ok(false);
+    };
+    let landed_at = super::parse_time(&landed_at)?;
+    Ok(landed_at > failed_at && now.seconds_since(landed_at) < STALE)
 }
 
 /// Check real owners and expire only this candidate's abandoned work.
@@ -368,3 +436,7 @@ fn close(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<()> 
 #[cfg(test)]
 #[path = "incident_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "incident_escalation_tests.rs"]
+mod escalation_tests;

@@ -1,0 +1,310 @@
+//! Tests for when `candidate-incident` suppresses escalation because every
+//! obstacle is already owned, already fixed on staging, or a transient
+//! `Unreported` drop from a single round.
+
+use super::*;
+use crate::upkeep::tests::{all_tickets, start, ticket};
+use ignite_core::config::{Candidate, Os};
+use ignite_core::ids::{CheckName, Commit};
+use ignite_core::protocol::tickets::{BatchRequest, Operation};
+use ignite_core::tipround::shared::{Command, FAILED_CHECK, Obstacle, Policy};
+use ignite_core::traits::Clock;
+use ignite_store::hub::{batch, open_in_memory, tips};
+
+fn sha(value: &str) -> Commit {
+    Commit::new(value).unwrap()
+}
+
+fn hub() -> Connection {
+    let conn = open_in_memory().unwrap();
+    let policy = Policy {
+        candidate: Candidate {
+            enabled: true,
+            revert_first: true,
+            landings: 1,
+            canonical_hosts: [(Os::Linux, "local".into())].into(),
+            ..Candidate::default()
+        },
+        builds: std::collections::BTreeSet::default(),
+        native: std::collections::BTreeMap::default(),
+        advisory_families: std::collections::BTreeSet::new(),
+        rotation: std::collections::BTreeSet::new(),
+        matrix_minutes: std::collections::BTreeMap::new(),
+        family_shares: false,
+        behavior_paths: std::collections::BTreeSet::new(),
+        preserve_prefixes: std::collections::BTreeSet::new(),
+        protected: Some(std::collections::BTreeSet::new()),
+        auto_freeze: false,
+    };
+    candidate_round::publish(&conn, &policy).unwrap();
+    conn
+}
+
+fn pin(conn: &mut Connection, history: &[&str], now: Timestamp) {
+    let staging = sha(history.last().unwrap());
+    tips::seen(conn, staging.as_str(), now).unwrap();
+    candidate_round::accept(conn, &staging, now, false).unwrap();
+    let poll = Command::Poll {
+        master: sha("aaaa"),
+        staging: staging.clone(),
+        history: history.iter().map(|c| sha(c)).collect(),
+        platform: Os::Linux,
+        green: None,
+        revert: false,
+    };
+    assert_eq!(
+        candidate_round::apply(conn, &poll, now).unwrap().selected,
+        Some(staging)
+    );
+}
+
+fn block_with(conn: &mut Connection, commit: &str, obstacle: Obstacle, now: Timestamp) {
+    let report = Command::Blocked {
+        commit: sha(commit),
+        platform: Os::Linux,
+        broken_build: obstacle.broken_green,
+        omitted: 0,
+        obstacles: vec![obstacle],
+    };
+    candidate_round::apply(conn, &report, now).unwrap();
+}
+
+fn failed_check(check: &str) -> Obstacle {
+    Obstacle {
+        check: CheckName::new(check).unwrap(),
+        cause: FAILED_CHECK.into(),
+        inputs: vec!["src/lib.rs".into()],
+        broken_green: false,
+        infrastructure: false,
+        repair: None,
+    }
+}
+
+fn unreported(check: &str) -> Obstacle {
+    Obstacle {
+        check: CheckName::new(check).unwrap(),
+        cause: "incomplete on local (Unreported)".into(),
+        inputs: Vec::new(),
+        broken_green: false,
+        infrastructure: false,
+        repair: None,
+    }
+}
+
+fn open_regression(conn: &mut Connection, check: &str, now: Timestamp) -> String {
+    let created = crate::upkeep::tests::apply(
+        conn,
+        vec![crate::upkeep::tests::create(
+            &format!("Regression: {check}"),
+            TicketType::Bug,
+            None,
+            &[],
+        )],
+        now,
+    );
+    let id = created[0].clone();
+    conn.execute(
+        "INSERT INTO regressions(check_name, state, ticket, first_bad, last_good)
+         VALUES (?1, 'open', ?2, 'bbbb', 'aaaa')",
+        params![check, id],
+    )
+    .unwrap();
+    id
+}
+
+#[test]
+fn owned_regression_obstacles_do_not_escalate_candidate_incident() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let check = "startup:count";
+    let reg = open_regression(&mut conn, check, clock.now());
+
+    let mut history = Vec::new();
+    for commit in ["bbbb", "cccc", "dddd"] {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        block_with(&mut conn, commit, failed_check(check), clock.now());
+    }
+
+    let report = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(
+        report.tickets_filed.is_empty(),
+        "an open regression already owns the only failing check"
+    );
+    assert!(
+        incidents::current(&conn)
+            .unwrap()
+            .unwrap()
+            .view
+            .ticket
+            .is_none()
+    );
+
+    // Closing the regression without a landed fix makes the failure orphaned and escalates.
+    clock.advance(10.0);
+    let close = BatchRequest {
+        preconditions: Vec::new(),
+        ops: vec![Operation::Close {
+            id: reg,
+            reason: "Not reproducible".into(),
+            include_ready: false,
+        }],
+    };
+    batch::apply(&mut conn, &close, "worker", "m-2", clock.now()).unwrap();
+
+    let escalated = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(escalated.tickets_filed.len(), 1);
+}
+
+#[test]
+fn repaired_regression_waits_until_next_candidate_or_stale() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let check = "startup:count";
+    let reg = open_regression(&mut conn, check, clock.now());
+
+    let mut history = Vec::new();
+    for commit in ["bbbb", "cccc", "dddd"] {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        block_with(&mut conn, commit, failed_check(check), clock.now());
+    }
+
+    // The regression lands a fix after `dddd` was pinned, so `dddd` predates the fix.
+    clock.advance(30.0);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?1, landed_at = ?1 WHERE id = ?2",
+        params![clock.now().to_string(), reg],
+    )
+    .unwrap();
+    conn.execute(
+        "UPDATE regressions SET state = 'fixed' WHERE ticket = ?1",
+        [&reg],
+    )
+    .unwrap();
+
+    let waiting = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(
+        waiting.tickets_filed.is_empty(),
+        "a fix landed after the failed candidate was pinned; wait for the next candidate"
+    );
+
+    // A candidate pinned after the fix landed that still fails must escalate.
+    clock.advance(30.0);
+    history.push("eeee");
+    pin(&mut conn, &history, clock.now());
+    block_with(&mut conn, "eeee", failed_check(check), clock.now());
+
+    let escalated = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(escalated.tickets_filed.len(), 1);
+}
+
+#[test]
+fn single_transient_unreported_round_does_not_reopen_closed_incident() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    let mut history = Vec::new();
+    for commit in ["bbbb", "cccc", "dddd"] {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        block_with(&mut conn, commit, failed_check("unit:broken"), clock.now());
+    }
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    let id = incidents::current(&conn)
+        .unwrap()
+        .unwrap()
+        .view
+        .ticket
+        .unwrap();
+
+    clock.advance(10.0);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?1 WHERE id = ?2",
+        params![clock.now().to_string(), id],
+    )
+    .unwrap();
+
+    // First and second transient Unreported rounds after close must not reopen the incident.
+    for commit in ["eeee", "ffff"] {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        block_with(&mut conn, commit, unreported("oracle:case"), clock.now());
+        let pass = upkeep.pass(&mut conn, clock.now()).unwrap();
+        assert!(
+            pass.tickets_filed.is_empty(),
+            "transient Unreported round {commit} must not reopen the incident"
+        );
+        assert_eq!(ticket(&conn, &id).status, Status::Closed);
+    }
+
+    // A third consecutive Unreported round indicates a persistent stall and reopens it.
+    clock.advance(60.0);
+    history.push("1111");
+    pin(&mut conn, &history, clock.now());
+    block_with(&mut conn, "1111", unreported("oracle:case"), clock.now());
+    let reopened = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(reopened.tickets_filed, vec![id.clone()]);
+    assert_eq!(ticket(&conn, &id).status, Status::Open);
+    assert_eq!(all_tickets(&conn, clock.now()).len(), 1);
+}
+
+#[test]
+fn running_post_close_candidate_waits_for_completion_before_reopening() {
+    let clock = start();
+    let mut conn = hub();
+    let mut upkeep = Upkeep::new(None).unwrap();
+
+    let mut history = Vec::new();
+    for commit in ["bbbb", "cccc", "dddd"] {
+        clock.advance(60.0);
+        history.push(commit);
+        pin(&mut conn, &history, clock.now());
+        block_with(&mut conn, commit, failed_check("unit:broken"), clock.now());
+    }
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    let id = incidents::current(&conn)
+        .unwrap()
+        .unwrap()
+        .view
+        .ticket
+        .unwrap();
+
+    clock.advance(10.0);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed', closed_at = ?1 WHERE id = ?2",
+        params![clock.now().to_string(), id],
+    )
+    .unwrap();
+
+    // A post-close round finishes, and a newer candidate is pinned before upkeep runs.
+    clock.advance(60.0);
+    history.push("eeee");
+    pin(&mut conn, &history, clock.now());
+    block_with(&mut conn, "eeee", failed_check("unit:broken"), clock.now());
+
+    clock.advance(10.0);
+    history.push("ffff");
+    pin(&mut conn, &history, clock.now());
+
+    let while_running = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(
+        while_running.tickets_filed.is_empty(),
+        "a newer candidate is already running; wait for it to finish"
+    );
+    assert_eq!(ticket(&conn, &id).status, Status::Closed);
+
+    // Once that running candidate fails, the incident reopens.
+    clock.advance(60.0);
+    block_with(&mut conn, "ffff", failed_check("unit:broken"), clock.now());
+    let reopened = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(reopened.tickets_filed, vec![id.clone()]);
+    assert_eq!(ticket(&conn, &id).status, Status::Open);
+}

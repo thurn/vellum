@@ -8,7 +8,7 @@ use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{
     AcceptedLanding,
-    shared::{MAX_OBSTACLES, Obstacle, Policy, Recovery, missing_result},
+    shared::{MAX_OBSTACLES, Obstacle, Policy, Recovery, failed, missing_result},
 };
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -29,6 +29,8 @@ pub struct Incident {
     pinned_at: Timestamp,
     #[serde(default)]
     last_empty_round_at: Option<Timestamp>,
+    #[serde(default)]
+    pub transient_unreported_rounds: u32,
     completed_cpu_s: f64,
     pub timeline: Vec<Event>,
     /// Only a poll at a descendant on this first-parent chain establishes
@@ -222,12 +224,19 @@ impl Incident {
         })
     }
 
+    /// When the current candidate was pinned.
+    pub fn pinned_at(&self) -> Timestamp {
+        self.pinned_at
+    }
+
     /// Whether this incident has fresh evidence of being stuck after a prior
     /// incident ticket closed at `closed_at`: either a candidate pinned at or
-    /// after `closed_at` finished without advancing `master`, or `STALE`
-    /// seconds have passed since `closed_at` with no progress past `deadline`.
+    /// after `closed_at` finished without advancing `master` (and no newer
+    /// candidate is currently running), or `STALE` seconds have passed since
+    /// `closed_at` with no progress past `deadline`.
     pub fn stalled_after_close(&self, closed_at: Timestamp, now: Timestamp) -> bool {
-        let round_failed_after = self.pinned_at >= closed_at
+        let round_failed_after = !self.running
+            && self.pinned_at >= closed_at
             && self.last_empty_round_at().is_some_and(|at| at > closed_at);
         let timed_out_after = now.seconds_since(closed_at) >= STALE && now >= self.view.deadline;
         round_failed_after || timed_out_after
@@ -285,6 +294,7 @@ pub(super) fn start(
             running: false,
             pinned_at: now,
             last_empty_round_at: None,
+            transient_unreported_rounds: 0,
             completed_cpu_s: 0.0,
             timeline: Vec::new(),
             pending: Vec::new(),
@@ -320,6 +330,16 @@ fn repairs(conn: &Connection) -> Result<HashMap<String, String>> {
     Ok(query
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?)
+}
+
+/// Whether `obstacle` is a non-infrastructure `Unreported` incomplete check,
+/// such as a check dropped when a verifier daemon restarted mid-round.
+pub fn is_transient_unreported(obstacle: &Obstacle) -> bool {
+    !obstacle.infrastructure
+        && !obstacle.broken_green
+        && !failed(&obstacle.cause)
+        && !missing_result(&obstacle.cause)
+        && obstacle.cause.ends_with("(Unreported)")
 }
 
 fn missing(block: &Obstacle) -> bool {
@@ -419,6 +439,18 @@ pub(super) fn finished(
     v.obstacles = obstacles;
     v.missing_results = std::mem::take(&mut issue.pending_missing);
     v.omitted_obstacles = std::mem::take(&mut issue.pending_omitted);
+    let transient_unreported = !broken
+        && v.missing_results == 0
+        && !v.obstacles.is_empty()
+        && v.obstacles
+            .iter()
+            .all(|o| is_transient_unreported(o) || o.repair.is_some())
+        && v.obstacles.iter().any(is_transient_unreported);
+    if transient_unreported {
+        issue.transient_unreported_rounds = issue.transient_unreported_rounds.saturating_add(1);
+    } else {
+        issue.transient_unreported_rounds = 0;
+    }
     v.resource = v.obstacles.iter().find(|b| !missing(b)).map_or_else(
         || {
             if broken {
