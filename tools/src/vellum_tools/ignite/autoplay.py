@@ -36,7 +36,7 @@ DECKS: tuple[str, ...] = (
 )
 SEEDS: Path = paths.REPO / "data/client/autoplay-seeds.json"
 BINARY: Path = system.exe(paths.REPO / "client/target/debug/vellum")
-BATCH: int = 2 * len(DECKS)  # every deck on both seats, once
+BATCH: int = 8 * 2 * len(DECKS)  # every deck on both seats, 8 times
 
 
 def name(family: str, seed: int, deck: str, seat: int) -> str:

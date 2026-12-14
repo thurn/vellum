@@ -24,6 +24,7 @@ def test_exploration_reserves_distinct_seeds(tmp_path: Path) -> None:
     def seeds(checks: list[Listed]) -> set[str]:
         return {entry.check.split(":")[1].split("/")[0] for entry in checks}
 
+    assert autoplay.BATCH == 8 * 2 * len(autoplay.DECKS)
     assert len(seeds(first)) == autoplay.BATCH
     assert seeds(first).isdisjoint(seeds(second))
     assert {
