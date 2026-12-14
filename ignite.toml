@@ -338,8 +338,7 @@ total_cpu_minutes = 12 # includes builds, listing and tests
 # Run each family's share of its stage (`stage` and `cpu_minutes` in ignite/checks/*.toml):
 # the gate runs two interface sizes, a candidate three plus recent failures, and the full
 # matrices run nightly. Set this alone to false to restore the legacy listings and stages.
-# Off, with `[candidate] enabled`, since 2026-12-14: see the comment above `[candidate]`.
-family_shares = false
+family_shares = true
 # Set this alone to false to restore the original failure reporting.
 stream_fail_fast = true
 
@@ -359,17 +358,8 @@ ui_families = ["client-autoplay-explore"]
 # its 180 CPU-minute budget. Family shares limit a candidate to three interface
 # sizes plus recent failures. Set `gate.family_shares = false` and this to
 # false together to undo both.
-# Off again since 2026-12-14, with `gate.family_shares`: `master` did not move
-# for nine hours after both came on. The macOS host waited forever on portable
-# families assigned to the Linux host (the listings of black, client-format,
-# commit, ignite and rust-format, and hundreds of oracle and rust checks),
-# which the Linux host never listed or left past its budget. Those families
-# were missing from the Linux host's `tip_families`; a portable family now goes
-# only to a canonical host whose `tip_families` names it. Turn both back on once
-# a failed pin whose remaining platform makes no progress is also released, so
-# a stalled candidate cannot hold back urgent cuts.
 [candidate]
-enabled = false
+enabled = true
 landings = 12
 max_wait_minutes = 90
 budget_cpu_minutes = 180
