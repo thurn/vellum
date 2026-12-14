@@ -2,6 +2,7 @@
 //! effect, and those every continuous effect checks.
 
 use super::{Checked, Malformed, Scope, both};
+use crate::Keywords;
 use crate::continuous::{
     BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
 };
@@ -9,7 +10,6 @@ use crate::effect::Comparison;
 use crate::effect::Objects;
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
-use crate::Keywords;
 
 /// Whether the engine can count the spells a [`Governed::SpellCap`] caps: every spell, which
 /// `Count::SpellsCast` counts, or noncreature spells at one, which

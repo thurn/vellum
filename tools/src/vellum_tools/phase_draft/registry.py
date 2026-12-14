@@ -141,7 +141,9 @@ MODIFICATIONS: Registry[Reader] = Registry(
 )
 # Folds the modification expressions of one continuous effect, in order, with the Oracle
 # text of its ability, into fewer parts: several "lose [keyword]" into one.
-MODIFICATION_FOLDS: Ordered[ModificationFold] = Ordered("modifications", bridge_only=True)
+MODIFICATION_FOLDS: Ordered[ModificationFold] = Ordered(
+    "modifications", bridge_only=True
+)
 STATIC_MODES: Registry[AbilityReader] = Registry("mode", "static", bridge_only=True)
 COSTS: Registry[CostReader] = Registry("cost")
 RESTRICTIONS: Registry[RestrictionReader] = Registry(

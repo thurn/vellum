@@ -11,7 +11,9 @@ from vellum_tools.phase_draft import registry, statics
 from vellum_tools.phase_draft.build import Build
 from vellum_tools.phase_draft.node import Node, Unsupported
 
-FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b3_lose_keywords.json"
+FIXTURE: Path = (
+    Path(__file__).parent / "fixtures" / "phase-bridge-b3_lose_keywords.json"
+)
 CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
 
 LOSE_FIRST_STRIKE = "Modification::LoseKeywords(Keywords::FIRST_STRIKE)"
@@ -87,4 +89,3 @@ def test_losing_protection_from_a_color_is_refused() -> None:
     with pytest.raises(Unsupported) as refused:
         folded(grant)
     assert refused.value.node_kind == "RemoveKeyword:Protection"
-

@@ -346,7 +346,8 @@ impl Keywords {
 
     /// Hexproof and every "hexproof from [color]" ([`Keywords::HEXPROOF_FROM_WHITE`] to
     /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37).
-    pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::hexproof_from(Colors(0x1f)));
+    pub const HEXPROOF_FAMILY: Keywords =
+        Keywords::HEXPROOF.union(Keywords::hexproof_from(Colors(0x1f)));
 
     /// The keywords an effect that removes `self` takes away: `self`, and with hexproof every
     /// "hexproof from" ([CR 702.11e]): "Any effect that causes an object to lose hexproof will

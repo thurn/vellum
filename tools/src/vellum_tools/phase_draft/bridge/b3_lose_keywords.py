@@ -64,9 +64,11 @@ def remove_keyword(node: Node, build: Build) -> str:
         name = (
             keyword
             if isinstance(keyword, str)
-            else next(iter(keyword))
-            if isinstance(keyword, dict) and len(keyword) == 1
-            else repr(keyword)
+            else (
+                next(iter(keyword))
+                if isinstance(keyword, dict) and len(keyword) == 1
+                else repr(keyword)
+            )
         )
         raise Unsupported(
             f"RemoveKeyword: unsupported {keyword!r}", f"RemoveKeyword:{name}"
