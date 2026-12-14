@@ -616,6 +616,7 @@ pub const KEYWORD_LOSS: &[Scenario] = &[
             ME.passes(),
             THEM.passes(),
             ME.attacks_with(props::VANILLA.card),
+            ME.done_attacking(),
             THEM.passes(),
             THEM.chooses(DecisionKind::Blocker, names::YOUTHFUL_KNIGHT),
             THEM.casts(names::COORDINATED_ASSAULT),
