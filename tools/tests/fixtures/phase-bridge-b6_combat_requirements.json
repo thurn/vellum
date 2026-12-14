@@ -1,0 +1,113 @@
+{
+  "craw_giant": {
+    "name": "Craw Giant",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green",
+        "Green",
+        "Green",
+        "Green"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Giant"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Trample\nRampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Trample",
+      {
+        "Rampage": 2
+      }
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "152b621e-4c18-438c-9999-77e2685fda79",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "5ED",
+      "BCHR",
+      "CHR",
+      "LEG",
+      "TSB"
+    ]
+  },
+  "goblin_grappler": {
+    "name": "Goblin Grappler",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Goblin"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Provoke (Whenever this creature attacks, you may have target creature defending player controls untap and block it if able.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Provoke"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "48c1c84c-f690-42ce-9c5a-dd09b1e4197c",
+    "legalities": {
+      "commander": "legal",
+      "legacy": "legal",
+      "pauper": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "LGN",
+      "WC03"
+    ]
+  }
+}

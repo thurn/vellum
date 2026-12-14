@@ -305,6 +305,24 @@ pub enum Governed {
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
     BeBlocked(Objects),
+    /// "[Blockers] block [attackers] this combat if able": for each pair of a blocker and an
+    /// attacker these name, a requirement that the blocker block that attacker
+    /// ([CR 509.1c]): "If the number of requirements that are being obeyed is fewer than the
+    /// maximum possible number of requirements that could be obeyed without disobeying any
+    /// restrictions, the declaration of blockers is illegal." A blocker that is tapped or
+    /// can't block that attacker can obey none, so the requirement asks nothing of it. Only a
+    /// resolving effect starts it, which settles both sides as it resolves (as a target and
+    /// "this creature" are read then), so it is about one attacker even after that attacker
+    /// changes. Made with [`When::AsUsual`]. Provoke says it of its target and its creature
+    /// ([CR 702.39a]), Avalanche Tusker of "target creature" and "it", and Hunt Down and
+    /// Rimehorn Aurochs of two targets.
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    /// [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a
+    BlocksIfAble {
+        blockers: Objects,
+        attackers: Objects,
+    },
 }
 
 impl Governed {
@@ -327,6 +345,9 @@ impl Governed {
                 attackers: objects, ..
             }
             | Governed::BlocksOnly {
+                blockers: objects, ..
+            }
+            | Governed::BlocksIfAble {
                 blockers: objects, ..
             }
             | Governed::MustAttack(objects)
@@ -620,6 +641,7 @@ impl RuleChange {
                 | Governed::BeBlocked(_)
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
+                | Governed::BlocksIfAble { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::Goaded

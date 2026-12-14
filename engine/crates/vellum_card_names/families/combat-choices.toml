@@ -1,0 +1,3 @@
+# Combat keywords that ask a choice or force one: rampage's count of blockers, provoke's
+# requirement that its target block, decayed's sacrifice and enlist's tapped creature.
+cards = ["Craw Giant", "Goblin Grappler"]

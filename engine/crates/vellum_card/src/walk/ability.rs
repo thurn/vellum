@@ -300,6 +300,13 @@ impl crate::RuleChange {
                     filter.walk(visit);
                 }
             }
+            Governed::BlocksIfAble {
+                blockers,
+                attackers,
+            } => {
+                blockers.walk(visit);
+                attackers.walk(visit);
+            }
             Governed::BlocksOnly {
                 blockers,
                 attackers,

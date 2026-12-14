@@ -3471,7 +3471,11 @@ public final class VellumForgeHarness {
         public void declareBlockers(Player defender, Combat combat) {
             JsonObject pick = run.take(player, Set.of("Blocker"), "declare blockers");
             if (pick == null) {
-                return; // no block unless the script says so
+                // No block unless the script says so, or a requirement forces it: Vellum
+                // declares the only legal block without asking (provoke's target), so the
+                // script has no answer for it during an advance.
+                blockAsRequired(combat);
+                return;
             }
             while (pick != null && pick.get("pick").getAsString().equals("Card")) {
                 // Of several permanents with the name, the first that can block an attacker:
@@ -3502,6 +3506,18 @@ public final class VellumForgeHarness {
                 Card attacker = target == null ? attackers.get(0) : (Card) run.resolvePick(target, attackers);
                 combat.addBlocker(attacker, blocker);
                 pick = run.takeFollowing(player, Set.of("Blocker"));
+            }
+        }
+
+        /** Blocks with each creature that must block an attacker it can block. */
+        private void blockAsRequired(Combat combat) {
+            for (Card blocker : player.getCreaturesInPlay()) {
+                for (Card attacker : blocker.getMustBlockCards()) {
+                    if (combat.isAttacking(attacker) && !combat.isBlocking(blocker)
+                            && CombatUtil.canBlock(attacker, blocker, combat)) {
+                        combat.addBlocker(attacker, blocker);
+                    }
+                }
             }
         }
 

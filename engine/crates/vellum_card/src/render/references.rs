@@ -556,6 +556,9 @@ impl Ctx {
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }
+            Amount::Blockers { of, beyond } => {
+                format!("the number of creatures {}", self.blocking(of, beyond))
+            }
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
             // What a cost took is a long phrase, so Oracle text leads with the number: "2 plus the
             // sacrificed permanent's mana value".
@@ -671,6 +674,12 @@ impl Ctx {
                 super::words::with_article(singular),
                 self.one_of_counted(*objects)
             ),
+            // "For each creature blocking it beyond the first" (rampage's count).
+            Amount::Blockers { of, beyond } => format!(
+                "{} for each creature {}",
+                super::words::with_article(singular),
+                self.blocking(of, beyond)
+            ),
             // Skullmulcher's "draw a card for each creature it devoured".
             Amount::Devoured(objects) => format!(
                 "{} for each creature {} devoured",
@@ -752,6 +761,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::Blockers { .. }
             | Amount::ManaValue(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)

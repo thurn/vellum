@@ -646,6 +646,7 @@ fn defined<L: Layout>(
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::Blockers { .. }
         | Amount::ManaValue(_)
         | Amount::Counters(..)
         | Amount::PlayerCounters(..)

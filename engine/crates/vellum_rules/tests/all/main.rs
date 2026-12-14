@@ -50,6 +50,7 @@ mod class_level;
 mod class_protection;
 mod colors_spent;
 mod combat;
+mod combat_requirements;
 mod companion;
 mod conditional_alternative_cost;
 mod conditional_mana;

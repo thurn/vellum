@@ -121,6 +121,35 @@ impl Ctx {
             let attackers = self.objects(objects);
             return vec![format!("{attackers} must be blocked this turn if able")];
         }
+        // "Target creature defending player controls blocks it this combat if able." of a
+        // trigger in combat, and "Target creature blocks target creature this turn if able."
+        // of a spell or activated ability.
+        if let (
+            Governed::BlocksIfAble {
+                blockers,
+                attackers,
+            },
+            Duration::EndOfTurn,
+        ) = (rule.what, duration)
+        {
+            let verb = if self.is_plural(blockers) {
+                "block"
+            } else {
+                "blocks"
+            };
+            let blockers = self.objects(blockers);
+            let (attackers, when) = if self.trigger.is_some() {
+                let attackers = if attackers == Objects::This {
+                    "it".to_owned()
+                } else {
+                    self.objects(attackers)
+                };
+                (attackers, "this combat")
+            } else {
+                (self.objects(attackers), "this turn")
+            };
+            return vec![format!("{blockers} {verb} {attackers} {when} if able")];
+        }
         // "Target creature an opponent controls attacks you this turn if able."
         if let (Governed::AttacksPlayerIfAble(objects), Duration::EndOfTurn) = (rule.what, duration)
         {

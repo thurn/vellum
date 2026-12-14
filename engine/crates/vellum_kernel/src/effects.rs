@@ -26,13 +26,12 @@ use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
 use crate::layout::{Layout, Queue, Small, Table};
 use crate::object::ObjectRef;
-use crate::player_set::PlayerSet;
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
 use crate::rule_changes::{RuleId, Rules};
 use crate::stack::{AbilityRef, TriggeredAbility};
 use crate::state::State;
-use crate::store::{Duration, Ended, SeatBoundKind};
+use crate::store::{Duration, Ended};
 use crate::table::GameTable;
 
 mod change;
@@ -44,6 +43,7 @@ mod on;
 mod permission;
 pub mod prevention;
 pub mod regeneration;
+mod rule_partners;
 mod sets;
 mod store;
 pub mod text;
@@ -115,6 +115,11 @@ pub enum Continuous<L: Layout = Small> {
     /// A mana-changing effect applied to every player whenever a matching permanent is tapped
     /// for mana (see [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)).
     Mana(ManaEffect),
+    /// Changes a rule of the game for the first object about the second, as "target creature
+    /// blocks this creature this combat if able" is a requirement of the blocker about one
+    /// attacker. Both are named as they are when the effect begins, so the rule asks nothing
+    /// once the second has left (see CR 400.7).
+    RuleWith(ObjectRef<L>, RuleId, ObjectRef<L>),
 }
 
 impl<L: Layout> Continuous<L> {
@@ -129,7 +134,8 @@ impl<L: Layout> Continuous<L> {
             Continuous::Move(object, _)
             | Continuous::Cast(object, _)
             | Continuous::Copy(object, _)
-            | Continuous::Text(object, _) => Affects::object(object),
+            | Continuous::Text(object, _)
+            | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _) | Continuous::Prevent(subject, _) => subject.stored(),
             Continuous::Control { controlled, .. } => Affects::Player(controlled),
             Continuous::ExtraTurn(player, _) => Affects::Player(player),
@@ -153,6 +159,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::Control { controller, .. } => Payload::Control(controller),
             Continuous::ExtraTurn(_, trigger) => Payload::ExtraTurn(trigger),
             Continuous::Mana(effect) => Payload::Mana(effect),
+            Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
         }
     }
 }
@@ -302,6 +309,10 @@ pub enum Payload<L: Layout = Small> {
     /// Adds to or modifies mana when a matching permanent is tapped for mana
     /// (see [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)).
     Mana(ManaEffect),
+    /// Changes a rule of the game for the affected object about another object
+    /// ([`Continuous::RuleWith`]): the rule's number and that object as it was when the
+    /// effect began.
+    RuleWith(RuleId, ObjectRef<L>),
 }
 
 impl<L: Layout> Payload<L> {
@@ -311,7 +322,7 @@ impl<L: Layout> Payload<L> {
         match self {
             Payload::Layer(_) => Kinds::LAYER,
             Payload::Move(_) => Kinds::MOVE,
-            Payload::Rule(_) => Kinds::RULE,
+            Payload::Rule(_) | Payload::RuleWith(..) => Kinds::RULE,
             Payload::Cast(_) => Kinds::CAST,
             Payload::Cost(_) => Kinds::COST,
             Payload::Regeneration => Kinds::REGENERATION,
@@ -645,6 +656,7 @@ impl<L: Layout> State<L> {
                 Continuous::Copy(object, values) => self.take_copied_values(object, values)?,
                 Continuous::Mana(_)
                 | Continuous::Rule(Subject::Object(_), _)
+                | Continuous::RuleWith(..)
                 | Continuous::Layer(..)
                 | Continuous::Regeneration(_)
                 | Continuous::Cost(..)
@@ -742,37 +754,12 @@ impl<L: Layout> State<L> {
         (self.effects.of(Kinds::RULE).iter())
             .filter(|e| e.affected == affected)
             .fold(Rules::NONE, |rules, e| {
-                if let Payload::Rule(rule) = e.payload {
+                if let Payload::Rule(rule) | Payload::RuleWith(rule, _) = e.payload {
                     rules.with(rule)
                 } else {
                     rules
                 }
             })
-    }
-
-    /// The players who have goaded the creature `object` and whose goading lasts now
-    /// (see [CR 701.15a]): "Until the next turn of the controller of that spell or ability,
-    /// that creature is goaded." Each is the player of an effect on it that started `goaded`,
-    /// the game's number for [`vellum_card::GOADED`], and lasts until that player's next turn.
-    /// Each player counts once (see [CR 701.15d]): "Once a player has goaded a creature, the
-    /// same player goading it again has no effect."
-    ///
-    /// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
-    /// [CR 701.15d]: https://yawgatog.com/resources/magic-rules/#R70115d
-    #[cold]
-    #[inline(never)]
-    pub fn goaders(&self, object: ObjectRef<L>, goaded: RuleId) -> PlayerSet {
-        let affected = Affects::object(object);
-        let mut goaders = PlayerSet::default();
-        for e in self.effects.of(Kinds::RULE) {
-            if e.affected == affected
-                && e.payload == Payload::Rule(goaded)
-                && let Some((SeatBoundKind::NextTurn, player)) = e.duration.seated()
-            {
-                goaders.insert(player);
-            }
-        }
-        goaders
     }
 
     /// Whether the rule change the game numbered `rule` applies to `to` now, a player or a

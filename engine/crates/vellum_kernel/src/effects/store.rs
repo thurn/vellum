@@ -41,15 +41,18 @@ impl<L: Layout> Store<L> for Effects<L> {
         objects | self.sets.all()
     }
 
-    /// Sources chosen for prevention shields. A shield distinguishes its chosen object from
-    /// an otherwise interchangeable object, even when both have the same characteristics.
+    /// Sources chosen for prevention shields, and the objects a rule change for another is
+    /// about ([`Payload::RuleWith`]). Such an entry distinguishes the object it names from an
+    /// otherwise interchangeable object, even when both have the same characteristics.
     #[inline]
     fn names(&self) -> Bitboard<L::Slot> {
-        self.of(Kinds::PREVENTION | Kinds::EXTRA_TURN)
+        self.of(Kinds::PREVENTION | Kinds::EXTRA_TURN | Kinds::RULE)
             .iter()
             .filter_map(|entry| {
                 if let Payload::ExtraTurn(Some(trigger)) = entry.payload {
                     trigger.source
+                } else if let Payload::RuleWith(_, other) = entry.payload {
+                    Some(other)
                 } else {
                     entry.chosen_shield_source()
                 }
@@ -66,7 +69,11 @@ impl<L: Layout> Store<L> for Effects<L> {
         let left = self.sets.leave(slot);
         // Every entry about a slot is about its current object (the store's invariant), so
         // the slot names what ended.
-        let mut done = self.end(|e| e.affected.as_object().is_none_or(|r| r.slot != slot));
+        // An entry about the slot's object for another ends with either.
+        let mut done = self.end(|e| {
+            e.affected.as_object().is_none_or(|r| r.slot != slot)
+                && !matches!(e.payload, Payload::RuleWith(_, other) if other.slot == slot)
+        });
         // A set's effect is a layer change, which the object that left no longer has.
         done.any |= left;
         done.layer_input |= left;
@@ -93,6 +100,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::Layer(change) => change.fits::<M>()?,
                 Payload::Move(_)
                 | Payload::Rule(_)
+                | Payload::RuleWith(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)
                 | Payload::Regeneration

@@ -516,6 +516,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::Blockers { .. }
             | Amount::ManaValue(_)
             | Amount::ManaSpent(_)
             | Amount::Life(_)
@@ -584,6 +585,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::Blockers { .. }
             | Amount::ManaValue(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)

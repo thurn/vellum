@@ -12,7 +12,10 @@ __all__ = ["KEYWORDS", "keyword", "name"]
 
 
 def name(value: object) -> str | None:
-    """The keyword a Phase `keywords` entry such as `{"Equip": {...}}` names."""
+    """The keyword a Phase `keywords` entry such as `{"Equip": {...}}`, or a bare one such
+    as `"Provoke"`, names."""
+    if isinstance(value, str):
+        return value
     if isinstance(value, dict) and len(value) == 1:
         key = next(iter(cast(Json, value)))
         return key if isinstance(key, str) else None
@@ -25,4 +28,6 @@ def keyword(value: object, build: Build) -> Ability | str:
     key = name(value)
     if key is None:
         raise Unsupported(f"keyword: unsupported {value!r}")
-    return KEYWORDS.reader(key)(cast(Json, value)[key], build)
+    # A bare keyword's reader is given no parameter.
+    parameter = None if isinstance(value, str) else cast(Json, value)[key]
+    return KEYWORDS.reader(key)(parameter, build)

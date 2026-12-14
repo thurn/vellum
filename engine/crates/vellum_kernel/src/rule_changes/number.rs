@@ -89,9 +89,14 @@ fn number_for(
         {
             Err(Unchecked::Rule)
         }
-        // A requirement to attack some players reads them for the creature's owner, which
-        // only a resolved effect says.
-        (true, false) if matches!(rule.what, Governed::AttacksPlayerIfAble(_)) => {
+        // A requirement to attack some players reads them for the creature's owner, and one to
+        // block an attacker names a pair of creatures, which only a resolved effect says.
+        (true, false)
+            if matches!(
+                rule.what,
+                Governed::AttacksPlayerIfAble(_) | Governed::BlocksIfAble { .. }
+            ) =>
+        {
             Err(Unchecked::Rule)
         }
         // A static ability's combat rule is found on the creature with it or the one it is

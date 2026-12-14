@@ -236,6 +236,14 @@ pub enum RuleKind {
     /// as by its toughness rather than its power (see CR 510.1a). `RuleKind::of` does not
     /// return it yet.
     AssignsCombatDamage,
+    /// The creature this is about blocks one attacker if able (see [CR 509.1c]): "The
+    /// defending player checks each creature they control to see whether it's affected by any
+    /// requirements (effects that say a creature must block, or that it must block if some
+    /// condition is met)." Only a resolving effect starts it, about the blocker and the
+    /// attacker together ([`crate::state::Continuous::RuleWith`]).
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    BlocksIfAble,
 }
 
 impl RuleKind {
@@ -243,7 +251,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AssignsCombatDamage as usize + 1;
+    pub(super) const COUNT: usize = Self::BlocksIfAble as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -406,6 +414,7 @@ impl RuleKind {
                 | Governed::BeBlocked(_)
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
+                | Governed::BlocksIfAble { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::Goaded

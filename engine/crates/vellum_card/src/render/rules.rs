@@ -248,6 +248,7 @@ impl Ctx {
             | Governed::BeBlocked(_)
             | Governed::BlockedBy { .. }
             | Governed::BlocksOnly { .. }
+            | Governed::BlocksIfAble { .. }
             | Governed::MustAttack(_)
             | Governed::AttacksPlayerIfAble(_)
             | Governed::Goaded
@@ -266,6 +267,25 @@ impl Ctx {
             (When::AsInstant, _) => format!("{who} may {what} as though they had flash"),
             (When::AsUsual, _) => format!("{who} {what} as usual"),
         }
+    }
+
+    /// "Target creature blocks it if able", said with its duration where an effect starts it
+    /// ([`Self::change_rule`]).
+    fn blocks_if_able(&mut self, what: Governed) -> String {
+        let Governed::BlocksIfAble {
+            blockers,
+            attackers,
+        } = what
+        else {
+            return String::new();
+        };
+        let verb = if self.is_plural(blockers) {
+            "block"
+        } else {
+            "blocks"
+        };
+        let blockers = self.objects(blockers);
+        format!("{blockers} {verb} {} if able", self.objects(attackers))
     }
 
     /// A combat requirement, restriction or cost to attack, said of the creatures it is about
@@ -302,6 +322,7 @@ impl Ctx {
                 };
                 format!("{} {verb} each combat if able", self.objects(objects))
             }
+            what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),
             // "Those tokens attack each opponent if able", of the players for the creature's
             // owner.
             Governed::AttacksPlayerIfAble(objects) => {
@@ -543,6 +564,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::Blockers { .. }
             | Amount::ManaValue(_)
             | Amount::Life(_)
             | Amount::Most(..)

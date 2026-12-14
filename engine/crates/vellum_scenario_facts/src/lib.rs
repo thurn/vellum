@@ -12,8 +12,8 @@ use serde_json::Value;
 use vellum_card::definition::Shape as CardShape;
 use vellum_card::{
     Ability, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef, CastingOption, Condition,
-    Effect, Face, FaceIx, Filter, ManaColor, ManaCost, ManaSet, Modification, Objects, Players,
-    Taken, TargetSpec, TriggerEvent, Words,
+    Effect, Face, FaceIx, Filter, Governed, ManaColor, ManaCost, ManaSet, Modification, Objects,
+    Players, Taken, TargetSpec, TriggerEvent, Words,
 };
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
@@ -301,6 +301,10 @@ pub struct Instruction {
     /// the exiled card", which plays a land as a land play.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cast_face: Option<String>,
+    /// What a change of the rules governs, as `BlocksIfAble`, with the creatures it binds in
+    /// `objects`: an oracle makes a block a requirement forces without being asked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rule: Option<String>,
 }
 
 /// The facts of each card `scenario` of `card` names: its own card, every card of its setup
@@ -692,6 +696,12 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             ..
         } => {
             out.divided = Some(total);
+        }
+        Effect::ChangeRule { rule, .. } => {
+            out.rule = Some(variant(&rule.what));
+            if let Governed::BlocksIfAble { blockers, .. } = rule.what {
+                out.objects = Some(objects_name(&blockers));
+            }
         }
         _ => {}
     }

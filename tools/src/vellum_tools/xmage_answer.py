@@ -242,6 +242,12 @@ def queue_answer(
         # The last target each spell or ability was given, for a change of it Vellum does
         # not ask (`unchanged_targets`).
         exporter.targeted[source] = pick
+    if source is not None and forces_target_to_block(exporter.cards, source):
+        required = exporter.combat.required.setdefault(p.turn, {})
+        if kind == "Target" and card is not None:
+            required[source] = card
+        elif kind == "YesNo" and what == "No":
+            required.pop(source, None)
     if kind == "PaymentPlan" and exporter.payments.as_made:
         # The payment's taps, replayed with the mana each made, chose the plan already.
         return
@@ -764,3 +770,14 @@ def most_targets(cards: Cards, card: str) -> int:
         if targets:
             return cast(int, targets[0]["count"])
     return 0
+
+
+def forces_target_to_block(cards: Cards, source: str) -> bool:
+    """Whether resolving `source` makes its target block if able, as provoke does, a block
+    XMage declares itself before the scripted ones (`TestPlayer.selectBlockers`)."""
+    return any(
+        i["kind"] == "ChangeRule"
+        and i.get("rule") == "BlocksIfAble"
+        and str(i.get("objects", "")).startswith("Target")
+        for i in cards.instructions(source)
+    )

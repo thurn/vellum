@@ -226,6 +226,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::Blockers { .. }
             | Amount::ManaValue(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
@@ -274,6 +275,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::Blockers { .. }
             | Amount::ManaValue(_)
             | Amount::Counters(..)
             | Amount::PlayerCounters(..)
@@ -336,6 +338,7 @@ impl Ctx {
                         | Amount::Power(_)
                         | Amount::Toughness(_)
                         | Amount::Devoured(_)
+                        | Amount::Blockers { .. }
                         | Amount::ManaValue(_)
                         | Amount::Counters(..)
                         | Amount::Life(_)
@@ -529,6 +532,7 @@ impl Ctx {
                 | Amount::Power(_)
                 | Amount::Toughness(_)
                 | Amount::Devoured(_)
+                | Amount::Blockers { .. }
                 | Amount::ManaValue(_)
                 | Amount::Counters(..)
                 | Amount::PlayerCounters(..)
@@ -752,6 +756,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::Blockers { .. }
             | Amount::ManaValue(_)
             | Amount::Counters(..)
             | Amount::Life(_)

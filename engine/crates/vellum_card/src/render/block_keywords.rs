@@ -1,4 +1,5 @@
-//! The keywords that trigger on blocking pairs, flanking and bushido N, as Oracle prints them.
+//! The keywords about blocks, flanking, bushido N, rampage N and provoke, as Oracle prints
+//! them.
 
 use super::Ctx;
 use crate::ability::Ability;
@@ -6,7 +7,7 @@ use crate::characteristics::Keywords;
 use crate::continuous::Modification;
 use crate::definition::Face;
 
-/// Flanking's or bushido's whole ability as its keyword, with Oracle's reminder text when
+/// Flanking's, bushido's, rampage's or provoke's whole ability as its keyword, with Oracle's reminder text when
 /// `reminder` is set: "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets
 /// +2/+2 until end of turn.)".
 pub(super) fn block_keyword(ability: &Ability, reminder: bool) -> Option<String> {
@@ -17,6 +18,25 @@ pub(super) fn block_keyword(ability: &Ability, reminder: bool) -> Option<String>
                 .to_owned()
         } else {
             "Flanking".to_owned()
+        });
+    }
+    if let Some(n) = ability.rampage_n() {
+        return Some(if reminder {
+            format!(
+                "Rampage {n} (Whenever this creature becomes blocked, it gets +{n}/+{n} until \
+                 end of turn for each creature blocking it beyond the first.)"
+            )
+        } else {
+            format!("Rampage {n}")
+        });
+    }
+    if ability.is_provoke() {
+        return Some(if reminder {
+            "Provoke (Whenever this creature attacks, you may have target creature defending \
+             player controls untap and block it if able.)"
+                .to_owned()
+        } else {
+            "Provoke".to_owned()
         });
     }
     let n = ability.bushido_n()?;
@@ -55,5 +75,18 @@ impl Ctx {
                 matches!(m, Modification::AddKeywords(keywords)
                     if keywords.contains(Keywords::FLANKING))
             })
+    }
+}
+
+impl Ctx {
+    /// "Blocking it", with what [`crate::Amount::Blockers`] leaves out of its count: nothing,
+    /// " beyond the first" or " beyond the first two".
+    pub(super) fn blocking(&mut self, of: crate::effect::Objects, beyond: u8) -> String {
+        let of = self.objects(of);
+        match beyond {
+            0 => format!("blocking {of}"),
+            1 => format!("blocking {of} beyond the first"),
+            n => format!("blocking {of} beyond the first {}", super::words::number(n)),
+        }
     }
 }

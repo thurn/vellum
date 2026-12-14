@@ -127,6 +127,13 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Copy(values) => Payload::Copy(values.relayout()),
             Payload::Text(change) => Payload::Text(change),
             Payload::Control(controller) => Payload::Control(controller),
+            Payload::RuleWith(rule, other) => Payload::RuleWith(
+                rule,
+                ObjectRef {
+                    slot: slot(other.slot),
+                    incarnation: other.incarnation,
+                },
+            ),
             Payload::ExtraTurn(trigger) => Payload::ExtraTurn(trigger.map(|of| of.relayout())),
             Payload::Mana(effect) => Payload::Mana(effect),
             Payload::Prevent(Shield { limit, scope, from }) => Payload::Prevent(Shield {
@@ -238,6 +245,7 @@ impl<L: Layout> State<L> {
                 Payload::Layer(_)
                 | Payload::Move(_)
                 | Payload::Rule(_)
+                | Payload::RuleWith(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)
                 | Payload::Regeneration

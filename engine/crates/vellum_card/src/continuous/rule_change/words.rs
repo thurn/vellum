@@ -79,6 +79,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::BlocksOnly { .. } => {
             "with creatures restricted in what they can block".to_owned()
         }
+        Governed::BlocksIfAble { .. } => {
+            "with creatures that block a given attacker if able".to_owned()
+        }
         Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
         Governed::AttacksPlayerIfAble(_) => {
             "with creatures that attack a player this turn if able".to_owned()

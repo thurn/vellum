@@ -167,6 +167,7 @@ impl Amount {
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
+            | Amount::Blockers { of: objects, .. }
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => objects.walk(visit),

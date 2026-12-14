@@ -472,6 +472,8 @@ class Combat:
         self.targets: dict[int, dict[str, str]] = {}
         self.members: dict[int, dict[str, list[str]]] = {}
         self.blocks: dict[int, dict[str, str]] = {}
+        # By turn, the creature each source's "blocks if able" binds (`xmage_answer`).
+        self.required: dict[int, dict[str, str]] = {}
         self.trampled: set[int] = set()
 
     def attack_costs(self, export: Exporter, defender: str) -> int:
@@ -678,6 +680,8 @@ class Combat:
             raise Unsupported(f"a block among {len(attackers)} declared attackers")
         blocks = self.blocks.setdefault(p.turn, {})
         blocks[card] = attacker
+        if card in self.required.get(p.turn, {}).values():
+            return  # XMage adds a block a requirement forces before the scripted ones.
         # A face-down creature, such as a manifested card, has no name in XMage.
         blocker, blocked = p.object_name(card), p.object_name(attacker)
         export.emit(

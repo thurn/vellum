@@ -590,6 +590,7 @@ fn governed(what: Governed) -> Neighbours<Governed> {
         | G::BeBlocked(_)
         | G::BlockedBy { .. }
         | G::BlocksOnly { .. }
+        | G::BlocksIfAble { .. }
         | G::MustAttack(_)
         | G::Alone { .. }
         | G::CombatLimit { .. }
@@ -604,6 +605,11 @@ fn combat_neighbours(what: Governed) -> Neighbours<Governed> {
     match what {
         G::MustBlock(o) => vec![("must be blocked".to_owned(), G::MustBeBlocked(o))],
         G::MustBeBlocked(o) => vec![("must block".to_owned(), G::MustBlock(o))],
+        // Any creature may obey it, not only the one named.
+        G::BlocksIfAble { attackers, .. } => vec![(
+            "must be blocked by any".to_owned(),
+            G::MustBeBlocked(attackers),
+        )],
         // Unblockable, or only harder to block.
         G::BeBlocked(o) => vec![(
             "blocked by at least two".to_owned(),

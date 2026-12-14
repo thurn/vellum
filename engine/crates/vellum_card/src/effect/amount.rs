@@ -213,6 +213,18 @@ pub enum Amount {
     ///
     /// [CR 702.179f]: https://yawgatog.com/resources/magic-rules/#R702179f
     Speed(Players),
+    /// "For each creature blocking [it] beyond the first": how many creatures block the first
+    /// object `of` names, less `beyond`, and never below zero, read as the instruction is
+    /// reached. Rampage reads it of its creature with `beyond` 1 ([CR 702.23a]): "Whenever
+    /// this creature becomes blocked, it gets +N/+N until end of turn for each creature
+    /// blocking it beyond the first." So the bonus is settled once, as the trigger resolves
+    /// ([CR 702.23b]): "Adding or removing blockers later in combat won't change the bonus."
+    /// Craw Giant and Wolverine Pack read it through rampage, and Gabriel Angelfire through
+    /// the rampage it may gain.
+    ///
+    /// [CR 702.23a]: https://yawgatog.com/resources/magic-rules/#R70223a
+    /// [CR 702.23b]: https://yawgatog.com/resources/magic-rules/#R70223b
+    Blockers { of: Objects, beyond: u8 },
 }
 
 impl Amount {
@@ -284,7 +296,8 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
-            | Amount::Devoured(objects) => objects.needs_a_resolution(),
+            | Amount::Devoured(objects)
+            | Amount::Blockers { of: objects, .. } => objects.needs_a_resolution(),
         }
     }
 }
@@ -333,7 +346,8 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
-            | Amount::Devoured(objects) => objects.names_paid(),
+            | Amount::Devoured(objects)
+            | Amount::Blockers { of: objects, .. } => objects.names_paid(),
         }
     }
 }

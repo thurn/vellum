@@ -75,16 +75,21 @@ impl Scope<'_> {
 
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
-            // Only a permanent's own memo says what it devoured.
+            // Only a permanent's own memo says what it devoured, and only its own combat which
+            // creatures block it, as rampage counts them.
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
             | Amount::ColorsSpent
-            | Amount::Devoured(Objects::This) => Ok(()),
+            | Amount::Devoured(Objects::This)
+            | Amount::Blockers {
+                of: Objects::This, ..
+            } => Ok(()),
             // "For each time it was kicked" counts the payments of the face's multikicker cost.
             Amount::TimesKicked if self.face.multikicked() => Ok(()),
             Amount::TimesKicked => Err(Malformed::Paid),
             Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),
+            Amount::Blockers { .. } => Err(Malformed::NotYet("Amount::Blockers of another object")),
             Amount::Carried => match self.ability.trigger() {
                 Some(trigger) if trigger.delayed => Ok(()),
                 Some(Trigger {

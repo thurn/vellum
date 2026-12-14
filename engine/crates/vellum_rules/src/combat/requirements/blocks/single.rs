@@ -35,7 +35,9 @@ impl<S: SlotId> SingleAttacker<S> {
         let &[(slot, rule)] = board.tracked.as_slice() else {
             return None;
         };
-        if board.has_alone_rule {
+        // A requirement to block one attacker sets one blocker apart from the others, which
+        // this count of interchangeable blockers can't say.
+        if board.has_alone_rule || !board.pairs.is_empty() {
             return None;
         }
         let defending = s.defending_players();

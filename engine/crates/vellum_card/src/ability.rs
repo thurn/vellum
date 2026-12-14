@@ -32,7 +32,7 @@ mod then;
 mod zones;
 
 pub use behavior::{Behavior, Custom, Says};
-pub use block_keywords::BUSHIDO_MOST;
+pub use block_keywords::{BUSHIDO_MOST, RAMPAGE_MOST};
 pub use commander::CommanderKeyword;
 pub use companion::DeckCondition;
 pub use designation::Designation;

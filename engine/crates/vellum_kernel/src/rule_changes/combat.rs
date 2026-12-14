@@ -75,6 +75,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Ok(RuleKind::CombatLimit)
         }
         Governed::AttackCost(_) => for_controller(rule, RuleKind::AttackCost),
+        // Of a blocker and an attacker an effect names as it resolves, never of a static
+        // ability's ([`super::number`]).
+        Governed::BlocksIfAble { .. } => for_controller(rule, RuleKind::BlocksIfAble),
         // About other creatures than a check finds it on, a restriction on nothing, or a
         // limit for some players only.
         Governed::MustBlock(_)

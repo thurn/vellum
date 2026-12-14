@@ -7,8 +7,8 @@
 use std::cmp::Ordering::{Equal, Greater, Less};
 
 use vellum_card::{
-    Amount, ChosenKind, ExceptIx, MODIFY_PARTS, Modification, Objects, Players, Protection,
-    RuleChange, Types,
+    Amount, ChosenKind, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, Players,
+    Protection, RuleChange, Types,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::{Permanent, Permanents};
@@ -532,6 +532,13 @@ pub(crate) fn change_rule_instruction<L: Layout>(
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let duration = lasting(duration, run.resolution().entry.controller());
+    if let Governed::BlocksIfAble {
+        blockers,
+        attackers,
+    } = rule.what
+    {
+        return blocks_if_able(run, rule, blockers, attackers, duration);
+    }
     let about = run.game().table.rule_id(rule).and_then(|id| {
         let on_a_permanent = !run.game().table.player_rules().contains(id);
         on_a_permanent.then(|| rule.what.about()).flatten()
@@ -606,6 +613,45 @@ pub(crate) fn change_mana_instruction<L: Layout>(
     });
     start(game, resolution, effect, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)
+}
+
+/// [`Governed::BlocksIfAble`]: "[blockers] block [attackers] this combat if able", a
+/// requirement of each blocker about each attacker (see [CR 509.1c]): "The defending player
+/// checks each creature they control to see whether it's affected by any requirements
+/// (effects that say a creature must block, or that it must block if some condition is
+/// met)." Both sides are read now, as the effect begins (see [CR 611.2c]): "the set of
+/// objects it affects is determined when that continuous effect begins." Each pair is an
+/// Effects entry on the blocker that names the attacker, and ends when either leaves the
+/// battlefield. The outcome is the blockers it is on.
+///
+/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+#[cold]
+#[inline(never)]
+fn blocks_if_able<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    blockers: Objects,
+    attackers: Objects,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
+    let mut named = run.permanents(attackers);
+    let mut attacking = Vec::new();
+    while let Some(attacker) = run.state().next_permanent(&mut named) {
+        attacking.push(attacker);
+    }
+    let mut permanents = run.permanents(blockers);
+    let mut about = Bitboard::EMPTY;
+    while let Some(blocker) = run.state().next_permanent(&mut permanents) {
+        for &attacker in &attacking {
+            about.insert(blocker.slot());
+            let (game, resolution) = run.resolving();
+            let change = Continuous::RuleWith(blocker.into(), id, attacker.into());
+            start(game, resolution, change, duration)?;
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), about))
 }
 
 /// Starts the rule change `rule` about `permanent` for `duration`, as "Target creature must

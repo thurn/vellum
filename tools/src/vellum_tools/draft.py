@@ -105,7 +105,9 @@ def phase_candidates(
     known = store_cards.keywords()
     keywords: set[str] = set()
     for keyword in phase_draft.items(entry.get("keywords", [])):
-        if isinstance(keyword, str):
+        if isinstance(keyword, str) and keyword in phase_draft.registry.KEYWORDS:
+            reading.keyword(keyword, keyword)
+        elif isinstance(keyword, str):
             text = KEYWORDS.get(keyword, keyword.lower())
             if text in known:
                 keywords.add(text)

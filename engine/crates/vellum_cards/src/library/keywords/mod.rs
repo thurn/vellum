@@ -26,6 +26,8 @@ pub mod hideaway;
 pub mod indestructible;
 pub mod landwalk;
 pub mod lifelink;
+pub mod provoke;
+pub mod rampage;
 pub mod reconfigure;
 pub mod shroud;
 pub mod soulbond;
@@ -91,6 +93,8 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
         firebending::SCENARIOS,
     ),
     ("keywords::flanking", flanking::CAVALRY, flanking::SCENARIOS),
+    ("keywords::provoke", provoke::GRAPPLER, provoke::SCENARIOS),
+    ("keywords::rampage", rampage::GIANT, rampage::SCENARIOS),
     (
         "keywords::split_second",
         names::KROSAN_GRIP,
