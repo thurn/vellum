@@ -41,13 +41,13 @@ use crate::characteristics::{Supertypes, Types};
 use crate::continuous::{Governed, LayerSpec, Modification, Replacement, RuleChange, When};
 use crate::cost::{Cost, CostPart};
 use crate::definition::{CardDef, Face, card};
-use crate::effect::build::may;
 use crate::effect::build::{
     carried_object, counter, deal_damage_to, deal_damage_to_any_target, delay_with, destroy, dig,
     discard, draw, exile, exile_until_this_leaves, flip_coin, hand_of, if_then,
     if_you_lose_the_flip, may_cast_free, permanents, put_any_on_bottom, put_back,
     return_to_battlefield, sequence, target, this, those, you,
 };
+use crate::effect::build::{may, taken_into_hand};
 use crate::effect::{
     Amount, Comparison, Condition, Effect, LibraryOrder, LibraryRest, Objects, Players, Taken,
 };
@@ -259,7 +259,7 @@ fn a_bare_ability_and_a_rust_body() {
 /// of them into your hand and the rest on the bottom of your library in any order."
 #[test]
 fn a_dig_puts_both_piles_in_one_sentence() {
-    static STOCK_UP: Effect = dig(you(), 5, Taken::Put(2), LibraryOrder::Any);
+    static STOCK_UP: Effect = dig(you(), 5, taken_into_hand(2), LibraryOrder::Any);
     assert_eq!(
         render_ability(&Ability::spell().effect(&STOCK_UP)),
         "Look at the top five cards of your library. Put two of them into your hand and the \

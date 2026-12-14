@@ -7,10 +7,13 @@ use super::moves::dig_rest_place;
 use super::references::mentions_owner;
 use super::words::{counted, number, ordinal, plural, with_article, zone_name};
 use crate::effect::{
-    Amount, Effect, ExileMatch, LibraryPosition, LibraryRest, Objects, Players, PutOnto, Taken,
+    Amount, Choose, Effect, ExileMatch, LibraryPosition, LibraryRest, Objects, Players, PutOnto,
+    PutTo, Taken,
 };
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
+
+mod put;
 
 impl Ctx {
     /// A default draw followed by the alternative the city's blessing enables.
@@ -115,8 +118,8 @@ impl Ctx {
             Taken::None => return self.dig_none(player, looks, (top, top_optional), rest),
             Taken::ExileFaceDown => return self.dig_exile_one(player, looks, rest),
             // One sentence puts every pile.
-            Taken::Put(n) => {
-                let both = self.dig_puts(player, look, n, (top, top_optional), rest);
+            Taken::Choose(choose) if choose.is_into_hand() => {
+                let both = self.dig_puts(player, look, choose.count, (top, top_optional), rest);
                 return vec![looks, both];
             }
             Taken::PutIf {
@@ -155,7 +158,12 @@ impl Ctx {
                     format!("{card} from among them into {} hand", c.possessive(player))
                 })
             }
-            Taken::MayReveal(filter) => {
+            Taken::Choose(&Choose {
+                filter,
+                count: 1,
+                up_to: true,
+                to: PutTo::Hand { reveal: true },
+            }) => {
                 self.may = true;
                 self.clause(player, ("reveal", "reveals"), |c| {
                     let card = c
@@ -168,6 +176,7 @@ impl Ctx {
                     )
                 })
             }
+            Taken::Choose(&choose) => self.dig_choose(player, choose),
         };
         let rest_clause = if top == 0 && rest == LibraryRest::Exile {
             self.clause(player, ("exile", "exiles"), |_| "the rest".to_owned())
@@ -407,7 +416,11 @@ impl Ctx {
         effects: &[Effect],
     ) -> Option<Vec<String>> {
         let &[
-            Effect::RevealUntil { player, filter },
+            Effect::RevealUntil {
+                player,
+                filter,
+                then: None,
+            },
             Effect::PutIntoGraveyard(Objects::Those),
             ..,
         ] = effects

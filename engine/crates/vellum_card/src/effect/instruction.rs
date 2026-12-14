@@ -4,7 +4,7 @@ use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
     Duration, ExceptIx, ExileMatch, Filter, Found, LibraryPosition, LibraryRest, ManaColor,
     ManaCost, ManaSet, Modification, Objects, Players, PreventSide, Prevention, Prompt, PutOnto,
-    Recipients, Regeneration, RuleChange, Stop, Taken, TurnPhase, Types, Zone,
+    Recipients, Regeneration, Revealed, RuleChange, Stop, Taken, TurnPhase, Types, Zone,
 };
 
 /// One or more instructions (CR 609.1). An effect does as much as possible (CR 609.3).
@@ -232,8 +232,14 @@ pub enum Effect {
     Flip(Objects),
     /// Shows cards to every player without moving them (CR 701.20a).
     Reveal(Objects),
-    /// "[Player] reveals cards from the top of their library until they reveal a [filter] card".
-    RevealUntil { player: Players, filter: Filter },
+    /// "[Player] reveals cards from the top of their library until they reveal a [filter] card",
+    /// then, with `then`, puts that card and the others where [`Revealed`] names. Without it
+    /// the cards stay in the library for the next instruction to move.
+    RevealUntil {
+        player: Players,
+        filter: Filter,
+        then: Option<&'static Revealed>,
+    },
     /// "Put [objects] into their owners' libraries [position]" (CR 400.3).
     PutIntoLibrary {
         objects: Objects,

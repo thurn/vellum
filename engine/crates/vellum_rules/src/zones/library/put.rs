@@ -1,0 +1,190 @@
+//! Where the cards a player looked at, revealed or found go ([`PutTo`]), and where the cards
+//! left over go ([`LibraryRest`]).
+//!
+//! Implements: none. Moves cards through the zone mutators of [`crate::zones`] and orders a
+//! library's cards as [`super`] does (CR 401.4).
+
+use vellum_card::{Choose, Filter, LibraryOrder, LibraryRest, PutTo, prompt};
+
+use super::{may_take_from_look, order_on_top, put_into, put_on_bottom_in_random_order, revealed};
+use crate::actions::reveal;
+use crate::bitboard::Bitboard;
+use crate::card::{Part, Prompt, Purpose, Stop};
+use crate::filter::Evaluate;
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::interpret::choices;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::Reason;
+use crate::resolution::Resolution;
+use crate::state::Zone;
+use crate::zone::Place;
+use crate::zones;
+
+/// `player` puts `cards` where `to` names, all in one event, so that what triggers on their
+/// arrival sees them together. Onto the battlefield they enter under `player`'s control
+/// (see [CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)): "If an effect
+/// instructs a player to put an object onto the battlefield, that object enters the
+/// battlefield under that player's control unless the effect states otherwise." Cards put
+/// into a hand revealed are each shown first (see CR 701.20a).
+pub(crate) fn put_to<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    to: PutTo,
+) -> Result<(), Full> {
+    if cards.is_empty() {
+        return Ok(());
+    }
+    match to {
+        PutTo::Hand { reveal } => {
+            if reveal {
+                for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+                    reveal::reveal(game, player, slot);
+                }
+            }
+            zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
+        }
+        PutTo::Battlefield { tapped: false } => zones::put_onto_battlefield_by(game, player, cards),
+        PutTo::Battlefield { tapped: true } => {
+            zones::put_onto_battlefield_tapped(game, player, cards)
+        }
+        PutTo::Graveyard => {
+            zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)
+        }
+        PutTo::Exile => zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect),
+    }
+}
+
+/// Where a prompt says cards put by [`PutTo`] go.
+pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
+    match to {
+        PutTo::Hand { .. } => prompt::Place::Hand,
+        PutTo::Battlefield { .. } => prompt::Place::Battlefield,
+        PutTo::Graveyard => prompt::Place::Graveyard,
+        PutTo::Exile => prompt::Place::Exile,
+    }
+}
+
+/// [`vellum_card::Taken::Choose`]: `player` chooses up to `choose.count` of the cards
+/// `looked` at that its filter accepts, and they go where it names together. Returns them.
+///
+/// - Without `up_to`, with no more such cards than the count, they all go unasked (see
+///   [CR 609.3]): "If an effect attempts to do something impossible, it does only as much as
+///   possible." Otherwise one pick for each; when `top_count == 0`, at the first part of an
+///   arrangement whose count is the cards looked at, otherwise as a [`Purpose::Look`] pick.
+/// - With `up_to` and a count of one: whether to take a card and then which
+///   ([`choices::may_pick`]).
+/// - With `up_to` and a larger count: picks that may end at any time ([`choices::pick_up_to`]).
+///
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+#[allow(clippy::too_many_arguments)]
+pub(super) fn choose_from_look<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+    top_count: u8,
+    rest_place: prompt::Place,
+    choose: Choose,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
+    if choose.is_may_reveal_into_hand() {
+        return may_take_from_look(game, resolution, player, looked, count, choose.filter, true);
+    }
+    let to = place_of(choose.to);
+    let eligible = if choose.filter == Filter::Any {
+        looked
+    } else {
+        let words = resolution.words(game);
+        (choose.filter).select(game.state, game.table, looked, player, &words)
+    };
+    let most = u16::from(choose.count);
+    let taken = if !choose.up_to && u16::try_from(eligible.count()).unwrap_or(u16::MAX) <= most {
+        game.state.record_automatic_look(game.sink, player, looked);
+        eligible
+    } else if !choose.up_to {
+        let pick = if top_count == 0 {
+            Prompt::new(Purpose::Arrange)
+                .places(to, rest_place)
+                .part(Part::First)
+        } else {
+            Prompt::new(Purpose::Look).places(to, prompt::Place::None)
+        };
+        let pick = pick.count(count);
+        let mut pick_all = |resolution: &mut Resolution<'_, L>| {
+            let mut taken = Bitboard::EMPTY;
+            for left in (1..=most).rev() {
+                let candidates = eligible & !taken;
+                let slot = choices::pick(game, resolution, player, candidates, pick.most(left))?;
+                taken.insert(slot);
+            }
+            Ok::<_, Stop>(taken)
+        };
+        // Any card needs no description: the pick names none, as it always has.
+        if choose.filter == Filter::Any {
+            pick_all(resolution)?
+        } else {
+            resolution.described_by(choose.filter, pick_all)?
+        }
+    } else {
+        let look = Prompt::new(Purpose::Look)
+            .count(count)
+            .most(most)
+            .places(to, prompt::Place::None);
+        resolution.described_by(choose.filter, |resolution| {
+            if choose.count == 1 {
+                let slot = choices::may_pick(game, resolution, player, eligible, look)?;
+                Ok(slot.map_or(Bitboard::EMPTY, Bitboard::single))
+            } else {
+                let n = u32::from(choose.count);
+                choices::pick_up_to(game, resolution, player, eligible, 0, n, look)
+            }
+        })?
+    };
+    put_to(game, player, taken, choose.to)?;
+    Ok(taken)
+}
+
+/// Puts the cards `left` of a look or a reveal where `rest` names (CR 401.4):
+///
+/// - [`LibraryRest::Bottom`] with [`LibraryOrder::Any`]: one pick for each card at the second
+///   part of `bottom`, whose count is the cards still to place, each going under the ones
+///   before ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "the owner of
+///   those cards may arrange them in any order."
+/// - [`LibraryRest::Bottom`] with [`LibraryOrder::Random`]: nothing is asked
+///   ([`put_on_bottom_in_random_order`]).
+/// - [`LibraryRest::Top`]: one pick for each card at the second part of `top`, from the top
+///   down.
+/// - [`LibraryRest::Graveyard`]: the cards go there together, without a pick.
+/// - [`LibraryRest::Exile`]: the cards are exiled together, face up, without a pick.
+pub(crate) fn put_rest<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    mut left: Bitboard<L::Slot>,
+    rest: LibraryRest,
+    (bottom, top): (Prompt, Prompt),
+) -> Result<(), Stop> {
+    match rest {
+        LibraryRest::Bottom(LibraryOrder::Any) => {
+            while !left.is_empty() {
+                let count = u16::try_from(left.count()).unwrap_or(u16::MAX);
+                let bottom = bottom.count(count).part(Part::Second);
+                let slot = choices::pick(game, resolution, player, left, bottom)?;
+                put_into(game, player, game.state.object_ref(slot), Place::Bottom)?;
+                left.remove(slot);
+            }
+        }
+        LibraryRest::Bottom(LibraryOrder::Random) => {
+            if !left.is_empty() {
+                put_on_bottom_in_random_order(game, player, left)?;
+            }
+        }
+        LibraryRest::Top => order_on_top(game, resolution, player, &mut left, top, None)?,
+        LibraryRest::Graveyard => revealed::rest_to_graveyard(game, player, left)?,
+        LibraryRest::Exile => revealed::rest_to_exile(game, player, left)?,
+    }
+    Ok(())
+}

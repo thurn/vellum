@@ -307,6 +307,10 @@ impl Ctx {
                 Found::OntoBattlefieldTapped => {
                     format!("{put} {it} onto the battlefield tapped")
                 }
+                Found::Split { first, rest } => {
+                    let two = matches!(count, Amount::Fixed(2));
+                    c.found_split(player, (first, rest), put, two)
+                }
                 Found::Exile => format!("{} {it}", verb("exile", "exiles")),
                 Found::ExileFaceDown => format!("{} {it} face down", verb("exile", "exiles")),
             };
@@ -356,6 +360,10 @@ impl Ctx {
                 }
                 Found::OntoBattlefieldTapped => {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))
+                }
+                Found::Split { first, rest } => {
+                    let put = c.verb("put", "puts");
+                    c.found_split(owner, (first, rest), put, matches!(count, Amount::Fixed(2)))
                 }
                 Found::IntoGraveyard => {
                     format!("{} {it} into {whose} graveyard", c.verb("put", "puts"))

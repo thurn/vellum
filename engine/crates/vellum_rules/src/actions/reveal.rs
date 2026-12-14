@@ -3,6 +3,7 @@
 //! Implements: none. Delegates revealing a card to the kernel's knowledge store.
 
 use crate::bitboard::Bitboard;
+use crate::card::{Prompt, Purpose, Stop};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -10,7 +11,8 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::state::Zone;
-use vellum_card::{Filter, Objects, Players};
+use crate::zones::library;
+use vellum_card::{Filter, Objects, Players, Revealed, prompt};
 
 /// Reveals a card to every player
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
@@ -39,8 +41,12 @@ pub(crate) fn instruction<L: Layout>(
 /// top of their library until they reveal a [filter] card". Each card is revealed to every
 /// player before the filter reads it, so a card whose identity was not yet fixed is fixed
 /// first. With no such card the whole library is revealed (see [CR 609.3]): "If an effect
-/// attempts to do something impossible, it does only as much as possible." The cards stay in
-/// the library. The outcome is every revealed card, and its `last` is the one that matched.
+/// attempts to do something impossible, it does only as much as possible." Without `then` the
+/// cards stay in the library. With it, the card that matched goes where [`Revealed::found`]
+/// names and the other cards revealed where [`Revealed::rest`] names, or every card revealed
+/// there when none matched, as Hermit Druid's "Put that card into your hand and all other
+/// cards revealed this way into your graveyard" does. The outcome is every revealed card, and
+/// its `last` is the one that matched.
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[cold]
@@ -49,9 +55,10 @@ pub(crate) fn until_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,
     filter: Filter,
-) -> Outcome<L> {
+    then: Option<&Revealed>,
+) -> Result<Outcome<L>, Stop> {
     let Some(revealer) = run.one(player) else {
-        return Outcome::NOTHING;
+        return Ok(Outcome::NOTHING);
     };
     let (game, resolving) = run.resolving();
     let words = resolving.words(game);
@@ -71,8 +78,17 @@ pub(crate) fn until_instruction<L: Layout>(
             break;
         }
     }
-    Outcome {
+    if let Some(&Revealed { found, rest }) = then {
+        let matched = last.map_or(Bitboard::EMPTY, Bitboard::single);
+        library::put_to(game, revealer, matched, found)?;
+        let others = shown & !matched;
+        let bottom =
+            Prompt::new(Purpose::Arrange).places(prompt::Place::Bottom, prompt::Place::Bottom);
+        let top = Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top);
+        library::put_rest(game, resolving, revealer, others, rest, (bottom, top))?;
+    }
+    Ok(Outcome {
         last,
         ..Outcome::acted_on(game.state, shown)
-    }
+    })
 }

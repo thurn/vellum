@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.23
 
-use vellum_card::{Amount, Found, Objects, Players, prompt};
+use vellum_card::{Amount, Found, Objects, Players, PutTo, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
@@ -20,6 +20,7 @@ use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
 use crate::table::Capability;
 use crate::zones;
+use crate::zones::library;
 
 /// `player` searches `owner`'s library for `n` cards that pass `filter`
 /// ([CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "To search for a card
@@ -179,6 +180,7 @@ pub(crate) fn instruction<L: Layout>(
             Found::OntoBattlefieldTapped => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
             }
+            Found::Split { first, rest } => split(game, resolution, player, cards, first, rest)?,
             Found::IntoGraveyard => {
                 zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)?;
             }
@@ -291,6 +293,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::RevealToHand
         | Found::OntoBattlefield
         | Found::OntoBattlefieldTapped
+        | Found::Split { .. }
         | Found::IntoGraveyard
         | Found::OnTopAfterShuffle
         | Found::RevealOnTopAfterShuffle => prompt::Place::None,
@@ -320,6 +323,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         }
         Found::OntoBattlefield => zones::put_onto_battlefield_by(game, searcher, cards)?,
         Found::OntoBattlefieldTapped => zones::put_onto_battlefield_tapped(game, searcher, cards)?,
+        Found::Split { first, rest } => split(game, resolution, searcher, cards, first, rest)?,
         Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle => {
             let show = (found == Found::RevealOnTopAfterShuffle).then_some(searcher);
             let placed = shuffle_then_put_on_top(game, resolution, owner, cards, show)?;
@@ -330,6 +334,37 @@ pub(crate) fn zones_instruction<L: Layout>(
         shuffle::shuffle(game, owner)?;
     }
     Ok(Outcome::acted_on(game.state, cards))
+}
+
+/// [`Found::Split`]: "put one [first] and the other [rest]", as Cultivate's "put one onto the
+/// battlefield tapped and the other into your hand". With two or more cards found, `player`
+/// chooses the one that goes to `first` as the instruction is followed
+/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a
+/// spell or ability offers any choices other than choices already made as part of casting the
+/// spell, activating the ability, or otherwise putting it on the stack, the player announces
+/// these while applying the effect." That card goes first, then the others. One card found
+/// goes to `first`, as Cultivate's ruling says of a search that finds one land.
+#[cold]
+#[inline(never)]
+fn split<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    first: PutTo,
+    rest: PutTo,
+) -> Result<(), Stop> {
+    let one = if cards.count() > 1 {
+        let prompt = Prompt::new(Purpose::Choose)
+            .most(1)
+            .places(library::place_of(first), library::place_of(rest));
+        Bitboard::single(choices::pick(game, resolution, player, cards, prompt)?)
+    } else {
+        cards
+    };
+    library::put_to(game, player, one, first)?;
+    library::put_to(game, player, cards & !one, rest)?;
+    Ok(())
 }
 
 /// The selected cards are revealed if the instruction says so (CR 701.23e).

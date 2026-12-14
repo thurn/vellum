@@ -1,0 +1,101 @@
+//! Where the cards an instruction looked at, revealed or found go: [`PutTo`], and the terms
+//! that name it ([`Choose`] for a look, [`Revealed`] for a reveal-until).
+
+use crate::effect::LibraryRest;
+use crate::filter::Filter;
+
+/// Where chosen cards go. Onto the battlefield, they enter under the control of the player
+/// who chose them ([CR 110.2a]): "If an effect instructs a player to put an object onto the
+/// battlefield, that object enters the battlefield under that player's control unless the
+/// effect states otherwise." Collected Company puts its creatures onto the battlefield,
+/// Hermit Druid its basic land into the hand, and Cultivate one land onto the battlefield
+/// tapped and the other into the hand.
+///
+/// [CR 110.2a]: https://yawgatog.com/resources/magic-rules/#R1102a
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PutTo {
+    /// "Into [their] hand", revealed first where `reveal` says so
+    /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
+    /// show that card to all players for a brief time."
+    Hand { reveal: bool },
+    /// "Onto the battlefield", tapped where `tapped` says so.
+    Battlefield { tapped: bool },
+    /// "Into [their] graveyard".
+    Graveyard,
+    /// "Exile [them]", face up.
+    Exile,
+}
+
+/// "Put [up to] [count] [filter] cards from among them [to]", of the cards an
+/// [`crate::Effect::Dig`] looks at ([`crate::Taken::Choose`]). `count == u8::MAX` is "any
+/// number of". Without `up_to`, the player takes `count` cards the filter accepts, or all of
+/// them if there are fewer. Collected Company's "Put up to two creature cards with mana value
+/// 3 or less from among them onto the battlefield", Stock Up's "Put two of them into your
+/// hand" and Once Upon a Time's "You may reveal a creature or land card from among them and
+/// put it into your hand".
+#[derive(Clone, Copy, Debug)]
+pub struct Choose {
+    pub count: u8,
+    pub up_to: bool,
+    pub filter: Filter,
+    pub to: PutTo,
+}
+
+impl Choose {
+    /// "Put [count] of them into your hand", without revealing them: the take of Stock Up,
+    /// Telling Time and A Little Chat.
+    pub const fn into_hand(count: u8) -> Choose {
+        Choose {
+            count,
+            up_to: false,
+            filter: Filter::Any,
+            to: PutTo::Hand { reveal: false },
+        }
+    }
+
+    /// "You may reveal a [filter] card from among them and put it into your hand": one card
+    /// the filter accepts, or none, as Once Upon a Time and Narset, Parter of Veils take.
+    pub const fn may_reveal_into_hand(filter: Filter) -> Choose {
+        Choose {
+            count: 1,
+            up_to: true,
+            filter,
+            to: PutTo::Hand { reveal: true },
+        }
+    }
+
+    /// Whether this is [`Choose::into_hand`] of some count: any cards, not revealed, all that
+    /// it names.
+    pub const fn is_into_hand(&self) -> bool {
+        !self.up_to
+            && matches!(self.filter, Filter::Any)
+            && matches!(self.to, PutTo::Hand { reveal: false })
+    }
+
+    /// Whether this is [`Choose::may_reveal_into_hand`] of some filter.
+    pub const fn is_may_reveal_into_hand(&self) -> bool {
+        self.count == 1 && self.up_to && matches!(self.to, PutTo::Hand { reveal: true })
+    }
+}
+
+/// What happens to the cards an [`crate::Effect::RevealUntil`] revealed: the card that matched
+/// goes to `found`, and the others to `rest`. Hermit Druid's "Put that card into your hand and
+/// all other cards revealed this way into your graveyard", and Abundant Harvest's "Put that
+/// card into your hand and the rest on the bottom of your library in a random order".
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Revealed {
+    pub found: PutTo,
+    pub rest: LibraryRest,
+}
+
+/// [`Choose::into_hand`] of every count, so that [`crate::taken_into_hand`] can name one for
+/// a count known only as the instruction resolves.
+pub(crate) static INTO_HAND: [Choose; 256] = {
+    let mut all = [Choose::into_hand(0); 256];
+    let mut n = 0;
+    while n < 256 {
+        all[n] = Choose::into_hand(n as u8);
+        n += 1;
+    }
+    all
+};

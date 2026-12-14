@@ -3,8 +3,8 @@
 
 use crate::characteristics::Types;
 use crate::effect::{
-    Amount, Effect, Found, LibraryOrder, LibraryPosition, LibraryRest, Objects, Players, PutOnto,
-    Regeneration, Taken,
+    Amount, Choose, Effect, Found, INTO_HAND, LibraryOrder, LibraryPosition, LibraryRest, Objects,
+    Players, PutOnto, Regeneration, Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -200,6 +200,41 @@ pub const fn dig(player: Players, look: u8, take: Taken, rest: LibraryOrder) -> 
         top: 0,
         top_optional: false,
         rest: LibraryRest::Bottom(rest),
+    }
+}
+
+/// [`Taken::Choose`] of "put [n] of them into your hand", without revealing them, as Stock
+/// Up's "Put two of them into your hand" takes. Usable where the count is known only as the
+/// instruction resolves.
+pub const fn taken_into_hand(n: u8) -> Taken {
+    Taken::Choose(&INTO_HAND[n as usize])
+}
+
+/// The [`Choose`] of "you may reveal a [filter] card from among them and put it into your
+/// hand", as Once Upon a Time and Narset, Parter of Veils say: name it in a static,
+/// `Taken::Choose(&may_reveal_into_hand(filter))`.
+pub const fn may_reveal_into_hand(filter: Filter) -> Choose {
+    Choose::may_reveal_into_hand(filter)
+}
+
+/// [`Effect::Dig`] with a [`Taken::Choose`]: "[player] looks at the top [look] cards of their
+/// library. Put [choose] from among them [somewhere]. Put the rest [rest]", as Collected
+/// Company's "Look at the top six cards of your library. Put up to two creature cards with
+/// mana value 3 or less from among them onto the battlefield. Put the rest on the bottom of
+/// your library in any order."
+pub const fn dig_choose(
+    player: Players,
+    look: u8,
+    choose: &'static Choose,
+    rest: LibraryRest,
+) -> Effect {
+    Effect::Dig {
+        player,
+        look: Amount::Fixed(look),
+        take: Taken::Choose(choose),
+        top: 0,
+        top_optional: false,
+        rest,
     }
 }
 

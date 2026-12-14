@@ -559,6 +559,7 @@ pub static SCENARIOS: &[(&str, &str, &[Scenario])] = &[
     ),
     ("zones", names::SPARAS_HEADQUARTERS, zones::ENTERS_TAPPED),
     ("zones", names::SILKWEAVER_ELITE, zones::REVOLT),
+    ("zones", names::HERMIT_DRUID, zones::REVEAL_UNTIL_THEN),
     (
         "zones",
         names::CRUCIBLE_OF_WORLDS,

@@ -1,6 +1,7 @@
 use super::*;
 use crate::continuous::Duration;
 use crate::cost::CastingKind;
+use crate::effect::build::taken_into_hand;
 use crate::effect::build::{
     add_mana, carried_object, counter_and_exile, counter_to_top_of_library, deal_damage_to,
     deal_damage_to_any_target, delay, delay_with, destroy, discard, draw, exile, explore, fateseal,
@@ -8,7 +9,7 @@ use crate::effect::build::{
     reflexive_always, return_to_battlefield, search, sequence, shuffle_into, target, target_player,
     that_player, those, unless, unless_pays, untap_up_to, you,
 };
-use crate::effect::{Found, LibraryOrder, LibraryRest, Players, Taken};
+use crate::effect::{Found, LibraryOrder, LibraryRest, Players};
 use crate::ids::TurnStep;
 use crate::index::ExceptIx;
 use crate::mana::mana;
@@ -441,7 +442,7 @@ fn the_operands_of_every_entry_are_checked() {
     const DIG: &[Ability] = &[Ability::spell().effect(&Effect::Dig {
         player: you(),
         look: Amount::ManaValue(target()),
-        take: Taken::Put(1),
+        take: taken_into_hand(1),
         top: 0,
         top_optional: false,
         rest: LibraryRest::Bottom(LibraryOrder::Random),

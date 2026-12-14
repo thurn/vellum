@@ -5,8 +5,8 @@ use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Counters, ME, Resolve, THEM, advance_to, stack, wins};
 
-use crate::names;
 use crate::tokens::TREASURE_TOKEN;
+use crate::{names, props};
 
 const CONVERTER: &str = names::CURRENCY_CONVERTER;
 
@@ -423,3 +423,38 @@ pub const PROLIFERATE: &[Scenario] =
                 wins(ME),
             ]),
     ];
+
+/// A reveal-until that also says where the cards go: the card that matched goes to one zone
+/// and every other card revealed to another, as Hermit Druid says ("Put that card into your
+/// hand and all other cards revealed this way into your graveyard"). Each card is revealed
+/// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
+/// show that card to all players for a brief time." The card under the Forest is not revealed,
+/// so it stays on top of the library.
+pub const REVEAL_UNTIL_THEN: &[Scenario] = &[Scenario::new(
+    "Hermit Druid puts the Forest into the hand and the two cards above it into the graveyard",
+)
+.permanents(
+    P0,
+    &[
+        Permanent::new(names::HERMIT_DRUID),
+        Permanent::new(names::FOREST),
+    ],
+)
+.library(
+    P0,
+    &[
+        props::INSTANT.card,
+        props::NONBASIC_LAND.card,
+        names::FOREST,
+        names::ISLAND,
+    ],
+)
+.library(P1, &[names::ISLAND])
+.actions(&[
+    Action::activate(P0, names::HERMIT_DRUID, 0),
+    Action::Resolve,
+    ME.has(Zone::Hand, names::FOREST, 1),
+    ME.has(Zone::Graveyard, props::INSTANT.card, 1),
+    ME.has(Zone::Graveyard, props::NONBASIC_LAND.card, 1),
+    ME.library_top(&[names::ISLAND]),
+])];

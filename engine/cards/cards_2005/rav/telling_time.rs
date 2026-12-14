@@ -12,7 +12,7 @@ pub static CARD: CardDef = Printed::TellingTime
     .abilities(&[Ability::spell().effect(&dig_with_top(
         you(),
         3,
-        Taken::Put(1),
+        taken_into_hand(1),
         1,
         LibraryOrder::Any,
     ))])

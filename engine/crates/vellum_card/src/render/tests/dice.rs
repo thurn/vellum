@@ -2,8 +2,8 @@
 
 use super::{one_face, render};
 use crate::prelude::{
-    Ability, Amount, CardDef, Cost, Effect, Face, FlavorWord, LibraryOrder, Taken, Types, dig,
-    draw, mana, row, row_up, sequence, you,
+    Ability, Amount, CardDef, Cost, Effect, Face, FlavorWord, LibraryOrder, Types, dig, draw, mana,
+    row, row_up, sequence, taken_into_hand, you,
 };
 
 /// Arcane Investigator: the flavor word, the roll, and a row a line, with the em dash and bar
@@ -19,7 +19,11 @@ fn a_table_renders_a_row_to_a_line_after_its_flavor_word() {
                     20,
                     &[
                         row(1, 9, &[draw(you(), 1)]),
-                        row(10, 20, &[dig(you(), 3, Taken::Put(1), LibraryOrder::Any)]),
+                        row(
+                            10,
+                            20,
+                            &[dig(you(), 3, taken_into_hand(1), LibraryOrder::Any)],
+                        ),
                     ],
                 )),
             ])

@@ -11,7 +11,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ALittleChat
-    .abilities(&[Ability::spell().effect(&dig(you(), 2, Taken::Put(1), LibraryOrder::Any))])
+    .abilities(&[Ability::spell().effect(&dig(you(), 2, taken_into_hand(1), LibraryOrder::Any))])
     .casting(&[CastingOption::Casualty(1)])
     .card();
 

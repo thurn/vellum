@@ -5338,6 +5338,15 @@
       "covered": "SpellCost::Less"
     }
   ],
+  "Hermit Druid": [
+    {
+      "published_at": "2025-01-24",
+      "hash": "63eff5d27d07",
+      "scenario": [
+        "Hermit Druid with no basic land puts every card into the graveyard"
+      ]
+    }
+  ],
   "Hero of Bladehold": [
     {
       "published_at": "2011-06-01",

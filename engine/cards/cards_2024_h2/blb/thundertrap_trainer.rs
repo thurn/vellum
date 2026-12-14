@@ -17,9 +17,9 @@ pub static CARD: CardDef = Printed::ThundertrapTrainer
         when_enters(&dig(
             you(),
             4,
-            Taken::MayReveal(Filter::Not(&Filter::Types(
+            Taken::Choose(&may_reveal_into_hand(Filter::Not(&Filter::Types(
                 Types::CREATURE.union(Types::LAND),
-            ))),
+            )))),
             LibraryOrder::Random,
         )),
     ])

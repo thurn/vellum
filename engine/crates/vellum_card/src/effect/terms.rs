@@ -8,6 +8,11 @@ use crate::filter::Filter;
 use crate::index::GrantIx;
 use crate::words::ColorWords;
 
+mod put;
+
+pub(crate) use put::INTO_HAND;
+pub use put::{Choose, PutTo, Revealed};
+
 /// Whether it is day or night, or neither ([CR 732.1]): "Day and night are designations that
 /// the game itself can have. The game starts with neither designation." Read by
 /// [`Condition::ItIs`] and set by [`Effect::ItBecomes`]: The Celestus's "If it's night, it
@@ -340,20 +345,16 @@ pub enum CopyChange {
 pub enum Taken {
     /// Take none into your hand.
     None,
-    /// "Put [n] of them into your hand": that many, of the player's choice, or all of them
-    /// if there are no more (CR 609.3).
-    Put(u8),
+    /// "Put [up to] [n] [filter] cards from among them [somewhere]": that many cards the
+    /// filter accepts, of the player's choice, or all of them if there are no more (CR 609.3),
+    /// moved together. See [`Choose`].
+    Choose(&'static Choose),
     /// Put `base` cards into hand, or `instead` if the condition holds before taking any.
     PutIf {
         base: u8,
         condition: &'static Condition,
         instead: u8,
     },
-    /// "You may reveal a [filter] card from among them and put it into your hand": one the
-    /// filter accepts, or none
-    /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a
-    /// card, show that card to all players for a brief time."
-    MayReveal(Filter),
     /// Reveal all the cards, then optionally put one card the filter accepts into hand.
     MayTakeRevealed(Filter),
     /// Reveal all the cards, then for each card type, optionally put a card of that type
@@ -428,6 +429,10 @@ pub enum Found {
     /// number of colorless nonland cards, exile them, then shuffle" and Surgical Extraction's
     /// search.
     Exile,
+    /// "Put one [first] and the other [rest]", as Cultivate's "put one onto the battlefield
+    /// tapped and the other into your hand": the searcher chooses which found card goes to
+    /// `first`, and the others go to `rest`. One card found goes to `first`.
+    Split { first: PutTo, rest: PutTo },
     /// "Exile it face down", as Beseech the Mirror's search does
     /// ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)): "if a player is
     /// instructed to look at a card and then exile it face down, ... that player may continue

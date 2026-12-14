@@ -14,7 +14,9 @@ pub static CARD: CardDef = Printed::OnceUponATime
     .abilities(&[Ability::spell().effect(&dig(
         you(),
         5,
-        Taken::MayReveal(Filter::Types(Types::CREATURE.union(Types::LAND))),
+        Taken::Choose(&may_reveal_into_hand(Filter::Types(
+            Types::CREATURE.union(Types::LAND),
+        ))),
         LibraryOrder::Random,
     ))])
     .casting(&[CastingOption::alternative_if(

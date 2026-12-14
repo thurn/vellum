@@ -1,6 +1,6 @@
 //! Builders for effects that turn or reveal cards.
 
-use crate::effect::{Condition, Effect, Objects, Players};
+use crate::effect::{Condition, Effect, Objects, Players, Revealed};
 use crate::filter::Filter;
 
 /// [`Effect::Transform`]: turn a transforming permanent to its other face.
@@ -24,7 +24,24 @@ pub const fn reveal(objects: Objects) -> Effect {
 /// The cards stay in the library. The outcome, [`Objects::Those`], is every card revealed, and
 /// [`Objects::LastOfThose`] is the one the filter accepted.
 pub const fn reveal_until(player: Players, filter: Filter) -> Effect {
-    Effect::RevealUntil { player, filter }
+    Effect::RevealUntil {
+        player,
+        filter,
+        then: None,
+    }
+}
+
+/// [`Effect::RevealUntil`] that also moves the cards: "[player] reveals cards from the top of
+/// their library until they reveal a [filter] card. Put that card [found] and all other cards
+/// revealed this way [rest]", as Hermit Druid says. With no such card, every card revealed
+/// goes where `rest` names (see CR 609.3). The outcome is every card revealed, and
+/// [`Objects::LastOfThose`] is the one the filter accepted.
+pub const fn reveal_until_then(player: Players, filter: Filter, then: &'static Revealed) -> Effect {
+    Effect::RevealUntil {
+        player,
+        filter,
+        then: Some(then),
+    }
 }
 
 /// [`Effect::ReturnTransformed`]: "return [cards] to the battlefield transformed under their

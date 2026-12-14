@@ -14,8 +14,8 @@
 use std::cell::Cell;
 
 use vellum_engine::card::{
-    AbilityKind, Amount, Behavior, CardDef, Effect, Face, Found, Modification, Objects, Players,
-    Recipients, Taken, TriggerEvent, Types,
+    AbilityKind, Amount, Behavior, CardDef, Choose, Effect, Face, Found, Modification, Objects,
+    Players, PutTo, Recipients, Taken, TriggerEvent, Types,
 };
 use vellum_engine::{TurnPhase, Zone};
 
@@ -231,8 +231,21 @@ impl Effects {
                 ..
             } => {
                 e.cards = match take {
-                    Taken::Put(n) | Taken::PutIf { base: n, .. } => i16::from(n),
-                    Taken::MayReveal(_) | Taken::MayTakeRevealed(_) => 1,
+                    Taken::PutIf { base: n, .. } => i16::from(n),
+                    // "Any number of them" counts every card looked at.
+                    Taken::Choose(&Choose {
+                        count: u8::MAX,
+                        to: PutTo::Hand { .. },
+                        ..
+                    }) => amount(look),
+                    Taken::Choose(&Choose {
+                        count,
+                        to: PutTo::Hand { .. },
+                        ..
+                    }) => i16::from(count),
+                    // A card put onto the battlefield or elsewhere is not one in hand.
+                    Taken::Choose(_) => 0,
+                    Taken::MayTakeRevealed(_) => 1,
                     Taken::OneOfEachType => amount(look).min(Types::NAMED.len() as i16),
                     // Hideaway's card goes to exile, not to the hand: a card later, not now.
                     Taken::None | Taken::ExileFaceDown => 0,

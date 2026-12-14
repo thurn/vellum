@@ -669,11 +669,19 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         } => {
             out.take = Some(match take {
                 Taken::None => Value::from(0),
-                Taken::Put(n) => Value::from(n),
+                // The two older shapes keep their facts, which the oracle exporter reads.
+                Taken::Choose(choose) if choose.is_into_hand() => Value::from(choose.count),
+                Taken::Choose(choose) if choose.is_may_reveal_into_hand() => {
+                    Value::from("MayReveal")
+                }
+                Taken::Choose(choose) => serde_json::json!({
+                    "count": choose.count,
+                    "up_to": choose.up_to,
+                    "to": format!("{:?}", choose.to),
+                }),
                 Taken::PutIf { base, instead, .. } => {
                     serde_json::json!({ "base": base, "instead": instead })
                 }
-                Taken::MayReveal(_) => Value::from("MayReveal"),
                 Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
                 Taken::OneOfEachType => Value::from("OneOfEachType"),
                 Taken::ExileFaceDown => Value::from("ExileFaceDown"),

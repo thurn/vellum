@@ -7,7 +7,9 @@
 
 use crate::PutOnto;
 use crate::cost::{Chosen, Cost, CostPart};
-use crate::effect::{Amount, Branches, Condition, Effect, Objects, Players, Recipients, Taken};
+use crate::effect::{
+    Amount, Branches, Choose, Condition, Effect, Objects, Players, Recipients, Taken,
+};
 use crate::filter::Filter;
 
 /// The expressions one instruction holds. An instruction that holds other instructions
@@ -114,12 +116,13 @@ const fn chosen_for(cost: &Cost) -> Option<&Filter> {
 /// The filter of the cards an [`Effect::Dig`] may take, where it has one.
 const fn taken_of(take: &Taken) -> Option<&Filter> {
     match take {
-        Taken::None
-        | Taken::Put(_)
-        | Taken::PutIf { .. }
-        | Taken::OneOfEachType
-        | Taken::ExileFaceDown => None,
-        Taken::MayReveal(filter) | Taken::MayTakeRevealed(filter) => Some(filter),
+        Taken::None | Taken::PutIf { .. } | Taken::OneOfEachType | Taken::ExileFaceDown => None,
+        // Any card has no filter to read, as a plain "put two of them into your hand".
+        Taken::Choose(Choose {
+            filter: Filter::Any,
+            ..
+        }) => None,
+        Taken::Choose(Choose { filter, .. }) | Taken::MayTakeRevealed(filter) => Some(filter),
     }
 }
 
@@ -352,7 +355,7 @@ impl Effect {
                 amount: free_below.as_ref(),
                 ..Operands::of_players(player).objects(card)
             },
-            Effect::RevealUntil { player, filter } => {
+            Effect::RevealUntil { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
             }
             Effect::ExileUntil {
@@ -369,8 +372,7 @@ impl Effect {
                 condition: match take {
                     Taken::PutIf { condition, .. } => Some(condition),
                     Taken::None
-                    | Taken::Put(_)
-                    | Taken::MayReveal(_)
+                    | Taken::Choose(_)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEachType
                     | Taken::ExileFaceDown => None,

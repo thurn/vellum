@@ -16,7 +16,11 @@ pub static CARD: CardDef = Printed::ArcaneInvestigator
             20,
             &[
                 row(1, 9, &[draw(you(), 1)]),
-                row(10, 20, &[dig(you(), 3, Taken::Put(1), LibraryOrder::Any)]),
+                row(
+                    10,
+                    20,
+                    &[dig(you(), 3, taken_into_hand(1), LibraryOrder::Any)],
+                ),
             ],
         )),
     ])

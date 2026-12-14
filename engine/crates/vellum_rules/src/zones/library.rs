@@ -2,9 +2,8 @@
 //!
 //! Implements: CR 401
 
-use vellum_card::{
-    Amount, Filter, LibraryOrder, LibraryPosition, LibraryRest, Objects, Players, Taken, prompt,
-};
+use vellum_card::prelude::taken_into_hand;
+use vellum_card::{Amount, Filter, LibraryPosition, LibraryRest, Objects, Players, Taken, prompt};
 
 use crate::actions::reveal;
 use crate::bitboard::Bitboard;
@@ -25,7 +24,10 @@ use crate::zones;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Library;
 
+mod put;
 mod revealed;
+
+pub(crate) use put::{place_of, put_rest, put_to};
 
 /// The top `n` cards of a player's library, or all of it if it has fewer.
 /// Uses the same card order as a draw ([`State::library_cards_from_top`]).
@@ -222,13 +224,10 @@ fn move_hand_cards_in_order<L: Layout>(
 /// What is asked, which saves and rollouts replay ([`choices`]):
 ///
 /// - [`Taken::None`]: no hand picks.
-/// - [`Taken::Put`] of `k`: with `k` or fewer cards looked at, they all go to the hand
-///   unasked. Otherwise one pick for each; when `top_count == 0`, at the first part of an
-///   arrangement whose count is the cards looked at, otherwise as a [`Purpose::Look`] pick.
-///   The cards go to the hand together.
-/// - [`Taken::MayReveal`]: a look whose count is `n` as it was told, opening with whether to
-///   take a card and then which, among those the filter accepts for the player
-///   ([`choices::may_pick`]). The card taken is revealed
+/// - [`Taken::Choose`]: picks among the cards its filter accepts, which then go where it
+///   names together ([`put::choose_from_look`]). A plain "you may reveal a [filter] card from
+///   among them and put it into your hand" opens with whether to take a card and then which
+///   ([`choices::may_pick`]), and the card taken is revealed
 ///   (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
 ///   show that card to all players for a brief time."
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
@@ -240,16 +239,7 @@ fn move_hand_cards_in_order<L: Layout>(
 ///   chosen cards move to the top in that order ([CR 401.4]). With `top_optional`, each of
 ///   those picks opens with whether to put another card on top ([`choices::may_pick`]), and
 ///   the first "no" leaves the rest of the cards to `rest`.
-/// - [`LibraryRest::Bottom`] with [`LibraryOrder::Any`]: one pick for each card of the rest at
-///   the second part of the arrangement, whose count is the cards still to place, each going
-///   under the ones before ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)):
-///   "the owner of those cards may arrange them in any order."
-/// - [`LibraryRest::Bottom`] with [`LibraryOrder::Random`]: nothing
-///   ([`put_on_bottom_in_random_order`]).
-/// - [`LibraryRest::Top`]: one pick for each card of the rest at the second part of an
-///   arrangement, from the top down ([CR 401.4]).
-/// - [`LibraryRest::Graveyard`]: put the remaining cards there together, without a pick.
-/// - [`LibraryRest::Exile`]: exile the remaining cards together, face up, without a pick.
+/// - The rest: as [`put_rest`] says, at the second part of the arrangement.
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[allow(clippy::too_many_arguments)]
@@ -277,28 +267,10 @@ pub fn dig<L: Layout>(
     match take {
         Taken::None => {}
         Taken::PutIf { .. } => unreachable!("dig_instruction resolves the conditional count"),
-        Taken::Put(k) => {
-            if cards(looked) <= u16::from(k) {
-                game.state.record_automatic_look(game.sink, player, looked);
-                taken = looked;
-            } else {
-                let hand = if top_count == 0 {
-                    arrange.part(Part::First)
-                } else {
-                    Prompt::new(Purpose::Look).places(prompt::Place::Hand, prompt::Place::None)
-                };
-                let hand = hand.count(cards(looked));
-                for left in (1..=u16::from(k)).rev() {
-                    let slot =
-                        choices::pick(game, resolution, player, looked & !taken, hand.most(left))?;
-                    taken.insert(slot);
-                }
-            }
-            zones::move_all_by(game, player, taken, Zone::Hand, Reason::Effect)?;
-        }
-        Taken::MayReveal(filter) => {
-            let count = cards(looked);
-            taken = may_take_from_look(game, resolution, player, looked, count, filter, true)?;
+        Taken::Choose(&choose) => {
+            taken = put::choose_from_look(
+                game, resolution, player, looked, top_count, rest_place, choose,
+            )?;
         }
         Taken::MayTakeRevealed(filter) => {
             taken = revealed::take_one(game, resolution, player, looked, cards(looked), filter)?;
@@ -329,40 +301,24 @@ pub fn dig<L: Layout>(
             )?;
         }
     }
-    match rest {
-        LibraryRest::Bottom(LibraryOrder::Any) => {
-            let bottom_arrange = if top_count > 0 {
-                Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Bottom)
-            } else {
-                arrange
-            };
-            while !left.is_empty() {
-                let bottom = bottom_arrange.count(cards(left)).part(Part::Second);
-                let slot = choices::pick(game, resolution, player, left, bottom)?;
-                put_into(game, player, game.state.object_ref(slot), Place::Bottom)?;
-                left.remove(slot);
-            }
-        }
-        LibraryRest::Bottom(LibraryOrder::Random) => {
-            if !left.is_empty() {
-                put_on_bottom_in_random_order(game, player, left)?;
-            }
-        }
-        LibraryRest::Top => {
-            let top_arrange = if matches!(take, Taken::None) {
-                Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top)
-            } else {
-                arrange
-            };
-            order_on_top(game, resolution, player, &mut left, top_arrange, None)?;
-        }
-        LibraryRest::Graveyard => {
-            revealed::rest_to_graveyard(game, player, left)?;
-        }
-        LibraryRest::Exile => {
-            revealed::rest_to_exile(game, player, left)?;
-        }
-    }
+    let bottom_arrange = if top_count > 0 {
+        Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Bottom)
+    } else {
+        arrange
+    };
+    let top_arrange = if matches!(take, Taken::None) {
+        Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top)
+    } else {
+        arrange
+    };
+    put_rest(
+        game,
+        resolution,
+        player,
+        left,
+        rest,
+        (bottom_arrange, top_arrange),
+    )?;
     Ok(taken)
 }
 
@@ -718,7 +674,7 @@ pub(crate) fn dig_instruction<L: Layout>(
         instead,
     } = take
     {
-        Taken::Put(if run.scene().try_holds(condition)? {
+        taken_into_hand(if run.scene().try_holds(condition)? {
             instead
         } else {
             base

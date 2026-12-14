@@ -20,9 +20,9 @@ pub static CARD: CardDef = Printed::NarsetParterOfVeils
         Ability::loyalty(-2).effect(&dig(
             you(),
             4,
-            Taken::MayReveal(Filter::Not(&Filter::Types(
+            Taken::Choose(&may_reveal_into_hand(Filter::Not(&Filter::Types(
                 Types::CREATURE.union(Types::LAND),
-            ))),
+            )))),
             LibraryOrder::Random,
         )),
     ])

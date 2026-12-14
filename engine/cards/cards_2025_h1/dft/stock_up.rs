@@ -9,7 +9,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::StockUp
-    .abilities(&[Ability::spell().effect(&dig(you(), 5, Taken::Put(2), LibraryOrder::Any))])
+    .abilities(&[Ability::spell().effect(&dig(you(), 5, taken_into_hand(2), LibraryOrder::Any))])
     .card();
 
 #[cfg(feature = "scenarios")]

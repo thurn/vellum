@@ -251,7 +251,16 @@ impl Ctx {
                 matching,
                 when_found,
             } => self.exile_until_clauses(player, matching, when_found),
-            Effect::RevealUntil { player, filter } => vec![self.reveal_until(player, filter)],
+            Effect::RevealUntil {
+                player,
+                filter,
+                then: None,
+            } => vec![self.reveal_until(player, filter)],
+            Effect::RevealUntil {
+                player,
+                filter,
+                then: Some(then),
+            } => self.reveal_until_then(player, filter, *then),
             Effect::Dig {
                 player,
                 look,
