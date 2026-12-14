@@ -56,20 +56,31 @@ pub mod scenarios {
                 ME.chooses(DecisionKind::Blocker, KASHI),
                 advance_to(2, TurnStep::CombatDamage),
                 Resolve,
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.answers(DecisionKind::Attacker, Pick::Done),
                 advance_to(4, TurnStep::Upkeep),
                 THEM.tapped(WOLF, 1),
             ]),
         // Each creature dealt damage is an occurrence of its own (see CR 603.2c).
         setup("Blocked by two creatures, it triggers once for each")
-            .battlefield(P1, &[Card::LlanowarElves, Card::RagingGoblin])
+            .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(KASHI),
-                THEM.chooses(DecisionKind::Blocker, Card::LlanowarElves),
-                THEM.chooses(DecisionKind::Blocker, Card::RagingGoblin),
-                ME.chooses(DecisionKind::DamageDivision, Card::LlanowarElves),
-                ME.chooses(DecisionKind::DamageDivision, Card::RagingGoblin),
+                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+                ME.chooses(DecisionKind::DamageDivision, Prop::Vanilla),
+                ME.chooses(DecisionKind::DamageDivision, Prop::Flier),
+                ME.answers(
+                    DecisionKind::TriggerOrder,
+                    Pick::Trigger {
+                        card: KASHI,
+                        ability: 0,
+                    },
+                ),
+                advance_to(1, TurnStep::CombatDamage),
                 stack(2),
             ]),
         setup("Combat damage to a player does nothing")

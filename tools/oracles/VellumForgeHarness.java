@@ -3554,7 +3554,10 @@ public final class VellumForgeHarness {
                         .min(java.util.Comparator.comparingLong(Card::getGameTimestamp)).orElseThrow();
                 assigned.merge(first, damage, Integer::sum);
             } else if (damage > 0) {
-                candidates.sort(java.util.Comparator.comparingLong(Card::getGameTimestamp));
+                // Permanents a scenario's state puts onto the battlefield share a timestamp, and
+                // Vellum orders them as the state lists them, which is their battlefield order.
+                candidates.sort(java.util.Comparator.comparingLong(Card::getGameTimestamp)
+                        .thenComparingInt(c -> c.getController().getCardsIn(ZoneType.Battlefield).indexOf(c)));
                 for (Card blocker : candidates) {
                     int belowLethal = Math.max(0, blocker.getNetToughness() - blocker.getDamage() - 1);
                     int assignedHere = Math.min(belowLethal, damage);
