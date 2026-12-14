@@ -57,19 +57,10 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         return f": {ability['reconfigure']}"
     if keyword is not None and keyword.startswith("Equip "):
         # A card with several equip abilities, as Blackblade Reforged's "Equip legendary
-        # creature {3}" and "Equip {7}" (CR 702.6c), is told apart by its whole line, which
-        # Forge's description repeats: the keyword, any quality and the cost.
-        lines = [
-            p
-            for p in cards.paragraphs(cards.written_on(card, how))
-            if p.startswith("Equip ")
-        ]
-        if len(lines) > 1:
-            mana = keyword[len("Equip ") :]
-            matching = [line for line in lines if line.split(" (")[0].endswith(" " + mana)]
-            if len(matching) != 1:
-                raise Unsupported("an equip ability not found by its cost in Oracle text")
-            return matching[0].split(" (")[0]
+        # creature {3}" and "Equip {7}", is told apart by its whole line.
+        line = cards.equip_line(card, how, keyword)
+        if line is not None:
+            return line
     if keyword is not None:
         # Forge's description of a keyword ability names the keyword.
         return keyword.split(" ")[0].capitalize()
