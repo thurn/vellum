@@ -3170,6 +3170,11 @@ malevolent-rumble/takes-a-permanent-0
 malevolent-rumble/takes-a-permanent-ask-2
 malevolent-rumble/takes-a-permanent-no-1
 malevolent-rumble/with-rest-in-peace-exiles-the-rest
+mammoth-bellow/a-card-cast-with-harmonize-taps-a-3-power-creature-for-3-less-and-is-exiled
+mammoth-bellow/cast-from-the-hand-it-creates-a-55-green-elephant
+mammoth-bellow/harmonize-countered-it-is-still-exiled
+mammoth-bellow/harmonize-tapping-a-3-power-creature-costs-2gur-then-is-exiled-0
+mammoth-bellow/harmonize-tapping-nothing-pays-the-full-cost
 mana-crypt/a-flip-won-does-nothing-a-loss-would
 mana-crypt/damage-an-effect-deals-to-a-player-is-that-players-life-lost
 mana-crypt/s-flip-lost-3-damage-to-its-controller
