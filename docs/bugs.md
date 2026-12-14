@@ -4071,8 +4071,8 @@ fixed in the same session. Newest first.
   `vellum_card/src/check/targets_filter.rs`, `Scope::spell_filter` and
   `trigger_subject` did not check `filter.chosen_values() > 0`, and `what_read`
   did not refuse `filter.reads_chosen()`, allowing `Filter::Targets` and
-  `Filter::Chosen` in the same filter where only one X is passed. Fixed both
-  and added tests in `engine/crates/vellum_rules/tests/all/targets_filter.rs`.
+  `Filter::Chosen` in the same filter where only one X is passed. Fixed both and
+  added tests in `engine/crates/vellum_rules/tests/all/targets_filter.rs`.
 
 - **`Filter::Whose(&Players::Chosen)` / `Filter::Owned(&Players::Chosen)` and
   target specs with `Filter::Chosen` did not read the chosen value.**

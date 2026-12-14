@@ -306,6 +306,7 @@ fn a_static_ability_affects_the_permanents_of_the_chosen_color() {
 /// panicking, and a target spec with `Filter::Chosen` reads the source's chosen value.
 #[test]
 fn chosen_player_filter_and_chosen_type_target_spec() {
+    use crate::facade::replacement::event::Sink;
     use vellum_card::prelude::{card, creature, destroy, target, Cost, TargetKind, TargetSpec};
     use vellum_rules::continuous::layers;
 
@@ -357,28 +358,15 @@ fn chosen_player_filter_and_chosen_type_target_spec() {
     let opp = s.opponents_of(p).in_seat_order().next().unwrap();
     let mut x = Scratch::new();
 
-    let mine = to_hand(&t, &mut s, p, "Test Red Goblin");
-    s.move_object(
-        &mut crate::facade::replacement::event::Sink::off(),
-        mine,
-        Zone::Battlefield,
-        Place::Top,
-    )
-    .unwrap();
-    let theirs = to_hand(&t, &mut s, opp, "Test Green Bear");
-    s.move_object(
-        &mut crate::facade::replacement::event::Sink::off(),
-        theirs,
-        Zone::Battlefield,
-        Place::Top,
-    )
-    .unwrap();
-    layers::refresh(
-        &mut s,
-        &t,
-        &mut crate::facade::replacement::event::Sink::off(),
-    )
-    .unwrap();
+    let (mine, theirs) = (
+        to_hand(&t, &mut s, p, "Test Red Goblin"),
+        to_hand(&t, &mut s, opp, "Test Green Bear"),
+    );
+    s.move_object(&mut Sink::off(), mine, Zone::Battlefield, Place::Top)
+        .unwrap();
+    s.move_object(&mut Sink::off(), theirs, Zone::Battlefield, Place::Top)
+        .unwrap();
+    layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
 
     resolve(&t, &mut s, &mut x, p, "Test Chosen Player Lord", None);
     assert_eq!((s.power(&t, mine), s.toughness(&t, mine)), (1, 1));
@@ -395,9 +383,7 @@ fn chosen_player_filter_and_chosen_type_target_spec() {
     let d = decide(&t, &mut s, &mut x, &mut Replay);
     let act = (0..d.len() as u16)
         .map(crate::facade::Choice)
-        .find(|&c| {
-            matches!(d.candidates.option(c), Some(Opt::Activate { slot, .. }) if slot == killer)
-        })
+        .find(|&c| matches!(d.candidates.option(c), Some(Opt::Activate { slot, .. }) if slot == killer))
         .expect("killer ability is offered");
     apply(&mut s, &t, &mut x, &mut Replay, act);
     for _ in 0..2 {

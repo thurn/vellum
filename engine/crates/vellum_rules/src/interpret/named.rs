@@ -20,7 +20,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
-use crate::interpret::{choices, Outcome, Run, Scene};
+use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::Layout;
 use crate::query::Copiable;
 use crate::table::GameTable;

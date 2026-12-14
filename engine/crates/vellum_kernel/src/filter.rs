@@ -423,11 +423,11 @@ fn owned_by_all<L: Layout>(
 /// [`Players::Chosen`] against the chosen player's seat passed as `x` ([`crate::chosen::ChosenValue::x`]).
 #[inline]
 fn is_for_x(players: &Players, player: Seat, you: Seat, x: u32) -> bool {
-    match players {
-        Players::Chosen => x
-            .checked_sub(1)
-            .is_some_and(|seat| u32::from(player.get()) == seat),
-        other => is_for(other, player, you),
+    if let Players::Chosen = players {
+        x.checked_sub(1)
+            .is_some_and(|seat| u32::from(player.get()) == seat)
+    } else {
+        is_for(players, player, you)
     }
 }
 

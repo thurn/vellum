@@ -11,8 +11,8 @@ use vellum_card::{
     TargetKind, TargetSpec, Trigger, Types,
 };
 
-use super::cast::{cast, Game};
 use super::LAND;
+use super::cast::{Game, cast};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};

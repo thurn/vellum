@@ -3,21 +3,21 @@
 //!
 //! Implements: CR 115.3, CR 115.5, CR 702.11b, CR 702.11d, CR 702.18
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Abilities, Ability, Colors, FaceIx, TargetKind, TargetSpec, Words};
-use crate::decision::{Candidates, Opt, OPTIONS};
+use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::filter::{self, Evaluate, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{index, Layout, Queue, Small};
+use crate::layout::{Layout, Queue, Small, index};
 use crate::replacement::event::Sink;
 use crate::state::{
     AbilityTarget, CastKind, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, Target,
     Zone,
 };
 use crate::table::{Capability, GameTable};
-use crate::PlayerSet;
 
 mod change;
 pub(super) mod costs;
