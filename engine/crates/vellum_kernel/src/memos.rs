@@ -51,6 +51,7 @@ mod piles;
 mod preparation;
 mod spell;
 
+pub use chosen::chosen_color;
 pub use graveyard_cast::AbilityKey;
 use kinds::Kinds;
 pub use link::{Link, LinkKind};

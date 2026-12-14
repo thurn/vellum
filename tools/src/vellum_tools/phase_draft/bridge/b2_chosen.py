@@ -11,9 +11,32 @@ player" from the clauses that refer to it (Stuffy Doll's damage target is a
 
 from __future__ import annotations
 
+import weakref
+
 from ..build import Ability, Build
-from ..node import Node, Unsupported
-from ..registry import EFFECTS, PROPERTIES, REPLACEMENTS
+from ..node import Node, Unsupported, fixed, node_kind
+from ..registry import (
+    EFFECTS,
+    MODIFICATIONS,
+    PRODUCED,
+    PROPERTIES,
+    REPLACEMENTS,
+    STATIC_MODES,
+    AbilityReader,
+)
+from . import b3_define_pt as _b3_define_pt
+
+# The `ChosenKind::...` expression recorded by a card's as-enters `Choose` replacement,
+# keyed by `id(build)` (cleared when `build` is collected) so
+# `MODIFICATIONS["AddChosenSubtype"]` reads the kind from the card's own choice rather
+# than Phase's `kind` field (which writes `BasicLandType` even for creature types).
+_CHOSEN_KIND: dict[int, str] = {}
+
+# Fixed P/T modifications that Phase emits when it drops a "for each" scaling clause
+# (such as Nyxathid's "-1/-1 for each card in the chosen player's hand").
+_FIXED_PT: frozenset[str] = frozenset(
+    {"AddPower", "AddToughness", "SetPower", "SetToughness"}
+)
 
 # Phase's `choice_type` and the `ChosenKind` Vellum names it with. `LandType`, which
 # Phase writes for "choose a land type", is not a basic land type and is left out.
@@ -89,6 +112,9 @@ def moved(previous: object) -> object:
         code.expect("persist", True, required=True)
         code.finish()
         body.finish()
+        key = id(build)
+        _CHOSEN_KIND[key] = kind
+        weakref.finalize(build, _CHOSEN_KIND.pop, key, "")
         return Ability(f"Ability::replacing(&Replacement::choose_as_enters({kind}))")
 
     return read
@@ -118,3 +144,105 @@ for _key, _kind in (
     ("IsChosenCardType", "CardType"),
 ):
     PROPERTIES.register(_key, chosen_property(_kind))  # type: ignore[arg-type]
+
+
+def chosen_color_mana(node: Node, build: Build, payment: str) -> str:
+    """`{T}: Add one mana of the chosen color.` (Heraldic Banner, Coldsteel Heart)."""
+    if fixed(node.take("count")) != 1:
+        raise Unsupported(
+            "mana produced.count: expected Fixed 1 for ChosenColor",
+            node_kind("mana_produced", "ChosenColor"),
+        )
+    return f"Ability::mana_of({payment}, &[Term::chosen_color()])"
+
+
+def add_chosen_color(node: Node, build: Build) -> str:
+    """`Modification::Chosen { kind: ChosenKind::Color, set }` from the ability's wording.
+
+    Phase also writes `AddChosenColor` for resolution choices ("the color of your choice"),
+    which are refused here because `Modification::Chosen` reads a permanent's memo.
+    """
+    desc = build.description.lower()
+    if (
+        "in addition to its other colors" in desc
+        or "in addition to their other colors" in desc
+    ):
+        return "Modification::Chosen { kind: ChosenKind::Color, set: false }"
+    if (
+        "is the chosen color" in desc or "are the chosen color" in desc
+    ) and "in addition to" not in desc:
+        return "Modification::Chosen { kind: ChosenKind::Color, set: true }"
+    raise Unsupported(
+        f"modification:AddChosenColor: unsupported phrasing {build.description!r}",
+        "modification:AddChosenColor",
+    )
+
+
+def add_chosen_subtype(node: Node, build: Build) -> str:
+    """`Modification::Chosen { kind, set }` for a chosen creature type or basic land type.
+
+    Phase writes `kind: "BasicLandType"` even for creature types (Adaptive Automaton,
+    Metallic Mimic), so the kind comes from the card's own as-enters `Choose` replacement.
+    """
+    node.take("kind")
+    kind = _CHOSEN_KIND.get(id(build))
+    if kind not in ("ChosenKind::CreatureType", "ChosenKind::BasicLandType"):
+        raise Unsupported(
+            "modification:AddChosenSubtype: card has no as-enters subtype Choose",
+            "modification:AddChosenSubtype",
+        )
+    desc = build.description.lower()
+    if (
+        "is the chosen type in addition to its other types" in desc
+        or "are the chosen type in addition to their other types" in desc
+    ):
+        return f"Modification::Chosen {{ kind: {kind}, set: false }}"
+    if (
+        "enchanted land is the chosen type" in desc or "is the chosen type." in desc
+    ) and "in addition to" not in desc:
+        if kind != "ChosenKind::BasicLandType":
+            raise Unsupported(
+                f"modification:AddChosenSubtype: set: true unsupported for {kind}",
+                "modification:AddChosenSubtype",
+            )
+        return f"Modification::Chosen {{ kind: {kind}, set: true }}"
+    raise Unsupported(
+        f"modification:AddChosenSubtype: unsupported phrasing {build.description!r}",
+        "modification:AddChosenSubtype",
+    )
+
+
+def reject_for_each_dropped(previous: AbilityReader) -> AbilityReader:
+    """Rejects a `Continuous` static ability whose description contains 'for each' when
+    Phase emitted only fixed P/T numbers (Nyxathid)."""
+
+    def read(node: Node, build: Build) -> Ability:
+        values = node.fields.get("modifications")
+        if (
+            "for each" in build.description.lower()
+            and isinstance(values, list)
+            and values
+            and all(
+                isinstance(v, dict)
+                and v.get("type") in _FIXED_PT
+                and isinstance(v.get("value"), int)
+                for v in values
+            )
+        ):
+            raise Unsupported(
+                "static.modifications: Phase dropped 'for each' scaling",
+                "modifications:for-each-dropped",
+            )
+        return previous(node, build)
+
+    return read
+
+
+PRODUCED.register("ChosenColor", chosen_color_mana)
+MODIFICATIONS.register("AddChosenColor", add_chosen_color)
+MODIFICATIONS.register("AddChosenSubtype", add_chosen_subtype)
+# `b3_define_pt` registered `Continuous` above; wrap it to reject dropped "for each" statics.
+assert _b3_define_pt is not None
+STATIC_MODES.readers["Continuous"] = reject_for_each_dropped(
+    STATIC_MODES.readers["Continuous"]
+)

@@ -20,7 +20,10 @@ pub static CARD: CardDef = Printed::PaintersServant
         Ability::static_ability(&LayerSpec {
             affected: Objects::Everywhere(Filter::Any),
             condition: None,
-            modifications: &[Modification::AddChosenColor],
+            modifications: &[Modification::Chosen {
+                kind: ChosenKind::Color,
+                set: false,
+            }],
         }),
     ])
     .card();

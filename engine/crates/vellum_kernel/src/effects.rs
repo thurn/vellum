@@ -49,7 +49,7 @@ mod store;
 pub mod text;
 mod while_controlled;
 
-pub use change::{Characteristics, LayerChange, read_layer};
+pub use change::{Characteristics, LayerChange, Resolved, read_layer};
 pub use mana::ManaEffect;
 pub use on::EffectsOn;
 pub use permission::{Permission, Permitted};

@@ -88,3 +88,15 @@ impl<L: Layout> State<L> {
         }
     }
 }
+
+/// The mana color chosen as the permanent in `source` entered ([`ChosenValue::Color`]), if it
+/// chose one. Used by [`vellum_card::Kinds::Chosen`] (Heraldic Banner, Coldsteel Heart) and
+/// mana-production triggers that add mana of the chosen color.
+#[inline]
+pub fn chosen_color<L: Layout>(s: &State<L>, source: L::Slot) -> Option<vellum_card::ManaColor> {
+    let ChosenValue::Color(colors) = s.chosen(source)? else {
+        return None;
+    };
+    (colors.0.is_power_of_two() && colors.0 < (1 << 5))
+        .then(|| vellum_card::ManaColor::ALL[colors.0.trailing_zeros() as usize])
+}

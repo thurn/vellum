@@ -1760,9 +1760,13 @@ public final class VellumForgeHarness {
                             .collect(Collectors.toSet()));
             boolean allCreatureTypes = state.get("all_creature_types").getAsBoolean();
             snapshotEquals("has every creature type", allCreatureTypes, type.hasAllCreatureTypes());
-            snapshotEquals("subtypes", Set.copyOf(strings(state.getAsJsonArray("subtypes"))),
+            Set<String> expectedSubtypes = Set.copyOf(strings(state.getAsJsonArray("subtypes")));
+            snapshotEquals("subtypes", expectedSubtypes,
                     type.getSubtypes().stream()
                             .filter(subtype -> !allCreatureTypes || !forge.card.CardType.isACreatureType(subtype))
+                            // "Kithkin" is this harness's stand-in for Vellum's "Another creature type",
+                            // which has no bit in Vellum's game subtype set.
+                            .filter(subtype -> expectedSubtypes.contains("Kithkin") || !subtype.equals("Kithkin"))
                             .collect(Collectors.toSet()));
             Set<String> keywords = SNAPSHOT_KEYWORDS.stream().filter(card::hasKeyword)
                     .map(Enum::name).collect(Collectors.toSet());

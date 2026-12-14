@@ -108,7 +108,7 @@ impl<L: Layout> State<L> {
                     | Modification::CantHaveKeywords(_)
                     | Modification::SetColorWords(_)
                     | Modification::AddColorWords(_)
-                    | Modification::AddChosenColor
+                    | Modification::Chosen { .. }
                     | Modification::SetBasePt(..)
                     | Modification::SwitchPt
                     | Modification::AddProtection(_)

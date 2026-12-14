@@ -1431,10 +1431,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 permanent.getCardType(currentGame).stream().map(Enum::name).collect(Collectors.toSet()));
         Assert.assertEquals("has every creature type: " + name, allCreatureTypes,
                 permanent.isAllCreatureTypes(currentGame));
-        Assert.assertEquals("subtypes of " + name, snapshotNames(subtypes),
+        Set<String> expectedSubtypes = snapshotNames(subtypes);
+        Assert.assertEquals("subtypes of " + name, expectedSubtypes,
                 permanent.getSubtype(currentGame).stream()
                         .filter(subtype -> !allCreatureTypes || !SubType.getCreatureTypes().contains(subtype))
-                        .map(SubType::toString).collect(Collectors.toSet()));
+                        .map(SubType::toString)
+                        // "Kithkin" is this harness's stand-in for Vellum's "Another creature type",
+                        // which has no bit in Vellum's game subtype set.
+                        .filter(subtype -> expectedSubtypes.contains("Kithkin") || !subtype.equals("Kithkin"))
+                        .collect(Collectors.toSet()));
         Set<String> actualKeywords = SNAPSHOT_KEYWORDS.entrySet().stream()
                 .filter(entry -> permanent.getAbilities(currentGame).stream().anyMatch(entry.getValue()::isInstance))
                 .map(Map.Entry::getKey).collect(Collectors.toSet());

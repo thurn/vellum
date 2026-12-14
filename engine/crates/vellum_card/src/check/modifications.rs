@@ -119,7 +119,7 @@ impl Scope<'_> {
         let mut i = 0;
         while i < modifications.len() {
             let part = match modifications[i] {
-                Modification::AddChosenColor => Err(Malformed::ChosenColor),
+                Modification::Chosen { .. } => Err(Malformed::ChosenColor),
                 // "It loses [an ability of its own]": a resolving effect may name an ability
                 // of the face of the permanent it is on, as Animate Dead's enters ability
                 // does of its enchant ability.
@@ -219,12 +219,20 @@ impl Scope<'_> {
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
-            | Modification::AddChosenColor
+            | Modification::Chosen {
+                kind: crate::ChosenKind::Color | crate::ChosenKind::BasicLandType,
+                ..
+            }
+            | Modification::Chosen {
+                kind: crate::ChosenKind::CreatureType,
+                set: false,
+            }
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::AddEveryCreatureType => Ok(()),
+            Modification::Chosen { .. } => Err(Malformed::ChosenColor),
         }
     }
 }

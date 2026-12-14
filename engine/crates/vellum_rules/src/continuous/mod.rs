@@ -263,18 +263,19 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
-            | Modification::AddChosenColor
+            | Modification::Chosen { .. }
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::AddEveryCreatureType
             | Modification::Lend(_)) => {
-                // The definition check refuses "the chosen color" in a resolving effect.
-                let chosen = || unreachable!("a resolving effect with the chosen color");
-                match LayerChange::resolve(modification, you, &words, chosen)? {
-                    Some(change) => change,
-                    None => no_primitive(&modification),
+                // The definition check refuses `Modification::Chosen` in a resolving effect.
+                let chosen = || unreachable!("a resolving effect with a chosen modification");
+                match LayerChange::resolve(modification, run.game().table, you, &words, chosen)? {
+                    vellum_kernel::effects::Resolved::Apply(change) => change,
+                    vellum_kernel::effects::Resolved::Skip => continue,
+                    vellum_kernel::effects::Resolved::ReadInLayers => no_primitive(&modification),
                 }
             }
         };
@@ -456,13 +457,14 @@ fn on_spells<L: Layout>(
                 Modification::SetBasePt(..)
                     | Modification::ModifyPtBy { .. }
                     | Modification::AddProtection(Protection::ChosenColor)
-                    | Modification::AddChosenColor
+                    | Modification::Chosen { .. }
             );
             if !simple {
                 continue;
             }
-            let none = || vellum_card::Colors::NONE;
-            if let Some(change) = LayerChange::resolve(modification, you, &words, none)? {
+            if let vellum_kernel::effects::Resolved::Apply(change) =
+                LayerChange::resolve(modification, game.table, you, &words, || None)?
+            {
                 (game.state).start_layer_on_spell(card, spell, change, duration)?;
             }
         }

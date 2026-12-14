@@ -462,34 +462,30 @@ impl Ctx {
 
     /// One term of a mana ability's product ([`Term`]).
     fn term(&mut self, term: Term) -> String {
+        let count = |this: &mut Self| {
+            if let Amount::Fixed(n) = term.amount {
+                number(n)
+            } else {
+                this.amount(term.amount)
+            }
+        };
         let bits = match term.kinds {
             crate::mana::Kinds::Fixed(bits) => bits,
             crate::mana::Kinds::CouldProduce(filter) => {
                 let kind = super::filters::Kind::Permanent;
                 let what = self.noun(*filter, kind).indefinite(kind);
-                let count = if let Amount::Fixed(n) = term.amount {
-                    number(n)
-                } else {
-                    self.amount(term.amount)
-                };
-                return format!("{count} mana of any type that {what} could produce");
+                return format!("{} mana of any type that {what} could produce", count(self));
             }
             crate::mana::Kinds::ColorsOfExiledWithThis => {
-                let count = if let Amount::Fixed(n) = term.amount {
-                    number(n)
-                } else {
-                    self.amount(term.amount)
-                };
-                return format!("{count} mana of any of the exiled card's colors");
+                return format!("{} mana of any of the exiled card's colors", count(self));
             }
             crate::mana::Kinds::CommanderIdentity => {
-                let count = if let Amount::Fixed(n) = term.amount {
-                    number(n)
-                } else {
-                    self.amount(term.amount)
-                };
-                return format!("{count} mana of any color in your commander's color identity");
+                return format!(
+                    "{} mana of any color in your commander's color identity",
+                    count(self)
+                );
             }
+            crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
         };
         let kinds: Vec<ManaColor> = ManaColor::ALL
             .into_iter()

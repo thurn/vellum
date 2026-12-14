@@ -1,18 +1,20 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, Amount, BlockedBy, Condition, CounterKind, Draws, Duration, Filter,
-    Governed, LayerSpec, ManaCost, Modification, Objects, Replaced, Replacement, Rewrite,
-    RuleChange, Types, When, Zone,
+    Ability, AbilitySources, Amount, BlockedBy, ChosenKind, Condition, CounterKind, Draws,
+    Duration, Filter, Governed, LayerSpec, ManaCost, Modification, Objects, Replaced, Replacement,
+    Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, leak, leak_slice, operands};
 
 mod assigns;
 mod blocked_by;
+mod modifications;
 mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
+use modifications::modifications_of;
 use small::{player_rule_neighbours, skipped_steps};
 use spells::{ability_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours};
 
@@ -214,58 +216,6 @@ pub(super) fn modify_neighbours(
     out
 }
 
-fn modifications_of(modification: Modification) -> Neighbours<Modification> {
-    use Modification as M;
-    let mut out = Vec::new();
-    let mut add = |m| out.push((format!("{m:?}"), m));
-    match modification {
-        M::AddTypes(types) | M::RemoveTypes(types) => add(M::SetTypes(types)),
-        M::SetTypes(types) => add(M::AddTypes(types)),
-        M::AddSubtypeWord(word) => add(M::SetSubtypeWord(word)),
-        M::SetSubtypeWord(word) => add(M::AddSubtypeWord(word)),
-        M::AddColorWords(words) => add(M::SetColorWords(words)),
-        M::SetColorWords(words) => add(M::AddColorWords(words)),
-        // A loss beside a "can't have" of the same keywords does nothing, so only this one moves.
-        M::CantHaveKeywords(keywords) => add(M::LoseKeywords(keywords)),
-        M::ModifyPt(p, t) => {
-            for p in costs::signed(p) {
-                add(M::ModifyPt(p, t));
-            }
-            for t in costs::signed(t) {
-                add(M::ModifyPt(p, t));
-            }
-        }
-        M::DefinePt { power, toughness } => {
-            if let Some(p) = power {
-                for (_, p) in operands::amounts(*p) {
-                    add(M::DefinePt {
-                        power: Some(leak(p)),
-                        toughness,
-                    });
-                }
-            }
-            if let Some(t) = toughness {
-                for (_, t) in operands::amounts(*t) {
-                    add(M::DefinePt {
-                        power,
-                        toughness: Some(leak(t)),
-                    });
-                }
-            }
-        }
-        M::SetBasePt(p, t) => {
-            for (_, p) in operands::amounts(*p) {
-                add(M::SetBasePt(leak(p), t));
-            }
-            for (_, t) in operands::amounts(*t) {
-                add(M::SetBasePt(p, leak(t)));
-            }
-        }
-        _ => {}
-    }
-    out
-}
-
 fn replacement_events(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
@@ -383,6 +333,18 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
         Rewrite::Dredge(n) => numbers(n, Rewrite::Dredge),
         Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
+        Rewrite::Choose(ChosenKind::Player, filter) => out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            "Opponent".to_owned(),
+            rewrite(Rewrite::Choose(ChosenKind::Opponent, filter)),
+        )),
+        Rewrite::Choose(ChosenKind::Opponent, filter) => out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            "Player".to_owned(),
+            rewrite(Rewrite::Choose(ChosenKind::Player, filter)),
+        )),
         _ => {}
     }
     if let Rewrite::EntersTappedUnlessYouControl(n, filter) = replacement.rewrite {
