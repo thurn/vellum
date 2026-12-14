@@ -48,7 +48,8 @@ pub(super) fn note_blocks<L: Layout>(s: &State<L>, sink: &mut Sink<L>) {
     sink.apart();
 }
 
-/// Sends one [`Event::Blocked`] for each blocking pair to the trigger matcher, once the
+/// Sends one [`Event::Blocked`] for each blocking pair, and one [`Event::Unblocked`] for each
+/// attacking creature no blocker was declared for, to the trigger matcher, once the
 /// declaration is complete and banding has spread its blocks, ordered by attacker and then
 /// by blocker, each in the order they entered the battlefield. The first pair of each attacker
 /// and of each blocker is marked, for the abilities that trigger once per creature
@@ -84,6 +85,13 @@ pub(super) fn raise_blocked_pairs<L: Layout>(s: &mut State<L>, t: &GameTable) ->
                 first_for_blocker,
             };
             first_for_attacker = false;
+            trigger::match_event(s, t, &event)?;
+        }
+        // No blocker was declared for it: "attacks and isn't blocked" (see CR 509.3g).
+        if first_for_attacker && !s.object(attacker).is_blocked() {
+            let event = Event::Unblocked {
+                attacker: s.object_ref(attacker),
+            };
             trigger::match_event(s, t, &event)?;
         }
     }

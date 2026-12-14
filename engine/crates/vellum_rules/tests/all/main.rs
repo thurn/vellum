@@ -206,6 +206,7 @@ mod shroud;
 mod signed_pt;
 mod skip_untap;
 mod soulbond;
+mod source_durations;
 mod special_actions;
 mod speed;
 mod spell_costs;

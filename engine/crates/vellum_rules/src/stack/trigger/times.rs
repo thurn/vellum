@@ -60,6 +60,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::Blocked { .. }
+        | MatchedEvent::Unblocked { .. }
         | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::DealtDamage { .. }
         | MatchedEvent::Tapped { .. }
@@ -168,6 +169,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::Blocked { .. }
+        | MatchedEvent::Unblocked { .. }
         | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::Tapped { .. }
         | MatchedEvent::Untapped { .. }

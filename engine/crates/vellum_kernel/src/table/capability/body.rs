@@ -148,6 +148,18 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         } = instruction
         {
             walked.set(walked.get() | Capability::BoundDurations.bit());
+        } else if let Effect::Modify { duration, .. }
+        | Effect::ChangeText { duration, .. }
+        | Effect::ChangeRule { duration, .. } = instruction
+            && matches!(
+                duration,
+                vellum_card::Duration::WhileSource(_) | vellum_card::Duration::EndOfCombat
+            )
+        {
+            // "For as long as [this permanent] ..." ends at a state-based check once the
+            // source untaps or changes controller (see CR 611.2b), and "until end of combat"
+            // as the combat phase ends (see CR 500.5a).
+            walked.set(walked.get() | Capability::BoundDurations.bit());
         }
         false
     });

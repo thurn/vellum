@@ -52,7 +52,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Numbers the live timestamps 0, 1, 2 and on in the order they were given: those of
-    /// the permanents, continuous effects and keyword counters the layers compare. An object
+    /// the permanents, continuous effects and keyword counters the layers compare, and those
+    /// by which a source holds its effects. An object
     /// off the battlefield keeps its stale timestamp, which nothing reads, and takes a new one
     /// as it enters. Out of line: a game comes here after some 65,000 timestamps, if ever.
     #[cold]
@@ -65,6 +66,8 @@ impl<L: Layout> State<L> {
             .collect();
         live.extend(self.effects.timestamps_mut().map(|t| *t));
         live.extend(self.counters.timestamps_mut().map(|t| *t));
+        // A source holds its effects by their timestamps, which are numbered with them.
+        live.extend(self.memos.held_timestamps_mut().map(|t| t.get()));
         live.sort_unstable();
         live.dedup();
         let rank = |timestamp: u16| {
@@ -81,6 +84,9 @@ impl<L: Layout> State<L> {
         }
         for timestamp in self.counters.timestamps_mut() {
             *timestamp = rank(*timestamp);
+        }
+        for mut timestamp in self.memos.held_timestamps_mut() {
+            timestamp.set(rank(timestamp.get()));
         }
         self.zones.next_timestamp =
             u16::try_from(live.len()).expect("fewer live timestamps than a u16 numbers");
@@ -111,5 +117,48 @@ mod tests {
         let timestamps: Vec<u16> = s.effects().iter().map(|e| e.timestamp).collect();
         assert_eq!(timestamps, [0, 1, 2, 3]);
         assert_eq!(s.zones.next_timestamp, 4);
+    }
+
+    /// A source holds its effects by their timestamps, which are numbered again with them, so
+    /// it still holds each, and its effects still end as it leaves.
+    #[test]
+    fn a_source_holds_its_effects_after_the_timestamps_are_numbered_again() {
+        let mut s: State<Small> = State::empty(Profile::EXACT);
+        s.zones.next_timestamp = u16::MAX - 2;
+        let source = Slot::from_index(10);
+        s.object_mut(source).zone = crate::state::Zone::Battlefield;
+        let source = Permanent::unchecked(s.object_ref(source));
+        for i in 0..4 {
+            let on = s.object_ref(Slot::from_index(i));
+            let effect = Continuous::Layer(Permanent::unchecked(on), LayerChange::ModifyPt(1, 1));
+            s.start_bound(source, CardIx::FIRST, effect, Duration::WhileSourceHere)
+                .unwrap();
+        }
+        let timestamps: Vec<u16> = s.effects().iter().map(|e| e.timestamp).collect();
+        assert_eq!(timestamps, [0, 1, 2, 3]);
+        let held: Vec<u16> = s.memos.held().map(|(_, timestamp)| timestamp).collect();
+        assert_eq!(
+            held, timestamps,
+            "each memo names its effect's new timestamp"
+        );
+        s.forget_stored(source.slot());
+        assert!(s.effects().is_empty(), "they end with their source");
+    }
+
+    /// Past the memos a small game holds, holding one more effect is `Full`, so the game
+    /// continues in the large layout.
+    #[test]
+    fn holding_more_effects_than_the_small_memos_fit_is_full() {
+        let mut s: State<Small> = State::empty(Profile::EXACT);
+        let source = Slot::from_index(10);
+        s.object_mut(source).zone = crate::state::Zone::Battlefield;
+        let source = Permanent::unchecked(s.object_ref(source));
+        let on = Permanent::unchecked(s.object_ref(Slot::from_index(1)));
+        let full = (0..=crate::memos::MEMOS).find_map(|_| {
+            let effect = Continuous::Layer(on, LayerChange::ModifyPt(1, 1));
+            s.start_bound(source, CardIx::FIRST, effect, Duration::WhileSourceHere)
+                .err()
+        });
+        assert!(full.is_some());
     }
 }

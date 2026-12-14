@@ -460,6 +460,14 @@ pub enum Event<L: Layout = Small> {
         result: u8,
         source: Option<ObjectRef<L>>,
     },
+    /// An attacking creature no blocker was declared for, once the declaration of blockers is
+    /// complete, for "attacks and isn't blocked" (see [CR 509.3g]). Only trigger matching reads
+    /// it, as it reads [`Event::Blocked`].
+    ///
+    /// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
+    Unblocked {
+        attacker: ObjectRef<L>,
+    },
 }
 
 impl Copy for Event<Small> {}

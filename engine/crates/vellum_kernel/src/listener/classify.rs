@@ -89,8 +89,15 @@ pub enum TargetedTrigger {
 /// opposing creature the filter accepts.
 #[derive(Clone, Copy, Debug)]
 pub enum BlockedTrigger {
-    BecomesBlocked { by: Option<&'static Filter> },
-    BlocksOrBecomesBlocked { by: Option<&'static Filter> },
+    BecomesBlocked {
+        by: Option<&'static Filter>,
+    },
+    BlocksOrBecomesBlocked {
+        by: Option<&'static Filter>,
+    },
+    /// "Attacks and isn't blocked": an attacker no blocker was declared for
+    /// ([`crate::event::Event::Unblocked`]).
+    Unblocked,
 }
 
 /// A [`TriggerEvent`] that is matched outside the listener table or invoked directly.
@@ -239,6 +246,7 @@ impl ClassifiedTrigger {
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 Self::Blocked(BlockedTrigger::BlocksOrBecomesBlocked { by })
             }
+            TriggerEvent::AttacksAndIsntBlocked => Self::Blocked(BlockedTrigger::Unblocked),
             TriggerEvent::LastCounterRemoved(kind) => Self::CountersRemoved(kind),
             TriggerEvent::IsDealtDamage { to, combat } => Self::DealtDamage { to, combat },
             TriggerEvent::Exploits => Self::Exploits,

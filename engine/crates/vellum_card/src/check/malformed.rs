@@ -218,6 +218,11 @@ pub enum Malformed {
     /// instruction that affects no object whose controller or attachment it could follow: only
     /// [`Effect::Modify`] and [`Effect::ChangeText`] take them.
     WhileControlled,
+    /// [`crate::Duration::WhileSource`] on a spell's or a static ability's instruction, which
+    /// has no permanent as its source to follow, or on an instruction other than
+    /// [`Effect::Modify`] and [`Effect::ChangeRule`]; or [`crate::Duration::EndOfCombat`] on
+    /// [`Effect::PermitCast`].
+    WhileSource,
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and
     /// [`crate::SUSPEND_CAST`] right after it, or one of those two without suspend before it.
     Suspend,
@@ -408,6 +413,9 @@ impl Malformed {
             }
             Malformed::WhileControlled => {
                 "`Duration::WhileControlled` (\"until you lose control of the spell or the permanent it becomes\") and `Duration::WhileAttached` (\"until it becomes unattached\") work only with `Effect::Modify` and `Effect::ChangeText`"
+            }
+            Malformed::WhileSource => {
+                "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify` and `Effect::ChangeRule` in a triggered or activated ability of a permanent, and `Effect::PermitCast` takes neither it nor `Duration::EndOfCombat`"
             }
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"

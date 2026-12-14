@@ -1,19 +1,43 @@
-//! Ending the turn during resolution.
+//! Ending the turn during resolution, and ending combat.
 //!
 //! Implements: CR 725.1
 
 use crate::card::Flow;
 use crate::continuous::arrival_timestamps;
+use crate::continuous::layers;
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::Layout;
-use crate::replacement::event::{self, Cause, Entry, Reason};
+use crate::replacement::event::{self, Cause, Entry, Reason, Sink};
 use crate::resolution::Resolution;
 use crate::state::TurnStep;
-use crate::state::{Pending, Zone};
+use crate::state::{Duration, Pending, State, Zone};
+use crate::table::{Capability, GameTable};
 use crate::zones::piles;
 use crate::{combat, sba};
+
+/// The combat phase ends: every creature is removed from combat (see [CR 511.3]): "As soon as
+/// the end of combat step ends, all creatures, battles, and planeswalkers are removed from
+/// combat." Effects that last until end of combat end with it ([CR 500.5a]): "Effects that
+/// last 'until end of combat' expire at the end of the combat phase, not at the beginning of
+/// the end of combat step." The phase ends this way too when its remaining steps are skipped
+/// or the turn ends early, so those effects never outlast it.
+///
+/// [CR 511.3]: https://yawgatog.com/resources/magic-rules/#R5113
+/// [CR 500.5a]: https://yawgatog.com/resources/magic-rules/#R5005a
+pub(super) fn combat_ends<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    s.end_combat();
+    if t.can(Capability::BoundDurations) {
+        s.expire(Duration::EndOfCombat);
+        layers::refresh(s, t, sink)?;
+    }
+    Ok(())
+}
 
 /// Ends the turn as part of the current resolution. If state-based actions need a
 /// choice, the resolution replays with that answer before it can enter cleanup.
@@ -135,7 +159,7 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
     let s = &mut *game.state;
     s.forget_last_known();
     if combat::in_combat(s.turn().step()) {
-        s.end_combat();
+        combat_ends(s, game.table, game.sink)?;
     }
     if !s.has_turn_plan() {
         s.plan_from_current_step(game.table)?;

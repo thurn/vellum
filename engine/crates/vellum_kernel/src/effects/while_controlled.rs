@@ -17,8 +17,15 @@
 //! rules end each time they unattach the permanent or attach it to something else
 //! ([`State::end_while_attached`]).
 //!
+//! "For as long as [this permanent] ..." binds an effect to its source (see [CR 611.2b]): it
+//! starts held by the source ([`State::start_bound`], a [`crate::memos::Memo::Holds`] on the
+//! source), ends as the source leaves the battlefield (`State::forget_keyed`), and ends at a
+//! state-based check once the source untaps or its controller changes, as the duration asks
+//! ([`State::end_unbound`]).
+//!
 //! [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 //! [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+//! [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
 //!
 //! Implements: none. Stores the effects for the rules that say when they end.
 
@@ -26,11 +33,11 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::object::ObjectRef;
-use crate::reference::{Permanent, Spell};
+use crate::reference::{Permanent, Permanents, Spell};
 use crate::state::State;
-use crate::store::Duration;
+use crate::store::{Duration, SeatBoundKind};
 
-use super::{Affects, ContinuousEffect, LayerChange, Payload};
+use super::{Affects, Continuous, ContinuousEffect, LayerChange, Payload};
 
 impl<L: Layout> State<L> {
     /// Starts a layer change of the card `source` on `spell`, with the next timestamp. It
@@ -134,5 +141,100 @@ impl<L: Layout> State<L> {
                     .is_some_and(|o| loose.contains(o.slot)))
         });
         self.settle_ended(done);
+    }
+
+    /// Starts `effect` of the card `card`, with a duration bound to `source` (see CR 611.2b
+    /// in the module's comment), with the next timestamp: never merged into another entry,
+    /// since each source holds its own. `source` holds it from here. The rules have checked
+    /// that the duration has begun.
+    ///
+    /// # Errors
+    ///
+    /// When the effects or the memos have no room.
+    #[cold]
+    #[inline(never)]
+    pub fn start_bound(
+        &mut self,
+        source: Permanent<L>,
+        card: L::Card,
+        effect: Continuous<L>,
+        duration: Duration,
+    ) -> Result<(), Full> {
+        debug_assert!(duration.bound_to_source());
+        let timestamp = self.take_timestamp();
+        self.push_effect(card, effect, duration, timestamp)?;
+        self.hold(source, timestamp)
+    }
+
+    /// [`State::start_effect_on_set`] with a duration bound to `source`, as
+    /// [`State::start_bound`] starts one effect.
+    ///
+    /// # Errors
+    ///
+    /// When the effects or the memos have no room.
+    #[cold]
+    #[inline(never)]
+    pub fn start_bound_on_set(
+        &mut self,
+        source: Permanent<L>,
+        card: L::Card,
+        members: Permanents<L>,
+        changes: &[LayerChange<L>],
+        duration: Duration,
+    ) -> Result<(), Full> {
+        debug_assert!(duration.bound_to_source());
+        let before = self.zones.next_timestamp;
+        self.start_effect_on_set(card, members, changes, duration)?;
+        // The effect took a timestamp if it began, the one before the next.
+        if self.zones.next_timestamp == before {
+            return Ok(());
+        }
+        self.hold(source, self.zones.next_timestamp - 1)
+    }
+
+    /// Ends each effect bound to a source that its source no longer keeps going: "for as long
+    /// as [it] remains tapped" once the source is untapped, "for as long as you control [it]"
+    /// once the player the duration names no longer controls it (see CR 611.2b in the module's
+    /// comment). One that ended never starts again, even if that player gets the source back.
+    /// Says whether any ended. The rules call it with the layer results fresh, in a game with
+    /// a card that starts such an effect, before any player would receive priority, as they
+    /// call [`State::end_lost_control`]. A source leaving the battlefield ends its effects as
+    /// it leaves.
+    pub fn end_unbound(&mut self) -> bool {
+        if !self.memos.any_holds() {
+            return false;
+        }
+        let mut ended: Vec<u16> = Vec::new();
+        for (slot, timestamp) in self.memos.held() {
+            let effect = self
+                .effects
+                .entries
+                .iter()
+                .find(|e| e.timestamp == timestamp);
+            let lapsed = match effect.map(|e| e.duration) {
+                // An effect that ended another way (its object left) leaves a memo behind.
+                None => true,
+                Some(Duration::WhileSourceTapped) => !self.object(slot).is_tapped(),
+                Some(Duration::Seated(bound)) => match bound.kind() {
+                    SeatBoundKind::YouControlSource => self.controller(slot) != bound.seat(),
+                    SeatBoundKind::YouControlSourceTapped => {
+                        self.controller(slot) != bound.seat() || !self.object(slot).is_tapped()
+                    }
+                    SeatBoundKind::NextTurn | SeatBoundKind::NextEndStep => false,
+                },
+                Some(_) => false,
+            };
+            if lapsed {
+                ended.push(timestamp);
+            }
+        }
+        if ended.is_empty() {
+            return false;
+        }
+        let done = (self.effects)
+            .end(|e| !(e.duration.bound_to_source() && ended.contains(&e.timestamp)))
+            .and(self.memos.end_holds(|timestamp| ended.contains(&timestamp)));
+        self.settle_ended(done);
+        done.any
     }
 }

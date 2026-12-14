@@ -300,6 +300,9 @@ impl<L: Layout> Relayout for Event<L> {
                 first_for_attacker,
                 first_for_blocker,
             },
+            &Event::Unblocked { attacker } => Event::Unblocked {
+                attacker: attacker.relayout(),
+            },
             &Event::Cycled { player, card, x } => Event::Cycled {
                 player,
                 card: card.relayout(),

@@ -45,7 +45,7 @@ pub enum Duration {
     EndOfTurn,
     /// A duration that names a player, as its kind and the player's seat: "until your next
     /// turn" ([`Duration::until_your_next_turn`]), which ends as that player's next turn
-    /// begins, and the kinds of [`SeatBoundKind`] that no effect lasts for yet. It holds the
+    /// begins, and the other kinds of [`SeatBoundKind`]. It holds the
     /// place, and so the hash, of the one duration that named a player before the others.
     Seated(SeatBound),
     /// No duration stated.
@@ -63,14 +63,14 @@ pub enum Duration {
     /// becomes unattached or is attached to something else ([`State::end_while_attached`]),
     /// once what it was attached to has left the battlefield, or as it leaves the battlefield.
     WhileAttached,
-    /// "Until end of combat": it ends as the end of combat step ends (see CR 511.3). No effect
-    /// lasts for it yet.
+    /// "Until end of combat": it ends as the end of combat step ends (see CR 511.3), which the
+    /// rules call as the combat phase ends, or is skipped.
     EndOfCombat,
     /// "For as long as [the source] remains on the battlefield" (see CR 611.2b): it ends as
-    /// the effect's source leaves the battlefield. No effect lasts for it yet.
+    /// the effect's source leaves the battlefield ([`State::start_bound`]).
     WhileSourceHere,
     /// "For as long as [the source] remains tapped" (see CR 611.2b): it ends as the effect's
-    /// source untaps or leaves the battlefield. No effect lasts for it yet.
+    /// source untaps ([`State::end_unbound`]) or leaves the battlefield.
     WhileSourceTapped,
 }
 
@@ -92,6 +92,26 @@ impl Duration {
             Some((bound.kind(), bound.seat()))
         } else {
             None
+        }
+    }
+
+    /// Whether the duration is bound to the effect's source, which holds the effect
+    /// ([`crate::memos::Memo::Holds`]) and ends it as it leaves the battlefield, untaps or
+    /// changes controller, as its kind says ([`State::start_bound`]).
+    #[inline]
+    #[must_use]
+    pub const fn bound_to_source(self) -> bool {
+        match self {
+            Duration::WhileSourceHere | Duration::WhileSourceTapped => true,
+            Duration::Seated(bound) => matches!(
+                bound.kind(),
+                SeatBoundKind::YouControlSource | SeatBoundKind::YouControlSourceTapped
+            ),
+            Duration::EndOfTurn
+            | Duration::Indefinite
+            | Duration::WhileControlled
+            | Duration::WhileAttached
+            | Duration::EndOfCombat => false,
         }
     }
 
@@ -300,12 +320,16 @@ impl<L: Layout> State<L> {
     /// The rare path of [`State::forget_stored`], out of line: the zone move is the hottest
     /// mutator and almost never takes it. The Trackers store is no part of it: it keys no
     /// slot, and the move ends a permanent's trackers as it leaves the battlefield.
+    ///
+    /// The effects the object holds as their source ([`crate::memos::Memo::Holds`]) end
+    /// first, with it: "for as long as [it] remains on the battlefield" is over as it leaves
+    /// (see CR 611.2b).
     #[cold]
     #[inline(never)]
     fn forget_keyed(&mut self, slot: L::Slot) {
         let done = self
-            .effects
-            .forget(slot)
+            .end_held_by(slot)
+            .and(self.effects.forget(slot))
             .and(self.memos.forget(slot))
             .and(self.counters.forget(slot));
         self.settle_ended(done);

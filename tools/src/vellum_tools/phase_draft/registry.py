@@ -108,6 +108,15 @@ CardFieldReader = Callable[[object, Build], list[tuple[str, Ability]]]
 # A face's whole `triggers` list: the indexes consumed and their abilities, or None.
 TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | None]
 
+
+def duration_key(value: object) -> object:
+    """A duration's key in `DURATIONS`: the tag itself (`"UntilEndOfTurn"`), or the one key
+    of a duration with data (`{"ForAsLongAs": {...}}` is `"ForAsLongAs"`)."""
+    if isinstance(value, dict) and len(value) == 1:
+        return next(iter(value))
+    return value
+
+
 TARGETS: Registry[TargetReader] = Registry("target")
 PROPERTIES: Registry[Reader] = Registry("properties", "target_property")
 QUANTITIES: Registry[Reader] = Registry("qty")

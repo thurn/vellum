@@ -154,6 +154,36 @@ impl Scope<'_> {
                     Err(Malformed::ChangeTargets)
                 }
             }
+            // "For as long as [this permanent] ...": the duration follows the source of the
+            // resolving ability, so a spell, which has no permanent as its source, cannot say
+            // it, and nor can a static ability, whose effect lasts as long as the ability does
+            // (see CR 611.3a). Only a layer change and a rule change start bound to a source.
+            Effect::Modify {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::ChangeRule {
+                duration: Duration::WhileSource(_),
+                ..
+            } if matches!(
+                self.ability.kind(),
+                AbilityKind::Spell | AbilityKind::Static
+            ) =>
+            {
+                Err(Malformed::WhileSource)
+            }
+            Effect::ChangeText {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::ChangeMana {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::PermitCast {
+                duration: Duration::WhileSource(_) | Duration::EndOfCombat,
+                ..
+            } => Err(Malformed::WhileSource),
             // "Until you lose control of" or "until it becomes unattached" one object: a rule of
             // the game or a mana change has no object whose controller or attachment it follows.
             Effect::ChangeRule {
@@ -393,7 +423,14 @@ impl Scope<'_> {
                         abilities[ability.index()].trigger(),
                         Some(t) if t.delayed
                             && t.until.is_some()
-                            && !matches!(t.until, Some(Duration::WhileAttached))
+                            && !matches!(
+                                t.until,
+                                Some(
+                                    Duration::WhileAttached
+                                        | Duration::WhileSource(_)
+                                        | Duration::EndOfCombat
+                                )
+                            )
                     );
                 if granted {
                     Ok(())

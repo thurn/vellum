@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .build import Build, Scope, Target
 from .node import Node, Unsupported, fixed
-from .registry import DURATIONS, EFFECTS, Reader, Registry
+from .registry import DURATIONS, EFFECTS, Reader, Registry, duration_key
 from .targets import target
 
 __all__ = ["EFFECTS", "Reader", "Registry", "effect"]
@@ -148,14 +148,14 @@ def deal_damage(code: Node, build: Build) -> str:
 def pump(code: Node, build: Build) -> str:
     subject = affected(code, build, "Pump")
     duration = build.scope.duration
-    if not subject.objects or duration not in DURATIONS:
+    if not subject.objects or duration_key(duration) not in DURATIONS:
         raise unsupported("Pump")
     power = fixed(code.take("power"), -128, 127)
     toughness = fixed(code.take("toughness"), -128, 127)
     modifications = f"Modification::ModifyPt({power}, {toughness})"
     if build.scope.keyword:
         modifications += f", Modification::AddKeywords(Keywords::{build.scope.keyword})"
-    until = DURATIONS.reader(duration)(duration, build)
+    until = DURATIONS.reader(duration_key(duration))(duration, build)
     return targeted(
         build, subject, f"modify({subject.objects}, &[{modifications}], {until})"
     )

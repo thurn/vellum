@@ -45,16 +45,20 @@ impl Ctx {
             // The combat damage condition already includes "this turn".
             (Some(Duration::EndOfTurn), TriggerEvent::CombatDamageBatch)
             | (Some(Duration::Indefinite) | None, _) => return clauses,
-            (Some(Duration::EndOfTurn), _) => "until end of turn",
-            (Some(Duration::UntilYourNextTurn), _) => "until your next turn",
+            (Some(Duration::EndOfTurn), _) => "until end of turn".to_owned(),
+            (Some(Duration::UntilYourNextTurn), _) => "until your next turn".to_owned(),
             (Some(Duration::WhileControlled), _) => {
-                "until you lose control of the spell or the permanent it becomes"
+                "until you lose control of the spell or the permanent it becomes".to_owned()
             }
-            (Some(Duration::WhileAttached), _) => "until it becomes unattached",
+            (Some(Duration::WhileAttached), _) => "until it becomes unattached".to_owned(),
+            (Some(Duration::EndOfCombat), _) => "until end of combat".to_owned(),
+            (Some(Duration::WhileSource(bound)), _) => {
+                super::words::source_bound(bound, &self.this)
+            }
         };
         match clauses.first_mut() {
             Some(first) => *first = format!("{lead}, {}", super::words::uncapitalized(first)),
-            None => clauses.push(lead.to_owned()),
+            None => clauses.push(lead),
         }
         clauses
     }

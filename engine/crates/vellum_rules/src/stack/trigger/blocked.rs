@@ -1,7 +1,8 @@
-//! Matches the events of blocking pairs ("becomes blocked", "blocks or becomes blocked") and
-//! of counters removed ("when the last time counter is removed").
+//! Matches the events of blocking pairs ("becomes blocked", "blocks or becomes blocked"), of
+//! attackers no blocker was declared for ("attacks and isn't blocked"), and of counters removed
+//! ("when the last time counter is removed").
 //!
-//! Implements: CR 509.3b, CR 509.3c, CR 509.3d
+//! Implements: CR 509.3b, CR 509.3c, CR 509.3d, CR 509.3g
 
 use vellum_card::{CounterKind, Filter, Words};
 use vellum_kernel::Number as _;
@@ -57,6 +58,8 @@ pub(super) fn blocked<L: Layout>(
             }
             (by, pair.blocker, false)
         }
+        // Matched on an unblocked attacker's own event ([`unblocked`]), never on a pair.
+        BlockedTrigger::Unblocked => return None,
         BlockedTrigger::BlocksOrBecomesBlocked { by } => {
             if subject.matches(pair.blocker, &words) {
                 (by, pair.attacker, pair.first_for_blocker)
@@ -72,6 +75,27 @@ pub(super) fn blocked<L: Layout>(
         Some(filter) => opposing_passes(subject, filter, other, &words),
     };
     passes.then(|| TriggerInfo::new(Some(other), s.controller(other.slot), L::Count::ZERO))
+}
+
+/// What "whenever [subject] attacks and isn't blocked" triggers with on an attacking creature
+/// no blocker was declared for ([CR 509.3g]): such an ability "triggers if no creatures are
+/// declared as blockers for that creature. It will trigger even if the creature was never
+/// declared as an attacker (for example, if it entered the battlefield attacking)." The
+/// attacker is its object and its controller the player.
+///
+/// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
+#[cold]
+#[inline(never)]
+pub(super) fn unblocked<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    kind: BlockedTrigger,
+    attacker: ObjectRef<L>,
+    words: impl Fn() -> Words,
+) -> Option<TriggerInfo<L>> {
+    (matches!(kind, BlockedTrigger::Unblocked) && subject.matches(attacker, words)).then(|| {
+        let controller = subject.state.controller(attacker.slot);
+        TriggerInfo::new(Some(attacker), controller, L::Count::ZERO)
+    })
 }
 
 /// Whether the opposing creature of a pair passes the trigger's filter, read for the ability's

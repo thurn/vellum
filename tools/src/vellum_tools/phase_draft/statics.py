@@ -5,7 +5,7 @@ from __future__ import annotations
 from .build import Ability, Build
 from .compose import gate, gated
 from .node import Node, Unsupported, items, node_kind
-from .registry import DURATIONS, MODIFICATIONS, STATIC_MODES
+from .registry import DURATIONS, MODIFICATIONS, STATIC_MODES, duration_key
 from .targets import objects_of
 
 __all__ = ["MODIFICATIONS", "STATIC_MODES", "generic_effect", "modification", "static"]
@@ -63,7 +63,7 @@ def generic_effect(node: Node, build: Build, duration: object) -> str:
         grant.finish()
         if not modifications:
             raise Unsupported("generic static.modifications: expected one")
-        until = DURATIONS.reader(duration)(duration, build)
+        until = DURATIONS.reader(duration_key(duration))(duration, build)
         effects.append(f"modify({objects}, &[{', '.join(modifications)}], {until})")
     if len(effects) != 1:
         raise Unsupported("effect.static_abilities: expected one static ability")

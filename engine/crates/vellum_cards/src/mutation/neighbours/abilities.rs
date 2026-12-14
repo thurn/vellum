@@ -272,7 +272,10 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
     let other = match trigger.until? {
         Duration::UntilYourNextTurn => Duration::EndOfTurn,
         Duration::EndOfTurn | Duration::Indefinite => Duration::UntilYourNextTurn,
-        Duration::WhileControlled | Duration::WhileAttached => return None,
+        Duration::WhileControlled
+        | Duration::WhileAttached
+        | Duration::EndOfCombat
+        | Duration::WhileSource(_) => return None,
     };
     Some((
         "trigger duration",
@@ -340,7 +343,8 @@ fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Transforms => Event::EntersOrTransformsInto,
         // A permanent sacrificed becomes one that died however it did.
         Event::Leaves | Event::BecomesTarget | Event::Attacks | Event::Sacrifices => Event::Dies,
-        Event::Blocks => Event::Attacks,
+        // Blocking instead, or attacking whether blocked or not.
+        Event::Blocks | Event::AttacksAndIsntBlocked => Event::Attacks,
         // Once per creature, or once for each opposing creature.
         Event::BecomesBlocked { by: Some(_) } | Event::BlocksOrBecomesBlocked { by: None } => {
             Event::BecomesBlocked { by: None }

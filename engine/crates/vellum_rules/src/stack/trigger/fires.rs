@@ -386,6 +386,12 @@ pub(super) fn fires<L: Layout>(
             };
             blocked::blocked(&subject, kind, pair, words)
         }
+        MatchedEvent::Unblocked { attacker } => {
+            let ClassifiedTrigger::Blocked(kind) = classified else {
+                return Ok(None);
+            };
+            blocked::unblocked(&subject, kind, attacker, words)
+        }
         MatchedEvent::CountersRemoved { object, kind, .. } => {
             let ClassifiedTrigger::CountersRemoved(wanted) = classified else {
                 return Ok(None);

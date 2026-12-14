@@ -214,7 +214,7 @@ pub(crate) fn step_actions<L: Layout>(
             crate::saga::advance(s, t, sink, active)?;
         }
         TurnStep::DeclareAttackers => combat::begin_attackers(s, t),
-        TurnStep::DeclareBlockers => combat::begin_blockers(s, t),
+        TurnStep::DeclareBlockers => combat::begin_blockers(s, t)?,
         TurnStep::FirstStrikeDamage | TurnStep::CombatDamage => {
             combat::begin_damage(s, t, sink)?;
         }
@@ -255,8 +255,9 @@ fn untap<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Resu
 }
 
 /// [`untap_all`] in a game where a rule or effect can keep a permanent tapped: a permanent's
-/// own "doesn't untap during your untap step", or a mark from "doesn't untap during its
-/// controller's next untap step" ([`skip_marked_untaps`]).
+/// own "doesn't untap during your untap step", an effect's "doesn't untap during its
+/// controller's untap step for as long as ..." ([`locked_by_effects`]), or a mark from
+/// "doesn't untap during its controller's next untap step" ([`skip_marked_untaps`]).
 #[cold]
 #[inline(never)]
 fn untap_restricted<L: Layout>(
@@ -274,7 +275,31 @@ fn untap_restricted<L: Layout>(
         skipped |= combat::attack_choices::skip_exerted_untaps(s);
     }
     let stays_tapped = !t.rules_of(RuleKind::StaysTapped).is_empty();
+    if stays_tapped {
+        skipped |= locked_by_effects(s, t);
+    }
     untap_all::<L, true>(s, t, sink, skipped, stays_tapped)
+}
+
+/// The active player's permanents that an effect keeps tapped in this untap step, as "That
+/// creature doesn't untap during its controller's untap step for as long as ..." does
+/// ([CR 502.3]): "Then they untap them all simultaneously." So the set is found before
+/// anything untaps: a lock whose source untaps in this same step still keeps its permanent
+/// tapped in it, and ends at the next state-based check.
+///
+/// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+fn locked_by_effects<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+    let of_kind = t.rules_of(RuleKind::StaysTapped);
+    let active = s.turn().active();
+    let mut locked = Bitboard::EMPTY;
+    for &slot in s.battlefield() {
+        if s.controller(slot) == active
+            && !(s.effect_rules_on(s.object_ref(slot)).common(of_kind)).is_empty()
+        {
+            locked.insert(slot);
+        }
+    }
+    locked
 }
 
 /// The active player's permanents that the effect "doesn't untap during its controller's
@@ -434,7 +459,7 @@ fn next_step<L: Layout>(
         }
         TurnStep::FirstStrikeDamage => TurnStep::CombatDamage,
         TurnStep::EndOfCombat => {
-            s.end_combat();
+            end::combat_ends(s, t, sink)?;
             TurnStep::PostcombatMain
         }
         TurnStep::PostcombatMain => TurnStep::End,
@@ -508,7 +533,7 @@ fn advance_plan<L: Layout>(
     let mut still_in_combat = combat::in_combat(s.turn().step());
     while let Some((next, starts_phase)) = s.planned_next_step() {
         if still_in_combat && starts_phase {
-            s.end_combat();
+            end::combat_ends(s, t, sink)?;
             still_in_combat = false;
         }
         let mut skip = needs_attackers(next) && !has_attackers(s);
@@ -522,7 +547,7 @@ fn advance_plan<L: Layout>(
         let _skipped = s.remove_step(next);
     }
     if still_in_combat {
-        s.end_combat();
+        end::combat_ends(s, t, sink)?;
     }
     Ok(None)
 }

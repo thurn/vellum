@@ -308,6 +308,15 @@ pub enum TriggerEvent {
     /// [CR 509.3a]: https://yawgatog.com/resources/magic-rules/#R5093a
     /// [CR 509.3b]: https://yawgatog.com/resources/magic-rules/#R5093b
     BlocksOrBecomesBlocked { by: Option<&'static Filter> },
+    /// "Whenever [subject] attacks and isn't blocked", as blockers are declared, for an
+    /// attacking creature no blocker was declared for ([CR 509.3g]): such an ability
+    /// "triggers if no creatures are declared as blockers for that creature. It will trigger
+    /// even if the creature was never declared as an attacker (for example, if it entered the
+    /// battlefield attacking)." The creature is the trigger's object, and the player its
+    /// controller. Murk Dwellers' and frenzy's (see CR 702.68a).
+    ///
+    /// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
+    AttacksAndIsntBlocked,
     /// "When the last [kind] counter is removed from [subject]": counters of that kind are
     /// removed and none is left, in whatever zone the object is. An object that changes zones
     /// loses its counters without any being removed, so that never triggers it. Suspend's
@@ -516,6 +525,9 @@ impl Trigger {
         TriggerEvent::BlocksOrBecomesBlocked { by: None },
         Subject::This,
     );
+    /// "Whenever this creature attacks and isn't blocked."
+    pub const ATTACKS_AND_ISNT_BLOCKED: Trigger =
+        Trigger::of(TriggerEvent::AttacksAndIsntBlocked, Subject::This);
     /// "When this becomes the target of a spell or ability."
     pub const BECOMES_TARGET: Trigger = Trigger::of(TriggerEvent::BecomesTarget, Subject::This);
     /// "Whenever this becomes the target of a spell."
