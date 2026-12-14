@@ -1051,6 +1051,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 2134072718524535",
+    "gap": "The random scenario seeds Mox Diamond on the battlefield while its controller holds Eldrazi Temple, a land card. XMage applies Mox Diamond's replacement effect when the harness puts it onto the battlefield, so it asks that player, before turn 1 starts, whether to discard a land (\"Missing CHOICE def\"). Vellum seeds the permanent without entering it, so it asks nothing, and the exporter has no answer to send."
+  },
+  {
+    "oracle": "xmage",
     "card": "Mox Diamond",
     "scenario": "Mox Diamond taps for white mana",
     "gap": "XMage asks which color of mana Mox Diamond adds as a choice when it pays for a spell, and the exporter emits no choice for it."
