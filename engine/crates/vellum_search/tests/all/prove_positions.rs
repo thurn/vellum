@@ -180,7 +180,8 @@ const HOOF_MANA: [&str; 8] = [
     FORMIDABLE_SPEAKER,
 ];
 
-fn positions() -> Vec<Position> {
+/// The positions where a win exists.
+fn win_positions() -> Vec<Position> {
     let main = Scenario::setup().library(P0, &DEEP).library(P1, &DEEP);
     let seer_vs_guide = main
         .battlefield(P0, &[THOUGHT_KNOT_SEER, PLAINS])
@@ -350,7 +351,13 @@ fn positions() -> Vec<Position> {
             settings: settings(0, 100, 8),
             want: Want::Win,
         },
-        // No-win positions.
+    ]
+}
+
+/// The positions where no win exists.
+fn no_win_positions() -> Vec<Position> {
+    let main = Scenario::setup().library(P0, &DEEP).library(P1, &DEEP);
+    vec![
         Position {
             name: "No win: Doomsday a mana short",
             setup: doomsday(
@@ -464,7 +471,8 @@ fn prove(scenario: &Scenario, settings: ProveSettings) -> (bool, u64) {
 
 #[test]
 fn the_prover_proves_the_wins_and_only_the_wins() {
-    let positions = positions();
+    let mut positions = win_positions();
+    positions.extend(no_win_positions());
     // First check each hand-played line wins, so that a miss below is the prover's.
     let mut broken = Vec::new();
     for p in &positions {
