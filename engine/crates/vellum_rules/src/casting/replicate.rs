@@ -266,10 +266,12 @@ pub(super) fn decision<L: Layout>(
             L::Count::try_from_u64(u64::from(n)).ok_or_else(Full::here)?,
         ))?;
     }
-    let purpose = match option {
-        CastingOption::Multikicker(_) => Purpose::Multikicker,
-        CastingOption::Squad(_) => Purpose::Squad,
-        _ => Purpose::Replicate,
+    let purpose = if matches!(option, CastingOption::Multikicker(_)) {
+        Purpose::Multikicker
+    } else if matches!(option, CastingOption::Squad(_)) {
+        Purpose::Squad
+    } else {
+        Purpose::Replicate
     };
     let prompt = Prompt::new(purpose).cost(option.cost()).most(max);
     Ok(Decision::options(player, DecisionKind::Mode, out, prompt))

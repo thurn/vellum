@@ -98,7 +98,6 @@ fn life(g: &Game, seat: Seat) -> i64 {
 /// The permanents named `name` on `seat`'s battlefield.
 fn named(g: &Game, seat: Seat, name: &str) -> Vec<Slot> {
     crate::fixture_slots(g.s.zone(ZoneKey::Of(seat, Zone::Battlefield)))
-        .into_iter()
         .filter(|&slot| g.s.definition_name(&g.t, slot) == name)
         .collect()
 }

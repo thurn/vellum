@@ -287,10 +287,9 @@ impl<L: Layout> Policy<'_, L> {
         };
         let info = self.values.get(card);
         let f = self.t.def(card).face(face);
-        if info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3 {
-            return 0;
-        }
-        if info.never_cast {
+        if info.never_cast
+            || (info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3)
+        {
             return 0;
         }
         let drains = info.draws != 0
