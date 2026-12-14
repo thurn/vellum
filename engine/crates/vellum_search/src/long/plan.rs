@@ -18,7 +18,7 @@ use crate::AgentDecision;
 use crate::prove::{Planned, Proof, ProveSettings, Prover, find};
 
 /// The rest of a proven line, and how its slots map to the real game's.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Plan<L: Layout> {
     /// The answers still to give, the next one last.
     rest: Vec<Planned<L>>,
@@ -120,7 +120,8 @@ fn retarget<L: Layout>(planned: &Planned<L>, to: L::Slot) -> Planned<L> {
     }
 }
 
-/// The share of a decision's work the prover may spend at a planning point: an eighth.
+/// The share of a decision's work spent at a planning point: an eighth. The prover may spend
+/// half of it, and the paired games that choose among its plans ([`super::robust`]) the rest.
 pub(super) const PROVE_SHARE: u64 = 8;
 
 /// The prover's settings at a planning point: through the agent's next turn in a two-player
@@ -164,35 +165,54 @@ impl<L: Layout> LongSearch<L> {
             && obs.stack().is_empty()
     }
 
-    /// The first answer of a win proven from `d` in a world dealt from `obs` as
-    /// [`LongSearch::combo_root`] deals its world, which makes the proof the agent's plan.
-    /// Without a proof, the steps the prover spent, which the decision's search does not get.
+    /// Plans for the wins proven from `d` in a world dealt from `obs` as
+    /// [`LongSearch::combo_root`] deals its world, up to [`super::robust::PLANS`] that differ
+    /// in their first answer or their pile, and the steps the prover spent, which the
+    /// decision's search does not get.
     #[cold]
     #[inline(never)]
-    pub(super) fn prove_root(
-        &mut self,
+    pub(super) fn prove_plans(
+        &self,
         obs: Observation<'_, L>,
         d: &Decision<L>,
         decision: AgentDecision,
-    ) -> Result<Choice, u64> {
+    ) -> (Vec<Plan<L>>, u64) {
         let world = obs.determinize(&self.table, &mut decision.rng(self.seed));
         let settings = ProveSettings {
             turns: PLAN_TURNS,
-            steps: self.settings.work / PROVE_SHARE,
+            steps: self.settings.work / PROVE_SHARE / 2,
             max_depth: PLAN_DEPTH,
         };
         let mut x = Scratch::new();
-        let proof = Prover::new(&self.table, d.decider, settings).prove(&world, d, &mut x);
-        let spent = x.counts.decision_work();
-        let mut plan = Plan::new(proof.ok_or(spent)?, &world, obs);
-        let Some(choice) = plan.follow(obs, d) else {
-            // The proof's first answer is always to `d`, in the same world.
-            debug_assert!(false, "a proof's first answer is among the candidates");
-            return Err(spent);
-        };
-        if !plan.is_done() {
+        let proofs = Prover::new(&self.table, d.decider, settings).prove_several(
+            &world,
+            d,
+            super::robust::PLANS,
+            &mut x,
+        );
+        let plans = (proofs.into_iter())
+            .map(|proof: Proof<L>| Plan::new(proof, &world, obs))
+            .collect();
+        (plans, x.counts.decision_work())
+    }
+
+    /// The first answer of `plan`, proven from `d`, which then becomes the plan the agent
+    /// follows; none if it is not among the candidates.
+    pub(super) fn adopt(
+        &mut self,
+        mut plan: Plan<L>,
+        obs: Observation<'_, L>,
+        d: &Decision<L>,
+    ) -> Option<Choice> {
+        let choice = plan.follow(obs, d);
+        // The proof's first answer is always to `d`, in a world dealt from `obs`.
+        debug_assert!(
+            choice.is_some(),
+            "a proof's first answer is among the candidates"
+        );
+        if choice.is_some() && !plan.is_done() {
             self.plan = Some(plan);
         }
-        Ok(choice)
+        choice
     }
 }

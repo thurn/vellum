@@ -10,7 +10,7 @@ use super::{
     AgentDecision, AnchorCheck, FREE_ROUNDS, Family, ITERATION_STEPS, LongSearch,
     ROLLOUT_TEMPERATURE, ROUNDS, RolloutPolicy, Sight, Tree, WORLD_STEPS, check, deal, value,
 };
-use crate::rollout::{Softmax, soft_rollout_after_within};
+use crate::rollout::{Softmax, soft_rollout_after_within, soft_rollout_led_within};
 use crate::wide::{charge, ran_out, widened};
 
 /// How many standard errors a paired lead must clear before search can override the policy.
@@ -274,6 +274,40 @@ impl<L: Layout> RolloutPair<'_, L> {
         );
         charge(scratch, &wide);
         outcome.map(|outcome| self.score_at(state.elapsed_turns(), state.players(), outcome))
+    }
+
+    /// Whether the root's player wins after `choice` in this world, playing on with the rollout
+    /// policy except where `lead` answers first, within `limit`, the engine work `scratch` may
+    /// count. None if the work ran out first, or the world ran out of `Small`'s room: a leader's
+    /// answers name this layout's slots, so the game cannot go on in `Large`.
+    pub(super) fn wins_led(
+        &self,
+        choice: Choice,
+        scratch: &mut Scratch<L>,
+        limit: u64,
+        lead: impl FnMut(Observation<'_, L>, &Decision<L>) -> Option<Choice>,
+    ) -> Option<bool> {
+        let mut state = self.world.clone();
+        let mut rng = self.rng;
+        let mut soft = Softmax {
+            rng: &mut rng,
+            temperature: ROLLOUT_TEMPERATURE,
+        };
+        let outcome = soft_rollout_led_within(
+            &mut state,
+            self.table,
+            scratch,
+            self.policy,
+            &mut soft,
+            choice,
+            |_, _, _| {},
+            lead,
+            limit,
+        )?;
+        if ran_out(&state) {
+            return None;
+        }
+        Some(outcome == Outcome::Win(self.viewer))
     }
 
     /// Turns since this pair's root.
