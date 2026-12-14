@@ -7,10 +7,11 @@
 use vellum_card_names::decks::{ELDRAZI_AGGRO, ELDRAZI_AGGRO_SIDEBOARD, LEGACY_DOOMSDAY};
 use vellum_cards::CARDS;
 use vellum_cards::names::*;
+use vellum_engine::event::Sink;
 use vellum_engine::ids::{CardId, CardIx};
 use vellum_engine::{
     Choice, Counts, Decision, Format, GameTable, Number, Opt, Outcome, Profile, Replay, Scratch,
-    Small, State, Step, apply, next, observe,
+    Slot, Small, State, Step, Zone, ZoneKey, apply, next, observe,
 };
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_search::prove::{LETHAL_WATCH, Proof, ProveSettings, Prover, find};
@@ -161,9 +162,10 @@ fn passive(d: &Decision) -> Choice {
 }
 
 /// The champion with `prove`, from the position the prover builds a pile in for next turn,
-/// against an opponent that passes: it proves the win at its first decision, then answers
-/// every decision with more than one candidate from the plan (casting Doomsday, picking and
-/// ordering the pile, and the next turn's plays), never searching, until it wins.
+/// against an opponent that passes: it proves the win at its first decision, where it also
+/// searches for its own answer to play the plans against, then answers every later decision
+/// with more than one candidate from the plan (picking and ordering the pile, and the next
+/// turn's plays), never searching, until it wins.
 #[test]
 fn the_champion_with_prove_follows_its_plan_to_the_win() {
     let scenario = doomsday(
@@ -180,8 +182,8 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
     };
     let settings = Settings {
         family,
-        // The prover gets an eighth, 250,000 steps: about four times what it spends in the
-        // world this seed deals. How much it spends depends much on the deal, since it tries
+        // The prover gets half of an eighth, 125,000 steps: about twice what it spends on the
+        // first proof in the world this seed deals. How much it spends depends much on the deal, since it tries
         // the library's cards in slot order: other seeds' worlds took from 400,000 steps to
         // more than 40 million.
         work: 2_000_000,
@@ -196,9 +198,11 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
     let mut planned = 0;
     for _ in 0..2_000 {
         let c = if d.decider == P0 {
+            // The planning point, where the agent also searches for its own answer.
+            let plans_here = at == AgentDecision(0);
             let c = agent.choose(observe(&s, &t, &mut x, P0), &d, at);
             at = at.next();
-            if d.len() > 1 {
+            if d.len() > 1 && !plans_here {
                 assert!(
                     agent.last_search().is_none(),
                     "searched at {:?} after {planned} answers from the plan",
@@ -332,4 +336,131 @@ fn a_game_with_no_win_goal_runs_no_prover_at_high_life() {
     }
     assert!(s.turn().number() > 4, "the game reaches its main phases");
     assert_eq!(agents.map(|a| a.prover_steps()), [0, 0]);
+}
+
+/// Seat 0 casts Doomsday with a Street Wraith in hand, against an opponent showing Thoughtseize
+/// with the mana to cast it. Its first decision, after the scenario has revealed the opponent's
+/// hand.
+fn against_thoughtseize() -> (GameTable, State, Decision) {
+    let scenario = Scenario::new("Doomsday with a Street Wraith against Thoughtseize")
+        .battlefield(P0, &[SWAMP, UNDERGROUND_SEA, UNDERGROUND_SEA, ISLAND])
+        .hand(P0, &[DOOMSDAY, STREET_WRAITH])
+        .library(
+            P0,
+            &[
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                STREET_WRAITH,
+                ISLAND,
+                THASSAS_ORACLE,
+                STREET_WRAITH,
+                ISLAND,
+            ],
+        )
+        .battlefield(P1, &[SWAMP, ISLAND])
+        .hand(P1, &[THOUGHTSEIZE])
+        .library(P1, &[ISLAND; 20]);
+    let (t, mut s, d) = at_first_decision(&scenario);
+    let hand = s.zone(ZoneKey::Of(P1, Zone::Hand));
+    for slot in Slot::all().filter(|&slot| hand.contains(slot)) {
+        s.reveal(&mut Sink::off(), P1, slot);
+    }
+    (t, s, d)
+}
+
+/// Where Thassa's Oracle is when the opponent first decides on their own turn, and how many
+/// cards seat 0's library then holds, after `p0` answers seat 0's decisions with more than one
+/// candidate and the opponent passes.
+fn oracle_at_their_turn(
+    t: &GameTable,
+    mut s: State,
+    mut d: Decision,
+    mut p0: impl FnMut(&State, &Decision) -> Choice,
+) -> (Zone, usize) {
+    let mut x = Scratch::new();
+    for _ in 0..500 {
+        if d.decider == P1 && s.turn().active() == P1 {
+            let oracle = Slot::all()
+                .find(|&slot| {
+                    s.controller(slot) == P0 && s.definition_name(t, slot) == THASSAS_ORACLE
+                })
+                .expect("seat 0 owns Thassa's Oracle");
+            let library = s.zone(ZoneKey::Of(P0, Zone::Library)).count();
+            return (s.object(oracle).zone(), library as usize);
+        }
+        let c = if d.decider != P0 {
+            passive(&d)
+        } else if d.len() > 1 {
+            p0(&s, &d)
+        } else {
+            Choice(0)
+        };
+        apply(&mut s, t, &mut x, &mut Replay, c);
+        let Step::Decide(n) = next(&mut s, t, &mut x, &mut Replay) else {
+            panic!("the game ended before the opponent's turn");
+        };
+        d = n;
+    }
+    panic!("the opponent's turn never came");
+}
+
+/// The prover answers the opponent with passes, so its proofs do not see Thoughtseize. Its
+/// first proof here draws Thassa's Oracle this turn by cycling Street Wraith, leaving it in hand
+/// for the opponent's Thoughtseize, and another keeps it in the library until the turn it
+/// wins. The champion with `prove` plays its plans and its own answer against the opponent's
+/// rollout policy and follows a plan that keeps Thassa's Oracle in the library.
+#[test]
+fn the_champion_with_prove_keeps_its_key_card_from_discard() {
+    let (t, s, d) = against_thoughtseize();
+    let settings = ProveSettings {
+        turns: 2,
+        steps: 1_000_000,
+        max_depth: 40,
+    };
+    let proofs = Prover::new(&t, P0, settings).prove_several(&s, &d, 4, &mut Scratch::new());
+    let exposed = |proof: &Proof<vellum_engine::Small>| {
+        let mut line = proof.line.clone().into_iter();
+        let (zone, _) = oracle_at_their_turn(&t, s, d, |_, d| {
+            let planned = line.next().expect("a decision on the line");
+            find(d, &planned).expect("the line's answer")
+        });
+        zone == Zone::Hand
+    };
+    assert!(
+        proofs.first().is_some_and(exposed),
+        "the first proof draws Thassa's Oracle this turn"
+    );
+    assert!(
+        proofs.iter().any(|p| !exposed(p)),
+        "another proof keeps it in the library"
+    );
+    let family = Family {
+        options: Options {
+            prove: true,
+            ..DEEP_SEARCHER.options
+        },
+        ..DEEP_SEARCHER
+    };
+    let settings = Settings {
+        family,
+        // The prover may spend 500,000 steps and finds four plans in under 100,000; the paired
+        // games get the rest of the eighth, far more than their 80 short games spend.
+        work: 8_000_000,
+        threads: 1,
+        miniature: None,
+    };
+    let mut agent = LongSearch::new(&t, settings, 3);
+    let mut at = AgentDecision(0);
+    let mut x = Scratch::new();
+    let (zone, library) = oracle_at_their_turn(&t, s, d, |s, d| {
+        let c = agent.choose(observe(s, &t, &mut x, P0), d, at);
+        at = at.next();
+        c
+    });
+    assert!(
+        library <= 5,
+        "Doomsday resolved: {library} cards in the library"
+    );
+    assert_eq!(zone, Zone::Library);
 }

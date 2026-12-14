@@ -72,6 +72,7 @@ mod adaptive;
 mod paired;
 mod plan;
 mod prior;
+mod robust;
 mod trace;
 mod turn;
 mod wide;
@@ -228,10 +229,14 @@ pub struct Options {
     /// At [`crate::DEEP_WORK`], it scores up to 4,096 worlds.
     pub scale_worlds: bool,
     /// At its own priority in its own main phase with an empty stack, the agent asks the win
-    /// prover ([`crate::prove`]) for a win through its next turn, from one world dealt from
-    /// its observation, with an eighth of the decision's work ([`plan::PROVE_SHARE`]); the search
-    /// gets the rest. A proof becomes the agent's plan, whose answers it then gives at each
-    /// of its decisions while the next one is among the candidates ([`plan::Plan`]).
+    /// prover ([`crate::prove`]) for up to four wins through its next turn, from one world
+    /// dealt from its observation, with half of an eighth of the decision's work
+    /// ([`plan::PROVE_SHARE`]). The search gets the rest of the work but that eighth, and
+    /// each proof and the search's answer are then played against the opponent's rollout
+    /// policy in paired worlds with the rest of the eighth ([`robust`]). The proof that wins
+    /// most, if it wins at least as often as the search's answer, becomes the agent's plan,
+    /// whose answers it then gives at each of its decisions while the next one is among the
+    /// candidates ([`plan::Plan`]).
     pub prove: bool,
 }
 
@@ -1250,22 +1255,36 @@ impl<L: Layout> LongSearch<L> {
         {
             return c;
         }
-        let mut proving = 0;
-        if let Some(share) = self.plans_here(obs, d) {
-            match self.prove_root(obs, d, decision, share) {
-                Ok(c) => return c,
-                Err(spent) => proving = spent,
+        let (mut plans, proving, share) = match self.plans_here(obs, d) {
+            Some(share) => {
+                let (plans, proving) = self.prove_plans(obs, d, decision, share);
+                (plans, proving, share)
             }
-        }
+            None => (Vec::new(), 0, 1),
+        };
         if proving == 0 {
             return self.search_root(obs, d, decision, kept, capture);
         }
         // The prover's steps came out of this decision's work, so the search gets the rest.
+        // With plans to choose among, the paired games that choose ([`robust`]) get the rest
+        // of the prover's share.
         let full = self.settings.work;
-        self.settings.work = full.saturating_sub(proving).max(1);
-        let choice = self.search_root(obs, d, decision, kept, capture);
+        let spend = if plans.is_empty() {
+            proving
+        } else {
+            proving.max(full / share)
+        };
+        self.settings.work = full.saturating_sub(spend).max(1);
+        let champion = self.search_root(obs, d, decision, kept, capture);
         self.settings.work = full;
-        choice
+        if plans.is_empty() {
+            return champion;
+        }
+        let (chosen, _) = self.robust_plan(obs, d, decision, &plans, champion, spend - proving);
+        match chosen {
+            Some(i) => (self.adopt(plans.swap_remove(i), obs, d)).unwrap_or(champion),
+            None => champion,
+        }
     }
 
     /// The answer to `d` past the prover: the shortcuts and the search.
