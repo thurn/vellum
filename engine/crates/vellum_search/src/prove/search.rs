@@ -67,6 +67,9 @@ pub(super) struct Attempt<'a, 't, L: Layout> {
     first_choice: Option<Choice>,
     /// The proofs found, which a further proof must differ from.
     found: Vec<Proof<L>>,
+    /// Whether the budget or the world's capacity ended the attempt before every line within
+    /// the settings was searched.
+    aborted: bool,
     /// Whether a state's key includes the line's first answer, which it must once a proof
     /// has been found: a state that fails under one first answer may win under another.
     keyed_by_first: bool,
@@ -128,13 +131,19 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             first: None,
             first_choice: None,
             found: Vec::new(),
+            aborted: false,
             keyed_by_first: false,
         }
     }
 
     /// Up to `n` proofs from `d` in `world`, each differing from the others in its first
-    /// answer or its pile.
-    pub(super) fn run(mut self, world: &State<L>, d: &Decision<L>, n: usize) -> Vec<Proof<L>> {
+    /// answer or its pile, and whether the search was cut short ([`Attempt::aborted`]).
+    pub(super) fn run(
+        mut self,
+        world: &State<L>,
+        d: &Decision<L>,
+        n: usize,
+    ) -> (Vec<Proof<L>>, bool) {
         let mut root = world.clone();
         self.x.counts.copied();
         // A line plays many more decisions in a turn than a search's profile allows.
@@ -155,7 +164,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 None => break,
             }
         }
-        self.found
+        (self.found, self.aborted)
     }
 
     /// The first proof not yet found, deepening for each number of free picks in turn.
@@ -174,7 +183,10 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                             pile: std::mem::take(&mut self.picks),
                         });
                     }
-                    Found::Abort => return None,
+                    Found::Abort => {
+                        self.aborted = true;
+                        return None;
+                    }
                     Found::No => {}
                 }
             }
@@ -240,7 +252,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 return Found::Abort;
             }
             if level == 0 {
-                self.first = Some(Planned::of(d, c));
+                self.first = Some(Planned::of(s, d, c));
                 self.first_choice = Some(c);
             }
             let picked = role == Role::Pick;
@@ -258,7 +270,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             };
             match found {
                 Found::Won(mut line) => {
-                    line.push(Planned::of(d, c));
+                    line.push(Planned::of(s, d, c));
                     return Found::Won(line);
                 }
                 Found::Abort => return Found::Abort,

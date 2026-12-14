@@ -1,6 +1,7 @@
 //! A proven win the agent is following ([`Options::prove`](super::Options::prove)): the line
 //! of its own answers that the win prover ([`crate::prove`]) found at a planning point, played
-//! one answer at a time while each is among the candidates of the agent's next decision.
+//! one answer at a time while each is among the candidates of the agent's next decision, and
+//! that decision looks like the one the answer was planned at ([`Planned::fits`]).
 //!
 //! The prover searched a world dealt from the agent's observation, in which every card the
 //! agent did not know was dealt at random into its slot. A slot the agent did not know when it
@@ -11,7 +12,6 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use vellum_engine::card::Quantities;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, Layout, Number, Observation, Scratch, Seat, SlotId,
     State, TurnStep, Zone,
@@ -20,7 +20,7 @@ use vellum_engine::{
 use super::{LongSearch, names_slot, with_slot};
 use crate::AgentDecision;
 use crate::prove::threat::{self, ThreatSettings};
-use crate::prove::{LETHAL_WATCH, Planned, Proof, ProveSettings, Prover, find};
+use crate::prove::{Answer, LETHAL_WATCH, Planned, Proof, ProveSettings, Prover, find};
 
 /// The rest of a proven line, and how its slots map to the real game's.
 #[derive(Clone, Debug)]
@@ -40,7 +40,7 @@ impl<L: Layout> Plan<L> {
     pub(super) fn new(proof: Proof<L>, world: &State<L>, obs: Observation<'_, L>) -> Self {
         let mut unknown = Vec::new();
         for planned in &proof.line {
-            if let Some(slot) = slot_of(planned)
+            if let Some(slot) = slot_of(&planned.answer)
                 && !obs.knows(slot)
                 && !unknown.iter().any(|&(s, _)| s == slot)
             {
@@ -62,9 +62,14 @@ impl<L: Layout> Plan<L> {
     }
 
     /// The candidate of `d` that the plan's next answer names, which it then gives up, or
-    /// none if no candidate is that answer.
+    /// none if `d` does not look like the decision the answer was planned at
+    /// ([`Planned::fits`]) or no candidate is that answer.
     pub(super) fn follow(&mut self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<Choice> {
         let next = self.rest.last()?;
+        if !next.fits(obs.stack(), d) {
+            return None;
+        }
+        let next = &next.answer;
         let choice = match slot_of(next) {
             None => find(d, next),
             Some(slot) => {
@@ -89,7 +94,7 @@ impl<L: Layout> Plan<L> {
         &self,
         obs: Observation<'_, L>,
         d: &Decision<L>,
-        planned: &Planned<L>,
+        planned: &Answer<L>,
         card: usize,
     ) -> Option<(Choice, L::Slot)> {
         (0..d.len()).find_map(|i| {
@@ -108,20 +113,20 @@ impl<L: Layout> Plan<L> {
 }
 
 /// The slot an answer names, if any.
-fn slot_of<L: Layout>(planned: &Planned<L>) -> Option<L::Slot> {
-    match *planned {
-        Planned::Object(slot) => Some(slot),
-        Planned::Option(option) => names_slot(option),
-        Planned::Index(_) => None,
+fn slot_of<L: Layout>(answer: &Answer<L>) -> Option<L::Slot> {
+    match *answer {
+        Answer::Object(slot) => Some(slot),
+        Answer::Option(option) => names_slot(option),
+        Answer::Index(_) => None,
     }
 }
 
-/// `planned` naming `to` in place of its slot.
-fn retarget<L: Layout>(planned: &Planned<L>, to: L::Slot) -> Planned<L> {
-    match *planned {
-        Planned::Object(_) => Planned::Object(to),
-        Planned::Option(option) => Planned::Option(with_slot(option, to)),
-        Planned::Index(c) => Planned::Index(c),
+/// `answer` naming `to` in place of its slot.
+fn retarget<L: Layout>(answer: &Answer<L>, to: L::Slot) -> Answer<L> {
+    match *answer {
+        Answer::Object(_) => Answer::Object(to),
+        Answer::Option(option) => Answer::Option(with_slot(option, to)),
+        Answer::Index(c) => Answer::Index(c),
     }
 }
 
@@ -224,24 +229,15 @@ impl<L: Layout> LongSearch<L> {
         obs: Observation<'_, L>,
         d: &Decision<L>,
     ) -> Option<Choice> {
-        let plan = self.plan.as_mut()?;
-        let choice = if d.decider == d.player {
-            plan.follow(obs, d)
-        } else {
-            None
-        };
-        if choice.is_none() || plan.is_done() {
-            self.plan = None;
-        }
-        choice
+        super::robust::follow_live(&mut self.plan, d.decider, obs, d)
     }
 
     /// The share of the decision's work the prover gets if `d` is a planning point: with
     /// [`Options::prove`](super::Options::prove) and no plan, the agent's own priority in a
-    /// main phase of its own turn with an empty stack, the turn search's root. A table with
+    /// main phase of its own turn with an empty stack, the turn search's root. A player with
     /// no way to win but damage ([`vellum_engine::GameTable::has_win_goal`]) has planning
-    /// points only while an opponent's life is at most [`LETHAL_WATCH`], so a game in which
-    /// nobody is near a win never runs the prover.
+    /// points only while an opponent's life is at most [`LETHAL_WATCH`], so a player who is
+    /// not near a win never runs the prover, even when the opponent's deck holds a win.
     pub(super) fn plans_here(&self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<u64> {
         let root = self.settings.family.options.prove
             && self.plan.is_none()
@@ -256,7 +252,7 @@ impl<L: Layout> LongSearch<L> {
         if !root {
             return None;
         }
-        if self.table.has_win_goal() {
+        if self.table.has_win_goal(d.player) {
             return Some(PROVE_SHARE);
         }
         let low = (obs.players().in_seat_order())
@@ -338,13 +334,12 @@ impl<L: Layout> LongSearch<L> {
     /// The opponent to run the threat check against at `d`, if any: with
     /// [`Options::prove`](super::Options::prove), at the agent's own priority, the controller
     /// of the topmost spell or ability on the stack that an opponent controls, or else the
-    /// active player in their end step; and only where the table holds a way for them to win
-    /// other than damage.
+    /// active player in their end step; and only where that opponent holds a way to win other
+    /// than damage.
     pub(super) fn threat_here(&self, obs: Observation<'_, L>, d: &Decision<L>) -> Option<Seat> {
         if !self.settings.family.options.prove
             || d.kind != DecisionKind::Priority
             || d.decider != d.player
-            || !self.table.has_win_goal()
         {
             return None;
         }
@@ -356,9 +351,7 @@ impl<L: Layout> LongSearch<L> {
                 let active = obs.turn().active();
                 (active != me && obs.turn().step() == TurnStep::End).then_some(active)
             })?;
-        let wins = self.table.win_goal(opponent) != Quantities::OPPONENT_LIFE
-            || self.table.combos().next().is_some();
-        wins.then_some(opponent)
+        self.table.has_win_goal(opponent).then_some(opponent)
     }
 
     /// The threat check against `opponent` at `d` ([`threat::counter`]): an answer that stops
@@ -374,14 +367,17 @@ impl<L: Layout> LongSearch<L> {
         opponent: Seat,
     ) -> (Option<Choice>, u64) {
         let root = self.root();
-        let scores = root.scores(&self.table, obs, d);
-        let mut answers: Vec<Choice> = (0..d.len())
-            .filter_map(|i| u16::try_from(i).ok().map(Choice))
-            .filter(|&c| threat::is_answer(d, c))
-            .collect();
-        answers.sort_by_key(|&c| {
-            std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
-        });
+        let answers = || {
+            let scores = root.scores(&self.table, obs, d);
+            let mut answers: Vec<Choice> = (0..d.len())
+                .filter_map(|i| u16::try_from(i).ok().map(Choice))
+                .filter(|&c| threat::is_answer(d, c))
+                .collect();
+            answers.sort_by_key(|&c| {
+                std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
+            });
+            answers
+        };
         let settings = ThreatSettings {
             prove: ProveSettings {
                 steps: self.settings.work / THREAT_SHARE,
@@ -396,10 +392,11 @@ impl<L: Layout> LongSearch<L> {
         let mut x = Scratch::new();
         let mut rng = decision.rng(self.seed ^ THREAT_SALT);
         let answer = threat::counter(
-            table, me, opponent, obs, d, &mut rng, settings, &answers, follow, &mut x,
+            table, me, opponent, obs, d, &mut rng, settings, answers, follow, &mut x,
         );
-        // No search asked for the root policy's trials, so no search's budget pays for them.
-        root.forget_combo_work();
+        // The root policy's combo trials, for the answers' order and the player's own choices
+        // while playing on, are part of the check's work.
+        root.charge_combos(&mut x);
         let spent = x.counts.decision_work();
         self.proving.spent += spent;
         (answer, spent)

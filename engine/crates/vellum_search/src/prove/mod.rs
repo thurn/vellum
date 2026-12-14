@@ -16,12 +16,13 @@ pub(crate) mod threat;
 
 use vellum_engine::card::ComboDef;
 use vellum_engine::definition::Definition;
-use vellum_engine::{Choice, Decision, GameTable, Layout, Opt, Scratch, Seat, State};
+use vellum_engine::state::StackEntry;
+use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat, State};
 
 use search::Attempt;
 
 /// The life at or below which an opponent is in reach of a win by damage, such as an attack
-/// with a creature that pumps the team or a storm of life loss: in a table with no other way
+/// with a creature that pumps the team or a storm of life loss: for a player with no other way
 /// to win ([`GameTable::has_win_goal`]), the agent looks for a proof only then.
 pub const LETHAL_WATCH: i64 = 10;
 
@@ -40,24 +41,60 @@ pub struct ProveSettings {
 /// One of the prover's own answers along a proven line, kept by what it does so the agent
 /// can find it again among a later decision's candidates.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Planned<L: Layout> {
+pub enum Answer<L: Layout> {
     Option(Opt<L>),
     Object(L::Slot),
     /// A number, a yes or no, or anything else with neither an option nor an object.
     Index(Choice),
 }
 
-impl<L: Layout> Planned<L> {
+impl<L: Layout> Answer<L> {
     /// The answer `c` to `d`, kept by what it does.
     fn of(d: &Decision<L>, c: Choice) -> Self {
         if let Some(slot) = d.candidates.object(c) {
-            return Planned::Object(slot);
+            return Answer::Object(slot);
         }
         match d.candidates.option(c) {
-            Some(Opt::Number(_) | Opt::Yes | Opt::No) | None => Planned::Index(c),
-            Some(option) => Planned::Option(option),
+            Some(Opt::Number(_) | Opt::Yes | Opt::No) | None => Answer::Index(c),
+            Some(option) => Answer::Option(option),
         }
     }
+}
+
+/// One step of a proven line: the prover's answer and what the decision it answered looked
+/// like. The agent gives the answer only at a decision that looks the same, since the line
+/// assumed every other player passed: a pass planned with the agent's own spell on the stack
+/// is no answer to an opponent's counterspell on top of it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Planned<L: Layout> {
+    pub answer: Answer<L>,
+    /// The kind of the decision answered.
+    pub kind: DecisionKind,
+    /// How many spells and abilities on the stack other players controlled then.
+    pub opposed: usize,
+}
+
+impl<L: Layout> Planned<L> {
+    /// The answer `c` to `d`, a decision of `me` in `s`.
+    fn of(s: &State<L>, d: &Decision<L>, c: Choice) -> Self {
+        Self {
+            answer: Answer::of(d, c),
+            kind: d.kind,
+            opposed: opposed(s.stack(), d.decider),
+        }
+    }
+
+    /// Whether `d`, a decision of its player's with `stack`, looks like the decision this step
+    /// answered: the same kind, with as many spells and abilities of other players on the
+    /// stack.
+    pub fn fits(&self, stack: &[StackEntry<L>], d: &Decision<L>) -> bool {
+        self.kind == d.kind && self.opposed == opposed(stack, d.decider)
+    }
+}
+
+/// How many entries of `stack` players other than `me` control.
+fn opposed<L: Layout>(stack: &[StackEntry<L>], me: Seat) -> usize {
+    stack.iter().filter(|e| e.controller() != me).count()
 }
 
 /// A proven win: the line of the prover's own answers that reaches it.
@@ -80,6 +117,8 @@ pub struct Prover<'t, L: Layout> {
     /// The engine's scratch for the copies the prover plays, kept between attempts so that
     /// no attempt allocates one. Its counts are moved to the caller's after each attempt.
     own: Scratch<L>,
+    /// Whether the last attempt was cut short ([`Prover::exhausted`]).
+    aborted: bool,
 }
 
 impl<'t, L: Layout> Prover<'t, L> {
@@ -94,7 +133,15 @@ impl<'t, L: Layout> Prover<'t, L> {
             settings,
             combos: t.combos().collect(),
             own,
+            aborted: false,
         }
+    }
+
+    /// Whether the last attempt searched every line within its settings, so that finding no
+    /// proof shows there is none within them. A budget of steps spent, or a world that ran
+    /// out of its layout's capacity, leaves lines unsearched.
+    pub fn exhausted(&self) -> bool {
+        !self.aborted
     }
 
     /// The first proven win from `d`, a decision of `me` in `world`, within the settings.
@@ -127,29 +174,32 @@ impl<'t, L: Layout> Prover<'t, L> {
         n: usize,
         x: &mut Scratch<L>,
     ) -> Vec<Proof<L>> {
+        self.aborted = false;
         if n == 0 || d.decider != self.me {
             return Vec::new();
         }
-        let proofs = Attempt::new(self.t, self.me, self.settings, &self.combos, &mut self.own)
-            .run(world, d, n);
+        let (proofs, aborted) =
+            Attempt::new(self.t, self.me, self.settings, &self.combos, &mut self.own)
+                .run(world, d, n);
+        self.aborted = aborted;
         x.counts.add(&std::mem::take(&mut self.own.counts));
         proofs
     }
 }
 
-/// The candidate of `d` that `planned` names, if any: the same option, the same object
-/// slot, or the same index for [`Planned::Index`].
-pub fn find<L: Layout>(d: &Decision<L>, planned: &Planned<L>) -> Option<Choice> {
+/// The candidate of `d` that `answer` names, if any: the same option, the same object slot,
+/// or the same index for [`Answer::Index`].
+pub fn find<L: Layout>(d: &Decision<L>, answer: &Answer<L>) -> Option<Choice> {
     let choices = (0..d.len()).map(|i| Choice(u16::try_from(i).unwrap_or(u16::MAX)));
-    match *planned {
-        Planned::Option(option) => choices
+    match *answer {
+        Answer::Option(option) => choices
             .into_iter()
             .find(|&c| d.candidates.option(c) == Some(option)),
-        Planned::Object(slot) => choices.into_iter().find(|&c| {
+        Answer::Object(slot) => choices.into_iter().find(|&c| {
             d.candidates.object(c) == Some(slot)
                 || d.candidates.option(c) == Some(Opt::Object(slot))
         }),
-        Planned::Index(c) => d.accepts(c).then_some(c),
+        Answer::Index(c) => d.accepts(c).then_some(c),
     }
 }
 

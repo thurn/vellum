@@ -92,9 +92,9 @@ impl<L: Layout> LongSearch<L> {
 }
 
 /// The answer to `d` of the plan in `live`, while it is live: at `me`'s own decisions with a
-/// choice, as [`LongSearch::follow_plan`] answers in the real game. The plan is dropped once a
+/// choice, in a paired game or in the real one ([`LongSearch::follow_plan`]). The plan is dropped once a
 /// decision's candidates do not have its next answer, and once its last answer is given.
-fn follow_live<L: Layout>(
+pub(super) fn follow_live<L: Layout>(
     live: &mut Option<Plan<L>>,
     me: vellum_engine::Seat,
     obs: Observation<'_, L>,

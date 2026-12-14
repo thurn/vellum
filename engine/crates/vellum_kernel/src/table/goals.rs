@@ -1,5 +1,5 @@
 //! The ways each player of a game can win, read once from the card data of the table: which
-//! quantities of the game a player's win conditions read (their win goal), whether the table
+//! quantities of the game a player's win conditions read (their win goal), whether each player
 //! holds any win but damage, and how many of those quantities each card can change (its
 //! relevance). A search for a win tries the most relevant cards first.
 //!
@@ -13,9 +13,9 @@ use crate::ids::{CardId, Seat};
 /// The table's win goals and each card's relevance to them, built with the table.
 #[derive(Clone, Debug, Default)]
 pub struct Goals {
-    /// Whether a face of the game's cards can win the game other than by damage, or a combo
-    /// entry of the table wins.
-    has_win_goal: bool,
+    /// Per seat, whether a face of that player's cards can win the game other than by damage,
+    /// or a combo entry of the table wins.
+    has_win_goal: Vec<bool>,
     /// Per seat, the quantities that player's ways to win read.
     win_goal: Vec<Quantities>,
     /// Per game index, how many goal quantities of the players that hold the card it changes,
@@ -32,15 +32,18 @@ impl Goals {
         // that player loses the game the next time a player would receive priority."
         //
         // [CR 104.3b]: https://yawgatog.com/resources/magic-rules/#R1043b
-        let mut has_win_goal = combo_wins;
+        let mut has_win_goal = Vec::with_capacity(held.len());
         let win_goal: Vec<Quantities> = held
             .iter()
             .map(|cards| {
-                cards.iter().fold(Quantities::OPPONENT_LIFE, |goal, &card| {
+                let mut wins = combo_wins;
+                let goal = cards.iter().fold(Quantities::OPPONENT_LIFE, |goal, &card| {
                     let reads = win_reads(defs[card]);
-                    has_win_goal |= reads.is_some();
+                    wins |= reads.is_some();
                     goal | reads.unwrap_or(Quantities::NONE)
-                })
+                });
+                has_win_goal.push(wins);
+                goal
             })
             .collect();
         let anyone = win_goal.iter().fold(Quantities::NONE, |a, &b| a | b);
@@ -129,12 +132,15 @@ pub(super) fn combo_wins<'a>(mut combos: impl Iterator<Item = &'a vellum_card::C
 }
 
 impl GameTable {
-    /// Whether the table holds a way to win other than damage: a face that can win the game
-    /// ([`Effect::wins_game`]) or a combo entry that wins. A game without one runs the win
-    /// prover only when an opponent's life is low.
+    /// Whether `player` holds a way to win other than damage: a face of a card in their lists
+    /// that can win the game ([`Effect::wins_game`]), even one whose win has no condition, or
+    /// a combo entry of the table that wins. A player without one runs the win prover only
+    /// when an opponent's life is low, and is never checked for a proven win of theirs.
     #[inline]
-    pub fn has_win_goal(&self) -> bool {
-        self.goals.has_win_goal
+    pub fn has_win_goal(&self, player: Seat) -> bool {
+        (self.goals.has_win_goal.get(player.index()))
+            .copied()
+            .unwrap_or(false)
     }
 
     /// The quantities `player`'s ways to win read: what the conditions guarding the wins of

@@ -8,7 +8,8 @@
 //! or their next priority). The prover then looks for a win for the opponent from there. When
 //! enough worlds prove one, each of the player's candidate answers is tried in the proving world
 //! whose proof cost least, and the first after which the prover's search ends without a win is
-//! the answer. A search that its budget stops is no answer: it did not show there is no win.
+//! the answer. A search that its budget or the world's capacity stops is no answer: it did not
+//! show there is no win.
 //!
 //! All the work is counted in engine steps, in the caller's `Scratch::counts`.
 
@@ -40,7 +41,8 @@ pub(crate) struct ThreatSettings {
 const FORWARD_LIMIT: usize = 2_000;
 
 /// The threat check at `d`, a priority decision of `me` in `obs`, against `opponent`.
-/// `answers` are the candidates of `d` to try, in the order to try them. `follow` answers the
+/// `answers` gives the candidates of `d` to try, in the order to try them; it is asked only
+/// once enough worlds prove a win. `follow` answers the
 /// player's own decisions after an answer and before the opponent's next choice (a target, a
 /// cost), given the world and the decision; the player's own priority there is a pass.
 ///
@@ -55,7 +57,7 @@ pub(crate) fn counter<L: Layout>(
     d: &Decision<L>,
     rng: &mut SplitMix64,
     settings: ThreatSettings,
-    answers: &[Choice],
+    answers: impl FnOnce() -> Vec<Choice>,
     mut follow: impl FnMut(&State<L>, &Decision<L>) -> Choice,
     x: &mut Scratch<L>,
 ) -> Option<Choice> {
@@ -67,13 +69,17 @@ pub(crate) fn counter<L: Layout>(
     let mut cheapest: Option<(State<L>, u64)> = None;
     let mut wins = 0;
     for i in 0..settings.worlds {
+        // Playing on to the opponent's choice is paid from the same budget as the proofs.
+        if spent(x) >= budget / 2 {
+            break;
+        }
         let world = obs.determinize(t, rng);
         let mut ahead = world.clone();
         x.counts.copied();
         let before = spent(x);
         let won = match forward(t, me, opponent, &mut ahead, passive(d), &mut follow, x) {
             Ahead::Won => true,
-            Ahead::Safe => false,
+            Ahead::Safe | Ahead::Unknown => false,
             Ahead::Choice(od) => {
                 // Half the budget is the worlds', and each world gets an even share of what
                 // the worlds before it left.
@@ -94,21 +100,22 @@ pub(crate) fn counter<L: Layout>(
         return None;
     }
     let (world, _) = cheapest?;
+    let answers = answers();
     let tries = settings.answers.min(answers.len());
     for (i, &c) in answers.iter().take(tries).enumerate() {
+        if spent(x) >= budget {
+            break;
+        }
         let mut ahead = world.clone();
         x.counts.copied();
         let stopped = match forward(t, me, opponent, &mut ahead, c, &mut follow, x) {
-            Ahead::Won => false,
+            Ahead::Won | Ahead::Unknown => false,
             Ahead::Safe => true,
             Ahead::Choice(od) => {
-                let steps = budget.saturating_sub(spent(x)) / (tries - i) as u64;
-                prover.settings.steps = steps;
-                let before = spent(x);
-                let proof = prover.prove(&ahead, &od, x);
-                // A search the budget ended before it was done shows no win, but does not show
-                // that there is none.
-                proof.is_none() && spent(x) - before <= steps
+                prover.settings.steps = budget.saturating_sub(spent(x)) / (tries - i) as u64;
+                // A search that the budget or the world's capacity ended before it was done
+                // shows no win, but does not show that there is none.
+                prover.prove(&ahead, &od, x).is_none() && prover.exhausted()
             }
         };
         if stopped {
@@ -122,9 +129,11 @@ pub(crate) fn counter<L: Layout>(
 enum Ahead<L: Layout> {
     /// The opponent won without making a choice.
     Won,
-    /// The game ended another way, ran out of room or went on too long without a choice of
-    /// the opponent's: nothing for the prover to look at.
+    /// The game ended another way: a draw, or a win for someone else.
     Safe,
+    /// The engine stalled, the world ran out of room, or the game went on too long without a
+    /// choice of the opponent's: it shows neither a win nor that there is none.
+    Unknown,
     /// The opponent's first decision with more than one candidate.
     Choice(Decision<L>),
 }
@@ -148,10 +157,11 @@ fn forward<L: Layout>(
         // Nobody reads the copy's events.
         x.events.drain_tagged().for_each(drop);
         if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
-            return Ahead::Safe;
+            return Ahead::Unknown;
         }
         let d = match step {
             Step::Over(Outcome::Win(winner)) if winner == opponent => return Ahead::Won,
+            Step::Over(Outcome::Stalled(_)) => return Ahead::Unknown,
             Step::Over(_) => return Ahead::Safe,
             Step::Decide(d) => d,
         };
@@ -163,7 +173,7 @@ fn forward<L: Layout>(
             passive(&d)
         };
     }
-    Ahead::Safe
+    Ahead::Unknown
 }
 
 /// Whether candidate `c` of `d` is one the check tries as an answer: a cast or an activation.

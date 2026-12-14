@@ -76,7 +76,7 @@ fn prove(
     if let Some(proof) = &proof {
         let first = proof.line.first().expect("a line from the decision asked");
         assert!(
-            find(&d, first).is_some(),
+            find(&d, &first.answer).is_some(),
             "the first answer is among the candidates"
         );
     }
@@ -235,6 +235,65 @@ fn the_champion_with_prove_follows_its_plan_to_the_win() {
     panic!("no end to the game");
 }
 
+/// The champion with `prove` follows its plan from the position above until the opponent
+/// counters Doomsday. The plan passed with Doomsday on the stack, assuming the opponent would
+/// pass too, so with Counterspell on top of it the agent drops the plan and searches.
+#[test]
+fn the_champion_with_prove_drops_its_plan_when_the_opponent_responds() {
+    let scenario = doomsday(
+        "Ritual into Doomsday with Brainstorm, against Counterspell",
+        &[UNDERGROUND_SEA, UNDERGROUND_SEA, SWAMP],
+        &[DARK_RITUAL, DOOMSDAY, BRAINSTORM, ISLAND],
+    )
+    .hand(P1, &[COUNTERSPELL]);
+    let (t, mut s, mut d) = at_first_decision(&scenario);
+    let mut agent = LongSearch::new(&t, proving_champion(2_000_000), 3);
+    let mut x = Scratch::new();
+    let mut at = AgentDecision(0);
+    let mut countered = false;
+    let doomsday_cast = |s: &State| {
+        Slot::all().any(|slot| {
+            s.object(slot).zone() == Zone::Stack && s.definition_name(&t, slot) == DOOMSDAY
+        })
+    };
+    for _ in 0..500 {
+        let c = if d.decider == P0 {
+            let c = agent.choose(observe(&s, &t, &mut x, P0), &d, at);
+            if d.len() > 1 && at != AgentDecision(0) {
+                if countered {
+                    assert!(
+                        agent.last_search().is_some(),
+                        "followed the plan past Counterspell"
+                    );
+                    return;
+                }
+                assert!(
+                    agent.last_search().is_none(),
+                    "searched before Counterspell"
+                );
+            }
+            at = at.next();
+            c
+        } else if !countered && d.kind == DecisionKind::Priority && doomsday_cast(&s) {
+            countered = true;
+            (0..d.len())
+                .map(|i| Choice(u16::try_from(i).unwrap()))
+                .find(|&c| matches!(d.candidates.option(c), Some(Opt::Cast { .. })))
+                .expect("Counterspell is castable")
+        } else if d.kind == DecisionKind::Priority {
+            passive(&d)
+        } else {
+            Choice(0)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+        let Step::Decide(n) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended before the agent answered Counterspell");
+        };
+        d = n;
+    }
+    panic!("the opponent never countered Doomsday");
+}
+
 /// The champion with `prove` and `work` steps a decision.
 fn proving_champion(work: u64) -> Settings {
     Settings {
@@ -283,7 +342,7 @@ fn a_table_that_wins_only_by_damage_has_no_win_goal() {
         [ELDRAZI_AGGRO_SIDEBOARD, ELDRAZI_AGGRO_SIDEBOARD],
     )
     .unwrap();
-    assert!(!t.has_win_goal());
+    assert!(!t.has_win_goal(P0) && !t.has_win_goal(P1));
 }
 
 /// Thassa's Oracle wins on devotion against the library's size, so the Doomsday table has a
@@ -298,7 +357,7 @@ fn a_table_with_a_win_ranks_cards_by_what_they_change() {
         [LEGACY_DOOMSDAY, LEGACY_DOOMSDAY],
     )
     .unwrap();
-    assert!(t.has_win_goal());
+    assert!(t.has_win_goal(P0));
     let relevance = |card: &str| {
         let i = (0..t.len())
             .map(CardIx::from_index)
@@ -344,6 +403,29 @@ fn a_game_with_no_win_goal_runs_no_prover_at_high_life() {
     }
     assert!(s.turn().number() > 4, "the game reaches its main phases");
     assert_eq!(agents.map(|a| a.prover_steps()), [0, 0]);
+}
+
+/// Only seat 1's deck holds a win other than damage (Thassa's Oracle in its library), so seat
+/// 0, with Brainstorm and lands, has no planning point at its main phase while seat 1's life
+/// is above `LETHAL_WATCH`.
+#[test]
+fn a_player_with_no_win_goal_runs_no_prover_at_high_life() {
+    let scenario = Scenario::new("Brainstorm against a deck with Thassa's Oracle")
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[BRAINSTORM, SWAMP])
+        .library(P0, &[ISLAND; 20])
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .library(P1, &[THASSAS_ORACLE, ISLAND, ISLAND]);
+    let (t, s, d) = at_first_decision(&scenario);
+    assert!(!t.has_win_goal(P0) && t.has_win_goal(P1));
+    assert_eq!(s.turn().step(), TurnStep::PrecombatMain);
+    let mut agent = LongSearch::new(&t, proving_champion(40_000), 0);
+    agent.choose(
+        observe(&s, &t, &mut Scratch::new(), P0),
+        &d,
+        AgentDecision(0),
+    );
+    assert_eq!(agent.prover_steps(), 0);
 }
 
 /// Seat 0 casts Doomsday with a Street Wraith in hand, against an opponent showing Thoughtseize
@@ -431,7 +513,7 @@ fn the_champion_with_prove_keeps_its_key_card_from_discard() {
         let mut line = proof.line.clone().into_iter();
         let (zone, _) = oracle_at_their_turn(&t, s, d, |_, d| {
             let planned = line.next().expect("a decision on the line");
-            find(d, &planned).expect("the line's answer")
+            find(d, &planned.answer).expect("the line's answer")
         });
         zone == Zone::Hand
     };

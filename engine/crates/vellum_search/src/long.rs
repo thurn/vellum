@@ -235,8 +235,8 @@ pub struct Options {
     /// each proof and the search's answer are then played against the opponent's rollout
     /// policy in paired worlds with the rest of the eighth ([`robust`]). The proof that wins
     /// most, if it wins at least as often as the search's answer, becomes the agent's plan,
-    /// whose answers it then gives at each of its decisions while the next one is among the
-    /// candidates ([`plan::Plan`]).
+    /// whose answers it then gives at each of its decisions while the decision looks like the
+    /// one the answer was planned at and the answer is among its candidates ([`plan::Plan`]).
     pub prove: bool,
 }
 
