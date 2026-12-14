@@ -63,8 +63,8 @@ fixed in the same session. Newest first.
   could make pays the cost. That bound counted each Spawn both sacrificed to the
   Altar and sacrificed for its own {C}, 148 mana where the board makes 144. The
   search then proved the cost unpayable over every set of creatures the Altar
-  could take, keeping each set it saw. The bound now counts a permanent whose own
-  mana ability sacrifices it once, for whichever makes more. The search also
+  could take, keeping each set it saw. The bound now counts a permanent whose
+  own mana ability sacrifices it once, for whichever makes more. The search also
   takes the permanents that no other mana ability of the payer reads, grouped by
   the outlets that could take them, as a count rather than a set
   (`Search::plain_groups`), so that a cost the bound still lets through is
