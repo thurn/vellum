@@ -184,7 +184,6 @@ fn cost_names_this(cost: &crate::cost::Cost) -> bool {
 }
 
 impl Ctx {
-
     /// What a spell or an ability does: its effect's clauses, or a marked placeholder for a
     /// Rust body, which has no text to render.
     pub(super) fn body(&mut self, body: Behavior) -> Vec<String> {
