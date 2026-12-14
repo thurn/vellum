@@ -2230,5 +2230,10 @@
     "label": "`ignite/AGENTS.md` tells workers to iterate with `cargo nextest run -p <crate>` and to run `ignite test ignite:` (which builds `ignite-tests`) once before landing, so `tier:high` tickets repeat that build less (0.2 runs a ticket against 0.1 for other tickets in the week before)",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`engine/AGENTS.md` tells workers to iterate with `ignite run -- cargo clippy -p <crate>` and to run the workspace's `clippy` build once, after the last edit, so `tier:high` tickets repeat `build clippy` less (0.5 runs a ticket against 0.3 for other tickets in the week before)",
+    "metric": "repeated-command agent-hours a week for build clippy in tier:high",
+    "expect": "down"
   }
 ]
