@@ -1,5 +1,6 @@
 """Sending sources into the `vellum3d-bench` machine, shared by the count and GPU gates."""
 
+import shutil
 import subprocess
 import sys
 import threading
@@ -49,9 +50,9 @@ def test_only_the_take_in_lines_read_the_stream(
     # More than a pipe holds after the archive, as padding a reader may leave unread.
     trailing = b"\0" * (1 << 17)
     shell = 'export HOME="$PWD"\n'
-    if sys.platform == "win32":
-        # Git for Windows supplies Bash, tar and cp. The test exercises the stream;
-        # the real guest supplies rsync.
+    if shutil.which("rsync") is None:
+        # Git for Windows supplies Bash, tar and cp, and a minimal Linux container has no
+        # rsync. The test exercises the stream; the real guest supplies rsync.
         shell += 'rsync() { cp -R "$4/." "$5"; }\n'
     script = (
         'eaten=$(cat | wc -c | tr -d " ")\n'

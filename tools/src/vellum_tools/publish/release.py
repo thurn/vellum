@@ -317,8 +317,8 @@ def compress(data: bytes) -> bytes | None:
     """`data` as one zstd frame that records its size, or None when that saves less than
     `ZSTD_MIN_SAVING`. The updater decodes it (`compressed` in `vellum_update`) and checks the
     result's size and SHA-256 against the manifest."""
-    # The standard library has zstd from Python 3.14; the rest of the tools run on 3.13, and
-    # Pyre's stubs predate the module.
+    # The standard library has zstd from Python 3.14, the least version `requires-python` allows,
+    # and Pyre's stubs predate the module.
     from compression import zstd  # pyre-ignore[21]
 
     option = zstd.CompressionParameter
