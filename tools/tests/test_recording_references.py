@@ -120,7 +120,9 @@ def test_a_gate_lists_only_the_checks_its_paths_can_rename(
     def gate(paths: list[str]) -> list[str]:
         monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps(paths))
         assert refs.main(["list"]) == 0
-        return [json.loads(line)["check"] for line in capsys.readouterr().out.splitlines()]
+        return [
+            json.loads(line)["check"] for line in capsys.readouterr().out.splitlines()
+        ]
 
     assert gate(["engine/cards/one/set/beta.rs"]) == ["recording-references:beta"]
     assert gate([f"{refs.LIBRARY}/paid.rs"]) == []
