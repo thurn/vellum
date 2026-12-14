@@ -103,6 +103,7 @@ fn unreadable_saves_are_moved_aside_and_an_older_unfinished_game_resumes() {
     assert_eq!(
         files(dir),
         [
+            ".resumes",
             "1000-1.json",
             "2000-2.json",
             "5000-5.json",
@@ -277,7 +278,7 @@ fn truncated_replays_and_leftover_partials_never_panic_or_delete_files() {
         } else {
             assert!(resumed.session.is_some(), "full replay resumes");
             assert_eq!(resumed.moved_aside, 0);
-            assert_eq!(files(dir), [PathBuf::from("2000-2.json")]);
+            assert_eq!(files(dir), [".resumes", "2000-2.json"].map(PathBuf::from));
         }
     }
 
@@ -306,7 +307,7 @@ fn truncated_replays_and_leftover_partials_never_panic_or_delete_files() {
         assert_eq!(resumed.moved_aside, 0);
         assert_eq!(
             files(&beside_good),
-            ["1000-1.json", "2000-2.partial"].map(PathBuf::from)
+            [".resumes", "1000-1.json", "2000-2.partial"].map(PathBuf::from)
         );
     }
 }
@@ -374,4 +375,51 @@ fn a_game_of_four_the_human_left_is_saved_and_never_resumed() {
         sessions.close();
         assert_eq!(files(folder.path()), [PathBuf::from("1000-1.json")]);
     }
+}
+
+/// Launch after launch resumes an unfinished game, until three in a row have resumed it at the
+/// same point with nobody playing on: the next launch moves it aside rather than resume it
+/// again, so that a save that can never move on, as a concession the session once failed to
+/// save could not, never traps the player in its game. A decision answered in between
+/// starts the count again.
+#[test]
+fn a_save_resumed_three_launches_in_a_row_at_one_point_is_moved_aside() {
+    let (_, unfinished, _) = saved_games();
+    let folder = tempfile::tempdir().unwrap();
+    let dir = folder.path();
+    std::fs::write(dir.join("1000-1.json"), &unfinished).unwrap();
+    // Launches the app, which resumes what it can, and answers `answers` decisions before
+    // quitting.
+    let launch = |answers: usize| {
+        let (sent, views) = channel();
+        let sessions = Sessions::new(&CARDS, Some(dir.to_owned()), move |u| {
+            sent.send(u).unwrap();
+        });
+        let resumed = sessions.resume_latest();
+        if resumed.session.is_some() && answers > 0 {
+            let view = to_decision(&views);
+            answer(&sessions, &views, view, answers);
+        }
+        sessions.close();
+        resumed
+    };
+    let resumes = |r: Resumed| r.session.is_some() && r.moved_aside == 0;
+    assert!(resumes(launch(0)) && resumes(launch(0)));
+    // The third launch answers a decision, so it and the three after it resume.
+    assert!(resumes(launch(1)));
+    for i in 0..3 {
+        assert!(resumes(launch(0)), "launch {i} after the answer resumes");
+    }
+    assert_eq!(
+        launch(0),
+        Resumed {
+            session: None,
+            moved_aside: 1
+        },
+        "the fourth launch at the same point moves the save aside"
+    );
+    assert_eq!(
+        files(dir),
+        [".resumes", "unreadable/1000-1.json"].map(PathBuf::from)
+    );
 }

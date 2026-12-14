@@ -24,9 +24,13 @@ fixed in the same session. Newest first.
   `a_game_of_four_the_human_left_is_saved_and_never_resumed` in
   `vellum_session/tests/resume_folder.rs` leaves a four-player game by
   concession and by drawing from an empty library through `Sessions`, reads the
-  save and resumes from it. No type or check stops this class: each way a game
-  can stop for the human needs its own save and resume test, and the app smokes
-  never relaunch with a saved game.
+  save and resumes from it. No check stops this class: each way a game can stop
+  for the human needs its own save and resume test, and the app smokes never
+  relaunch with a saved game. What limits the harm is a guard in
+  `resume_latest`: once three launches in a row have resumed one save at the
+  same point (the same length of choice log, recorded in `.resumes` in the
+  replay folder), the next launch moves it to `unreadable` and opens the start
+  screen (`a_save_resumed_three_launches_in_a_row_at_one_point_is_moved_aside`).
 
 - **A spell payable only by tapping an Eldrazi Spawn to Springleaf Drum and then
   sacrificing it was not offered.** With Springleaf Drum ("{T}, Tap an untapped

@@ -500,9 +500,11 @@ fn a_replay_cut_at_a_decision_resumes_there() {
 
 /// The one replay file in `dir`.
 pub(crate) fn only_replay(dir: &std::path::Path) -> std::path::PathBuf {
+    // A resumed game leaves the record of resumes beside its save.
     let files: Vec<_> = std::fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().path())
+        .filter(|path| !path.ends_with(".resumes"))
         .collect();
     assert_eq!(files.len(), 1, "{files:?}");
     files[0].clone()

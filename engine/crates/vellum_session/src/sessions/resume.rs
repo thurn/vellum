@@ -6,6 +6,7 @@ use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::Sessions;
@@ -15,6 +16,15 @@ use crate::{Game, SessionError, journal};
 
 /// The folder inside the replay folder that saved games which cannot be restored are moved to.
 pub const UNREADABLE: &str = "unreadable";
+
+/// The file in the replay folder that records the save the last launch resumed
+/// ([`LastResume`]). It has no `.json` extension, so neither a launch nor a check of the folder takes it for a saved game.
+const RESUMES: &str = ".resumes";
+
+/// How many launches in a row may resume one saved game at the same point. The next launch
+/// moves it aside: a game that every launch resumes and no launch moves on could trap the
+/// player in it, as a concession that was never saved once did.
+const RESUMES_WITHOUT_PROGRESS: u32 = 3;
 
 /// What [`Sessions::resume_latest`] did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -76,7 +86,7 @@ impl Sessions {
             ledger.recover(dir, |path| self.verify_completion(path));
         }
         for path in replay_candidates(dir) {
-            match self.try_resume(&path) {
+            match self.try_resume(dir, &path) {
                 Ok(Some(session)) => {
                     resumed.session = Some(session);
                     break;
@@ -126,8 +136,8 @@ impl Sessions {
 
     /// Resumes the saved game at `path` if it is unfinished. `Ok(None)` if it is over, or the
     /// human has left it.
-    fn try_resume(&self, path: &Path) -> Result<Option<SessionId>, Unusable> {
-        contained(|| {
+    fn try_resume(&self, dir: &Path, path: &Path) -> Result<Option<SessionId>, Unusable> {
+        let unfinished = contained(|| {
             // The oldest format migrations replay the game as part of loading it.
             let file = ReplayFile::load(path, self.cards)?;
             // Check whether it ended before starting a session that could rewrite it.
@@ -142,11 +152,71 @@ impl Sessions {
             // it is over for them: resuming it would only show them the others playing, and
             // with each launch resuming it again they could never get back to the start screen.
             let left = file.human.is_some() && view.players.you().left.is_some();
-            if matches!(view.status, Status::Over { .. }) || left {
-                return Ok(None);
-            }
-            self.resume_file(&file, path, Some(path)).map(Some)
-        })
+            let over = matches!(view.status, Status::Over { .. }) || left;
+            Ok((!over).then_some(file))
+        })?;
+        let Some(file) = unfinished else {
+            return Ok(None);
+        };
+        let launches = LastResume::note(dir, path, file.log.len());
+        if launches > RESUMES_WITHOUT_PROGRESS {
+            return Err(Unusable::MoveAside(format!(
+                "{RESUMES_WITHOUT_PROGRESS} launches in a row resumed it at the same point"
+            )));
+        }
+        contained(|| self.resume_file(&file, path, Some(path))).map(Some)
+    }
+}
+
+/// The save the last launch resumed, how far its game had gone, and how many launches in a row
+/// resumed it there ([`RESUMES`]).
+#[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct LastResume {
+    /// The save's file name.
+    replay: String,
+    /// How many entries its choice log held.
+    log: usize,
+    /// How many launches in a row resumed it with that many.
+    launches: u32,
+}
+
+impl LastResume {
+    /// Records that this launch resumes the save at `path` with `log` entries in its choice
+    /// log, and returns how many launches in a row, this one included, resumed it with that
+    /// many. A record that cannot be read counts from one, and one that cannot be written is
+    /// journaled: the guard never keeps a game from resuming.
+    fn note(dir: &Path, path: &Path, log: usize) -> u32 {
+        let record = dir.join(RESUMES);
+        let replay = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let last: LastResume = std::fs::read(&record)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default();
+        let launches = if last.replay == replay && last.log == log {
+            last.launches.saturating_add(1)
+        } else {
+            1
+        };
+        let now = LastResume {
+            replay,
+            log,
+            launches,
+        };
+        let written = serde_json::to_vec(&now)
+            .map_err(std::io::Error::other)
+            .and_then(|bytes| crate::replay::write_atomic(&record, &bytes));
+        if let Err(e) = written {
+            journal::warn(
+                "session",
+                format!("the record of resumed games was not written: {e}"),
+                json!({ "record": record }),
+            );
+        }
+        launches
     }
 }
 
