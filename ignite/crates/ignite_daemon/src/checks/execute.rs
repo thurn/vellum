@@ -465,6 +465,7 @@ impl Checks {
                 && outcome == Outcome::Fail
                 && !inputs_moved
                 && !unkeyed.contains(&keyed.listed.check)
+                && !ctx.config.rules.is_protected(keyed.listed.check.as_str())
                 && first_tries
                     .get(&keyed.listed.check)
                     .is_some_and(|f| f.confirmed_harness)

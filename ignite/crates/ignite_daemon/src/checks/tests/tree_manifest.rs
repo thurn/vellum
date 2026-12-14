@@ -563,6 +563,29 @@ fn only_two_explicit_harness_failures_can_be_advisory_and_neither_is_cached() {
     }
 }
 
+/// Protected checks cannot be deferred as harness advisories, so two explicit harness failures
+/// remain `Outcome::Fail` instead of becoming `Outcome::Incomplete` (`Unreported`).
+#[test]
+fn protected_checks_never_become_harness_advisories() {
+    let mut world = held_world();
+    tree_declares(&world, &format!("{TREE_MANIFEST}\nharness_advisories=true"));
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    world.ctx.config.rules.protected = vec!["unit".to_owned()];
+    let mut options = options(false);
+    options.class = Class::Tip;
+    options.stage = RunStage::TipBefore;
+    world
+        .launcher
+        .script("unit:a", &[Some("harness"), Some("harness")]);
+    let run = world
+        .checks
+        .run(&world.ctx, &tree(), &[name("unit:a")], &options);
+    assert!(!run.advisories.contains_key(&name("unit:a")));
+    assert_eq!(outcome(&run, "unit:a"), Outcome::Fail);
+}
+
 /// The candidate list itself can require a variant that has no failure history.
 pub(crate) fn candidate_recordings() -> Vec<crate::tip::TipCheck> {
     let history = FakeHistory::default();
