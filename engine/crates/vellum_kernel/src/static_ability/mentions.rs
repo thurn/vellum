@@ -40,6 +40,10 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
@@ -50,7 +54,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
 /// Whether `filter` asks if a permanent has a counter of some kind.
 pub(super) fn mentions_counter(filter: Filter) -> bool {
     match filter {
-        Filter::WithCounter(_) => true,
+        Filter::WithCounter(_) | Filter::Modified => true,
         Filter::Not(filter) => mentions_counter(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_counter(filter))
@@ -82,6 +86,9 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

@@ -1,0 +1,103 @@
+//! Witnesses for "modified" (CR 700.9), its parts and "multicolored" (CR 105.2b): a creature
+//! with a +1/+1 counter, an equipped creature, an opponent's creature enchanted by player 0's
+//! Aura, and a two-color creature beside a one-color one. A mutant that reads "equipped" for
+//! "modified" differs on the creature with a counter, one that reads "with a counter" differs on
+//! the equipped one, and one that reads "colored" for "multicolored" differs on the one-color
+//! creature.
+
+use vellum_card::{CounterKind, Filter, Node};
+use vellum_engine::card::CardDef;
+use vellum_scenario::Permanent;
+use vellum_scenario_types::{ME, Resolve};
+
+use super::Witness;
+use crate::{names, props};
+
+/// Player 0's creature with a +1/+1 counter on it: modified, and not equipped.
+const COUNTER_ON_CREATURE: Witness = Witness {
+    words: "with a +1/+1 counter on a creature",
+    mine: &[Permanent::new(props::VANILLA.card).counters(CounterKind::PlusOne, 1)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Player 0's creature equipped with Leonin Scimitar, which player 0 equips for {1} before the
+/// opening: modified, and with no counter on it.
+const EQUIPPED_CREATURE: Witness = Witness {
+    words: "with an equipped creature",
+    mine: &[
+        Permanent::new(names::PLAINS),
+        Permanent::new(props::EQUIPMENT.card),
+        Permanent::new(props::VANILLA.card),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[
+        ME.activates(props::EQUIPMENT.card, 1),
+        ME.targets(props::VANILLA.card),
+        Resolve,
+    ],
+};
+
+/// Player 1's creature enchanted by player 0's Holy Strength: enchanted, and not modified, since
+/// the Aura's controller is not the creature's (CR 700.9).
+const OPPONENTS_AURA: Witness = Witness {
+    words: "with an opponent's Aura on a creature",
+    mine: &[Permanent::new(names::PLAINS)],
+    theirs: &[Permanent::new(props::THIEF.card)],
+    hand: &[names::HOLY_STRENGTH],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[
+        ME.casts(names::HOLY_STRENGTH),
+        ME.targets(props::THIEF.card),
+        Resolve,
+    ],
+};
+
+/// Player 0's green and white creature beside a green one: one multicolored, one only colored.
+const TWO_COLORS_AND_ONE: Witness = Witness {
+    words: "with a two-color creature and a one-color creature",
+    mine: &[
+        Permanent::new(props::GREEN_WHITE_CREATURE.card),
+        Permanent::new(props::GREEN_CREATURE.card),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// The witnesses for the modification and color-count filters `def` names.
+pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
+    let (mut modified, mut equipped, mut enchanted, mut multicolored) = (false, false, false, false);
+    def.walk(&mut |node| match node {
+        Node::Filter(Filter::Modified) => modified = true,
+        Node::Filter(Filter::Equipped) => equipped = true,
+        Node::Filter(Filter::Enchanted { .. }) => enchanted = true,
+        Node::Filter(Filter::Multicolored) => multicolored = true,
+        _ => {}
+    });
+    let mut found = Vec::new();
+    if modified || equipped || enchanted {
+        found.extend([&COUNTER_ON_CREATURE, &EQUIPPED_CREATURE]);
+    }
+    // Only an Aura its controller controls makes a permanent modified.
+    if modified || enchanted {
+        found.push(&OPPONENTS_AURA);
+    }
+    if multicolored {
+        found.push(&TWO_COLORS_AND_ONE);
+    }
+    found
+}

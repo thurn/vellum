@@ -121,7 +121,8 @@ fn target_neighbours(ability: &Ability) -> Vec<(String, Kind, String, Ability)> 
                 ability.targeting(leak_slice(specs)),
             );
         }
-        for (name, changed) in super::roles::target_role_swaps(ability, j) {
+        let swaps = super::modified::target_swaps(ability, j);
+        for (name, changed) in super::roles::target_role_swaps(ability, j).into_iter().chain(swaps) {
             add(
                 &format!("target {j} filter"),
                 Kind::TargetFilter,

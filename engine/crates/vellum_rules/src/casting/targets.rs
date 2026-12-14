@@ -179,6 +179,10 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::Chosen(_)

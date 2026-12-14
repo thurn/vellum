@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Filter evaluation for the layer effects in the parent module.
 
-use vellum_card::{ChosenKind, Comparison, Stat, StatValue};
+use vellum_card::{ChosenKind, Comparison, Stat, StatValue, Subtype};
 use vellum_kernel::derive::Rederive;
 
 use super::Reader;
@@ -30,6 +30,7 @@ pub(super) fn passes<L: Layout>(
         Filter::ColorWords(colors) => d.colors.intersects(colors.read(&by.words)),
         Filter::Colorless => d.colors.is_empty(),
         Filter::Colored => !d.colors.is_empty(),
+        Filter::Multicolored => d.colors.is_multicolored(),
         Filter::Whose(players) => filter::is_for(players, d.controller, by.you),
         Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
             .is_some_and(|o| filter::is_for(players, o, by.you)),
@@ -67,6 +68,16 @@ pub(super) fn passes<L: Layout>(
             .and_then(|at| s.chosen(s.battlefield()[at]))
             .filter(|value| value.kind() == kind)
             .is_some_and(|value| value.is_of(t, d.types, d.colors, d.subtypes)),
+        // See CR 700.9: "A permanent is modified if it has one or more counters on it (see rule
+        // 122), if it is equipped (see rule 301.5), or if it is enchanted by an Aura that is
+        // controlled by that permanent's controller (see rule 303.4)."
+        Filter::Modified => {
+            s.counters(s.battlefield()[i]).any()
+                || attached(s, t, i, Subtype::Equipment, false)
+                || attached(s, t, i, Subtype::Aura, true)
+        }
+        Filter::Equipped => attached(s, t, i, Subtype::Equipment, false),
+        Filter::Enchanted { ours } => attached(s, t, i, Subtype::Aura, ours),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
@@ -87,6 +98,26 @@ pub(super) fn passes<L: Layout>(
             unreachable!("the card table refuses a filter the layers cannot read")
         }
     }
+}
+
+/// Whether a permanent with `subtype` in the layer results so far is attached to the permanent
+/// at battlefield position `i`: an Equipment for "equipped", an Aura for "enchanted". With
+/// `ours`, only one controlled by the permanent's controller so far counts.
+fn attached<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    i: usize,
+    subtype: Subtype,
+    ours: bool,
+) -> bool {
+    let has = t.subtypes().has(subtype);
+    let host = s.battlefield()[i];
+    let rows = s.rows();
+    s.battlefield().iter().enumerate().any(|(j, &other)| {
+        s.object(other).attached_to() == Some(host)
+            && has.of(rows[j].subtypes)
+            && (!ours || rows[j].controller == rows[i].controller)
+    })
 }
 
 /// Whether any permanent passes `filter` against the layer results so far.
@@ -150,7 +181,14 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::Multicolored
         | Filter::Chosen(ChosenKind::Color) => Characteristics::COLORS,
+        // The subtypes of what is attached, and for an Aura whether its controller is the
+        // permanent's.
+        Filter::Equipped | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
+        Filter::Modified | Filter::Enchanted { ours: true } => {
+            Characteristics::SUBTYPES.union(Characteristics::CONTROLLER)
+        }
         Filter::Whose(_) | Filter::RingBearer(_) => Characteristics::CONTROLLER,
         // The card table refuses it in a layer effect ([`passes`]), but these filters would read power or toughness.
         Filter::Stat { stat, value, .. } => {

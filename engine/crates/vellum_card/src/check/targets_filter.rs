@@ -62,6 +62,10 @@ impl Scope<'_> {
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::InZone(_) => self.filter(filter),
         }
     }
@@ -142,6 +146,10 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::InZone(_) => Ok(()),
     }
 }

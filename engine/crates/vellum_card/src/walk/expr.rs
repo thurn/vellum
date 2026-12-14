@@ -35,6 +35,10 @@ impl Filter {
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::Multicolored
             | Filter::InZone(_) => {}
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.walk(visit);

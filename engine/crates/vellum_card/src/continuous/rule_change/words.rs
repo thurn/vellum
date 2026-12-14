@@ -171,6 +171,10 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::Unpaired
         | Filter::RingBearer(_)

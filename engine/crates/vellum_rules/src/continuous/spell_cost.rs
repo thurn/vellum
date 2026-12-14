@@ -262,6 +262,10 @@ fn last_drop_in_filter(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
@@ -592,6 +596,10 @@ fn targeted<L: Layout>(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
         | Filter::Attacking

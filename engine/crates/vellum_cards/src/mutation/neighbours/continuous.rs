@@ -42,6 +42,7 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
 
 fn filters(filter: Filter) -> Neighbours<Filter> {
     let mut out = controller_swaps(filter);
+    out.extend(super::modified::swaps(filter));
     if filter == Filter::Any {
         out.push((
             "filter creatures".to_owned(),

@@ -407,6 +407,10 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
         | Filter::SameNameAs(_)
         | Filter::Chosen(_)
         | Filter::InZone(_) => false,
