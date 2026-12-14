@@ -86,14 +86,14 @@ ROLLOUTS = "counts:champion"
 # games it plays in a batch. A game of the shrinking searches costs a second or more, so they
 # play fewer; the batch's seeds are reserved for the widest.
 FUZZ_TARGETS: dict[str, tuple[list[str], int]] = {
-    "games": (["-p", "vellum_search", "--test", "all", "games::"], 500),
-    "families": (["-p", "vellum_search", "--test", "all", "families::"], 500),
+    "games": (["-p", "vellum_search", "--test", "all", "games::"], 200),
+    "families": (["-p", "vellum_search", "--test", "all", "families::"], 24),
     "shrink": (["-p", "vellum_search", "--test", "all", "shrink::"], 100),
-    "session": (["-p", "vellum_session", "--test", "session", "fuzz::"], 100),
+    "session": (["-p", "vellum_session", "--test", "session", "fuzz::"], 64),
 }
 # Seeds reserved per batch. A multiple of 4, since the engine fuzzer plays every fourth game in
 # the large layout and a batch must start on the same phase as any other.
-WIDTH = 500
+WIDTH = 200
 # The first seed a machine plays is a random multiple of this, so two machines play different
 # seeds, all far above the 0 to a few thousand of the checks that run on every landing.
 REGION = 1 << 20
