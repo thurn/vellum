@@ -89,16 +89,16 @@ impl Ability {
         let [spec] = self.targets() else {
             return None;
         };
-        match spec.filter {
-            Filter::All(parts) => match parts.split_at_checked(2) {
-                Some(([Filter::Types(creature), Filter::Whose(Players::You)], qualities))
-                    if creature.0 == Types::CREATURE.0 =>
-                {
-                    Some(qualities)
-                }
-                _ => None,
-            },
-            _ => None,
+        let Filter::All(parts) = spec.filter else {
+            return None;
+        };
+        match parts.split_at_checked(2) {
+            Some(([Filter::Types(creature), Filter::Whose(Players::You)], qualities))
+                if creature.0 == Types::CREATURE.0 =>
+            {
+                Some(qualities)
+            }
+            Some(_) | None => None,
         }
     }
 }
