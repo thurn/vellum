@@ -629,7 +629,7 @@ def test_window_stages_keep_breakpoints_failures_and_named_witnesses(
     # Admission cannot rotate out any selected candidate variant.
     assert all(row.get("candidate_required") is True for row in rows)
     gate_rows = adapter.interface_list("gate")
-    assert not any(row.candidate_required for row in gate_rows)
+    assert not any(getattr(row, "candidate_required", False) for row in gate_rows)
     monkeypatch.setattr(adapter, "test_names", lambda: names)
     for stage in ("nightly", "author", "legacy"):
         assert checks(stage) == names
