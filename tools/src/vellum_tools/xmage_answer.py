@@ -664,15 +664,17 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
 
 def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:
     """Whether resolving `card` has a player pick cards of their hand one after another
-    ("put up to two creature cards from your hand onto the battlefield" is a pick, its put,
-    and the same again), which XMage asks as one choice of up to that many cards with no
-    yes or no first."""
+    ("put up to two creature cards from your hand onto the battlefield" is one hidden pick
+    of up to two cards, or a pick, its put, and the same again), which XMage asks as one
+    choice of up to that many cards with no yes or no first."""
     picks = [
         i
         for i in (exporter.cards.instructions(card) if card else [])
         if i["kind"] == "Choose" and i.get("hidden")
     ]
-    return len(picks) > 1
+    return len(picks) > 1 or any(
+        isinstance(i.get("count"), int) and i["count"] > 1 for i in picks
+    )
 
 
 def choice_command(exporter: Exporter, source: str | None, kind: str) -> str:

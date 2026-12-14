@@ -415,6 +415,10 @@ pub enum Found {
     /// "Put it onto the battlefield", under the control of the player searching
     /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)).
     OntoBattlefield,
+    /// "Put that card onto the battlefield", as [`Found::OntoBattlefield`] does. Oracle text
+    /// says "that card" on some cards and "it" on others with no rule between them: Magda,
+    /// Brazen Outlaw and Steelshaper's Gift say "that card" beside Natural Order's "it".
+    ThatCardOntoBattlefield,
     /// "Put it onto the battlefield tapped", under the control of the player searching
     /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)).
     OntoBattlefieldTapped,

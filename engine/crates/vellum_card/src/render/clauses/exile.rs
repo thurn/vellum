@@ -1,9 +1,81 @@
-//! Clauses written from an exile-until instruction and the instruction that follows it.
+//! Clauses written from an exile-until instruction and the instruction that follows it, and
+//! from a run of exiles from one player's zones.
 
 use super::super::Ctx;
+use super::super::filters::Kind;
+use super::super::words::{list, zone_name};
 use crate::effect::{Effect, ExileMatch, LibraryPosition, Objects, Players};
 
+/// One card a run of exiles takes ([`Ctx::exile_run`]).
+enum Exiled {
+    /// The top cards of the player's library.
+    Top(Objects),
+    /// A card chosen at random from a zone of the player.
+    AtRandom(crate::Zone, crate::Filter),
+}
+
 impl Ctx {
+    /// "Target opponent exiles the top card of their library, a card at random from their
+    /// graveyard, and a card at random from their hand" (Crabomination): two or more exiles
+    /// with this object from one player's zones, said as one instruction, then the rest of
+    /// `effects`. Each exile is of the top of the player's library, or of a card chosen at
+    /// random from one of their zones and then exiled. A cast from the cards exiled with this
+    /// object after it is "a spell from among cards exiled this way".
+    pub(super) fn exile_run(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let mut player: Option<Players> = None;
+        let mut same = |players: Players| *player.get_or_insert(players) == players;
+        let mut exiled = Vec::new();
+        let mut rest = effects;
+        loop {
+            match rest {
+                [
+                    Effect::ExileLinked(top @ Objects::LibraryTop { players, .. }),
+                    more @ ..,
+                ] if same(**players) => {
+                    exiled.push(Exiled::Top(*top));
+                    rest = more;
+                }
+                [
+                    Effect::ChooseAtRandom(Objects::InZoneOf {
+                        zone,
+                        players,
+                        filter,
+                    }),
+                    Effect::ExileLinked(Objects::Those),
+                    more @ ..,
+                ] if same(**players) => {
+                    exiled.push(Exiled::AtRandom(*zone, *filter));
+                    rest = more;
+                }
+                _ => break,
+            }
+        }
+        let player = player?;
+        if exiled.len() < 2 {
+            return None;
+        }
+        let clause = self.clause(player, ("exile", "exiles"), |c| {
+            let whose = c.possessive(player);
+            let cards: Vec<String> = exiled
+                .iter()
+                .map(|card| match *card {
+                    Exiled::Top(top) => c.objects(top),
+                    Exiled::AtRandom(zone, filter) => {
+                        let kind = Kind::Card(None);
+                        let card = c.noun(filter, kind).indefinite(kind);
+                        format!("{card} at random from {whose} {}", zone_name(zone))
+                    }
+                })
+                .collect();
+            list(&cards, "and")
+        });
+        self.plural = true;
+        self.linked_this_way = true;
+        let mut clauses = vec![clause];
+        clauses.extend(self.sequence(rest));
+        Some(clauses)
+    }
+
     /// "Exile cards until one shares a type with that spell, then put all cards exiled
     /// this way on the bottom of the library in a random order".
     pub(super) fn exile_until_then_bottom(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

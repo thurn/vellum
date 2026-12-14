@@ -18,7 +18,8 @@ use crate::replacement::event::Event;
 /// [`vellum_card::Effect::Choose`] asks the player to pick an object while applying the effect
 /// (see [CR 608.2d]): "the player announces these while applying the effect." An ordinary
 /// pick uses [`pick`], or [`may_pick`] when the player may decline. With no candidates only a
-/// [`hidden_pick`] is asked. The outcome is the object chosen.
+/// [`hidden_pick`] is asked. A hidden pick is asked again, among the cards not yet chosen, until
+/// the prompt's `most` are chosen or the player chooses none. The outcome is the objects chosen.
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub(super) fn instruction<L: Layout>(
@@ -61,13 +62,30 @@ pub(super) fn instruction<L: Layout>(
     };
     if hidden {
         let (game, resolution) = run.resolving();
-        let chosen = resolution.described_by(described, |resolution| {
-            hidden_pick(game, resolution, player, candidates, prompt)
-        })?;
-        return Ok(chosen.map_or(Outcome::NOTHING, |slot| Outcome {
+        let most = u32::from(prompt.most.max(1));
+        let mut chosen = Bitboard::EMPTY;
+        while chosen.count() < most {
+            // The prompt says how many the run still takes.
+            let left = u16::try_from(most - chosen.count()).unwrap_or(u16::MAX);
+            let picked = resolution.described_by(described, |resolution| {
+                hidden_pick(
+                    game,
+                    resolution,
+                    player,
+                    candidates & !chosen,
+                    prompt.most(left),
+                )
+            })?;
+            let Some(slot) = picked else { break };
+            chosen.insert(slot);
+        }
+        if chosen.is_empty() {
+            return Ok(Outcome::NOTHING);
+        }
+        return Ok(Outcome {
             hidden: true,
-            ..Outcome::acted_on(run.state(), Bitboard::single(slot))
-        }));
+            ..Outcome::acted_on(run.state(), chosen)
+        });
     }
     if candidates.is_empty() {
         return Ok(Outcome::NOTHING);

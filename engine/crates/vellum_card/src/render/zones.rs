@@ -283,6 +283,21 @@ impl Ctx {
                         dig_rest(c, rest, &library)
                     )
                 }
+            } else if let Amount::Fixed(total) = look
+                && u16::from(n) + 1 == u16::from(total)
+                && rest != LibraryRest::Exile
+                && verb.0 == "put"
+            {
+                // One card is left, so Oracle says "the other", and a single card on the
+                // bottom has no order: "Put one of them into your hand and the other on the
+                // bottom of your library." An "instead put" keeps the words of the sentence it
+                // replaces, as Flow State's "instead put two of them into your hand and the
+                // rest on the bottom of your library in any order" does.
+                format!(
+                    "{} of them into {library} hand and the other {}",
+                    number(n),
+                    other_place(rest, &library)
+                )
             } else {
                 format!(
                     "{} of them into {library} hand and {}",
@@ -599,6 +614,7 @@ impl Ctx {
                         filter,
                     },
                 hidden: true,
+                prompt,
                 ..
             },
             &Effect::PutOntoBattlefield(&PutOnto {
@@ -617,13 +633,20 @@ impl Ctx {
             Some(players) => self.group.replace(players),
             None => self.group,
         };
-        self.may = true;
+        // A pick of several says "up to" where a pick of one says "may": "Put up to two
+        // creature cards from your hand onto the battlefield" (Tooth and Nail).
+        let several = prompt.most > 1;
+        self.may = !several;
         let tapped = if tapped { " tapped" } else { "" };
         let clause = self.clause(player, ("put", "puts"), |c| {
             let owner = c.possessive(*whose);
-            let noun = c
-                .noun(filter, Kind::Card(None))
-                .indefinite(Kind::Card(None));
+            let noun = c.noun(filter, Kind::Card(None));
+            let noun = match u8::try_from(prompt.most) {
+                Ok(most) if several => {
+                    format!("up to {} {}", number(most), noun.plural(Kind::Card(None)))
+                }
+                _ => noun.indefinite(Kind::Card(None)),
+            };
             format!(
                 "{noun} from {owner} {} onto the battlefield{tapped}",
                 zone_name(zone)
@@ -631,7 +654,7 @@ impl Ctx {
         });
         self.group = saved;
         // One player's pick is named again by its kind, as Oracle text says "that creature".
-        if players.is_none() {
+        if players.is_none() && !several {
             self.put_from_hand = Some(self.noun(filter, Kind::Card(None)).that_permanent());
         }
         Some(Self::opponent_wording(player, clause))
@@ -723,6 +746,16 @@ pub(super) fn owners(plural: bool, zone: &str) -> String {
         format!("their owners' {zones}")
     } else {
         format!("its owner's {zone}")
+    }
+}
+
+/// Where the one card left over from a dig goes: as [`dig_rest_place`], without an order for
+/// the bottom of the library.
+fn other_place(rest: LibraryRest, library: &str) -> String {
+    match rest {
+        LibraryRest::Bottom(_) => format!("on the bottom of {library} library"),
+        LibraryRest::Top => format!("on top of {library} library"),
+        LibraryRest::Graveyard | LibraryRest::Exile => dig_rest_place(rest, library),
     }
 }
 

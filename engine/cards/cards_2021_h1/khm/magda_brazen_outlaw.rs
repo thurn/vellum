@@ -31,7 +31,11 @@ pub static CARD: CardDef = Printed::MagdaBrazenOutlaw
         )))
         .effect(&create_tokens(you(), &TREASURE, 1)),
         Ability::activated(Cost::of_parts(&[CostPart::sacrifice_n(TREASURES, 5)])).effect(
-            &sequence(&[search(you(), ARTIFACT_OR_DRAGON, Found::OntoBattlefield)]),
+            &sequence(&[search(
+                you(),
+                ARTIFACT_OR_DRAGON,
+                Found::ThatCardOntoBattlefield,
+            )]),
         ),
     ])
     .card()

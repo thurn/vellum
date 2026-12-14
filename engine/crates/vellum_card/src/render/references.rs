@@ -16,6 +16,16 @@ mod counted;
 mod quantity;
 
 impl Ctx {
+    /// "For each charge counter on this artifact", as mana is counted by counters: "Add {C}
+    /// for each charge counter on this artifact" (Everflowing Chalice).
+    pub(super) fn for_each_counter(&mut self, on: Objects, counter: crate::CounterKind) -> String {
+        format!(
+            "for each {} counter on {}",
+            counter.name(),
+            self.each_of(on)
+        )
+    }
+
     /// A player as the subject or object of a clause: "you", "each opponent", "target
     /// player" the first time and "that player" after, "its controller".
     pub(super) fn player(&mut self, players: Players) -> String {

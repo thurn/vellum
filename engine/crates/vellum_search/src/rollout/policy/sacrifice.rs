@@ -112,7 +112,7 @@ fn replaces_land(a: &Ability) -> bool {
         a.body(),
         Behavior::Data(Effect::Search {
             filter,
-            found: Found::OntoBattlefield | Found::OntoBattlefieldTapped,
+            found: Found::OntoBattlefield | Found::ThatCardOntoBattlefield | Found::OntoBattlefieldTapped,
             ..
         }) if names_lands(filter)
     )

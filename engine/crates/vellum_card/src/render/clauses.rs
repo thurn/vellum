@@ -121,6 +121,16 @@ impl Ctx {
     /// for as "the card" ([`Objects::Each`]). An effect unless you pay a cost is said as the
     /// choice it is, the cost first and then the effect, which CR 118.12a says means the same.
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &Effect) -> Vec<String> {
+        // One card exiled by the instruction before is named as such, with no "for each".
+        if objects == Objects::Those && self.exiled_one {
+            let saved = self.each.replace(super::EachObject {
+                yours: self.those_yours,
+                reference: super::EXILED_CARD,
+            });
+            let clauses = self.effect(effect);
+            self.each = saved;
+            return clauses;
+        }
         let (each, reference) = if let Objects::All { zone, filter } = objects {
             (self.every_object(zone, filter, false), "it")
         } else if objects == Objects::Those {
@@ -348,17 +358,25 @@ impl Ctx {
             let name = c.objects(card);
             let mut cast = if matches!(card, Objects::ExceptThose(&Objects::ExiledWithThis)) {
                 format!("a spell from among {name}")
+            } else if card == Objects::ExiledWithThis && c.linked_this_way {
+                "a spell from among cards exiled this way".to_owned()
             } else {
                 name
             };
             if free {
                 cast.push_str(" without paying its mana cost");
             }
-            if let Some(below) = free_below {
-                let limit = c.amount(below);
-                format!("{cast} if the resulting spell's mana value is less than {limit}")
-            } else {
-                cast
+            match free_below {
+                // "If that spell's mana value is 4 or less" (Beseech the Mirror): Oracle names
+                // the largest mana value allowed.
+                Some(Amount::Fixed(below)) if below > 0 => {
+                    format!("{cast} if that spell's mana value is {} or less", below - 1)
+                }
+                Some(below) => {
+                    let limit = c.amount(below);
+                    format!("{cast} if the resulting spell's mana value is less than {limit}")
+                }
+                None => cast,
             }
         })]
     }
@@ -371,6 +389,9 @@ impl Ctx {
         }
 
         if let Some(clauses) = self.exile_until_then_bottom(effects) {
+            return clauses;
+        }
+        if let Some(clauses) = self.exile_run(effects) {
             return clauses;
         }
         if let Some(clauses) = self.revealed_to_hand(effects) {
@@ -503,6 +524,27 @@ impl Ctx {
                     otherwise: None,
                 },
             ) if Ctx::creates_tokens(before) => self.unless_token_created(then),
+            // A cast offered only under a condition may never have been offered, so "if you
+            // don't" would be wrong: "If this spell was bargained, you may cast the exiled card
+            // .... Put the exiled card into your hand if it wasn't cast this way."
+            (
+                Some(Effect::If {
+                    then: Effect::MayCast { .. },
+                    otherwise: None,
+                    ..
+                }),
+                Effect::If {
+                    condition: Condition::Not(Condition::Did),
+                    then,
+                    otherwise: None,
+                },
+            ) => {
+                let mut clauses = self.effect(then);
+                if let Some(last) = clauses.last_mut() {
+                    last.push_str(" if it wasn't cast this way");
+                }
+                clauses
+            }
             (
                 _,
                 Effect::If {

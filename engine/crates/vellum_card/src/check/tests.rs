@@ -483,6 +483,12 @@ fn what_the_port_entries_cannot_mean_is_refused() {
         Objects::ExiledWithThis,
         Prompt::new(Purpose::Choose).most(2),
     ))];
+    // A hidden pick from a hand may take two, one at a time (Tooth and Nail).
+    const TWO_HIDDEN: &[Ability] = &[Ability::spell().effect(&crate::prelude::may_choose_hidden(
+        you(),
+        crate::prelude::cards_in(crate::Zone::Hand, &you(), Filter::Any),
+        Prompt::new(Purpose::Look).most(2),
+    ))];
     const YES_OR_NO: &[Ability] = &[Ability::spell().effect(&choose(
         you(),
         Objects::ExiledWithThis,
@@ -510,6 +516,7 @@ fn what_the_port_entries_cannot_mean_is_refused() {
     assert_eq!(checked(DISCARDED), Ok(()));
     assert_eq!(checked(UNCARRIED), Err(Malformed::Carried));
     assert_eq!(checked(TWO), Err(Malformed::Chosen));
+    assert_eq!(checked(TWO_HIDDEN), Ok(()));
     assert_eq!(checked(YES_OR_NO), Err(Malformed::Chosen));
     assert_eq!(checked(SHARED), Err(Malformed::ZoneOf));
     assert_eq!(checked(A_ROUND), Err(Malformed::Permitted));

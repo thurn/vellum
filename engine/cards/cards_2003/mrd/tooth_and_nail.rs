@@ -11,13 +11,11 @@
 
 use crate::prelude::*;
 
-/// "Up to two creature cards from your hand" is two optional picks, each followed by putting
-/// that creature onto the battlefield, so the second pick is from the hand without the first.
 const CHOOSE: Effect = may_choose_hidden(
     you(),
     cards_in(Zone::Hand, &you(), Filter::Types(Types::CREATURE)),
     Prompt::new(Purpose::Look)
-        .most(1)
+        .most(2)
         .places(Place::Battlefield, Place::None),
 );
 
@@ -46,7 +44,7 @@ pub static CARD: CardDef = Printed::ToothAndNail
                 },
                 &[],
             ),
-            Mode::new(&sequence(&[CHOOSE, PUT, CHOOSE, PUT]), &[]),
+            Mode::new(&sequence(&[CHOOSE, PUT]), &[]),
         ],
         spree: false,
     })])

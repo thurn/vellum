@@ -511,6 +511,9 @@ impl Ctx {
                     self.one_of_counted(*objects)
                 )
             }
+            (Amount::Counters(on, counter), [kind]) => {
+                format!("{} {}", symbol(*kind), self.for_each_counter(on, counter))
+            }
             (other, _) => format!(
                 "an amount of {} equal to {}",
                 kinds

@@ -64,7 +64,9 @@ pub enum Effect {
     /// player may choose none. With none to choose among, no one is asked and nothing is chosen
     /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)). The `prompt` is what the
     /// choice is for ([`Prompt`]): a pick of one object. With `hidden`, the pick is not revealed to
-    /// the other players as it is made ([`Effect::hidden_pick`] says how).
+    /// the other players as it is made ([`Effect::hidden_pick`] says how), and takes up to the
+    /// prompt's `most` cards one at a time, as Tooth and Nail's "put up to two creature cards
+    /// from your hand onto the battlefield" does where Elvish Piper's takes one.
     Choose {
         player: Players,
         among: Objects,

@@ -193,6 +193,15 @@ impl Ctx {
         if objects == crate::your_commander_in_command_zone() {
             return vec!["put your commander into your hand from the command zone".to_owned()];
         }
+        // A card of yours that was exiled is put into your hand, not returned: "Put the exiled
+        // card into your hand if it wasn't cast this way."
+        if objects == Objects::Each
+            && let Some(each) = &self.each
+            && each.yours
+            && each.reference == super::EXILED_CARD
+        {
+            return vec![format!("put {} into your hand", super::EXILED_CARD)];
+        }
         let to = owners(self.is_plural(objects), "hand");
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]
     }
@@ -258,6 +267,9 @@ impl Ctx {
     ) -> Vec<String> {
         let several = !matches!(count, Amount::Fixed(1));
         let optional = self.may;
+        self.exiled_one = !several && matches!(found, Found::Exile | Found::ExileFaceDown);
+        // A player searches their own library, so what you find is yours.
+        self.those_yours = player == Players::You;
         vec![self.clause(player, ("search", "searches"), |c| {
             let noun = c.noun(filter, Kind::Card(None));
             let (one, many) = (
@@ -303,6 +315,9 @@ impl Ctx {
                 ),
                 Found::OntoBattlefield => {
                     format!("{put} {it} onto the battlefield")
+                }
+                Found::ThatCardOntoBattlefield => {
+                    format!("{put} {that} onto the battlefield")
                 }
                 Found::OntoBattlefieldTapped => {
                     format!("{put} {it} onto the battlefield tapped")
@@ -357,6 +372,10 @@ impl Ctx {
                 ),
                 Found::OntoBattlefield => {
                     format!("{} {it} onto the battlefield", c.verb("put", "puts"))
+                }
+                Found::ThatCardOntoBattlefield => {
+                    let that = if several { "those cards" } else { "that card" };
+                    format!("{} {that} onto the battlefield", c.verb("put", "puts"))
                 }
                 Found::OntoBattlefieldTapped => {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))

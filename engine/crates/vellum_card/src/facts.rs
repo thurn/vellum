@@ -408,11 +408,15 @@ impl Effect {
                     | Effect::CreateAttackingTokens { .. }
                     | Effect::Amass { .. }
                     | Effect::Search {
-                        found: Found::OntoBattlefield | Found::OntoBattlefieldTapped,
+                        found: Found::OntoBattlefield
+                            | Found::ThatCardOntoBattlefield
+                            | Found::OntoBattlefieldTapped,
                         ..
                     }
                     | Effect::SearchZones {
-                        found: Found::OntoBattlefield | Found::OntoBattlefieldTapped,
+                        found: Found::OntoBattlefield
+                            | Found::ThatCardOntoBattlefield
+                            | Found::OntoBattlefieldTapped,
                         ..
                     }
             )

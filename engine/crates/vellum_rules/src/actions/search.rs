@@ -194,7 +194,7 @@ pub(crate) fn instruction<L: Layout>(
                     zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
                 }
             }
-            Found::OntoBattlefield => {
+            Found::OntoBattlefield | Found::ThatCardOntoBattlefield => {
                 zones::put_onto_battlefield_by(game, player, cards)?;
             }
             Found::OntoBattlefieldTapped => {
@@ -324,6 +324,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ItToHand
         | Found::RevealToHand
         | Found::OntoBattlefield
+        | Found::ThatCardOntoBattlefield
         | Found::OntoBattlefieldTapped
         | Found::Split { .. }
         | Found::IntoGraveyard
@@ -356,7 +357,9 @@ pub(crate) fn zones_instruction<L: Layout>(
                 zones::move_to_by(game, searcher, card, Zone::Hand, Reason::Effect)?;
             }
         }
-        Found::OntoBattlefield => zones::put_onto_battlefield_by(game, searcher, cards)?,
+        Found::OntoBattlefield | Found::ThatCardOntoBattlefield => {
+            zones::put_onto_battlefield_by(game, searcher, cards)?;
+        }
         Found::OntoBattlefieldTapped => zones::put_onto_battlefield_tapped(game, searcher, cards)?,
         Found::Split { first, rest } => split(game, resolution, searcher, cards, first, rest)?,
         Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle => {

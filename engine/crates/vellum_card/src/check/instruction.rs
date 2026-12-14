@@ -295,9 +295,11 @@ impl Scope<'_> {
                 modifications,
                 ..
             } => self.resolved_modifications(objects, modifications),
-            // One object, picked: the one run of picks the interpreter asks.
-            Effect::Choose { prompt, .. }
-                if !(matches!(prompt.purpose.shape(), Shape::Pick) && prompt.most == 1) =>
+            // One object, picked: the one run of picks the interpreter asks. A hidden pick may
+            // take up to `most`, one pick at a time.
+            Effect::Choose { prompt, hidden, .. }
+                if !(matches!(prompt.purpose.shape(), Shape::Pick)
+                    && (prompt.most == 1 || (*hidden && prompt.most > 1))) =>
             {
                 Err(Malformed::Chosen)
             }

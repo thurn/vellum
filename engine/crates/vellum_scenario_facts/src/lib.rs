@@ -640,10 +640,15 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             among,
             optional,
             hidden,
+            prompt,
             ..
         } => {
             out.optional = optional;
             out.hidden = hidden;
+            // A hidden pick of several cards, made one at a time ("up to two creature cards").
+            if prompt.most > 1 {
+                out.count = Some(Value::from(prompt.most));
+            }
             if let Objects::All {
                 zone: vellum_card::Zone::Exile,
                 filter,

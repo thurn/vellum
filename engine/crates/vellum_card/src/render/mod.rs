@@ -95,6 +95,9 @@ use crate::target::TargetSpec;
 use crate::trigger::Trigger;
 use crate::words::Words;
 
+/// How text names the one card an instruction before exiled ([`Ctx::for_each_object`]).
+const EXILED_CARD: &str = "the exiled card";
+
 struct EachObject {
     /// Whether a card is in the ability controller's own zone.
     yours: bool,
@@ -152,6 +155,13 @@ struct Ctx {
     /// Whether the text just named the one card revealed from the top of a library, so "those"
     /// is "that card": "You lose life equal to that card's mana value."
     revealed_card: bool,
+    /// Whether the instruction before was a search that exiled the one card it found, so
+    /// "for each of those cards" is "the exiled card": "Search your library for a card, exile
+    /// it face down, then shuffle. ... you may cast the exiled card".
+    exiled_one: bool,
+    /// Whether the text has said every exile with this object of the ability, so that "the
+    /// cards exiled with this creature" are "cards exiled this way" ([`Ctx::exile_run`]).
+    linked_this_way: bool,
     carried_tokens_plural: Option<bool>,
     /// What the text calls the card one player picked from a hand and put onto the battlefield
     /// ([`Ctx::hidden_put`]), when a later instruction refers to it: "that creature" in "That
@@ -283,6 +293,8 @@ impl Ctx {
             discarded: None,
             those_named: None,
             revealed_card: false,
+            exiled_one: false,
+            linked_this_way: false,
             carried_tokens_plural: None,
             put_from_hand: None,
             done_this_way: None,
@@ -317,6 +329,8 @@ impl Ctx {
         self.discarded = None;
         self.those_named = None;
         self.revealed_card = false;
+        self.exiled_one = false;
+        self.linked_this_way = false;
         self.done_this_way = None;
         self.paid_this_way = None;
         self.exiled_this_way = None;

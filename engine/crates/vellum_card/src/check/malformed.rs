@@ -382,7 +382,7 @@ impl Malformed {
                 "`Objects::TriggeredOn` needs a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"
             }
             Malformed::Chosen => {
-                "`Effect::Choose` must pick exactly one object (a pick prompt with `most` 1), and a hidden pick must be optional and among the cards of a hand or library (`Objects::InZoneOf`)"
+                "`Effect::Choose` must pick exactly one object (a pick prompt with `most` 1), and a hidden pick, which may take up to `most` cards, must be optional and among the cards of a hand or library (`Objects::InZoneOf`)"
             }
             Malformed::ZoneOf => {
                 "`Objects::InZoneOf` takes only `Zone::Battlefield`, `Zone::Library`, `Zone::Hand` or `Zone::Graveyard`: for exile or the stack, use `Objects::All`"

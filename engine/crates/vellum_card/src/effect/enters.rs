@@ -91,7 +91,12 @@ impl Effect {
             // A search puts what it finds onto the battlefield only when it says so, and a
             // basic land never chooses as it enters.
             Effect::Search { filter, found, .. } | Effect::SearchZones { filter, found, .. } => {
-                matches!(found, Found::OntoBattlefield | Found::OntoBattlefieldTapped)
+                matches!(
+                    found,
+                    Found::OntoBattlefield
+                        | Found::ThatCardOntoBattlefield
+                        | Found::OntoBattlefieldTapped
+                )
                     && !requires_basic(filter)
             }
             Effect::Sequence(_)
