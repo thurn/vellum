@@ -145,7 +145,10 @@ tickets. At most one round of each playbook is open at a time.
 
 `ignite ledger [--hours <n>]` asks the hub for the fleet's accounts over the
 last `n` hours (24 by default) and prints them, so a round can run on any
-machine and the scheduled ticket is not pinned to one.
+machine and the scheduled ticket is not pinned to one. `ignite ledger --cloud`
+lists the period's cloud landings instead: each gate's time split into building,
+testing and waiting for cores, its peak disk and memory, whether it took a fresh
+build pack, the checks that failed only in the container, and the median gate.
 
 | Part       | What it shows                                                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
